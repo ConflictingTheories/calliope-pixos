@@ -1,68 +1,197 @@
 -- Astral Sanctum Disgaea-Intensity Boss Battle Setup
-AstralBattle = AstralBattle or {
-  phase = 'player',
-  turn = 1,
-  bossHp = 2500000,
-  bossMaxHp = 2500000
-}
+-- Features 3 playable party members (Lyra, Sera, Orion), real MP management,
+-- Eclipse Shard AoE adds, Chrono Break debuff, paced enemy turns, and real defeat/victory.
+function astral_init_battle()
+  AstralBattle = {
+    phase = 'player', -- 'player' | 'post_player' | 'enemy' | 'post_enemy' | 'victory' | 'defeat'
+    turn = 1,
+    activeId = 'lyra',
+    enemyTimer = 0,
+    phaseTimer = 0,
+    bossHp = 2500000,
+    bossMaxHp = 2500000,
+    bossWeakened = false,
+    shardsHp = 450000,
+    shardsMaxHp = 450000,
+    party = {
+      lyra  = { id = 'lyra',  name = 'Lyra',  role = 'Astral Blade', hp = 9999, maxHp = 9999, mp = 400, maxMp = 400, guarded = false, acted = false },
+      sera  = { id = 'sera',  name = 'Sera',  role = 'Summoner',     hp = 8400, maxHp = 8400, mp = 600, maxMp = 600, guarded = false, acted = false },
+      orion = { id = 'orion', name = 'Orion', role = 'Chrono Guard', hp = 11200, maxHp = 11200, mp = 350, maxMp = 350, guarded = false, acted = false },
+    }
+  }
+end
+astral_init_battle()
 
 function astral_sync_hud()
-  pixos.update_health_bar('Lyra Party', pixos.get_flag('astral_hp') or 9999, pixos.get_flag('astral_max_hp') or 9999)
-  pixos.update_mp_bar('Lyra Party', pixos.get_flag('astral_mp') or 999, pixos.get_flag('astral_max_mp') or 999)
+  local order = {}
+  for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
+    local m = AstralBattle.party[id]
+    if m then
+      pixos.update_health_bar(m.name, m.hp, m.maxHp)
+      pixos.update_mp_bar(m.name, m.mp, m.maxMp)
+      if m.hp > 0 then
+        table.insert(order, {
+          name = m.name,
+          team = 'ally',
+          active = (AstralBattle.phase == 'player' and id == AstralBattle.activeId)
+        })
+      end
+    end
+  end
   pixos.update_health_bar('Aurelion, Sovereign', AstralBattle.bossHp, AstralBattle.bossMaxHp)
-  pixos.update_turn_order({ 'Lyra', 'Sera', 'Orion', 'Aurelion' })
+  if AstralBattle.shardsHp > 0 then
+    pixos.update_health_bar('Eclipse Shards (AoE)', AstralBattle.shardsHp, AstralBattle.shardsMaxHp)
+  end
+  table.insert(order, { name = 'Aurelion', team = 'enemy', active = (AstralBattle.phase == 'enemy' or AstralBattle.phase == 'post_enemy') })
+  pixos.update_turn_order(order)
 end
 
-function astral_open_battle_menu()
+function astral_open_battle_menu(memberId)
+  local m = AstralBattle.party[memberId] or AstralBattle.party.lyra
+  if m.hp <= 0 then
+    for _, alt in ipairs({ 'lyra', 'sera', 'orion' }) do
+      if AstralBattle.party[alt].hp > 0 then m = AstralBattle.party[alt]; memberId = alt; break end
+    end
+  end
   AstralBattle.phase = 'player'
-  pixos.show_action_menu({
-    unit = 'Starlight Overdrive',
+  AstralBattle.activeId = memberId
+
+  local items = {}
+  if memberId == 'lyra' then
     items = {
-      'OVERLOAD: Astral Dimension Sever (999,999)',
-      'SUMMON: Bahamut Astralis — Celestial Judgment',
-      'CHRONO: Spirit Storm Barrage',
-      'GUARD: Astral Elixir (Full Heal)',
+      'OVERLOAD: Astral Dimension Sever (120 MP)',
+      'Starlight Slash (0 MP · +40 MP)',
+      'Astral Guard (Halve DMG · +80 MP)',
+      'Swap Party Member (Tab)',
       'Retreat to Sanctum'
     }
-  })
-  pixos.show_interaction_prompt('Aurelion (' .. tostring(AstralBattle.bossHp) .. ' HP) — Unleash an Overdrive Art!')
+  elseif memberId == 'sera' then
+    items = {
+      'SUMMON AoE: Bahamut Astralis (180 MP)',
+      'GUARD: Astral Elixir Party Heal (100 MP)',
+      'Aether Channel (+120 MP)',
+      'Swap Party Member (Tab)',
+      'Retreat to Sanctum'
+    }
+  else
+    items = {
+      'CHRONO AoE: Spirit Storm Barrage (110 MP)',
+      'CHRONO BREAK: Weaken Boss -40% (60 MP)',
+      'Aegis Stance (Halve DMG · +70 MP)',
+      'Swap Party Member (Tab)',
+      'Retreat to Sanctum'
+    }
+  end
+
+  local shardNote = AstralBattle.shardsHp > 0 and (' · Eclipse Shards ACTIVE (' .. tostring(AstralBattle.shardsHp) .. ' HP — use AoE!)') or ''
+  pixos.show_action_menu({ unit = m.name .. ' — ' .. m.role, items = items })
+  pixos.show_interaction_prompt('Aurelion (' .. tostring(AstralBattle.bossHp) .. ' HP)' .. shardNote)
   astral_sync_hud()
 end
 
-function astral_boss_counter()
-  if AstralBattle.bossHp <= 0 then return end
-  AstralBattle.phase = 'enemy'
+function astral_next_ally_or_boss()
+  AstralBattle.phase = 'post_player'
+  AstralBattle.phaseTimer = 700
   pixos.hide_action_menu()
-  if AstralBattle.turn % 2 == 0 then
+  astral_sync_hud()
+end
+
+function astral_advance_after_player()
+  for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
+    local m = AstralBattle.party[id]
+    if m and m.hp > 0 and not m.acted then
+      astral_open_battle_menu(id)
+      return
+    end
+  end
+  AstralBattle.phase = 'enemy'
+  AstralBattle.enemyTimer = 1350
+  pixos.hide_action_menu()
+  pixos.show_banner('AURELION PREPARES ECLIPSE COUNTER...', '#c084fc', 1300)
+  astral_sync_hud()
+end
+
+function astral_start_next_round()
+  AstralBattle.turn = AstralBattle.turn + 1
+  for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
+    local m = AstralBattle.party[id]
+    if m and m.hp > 0 then
+      m.acted = false
+      m.guarded = false
+      m.mp = math.min(m.maxMp, m.mp + 30)
+    end
+  end
+  local starter = AstralBattle.party.lyra.hp > 0 and 'lyra' or (AstralBattle.party.sera.hp > 0 and 'sera' or 'orion')
+  astral_open_battle_menu(starter)
+end
+
+function astral_resolve_boss_turn()
+  if AstralBattle.bossHp <= 0 then return end
+  local shardBonus = AstralBattle.shardsHp > 0 and 1.35 or 1.0
+  local weakMult = AstralBattle.bossWeakened and 0.6 or 1.0
+  local isApoc = (AstralBattle.turn % 2 == 0)
+
+  if isApoc then
     pixos.play_sfx('audio/sfx/sfx_supernova.wav')
     pixos.play_pxc_cutscene('cutscenes/eclipse_apocalypse.pxc')
-    local nextHp = math.max(1, (pixos.get_flag('astral_hp') or 9999) - 4444)
-    pixos.set_flag('astral_hp', nextHp)
-    pixos.show_banner('AURELION — ECLIPSE APOCALYPSE! -4,444 HP', '#f43f5e', 1600)
   else
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.play_pixel_vfx('void', { targetId = 'avatar' })
     pixos.pulse_chromatic(0.015, 280)
     pixos.screen_shake(0.4, 240)
-    local nextHp = math.max(1, (pixos.get_flag('astral_hp') or 9999) - 1850)
-    pixos.set_flag('astral_hp', nextHp)
-    pixos.show_banner('Aurelion casts Eclipse Flare! -1,850 HP', '#c084fc', 1300)
   end
-  AstralBattle.turn = AstralBattle.turn + 1
-  astral_open_battle_menu()
+
+  local baseDmg = isApoc and 3600 or 1950
+  local totalLiving = 0
+  for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
+    local m = AstralBattle.party[id]
+    if m and m.hp > 0 then
+      local guardMult = m.guarded and 0.5 or 1.0
+      local dmg = math.floor(baseDmg * shardBonus * weakMult * guardMult)
+      m.hp = math.max(0, m.hp - dmg)
+      if m.hp > 0 then totalLiving = totalLiving + 1 end
+    end
+  end
+
+  local tag = isApoc and 'AURELION — ECLIPSE APOCALYPSE!' or 'Aurelion casts Eclipse Flare!'
+  if AstralBattle.shardsHp > 0 then tag = tag .. ' (Empowered by Shards!)' end
+  pixos.show_banner(tag, isApoc and '#f43f5e' or '#c084fc', 1500)
+
+  -- Respawn Eclipse Shards every 3rd turn if destroyed
+  if AstralBattle.shardsHp <= 0 and AstralBattle.turn % 3 == 0 then
+    AstralBattle.shardsHp = AstralBattle.shardsMaxHp
+    pixos.show_banner('ECLIPSE SHARDS REFORMED! Use AoE to shatter them!', '#a855f7', 1300)
+  end
+
+  AstralBattle.bossWeakened = false
+  astral_sync_hud()
+
+  if totalLiving <= 0 then
+    AstralBattle.phase = 'defeat'
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.show_banner('PARTY ECLIPSED! REGROUPING AT SANCTUM...', '#ef4444', 2200)
+    pixos.set_flag('astral_hp', pixos.get_flag('astral_max_hp') or 9999)
+    pixos.reset_hud()
+    pixos.set_mode('explore')
+    return
+  end
+
+  AstralBattle.phase = 'post_enemy'
+  AstralBattle.phaseTimer = 1150
+  astral_sync_hud()
 end
 
 pixos.register_mode('battle', {
   picker = true,
   setup = function(params)
-    AstralBattle.turn = 1
-    AstralBattle.bossHp = AstralBattle.bossMaxHp
+    astral_init_battle()
     pixos.play_bgm('audio/music/bgm_eclipse_boss.wav')
     pixos.camera_hd2d_preset()
     pixos.set_bloom(0.42, 0.68, 1.8)
     pixos.set_focal_shift(0.48, 0.18, 0.45)
     pixos.show_banner('BOSS ENCOUNTER — AURELION, SOVEREIGN OF THE ECLIPSE', '#facc15', 1800)
-    astral_open_battle_menu()
+    astral_open_battle_menu('lyra')
     return {}
   end,
   teardown = function(params)

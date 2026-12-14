@@ -4,7 +4,7 @@
   "update": "update.pxs",
   "mappings": {
     "confirm": ["e", "k", "Enter", " "],
-    "explore": ["Escape", "b"],
+    "switch_unit": ["Tab"],
     "cam_left": ["q"],
     "cam_right": ["r"]
   }

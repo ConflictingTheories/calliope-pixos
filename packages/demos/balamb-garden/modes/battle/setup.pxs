@@ -1,4 +1,4 @@
--- FF8 Active Turn Battle (Gunblade Trigger, Draw, Magic, GF Summon)
+-- FF8 Active Turn Battle (Squall + Quistis Dual Party, Gunblade Trigger, Draw, Blue Magic & GF Summon)
 local function ff8_flag(key, defVal)
   local v = pixos.get_flag(key)
   if v == nil then return defVal end
@@ -6,74 +6,194 @@ local function ff8_flag(key, defVal)
 end
 
 FF8Battle = FF8Battle or {
-  phase = 'player',
+  phase = 'player', -- 'player' | 'post_player' | 'enemy' | 'post_enemy' | 'victory' | 'defeat'
   turn = 1,
+  activeMember = 'squall', -- 'squall' | 'quistis'
+  enemyTimer = 0,
+  phaseTimer = 0,
   enemyId = 'ifrit',
   enemyName = 'GF Ifrit',
   enemyHp = 980,
   enemyMaxHp = 980,
   enemyAtk = 68,
-  weakness = 'ice'
+  enemyBroken = false,
+  weakness = 'ice',
+  quistisHp = 480,
+  quistisMaxHp = 480,
+  quistisMp = 90,
+  quistisMaxMp = 90,
+  mightyGuardTurns = 0,
+  squallActed = false,
+  quistisActed = false,
 }
 
 function ff8_sync_bars()
-  pixos.update_health_bar('Squall', ff8_flag('ff8_hp', 520), ff8_flag('ff8_max_hp', 520))
+  local sqHp = ff8_flag('ff8_hp', 520)
+  local sqMaxHp = ff8_flag('ff8_max_hp', 520)
+  pixos.update_health_bar('Squall', sqHp, sqMaxHp)
   pixos.update_mp_bar('Squall', ff8_flag('ff8_mp', 80), ff8_flag('ff8_max_mp', 80))
+  pixos.update_health_bar('Quistis', FF8Battle.quistisHp, FF8Battle.quistisMaxHp)
+  pixos.update_mp_bar('Quistis', FF8Battle.quistisMp, FF8Battle.quistisMaxMp)
   pixos.update_health_bar(FF8Battle.enemyName, FF8Battle.enemyHp, FF8Battle.enemyMaxHp)
-  pixos.update_turn_order({ 'Squall', 'Quistis', FF8Battle.enemyName })
+  local order = {}
+  if sqHp > 0 then
+    table.insert(order, { name = 'Squall', team = 'ally', active = (FF8Battle.phase == 'player' and FF8Battle.activeMember == 'squall') })
+  end
+  if FF8Battle.quistisHp > 0 then
+    table.insert(order, { name = 'Quistis', team = 'ally', active = (FF8Battle.phase == 'player' and FF8Battle.activeMember == 'quistis') })
+  end
+  table.insert(order, { name = FF8Battle.enemyName, team = 'enemy', active = (FF8Battle.phase == 'enemy' or FF8Battle.phase == 'post_enemy') })
+  pixos.update_turn_order(order)
 end
 
-function ff8_open_battle_menu()
+function ff8_open_battle_menu(memberId)
+  local sqHp = ff8_flag('ff8_hp', 520)
+  local targetMember = memberId or FF8Battle.activeMember
+  if targetMember == 'squall' and sqHp <= 0 then targetMember = 'quistis' end
+  if targetMember == 'quistis' and FF8Battle.quistisHp <= 0 then targetMember = 'squall' end
+  FF8Battle.activeMember = targetMember
   FF8Battle.phase = 'player'
-  local items = {
-    'Gunblade Trigger (Attack)',
-    'Magic: Blizzard (' .. tostring(ff8_flag('ff8_blizzard', 4)) .. ')',
-    'Magic: Thunder (' .. tostring(ff8_flag('ff8_thunder', 2)) .. ')',
-    'GF: Shiva — Diamond Dust',
-    'Draw Magic (+Stock)',
-    'Magic: Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
-    'Item: Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
-    'Retreat'
-  }
-  pixos.show_action_menu({ unit = 'Squall', items = items })
-  pixos.show_interaction_prompt(FF8Battle.enemyName .. ' (' .. tostring(FF8Battle.enemyHp) .. ' HP) — Select Command')
+
+  local items = {}
+  if targetMember == 'squall' then
+    items = {
+      'Gunblade Trigger (Attack)',
+      'Magic: Blizzard (' .. tostring(ff8_flag('ff8_blizzard', 4)) .. ')',
+      'Magic: Thunder (' .. tostring(ff8_flag('ff8_thunder', 2)) .. ')',
+      'GF: Shiva — Diamond Dust (18 MP)',
+      'Draw Magic (+Stock)',
+      'Magic: Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+      'Swap to Quistis (Tab)',
+      'Retreat'
+    }
+  else
+    items = {
+      'Chain Whip Strike (Attack)',
+      'Blue Magic: Shockwave Pulsar AoE (22 MP)',
+      'Blue Magic: Mighty Guard Party (20 MP)',
+      'Blue Magic: Laser Eye Break (12 MP)',
+      'Item: Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
+      'Swap to Squall (Tab)',
+      'Retreat'
+    }
+  end
+
+  local guardTag = FF8Battle.mightyGuardTurns > 0 and ' · [MIGHTY GUARD ACTIVE]' or ''
+  pixos.show_action_menu({ unit = targetMember == 'squall' and 'Squall (SeeD Cadet)' or 'Quistis (Instructor)', items = items })
+  pixos.show_interaction_prompt(FF8Battle.enemyName .. ' (' .. tostring(FF8Battle.enemyHp) .. ' HP)' .. guardTag)
   ff8_sync_bars()
 end
 
-function ff8_enemy_strike()
-  if FF8Battle.enemyHp <= 0 then return end
-  FF8Battle.phase = 'enemy'
+function ff8_next_turn_or_enemy()
+  FF8Battle.phase = 'post_player'
+  FF8Battle.phaseTimer = 700
   pixos.hide_action_menu()
-  pixos.play_sfx('audio/sfx/sfx_fire.wav')
-  pixos.screen_shake(0.28, 220)
-  local dmg = FF8Battle.enemyAtk + (FF8Battle.turn % 2 == 0 and 18 or 0)
-  local nextHp = math.max(1, ff8_flag('ff8_hp', 520) - dmg)
-  pixos.set_flag('ff8_hp', nextHp)
-  pixos.show_banner(FF8Battle.enemyName .. ' casts Fire Strike! -' .. tostring(dmg) .. ' HP', '#fb923c', 1100)
+  ff8_sync_bars()
+end
+
+function ff8_advance_after_player()
+  local sqHp = ff8_flag('ff8_hp', 520)
+  if sqHp > 0 and not FF8Battle.squallActed then
+    ff8_open_battle_menu('squall')
+    return
+  end
+  if FF8Battle.quistisHp > 0 and not FF8Battle.quistisActed then
+    ff8_open_battle_menu('quistis')
+    return
+  end
+  FF8Battle.phase = 'enemy'
+  FF8Battle.enemyTimer = 1350
+  pixos.hide_action_menu()
+  pixos.show_banner(FF8Battle.enemyName .. ' prepares to strike...', '#fb923c', 1300)
+  ff8_sync_bars()
+end
+
+function ff8_start_next_round()
+  local sqHp = ff8_flag('ff8_hp', 520)
   FF8Battle.turn = FF8Battle.turn + 1
-  ff8_open_battle_menu()
+  FF8Battle.squallActed = false
+  FF8Battle.quistisActed = false
+  ff8_open_battle_menu(sqHp > 0 and 'squall' or 'quistis')
+end
+
+function ff8_resolve_enemy_strike()
+  if FF8Battle.enemyHp <= 0 then return end
+  pixos.play_sfx('audio/sfx/sfx_fire.wav')
+  pixos.screen_shake(0.3, 220)
+
+  local isAoE = (FF8Battle.enemyId == 'ifrit' and FF8Battle.turn % 2 == 0)
+  local baseDmg = FF8Battle.enemyAtk + (isAoE and 22 or 0)
+  if FF8Battle.enemyBroken then baseDmg = math.floor(baseDmg * 0.72) end
+  if FF8Battle.mightyGuardTurns > 0 then baseDmg = math.floor(baseDmg * 0.6) end
+
+  local sqHp = ff8_flag('ff8_hp', 520)
+  if isAoE then
+    if sqHp > 0 then sqHp = math.max(0, sqHp - baseDmg) end
+    if FF8Battle.quistisHp > 0 then FF8Battle.quistisHp = math.max(0, FF8Battle.quistisHp - baseDmg) end
+    pixos.set_flag('ff8_hp', sqHp)
+    pixos.show_banner(FF8Battle.enemyName .. ' — HELLFIRE AoE! -' .. tostring(baseDmg) .. ' HP TO PARTY!', '#f97316', 1300)
+  else
+    -- Target living member alternating by turn
+    if (FF8Battle.turn % 2 == 1 and sqHp > 0) or FF8Battle.quistisHp <= 0 then
+      sqHp = math.max(0, sqHp - baseDmg)
+      pixos.set_flag('ff8_hp', sqHp)
+      pixos.show_banner(FF8Battle.enemyName .. ' strikes Squall! -' .. tostring(baseDmg) .. ' HP', '#fb923c', 1100)
+    else
+      FF8Battle.quistisHp = math.max(0, FF8Battle.quistisHp - baseDmg)
+      pixos.show_banner(FF8Battle.enemyName .. ' strikes Quistis! -' .. tostring(baseDmg) .. ' HP', '#fb923c', 1100)
+    end
+  end
+
+  FF8Battle.enemyBroken = false
+  if FF8Battle.mightyGuardTurns > 0 then FF8Battle.mightyGuardTurns = FF8Battle.mightyGuardTurns - 1 end
+  ff8_sync_bars()
+
+  if sqHp <= 0 and FF8Battle.quistisHp <= 0 then
+    FF8Battle.phase = 'defeat'
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.show_banner('PARTY KO! EVACUATING TO BALAMB INFIRMARY...', '#ef4444', 2000)
+    pixos.set_flag('ff8_hp', ff8_flag('ff8_max_hp', 520))
+    pixos.reset_hud()
+    pixos.set_mode('explore')
+    return
+  end
+
+  FF8Battle.phase = 'post_enemy'
+  FF8Battle.phaseTimer = 1150
+  ff8_sync_bars()
 end
 
 pixos.register_mode('battle', {
   picker = true,
   setup = function(params)
     local target = ff8_flag('ff8_enemy_target', 'bite_bug')
+    FF8Battle.phase = 'player'
+    FF8Battle.phaseTimer = 0
+    FF8Battle.enemyTimer = 0
     FF8Battle.turn = 1
+    FF8Battle.activeMember = 'squall'
+    FF8Battle.squallActed = false
+    FF8Battle.quistisActed = false
+    FF8Battle.enemyBroken = false
+    FF8Battle.mightyGuardTurns = 0
+    FF8Battle.quistisHp = FF8Battle.quistisMaxHp
+    FF8Battle.quistisMp = FF8Battle.quistisMaxMp
     FF8Battle.enemyId = target
     if target == 'ifrit' then
       FF8Battle.enemyName = 'GF Ifrit'
-      FF8Battle.enemyMaxHp = 980
-      FF8Battle.enemyAtk = 68
+      FF8Battle.enemyMaxHp = 1150
+      FF8Battle.enemyAtk = 72
       FF8Battle.weakness = 'ice'
     elseif target == 'bomb' then
       FF8Battle.enemyName = 'Bomb'
-      FF8Battle.enemyMaxHp = 420
-      FF8Battle.enemyAtk = 46
+      FF8Battle.enemyMaxHp = 480
+      FF8Battle.enemyAtk = 48
       FF8Battle.weakness = 'ice'
     else
       FF8Battle.enemyName = 'Bite Bug'
-      FF8Battle.enemyMaxHp = 260
-      FF8Battle.enemyAtk = 28
+      FF8Battle.enemyMaxHp = 310
+      FF8Battle.enemyAtk = 32
       FF8Battle.weakness = 'fire'
     end
     FF8Battle.enemyHp = FF8Battle.enemyMaxHp
@@ -82,7 +202,7 @@ pixos.register_mode('battle', {
     pixos.set_effect('bloom', true, { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
     pixos.set_effect('vignette', true, { uIntensity = 0.2, uSoftness = 0.68 })
     pixos.show_banner('BATTLE START — ' .. FF8Battle.enemyName, '#38bdf8', 1500)
-    ff8_open_battle_menu()
+    ff8_open_battle_menu('squall')
     return {}
   end,
   teardown = function(params)

@@ -1,22 +1,107 @@
 -- Emberfall Haven Adventure Update Loop
+-- Features real-time Lantern Strike & Soraia Ember Arc with distance/facing checks,
+-- Aether Nova AoE, Party Swap, Aether regeneration, and live Warden Vespera combat.
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
 
-  if Haven.attackTimer > 0 then Haven.attackTimer = math.max(0, Haven.attackTimer - 16.67) end
-  if Haven.interactCool > 0 then Haven.interactCool = math.max(0, Haven.interactCool - 16.67) end
-  if Haven.radialCool > 0 then Haven.radialCool = math.max(0, Haven.radialCool - 16.67) end
+  local dt = 16.67
+  if Haven.attackTimer > 0 then Haven.attackTimer = math.max(0, Haven.attackTimer - dt) end
+  if Haven.comboTimer > 0 then
+    Haven.comboTimer = math.max(0, Haven.comboTimer - dt)
+    if Haven.comboTimer <= 0 then Haven.comboStep = 0 end
+  end
+  if Haven.interactCool > 0 then Haven.interactCool = math.max(0, Haven.interactCool - dt) end
+  if Haven.radialCool > 0 then Haven.radialCool = math.max(0, Haven.radialCool - dt) end
+  if Haven.hurtCool > 0 then Haven.hurtCool = math.max(0, Haven.hurtCool - dt) end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  local px = pos and pos[1] or 8
+  local py = pos and pos[2] or 8
+  local zone = (world and pixos.from(world, 'currentZoneId')) or 'lantern_square'
+
+  local function damage_foe(foe, dmg, isAoE, bannerText)
+    if not foe or not foe.alive then return end
+    foe.hostile = true
+    foe.hp = math.max(0, foe.hp - dmg)
+    foe.hitCool = 340
+    foe.windup = 0
+    pixos.play_sprite_anim(foe.id, 'hit')
+    pixos.play_pixel_vfx(isAoE and 'fire' or 'slash', { targetId = foe.id })
+    pixos.show_damage_number(foe.x, foe.y, dmg, { type = isAoE and 'crit' or 'damage' })
+    pixos.update_health_bar(foe.name, foe.hp, foe.maxHp)
+    pixos.hit_stop(isAoE and 70 or 40)
+    pixos.screen_shake(isAoE and 0.38 or 0.2, isAoE and 240 or 140)
+    if bannerText then
+      pixos.show_banner(bannerText, '#f59e0b', 1100)
+    end
+    if foe.hp <= 0 then
+      foe.alive = false
+      pixos.set_flag('spire_rekindled', true)
+      if pixos.unlock_trophy then pixos.unlock_trophy('emberfall_spire', 'Warden of the Wick') end
+      pixos.play_sfx('audio/sfx/chime.ogg')
+      pixos.show_banner('WARDEN VESPERA YIELDS! THE OBSIDIAN SPIRE REKINDLES!', '#facc15', 2400)
+      haven_refresh_hud()
+    end
+  end
+
+  local function cast_aether_nova()
+    if Haven.aether < 25 then
+      pixos.ui.toast('Needs 25 Lantern Aether for Aether Nova!', { kind = 'warn', durationMs = 1500 })
+      return
+    end
+    Haven.aether = Haven.aether - 25
+    Haven.attackTimer = 420
+    haven_set_anim('attack')
+    pixos.play_sfx('audio/sfx/slash.ogg')
+    pixos.play_pixel_vfx('fire', { targetId = 'avatar' })
+    pixos.emit_particles({ px, py, Haven.z + 0.7 }, {
+      count = 44, life = 650, speed = 0.14, spread = 1.8, size = 0.18, color = { 1.0, 0.65, 0.18 }
+    })
+    pixos.screen_shake(0.35, 220)
+    local hitCount = 0
+    for _, foe in pairs(Haven.foes) do
+      if foe.alive and foe.zone == zone then
+        local d = math.sqrt((px - foe.x) ^ 2 + (py - foe.y) ^ 2)
+        if d <= 3.6 then
+          local dmg = Haven.activeMember == 'soraia' and 58 or 44
+          damage_foe(foe, dmg, true, 'AETHER NOVA AoE! ' .. tostring(dmg) .. ' DMG!')
+          hitCount = hitCount + 1
+        end
+      end
+    end
+    if hitCount == 0 then
+      pixos.ui.toast('Aether Nova erupted! (No hostile targets within 3.6 tiles)', { kind = 'info', durationMs = 1600 })
+    end
+    haven_refresh_hud()
+  end
+
+  local function swap_party_member()
+    Haven.activeMember = (Haven.activeMember == 'bearer') and 'soraia' or 'bearer'
+    pixos.play_sfx('audio/sfx/select.ogg')
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+    pixos.ui.toast('Swapped to ' .. haven_member_label(), { kind = 'info', durationMs = 1800 })
+    haven_refresh_hud()
+  end
 
   -- Consume async selection from Declarative Radial Lantern Menu
   local radialChoice = pixos.ui.consume_menu('lantern_wheel')
   if radialChoice then
-    if radialChoice == 'Hearth Pulse (Heal)' then
-      Haven.hp = Haven.maxHp
-      Haven.aether = math.max(0, Haven.aether - 15)
-      pixos.play_sfx('audio/sfx/chime.ogg')
-      pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
-      pixos.ui.toast('Hearth Pulse restored Vitality!', { kind = 'success', durationMs = 2000 })
-      haven_refresh_hud()
+    if radialChoice == 'Aether Nova AoE (25 Aether)' then
+      cast_aether_nova()
+    elseif radialChoice == 'Swap Party (Bearer / Soraia)' then
+      swap_party_member()
+    elseif radialChoice == 'Hearth Pulse (Heal · 15 Aether)' then
+      if Haven.aether >= 15 then
+        Haven.hp = Haven.maxHp
+        Haven.aether = Haven.aether - 15
+        pixos.play_sfx('audio/sfx/chime.ogg')
+        pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+        pixos.ui.toast('Hearth Pulse restored full Vitality!', { kind = 'success', durationMs = 2000 })
+        haven_refresh_hud()
+      else
+        pixos.ui.toast('Needs 15 Lantern Aether!', { kind = 'warn', durationMs = 1400 })
+      end
     elseif radialChoice == 'Toggle Language (EN/FR)' then
       local cur = pixos.get_locale()
       local nextLang = (cur == 'en') and 'fr' or 'en'
@@ -35,14 +120,27 @@ return function(time, params)
     return
   end
 
+  -- Passive Lantern Aether regen
+  if Haven.aether < Haven.maxAether then
+    Haven.aetherRegenAccum = Haven.aetherRegenAccum + dt
+    if Haven.aetherRegenAccum >= 450 then
+      Haven.aetherRegenAccum = 0
+      Haven.aether = math.min(Haven.maxAether, Haven.aether + 2)
+      pixos.ui.meter('aether', { label = 'Lantern Aether', value = Haven.aether, max = Haven.maxAether, color = '#f59e0b' })
+    end
+  end
+
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
 
-  local pos = pixos.get_sprite_pos('avatar')
   if not pos then return end
-  local px, py = pos[1], pos[2]
-  local zone = (world and pixos.from(world, 'currentZoneId')) or 'lantern_square'
+
+  -- Quick Party Swap (Tab / switch_unit)
+  if pixos.is_action_pressed('switch_unit') then
+    swap_party_member()
+    return
+  end
 
   -- Open Radial Lantern Menu (Declarative pixos.ui.menu)
   if Haven.radialCool <= 0 and not pixos.ui.has_open_menu() and pixos.is_action_pressed('radial') then
@@ -51,7 +149,14 @@ return function(time, params)
     pixos.ui.menu('lantern_wheel', {
       layout = 'radial',
       title = 'Lantern Wheel',
-      items = { 'Hearth Pulse (Heal)', 'Toggle Language (EN/FR)', 'Quick Save', 'Close' }
+      items = {
+        'Aether Nova AoE (25 Aether)',
+        'Hearth Pulse (Heal · 15 Aether)',
+        'Swap Party (Bearer / Soraia)',
+        'Toggle Language (EN/FR)',
+        'Quick Save',
+        'Close'
+      }
     })
     return
   end
@@ -73,8 +178,10 @@ return function(time, params)
     local rfy = (rel and pixos.from(rel, 'fy')) or dy
     local mag = math.sqrt(rfx * rfx + rfy * rfy)
     if mag > 0.001 then
-      local sx = (rfx / mag) * speed
-      local sy = (rfy / mag) * speed
+      Haven.faceX = rfx / mag
+      Haven.faceY = rfy / mag
+      local sx = Haven.faceX * speed
+      local sy = Haven.faceY * speed
       local nx, ny = px + sx, py + sy
       local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
       if pixos.can_walk(nx, ny, 'avatar') or (not Haven.grounded and Haven.z >= nextFloor - 0.15) then
@@ -114,15 +221,83 @@ return function(time, params)
     Haven.z = floorZ
   end
 
-  -- Lantern Strike (J / F)
+  -- Lantern Strike / Soraia Ember Arc (J / F) with true distance + facing cone check
   if Haven.attackTimer <= 0 and pixos.is_action_pressed('attack') then
-    Haven.attackTimer = 280
+    Haven.comboStep = (Haven.comboStep % 3) + 1
+    Haven.comboTimer = 1100
+    Haven.attackTimer = Haven.comboStep == 3 and 340 or 250
     haven_set_anim('attack')
     pixos.play_sfx('audio/sfx/slash.ogg')
-    pixos.play_pixel_vfx('slash', { targetId = 'avatar' })
-    pixos.emit_particles({ px, py, Haven.z + 0.8 }, {
-      count = 18, life = 380, speed = 0.09, size = 0.13, color = { 1.0, 0.78, 0.32 }
+    local isSage = Haven.activeMember == 'soraia'
+    pixos.play_pixel_vfx(isSage and 'fire' or 'slash', { targetId = 'avatar' })
+    local reach = isSage and 3.4 or 2.05
+    pixos.emit_particles({ px + Haven.faceX * (isSage and 1.2 or 0.7), py + Haven.faceY * (isSage and 1.2 or 0.7), Haven.z + 0.8 }, {
+      count = Haven.comboStep == 3 and 24 or 16, life = 380, speed = 0.09, size = 0.13,
+      color = isSage and { 1.0, 0.48, 0.2 } or { 1.0, 0.78, 0.32 }
     })
+    for _, foe in pairs(Haven.foes) do
+      if foe.alive and foe.zone == zone then
+        local vx, vy = foe.x - px, foe.y - py
+        local dist = math.sqrt(vx * vx + vy * vy)
+        local fz = pixos.get_cell_height(math.floor(foe.x), math.floor(foe.y)) or 0
+        local dot = dist > 0.001 and ((vx / dist) * Haven.faceX + (vy / dist) * Haven.faceY) or 1.0
+        if dist <= reach and math.abs(Haven.z - fz) <= 1.0 and (dot >= 0.25 or dist <= 0.9) then
+          local base = isSage and 24 or 28
+          local mult = Haven.comboStep == 3 and 1.45 or 1.0
+          damage_foe(foe, math.floor(base * mult), Haven.comboStep == 3, Haven.comboStep == 3 and 'LANTERN FINISHER!' or nil)
+        end
+      end
+    end
+  end
+
+  -- Active Foe AI (Warden Vespera in Obsidian Sanctum once engaged)
+  for _, foe in pairs(Haven.foes) do
+    if foe.alive and foe.hostile and foe.zone == zone then
+      if foe.hitCool > 0 then foe.hitCool = math.max(0, foe.hitCool - dt) end
+      if foe.attackCool > 0 then foe.attackCool = math.max(0, foe.attackCool - dt) end
+      local dist = math.sqrt((px - foe.x) ^ 2 + (py - foe.y) ^ 2)
+      if foe.windup > 0 then
+        foe.windup = foe.windup - dt
+        if foe.windup <= 0 then
+          foe.attackCool = 1500
+          pixos.play_sprite_anim(foe.id, 'attack')
+          pixos.emit_particles({ foe.x, foe.y, 0.9 }, {
+            count = 24, life = 420, speed = 0.11, size = 0.16, color = { 0.78, 0.3, 1.0 }
+          })
+          if dist <= 2.3 and Haven.hurtCool <= 0 then
+            Haven.hurtCool = 950
+            Haven.hp = math.max(0, Haven.hp - foe.atk)
+            pixos.show_damage_number(px, py, foe.atk, { type = 'damage' })
+            pixos.play_sprite_anim('avatar', 'hit')
+            pixos.screen_shake(0.28, 180)
+            haven_refresh_hud()
+            if Haven.hp <= 0 then
+              pixos.show_banner('FALLING BACK TO SANCTUM ENTRANCE...', '#ef4444', 1800)
+              Haven.hp = Haven.maxHp
+              Haven.aether = Haven.maxAether
+              foe.hp = foe.maxHp
+              foe.hostile = false
+              foe.x, foe.y = foe.homeX, foe.homeY
+              pixos.set_sprite_pos(foe.id, foe.x, foe.y)
+              pixos.set_sprite_pos('avatar', 7, 11, 0)
+              haven_refresh_hud()
+              return
+            end
+          end
+        end
+      elseif foe.hitCool <= 0 then
+        if dist <= 2.1 and foe.attackCool <= 0 then
+          foe.windup = 520
+          pixos.show_banner('Warden Vespera charges Obsidian Pulse! Dodge!', '#c084fc', 550)
+        elseif dist > 1.6 and dist < 7.0 then
+          local sx = ((px - foe.x) / dist) * 0.034
+          local sy = ((py - foe.y) / dist) * 0.034
+          if pixos.can_walk(foe.x + sx, foe.y, foe.id) then foe.x = foe.x + sx end
+          if pixos.can_walk(foe.x, foe.y + sy, foe.id) then foe.y = foe.y + sy end
+          pixos.set_sprite_pos(foe.id, foe.x, foe.y)
+        end
+      end
+    end
   end
 
   -- Shard Pickups & Proximity Interactions
@@ -167,7 +342,7 @@ return function(time, params)
       }
     elseif zone == 'obsidian_sanctum' then
       targets = {
-        { x = 8, y = 5, prompt = '[E] Confront Warden Vespera', trigger = 'sprite/vespera_duel' },
+        { x = 8, y = 5, prompt = '[E] Confront Warden Vespera (or strike with J/F!)', trigger = 'sprite/vespera_duel' },
         { x = 7, y = 12, prompt = '[E] Return to Skyward Viaduct', trigger = 'sprite/viaduct_return' },
         { x = 13, y = 3, prompt = '[E] Step into Federated Portal (Verdant Sanctum)', trigger = 'sprite/federated_portal' },
       }

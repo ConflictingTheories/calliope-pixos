@@ -1,4 +1,4 @@
--- Emberfall Haven Adventure Mode Setup (Milestone 1 & 2 Showcase)
+-- Emberfall Haven Adventure Mode Setup (Action Combat, Party Swap & Radial Wheel)
 Haven = Haven or {
   walkSpeed = 0.088,
   runSpeed = 0.148,
@@ -7,16 +7,30 @@ Haven = Haven or {
   gravity = 0.018,
   jumpForce = 0.27,
   grounded = true,
+  faceX = 0,
+  faceY = -1,
   hp = 120,
   maxHp = 120,
   aether = 80,
   maxAether = 80,
+  aetherRegenAccum = 0,
   shards = 0,
+  activeMember = 'bearer', -- 'bearer' (Lantern Bearer) | 'soraia' (Ember Sage)
+  comboStep = 0,
+  comboTimer = 0,
   attackTimer = 0,
   interactCool = 0,
   radialCool = 0,
+  hurtCool = 0,
   anim = 'idle',
   lastPrompt = nil,
+  foes = {
+    vespera = {
+      id = 'vespera', name = 'Warden Vespera', zone = 'obsidian_sanctum',
+      x = 8, y = 5, homeX = 8, homeY = 5, hp = 180, maxHp = 180, atk = 18,
+      hitCool = 0, attackCool = 900, windup = 0, alive = true, hostile = false
+    }
+  },
   shrinePickups = {
     lantern_square = { { id = 'shard_square', x = 8, y = 3, taken = false } },
     clockwork_bridge = { { id = 'shard_viaduct', x = 10, y = 3.5, taken = false } },
@@ -31,6 +45,10 @@ function haven_set_anim(name)
   end
 end
 
+function haven_member_label()
+  return Haven.activeMember == 'soraia' and 'Soraia (Ember Sage · Ranged/AoE)' or 'Lantern Bearer (Vanguard · Melee)'
+end
+
 function haven_refresh_hud()
   pixos.ui.meter('hp', { label = 'Vitality', value = Haven.hp, max = Haven.maxHp, color = '#22c55e' })
   pixos.ui.meter('aether', { label = 'Lantern Aether', value = Haven.aether, max = Haven.maxAether, color = '#f59e0b' })
@@ -40,7 +58,10 @@ function haven_refresh_hud()
     or (pixos.get_flag('met_orin') and 'Cross the Skyward Viaduct to the Obsidian Sanctum' or 'Speak with Master Orin by the fountain')
   pixos.ui.panel('quest', {
     title = pixos.t('quest.title'),
-    lines = { step }
+    lines = {
+      'Active: ' .. haven_member_label(),
+      step
+    }
   })
 end
 
@@ -49,6 +70,9 @@ pixos.register_mode('adventure', {
   setup = function(params)
     local savedShards = pixos.get_flag('aether_shards')
     if savedShards then Haven.shards = savedShards end
+    if pixos.get_flag('spire_rekindled') and Haven.foes.vespera then
+      Haven.foes.vespera.alive = false
+    end
     for _, list in pairs(Haven.shrinePickups) do
       for _, item in ipairs(list) do
         if pixos.get_flag('picked_' .. item.id) then

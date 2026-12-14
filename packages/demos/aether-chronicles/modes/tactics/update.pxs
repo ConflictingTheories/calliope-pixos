@@ -1,13 +1,15 @@
 -- Aether Chronicles Tactics Mode Update
+-- Supports full 3-unit party swapping (Kael, Lyra, Pip), grid movement, range-checked
+-- attacks/AoE skills, visible Geo Panels, and Geo Chain detonation.
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
-  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
-    return
+  if TacticsState.cursorCool > 0 then
+    TacticsState.cursorCool = math.max(0, TacticsState.cursorCool - 16.67)
   end
 
-  if TacticsState.cooldown > 0 then
-    TacticsState.cooldown = math.max(0, TacticsState.cooldown - 16.67)
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
   end
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
@@ -23,58 +25,143 @@ return function(time, params)
   end
 
   if pixos.is_action_pressed('explore') then
+    if TacticsState.substate == 'move' or TacticsState.substate == 'target' then
+      tactics_open_menu(TacticsState.activeUnit)
+      return
+    end
+    pixos.clear_highlight()
     pixos.hide_action_menu()
     pixos.set_zone('eco_sanctuary')
     pixos.set_mode('explore')
     return
   end
 
+  if TacticsState.substate == 'done' or TacticsState.phase ~= 'player' then return end
+
+  local unit = TacticsState.units[TacticsState.activeUnit]
+  if not unit then return end
+
+  local function cycle_ally()
+    local order = { 'kael', 'lyra', 'pip' }
+    local idx = 1
+    for i, id in ipairs(order) do
+      if id == TacticsState.activeUnit then idx = i; break end
+    end
+    for step = 1, 3 do
+      local nextId = order[((idx + step - 1) % 3) + 1]
+      if TacticsState.units[nextId] and TacticsState.units[nextId].hp > 0 then
+        tactics_open_menu(nextId)
+        return
+      end
+    end
+  end
+
   -- Handle Battle Command Menu selection
   local chosen = pixos.consume_menu_action()
-  if chosen and TacticsState.phase == 'player' then
+  if chosen then
     if chosen == '__cancel__' then
-      TacticsState.substate = 'move'
+      tactics_open_menu(unit.id)
       return
-    elseif chosen == 'Aether Slash' or chosen == 'Starlight Flare' or chosen == 'Blazing Knuckle' then
-      tactics_perform_vfx_skill('kael', chosen)
-    elseif chosen == 'Advance Forward' then
-      local p = pixos.get_sprite_pos('kael')
-      if p and pixos.can_walk(p[1], p[2] - 2, 'kael') then
-        pixos.move_sprite('kael', 0, -2)
-        TacticsState.units.kael.y = TacticsState.units.kael.y - 2
+    elseif string.find(chosen, 'Move', 1, true) and not unit.moved then
+      TacticsState.substate = 'move'
+      tactics_compute_reachable(unit)
+      pixos.show_interaction_prompt('Select a blue tile to Move (Click or E · Esc cancel)')
+    elseif chosen == 'Aether Mend Party (15 SP)' or chosen == 'Geo Chain Detonate (14 SP · All Panels)' then
+      tactics_perform_skill(unit.id, chosen)
+    elseif string.find(chosen, 'Aether Slash', 1, true) or string.find(chosen, 'Blazing Knuckle', 1, true)
+      or string.find(chosen, 'Starlight Flare', 1, true) or string.find(chosen, 'Quick Bolt', 1, true) then
+      local spCost = string.find(chosen, '18 SP', 1, true) and 18 or (string.find(chosen, '12 SP', 1, true) and 12 or 0)
+      if unit.sp < spCost then
+        pixos.show_banner('NOT ENOUGH SP (NEEDS ' .. tostring(spCost) .. ' SP)!', '#ef4444', 1100)
+        tactics_open_menu(unit.id)
+        return
       end
-      tactics_open_menu('kael')
+      local rng = string.find(chosen, 'Rng 4', 1, true) and 4 or (string.find(chosen, 'Rng 3', 1, true) and 3 or 2)
+      TacticsState.pendingSkill = chosen
+      TacticsState.substate = 'target'
+      tactics_compute_targets(unit, rng)
+      if #TacticsState.targets == 0 then
+        pixos.show_banner('Target out of range (' .. tostring(rng) .. ' tiles)! Move closer first!', '#f97316', 1300)
+        tactics_open_menu(unit.id)
+        return
+      end
+      pixos.show_interaction_prompt('Select highlighted target for ' .. chosen .. ' (Click or E · Esc cancel)')
+    elseif string.find(chosen, 'Switch Ally', 1, true) then
+      cycle_ally()
     elseif chosen == 'End Turn' then
       tactics_enemy_turn()
+    else
+      tactics_open_menu(unit.id)
     end
     return
   end
 
-  if TacticsState.substate == 'done' or TacticsState.phase ~= 'player' then
+  if pixos.is_action_pressed('switch_unit') then
+    if TacticsState.substate == 'move' or TacticsState.substate == 'target' then
+      tactics_open_menu(unit.id)
+    else
+      cycle_ally()
+    end
     return
   end
 
-  -- Allow walking Kael around the arena & reopening menu with E
-  local pos = pixos.get_sprite_pos('kael')
-  if pos then
-    local dx, dy = 0, 0
-    local spd = 0.085
-    if pixos.is_action_held('move_up') then dy = -spd
-    elseif pixos.is_action_held('move_down') then dy = spd end
-    if pixos.is_action_held('move_left') then dx = -spd
-    elseif pixos.is_action_held('move_right') then dx = spd end
-    if (dx ~= 0 or dy ~= 0) and pixos.can_walk(pos[1] + dx, pos[2] + dy, 'kael') then
-      pixos.move_sprite('kael', dx, dy)
+  -- Grid cursor & click selection for Move / Target
+  if TacticsState.substate == 'move' or TacticsState.substate == 'target' then
+    local hovered = pixos.get_hovered_tile()
+    if hovered then
+      local hx = pixos.from(hovered, 'x')
+      local hy = pixos.from(hovered, 'y')
+      if hx and hy then
+        TacticsState.cursorX = hx
+        TacticsState.cursorY = hy
+      end
     end
-  end
-  if TacticsState.cooldown <= 0 and pixos.is_action_pressed('interact') then
-    TacticsState.cooldown = 350
-    if pos and math.abs(pos[1] - 6) < 1.8 and math.abs(pos[2] - 10) < 1.8 then
-      pixos.hide_action_menu()
-      pixos.set_zone('eco_sanctuary')
-      pixos.set_mode('explore')
-    elseif TacticsState.substate ~= 'done' then
-      tactics_open_menu('kael')
+
+    if TacticsState.cursorCool <= 0 then
+      local dx, dy = 0, 0
+      if pixos.is_action_held('move_up') or pixos.is_action_held('cursor_up') then dy = -1
+      elseif pixos.is_action_held('move_down') or pixos.is_action_held('cursor_down') then dy = 1
+      elseif pixos.is_action_held('move_left') or pixos.is_action_held('cursor_left') then dx = -1
+      elseif pixos.is_action_held('move_right') or pixos.is_action_held('cursor_right') then dx = 1 end
+      if dx ~= 0 or dy ~= 0 then
+        TacticsState.cursorX = math.max(1, math.min(11, TacticsState.cursorX + dx))
+        TacticsState.cursorY = math.max(1, math.min(11, TacticsState.cursorY + dy))
+        TacticsState.cursorCool = 140
+      end
+    end
+    pixos.set_tile_overlay(3, { { x = TacticsState.cursorX, y = TacticsState.cursorY } }, 240)
+
+    local clicked = pixos.consume_clicked_tile()
+    local confirmed = pixos.is_action_pressed('interact') or pixos.is_action_pressed('confirm')
+    local tx = clicked and pixos.from(clicked, 'x') or TacticsState.cursorX
+    local ty = clicked and pixos.from(clicked, 'y') or TacticsState.cursorY
+
+    if clicked or confirmed then
+      if TacticsState.substate == 'move' then
+        for _, cell in ipairs(TacticsState.reachable) do
+          if cell.x == tx and cell.y == ty then
+            unit.x, unit.y = tx, ty
+            unit.moved = true
+            pixos.set_sprite_pos(unit.id, tx, ty)
+            pixos.play_sfx('audio/sfx/hit.ogg')
+            local geo = tactics_geo_at(tx, ty)
+            if geo then
+              pixos.show_banner(unit.name .. ' claimed ' .. geo.label .. '!', '#38bdf8', 1100)
+            end
+            tactics_open_menu(unit.id)
+            return
+          end
+        end
+      elseif TacticsState.substate == 'target' then
+        for _, tgt in ipairs(TacticsState.targets) do
+          if tgt.x == tx and tgt.y == ty then
+            local sk = TacticsState.pendingSkill
+            TacticsState.pendingSkill = nil
+            tactics_perform_skill(unit.id, sk)
+            return
+          end
+        end
+      end
     end
   end
 end

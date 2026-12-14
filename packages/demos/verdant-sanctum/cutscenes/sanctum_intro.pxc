@@ -3,25 +3,29 @@
 @camera zoom 10.5 [duration=700]
 @vfx vfx/verdant_bloom.vfx.json
 @speaker Aurelia [portrait=textures/portraits/aurelia.png]
-The morning wind carries pollen across the terraced stone, yet the roots beneath Rosewood Bastion are trembling with blight.
+The morning breeze smells like rosemary and sunlight... right up until the flagstones start growling. Rosewood Bastion is crawling with blight again.
+@camera zoom 11.5 [duration=350]
 @speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-You hear it too, Aurelia. Just as in the old Chronicle of the Mana Seed, the grove remembers every oath spoken beneath its canopy.
+Blight? In MY botanical conservatory?! Inconceivable! ...Though I suppose life, uh, finds a way—preferably not by chewing through my prize masonry.
 @speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-Before you cross the eastern bridge with Bramble, the northern Sun-Dial holds the key to the bioluminescent Whispering Grotto—and the Sunblade Relic sleeps within.
-? Seek the Secret Whispering Grotto first -> path_grotto
-? Rally Bramble at the Eastern Bridge for Rosewood Bastion -> path_bastion
+Before you and Bramble storm the Bastion, the northern Sun-Dial opens the Whispering Grotto—where the Sunblade Relic sleeps. Inside the Bastion, watch the glowing Geo Panels: Amber boosts ATK, Azure cuts damage, and Aurelia's Sunburst Nova splashes in a full Cross-AoE!
+@speaker Aurelia [portrait=textures/portraits/aurelia.png]
+And Bramble's Thorn Bastion shields the whole squad AND spikes attackers back. Not bad for a walking hedge.
+? Seek the Secret Whispering Grotto first (Claim the Sunblade!) -> path_grotto
+? Rally Bramble at the Eastern Bridge ("Hold onto your petals!") -> path_bastion
 
 @label path_grotto
 @do setFlag verdant_intent grotto
 @vfx vfx/grotto_resonance.vfx.json
 @speaker Aurelia [portrait=textures/portraits/aurelia.png]
-Then we align the Sun-Dial first. If the Wisp Keeper still guards the Sunblade, its light will cleanse the Bastion in half the turns.
+Sun-Dial first. If we bring the Sunblade to Rosewood Bastion, that Gilded Golem won't even finish its opening monologue.
 @camera pop 320
 @end
 
 @label path_bastion
 @do setFlag verdant_intent bastion
+@effect shake 220
 @speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-Brave heart. Meet Bramble by the eastern arch—or press [B] to deploy straight to Rosewood Bastion when your strategy is set.
+Bold heart, sharper blade! Rally Bramble at the eastern arch—or press [B] to drop straight into Rosewood Bastion. Hold onto your petals!
 @camera pop 320
 @end

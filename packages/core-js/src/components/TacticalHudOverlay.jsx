@@ -90,6 +90,7 @@ export default function TacticalHudOverlay({
     toasts: [],
   });
   const portraitCacheRef = useRef({});
+  const actionMenuOpenedAtRef = useRef(0);
 
   const activeMessage = isPreview ? previewState.message || null : message;
   const activeChoice = isPreview ? previewState.choice || null : choice;
@@ -169,6 +170,10 @@ export default function TacticalHudOverlay({
         setHudState(DEFAULT_HUD_STATE);
         setRuntimeTheme(null);
       } else if (type === 'actionMenu') {
+        if (payload?.visible) {
+          actionMenuOpenedAtRef.current =
+            typeof performance !== 'undefined' ? performance.now() : Date.now();
+        }
         setHudState(prev => ({
           ...prev,
           actionMenu: payload?.visible ? payload.options || {} : null,
@@ -364,6 +369,7 @@ export default function TacticalHudOverlay({
       if (typeof window !== 'undefined') {
         window.__pixosSelectedMenuAction = item;
       }
+      getEngine()?.inputManager?.flushTransientInput?.();
       window.dispatchEvent(
         new CustomEvent('pixos:action-menu-select', {
           detail: { item, unit: activeHudState.actionMenu?.unit || null },
@@ -371,7 +377,7 @@ export default function TacticalHudOverlay({
       );
       setHudState(prev => ({ ...prev, actionMenu: null }));
     },
-    [isPreview, onPreviewAction, activeHudState.actionMenu, getWorld]
+    [isPreview, onPreviewAction, activeHudState.actionMenu, getWorld, getEngine]
   );
 
   const dismissMessage = useCallback(() => {
@@ -612,6 +618,8 @@ export default function TacticalHudOverlay({
       }
       if (items.length > 0) {
         const safeMenuIndex = Math.max(0, Math.min(items.length - 1, menuIndex));
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const menuReady = now - actionMenuOpenedAtRef.current >= 80;
         if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
           e.preventDefault();
           e.stopPropagation();
@@ -623,11 +631,16 @@ export default function TacticalHudOverlay({
         } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
-          if (!e.repeat) selectMenuItem(items[safeMenuIndex]);
+          if (!e.repeat && menuReady) selectMenuItem(items[safeMenuIndex]);
         } else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          if (!e.repeat) selectMenuItem('__cancel__');
+          if (!e.repeat && menuReady) selectMenuItem('__cancel__');
+        } else if (e.key === 'Tab') {
+          // Prevent browser focus jump while letting engine Keyboard handle Tab (e.g. switch_unit).
+          e.preventDefault();
+        } else {
+          swallowModalKey(e);
         }
       }
     };

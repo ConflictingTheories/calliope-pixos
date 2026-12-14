@@ -4,23 +4,27 @@
 @transition bayer_fade [duration=450]
 @camera zoom 10.4 [duration=550]
 @vfx vfx/sun_relic_burst.vfx.json
-Lyra: Keep your footing, Caelum! The Iron Sentinel sealed the Sky Spire summit gate and scattered the Sunlit Keep's relics across the upper battlements.
-Hero: Classic citadel lockdown. How high is the climb to the summit gate?
-Lyra: Two tiers of sheer stone—you will need a running jump [Shift + Space] to clear the ramparts, and a Sprint Lunge [Shift + J] to crack the Sentinel's bronze plating.
-? Take the Rooftop Relic Route (Hunt the Sun Jewel first) -> route_relic
-? Challenge the Iron Sentinel head-on for the Citadel Key -> route_duel
+Lyra: Keep your boots planted, Caelum! The Iron Sentinel locked down the Sky Spire summit gate and hid the Sunlit Keep's relics across the upper battlements.
+@camera zoom 11.4 [duration=320]
+Hero: "Come out to the Skyward Citadel," she said. "We'll get together, have a few laughs..." Now I'm dodging a twelve-foot bronze toaster on a windy roof!
+Lyra: Save the action-hero one-liners for the Sentinel! Use [Shift + Space] for running jumps, chain 3-hit combos with [J/F], or leap and strike mid-air for an Air Plunge AoE shockwave!
+Hero: And if the Sentinel winds up that giant mace?
+Lyra: Jump or sidestep before it drops—this briefing will self-destruct if you face-tank it! Pick your infiltration plan:
+? Take the Rooftop Relic Route (Mission: Sun Jewel first) -> route_relic
+? Challenge the Iron Sentinel head-on ("Yippee-ki-yay, tin can!") -> route_duel
 
 @label route_relic
 @do setFlag sky_route relic
-Lyra: Smart thief's instinct. Scale the western parapet for the Sun Jewel and check the Skyward Chest—then sweep east for the Heart Crystal if you take a hit!
-Hero: Watch the horizon, Lyra. I will be back before the sundial shifts.
+Lyra: Classic rooftop ghost. Scale the western parapet for the Sun Jewel and crack the Skyward Chest—then sweep east for the Heart Crystal if you take a scratch!
+Hero: Watch the horizon, Lyra. I'll be back before the credits roll.
 @camera pop 300
 @end
 
 @label route_duel
 @do setFlag sky_route duel
 @vfx vfx/sky_slash.vfx.json
-Hero: No detours. I break the Iron Sentinel, take the Citadel Key, and climb straight for the Spire Guardian.
-Lyra: Watch its patrol arc near the central plaza—strike while sprinting for bonus critical damage!
+@effect shake 250
+Hero: No detours. I drop an Air Plunge right on the Iron Sentinel's helmet, take the Citadel Key, and climb straight for the Spire Guardian.
+Lyra: Watch its golden windup flash in the central plaza—strike while sprinting or airborne to shatter its guard!
 @camera pop 300
 @end

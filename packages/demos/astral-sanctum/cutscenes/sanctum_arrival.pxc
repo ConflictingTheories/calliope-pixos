@@ -8,25 +8,29 @@
 @transition bayer_fade [duration=550]
 @camera zoom 10.2 [duration=700]
 @vfx storm_fury
-Orion: Halt, Starbearer. Beyond this crystal span lies the Sanctum Throne, where Aurelion bends twilight into an eternal eclipse.
-Sera: The stellar currents are fracturing—even the summon pedestals are humming with raw Eidolon resonance.
-Orion: You have two choices before you cross the bridge: attune with Bahamut at the western pedestal to master Overdrive summons, or march straight into the Sovereign throne room.
-? Swear the Vanguard Oath (Aggressive Overdrive) -> oath_vanguard
-? Swear the Astral Oath (Summon & Barrier focus) -> oath_astral
+Orion: Hold the line, Starbearer. Beyond this crystal span sits Aurelion—bending twilight into an eternal eclipse and monologuing at a truly criminal volume.
+@camera zoom 11.4 [duration=380]
+Sera: The stellar currents are snapping like violin strings! Even the Bahamut pedestal is humming—and Aurelion's Eclipse Shards are already orbiting the throne.
+Orion: What we sever in starlight echoes in eternity, Lyra. And remember: some sovereigns are always trying to ice-skate uphill.
+Sera: Translation: swap between all three of us with [Tab], shatter his Eclipse Shards with AoE summons, and have Orion drop Chrono Break before Aurelion goes full supernova!
+Orion: Choose your opening vow before we cross the bridge, Starbearer:
+? Swear the Vanguard Oath ("Are you not entertained?!" — Overdrive focus) -> oath_vanguard
+? Swear the Astral Oath (Bahamut AoE & Party Barrier focus) -> oath_astral
 
 @label oath_vanguard
 @do setFlag astral_oath vanguard
 @vfx dimension_slash
 @effect shake 400
-Orion: Then let your blade cut the sky itself. When Aurelion raises the Eclipse Barrier, unleash Dimension Sever without hesitation!
-Sera: I will hold the starlight weave open behind you. Press [M] anytime for the Sanctum Grimoire and atmosphere controls.
+@camera zoom 12.0 [duration=300]
+Orion: Then let your blade split the sky in half! Build MP with Starlight Slash, then unleash Dimension Sever right through his ego!
+Sera: I'll keep Astral Elixir queued so nobody stays down. Press [M] anytime for the Sanctum Grimoire—and let's give Aurelion a show!
 @camera pop 320
 @end
 
 @label oath_astral
 @do setFlag astral_oath astral
 @vfx summon_circle
-Sera: Wise choice. Inspect the Bahamut Pedestal first to synchronize Celestial Judgment—it shatters eclipse armor in a single barrage.
-Orion: May the old constellations guide your steps across the bridge.
+Sera: Smart play. Attune at the western Bahamut Pedestal first—one Celestial Judgment wipes the Eclipse Shards clean off the board.
+Orion: Stay sharp, watch your MP bars, and let's show this self-proclaimed god what real choreography looks like.
 @camera pop 320
 @end

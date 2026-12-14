@@ -699,12 +699,15 @@ export default class GLEngine {
       }
     }
 
-    // Advance deterministic fixed-timestep simulation (respecting hit-stop & timeScale)
+    // Advance deterministic fixed-timestep simulation (paused during gameplay lock/pause or hit-stop)
     const rawDelta = Math.min(this.timer.deltaTime / 1000, 0.1);
-    const { isHitStopped } = this.stepSimulation(rawDelta, timestamp);
+    const isPausedOrLocked = Boolean(this.isGameplayLocked() || this.spritz?.world?.isPaused);
+    const { isHitStopped } = isPausedOrLocked
+      ? { isHitStopped: false }
+      : this.stepSimulation(rawDelta, timestamp);
 
-    // Update and render based on the active game mode (frozen during hit-stop)
-    if (!isHitStopped && !this.inputManager.handleInput(timestamp)) {
+    // Update and render based on the active game mode (frozen during hit-stop or pause)
+    if (!isHitStopped && !isPausedOrLocked && !this.inputManager.handleInput(timestamp)) {
       // If mode doesn't handle input, do default update
       this.spritz.update(timestamp);
     }
@@ -744,8 +747,8 @@ export default class GLEngine {
     this.renderManager.activateShaderProgram();
 
     if (!isHitStopped) {
-      this.modeManager.update(timestamp); // Update active mode
-      if (this.renderManager && this.renderManager.updateParticles) {
+      this.modeManager.update(timestamp); // Update active mode (modes still poll UI menus while locked)
+      if (!isPausedOrLocked && this.renderManager && this.renderManager.updateParticles) {
         this.renderManager.updateParticles(timestamp);
       }
     }

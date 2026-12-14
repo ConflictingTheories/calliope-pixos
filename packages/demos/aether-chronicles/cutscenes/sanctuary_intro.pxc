@@ -5,33 +5,38 @@
 @transition bayer_fade [duration=450]
 @camera zoom 10.5 [duration=600]
 @vfx vfx/eco_surge.vfx.json
-Lyra: Listen to the harmonic hum beneath the flagstones, Kael. The Blue Eco Fountain has not surged like this since the Starfall Collapse.
-Kael: Every obelisk in the courtyard is vibrating in sync. If the Precursor Conduit is waking up, the Spire Sentinel will lock down the entire sector.
-Pip: Too late for quiet recon, dood! My sensors just spiked off the charts—the Aether Spire is drawing power from every Geo Panel on the plateau!
-Lyra: Before we breach the northern Rune Portal, we should set our tactical doctrine. The Spire rewards either raw Eco momentum or disciplined Geo Panel chains.
-? Channel Blue Eco Overcharge (+ATK focus) -> doctrine_eco
-? Prepare Geo Chain Protocols (+Tactical focus) -> doctrine_geo
+Lyra: Feel that bass drop under the flagstones, Kael? The Blue Eco Fountain hasn't hummed like this since the Starfall Collapse.
+@camera zoom 11.4 [duration=350]
+Kael: Every obelisk in the courtyard is vibrating in sync. Either the Precursor Conduit is waking up, or somebody left a giant subwoofer in the Spire.
+@effect shake 220
+Pip: Worse, dood! My scanner just redlined! The Aether Spire is siphoning every Geo Panel on the plateau—we're talking full Matrix-level grid distortion!
+Lyra: Spare me the green rain, Pip. Take the Blue Eco pill and we hit the Spire like a freight train; take the Geo Chain pill and we turn the Sentinel's own floor into a disco inferno.
+Pip: Would you like to know more, dood?! Pick our tactical doctrine before we breach the northern Rune Portal!
+? Channel Blue Eco Overcharge ("Dodge this." +ATK focus) -> doctrine_eco
+? Prepare Geo Chain Protocols ("Big bada-boom!" +Tactical focus) -> doctrine_geo
 ? Ask Pip about the hidden Precursor Chest -> chest_hint
 
 @label doctrine_eco
 @do setFlag aether_doctrine eco
 @vfx vfx/eco_surge.vfx.json
-Kael: We hit fast and break the Sentinel before its shields cycle. Blue Eco Overcharge—keep moving, keep striking!
-Lyra: Bold as ever. I will align my symbology to amplify your strikes once we cross the portal.
+@camera zoom 11.8 [duration=300]
+Kael: No speeches. We hit fast, swap squad members on [Tab], and crack the Sentinel before its shields cycle. Blue Eco Overcharge!
+Lyra: Bold, reckless, and mildly theatrical. I'll weave Starlight Flare AoE from range while you draw its fire.
 @camera pop 300
 @end
 
 @label doctrine_geo
 @do setFlag aether_doctrine geo
 @vfx vfx/geo_chain_burst.vfx.json
-Lyra: Smart call. Inside the Aether Spire, Red and Blue Geo Panels amplify Attack and EXP. Shatter a Geo Symbol on a colored tile to detonate a chain reaction!
-Pip: Chain-color explosions, dood! Nothing breaks a Sentinel barrier faster than turning its own floor against it!
+@effect shake 300
+Lyra: Now you're thinking in four dimensions. Inside the Spire, Crimson Might boosts ATK, Azure Aegis cuts damage, and Emerald Regen patches us up every turn.
+Pip: And when I trigger Geo Chain Detonate, dood? BIG BADA-BOOM! Every lit panel cascades right into the Sentinel's face!
 @camera pop 300
 @end
 
 @label chest_hint
 @do setFlag aether_chest_hint true
-Pip: Check the southwest ruins before you warp, dood! There is a Precursor Chest holding a Gunblade Core and three Aether Potions!
-Lyra: Grab the gear, then step through the northern Rune Portal—or press [B] whenever you are ready to deploy.
+Pip: Psst—check the southwest ruins before you warp, dood! There's a Precursor Chest with a Gunblade Core and three Aether Potions. Consider it your tactical Multipass!
+Lyra: Grab the gear, then step through the northern Rune Portal—or press [B] when you're ready to drop in hot.
 @camera pop 300
 @end

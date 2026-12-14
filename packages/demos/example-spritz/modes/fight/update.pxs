@@ -1,9 +1,151 @@
--- Fight mode per-frame update
+-- Fight mode per-frame update (Real-time range/facing combat, Dodge i-frames, Elemental Surge AoE)
 return function(time, params)
-  if pixos and pixos.is_input_locked and pixos.is_input_locked() then
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
     return
   end
-  if pixos and pixos.is_action_pressed and pixos.is_action_pressed('cancel') then
+  if not FightMode or not FightMode.active then return end
+
+  if pixos.is_action_pressed('cancel') then
     pixos.set_mode('explore')
+    return
+  end
+
+  local dt = 16.67
+  if FightMode.attackCool > 0 then FightMode.attackCool = math.max(0, FightMode.attackCool - dt) end
+  if FightMode.dodgeCool > 0 then FightMode.dodgeCool = math.max(0, FightMode.dodgeCool - dt) end
+  if FightMode.invulnTimer > 0 then FightMode.invulnTimer = math.max(0, FightMode.invulnTimer - dt) end
+  if FightMode.comboTimer > 0 then
+    FightMode.comboTimer = math.max(0, FightMode.comboTimer - dt)
+    if FightMode.comboTimer <= 0 then FightMode.combo = 0 end
+  end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local bpos = pixos.get_sprite_pos('boss')
+  if bpos then FightMode.bossX, FightMode.bossY = bpos[1], bpos[2] end
+
+  -- Movement
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+  if dx ~= 0 or dy ~= 0 then
+    local mag = math.sqrt(dx * dx + dy * dy)
+    FightMode.faceX, FightMode.faceY = dx / mag, dy / mag
+    local sx, sy = FightMode.faceX * 0.11, FightMode.faceY * 0.11
+    if pixos.can_walk(px + sx, py + sy, 'avatar') then
+      pixos.move_sprite('avatar', sx, sy)
+      px, py = px + sx, py + sy
+    end
+  end
+
+  -- Dodge Roll with i-frames (Shift / sprint)
+  if FightMode.dodgeCool <= 0 and pixos.is_action_pressed('sprint') then
+    FightMode.dodgeCool = 850
+    FightMode.invulnTimer = 420
+    local tx, ty = px + FightMode.faceX * 1.4, py + FightMode.faceY * 1.4
+    if pixos.can_walk(tx, ty, 'avatar') then
+      pixos.set_sprite_pos('avatar', tx, ty)
+      px, py = tx, ty
+    end
+    pixos.emit_particles({ px, py, 0.6 }, { count = 14, life = 320, speed = 0.08, size = 0.12, color = { 0.4, 0.9, 1.0 } })
+  end
+
+  local function hit_boss(dmg, isAoE)
+    FightMode.bossHp = math.max(0, FightMode.bossHp - dmg)
+    pixos.show_damage_number(FightMode.bossX, FightMode.bossY, dmg, { type = isAoE and 'crit' or 'damage' })
+    pixos.play_pixel_vfx(isAoE and 'fire' or 'slash', { targetId = 'boss' })
+    pixos.screen_shake(isAoE and 0.36 or 0.2, 180)
+    fight_sync_hud()
+    if FightMode.bossHp <= 0 then
+      FightMode.active = false
+      pixos.show_banner('VICTORY! ELEMENTAL SOVEREIGN VANQUISHED!', '#facc15', 2200)
+      pixos.run_trigger('event/boss_victory')
+      pixos.set_mode('explore')
+    end
+  end
+
+  -- Melee Combo Strike (J / attack / select)
+  if FightMode.attackCool <= 0 and (pixos.is_action_pressed('attack') or pixos.is_action_pressed('select')) then
+    FightMode.combo = (FightMode.combo % 3) + 1
+    FightMode.comboTimer = 1200
+    FightMode.attackCool = 320
+    FightMode.mp = math.min(FightMode.maxMp, FightMode.mp + 6)
+    pixos.play_pixel_vfx('slash', { targetId = 'avatar' })
+    local vx, vy = FightMode.bossX - px, FightMode.bossY - py
+    local dist = math.sqrt(vx * vx + vy * vy)
+    local dot = dist > 0.01 and ((vx / dist) * FightMode.faceX + (vy / dist) * FightMode.faceY) or 1.0
+    if dist <= 2.2 and (dot >= 0.2 or dist <= 0.9) then
+      local dmg = math.floor(28 * (1 + (FightMode.combo - 1) * 0.25))
+      hit_boss(dmg, FightMode.combo == 3)
+      if not FightMode.active then return end
+    end
+    fight_sync_hud()
+  end
+
+  -- Elemental Surge AoE (E / interact, 25 MP, radius 3.6)
+  if FightMode.attackCool <= 0 and pixos.is_action_pressed('interact') then
+    if FightMode.mp >= 25 then
+      FightMode.mp = FightMode.mp - 25
+      FightMode.attackCool = 480
+      pixos.emit_particles({ px, py, 0.8 }, { count = 36, life = 550, speed = 0.12, spread = 1.6, size = 0.16, color = { 1.0, 0.6, 0.2 } })
+      local dist = math.sqrt((FightMode.bossX - px) ^ 2 + (FightMode.bossY - py) ^ 2)
+      if dist <= 3.6 then
+        hit_boss(72, true)
+        if not FightMode.active then return end
+      end
+      fight_sync_hud()
+    else
+      pixos.show_banner('Needs 25 MP for Elemental Surge!', '#ef4444', 1000)
+    end
+  end
+
+  -- Boss AI with Phase 2 Enrage + Telegraphed Shockwave
+  if FightMode.bossHp < FightMode.bossMaxHp * 0.5 and FightMode.bossPhase == 1 then
+    FightMode.bossPhase = 2
+    pixos.show_banner('ELEMENTAL SOVEREIGN ENTERS PHASE 2!', '#ef4444', 1500)
+    pixos.screen_shake(0.38, 280)
+  end
+
+  local dist = math.sqrt((px - FightMode.bossX) ^ 2 + (py - FightMode.bossY) ^ 2)
+  if FightMode.bossWindup > 0 then
+    FightMode.bossWindup = FightMode.bossWindup - dt
+    if FightMode.bossWindup <= 0 then
+      FightMode.bossAttackCool = FightMode.bossPhase == 2 and 1250 or 1750
+      pixos.emit_particles({ FightMode.bossX, FightMode.bossY, 0.8 }, { count = 30, life = 450, speed = 0.12, size = 0.16, color = { 1.0, 0.25, 0.25 } })
+      if dist <= 2.6 and FightMode.invulnTimer <= 0 then
+        FightMode.invulnTimer = 800
+        local bdmg = FightMode.bossPhase == 2 and 34 or 24
+        FightMode.hp = math.max(0, FightMode.hp - bdmg)
+        pixos.show_damage_number(px, py, bdmg, { type = 'damage' })
+        pixos.screen_shake(0.28, 180)
+        fight_sync_hud()
+        if FightMode.hp <= 0 then
+          FightMode.active = false
+          pixos.show_banner('DEFEAT... FALLING BACK!', '#ef4444', 2000)
+          pixos.run_trigger('event/boss_defeat')
+          pixos.set_mode('explore')
+          return
+        end
+      end
+    end
+  else
+    FightMode.bossAttackCool = math.max(0, FightMode.bossAttackCool - dt)
+    if dist <= 2.4 and FightMode.bossAttackCool <= 0 then
+      FightMode.bossWindup = 550
+      pixos.show_banner('Sovereign charges Elemental Slam! Dodge (Shift)!', '#f97316', 600)
+    elseif dist > 1.8 then
+      local spd = FightMode.bossPhase == 2 and 0.042 or 0.030
+      local nx = FightMode.bossX + ((px - FightMode.bossX) / dist) * spd
+      local ny = FightMode.bossY + ((py - FightMode.bossY) / dist) * spd
+      if pixos.can_walk(nx, ny, 'boss') then
+        FightMode.bossX, FightMode.bossY = nx, ny
+        pixos.set_sprite_pos('boss', nx, ny)
+      end
+    end
   end
 end

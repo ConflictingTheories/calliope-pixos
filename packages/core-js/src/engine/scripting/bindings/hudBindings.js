@@ -51,15 +51,23 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
     },
     clear_hud_timer: () => emitHudEvent('timer', { visible: false }),
     show_action_menu: options => {
+      const world = engine.world || engine.spritz?.world;
+      if (world) world._selectedMenuAction = null;
+      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
       emitHudEvent('actionMenu', { visible: true, options: toPlainVal(options) });
     },
-    hide_action_menu: () => emitHudEvent('actionMenu', { visible: false }),
+    hide_action_menu: () => {
+      const world = engine.world || engine.spritz?.world;
+      if (world) world._selectedMenuAction = null;
+      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+      emitHudEvent('actionMenu', { visible: false });
+    },
     consume_menu_action: () => {
       const world = engine.world || engine.spritz?.world;
       const action =
         world?._selectedMenuAction ||
-        (typeof window !== 'undefined' ? window.__pixosSelectedMenuAction : null) ||
-        null;
+        (typeof window !== 'undefined' ? window.__pixosSelectedMenuAction : undefined) ||
+        undefined;
       if (world) world._selectedMenuAction = null;
       if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
       return action;
@@ -98,7 +106,7 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
       panel: (id, spec) => getUiMgr().setPanel(id, toPlainVal(spec) || {}),
       menu: (id, spec) => getUiMgr().showMenu(id, toPlainVal(spec) || {}),
       select_menu: (id, indexOrValue) => getUiMgr().selectMenuItem(id, indexOrValue),
-      consume_menu: id => getUiMgr().consumeMenuSelection(id),
+      consume_menu: id => getUiMgr().consumeMenuSelection(id) ?? undefined,
       has_open_menu: () => getUiMgr().hasOpenMenu(),
       hide_menu: id => getUiMgr().hideMenu(id),
       toast: (msg, opts) => getUiMgr().toast(msg, toPlainVal(opts) || {}),

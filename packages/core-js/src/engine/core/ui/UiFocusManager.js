@@ -106,6 +106,7 @@ export default class UiFocusManager {
     const eng = this.engine;
     if (!eng) return false;
     const world = eng.spritz?.world || eng.world;
+    if (world?.isPaused) return true;
     if (world?._pendingMessage || world?._pendingChoice) return true;
     if (eng.uiManager?.hasOpenMenu?.()) return true;
     if (eng.menuManager?.getActive?.()) return true;

@@ -139,6 +139,10 @@ export default class AudioSystem {
     this.trackMetadata = new Map();
     /** @type {Map<string, Map<string, { source: AudioBufferSourceNode, gain: GainNode, weight: number }>>} */
     this.stemGroups = new Map();
+    /** @type {number} Monotonic sequence counter to cancel stale async playMusic loads */
+    this._musicSeq = 0;
+    /** @type {string|null} Currently playing music track key for deduplication */
+    this._currentMusicKey = null;
   }
 
   /**
@@ -432,6 +436,8 @@ export default class AudioSystem {
       }
     }
     if (stopAllChannels || channelName === 'music') {
+      this._musicSeq++;
+      this._currentMusicKey = null;
       for (const [id, track] of this.musicTracks) {
         try {
           track.source?.stop();
@@ -448,22 +454,38 @@ export default class AudioSystem {
 
   /**
    * Plays music with optional crossfade from current track.
+   * Deduplicates identical active tracks and cancels stale async loads so
+   * rapid mode/zone transitions never stack overlapping BGM tracks.
    * @param {string|AudioBuffer} music - URL or AudioBuffer
    * @param {object} [options] - Playback options
    * @param {number} [options.fadeIn=2] - Fade in duration in seconds
    * @param {number} [options.fadeOut=2] - Fade out duration for current track
    * @param {boolean} [options.loop=true] - Whether to loop
+   * @param {boolean} [options.forceRestart=false] - Restart even if same track is already playing
    * @returns {Promise<void>}
    */
   async playMusic(music, options = {}) {
     try {
+      const musicKey = typeof music === 'string' ? music : null;
+      if (
+        musicKey &&
+        !options.forceRestart &&
+        this._currentMusicKey === musicKey &&
+        this.musicTracks.size > 0
+      ) {
+        return;
+      }
+
+      const seq = ++this._musicSeq;
+
       if (!this.context) await this.init();
-      if (!this.context) return;
+      if (!this.context || seq !== this._musicSeq) return;
       if (this.context.state === 'suspended') {
         await this.resume().catch(() => {});
       }
+      if (seq !== this._musicSeq) return;
 
-      const meta = typeof music === 'string' ? this.trackMetadata.get(music) || {} : {};
+      const meta = musicKey ? this.trackMetadata.get(musicKey) || {} : {};
       const {
         fadeIn = 2,
         fadeOut = 2,
@@ -473,13 +495,27 @@ export default class AudioSystem {
       } = options;
 
       const buffer = typeof music === 'string' ? await this.loadBuffer(music) : music;
-      if (!buffer) return;
+      if (!buffer || seq !== this._musicSeq) return;
       const channel = this.channels.get('music');
       if (!channel) return;
+
+      // Cross-stop any active interactive stem groups so stems and BGM never clash
+      for (const groupId of Array.from(this.stemGroups.keys())) {
+        this.stopStems(groupId, Math.min(fadeOut, 0.4));
+      }
 
       // Fade out current music
       if (this.musicTracks.size > 0) {
         for (const [id, track] of this.musicTracks) {
+          if (fadeOut <= 0) {
+            try {
+              track.source.stop();
+            } catch {
+              // Source already stopped
+            }
+            this.musicTracks.delete(id);
+            continue;
+          }
           track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
           const timer = setTimeout(() => {
             this._fadeTimeouts.delete(timer);
@@ -502,18 +538,21 @@ export default class AudioSystem {
       if (loop && loopEnd > loopStart) source.loopEnd = loopEnd;
 
       const gainNode = this.context.createGain();
-      gainNode.gain.value = 0;
+      gainNode.gain.value = fadeIn > 0 ? 0 : 1;
 
       source.connect(gainNode);
       gainNode.connect(channel.gainNode);
 
-      const id = `music_${Date.now()}`;
+      const id = `music_${seq}_${Date.now()}`;
       this.musicTracks.set(id, { source, gain: gainNode });
+      this._currentMusicKey = musicKey;
 
       source.start();
 
       // Fade in
-      gainNode.gain.linearRampToValueAtTime(1, this.context.currentTime + fadeIn);
+      if (fadeIn > 0) {
+        gainNode.gain.linearRampToValueAtTime(1, this.context.currentTime + fadeIn);
+      }
     } catch (e) {
       if (this.engine?.debug) console.warn('AudioSystem.playMusic failed:', e);
     }
@@ -560,6 +599,8 @@ export default class AudioSystem {
     const channel = this.channels.get('music');
     if (!channel) return false;
 
+    // Stop standard BGM tracks so stems and BGM never overlap
+    this.stopMusic(options.fadeOut ?? 0.3);
     this.stopStems(groupId, 0);
 
     const entries = Object.entries(stems);
@@ -660,6 +701,8 @@ export default class AudioSystem {
    * Immediately stops all active sound effects, music tracks, and interactive stems.
    */
   stopAll() {
+    this._musicSeq++;
+    this._currentMusicKey = null;
     for (const timer of this._fadeTimeouts) {
       clearTimeout(timer);
     }
@@ -694,6 +737,8 @@ export default class AudioSystem {
    * @param {number} [fadeOut=2] - Fade out duration
    */
   stopMusic(fadeOut = 2) {
+    this._musicSeq++;
+    this._currentMusicKey = null;
     if (!this.context) return;
 
     for (const [id, track] of this.musicTracks) {

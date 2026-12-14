@@ -1,18 +1,23 @@
 -- Skyward Citadel Action-Platformer Mode Setup
 Platformer = Platformer or {
-  walkSpeed = 0.085,
-  runSpeed = 0.145,
+  walkSpeed = 0.088,
+  runSpeed = 0.148,
   z = 0,
   vz = 0,
   gravity = 0.018,
-  jumpForce = 0.26,
+  jumpForce = 0.27,
   grounded = true,
+  plunging = false,
+  faceX = 0,
+  faceY = -1,
   hp = 100,
   maxHp = 100,
   coins = 0,
   relics = 0,
   hasKey = false,
   attackTimer = 0,
+  comboStep = 0,
+  comboResetTimer = 0,
   interactCool = 0,
   hurtCool = 0,
   anim = 'idle',
@@ -24,8 +29,16 @@ Platformer = Platformer or {
     { id = 'heart_east', x = 14, y = 8, kind = 'heart', label = 'Heart Crystal', taken = false },
   },
   enemies = {
-    iron_sentinel = { id = 'iron_sentinel', name = 'Iron Sentinel', x = 9, y = 7, homeX = 9, homeY = 7, hp = 80, maxHp = 80, atk = 14, dir = 1, hitCool = 0, alive = true },
-    spire_guardian = { id = 'spire_guardian', name = 'Spire Guardian', x = 6, y = 4, homeX = 6, homeY = 4, hp = 120, maxHp = 120, atk = 18, dir = -1, hitCool = 0, alive = true },
+    iron_sentinel = {
+      id = 'iron_sentinel', name = 'Iron Sentinel', zone = 'sunlit_keep',
+      x = 9, y = 7, homeX = 9, homeY = 7, hp = 85, maxHp = 85, atk = 16,
+      dir = 1, hitCool = 0, attackCool = 0, windupTimer = 0, state = 'patrol', alive = true
+    },
+    spire_guardian = {
+      id = 'spire_guardian', name = 'Spire Guardian', zone = 'sky_spire',
+      x = 6, y = 4, homeX = 6, homeY = 4, hp = 150, maxHp = 150, atk = 22,
+      dir = -1, hitCool = 0, attackCool = 0, windupTimer = 0, state = 'patrol', alive = true
+    },
   }
 }
 
@@ -36,15 +49,32 @@ function platformer_set_anim(name)
   end
 end
 
+function platformer_reset_enemy(enemy)
+  if not enemy then return end
+  enemy.x = enemy.homeX
+  enemy.y = enemy.homeY
+  enemy.hp = enemy.maxHp
+  enemy.hitCool = 0
+  enemy.attackCool = 600
+  enemy.windupTimer = 0
+  enemy.state = 'patrol'
+  if enemy.alive then
+    pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
+  end
+end
+
 pixos.register_mode('platformer', {
   picker = true,
   setup = function(params)
     local savedHp = pixos.get_flag('platformer_hp')
-    if savedHp then Platformer.hp = savedHp end
+    if savedHp and savedHp > 0 then Platformer.hp = savedHp else Platformer.hp = Platformer.maxHp end
     local savedCoins = pixos.get_flag('platformer_coins')
     if savedCoins then Platformer.coins = savedCoins end
     local savedRelics = pixos.get_flag('platformer_relics')
     if savedRelics then Platformer.relics = savedRelics end
+    Platformer.plunging = false
+    Platformer.comboStep = 0
+    Platformer.comboResetTimer = 0
     if pixos.get_flag('sentinel_defeated') then
       Platformer.hasKey = true
       if Platformer.enemies.iron_sentinel then Platformer.enemies.iron_sentinel.alive = false end
@@ -63,7 +93,7 @@ pixos.register_mode('platformer', {
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
     pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
-    pixos.show_interaction_prompt('WASD Move | Shift Run | Space Jump | J/F Attack | E Talk/Pickup')
+    pixos.show_interaction_prompt('WASD Move | Shift Run | Space Jump | J/F 3-Hit Combo / Air Plunge | E Talk/Pickup')
     return {}
   end,
   teardown = function(params)

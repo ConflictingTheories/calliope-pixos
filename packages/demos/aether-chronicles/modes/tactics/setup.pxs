@@ -1,117 +1,355 @@
 -- Aether Chronicles Tactics Mode Setup
+-- Full 3-unit party control (Kael, Lyra, Pip), grid movement, true attack/skill ranges,
+-- AoE Starlight Flare, visible Geo Panels & Geo Chain detonation, and real defeat/victory.
 function tactics_reset_state()
   TacticsState = {
     turn = 1,
-    phase = 'player',
-    substate = 'menu', -- 'menu' | 'move' | 'done'
+    phase = 'player', -- 'player' | 'enemy' | 'victory' | 'defeat'
+    substate = 'command', -- 'command' | 'move' | 'target' | 'done'
+    activeUnit = 'kael',
+    pendingSkill = nil,
+    cursorX = 6,
+    cursorY = 9,
+    cursorCool = 0,
     combo = 0,
-    cooldown = 0,
     enemyTimer = 0,
+    reachable = {},
+    targets = {},
+    geoPanels = {
+      -- Crimson Might (+35% ATK)
+      { x = 4, y = 5, kind = 'might', label = 'CRIMSON MIGHT (+35% ATK)' },
+      { x = 5, y = 5, kind = 'might', label = 'CRIMSON MIGHT (+35% ATK)' },
+      { x = 4, y = 6, kind = 'might', label = 'CRIMSON MIGHT (+35% ATK)' },
+      -- Azure Aegis (-30% DMG taken)
+      { x = 7, y = 5, kind = 'aegis', label = 'AZURE AEGIS (-30% DMG)' },
+      { x = 8, y = 5, kind = 'aegis', label = 'AZURE AEGIS (-30% DMG)' },
+      { x = 8, y = 6, kind = 'aegis', label = 'AZURE AEGIS (-30% DMG)' },
+      -- Emerald Regen (+20 HP & +10 SP)
+      { x = 6, y = 6, kind = 'regen', label = 'EMERALD REGEN (+20 HP / +10 SP)' },
+      { x = 6, y = 7, kind = 'regen', label = 'EMERALD REGEN (+20 HP / +10 SP)' },
+    },
+    geoChainActive = true,
     units = {
-      kael = { id = 'kael', name = 'Kael', team = 'player', x = 6, y = 9, hp = 180, maxHp = 180, sp = 60, maxSp = 60, atk = 52 },
-      lyra = { id = 'lyra', name = 'Lyra', team = 'player', x = 7, y = 9, hp = 130, maxHp = 130, sp = 95, maxSp = 95, atk = 46 },
-      pip  = { id = 'pip',  name = 'Pip',  team = 'player', x = 5, y = 9, hp = 110, maxHp = 110, sp = 45, maxSp = 45, atk = 38 },
-      sentinel = { id = 'sentinel', name = 'Precursor Sentinel', team = 'enemy', x = 6, y = 2, hp = 320, maxHp = 320, sp = 99, maxSp = 99, atk = 44 }
+      kael = { id = 'kael', name = 'Kael', team = 'player', role = 'Vanguard', x = 6, y = 9, hp = 180, maxHp = 180, sp = 60, maxSp = 60, atk = 52, mv = 4, range = 2, moved = false, acted = false },
+      lyra = { id = 'lyra', name = 'Lyra', team = 'player', role = 'Arcanist', x = 7, y = 9, hp = 135, maxHp = 135, sp = 95, maxSp = 95, atk = 48, mv = 3, range = 4, moved = false, acted = false },
+      pip  = { id = 'pip',  name = 'Pip',  team = 'player', role = 'Tactician', x = 5, y = 9, hp = 115, maxHp = 115, sp = 55, maxSp = 55, atk = 40, mv = 5, range = 3, moved = false, acted = false },
+      sentinel = { id = 'sentinel', name = 'Precursor Sentinel', team = 'enemy', role = 'Boss', x = 6, y = 3, hp = 360, maxHp = 360, sp = 99, maxSp = 99, atk = 46, mv = 3, range = 2 }
     }
   }
 end
 tactics_reset_state()
 
-function tactics_sync_hud()
-  for _, u in pairs(TacticsState.units) do
-    pixos.update_health_bar(u.name, u.hp, u.maxHp)
-    if u.maxSp then pixos.update_mp_bar(u.name, u.sp, u.maxSp) end
+function tactics_paint_geo_panels()
+  if not TacticsState.geoChainActive then
+    pixos.clear_tile_overlay(0)
+    return
   end
+  local tiles = {}
+  for _, p in ipairs(TacticsState.geoPanels) do
+    table.insert(tiles, { x = p.x, y = p.y })
+  end
+  pixos.set_tile_overlay(0, tiles, 165)
+end
+
+function tactics_geo_at(gx, gy)
+  if not TacticsState.geoChainActive then return nil end
+  for _, p in ipairs(TacticsState.geoPanels) do
+    if p.x == gx and p.y == gy then return p end
+  end
+  return nil
+end
+
+function tactics_unit_at(gx, gy)
+  for id, u in pairs(TacticsState.units) do
+    if u.hp > 0 and u.x == gx and u.y == gy then return id, u end
+  end
+  return nil, nil
+end
+
+function tactics_sync_hud()
+  local order = {}
+  for _, id in ipairs({ 'kael', 'lyra', 'pip', 'sentinel' }) do
+    local u = TacticsState.units[id]
+    if u and u.hp > 0 then
+      pixos.update_health_bar(u.name, u.hp, u.maxHp)
+      if u.maxSp then pixos.update_mp_bar(u.name, u.sp, u.maxSp) end
+      table.insert(order, {
+        name = u.name,
+        team = u.team == 'player' and 'ally' or 'enemy',
+        active = (TacticsState.phase == 'player' and id == TacticsState.activeUnit) or (TacticsState.phase == 'enemy' and id == 'sentinel')
+      })
+    end
+  end
+  pixos.update_turn_order(order)
+end
+
+function tactics_compute_reachable(u)
+  local list = {}
+  for gy = 1, 11 do
+    for gx = 1, 11 do
+      local d = math.abs(gx - u.x) + math.abs(gy - u.y)
+      if d > 0 and d <= u.mv and pixos.can_walk(gx + 0.5, gy + 0.5, u.id) then
+        if not tactics_unit_at(gx, gy) then
+          table.insert(list, { x = gx, y = gy })
+        end
+      end
+    end
+  end
+  TacticsState.reachable = list
+  pixos.highlight_tiles(list, 'reachable')
+end
+
+function tactics_compute_targets(u, maxRange)
+  local list = {}
+  local sentinel = TacticsState.units.sentinel
+  if sentinel and sentinel.hp > 0 then
+    local d = math.abs(sentinel.x - u.x) + math.abs(sentinel.y - u.y)
+    if d <= maxRange then
+      table.insert(list, { x = sentinel.x, y = sentinel.y, targetId = 'sentinel' })
+    end
+  end
+  TacticsState.targets = list
+  pixos.highlight_tiles(list, 'targetable')
 end
 
 function tactics_open_menu(unitId)
   local u = TacticsState.units[unitId] or TacticsState.units.kael
+  if u.hp <= 0 then
+    for _, alt in ipairs({ 'kael', 'lyra', 'pip' }) do
+      if TacticsState.units[alt].hp > 0 then u = TacticsState.units[alt]; unitId = alt; break end
+    end
+  end
   TacticsState.activeUnit = unitId
-  pixos.show_action_menu({
-    unit = u.name,
-    items = { 'Aether Slash', 'Starlight Flare', 'Blazing Knuckle', 'Advance Forward', 'End Turn' }
-  })
+  TacticsState.substate = 'command'
+  TacticsState.pendingSkill = nil
+  TacticsState.cursorX = u.x
+  TacticsState.cursorY = u.y
+  pixos.clear_highlight()
+  tactics_paint_geo_panels()
+  pixos.set_tile_overlay(3, { { x = u.x, y = u.y } }, 220)
+  pixos.bind_camera(unitId)
+
+  local items = {}
+  if not u.moved then table.insert(items, 'Move (' .. tostring(u.mv) .. ' tiles)') end
+  if not u.acted then
+    if unitId == 'kael' then
+      table.insert(items, 'Aether Slash (Rng 2)')
+      table.insert(items, 'Blazing Knuckle (12 SP · Rng 2)')
+    elseif unitId == 'lyra' then
+      table.insert(items, 'Starlight Flare AoE (18 SP · Rng 4)')
+      table.insert(items, 'Aether Mend Party (15 SP)')
+    elseif unitId == 'pip' then
+      table.insert(items, 'Quick Bolt (Rng 3)')
+      table.insert(items, 'Geo Chain Detonate (14 SP · All Panels)')
+    end
+  end
+  table.insert(items, 'Switch Ally (Tab)')
+  table.insert(items, 'End Turn')
+
+  local geo = tactics_geo_at(u.x, u.y)
+  local geoInfo = geo and (' · Standing on ' .. geo.label) or ''
+  pixos.show_interaction_prompt(u.name .. ' [' .. u.role .. ']' .. geoInfo)
+  pixos.show_action_menu({ unit = u.name .. ' (' .. u.role .. ')', items = items })
+  tactics_sync_hud()
 end
 
-function tactics_perform_vfx_skill(attackerId, skillName)
+function tactics_advance_after_action(unitId)
+  local order = { 'kael', 'lyra', 'pip' }
+  for _, aid in ipairs(order) do
+    local ally = TacticsState.units[aid]
+    if ally and ally.hp > 0 and not ally.acted then
+      tactics_open_menu(aid)
+      return
+    end
+  end
+  tactics_enemy_turn()
+end
+
+function tactics_check_victory()
+  local target = TacticsState.units.sentinel
+  if target.hp > 0 then return false end
+  TacticsState.substate = 'done'
+  TacticsState.phase = 'victory'
+  if pixos.destroy_sprite then pixos.destroy_sprite('sentinel') end
+  if pixos.unlock_trophy then pixos.unlock_trophy('aether_spire', 'Geo Chain Tactician') end
+  pixos.clear_highlight()
+  pixos.clear_tile_overlay(0)
+  pixos.clear_tile_overlay(3)
+  pixos.hide_action_menu()
+  pixos.emit_particles({ target.x + 0.5, target.y + 0.5, 1.0 }, {
+    count = 64, life = 1400, speed = 0.1, spread = 1.8, size = 0.16,
+    color = { 1.0, 0.88, 0.35 }, gravity = { 0, 0, -0.0015 }, drag = 0.95
+  })
+  pixos.show_banner('VICTORY! PRECURSOR SENTINEL STABILIZED!', '#eab308', 2200)
+  pixos.sync({
+    pixos.play_cutscene('cutscenes/spire_victory.pxc'),
+    function()
+      pixos.show_battle_results({
+        victory = true,
+        title = 'Aether Spire Stabilized',
+        summary = 'Kael, Lyra, and Pip broke the Sentinel with coordinated Geo Tactics.',
+        returnZone = 'eco_sanctuary',
+        returnMode = 'explore',
+        rewards = {
+          'Aether Core Stabilized',
+          'Kael, Lyra & Pip +150 EXP',
+          'Click Continue or press Enter/Esc to return to Eco Sanctuary'
+        }
+      })
+    end
+  })
+  return true
+end
+
+function tactics_check_defeat()
+  for _, aid in ipairs({ 'kael', 'lyra', 'pip' }) do
+    if TacticsState.units[aid].hp > 0 then return false end
+  end
+  TacticsState.substate = 'done'
+  TacticsState.phase = 'defeat'
+  pixos.clear_highlight()
+  pixos.hide_action_menu()
+  pixos.show_banner('PARTY OVERWHELMED...', '#ef4444', 2200)
+  pixos.show_battle_results({
+    victory = false,
+    title = 'Aether Spire — Tactical Retreat',
+    summary = 'The Sentinel repelled the squad. Regroup in Eco Sanctuary and exploit the Geo Panels!',
+    returnZone = 'eco_sanctuary',
+    returnMode = 'explore',
+    rewards = { 'Press Enter / Esc or Continue to Return to Eco Sanctuary' }
+  })
+  return true
+end
+
+function tactics_perform_skill(attackerId, skillName)
   local attacker = TacticsState.units[attackerId]
   local target = TacticsState.units.sentinel
-  if not attacker or target.hp <= 0 then return end
+  if not attacker or attacker.hp <= 0 then return end
 
+  -- Party-wide Heal (Lyra)
+  if skillName == 'Aether Mend Party (15 SP)' then
+    if attacker.sp < 15 then
+      pixos.show_banner('Needs 15 SP!', '#ef4444', 1100)
+      tactics_open_menu(attackerId)
+      return
+    end
+    attacker.sp = attacker.sp - 15
+    pixos.play_sprite_anim(attackerId, 'skill')
+    pixos.play_sfx('audio/sfx/hit.ogg')
+    for _, aid in ipairs({ 'kael', 'lyra', 'pip' }) do
+      local ally = TacticsState.units[aid]
+      if ally and ally.hp > 0 then
+        ally.hp = math.min(ally.maxHp, ally.hp + 55)
+        pixos.play_pixel_vfx('heal_aura', { targetId = aid })
+        pixos.show_damage_number(ally.x, ally.y, 55, { type = 'heal' })
+      end
+    end
+    pixos.show_banner('LYRA — AETHER MEND! ALLY SQUAD +55 HP!', '#4ade80', 1400)
+    attacker.acted = true
+    tactics_sync_hud()
+    tactics_advance_after_action(attackerId)
+    return
+  end
+
+  -- Geo Chain Detonate (Pip) — cascades across all active Geo Panels!
+  if skillName == 'Geo Chain Detonate (14 SP · All Panels)' then
+    if attacker.sp < 14 then
+      pixos.show_banner('Needs 14 SP!', '#ef4444', 1100)
+      tactics_open_menu(attackerId)
+      return
+    end
+    if not TacticsState.geoChainActive then
+      pixos.show_banner('Geo Panels already detonated this battle!', '#f97316', 1200)
+      tactics_open_menu(attackerId)
+      return
+    end
+    attacker.sp = attacker.sp - 14
+    TacticsState.geoChainActive = false
+    pixos.clear_tile_overlay(0)
+    pixos.play_sprite_anim('pip', 'skill')
+    pixos.play_pixel_vfx('lightning', { targetId = 'sentinel' })
+    pixos.play_sfx('audio/sfx/hit.ogg')
+    pixos.hit_stop(95)
+    pixos.screen_shake(0.48, 320)
+    for _, p in ipairs(TacticsState.geoPanels) do
+      pixos.emit_particles({ p.x + 0.5, p.y + 0.5, 0.9 }, {
+        count = 16, life = 900, speed = 0.09, size = 0.16, color = { 0.35, 0.92, 1.0 }
+      })
+    end
+    local chainDmg = 115 + (#TacticsState.geoPanels * 8)
+    target.hp = math.max(0, target.hp - chainDmg)
+    TacticsState.combo = TacticsState.combo + 3
+    pixos.show_combo(TacticsState.combo, 'GEO PANEL CHAIN x8!')
+    pixos.play_sprite_anim('sentinel', 'hit')
+    pixos.show_damage_number(target.x, target.y, chainDmg, { type = 'crit' })
+    pixos.show_banner('GEO CHAIN DETONATION!! ' .. tostring(chainDmg) .. ' DMG!', '#38bdf8', 1600)
+    attacker.acted = true
+    tactics_sync_hud()
+    if not tactics_check_victory() then
+      tactics_advance_after_action(attackerId)
+    end
+    return
+  end
+
+  -- Targeted offensive skills (range already verified!)
   TacticsState.combo = TacticsState.combo + 1
-  local mult = 1.0 + (TacticsState.combo - 1) * 0.15
-  local dmg = math.floor((attacker.atk * 1.35) * mult)
+  local comboMult = 1.0 + (TacticsState.combo - 1) * 0.15
+  local geo = tactics_geo_at(attacker.x, attacker.y)
+  local geoMult = (geo and geo.kind == 'might') and 1.35 or 1.0
+  local atkZ = pixos.get_cell_height(attacker.x, attacker.y) or 0
+  local tgtZ = pixos.get_cell_height(target.x, target.y) or 0
+  local highGround = atkZ > tgtZ and 1.25 or 1.0
+  local skillMult = 1.15
   local tx, ty = target.x + 0.5, target.y + 0.5
 
-  -- Play multi-pose attack or skill animation on attacker
-  if skillName == 'Aether Slash' then
+  if skillName == 'Aether Slash (Rng 2)' then
     pixos.play_sprite_anim(attackerId, 'attack')
     pixos.play_pixel_vfx('slash', { targetId = 'sentinel' })
     pixos.emit_particles({ tx, ty, 0.8 }, {
-      count = 36, life = 900, speed = 0.08, spread = 1.1, size = 0.14,
-      color = { 0.35, 0.9, 1.0 }, gravity = { 0, 0, -0.001 }, drag = 0.95
+      count = 32, life = 850, speed = 0.08, spread = 1.1, size = 0.14, color = { 0.35, 0.9, 1.0 }
     })
-  elseif skillName == 'Starlight Flare' then
-    attacker.sp = math.max(0, attacker.sp - 18)
-    dmg = math.floor(dmg * 1.35)
-    pixos.play_sprite_anim('lyra', 'skill')
-    pixos.play_pixel_vfx('lightning', { targetId = 'sentinel' })
-    pixos.emit_particles({ tx, ty, 1.6 }, {
-      count = 48, life = 1100, speed = 0.07, spread = 1.4, size = 0.16,
-      color = { 0.78, 0.45, 1.0 }, gravity = { 0, 0, -0.002 }, drag = 0.96
-    })
-  elseif skillName == 'Blazing Knuckle' then
+  elseif skillName == 'Blazing Knuckle (12 SP · Rng 2)' then
     attacker.sp = math.max(0, attacker.sp - 12)
-    dmg = math.floor(dmg * 1.25)
+    skillMult = 1.45
     pixos.play_sprite_anim(attackerId, 'skill')
     pixos.play_pixel_vfx('fire', { targetId = 'sentinel' })
     pixos.emit_particles({ tx, ty, 0.9 }, {
-      count = 44, life = 950, speed = 0.09, spread = 1.3, size = 0.15,
-      color = { 1.0, 0.42, 0.18 }, gravity = { 0, 0, 0.001 }, drag = 0.94
+      count = 44, life = 950, speed = 0.09, spread = 1.3, size = 0.15, color = { 1.0, 0.42, 0.18 }
     })
-  end
-
-  pixos.play_sfx('audio/sfx/hit.ogg')
-  pixos.hit_stop(85)
-  pixos.screen_shake(0.38, 240)
-  target.hp = math.max(0, target.hp - dmg)
-  pixos.play_sprite_anim('sentinel', 'hit')
-  pixos.show_damage_number(target.x, target.y, dmg, { type = TacticsState.combo >= 2 and 'crit' or 'damage' })
-  if TacticsState.combo >= 2 then
-    pixos.show_combo(TacticsState.combo, 'AETHER CHAIN')
-  end
-  tactics_sync_hud()
-
-  if target.hp <= 0 then
-    TacticsState.substate = 'done'
-    TacticsState.phase = 'victory'
-    if pixos.destroy_sprite then pixos.destroy_sprite('sentinel') end
-    if pixos.unlock_trophy then pixos.unlock_trophy('aether_spire', 'Geo Chain Tactician') end
-    pixos.hide_action_menu()
-    pixos.emit_particles({ tx, ty, 1.0 }, {
-      count = 60, life = 1400, speed = 0.1, spread = 1.8, size = 0.16,
-      color = { 1.0, 0.88, 0.35 }, gravity = { 0, 0, -0.0015 }, drag = 0.95
-    })
-    pixos.show_banner('VICTORY! SENTINEL STABILIZED!', '#eab308', 2200)
-    pixos.sync({
-      pixos.play_cutscene('cutscenes/spire_victory.pxc'),
-      function()
-        pixos.show_battle_results({
-          victory = true,
-          title = 'Aether Spire Stabilized',
-          summary = 'The Precursor Sentinel stands down and the sanctuary is safe.',
-          returnZone = 'eco_sanctuary',
-          returnMode = 'explore',
-          rewards = {
-            'Aether Core Stabilized',
-            'Kael, Lyra & Pip +150 EXP',
-            'Click Continue or press Enter/Esc to return to Eco Sanctuary'
-          }
+  elseif skillName == 'Starlight Flare AoE (18 SP · Rng 4)' then
+    attacker.sp = math.max(0, attacker.sp - 18)
+    skillMult = 1.55
+    pixos.play_sprite_anim(attackerId, 'skill')
+    pixos.play_pixel_vfx('lightning', { targetId = 'sentinel' })
+    -- 3x3 AoE burst around target tile
+    for ox = -1, 1 do
+      for oy = -1, 1 do
+        pixos.emit_particles({ target.x + ox + 0.5, target.y + oy + 0.5, 1.3 }, {
+          count = 8, life = 800, speed = 0.07, size = 0.15, color = { 0.78, 0.45, 1.0 }
         })
       end
-    })
-  else
-    tactics_open_menu('kael')
+    end
+  elseif skillName == 'Quick Bolt (Rng 3)' then
+    skillMult = 1.05
+    pixos.play_sprite_anim(attackerId, 'attack')
+    pixos.play_pixel_vfx('lightning', { targetId = 'sentinel' })
+  end
+
+  local dmg = math.floor(attacker.atk * skillMult * comboMult * geoMult * highGround)
+  pixos.play_sfx('audio/sfx/hit.ogg')
+  pixos.hit_stop(75)
+  pixos.screen_shake(0.34, 220)
+  target.hp = math.max(0, target.hp - dmg)
+  pixos.play_sprite_anim('sentinel', 'hit')
+  pixos.show_damage_number(target.x, target.y, dmg, { type = (geoMult > 1 or highGround > 1 or TacticsState.combo >= 2) and 'crit' or 'damage' })
+  if TacticsState.combo >= 2 then
+    pixos.show_combo(TacticsState.combo, geo and geo.label or 'AETHER CHAIN')
+  end
+  attacker.acted = true
+  tactics_sync_hud()
+
+  if not tactics_check_victory() then
+    tactics_advance_after_action(attackerId)
   end
 end
 
@@ -120,8 +358,11 @@ function tactics_enemy_turn()
   if sentinel.hp <= 0 then return end
   TacticsState.phase = 'enemy'
   TacticsState.enemyTimer = 750
+  pixos.clear_highlight()
   pixos.hide_action_menu()
-  pixos.show_banner('ENEMY TURN - PRECURSOR SENTINEL', '#ef4444', 1000)
+  pixos.bind_camera('sentinel')
+  pixos.show_banner('ENEMY TURN — PRECURSOR SENTINEL', '#ef4444', 1000)
+  tactics_sync_hud()
 end
 
 function tactics_resolve_enemy_turn()
@@ -130,23 +371,84 @@ function tactics_resolve_enemy_turn()
     TacticsState.phase = 'player'
     return
   end
-  pixos.play_sprite_anim('sentinel', 'attack')
-  local kael = TacticsState.units.kael
-  pixos.play_pixel_vfx('slash', { targetId = 'kael' })
-  pixos.emit_particles({ kael.x + 0.5, kael.y + 0.5, 0.8 }, {
-    count = 32, life = 850, speed = 0.07, spread = 1.0, size = 0.13,
-    color = { 1.0, 0.25, 0.3 }, gravity = { 0, 0, 0 }, drag = 0.94
-  })
-  pixos.play_sfx('audio/sfx/hit.ogg')
-  pixos.screen_shake(0.28, 200)
-  local edmg = 28
-  kael.hp = math.max(10, kael.hp - edmg)
-  pixos.play_sprite_anim('kael', 'hit')
-  pixos.show_damage_number(kael.x, kael.y, edmg, { type = 'damage' })
+
+  -- Pick nearest living ally and advance up to 3 tiles
+  local targetAlly = nil
+  local bestDist = 999
+  for _, aid in ipairs({ 'kael', 'lyra', 'pip' }) do
+    local ally = TacticsState.units[aid]
+    if ally and ally.hp > 0 then
+      local d = math.abs(ally.x - sentinel.x) + math.abs(ally.y - sentinel.y)
+      if d < bestDist then bestDist = d; targetAlly = ally end
+    end
+  end
+
+  if targetAlly then
+    for _ = 1, 3 do
+      local dNow = math.abs(targetAlly.x - sentinel.x) + math.abs(targetAlly.y - sentinel.y)
+      if dNow <= 2 then break end
+      local nx = sentinel.x + (targetAlly.x > sentinel.x and 1 or (targetAlly.x < sentinel.x and -1 or 0))
+      local ny = sentinel.y + (targetAlly.y > sentinel.y and 1 or (targetAlly.y < sentinel.y and -1 or 0))
+      if nx ~= sentinel.x and not tactics_unit_at(nx, sentinel.y) and pixos.can_walk(nx + 0.5, sentinel.y + 0.5, 'sentinel') then
+        sentinel.x = nx
+      elseif ny ~= sentinel.y and not tactics_unit_at(sentinel.x, ny) and pixos.can_walk(sentinel.x + 0.5, ny + 0.5, 'sentinel') then
+        sentinel.y = ny
+      else
+        break
+      end
+    end
+    pixos.set_sprite_pos('sentinel', sentinel.x, sentinel.y)
+
+    -- Every 2nd turn: Aether Shockwave AoE (radius 3); otherwise focused beam (range 3)
+    local isAoE = (TacticsState.turn % 2 == 0)
+    pixos.play_sprite_anim('sentinel', 'attack')
+    pixos.play_sfx('audio/sfx/hit.ogg')
+    pixos.screen_shake(isAoE and 0.38 or 0.26, 220)
+
+    local hitAny = false
+    for _, aid in ipairs({ 'kael', 'lyra', 'pip' }) do
+      local ally = TacticsState.units[aid]
+      if ally and ally.hp > 0 then
+        local d = math.abs(ally.x - sentinel.x) + math.abs(ally.y - sentinel.y)
+        if (isAoE and d <= 3) or (not isAoE and ally == targetAlly and d <= 3) then
+          hitAny = true
+          local geo = tactics_geo_at(ally.x, ally.y)
+          local defMult = (geo and geo.kind == 'aegis') and 0.7 or 1.0
+          local edmg = math.floor((isAoE and 34 or sentinel.atk) * defMult)
+          ally.hp = math.max(0, ally.hp - edmg)
+          pixos.play_pixel_vfx('slash', { targetId = aid })
+          pixos.play_sprite_anim(aid, 'hit')
+          pixos.show_damage_number(ally.x, ally.y, edmg, { type = 'damage' })
+        end
+      end
+    end
+    if isAoE and hitAny then
+      pixos.show_banner('SENTINEL — AETHER SHOCKWAVE AoE!', '#ef4444', 1200)
+    end
+  end
+
   TacticsState.combo = 0
   tactics_sync_hud()
+  if tactics_check_defeat() then return end
+
+  -- Start next player turn & apply Emerald Regen Geo Panels
+  TacticsState.turn = TacticsState.turn + 1
   TacticsState.phase = 'player'
-  pixos.show_banner('PLAYER TURN', '#38bdf8', 1100)
+  for _, aid in ipairs({ 'kael', 'lyra', 'pip' }) do
+    local ally = TacticsState.units[aid]
+    if ally and ally.hp > 0 then
+      ally.moved = false
+      ally.acted = false
+      local geo = tactics_geo_at(ally.x, ally.y)
+      if geo and geo.kind == 'regen' then
+        ally.hp = math.min(ally.maxHp, ally.hp + 20)
+        ally.sp = math.min(ally.maxSp, ally.sp + 10)
+        pixos.play_pixel_vfx('heal_aura', { targetId = aid })
+        pixos.show_damage_number(ally.x, ally.y, 20, { type = 'heal' })
+      end
+    end
+  end
+  pixos.show_banner('PLAYER TURN ' .. tostring(TacticsState.turn), '#38bdf8', 1100)
   tactics_open_menu('kael')
 end
 
@@ -157,13 +459,17 @@ pixos.register_mode('tactics', {
     pixos.camera_hd2d_preset()
     pixos.bind_camera('kael')
     pixos.hide_interaction_prompt()
-    pixos.show_banner('AETHER SPIRE - TACTICAL TRIAL', '#a855f7', 1600)
+    tactics_paint_geo_panels()
+    pixos.show_banner('AETHER SPIRE — GEO TACTICS TRIAL', '#a855f7', 1600)
     pixos.crossfade_music('audio/music/spire_battle.ogg', { loop = true })
     tactics_sync_hud()
     tactics_open_menu('kael')
     return {}
   end,
   teardown = function(params)
+    pixos.clear_highlight()
+    pixos.clear_tile_overlay(0)
+    pixos.clear_tile_overlay(3)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
     pixos.reset_hud()

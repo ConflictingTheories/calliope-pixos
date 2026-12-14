@@ -81,6 +81,10 @@ export default class InputManager {
       this.actionPressed = {}; // True on the frame the action was first pressed
       /** @type {Object.<string, boolean>} Virtual HUD overlay button/keypad states */
       this.virtualActions = {};
+      /** @type {Set<string>} Keys held during flushTransientInput that must be released before re-triggering */
+      this._suppressedKeys = new Set();
+      /** @type {Set<string>} Codes held during flushTransientInput that must be released before re-triggering */
+      this._suppressedCodes = new Set();
       InputManager._instance = this;
     } else if (engine) {
       // Singleton reuse: a new engine (e.g. React StrictMode remount or a
@@ -102,6 +106,8 @@ export default class InputManager {
     this.currentMode = 'default';
     this.actionStates = {};
     this.actionPressed = {};
+    this._suppressedKeys = new Set();
+    this._suppressedCodes = new Set();
     this.keyboard.init();
     this.mouse.init();
     this.gamepad.init();
@@ -243,7 +249,19 @@ export default class InputManager {
     this.actionStates = {};
     this.actionPressed = {};
     this.virtualActions = {};
+    if (!this._suppressedKeys) this._suppressedKeys = new Set();
+    if (!this._suppressedCodes) this._suppressedCodes = new Set();
     if (this.keyboard) {
+      if (Array.isArray(this.keyboard.activeKeys)) {
+        for (const k of this.keyboard.activeKeys) {
+          if (typeof k === 'string') this._suppressedKeys.add(k.toLowerCase());
+        }
+      }
+      if (Array.isArray(this.keyboard.activeCodes)) {
+        for (const c of this.keyboard.activeCodes) {
+          if (typeof c === 'string') this._suppressedCodes.add(c);
+        }
+      }
       if (Array.isArray(this.keyboard.justPressedKeys)) this.keyboard.justPressedKeys.length = 0;
       if (Array.isArray(this.keyboard.justPressedCodes)) this.keyboard.justPressedCodes.length = 0;
     }
@@ -254,7 +272,25 @@ export default class InputManager {
     }
   }
 
+  _pruneSuppressedKeyboard() {
+    if (this._suppressedKeys?.size && this.keyboard) {
+      for (const k of Array.from(this._suppressedKeys)) {
+        if (!this.keyboard.isKeyPressed?.(k)) {
+          this._suppressedKeys.delete(k);
+        }
+      }
+    }
+    if (this._suppressedCodes?.size && this.keyboard) {
+      for (const c of Array.from(this._suppressedCodes)) {
+        if (!this.keyboard.isCodePressed?.(c)) {
+          this._suppressedCodes.delete(c);
+        }
+      }
+    }
+  }
+
   update() {
+    this._pruneSuppressedKeyboard();
     if (this.engine?.isGameplayLocked?.()) {
       for (const action in this.actionStates) {
         this.actionStates[action] = false;
@@ -284,8 +320,10 @@ export default class InputManager {
         if (typeof key !== 'string') return false;
         // Use isCodePressed/wasCodePressed for special keys like 'ArrowLeft', and isKeyPressed/wasKeyPressed for others.
         if (key.length > 1) {
+          if (this._suppressedCodes?.has(key)) return false;
           return this.keyboard.isCodePressed(key) || !!this.keyboard.wasCodePressed?.(key);
         }
+        if (this._suppressedKeys?.has(key.toLowerCase())) return false;
         return this.keyboard.isKeyPressed(key) || !!this.keyboard.wasKeyPressed?.(key);
       };
 
@@ -681,6 +719,8 @@ export default class InputManager {
     this.actionPressed = {};
     this.lastActionTime = {};
     this.virtualActions = {};
+    this._suppressedKeys?.clear?.();
+    this._suppressedCodes?.clear?.();
     if (this.mouse) {
       this.mouse.clickedTile = null;
     }

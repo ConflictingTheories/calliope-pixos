@@ -102,7 +102,8 @@ export default class PixoScriptLibrary {
 
     const toPlainVal = val => (val && typeof val.toObject === 'function' ? val.toObject() : val);
     const toLuaVal = val => {
-      if (val == null || typeof val !== 'object') return val;
+      if (val == null) return undefined;
+      if (typeof val !== 'object') return val;
       if (val instanceof this.pixoscript.Table) return val;
       if (Array.isArray(val)) {
         return new this.pixoscript.Table(val.map(item => toLuaVal(item)));

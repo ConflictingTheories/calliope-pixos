@@ -2,25 +2,29 @@
 @mode live
 @transition bayer_fade [duration=550]
 @camera zoom 10.4 [duration=700]
-@bubble avatar "Dusk has lingered three nights over Emberfall..." 2200
+@bubble avatar "Three nights of dusk... and zero coffee." 2200
 @vfx fire_burst
-Keeper Aldric: Dusk has lingered three nights over Emberfall Haven. The Lantern Spire's ember is dimming, and the Clockwork Bridge gears are freezing solid.
-Vespera: Only a traveler carrying a living lineage—or a portable .pxa avatar—can relight the hearthstones between here and the Obsidian Sanctum.
-Keeper Aldric: Tell me, wanderer: how will you answer the Spire's call tonight?
-? Pledge to rekindle the Obsidian Sanctum -> pledge_flame
+Keeper Aldric: Dusk has lingered three straight nights over Emberfall Haven. The Lantern Spire is down to its last spark, and the Clockwork Bridge gears are freezing solid!
+@camera zoom 11.5 [duration=350]
+Vespera: Only a wanderer carrying a living flame—and ideally a decent sense of timing—can relight the hearthstones between here and the Obsidian Sanctum.
+Keeper Aldric: You'll have Soraia's Ember Sage stance on standby too—hit [Tab] to swap between melee Lantern Strikes and ranged Ember Arcs, or spin the Radial Wheel [Q] for Aether Nova AoE!
+Vespera: One Lantern to light them all, traveler. Just try not to end up on the wrong side of the viaduct when the gears lock.
+Keeper Aldric: So tell me, hero—how do you answer the Spire's call tonight?
+? Pledge to rekindle the Obsidian Sanctum ("Light the beacons!") -> pledge_flame
 ? Ask about the Clockwork Bridge & Federated Portals -> ask_bridge
 
 @label pledge_flame
 @do setFlag emberfall_pledge flame
 @vfx sparkle
-@bubble avatar "I will rekindle the Sanctum Flame!" 2000
-Keeper Aldric: Spoken like a true Dragoon of the Hearth. Take this Lantern Spark—speak with the townsfolk, cross the Clockwork Bridge, and awaken the Sanctum Flame!
+@effect shake 240
+@bubble avatar "The beacons are lit! Emberfall calls for aid!" 2200
+Keeper Aldric: Spoken like a true Dragoon of the Hearth! Take this Lantern Spark—speak with Master Orin, cross the Skyward Viaduct, and settle the score with Warden Vespera!
 @camera pop 300
 @end
 
 @label ask_bridge
 @do setFlag emberfall_pledge scholar
-@bubble avatar "Tell me about the federated gates." 2000
-Vespera: The Clockwork Bridge links Lantern Square to the Obsidian Sanctum—and beyond it, federated pxz:// gates connect Emberfall to the Verdant Isles. Keep your lantern raised!
+@bubble avatar "Wait—interdimensional portals? No extra charge?" 2200
+Vespera: The Clockwork Bridge links Lantern Square to the Obsidian Sanctum—and beyond it, federated pxz:// gates jump straight to the Verdant Sanctum. Keep your lantern raised and your combo sharp!
 @camera pop 300
 @end

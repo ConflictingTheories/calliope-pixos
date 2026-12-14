@@ -77,7 +77,7 @@ return function(time, params)
         AstralState.menuOpen = false
         pixos.hide_action_menu()
         pixos.set_mode('battle')
-      else
+      elseif chosen == 'Resume' or chosen == '__cancel__' then
         AstralState.menuOpen = false
         pixos.hide_action_menu()
       end

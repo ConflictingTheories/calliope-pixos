@@ -4,32 +4,36 @@
 @char Zell sprite=sprites/zell.json portrait=textures/portraits/zell.png
 @transition bayer_fade [duration=500]
 @camera zoom 10.6 [duration=600]
-Quistis: Morning, Squall. Today is the practical prerequisite for the SeeD field exam—the Fire Cavern east of Balamb.
-Zell: Yo! Don't tell me you forgot to stock Blizzard from the Draw Points in the Main Hall! Ifrit is gonna roast us if we walk in empty-handed!
-Squall: ...I have it handled. Just keep your voice down in the concourse.
-Quistis: Before we head to the front gate, how do you want to prepare?
-? Review Junction & Draw tactics with Quistis -> review_junction
+Quistis: Morning, Squall. Today's the SeeD practical exam in the Fire Cavern. Try to look at least three percent enthused.
+@camera zoom 11.4 [duration=320]
+Zell: YO! Don't tell me you forgot to hit the Draw Points in the Main Hall! If we walk in on Ifrit without Blizzard stocked, we're gonna end up extra-crispy!
+Squall: ...Whatever. I've got it handled. And lower your voice, you're vibrating the directory glass.
+@effect shake 180
+Quistis: Say "whatever" one more time, Cadet. I dare you. I double-dare you!
+Zell: Whoa—Instructor Trepe's got the Chain Whip out! You're on your own, man!
+Quistis: Good news for you, Squall: I'm deploying alongside you in battle—use [Tab] to swap to me for Mighty Guard and Shockwave Pulsar. How do you want to prep before the front gate?
+? Review Junction, Draw & Quistis Blue Magic tactics -> review_junction
 ? Ask Zell about Triple Triad & Balamb Town -> ask_town
 ? Head straight for the Overworld Gate -> skip_brief
 
 @label review_junction
 @do setFlag ff8_briefed_junction true
 @vfx vfx/diamond_dust.vfx.json
-Quistis: Step up to glowing Draw Points to stock Cure, Blizzard, and Thunder. In battle, press the Gunblade Trigger right on impact for guaranteed critical damage—and call GF Shiva against fire-aspected foes.
-Squall: Got it. Blizzard for the cavern, Cure for emergencies.
+Quistis: Stock Blizzard and Cure at glowing Draw Points. In combat, pull the Gunblade Trigger for crits, drop GF Shiva on fire foes, and let me open with Mighty Guard when Ifrit charges Hellfire.
+Squall: ...Fine. Cold steel, colder magic. I can work with that.
 @camera pop 300
 @end
 
 @label ask_town
 @do setFlag ff8_briefed_town true
-Zell: Balamb Town is right down the peninsula road! Hit the harbor for Triple Triad duels, rest at the inn, and check out the Garden cats lounging by the directory ring!
-Quistis: Just remember—once we enter the Fire Cavern, the exam timer starts ticking.
+Zell: Balamb Town's right down the road! Hit the harbor for Triple Triad—first rule of card sharks: never bet your Ifrit card—and pet the Garden cats by the directory ring!
+Quistis: Just remember: the second we step into the Fire Cavern, the exam clock starts ticking. No hot dog detours, Zell.
 @camera pop 300
 @end
 
 @label skip_brief
 @do setFlag ff8_briefed_fast true
-Squall: Let's move. The sooner we claim Ifrit, the sooner this exam is over.
-Quistis: Typical Squall. Meet me at the southern gate when you are ready.
+Squall: Less briefing, more burning through this exam. Let's move.
+Quistis: Typical Squall. Meet me at the southern gate—and try not to brood so hard you trip on the stairs.
 @camera pop 300
 @end

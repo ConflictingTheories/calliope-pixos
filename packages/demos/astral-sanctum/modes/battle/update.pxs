@@ -8,51 +8,175 @@ return function(time, params)
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
-  if pixos.is_action_pressed('explore') then
-    pixos.set_mode('explore')
+
+  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+
+  if AstralBattle.phase == 'post_player' then
+    AstralBattle.phaseTimer = math.max(0, (AstralBattle.phaseTimer or 0) - dt)
+    if AstralBattle.phaseTimer <= 0 then
+      astral_advance_after_player()
+    end
+    return
+  end
+
+  if AstralBattle.phase == 'enemy' then
+    AstralBattle.enemyTimer = math.max(0, (AstralBattle.enemyTimer or 0) - dt)
+    if AstralBattle.enemyTimer <= 0 then
+      astral_resolve_boss_turn()
+    end
+    return
+  end
+
+  if AstralBattle.phase == 'post_enemy' then
+    AstralBattle.phaseTimer = math.max(0, (AstralBattle.phaseTimer or 0) - dt)
+    if AstralBattle.phaseTimer <= 0 then
+      astral_start_next_round()
+    end
     return
   end
 
   if AstralBattle.phase ~= 'player' then return end
+
+  local function cycle_member()
+    local order = { 'lyra', 'sera', 'orion' }
+    local idx = 1
+    for i, id in ipairs(order) do
+      if id == AstralBattle.activeId then idx = i; break end
+    end
+    for step = 1, 3 do
+      local nid = order[((idx + step - 1) % 3) + 1]
+      local m = AstralBattle.party[nid]
+      if m and m.hp > 0 and not m.acted then
+        astral_open_battle_menu(nid)
+        return
+      end
+    end
+    astral_open_battle_menu(AstralBattle.activeId)
+  end
+
+  if pixos.is_action_pressed('switch_unit') then
+    cycle_member()
+    return
+  end
+
   local chosen = pixos.consume_menu_action()
   if not chosen then return end
 
-  if string.find(chosen, 'Dimension Sever', 1, true) then
+  local member = AstralBattle.party[AstralBattle.activeId]
+  if not member then return end
+
+  if string.find(chosen, 'Swap Party', 1, true) then
+    cycle_member()
+    return
+  elseif chosen == '__cancel__' then
+    -- Keep battle menu open on Escape; player must explicitly pick Retreat to leave.
+    astral_open_battle_menu(member.id)
+    return
+  elseif chosen == 'Retreat to Sanctum' then
+    pixos.set_mode('explore')
+    return
+  elseif string.find(chosen, 'Dimension Sever', 1, true) then
+    if member.mp < 120 then
+      pixos.show_banner('Lyra needs 120 MP! Use Starlight Slash or Guard to recharge!', '#ef4444', 1200)
+      astral_open_battle_menu(member.id)
+      return
+    end
+    member.mp = member.mp - 120
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.pulse_radial_blur(0.5, 420)
     pixos.pulse_chromatic(0.02, 360)
     pixos.play_pxc_cutscene('cutscenes/astral_dimension_sever.pxc')
     pixos.play_sfx('audio/sfx/sfx_supernova.wav')
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 999999)
-    pixos.show_banner('CRITICAL OVERLOAD!! 999,999 DMG!!', '#38bdf8', 1600)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 780000)
+    pixos.show_banner('LYRA — ASTRAL DIMENSION SEVER!! 780,000 DMG!!', '#38bdf8', 1500)
+  elseif string.find(chosen, 'Starlight Slash', 1, true) then
+    member.mp = math.min(member.maxMp, member.mp + 40)
+    pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
+    pixos.play_pixel_vfx('slash', { targetId = 'aurelion_boss' })
+    pixos.screen_shake(0.28, 180)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 260000)
+    pixos.show_banner('LYRA — STARLIGHT SLASH! 260,000 DMG (+40 MP)', '#38bdf8', 1200)
   elseif string.find(chosen, 'Bahamut Astralis', 1, true) then
+    if member.mp < 180 then
+      pixos.show_banner('Sera needs 180 MP! Use Aether Channel first!', '#ef4444', 1200)
+      astral_open_battle_menu(member.id)
+      return
+    end
+    member.mp = member.mp - 180
     pixos.play_sfx('audio/sfx/sfx_summon.wav')
     pixos.play_pxc_cutscene('cutscenes/celestial_judgment.pxc')
     pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
     pixos.flash_screen(1, 0.96, 0.85, 380)
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 888888)
-    pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! 888,888 DMG!', '#facc15', 1600)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 680000)
+    if AstralBattle.shardsHp > 0 then
+      AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - 450000)
+      pixos.show_banner('BAHAMUT AoE! 680,000 DMG + ECLIPSE SHARDS SHATTERED!', '#facc15', 1600)
+    else
+      pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! 680,000 DMG!', '#facc15', 1600)
+    end
+  elseif string.find(chosen, 'Astral Elixir', 1, true) then
+    if member.mp < 100 then
+      pixos.show_banner('Sera needs 100 MP for Astral Elixir!', '#ef4444', 1200)
+      astral_open_battle_menu(member.id)
+      return
+    end
+    member.mp = member.mp - 100
+    pixos.play_sfx('audio/sfx/sfx_summon.wav')
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+    for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
+      local m = AstralBattle.party[id]
+      if m then m.hp = m.maxHp end
+    end
+    pixos.show_banner('SERA — ASTRAL ELIXIR! FULL PARTY REVIVED & HEALED!', '#4ade80', 1400)
+  elseif string.find(chosen, 'Aether Channel', 1, true) then
+    member.mp = math.min(member.maxMp, member.mp + 120)
+    pixos.play_sfx('audio/sfx/sfx_summon.wav')
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+    pixos.show_banner('SERA — AETHER CHANNEL! +120 MP!', '#60a5fa', 1100)
   elseif string.find(chosen, 'Spirit Storm', 1, true) then
+    if member.mp < 110 then
+      pixos.show_banner('Orion needs 110 MP for Spirit Storm!', '#ef4444', 1200)
+      astral_open_battle_menu(member.id)
+      return
+    end
+    member.mp = member.mp - 110
     pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
     pixos.play_pixel_vfx('spirit_storm', { targetId = 'aurelion_boss' })
     pixos.play_pixel_vfx('meteor_rain', { targetId = 'aurelion_boss' })
     if pixos.unlock_trophy then pixos.unlock_trophy('astral_summon', 'Celestial Caller') end
     pixos.pulse_radial_blur(0.38, 320)
     pixos.screen_shake(0.45, 280)
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 520000)
-    pixos.show_banner('CHRONO SPIRIT STORM! 520,000 DMG!', '#60a5fa', 1400)
-  elseif string.find(chosen, 'Astral Elixir', 1, true) then
-    pixos.play_sfx('audio/sfx/sfx_summon.wav')
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 420000)
+    if AstralBattle.shardsHp > 0 then
+      AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - 300000)
+      pixos.show_banner('ORION — SPIRIT STORM AoE! 420,000 DMG + SHARDS HIT!', '#60a5fa', 1400)
+    else
+      pixos.show_banner('ORION — CHRONO SPIRIT STORM! 420,000 DMG!', '#60a5fa', 1400)
+    end
+  elseif string.find(chosen, 'CHRONO BREAK', 1, true) then
+    if member.mp < 60 then
+      pixos.show_banner('Orion needs 60 MP for Chrono Break!', '#ef4444', 1200)
+      astral_open_battle_menu(member.id)
+      return
+    end
+    member.mp = member.mp - 60
+    AstralBattle.bossWeakened = true
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 180000)
+    pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
+    pixos.screen_shake(0.3, 200)
+    pixos.show_banner('ORION — CHRONO BREAK! AURELION ATK -40% NEXT TURN!', '#a855f7', 1400)
+  elseif string.find(chosen, 'Guard', 1, true) or string.find(chosen, 'Aegis Stance', 1, true) then
+    member.guarded = true
+    member.mp = math.min(member.maxMp, member.mp + 75)
     pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
-    pixos.set_flag('astral_hp', pixos.get_flag('astral_max_hp') or 9999)
-    pixos.show_banner('ASTRAL ELIXIR — FULL HP RESTORED!', '#4ade80', 1300)
-  else
-    pixos.set_mode('explore')
-    return
+    pixos.show_banner(member.name .. ' raises Astral Guard! (-50% DMG, +75 MP)', '#4ade80', 1100)
   end
 
+  member.acted = true
   astral_sync_hud()
+
   if AstralBattle.bossHp <= 0 then
+    AstralBattle.phase = 'victory'
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
     if pixos.destroy_sprite then pixos.destroy_sprite('aurelion_boss') end
@@ -66,5 +190,5 @@ return function(time, params)
     return
   end
 
-  astral_boss_counter()
+  astral_next_ally_or_boss()
 end
