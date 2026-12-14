@@ -155,11 +155,13 @@
   position: fixed;
   inset: 0;
   background: rgba(6, 6, 12, 0.76);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: var(--z-modal, 500);
+  z-index: var(--z-modal, 1100);
+  font-family: var(--font-sans, var(--px-font-sans, 'Inter', system-ui, sans-serif));
 }
 
 .ps-modal {
@@ -167,12 +169,28 @@
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-xl, 12px);
-  background: var(--color-bg-secondary, #0f0f1a);
-  border: 1px solid var(--color-border-light, rgba(255, 255, 255, 0.15));
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-  color: var(--color-text, #f0f0f5);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-bg-surface, var(--color-bg-secondary, #0f0f1a));
+  border: 1px solid var(--color-border-strong, var(--color-border-light, rgba(255, 255, 255, 0.2)));
+  box-shadow: var(--elevation-4, 0 24px 64px rgba(0, 0, 0, 0.65));
+  color: var(--color-text-primary, var(--color-text, #f0f0f5));
+  font-family: var(--font-sans, var(--px-font-sans, 'Inter', system-ui, sans-serif));
+  font-size: var(--text-base, 13px);
+  line-height: 1.45;
   overflow: hidden;
+}
+
+.ps-modal button,
+.ps-modal input,
+.ps-modal select,
+.ps-modal textarea {
+  font-family: inherit;
+}
+
+.ps-modal code,
+.ps-modal pre,
+.ps-modal kbd {
+  font-family: var(--font-mono, var(--px-font-mono, ui-monospace, monospace));
 }
 
 .ps-modal-wide {
@@ -183,27 +201,33 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  padding: 14px 20px;
+  background: var(--color-bg-elevated, #151520);
+  border-bottom: 1px solid var(--color-border-default, var(--color-border, rgba(255, 255, 255, 0.12)));
 }
 
 .ps-modal-header h2 {
   margin: 0;
+  font-family: inherit;
   font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary, var(--color-text, #f0f0f5));
 }
 
 .ps-modal-body {
-  padding: 16px 18px;
+  padding: 18px 20px;
   overflow-y: auto;
 }
 
 .ps-modal-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  padding: 12px 20px;
+  background: var(--color-bg-elevated, #151520);
+  border-top: 1px solid var(--color-border-default, var(--color-border, rgba(255, 255, 255, 0.12)));
 }
 
 .ps-empty {

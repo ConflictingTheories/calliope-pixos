@@ -52,15 +52,26 @@ export function getCellTopZ(zone, i, j) {
  * @param {number[]} verts - Flat array of [x,y,z,...] (multiple of 9)
  * @returns {number[]} Flat array of normals matching verts length
  */
-export function computeTriangleNormals(verts) {
+export function computeTriangleNormals(verts, tileOrigin = null) {
   const norms = new Array(verts.length);
+  const ox = Array.isArray(tileOrigin) ? tileOrigin[0] : null;
+  const oy = Array.isArray(tileOrigin) ? tileOrigin[1] : null;
   for (let i = 0; i + 8 < verts.length; i += 9) {
-    const ux = verts[i + 3] - verts[i];
-    const uy = verts[i + 4] - verts[i + 1];
-    const uz = verts[i + 5] - verts[i + 2];
-    const vx = verts[i + 6] - verts[i];
-    const vy = verts[i + 7] - verts[i + 1];
-    const vz = verts[i + 8] - verts[i + 2];
+    const x0 = verts[i];
+    const y0 = verts[i + 1];
+    const z0 = verts[i + 2];
+    const x1 = verts[i + 3];
+    const y1 = verts[i + 4];
+    const z1 = verts[i + 5];
+    const x2 = verts[i + 6];
+    const y2 = verts[i + 7];
+    const z2 = verts[i + 8];
+    const ux = x1 - x0;
+    const uy = y1 - y0;
+    const uz = z1 - z0;
+    const vx = x2 - x0;
+    const vy = y2 - y0;
+    const vz = z2 - z0;
     let nx = uy * vz - uz * vy;
     let ny = uz * vx - ux * vz;
     let nz = ux * vy - uy * vx;
@@ -73,6 +84,26 @@ export function computeTriangleNormals(verts) {
       nx = 0;
       ny = 0;
       nz = 1;
+    }
+    // Ensure CW-wound horizontal/sloped floor tiles (e.g. FLAT) always face upward (+Z)
+    if (nz < -0.5) {
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    } else if (Math.abs(nz) < 0.05 && ox !== null && oy !== null) {
+      // Ensure legacy vertical wall tiles on outer cell boundaries (WALL_T/B/L/R) face outward
+      const cx = (x0 + x1 + x2) / 3 - ox;
+      const cy = (y0 + y1 + y2) / 3 - oy;
+      const onOuterX = Math.abs(nx) > 0.9 && (cx <= 0.02 || cx >= 0.98);
+      const onOuterY = Math.abs(ny) > 0.9 && (cy <= 0.02 || cy >= 0.98);
+      if (onOuterX || onOuterY) {
+        const outX = cx - 0.5;
+        const outY = cy - 0.5;
+        if (nx * outX + ny * outY < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+      }
     }
     for (let k = 0; k < 3; k++) {
       norms[i + k * 3] = nx;
@@ -295,7 +326,7 @@ export function buildZoneChunks(zone) {
             const tilePos = [wx, wy, z];
             const verts = zone.tileset.getTileVertices(tileId, tilePos, layerOverride);
             const tcoords = zone.tileset.getTileTexCoords(tileId, tileVariant);
-            const norms = computeTriangleNormals(verts);
+            const norms = computeTriangleNormals(verts, [wx, wy]);
             const emissiveVal = resolveEmissive(zone.tileset, tileId, tileVariant);
 
             const animSpec =

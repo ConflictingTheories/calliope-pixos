@@ -373,7 +373,9 @@ describe('2.5HD Tactical Engine & Core Systems', () => {
     };
     spr.onTilesetDefinitionLoaded();
     expect(createdVerts).toBeTruthy();
-    expect(Math.max(...createdVerts.filter((_, i) => i % 3 === 0))).toBeCloseTo(1.2, 4);
+    const xs = createdVerts.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.2, 4);
+    expect(Math.max(...xs)).toBeCloseTo(0.6, 4);
     expect(Math.max(...createdVerts.filter((_, i) => i % 3 === 2))).toBeCloseTo(1.6, 4);
   });
 });

@@ -168,6 +168,35 @@ export default function ProjectSettings({
     }));
   };
 
+  const handleShadowsChange = partial => {
+    setValues(prev => {
+      const prevShadows =
+        prev.shadows && typeof prev.shadows === 'object'
+          ? prev.shadows
+          : { enabled: prev.shadows !== false };
+      return {
+        ...prev,
+        shadows: { ...prevShadows, ...partial },
+      };
+    });
+  };
+
+  const handlePixelVfxShadowChange = partial => {
+    setValues(prev => {
+      const prevShadows =
+        prev.shadows && typeof prev.shadows === 'object'
+          ? prev.shadows
+          : { enabled: prev.shadows !== false };
+      return {
+        ...prev,
+        shadows: {
+          ...prevShadows,
+          pixelVfx: { ...(prevShadows.pixelVfx || {}), ...partial },
+        },
+      };
+    });
+  };
+
   const handleByocPresetChange = preset => {
     const defaults = resolveByocPolicy({ byoc: { enabled: true, policy: preset } });
     setValues(prev => ({
@@ -257,6 +286,15 @@ export default function ProjectSettings({
   const resolution = Array.isArray(settings.resolution) ? settings.resolution : [960, 640];
   const saveConfig = values.saveConfig || {};
   const pp = values.postProcessing || {};
+  const shadows =
+    typeof values.shadows === 'boolean'
+      ? { enabled: values.shadows }
+      : values.shadows && typeof values.shadows === 'object'
+        ? values.shadows
+        : {};
+  const shadowsEnabled = shadows.enabled !== false;
+  const spriteShadowMode = shadows.spriteShadowMode === 'pixel-vfx' ? 'pixel-vfx' : 'directional';
+  const pixelVfx = shadows.pixelVfx || {};
   const byoc = resolveByocPolicy(values);
 
   return (
@@ -271,14 +309,14 @@ export default function ProjectSettings({
             flexWrap: 'wrap',
             gap: 6,
             padding: '8px 16px',
-            borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
+            borderBottom: '1px solid var(--color-border-subtle)',
           }}
         >
           {[
             { id: 'general', label: 'Identity & World' },
             { id: 'display', label: 'Display, Audio & Game Saves' },
             { id: 'byoc', label: 'BYOC & Avatars' },
-            { id: 'effects', label: 'Post-Processing' },
+            { id: 'effects', label: 'Shadows & Post-Processing' },
           ].map(tab => (
             <Button
               key={tab.id}
@@ -481,7 +519,154 @@ export default function ProjectSettings({
       )}
 
       {section === 'effects' && (
-        <div style={{ display: 'grid', gap: 12 }}>
+        <div style={{ display: 'grid', gap: 14 }}>
+          <div
+            style={{
+              display: 'grid',
+              gap: 10,
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--color-border-subtle)',
+              background: 'var(--color-bg-elevated)',
+            }}
+          >
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={shadowsEnabled}
+                onChange={e => handleShadowsChange({ enabled: e.target.checked })}
+              />
+              Default Dynamic Shadows (Project-Wide Fallback)
+            </label>
+            {shadowsEnabled && (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                    Sprite Shadow Style:
+                  </span>
+                  <Button
+                    variant={spriteShadowMode === 'directional' ? 'primary' : 'secondary'}
+                    size="small"
+                    onClick={() => handleShadowsChange({ spriteShadowMode: 'directional' })}
+                  >
+                    Directional Shadow Map
+                  </Button>
+                  <Button
+                    variant={spriteShadowMode === 'pixel-vfx' ? 'primary' : 'secondary'}
+                    size="small"
+                    onClick={() => handleShadowsChange({ spriteShadowMode: 'pixel-vfx' })}
+                  >
+                    Pixel VFX Shadow
+                  </Button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <label style={{ fontSize: 12 }}>
+                    Strength ({(shadows.strength ?? 0.55).toFixed(2)})
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={shadows.strength ?? 0.55}
+                      onChange={e =>
+                        handleShadowsChange({ strength: parseFloat(e.target.value) })
+                      }
+                    />
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    Softness ({(shadows.softness ?? 1.5).toFixed(1)})
+                    <input
+                      type="range"
+                      min={0}
+                      max={4}
+                      step={0.1}
+                      value={shadows.softness ?? 1.5}
+                      onChange={e =>
+                        handleShadowsChange({ softness: parseFloat(e.target.value) })
+                      }
+                    />
+                  </label>
+                </div>
+                {spriteShadowMode === 'pixel-vfx' && (
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      <label style={{ fontSize: 12 }}>
+                        Pixel Resolution ({pixelVfx.resolution ?? 32}px)
+                        <input
+                          type="range"
+                          min={16}
+                          max={64}
+                          step={4}
+                          value={pixelVfx.resolution ?? 32}
+                          onChange={e =>
+                            handlePixelVfxShadowChange({ resolution: Number(e.target.value) })
+                          }
+                        />
+                      </label>
+                      <label style={{ fontSize: 12 }}>
+                        Max Stretch ({(pixelVfx.maxStretch ?? 1.65).toFixed(2)}x)
+                        <input
+                          type="range"
+                          min={1}
+                          max={3}
+                          step={0.05}
+                          value={pixelVfx.maxStretch ?? 1.65}
+                          onChange={e =>
+                            handlePixelVfxShadowChange({ maxStretch: parseFloat(e.target.value) })
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input
+                          type="checkbox"
+                          checked={pixelVfx.dither !== false}
+                          onChange={e => handlePixelVfxShadowChange({ dither: e.target.checked })}
+                        />
+                        4×4 Bayer Ordered Dither
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input
+                          type="checkbox"
+                          checked={pixelVfx.pulse !== false}
+                          onChange={e => handlePixelVfxShadowChange({ pulse: e.target.checked })}
+                        />
+                        Animated Idle/Walk Pulse
+                      </label>
+                    </div>
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={shadows.castFromTerrain !== false}
+                      onChange={e => handleShadowsChange({ castFromTerrain: e.target.checked })}
+                    />
+                    Terrain
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={shadows.castFromObjects !== false}
+                      onChange={e => handleShadowsChange({ castFromObjects: e.target.checked })}
+                    />
+                    3D Objects
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={shadows.castFromSprites !== false}
+                      onChange={e => handleShadowsChange({ castFromSprites: e.target.checked })}
+                    />
+                    Sprites
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+
           <Field>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
               <input
@@ -634,8 +819,8 @@ export default function ProjectSettings({
               gap: 12,
               padding: '10px 12px',
               borderRadius: 6,
-              border: '1px solid var(--color-border-subtle, #2d3748)',
-              background: 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
+              border: '1px solid var(--color-border-subtle)',
+              background: 'var(--color-bg-elevated)',
             }}
           >
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
@@ -666,7 +851,7 @@ export default function ProjectSettings({
           </div>
 
           {!byoc.enabled ? (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-secondary, #a0aec0)' }}>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-secondary)' }}>
               When enabled, players can load their local <code>.pxa</code> avatar file into this
               game. You control whether visitors start fresh at Level 1 with visual cosmetics only,
               carry over gear within a shared universe, or bring everything freely.
@@ -686,15 +871,16 @@ export default function ProjectSettings({
                         type="button"
                         onClick={() => handleByocPresetChange(preset.id)}
                         style={{
+                          fontFamily: 'inherit',
                           textAlign: 'left',
                           padding: '10px 12px',
-                          borderRadius: 6,
+                          borderRadius: 'var(--radius-md)',
                           cursor: 'pointer',
                           border: active
-                            ? '1px solid var(--color-accent, #6366f1)'
-                            : '1px solid var(--color-border-subtle, #2d3748)',
+                            ? '1px solid var(--color-brand-primary)'
+                            : '1px solid var(--color-border-subtle)',
                           background: active
-                            ? 'var(--color-accent-subtle, rgba(99,102,241,0.14))'
+                            ? 'var(--color-brand-primary-muted)'
                             : 'transparent',
                           color: 'inherit',
                         }}
@@ -705,7 +891,7 @@ export default function ProjectSettings({
                         <div
                           style={{
                             fontSize: 11,
-                            color: 'var(--color-text-secondary, #a0aec0)',
+                            color: 'var(--color-text-secondary)',
                             lineHeight: 1.4,
                           }}
                         >

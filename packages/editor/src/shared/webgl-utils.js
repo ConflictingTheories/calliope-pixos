@@ -377,6 +377,8 @@ struct PreviewLight {
 uniform sampler2D uTexture;
 uniform bool uUseTexture;
 uniform vec3 uColor;
+uniform float uAlpha;
+uniform bool uUnlit;
 uniform bool uShowGrid;
 uniform bool uIsHovered;
 uniform bool uUseLights;
@@ -387,6 +389,8 @@ uniform vec3 uSunColor;
 uniform float uSunIntensity;
 uniform vec3 uSkyColor;
 uniform vec3 uGroundColor;
+uniform float uRimLightStrength;
+uniform vec3 uRimLightColor;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform float uFogHeightFalloff;
@@ -402,26 +406,36 @@ void main() {
     color = texture(uTexture, vTexCoord);
     if (color.a < 0.1) discard;
   } else {
-    color = vec4(uColor, 1.0);
+    color = vec4(uColor, uAlpha > 0.0 ? uAlpha : 1.0);
+  }
+
+  if (uUnlit) {
+    fragColor = color;
+    return;
   }
 
   vec3 norm = normalize(length(vNormal) > 0.0001 ? vNormal : vec3(0.0, 0.0, 1.0));
+  vec3 viewDir = normalize(uCameraPos - vWorldPos);
   vec3 sunDir = normalize(length(uSunDir) > 0.0001 ? uSunDir : vec3(0.45, -0.55, 0.7));
   vec3 sunCol = uUseAtmosphere ? uSunColor : vec3(1.0, 0.96, 0.88);
   float sunInt = uUseAtmosphere ? max(uSunIntensity, 0.0) : 0.72;
   vec3 skyCol = uUseAtmosphere ? uSkyColor : vec3(0.56, 0.62, 0.72);
   vec3 groundCol = uUseAtmosphere ? uGroundColor : vec3(0.38, 0.36, 0.4);
 
-  // Hemisphere ambient + sun directional + gentle rim fill for clear 3D readability
+  // Hemisphere ambient + sun directional + rim light for clear 3D readability
   float hemi = clamp(norm.z * 0.5 + 0.5, 0.0, 1.0);
   vec3 ambientLight = mix(groundCol, skyCol, hemi) * 0.68;
   float sunDiff = max(dot(norm, sunDir), 0.0);
   float fillDiff = max(dot(norm, normalize(vec3(-0.6, 0.6, 0.5))), 0.0) * 0.22;
   vec3 lit = color.rgb * (ambientLight + sunCol * sunDiff * sunInt + fillDiff);
 
+  if (uUseAtmosphere && uRimLightStrength > 0.001) {
+    float rim = pow(clamp(1.0 - max(dot(norm, viewDir), 0.0), 0.0, 1.0), 2.5);
+    lit += uRimLightColor * rim * uRimLightStrength * 0.65;
+  }
+
   // Map-editor lights (positions in tile/world space, colors 0..1)
   if (uUseLights) {
-    vec3 viewDir = normalize(uCameraPos - vWorldPos);
     for (int i = 0; i < 16; i++) {
       if (uLights[i].enabled < 0.5) continue;
       float lIntensity = uLights[i].intensity > 0.0 ? uLights[i].intensity : max(uLights[i].density, 0.0);
@@ -436,7 +450,7 @@ void main() {
         float atten = 1.0 / (1.0 + 0.14 * dist + 0.03 * dist * dist);
         float diff = max(dot(norm, ldir), 0.0);
         vec3 halfVec = normalize(ldir + viewDir);
-        float spec = pow(max(dot(norm, halfVec), 0.0), 28.0);
+        float spec = diff > 0.0 ? pow(max(dot(norm, halfVec), 0.0), 28.0) : 0.0;
         lit += (color.rgb * diff + 0.25 * spec) * uLights[i].color * atten * lIntensity;
       }
     }

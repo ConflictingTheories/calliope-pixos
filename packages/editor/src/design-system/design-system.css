@@ -172,8 +172,8 @@
   /* ============================================================
    * TYPOGRAPHY
    * ============================================================ */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, 'Fira Code', 'Consolas', monospace;
+  --font-sans: var(--px-font-sans);
+  --font-mono: var(--px-font-mono);
   --font-primary: var(--font-sans);
   --font-body: var(--font-sans);
 

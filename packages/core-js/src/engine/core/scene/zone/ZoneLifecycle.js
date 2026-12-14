@@ -65,7 +65,7 @@ export function activateZone(zone) {
           s.id,
           s.pos.toArray ? s.pos.toArray() : s.pos,
           s.lightColor,
-          s.attenuation ?? [0.01, 0.01, 0.01],
+          s.attenuation ?? [1.0, 0.22, 0.12],
           s.direction,
           s.density,
           s.scatteringCoefficients,

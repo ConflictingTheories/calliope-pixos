@@ -246,11 +246,31 @@ export default class ShaderManager {
     shaderProgram.uRimLightStrength = gl.getUniformLocation(shaderProgram, 'uRimLightStrength');
     shaderProgram.uRimLightColor = gl.getUniformLocation(shaderProgram, 'uRimLightColor');
     shaderProgram.uIsBillboard = gl.getUniformLocation(shaderProgram, 'uIsBillboard');
+    shaderProgram.uUnlit = gl.getUniformLocation(shaderProgram, 'uUnlit');
     shaderProgram.uUseTileOverlay = gl.getUniformLocation(shaderProgram, 'uUseTileOverlay');
     shaderProgram.uTileOverlayMap = gl.getUniformLocation(shaderProgram, 'uTileOverlayMap');
     shaderProgram.uZoneSize = gl.getUniformLocation(shaderProgram, 'uZoneSize');
     shaderProgram.uZoneBounds = gl.getUniformLocation(shaderProgram, 'uZoneBounds');
     shaderProgram.uTime = gl.getUniformLocation(shaderProgram, 'uTime');
+
+    // Shadow mapping uniforms
+    shaderProgram.uShadowsEnabled = gl.getUniformLocation(shaderProgram, 'uShadowsEnabled');
+    shaderProgram.uReceiveShadow = gl.getUniformLocation(shaderProgram, 'uReceiveShadow');
+    shaderProgram.uShadowMap = gl.getUniformLocation(shaderProgram, 'uShadowMap');
+    shaderProgram.uLightSpaceMatrix = gl.getUniformLocation(shaderProgram, 'uLightSpaceMatrix');
+    shaderProgram.uShadowBias = gl.getUniformLocation(shaderProgram, 'uShadowBias');
+    shaderProgram.uShadowNormalBias = gl.getUniformLocation(shaderProgram, 'uShadowNormalBias');
+    shaderProgram.uShadowBillboardOffset = gl.getUniformLocation(
+      shaderProgram,
+      'uShadowBillboardOffset'
+    );
+    shaderProgram.uShadowStrength = gl.getUniformLocation(shaderProgram, 'uShadowStrength');
+    shaderProgram.uShadowAmbientOcclusion = gl.getUniformLocation(
+      shaderProgram,
+      'uShadowAmbientOcclusion'
+    );
+    shaderProgram.uShadowSoftness = gl.getUniformLocation(shaderProgram, 'uShadowSoftness');
+    shaderProgram.uShadowTexelSize = gl.getUniformLocation(shaderProgram, 'uShadowTexelSize');
 
     // Light uniforms
     shaderProgram.maxLights = 32; // Max number of lights supported by the shader
@@ -297,6 +317,10 @@ export default class ShaderManager {
       sampler = 1.0,
       isSelected = false,
       isBillboard = false,
+      receiveShadow = true,
+      unlit = false,
+      rimLightStrength = null,
+      rimLightColor = null,
       colorMultiplier = null,
     }) {
       // Ensure this program is active before setting uniforms
@@ -330,6 +354,11 @@ export default class ShaderManager {
 
       // Use sampler or materials?
       gl.uniform1f(this.useSampler, sampler);
+      if (sampler >= 0.5) {
+        // Prevent 3D ModelObject specular material values from leaking onto tiles/sprites
+        if (this.uSpecular) gl.uniform3fv(this.uSpecular, [0.18, 0.18, 0.18]);
+        if (this.uSpecularExponent) gl.uniform1f(this.uSpecularExponent, 24.0);
+      }
 
       // Transition state
       gl.uniform1f(this.runTransition, self.transitionManager.isTransitioning ? 1.0 : 0.0);
@@ -382,13 +411,19 @@ export default class ShaderManager {
         gl.uniform4fv(this.uSilhouetteColor, [0.22, 0.52, 0.95, 0.65]);
       }
       if (this.uRimLightStrength) {
-        gl.uniform1f(this.uRimLightStrength, atm.rimLightStrength ?? 0.24);
+        gl.uniform1f(this.uRimLightStrength, rimLightStrength ?? atm.rimLightStrength ?? 0.24);
       }
       if (this.uRimLightColor) {
-        gl.uniform3fv(this.uRimLightColor, atm.rimLightColor || [0.85, 0.9, 1.0]);
+        gl.uniform3fv(this.uRimLightColor, rimLightColor || atm.rimLightColor || [0.85, 0.9, 1.0]);
       }
       if (this.uIsBillboard) {
         gl.uniform1f(this.uIsBillboard, isBillboard ? 1.0 : 0.0);
+      }
+      if (this.uReceiveShadow) {
+        gl.uniform1f(this.uReceiveShadow, receiveShadow ? 1.0 : 0.0);
+      }
+      if (this.uUnlit) {
+        gl.uniform1f(this.uUnlit, unlit ? 1.0 : 0.0);
       }
       if (this.uUseTileOverlay) gl.uniform1f(this.uUseTileOverlay, 0.0);
       if (this.uTime) {
@@ -397,11 +432,12 @@ export default class ShaderManager {
         gl.uniform1f(this.uTime, nowSec);
       }
 
-      // Upload point lights once per engine frame instead of redundantly on every draw call
+      // Upload point lights & shadow map uniforms once per engine frame
       const frame = self.engine?.frameCount ?? -1;
       if (frame < 0 || self._lightsUploadedFrame !== frame) {
         self._lightsUploadedFrame = frame;
         self.lightManager.setMatrixUniforms();
+        self.shadowManager?.bindForMainPass?.(this);
       }
     };
 

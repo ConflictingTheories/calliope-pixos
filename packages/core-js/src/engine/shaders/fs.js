@@ -13,7 +13,11 @@
 export default function fs() {
   return `
   precision mediump int;
-  precision mediump float;
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+  #else
+    precision mediump float;
+  #endif
 
   struct PointLight {
     float enabled;
@@ -72,11 +76,25 @@ export default function fs() {
   uniform float uRimLightStrength;
   uniform vec3 uRimLightColor;
   uniform float uIsBillboard;
+  uniform float uUnlit;
   uniform float uUseTileOverlay;
   uniform sampler2D uTileOverlayMap;
   uniform vec2 uZoneSize;
   uniform vec2 uZoneBounds;
   uniform float uTime;
+
+  // Shadow mapping uniforms
+  uniform float uShadowsEnabled;
+  uniform float uReceiveShadow;
+  uniform sampler2D uShadowMap;
+  uniform mat4 uLightSpaceMatrix;
+  uniform float uShadowBias;
+  uniform float uShadowNormalBias;
+  uniform float uShadowBillboardOffset;
+  uniform float uShadowStrength;
+  uniform float uShadowAmbientOcclusion;
+  uniform float uShadowSoftness;
+  uniform vec2 uShadowTexelSize;
 
   varying vec3 vFragPos;
   varying vec3 vViewDir;
@@ -90,37 +108,110 @@ export default function fs() {
   }
 
   float getAttenuation(PointLight light) {
-    vec3 to_light = light.position - vPosition.xyz;
-    float distance_from_light = length(to_light);
-    return 1.0 / (
-      1.0 + light.attenuation.x
-      + light.attenuation.y * distance_from_light
-      + light.attenuation.z * distance_from_light * distance_from_light
-    );
+    vec3 to_light = light.position - vFragPos;
+    float d = length(to_light);
+    float kc = max(1.0, light.attenuation.x);
+    float kl = max(0.0, light.attenuation.y);
+    float kq = max(0.0, light.attenuation.z);
+    return 1.0 / (kc + kl * d + kq * d * d);
   }
 
-  vec3 getReflectedLightColor(vec3 color) {
+  float calculateShadow(vec3 normal, vec3 sunDir) {
+    if (uShadowsEnabled < 0.5 || uReceiveShadow < 0.5) return 1.0;
+
+    // Offset sample point along surface normal for 3D/tiles to eliminate acne,
+    // or slightly toward sun for billboards so sprites never self-shadow themselves
+    vec3 samplePos = uIsBillboard > 0.5
+      ? vFragPos + sunDir * uShadowBillboardOffset
+      : vFragPos + normal * uShadowNormalBias;
+
+    vec4 lightClip = uLightSpaceMatrix * vec4(samplePos, 1.0);
+    if (abs(lightClip.w) < 0.0001) return 1.0;
+    vec3 projCoords = (lightClip.xyz / lightClip.w) * 0.5 + 0.5;
+
+    if (projCoords.x < 0.0 || projCoords.x > 1.0 ||
+        projCoords.y < 0.0 || projCoords.y > 1.0 ||
+        projCoords.z > 1.0 || projCoords.z < 0.0) {
+      return 1.0;
+    }
+
+    float ndotl = max(dot(normal, sunDir), 0.0);
+    float bias = uIsBillboard > 0.5
+      ? uShadowBias
+      : max(uShadowBias * (1.0 - ndotl) * 2.5, uShadowBias * 0.5);
+
+    float currentDepth = projCoords.z - bias;
+    float occluded = 0.0;
+
+    if (uShadowSoftness <= 0.01) {
+      float pcfDepth = texture2D(uShadowMap, projCoords.xy).r;
+      occluded = currentDepth > pcfDepth ? 1.0 : 0.0;
+    } else {
+      vec2 texelStep = uShadowTexelSize * uShadowSoftness;
+      for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+          vec2 offset = vec2(float(x), float(y)) * texelStep;
+          float pcfDepth = texture2D(uShadowMap, projCoords.xy + offset).r;
+          occluded += currentDepth > pcfDepth ? 1.0 : 0.0;
+        }
+      }
+      occluded /= 9.0;
+    }
+
+    // Smoothly fade near shadow frustum edges to avoid hard cutoff lines on large zones
+    vec2 edgeDist = min(projCoords.xy, vec2(1.0) - projCoords.xy);
+    float edgeFade = smoothstep(0.0, 0.08, min(edgeDist.x, edgeDist.y));
+    occluded *= edgeFade;
+
+    // Smoothly fade shadows when sun approaches the horizon
+    float sunElevationFade = smoothstep(0.05, 0.22, sunDir.z);
+    occluded *= sunElevationFade;
+
+    return 1.0 - occluded * clamp(uShadowStrength, 0.0, 1.0);
+  }
+
+  // Atmospheric scattering for point lights (evaluated in HDR before tone mapping)
+  vec3 computeVolumetricScatter(vec3 to_camera) {
+    vec3 scatteredTotal = vec3(0.0);
+    vec3 viewRay = -to_camera;
+    for (int i = 0; i < 32; i++) {
+      if (i >= uLightCount) break;
+      if (uLights[i].enabled <= 0.5) continue;
+      vec3 toLight = uLights[i].position - vFragPos;
+      float dist = length(toLight);
+      vec3 lightDir = dist > 0.001 ? toLight / dist : vec3(0.0, 0.0, 1.0);
+      float density = max(0.0, uLights[i].density);
+      // Smooth inverse-quadratic + exponential decay so distant surfaces never get flat haze
+      float radialFalloff = exp(-density * dist) / (1.0 + 0.35 * dist * dist);
+      // Gentle forward-scatter phase along view direction
+      float phase = 0.65 + 0.35 * max(0.0, dot(viewRay, lightDir));
+      vec3 scatterCoeff = clamp(uLights[i].scatteringCoefficients, vec3(0.0), vec3(0.5));
+      scatteredTotal += uLights[i].color * scatterCoeff * radialFalloff * phase;
+    }
+    return scatteredTotal * 0.28;
+  }
+
+  vec3 getReflectedLightColor(vec3 color, out float outShadowFactor) {
     vec3 reflectedLightColor = vec3(0.0);
     vec3 to_camera = length(vViewDir) > 0.001 ? normalize(vViewDir) : vec3(0.0, -1.0, 0.5);
     vec3 normal = getSafeNormal();
 
-    // Directional key light (sun / moon)
+    // Directional key light (sun / moon) modulated by directional shadow map
     vec3 sunDir = length(uSunDirection) > 0.001 ? normalize(uSunDirection) : normalize(vec3(0.45, -0.55, 0.72));
     vec3 sunCol = length(uSunColor) > 0.001 ? uSunColor : vec3(1.0, 0.96, 0.88);
     float sunStrength = max(0.0, uSunIntensity);
+    // Equal continuous Lambertian response for all 3D/tile surfaces; balanced sun+wrap for billboards
     float sunCos = uIsBillboard > 0.5
-      ? 0.65 + 0.35 * max(0.0, dot(normal, sunDir))
-      : clamp(dot(normal, sunDir), 0.0, 1.0);
-    // Subtle wrap on vertical walls so shadowed cliffs still retain texture detail
-    if (uIsBillboard < 0.5 && normal.z < 0.5) {
-      sunCos = max(sunCos, 0.16);
-    }
-    reflectedLightColor += sunCol * (sunCos * sunStrength);
+      ? clamp(max(0.0, sunDir.z) * 0.72 + 0.28 * max(0.0, dot(normal, sunDir)), 0.0, 1.0)
+      : max(0.0, dot(normal, sunDir));
+    float shadowFactor = sunStrength > 0.001 ? calculateShadow(normal, sunDir) : 1.0;
+    outShadowFactor = shadowFactor;
+    reflectedLightColor += sunCol * (sunCos * sunStrength * shadowFactor);
 
-    float specPow = uSpecularExponent > 1.0 ? uSpecularExponent : 16.0;
-    vec3 specTint = length(uSpecular) > 0.001 ? uSpecular : vec3(0.28);
+    float specPow = uSpecularExponent > 1.0 ? uSpecularExponent : 24.0;
+    vec3 specTint = length(uSpecular) > 0.001 ? uSpecular : vec3(0.18);
 
-    // Local point lights (early exit at active count)
+    // Local point lights (early exit at active count; illuminate through directional shadows)
     for (int i = 0; i < 32; i++) {
       if (i >= uLightCount) break;
       if (uLights[i].enabled <= 0.5) continue;
@@ -129,30 +220,39 @@ export default function fs() {
       float lightDist = length(lightVec);
       vec3 to_light = lightDist > 0.001 ? lightVec / lightDist : vec3(0.0, 0.0, 1.0);
 
+      float ndotl = dot(normal, to_light);
       float cos_angle = uIsBillboard > 0.5
-        ? 0.55 + 0.45 * max(0.0, dot(normal, to_light))
-        : clamp(dot(normal, to_light) * 0.85 + 0.15, 0.0, 1.0);
+        ? 0.5 + 0.5 * max(0.0, ndotl)
+        : max(0.0, ndotl);
 
       vec3 diffuse_color = uLights[i].color * cos_angle;
-      vec3 reflection = reflect(-to_light, normal);
-      float specAngle = clamp(dot(reflection, to_camera), 0.0, 1.0);
-      vec3 specular_color = uLights[i].color * specTint * pow(specAngle, specPow);
+      vec3 specular_color = vec3(0.0);
+      // Gate Blinn-Phong specular strictly to front-facing surfaces (ndotl > 0)
+      if (ndotl > 0.0 && uIsBillboard < 0.5) {
+        vec3 halfVec = normalize(to_light + to_camera);
+        float specAngle = max(0.0, dot(normal, halfVec));
+        specular_color = uLights[i].color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
+      }
 
       float attenuation = getAttenuation(uLights[i]);
       reflectedLightColor += attenuation * (diffuse_color + specular_color);
     }
 
-    // Hemisphere sky/ground ambient modulated by vertex AO (preserve intentional dark caves)
+    // Hemisphere sky/ground ambient modulated by vertex AO & subtle shadow occlusion
     vec3 skyCol = max(vec3(0.0), uSkyAmbient);
     vec3 groundCol = max(vec3(0.0), uGroundAmbient);
-    float hemiMix = uIsBillboard > 0.5 ? 0.75 : clamp(normal.z * 0.5 + 0.5, 0.0, 1.0);
-    vec3 ambient = mix(groundCol, skyCol, hemiMix) * vVertexAO;
+    float hemiMix = uIsBillboard > 0.5 ? 0.72 : clamp(normal.z * 0.5 + 0.5, 0.0, 1.0);
+    float shadowAo = mix(1.0 - clamp(uShadowAmbientOcclusion, 0.0, 0.85), 1.0, shadowFactor);
+    vec3 ambient = mix(groundCol, skyCol, hemiMix) * vVertexAO * shadowAo;
 
     // Emissive channel ignores darkness & adds vibrant self-illumination
     vec3 emissiveGlow = color * max(0.0, vVertexEmissive) * 1.15;
 
+    // Atmospheric point-light scatter in HDR space before tone mapping
+    vec3 scatter = computeVolumetricScatter(to_camera);
+
     // Soft filmic rolloff prevents harsh channel clipping on sunlit marble & glowing lanterns
-    vec3 hdr = max(vec3(0.0), color * (ambient + reflectedLightColor) + emissiveGlow);
+    vec3 hdr = max(vec3(0.0), color * (ambient + reflectedLightColor) + emissiveGlow + scatter);
     vec3 toneMapped = hdr / (vec3(1.0) + hdr * 0.22);
     return clamp(toneMapped, 0.0, 1.0);
   }
@@ -196,20 +296,9 @@ export default function fs() {
     return vec4(mix(color4.rgb, fogCol, fogFactor * emissiveSuppress), color4.a);
   }
 
-  // Volumetric Calculation (additive light scattering, safe with 0 lights)
+  // Volumetric Calculation (integrated in HDR inside getReflectedLightColor)
   vec4 volumetricCalculation(vec4 color4) {
-    vec3 scatteredTotal = vec3(0.0);
-
-    for (int i = 0; i < 32; i++) {
-      if (i >= uLightCount) break;
-      if (uLights[i].enabled <= 0.5) continue;
-      float distance = length(uLights[i].position - vec3(vWorldVertex));
-      float scattering = exp(-uLights[i].density * distance);
-      vec3 scatteredLight = uLights[i].color * scattering * uLights[i].scatteringCoefficients;
-      scatteredTotal += scatteredLight;
-    }
-
-    return vec4(clamp(color4.rgb + scatteredTotal * 0.3, 0.0, 1.0), color4.a);
+    return color4;
   }
 
   vec4 applyTileOverlay(vec4 baseColor) {
@@ -295,22 +384,36 @@ export default function fs() {
       return;
     }
 
+    if (uUnlit > 0.5) {
+      if (useSampler == 1.0) {
+        vec4 texelColors = texture2D(uSampler, vTextureCoord);
+        if (texelColors.a < 0.02) discard;
+        finalColor = fogEffect(texelColors * uColorMultiplier);
+      } else {
+        finalColor = fogEffect(vec4(uDiffuse, 1.0) * uColorMultiplier);
+      }
+      gl_FragColor = finalColor;
+      return;
+    }
+
     if (useSampler == 1.0) {
       vec4 texelColors = texture2D(uSampler, vTextureCoord);
       vec3 color = calculateSampler(texelColors);
-      vec4 litColor = vec4(getReflectedLightColor(color), texelColors.a);
+      float shadowFactor = 1.0;
+      vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), texelColors.a);
       if (uRimLightStrength > 0.01) {
         float rim = 1.0 - max(0.0, abs(dot(getSafeNormal(), normalize(vViewDir))));
-        litColor.rgb += uRimLightColor * pow(rim, 2.0) * uRimLightStrength;
+        litColor.rgb += uRimLightColor * pow(rim, 3.0) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
       }
       finalColor = fogEffect(volumetricCalculation(litColor));
       finalColor = applyTileOverlay(finalColor);
     } else {
       vec3 color = calculateDiffuse();
-      vec4 litColor = vec4(getReflectedLightColor(color), 1.0);
+      float shadowFactor = 1.0;
+      vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), 1.0);
       if (uRimLightStrength > 0.01) {
         float rim = 1.0 - max(0.0, abs(dot(getSafeNormal(), normalize(vViewDir))));
-        litColor.rgb += uRimLightColor * pow(rim, 2.0) * uRimLightStrength;
+        litColor.rgb += uRimLightColor * pow(rim, 3.0) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
       }
       finalColor = fogEffect(volumetricCalculation(litColor));
     }

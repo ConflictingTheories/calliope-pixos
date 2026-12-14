@@ -1,0 +1,606 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine           **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+import { create, lookAt, mul, normalize } from '../../utils/math/matrix4.js';
+import PixelVfxShadowRenderer from './PixelVfxShadowRenderer.js';
+
+/** Default shadow texture unit (TEXTURE0 = albedo/diffuse, TEXTURE1 = tile overlay). */
+export const SHADOW_TEXTURE_UNIT = 2;
+
+/**
+ * Creates an OpenGL/WebGL column-major orthographic projection matrix.
+ * Maps `[left, right] x [bottom, top] x [-near, -far]` into `[-1, 1]^3`.
+ * @param {number} left
+ * @param {number} right
+ * @param {number} bottom
+ * @param {number} top
+ * @param {number} near
+ * @param {number} far
+ * @returns {Float32Array}
+ */
+export function createOrthoMatrix(left, right, bottom, top, near, far) {
+  const out = new Float32Array(16);
+  const rl = 1 / (right - left || 1);
+  const tb = 1 / (top - bottom || 1);
+  const fn = 1 / (far - near || 1);
+  out[0] = 2 * rl;
+  out[5] = 2 * tb;
+  out[10] = -2 * fn;
+  out[12] = -(right + left) * rl;
+  out[13] = -(top + bottom) * tb;
+  out[14] = -(far + near) * fn;
+  out[15] = 1;
+  return out;
+}
+
+/**
+ * ShadowManager - Manages directional shadow mapping for the PixoSpritz WebGL2 renderer.
+ *
+ * Renders a depth-only shadow map from the directional sun/moon light (`atmosphere.sunDirection`)
+ * using a texel-snapped orthographic frustum fitted to the active zone and camera focus,
+ * supporting alpha-tested billboarding sprites, 3D objects, and chunked/legacy tile geometry.
+ */
+export default class ShadowManager {
+  /**
+   * @param {import('./manager.js').default} renderManager
+   */
+  constructor(renderManager) {
+    /** @type {import('./manager.js').default} */
+    this.renderManager = renderManager;
+    /** @type {import('../index.js').default} */
+    this.engine = renderManager.engine;
+
+    /** @type {WebGLFramebuffer|null} */
+    this.shadowFBO = null;
+    /** @type {WebGLTexture|null} */
+    this.shadowTexture = null;
+    /** @type {boolean} */
+    this.initialized = false;
+    /** @type {boolean} */
+    this.supported = false;
+    /** @type {boolean} */
+    this.passRenderedThisFrame = false;
+
+    /** @type {Float32Array} */
+    this.lightViewMatrix = create();
+    /** @type {Float32Array} */
+    this.lightProjMatrix = create();
+    /** @type {Float32Array} */
+    this.lightSpaceMatrix = create();
+
+    /**
+     * Shadow configuration (tunable per-zone via `atmosphere.shadows` or `engine.setShadows()`).
+     */
+    this.config = {
+      enabled: true,
+      resolution: 2048,
+      bias: 0.0015,
+      normalBias: 0.035,
+      billboardOffset: 0.45,
+      strength: 0.65,
+      ambientOcclusion: 0.28,
+      softness: 1.0,
+      frustumHalfSize: 24.0,
+      polygonOffsetFactor: 1.5,
+      polygonOffsetUnits: 2.0,
+      castFromTerrain: true,
+      castFromObjects: true,
+      castFromSprites: true,
+      /** Sprite shadow style: 'directional' (depth shadow map) or 'pixel-vfx' (PixelVfxBuffer ground shadow). */
+      spriteShadowMode: 'directional',
+      /** Tuning options for 'pixel-vfx' sprite shadows. */
+      pixelVfx: {
+        resolution: 32,
+        dither: true,
+        pulse: true,
+        color: null,
+        maxStretch: 1.65,
+      },
+    };
+
+    /** @type {PixelVfxShadowRenderer} */
+    this.pixelVfxRenderer = new PixelVfxShadowRenderer(this);
+
+    this._lastUploadedFrame = -1;
+    this._currentSunDir = [0.45, -0.55, 0.72];
+  }
+
+  /**
+   * Initializes the WebGL2 depth-only framebuffer and depth texture for shadow mapping.
+   * Gracefully sets `this.supported = false` if the context does not support depth FBOs.
+   * @returns {boolean}
+   */
+  init() {
+    const gl = this.engine?.gl;
+    if (!gl) {
+      this.supported = false;
+      this.initialized = false;
+      return false;
+    }
+
+    this._deleteBuffers(gl);
+
+    const maxTex =
+      typeof gl.getParameter === 'function' && gl.MAX_TEXTURE_SIZE
+        ? gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048
+        : 2048;
+    const reqRes = Math.max(256, Math.min(maxTex, Math.floor(this.config.resolution || 2048)));
+    this.config.resolution = reqRes;
+
+    try {
+      this.shadowFBO = gl.createFramebuffer();
+      this.shadowTexture = gl.createTexture();
+      this.renderManager?.stats?.trackTexture?.();
+
+      gl.bindTexture(gl.TEXTURE_2D, this.shadowTexture);
+
+      // WebGL2 core depth texture format (fallback numeric constants for lightweight mocks)
+      const internalFormat = gl.DEPTH_COMPONENT24 ?? 0x81a6;
+      const format = gl.DEPTH_COMPONENT ?? 0x1902;
+      const type = gl.UNSIGNED_INT ?? 0x1405;
+      const depthAttachment = gl.DEPTH_ATTACHMENT ?? 0x8d00;
+
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        internalFormat,
+        reqRes,
+        reqRes,
+        0,
+        format,
+        type,
+        null
+      );
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFBO);
+      gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        depthAttachment,
+        gl.TEXTURE_2D,
+        this.shadowTexture,
+        0
+      );
+
+      // Depth-only framebuffer: explicitly disable color draw/read buffers in WebGL2
+      if (typeof gl.drawBuffers === 'function') {
+        gl.drawBuffers([gl.NONE ?? 0]);
+      }
+      if (typeof gl.readBuffer === 'function') {
+        gl.readBuffer(gl.NONE ?? 0);
+      }
+
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      const complete = gl.FRAMEBUFFER_COMPLETE ?? 36053;
+      this.supported = status === complete;
+      if (!this.supported) {
+        console.warn('ShadowManager: Shadow FBO is incomplete, disabling shadows:', status);
+        this._deleteBuffers(gl);
+      }
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.initialized = this.supported;
+      return this.supported;
+    } catch (err) {
+      console.warn('ShadowManager: Failed to initialize shadow map FBO:', err);
+      this._deleteBuffers(gl);
+      this.supported = false;
+      this.initialized = false;
+      return false;
+    }
+  }
+
+  /**
+   * Updates shadow configuration options at runtime. Rebuilds FBO if resolution changed.
+   * @param {Partial<typeof this.config>} [options={}]
+   */
+  configure(options = {}) {
+    if (!options || typeof options !== 'object') return;
+    const prevRes = this.config.resolution;
+    const next = { ...this.config };
+
+    if (options.enabled !== undefined) next.enabled = Boolean(options.enabled);
+    if (Number.isFinite(Number(options.resolution))) {
+      next.resolution = Math.max(256, Math.min(4096, Math.floor(Number(options.resolution))));
+    }
+    if (Number.isFinite(Number(options.bias))) next.bias = Math.max(0, Number(options.bias));
+    if (Number.isFinite(Number(options.normalBias))) {
+      next.normalBias = Math.max(0, Number(options.normalBias));
+    }
+    if (Number.isFinite(Number(options.billboardOffset))) {
+      next.billboardOffset = Math.max(0, Number(options.billboardOffset));
+    }
+    if (Number.isFinite(Number(options.strength))) {
+      next.strength = Math.max(0, Math.min(1, Number(options.strength)));
+    }
+    if (Number.isFinite(Number(options.ambientOcclusion))) {
+      next.ambientOcclusion = Math.max(0, Math.min(0.85, Number(options.ambientOcclusion)));
+    }
+    if (Number.isFinite(Number(options.softness))) {
+      next.softness = Math.max(0, Math.min(3, Number(options.softness)));
+    }
+    if (Number.isFinite(Number(options.frustumHalfSize))) {
+      next.frustumHalfSize = Math.max(4, Number(options.frustumHalfSize));
+    }
+    if (options.castFromTerrain !== undefined) {
+      next.castFromTerrain = Boolean(options.castFromTerrain);
+    }
+    if (options.castFromObjects !== undefined) {
+      next.castFromObjects = Boolean(options.castFromObjects);
+    }
+    if (options.castFromSprites !== undefined) {
+      next.castFromSprites = Boolean(options.castFromSprites);
+    }
+    if (options.spriteShadowMode === 'directional' || options.spriteShadowMode === 'pixel-vfx') {
+      next.spriteShadowMode = options.spriteShadowMode;
+    }
+    if (options.pixelVfx && typeof options.pixelVfx === 'object') {
+      const pv = { ...(this.config.pixelVfx || {}) };
+      if (Number.isFinite(Number(options.pixelVfx.resolution))) {
+        pv.resolution = Math.max(16, Math.min(64, Math.floor(Number(options.pixelVfx.resolution))));
+      }
+      if (options.pixelVfx.dither !== undefined) pv.dither = Boolean(options.pixelVfx.dither);
+      if (options.pixelVfx.pulse !== undefined) pv.pulse = Boolean(options.pixelVfx.pulse);
+      if (options.pixelVfx.color === null || Array.isArray(options.pixelVfx.color)) {
+        pv.color = options.pixelVfx.color;
+      }
+      if (Number.isFinite(Number(options.pixelVfx.maxStretch))) {
+        pv.maxStretch = Math.max(1.0, Math.min(3.0, Number(options.pixelVfx.maxStretch)));
+      }
+      next.pixelVfx = pv;
+    }
+
+    this.config = next;
+    if (this.initialized && prevRes !== this.config.resolution && this.engine?.gl) {
+      this.init();
+    }
+  }
+
+  /**
+   * Convenience toggle for enabling or disabling shadow mapping.
+   * @param {boolean} enabled
+   */
+  setEnabled(enabled) {
+    this.config.enabled = Boolean(enabled);
+  }
+
+  /**
+   * Returns the active sprite shadow rendering mode ('directional' or 'pixel-vfx').
+   * @returns {'directional'|'pixel-vfx'}
+   */
+  getSpriteShadowMode() {
+    return this.config.spriteShadowMode === 'pixel-vfx' ? 'pixel-vfx' : 'directional';
+  }
+
+  /**
+   * Returns true if sprites should cast into the directional depth shadow map.
+   * @returns {boolean}
+   */
+  shouldSpritesCastDepthShadow() {
+    return this.config.castFromSprites !== false && this.getSpriteShadowMode() !== 'pixel-vfx';
+  }
+
+  /**
+   * Returns true if sprites should render pixel-art VFX ground shadows via PixelVfxShadowRenderer.
+   * @returns {boolean}
+   */
+  isPixelVfxSpriteShadowActive() {
+    return (
+      this.config.enabled !== false &&
+      this.config.castFromSprites !== false &&
+      this.getSpriteShadowMode() === 'pixel-vfx'
+    );
+  }
+
+  /**
+   * Renders a pixel-art VFX ground shadow for a sprite when 'pixel-vfx' mode is active.
+   * @param {import('../scene/sprite.js').default} sprite
+   * @returns {boolean}
+   */
+  drawPixelVfxSpriteShadow(sprite) {
+    if (!this.isPixelVfxSpriteShadowActive()) return false;
+    return this.pixelVfxRenderer?.drawSpriteShadow?.(sprite) ?? false;
+  }
+
+  /**
+   * Returns true if shadows are enabled, initialized, and active for the current lighting state.
+   * @returns {boolean}
+   */
+  isActive() {
+    if (!this.config.enabled || !this.supported || !this.initialized) return false;
+    const rm = this.renderManager;
+    const shadowProg = rm?.effectPrograms?.['shadow'];
+    if (!shadowProg) return false;
+    const atm = rm.atmosphere || {};
+    const sunIntensity = atm.sunIntensity ?? 0.45;
+    if (sunIntensity <= 0.01) return false;
+    const rawDir = atm.sunDirection || [0.45, -0.55, 0.72];
+    const dir = normalize(rawDir);
+    if (dir[2] <= 0.05) return false;
+    return true;
+  }
+
+  /**
+   * Computes the horizontal yaw angle (in degrees, matching `Sprite.draw`'s rotation around `[0,0,-1]`)
+   * so that a billboarding sprite quad faces directly toward the directional light during the shadow pass.
+   * @param {number} [fallbackYawDeg=0]
+   * @returns {number}
+   */
+  getLightYawDeg(fallbackYawDeg = 0) {
+    const dir = this._currentSunDir || [0.45, -0.55, 0.72];
+    const horizLen = Math.hypot(dir[0], dir[1]);
+    if (horizLen < 1e-4) return fallbackYawDeg;
+    return (Math.atan2(dir[0], dir[1]) * 180) / Math.PI;
+  }
+
+  /**
+   * Computes the texel-snapped orthographic light-space view-projection matrix
+   * fitted to the active zone bounds and camera focus target.
+   * @returns {Float32Array}
+   */
+  computeLightSpaceMatrix() {
+    const rm = this.renderManager;
+    const atm = rm?.atmosphere || {};
+    const sunDir = normalize(atm.sunDirection || [0.45, -0.55, 0.72]);
+    this._currentSunDir = sunDir;
+
+    // Determine focus center and half-extent from active zone + camera focus
+    const zone = this.engine?.spritz?.world?.currentZone || null;
+    const cam = rm?.camera;
+
+    let centerX = 0;
+    let centerY = 0;
+    let centerZ = 0;
+    let halfExtent = this.config.frustumHalfSize || 24.0;
+
+    if (zone && Array.isArray(zone.size) && zone.size.length >= 2) {
+      const bx = zone.bounds?.[0] ?? 0;
+      const by = zone.bounds?.[1] ?? 0;
+      const w = zone.size[0] || 16;
+      const h = zone.size[1] || 16;
+      const zoneCenterX = bx + w * 0.5;
+      const zoneCenterY = by + h * 0.5;
+      const zoneHalfDiag = Math.hypot(w, h) * 0.5 + 3.0;
+
+      if (zoneHalfDiag <= halfExtent) {
+        // Small/medium map fits completely inside the shadow frustum for maximum texel density
+        centerX = zoneCenterX;
+        centerY = zoneCenterY;
+        halfExtent = Math.max(8.0, zoneHalfDiag);
+      } else {
+        // Large map: follow camera focus/look-at point
+        const target = this._getCameraFocusPoint(cam, zoneCenterX, zoneCenterY);
+        centerX = target[0];
+        centerY = target[1];
+        centerZ = target[2];
+      }
+    } else if (cam) {
+      const target = this._getCameraFocusPoint(cam, 0, 0);
+      centerX = target[0];
+      centerY = target[1];
+      centerZ = target[2];
+    }
+
+    const lightDist = halfExtent * 2.0 + 24.0;
+    const near = 0.5;
+    const far = lightDist * 2.0 + 36.0;
+
+    const up = Math.abs(sunDir[2]) > 0.98 ? [0, 1, 0] : [0, 0, 1];
+    const initialCenter = [centerX, centerY, centerZ];
+    const initialEye = [
+      centerX + sunDir[0] * lightDist,
+      centerY + sunDir[1] * lightDist,
+      centerZ + sunDir[2] * lightDist,
+    ];
+
+    let view = lookAt(initialEye, initialCenter, up);
+    const proj = createOrthoMatrix(-halfExtent, halfExtent, -halfExtent, halfExtent, near, far);
+
+    // Stabilize shadow map by snapping the world origin in light clip space to shadow texel grid
+    const res = this.config.resolution || 2048;
+    const worldUnitsPerTexel = (2.0 * halfExtent) / res;
+    if (worldUnitsPerTexel > 1e-6) {
+      // Transform world origin (0,0,0) into light-view XY
+      const ox = view[12];
+      const oy = view[13];
+      const snappedX = Math.round(ox / worldUnitsPerTexel) * worldUnitsPerTexel;
+      const snappedY = Math.round(oy / worldUnitsPerTexel) * worldUnitsPerTexel;
+      view[12] = snappedX;
+      view[13] = snappedY;
+    }
+
+    this.lightViewMatrix = view;
+    this.lightProjMatrix = proj;
+    const combined = mul(proj, view);
+    this.lightSpaceMatrix =
+      combined instanceof Float32Array ? combined : new Float32Array(combined);
+
+    return this.lightSpaceMatrix;
+  }
+
+  /**
+   * Resolves a reasonable world focus point from Camera state.
+   * @private
+   */
+  _getCameraFocusPoint(cam, fallbackX = 0, fallbackY = 0) {
+    if (!cam) return [fallbackX, fallbackY, 0];
+    if (cam.lookAtTarget && typeof cam.lookAtTarget.x === 'number') {
+      return [cam.lookAtTarget.x, cam.lookAtTarget.y, cam.lookAtTarget.z || 0];
+    }
+    if (cam.cameraTarget && typeof cam.cameraTarget.x === 'number') {
+      return [cam.cameraTarget.x, cam.cameraTarget.y, cam.cameraTarget.z || 0];
+    }
+    if (cam.center && typeof cam.center.x === 'number') {
+      return [cam.center.x, cam.center.y, cam.center.z || 0];
+    }
+    if (cam.cameraPosition && typeof cam.cameraPosition.x === 'number') {
+      return [cam.cameraPosition.x, cam.cameraPosition.y, 0];
+    }
+    return [fallbackX, fallbackY, 0];
+  }
+
+  /**
+   * Begins the shadow depth render pass.
+   * Returns `true` if the pass was started and the caller should render shadow casters.
+   * @returns {boolean}
+   */
+  beginShadowPass() {
+    this.passRenderedThisFrame = false;
+    if (!this.isActive()) return false;
+
+    const gl = this.engine?.gl;
+    const rm = this.renderManager;
+    const shadowProg = rm?.effectPrograms?.['shadow'];
+    if (!gl || !shadowProg || !this.shadowFBO) return false;
+
+    this.computeLightSpaceMatrix();
+
+    rm.isShadowPass = true;
+    rm.resetVertexAttribArrays();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFBO);
+    gl.viewport(0, 0, this.config.resolution, this.config.resolution);
+
+    if (typeof gl.colorMask === 'function') {
+      gl.colorMask(false, false, false, false);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    if (typeof gl.depthFunc === 'function') {
+      gl.depthFunc(gl.LEQUAL ?? 515);
+    }
+    if (typeof gl.depthMask === 'function') {
+      gl.depthMask(true);
+    }
+    gl.disable(gl.BLEND);
+    if (gl.CULL_FACE !== undefined) {
+      gl.disable(gl.CULL_FACE);
+    }
+
+    // Polygon offset reduces self-shadowing acne on coplanar triangles and cliffs
+    if (gl.POLYGON_OFFSET_FILL !== undefined && typeof gl.polygonOffset === 'function') {
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(this.config.polygonOffsetFactor, this.config.polygonOffsetUnits);
+    }
+
+    if (typeof gl.clearDepth === 'function') {
+      gl.clearDepth(1.0);
+    }
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+
+    gl.useProgram(shadowProg);
+    this.passRenderedThisFrame = true;
+    return true;
+  }
+
+  /**
+   * Ends the shadow depth render pass and restores main viewport and framebuffer state.
+   */
+  endShadowPass() {
+    const gl = this.engine?.gl;
+    const rm = this.renderManager;
+    if (rm) {
+      rm.isShadowPass = false;
+    }
+    if (!gl) return;
+
+    if (gl.POLYGON_OFFSET_FILL !== undefined) {
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+    if (typeof gl.colorMask === 'function') {
+      gl.colorMask(true, true, true, true);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const w = Math.max(1, gl.canvas?.width || 1);
+    const h = Math.max(1, gl.canvas?.height || 1);
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.BLEND);
+  }
+
+  /**
+   * Binds the shadow depth texture on `TEXTURE2` and uploads shadow uniforms
+   * to the main shader program. Called once per frame from `ShaderManager`.
+   * @param {WebGLProgram} shaderProgram
+   */
+  bindForMainPass(shaderProgram) {
+    const gl = this.engine?.gl;
+    if (!gl || !shaderProgram) return;
+
+    const active = this.passRenderedThisFrame && this.isActive() && Boolean(this.shadowTexture);
+
+    if (shaderProgram.uShadowsEnabled) {
+      gl.uniform1f(shaderProgram.uShadowsEnabled, active ? 1.0 : 0.0);
+    }
+    if (!active) return;
+
+    const texUnit = (gl.TEXTURE0 ?? 33984) + SHADOW_TEXTURE_UNIT;
+    gl.activeTexture(texUnit);
+    gl.bindTexture(gl.TEXTURE_2D, this.shadowTexture);
+    if (shaderProgram.uShadowMap) {
+      gl.uniform1i(shaderProgram.uShadowMap, SHADOW_TEXTURE_UNIT);
+    }
+    // Always restore TEXTURE0 so diffuse/sprite textures bind to unit 0 cleanly
+    gl.activeTexture(gl.TEXTURE0 ?? 33984);
+
+    if (shaderProgram.uLightSpaceMatrix) {
+      gl.uniformMatrix4fv(shaderProgram.uLightSpaceMatrix, false, this.lightSpaceMatrix);
+    }
+    if (shaderProgram.uShadowBias) {
+      gl.uniform1f(shaderProgram.uShadowBias, this.config.bias);
+    }
+    if (shaderProgram.uShadowNormalBias) {
+      gl.uniform1f(shaderProgram.uShadowNormalBias, this.config.normalBias);
+    }
+    if (shaderProgram.uShadowBillboardOffset) {
+      gl.uniform1f(shaderProgram.uShadowBillboardOffset, this.config.billboardOffset);
+    }
+    if (shaderProgram.uShadowStrength) {
+      gl.uniform1f(shaderProgram.uShadowStrength, this.config.strength);
+    }
+    if (shaderProgram.uShadowAmbientOcclusion) {
+      gl.uniform1f(shaderProgram.uShadowAmbientOcclusion, this.config.ambientOcclusion);
+    }
+    if (shaderProgram.uShadowSoftness) {
+      gl.uniform1f(shaderProgram.uShadowSoftness, this.config.softness);
+    }
+    if (shaderProgram.uShadowTexelSize) {
+      const inv = 1.0 / Math.max(1, this.config.resolution || 2048);
+      gl.uniform2f(shaderProgram.uShadowTexelSize, inv, inv);
+    }
+  }
+
+  /**
+   * @private
+   */
+  _deleteBuffers(gl) {
+    if (!gl) return;
+    if (this.shadowFBO) gl.deleteFramebuffer(this.shadowFBO);
+    if (this.shadowTexture) gl.deleteTexture(this.shadowTexture);
+    this.shadowFBO = null;
+    this.shadowTexture = null;
+  }
+
+  /**
+   * Releases GPU resources owned by ShadowManager.
+   */
+  dispose() {
+    this._deleteBuffers(this.engine?.gl);
+    this.pixelVfxRenderer?.dispose?.();
+    this.initialized = false;
+    this.supported = false;
+    this.passRenderedThisFrame = false;
+  }
+}

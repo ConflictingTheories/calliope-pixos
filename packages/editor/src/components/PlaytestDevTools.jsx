@@ -41,6 +41,9 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
   const [heightOverlay, setHeightOverlay] = useState(false);
   const [hitboxOverlay, setHitboxOverlay] = useState(false);
   const [timeScale, setTimeScale] = useState(1);
+  const [shadowsEnabled, setShadowsEnabled] = useState(true);
+  const [spriteShadowMode, setSpriteShadowMode] = useState('directional');
+  const [shadowStrength, setShadowStrength] = useState(0.55);
   const [profiler, setProfiler] = useState({
     simTick: 0,
     drawCalls: 0,
@@ -78,6 +81,14 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
       setHeightOverlay(Boolean(eng.debugHeightOverlay));
       setHitboxOverlay(Boolean(eng.debugHitboxes));
       setTimeScale(eng.timeScale ?? 1);
+      const shadowCfg = eng.renderManager?.shadowManager?.config;
+      if (shadowCfg) {
+        setShadowsEnabled(shadowCfg.enabled !== false);
+        setSpriteShadowMode(
+          shadowCfg.spriteShadowMode === 'pixel-vfx' ? 'pixel-vfx' : 'directional'
+        );
+        setShadowStrength(typeof shadowCfg.strength === 'number' ? shadowCfg.strength : 0.55);
+      }
 
       const rm = eng.renderManager;
       const statsSnap = rm?.getStats?.() || rm?.stats?.snapshot?.() || rm?.stats || {};
@@ -194,6 +205,19 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
     setTimeScale(val);
   };
 
+  const applyShadowConfig = patch => {
+    const eng = engineRef?.current;
+    if (!eng) return;
+    if (typeof eng.setShadows === 'function') {
+      eng.setShadows(patch);
+    } else if (eng.renderManager?.shadowManager?.configure) {
+      eng.renderManager.shadowManager.configure(patch);
+    }
+    if (patch.enabled !== undefined) setShadowsEnabled(Boolean(patch.enabled));
+    if (patch.spriteShadowMode !== undefined) setSpriteShadowMode(patch.spriteShadowMode);
+    if (patch.strength !== undefined) setShadowStrength(Number(patch.strength));
+  };
+
   return (
     <aside
       className="ps-devtools-drawer"
@@ -201,12 +225,13 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
       style={{
         width: 310,
         minWidth: 280,
-        background: 'var(--bg-surface, #111827)',
-        borderLeft: '1px solid var(--border-subtle, #334155)',
+        background: 'var(--color-bg-surface)',
+        borderLeft: '1px solid var(--color-border-subtle)',
         display: 'flex',
         flexDirection: 'column',
-        fontSize: 12,
-        color: 'var(--text-primary, #f1f5f9)',
+        fontFamily: 'var(--font-sans)',
+        fontSize: 'var(--text-sm)',
+        color: 'var(--color-text-primary)',
       }}
     >
       <div
@@ -337,7 +362,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                 background: 'rgba(0,0,0,0.35)',
                 borderRadius: 6,
                 padding: 8,
-                fontFamily: 'monospace',
+                fontFamily: 'var(--font-mono)',
                 fontSize: 11,
               }}
             >
@@ -361,7 +386,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                 placeholder="pixos.set_flag('hp', 99)"
                 value={replInput}
                 onChange={e => setReplInput(e.target.value)}
-                style={{ flex: 1, fontFamily: 'monospace', fontSize: 11, padding: '4px 6px' }}
+                style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 11, padding: '4px 6px' }}
               />
               <button type="submit" className="ps-btn" style={{ padding: '4px 8px' }}>
                 <Play size={11} />
@@ -380,7 +405,61 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
               <input type="checkbox" checked={hitboxOverlay} onChange={toggleHitboxOverlay} />
               <span>2.5D Physics Hitbox &amp; Trigger Overlay</span>
             </label>
-            <div>
+            <div
+              style={{
+                paddingTop: 8,
+                borderTop: '1px solid var(--color-border-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={shadowsEnabled}
+                  onChange={e => applyShadowConfig({ enabled: e.target.checked })}
+                />
+                <span>Dynamic Shadows</span>
+              </label>
+              {shadowsEnabled && (
+                <>
+                  <div>
+                    <div style={{ marginBottom: 4, opacity: 0.75 }}>Sprite Shadow Style</div>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      {[
+                        { id: 'directional', label: 'Directional' },
+                        { id: 'pixel-vfx', label: 'Pixel VFX' },
+                      ].map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className={`ps-btn${spriteShadowMode === opt.id ? ' ps-btn-primary' : ' ps-btn-secondary'}`}
+                          onClick={() => applyShadowConfig({ spriteShadowMode: opt.id })}
+                          style={{ fontSize: 11, padding: '3px 8px' }}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <span style={{ opacity: 0.75 }}>
+                      Shadow Strength ({shadowStrength.toFixed(2)})
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={shadowStrength}
+                      onChange={e => applyShadowConfig({ strength: parseFloat(e.target.value) })}
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+            <div style={{ paddingTop: 8, borderTop: '1px solid var(--color-border-subtle)' }}>
               <div style={{ marginBottom: 4, opacity: 0.75 }}>
                 Simulation Time Scale: {timeScale}x
               </div>

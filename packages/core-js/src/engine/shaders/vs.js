@@ -41,13 +41,19 @@ export default function vs() {
   uniform vec3 u_scale;
 
   void main(void) {
+    vec3 safeScale = vec3(
+      abs(u_scale.x) > 0.0001 ? u_scale.x : 1.0,
+      abs(u_scale.y) > 0.0001 ? u_scale.y : 1.0,
+      abs(u_scale.z) > 0.0001 ? u_scale.z : 1.0
+    );
     vec3 scaledPosition = aVertexPosition * u_scale;
+    vec3 invScaledNormal = aVertexNormal / safeScale;
 
     vPosition = uModelMatrix * vec4(scaledPosition, 1.0);
     vWorldVertex = vPosition;
     vTextureCoord = aTextureCoord;
-    vTransformedNormal = uNormalMatrix * aVertexNormal;
-    vWorldNormal = mat3(uModelMatrix) * aVertexNormal;
+    vTransformedNormal = uNormalMatrix * invScaledNormal;
+    vWorldNormal = mat3(uModelMatrix) * invScaledNormal;
     vVertexAO = aVertexAO > 0.01 ? aVertexAO : 1.0;
     vVertexEmissive = aVertexEmissive;
 

@@ -18,18 +18,19 @@
   display: inline-flex;
   gap: 6px;
   padding: 3px;
-  border-radius: 6px;
-  background: var(--px-surface-sunken, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--px-border, rgba(255, 255, 255, 0.12));
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
 }
 
 .px-new-npc-mode-btn {
   flex: 1;
   padding: 6px 10px;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -40,7 +41,7 @@
 
 .px-new-npc-mode-btn--active {
   background: var(--color-brand-secondary);
-  color: var(--color-text-primary);
+  color: var(--color-text-inverse);
 }
 
 .px-new-npc-select,
@@ -48,9 +49,9 @@
   width: 100%;
   padding: 7px 10px;
   font-size: 13px;
-  border-radius: 6px;
-  border: 1px solid var(--px-border, rgba(255, 255, 255, 0.14));
-  background: var(--px-surface-sunken, rgba(0, 0, 0, 0.25));
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
   color: var(--color-text-primary);
   font-family: inherit;
 }
@@ -65,9 +66,9 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--px-surface-sunken, rgba(0, 0, 0, 0.22));
-  border: 1px solid var(--px-border, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
 }
 
 .px-new-npc-preview img {
@@ -75,8 +76,8 @@
   height: 48px;
   object-fit: contain;
   image-rendering: pixelated;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
 }
 
 .px-new-npc-preview-meta {
@@ -106,9 +107,9 @@
 
 .px-new-npc-plan-summary {
   padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--px-surface-sunken, rgba(0, 0, 0, 0.22));
-  border: 1px solid var(--px-border, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
   font-size: 12px;
   color: var(--color-text-secondary);
 }
@@ -122,6 +123,7 @@
 }
 
 .px-new-npc-plan-summary code {
+  font-family: var(--font-mono);
   color: var(--color-text-primary);
   font-size: 11px;
 }

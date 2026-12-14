@@ -46,10 +46,10 @@ export default class LightManager {
     id,
     pos,
     color,
-    attenuation = [0.8, 0.8, 0.8],
-    direction = [1, 1, 1],
-    density = 1.0,
-    scatteringCoefficients = [1, 1, 1],
+    attenuation = [1.0, 0.25, 0.12],
+    direction = [0, 0, -1],
+    density = 0.8,
+    scatteringCoefficients = [0.06, 0.05, 0.04],
     enabled = true,
     flicker = null
   ) => {
@@ -198,9 +198,9 @@ export function normalizeAttenuation(atten) {
     return [0.5, a, a * 0.5];
   }
   if (Array.isArray(atten) && atten.length >= 3) {
-    return [Number(atten[0]) || 0.5, Number(atten[1]) || 0.25, Number(atten[2]) || 0.12];
+    return [Number(atten[0]) || 1.0, Number(atten[1]) || 0.25, Number(atten[2]) || 0.12];
   }
-  return [0.5, 0.25, 0.12];
+  return [1.0, 0.25, 0.12];
 }
 
 /**

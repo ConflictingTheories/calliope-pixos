@@ -176,6 +176,7 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
             background: 'transparent',
             color: 'var(--color-text-primary)',
             outline: 'none',
+            fontFamily: 'inherit',
             fontSize: 13,
           }}
         />
@@ -231,6 +232,7 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
                     border: `1px solid ${isSelected ? 'var(--color-brand-secondary)' : 'transparent'}`,
                     background: isSelected ? 'var(--color-bg-active)' : 'var(--color-bg-elevated)',
                     color: 'var(--color-text-primary)',
+                    fontFamily: 'inherit',
                     cursor: 'pointer',
                   }}
                 >
@@ -245,6 +247,7 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
                   </div>
                   <code
                     style={{
+                      fontFamily: 'var(--font-mono)',
                       fontSize: 11,
                       color: 'var(--color-text-secondary)',
                       whiteSpace: 'nowrap',

@@ -25,6 +25,7 @@ import { Vector, degToRad } from '../../utils/math/vector.js';
 
 import CameraManager from './camera.js';
 import LightManager from './light.js';
+import ShadowManager from './ShadowManager.js';
 import SkyboxManager from './skybox.js';
 import ParticleManager from './ParticleManager.js';
 import CameraEffects from './CameraEffects.js';
@@ -44,6 +45,9 @@ import particlesFs from '../../shaders/particles/fs.js';
 import pickerVs from '../../shaders/picker/vs.js';
 import pickerFs from '../../shaders/picker/fs.js';
 import pickerInit from '../../shaders/picker/init.js';
+import shadowVs from '../../shaders/shadow/vs.js';
+import shadowFs from '../../shaders/shadow/fs.js';
+import shadowInit from '../../shaders/shadow/init.js';
 
 /**
  * @typedef {object} ShaderSource
@@ -151,6 +155,10 @@ export default class RenderManager {
     /** @type {boolean} */
     this.isPickerPass = false;
 
+    // Shadow Pass State - true when rendering directional shadow depth map
+    /** @type {boolean} */
+    this.isShadowPass = false;
+
     // Transition Manager
     /** @type {TransitionManager} */
     this.transitionManager = new TransitionManager(this);
@@ -182,6 +190,10 @@ export default class RenderManager {
     // Lights
     /** @type {LightManager} */
     this.lightManager = new LightManager(this);
+
+    // Directional Shadow Mapping
+    /** @type {ShadowManager} */
+    this.shadowManager = new ShadowManager(this);
 
     // Skybox
     /** @type {SkyboxManager} */
@@ -284,6 +296,14 @@ export default class RenderManager {
       init: pickerInit,
     });
 
+    // Initialize shadow depth shader for directional shadow mapping
+    this.effectPrograms['shadow'] = this.shaderManager.initEffectShader({
+      id: 'shadow',
+      vs: shadowVs(),
+      fs: shadowFs(),
+      init: shadowInit,
+    });
+
     // Initialize Effects via ShaderManager
     if (spritz.effects) {
       spritz.effectPrograms = spritz.effectPrograms || {};
@@ -304,6 +324,9 @@ export default class RenderManager {
 
     // Initialize texture atlas for batched rendering
     this.textureAtlas.init();
+
+    // Initialize shadow map depth FBO
+    this.shadowManager.init();
 
     // Initialize effect manager
     this.effectManager.init();
@@ -456,8 +479,9 @@ export default class RenderManager {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
 
-    // Clear picker pass flag - back to normal rendering
+    // Clear alternate pass flags - back to normal rendering
     this.isPickerPass = false;
+    this.isShadowPass = false;
 
     // Reset vertex attrib state before switching shader
     this.resetVertexAttribArrays();
@@ -466,6 +490,22 @@ export default class RenderManager {
     const targetFBO = this.effectManager ? this.effectManager.getTargetFBO() : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
     this.initProjection(); // Re-initialize projection in case canvas size changed
+  };
+
+  /**
+   * Begins the directional shadow map depth pass.
+   * @returns {boolean} True if shadow pass is active and scene geometry should be drawn.
+   */
+  beginShadowPass = () => {
+    return this.shadowManager ? this.shadowManager.beginShadowPass() : false;
+  };
+
+  /**
+   * Ends the directional shadow map depth pass and restores default framebuffer/viewport.
+   * @returns {void}
+   */
+  endShadowPass = () => {
+    this.shadowManager?.endShadowPass?.();
   };
 
   /**
@@ -967,6 +1007,7 @@ export default class RenderManager {
     this.shaderManager?.cleanup?.();
     this.transitionManager?.dispose?.();
     this.lightManager?.dispose?.();
+    this.shadowManager?.dispose?.();
     this.textureAtlas?.dispose?.();
     if (gl) {
       if (this.framebuffer) gl.deleteFramebuffer(this.framebuffer);

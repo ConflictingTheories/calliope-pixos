@@ -435,15 +435,15 @@ describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressi
     spr.pos = new Vector(4, 6, 1);
     spr._worldSize = [1, 1.5];
 
-    // At yaw 0: local (0.5, 0, 0.75) relative to pivot (0.5, 0.5, 0) -> (4.5, 6.0, 1.75)
+    // Billboarded sprites pivot cleanly on the tile center (4.5, 6.5, 1.75) across all camera yaws
     const c0 = spr.getVisualCenterWorldPos(0);
     expect(c0[0]).toBeCloseTo(4.5, 4);
-    expect(c0[1]).toBeCloseTo(6.0, 4);
+    expect(c0[1]).toBeCloseTo(6.5, 4);
     expect(c0[2]).toBeCloseTo(1.75, 4);
 
-    // At yaw +90: rotate (0, -0.5) by -90 deg -> (-0.5, 0) + pivot (4.5, 6.5) -> (4.0, 6.5, 1.75)
+    // At yaw +90: visual center remains anchored at tile center (4.5, 6.5, 1.75)
     const c90 = spr.getVisualCenterWorldPos(90);
-    expect(c90[0]).toBeCloseTo(4.0, 4);
+    expect(c90[0]).toBeCloseTo(4.5, 4);
     expect(c90[1]).toBeCloseTo(6.5, 4);
     expect(c90[2]).toBeCloseTo(1.75, 4);
 

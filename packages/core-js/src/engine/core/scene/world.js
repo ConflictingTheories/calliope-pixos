@@ -1011,20 +1011,26 @@ export default class World {
   draw = () => {
     const rm = this.engine.renderManager;
     const culler = rm && rm.frustumCuller;
+    const isShadowPass = Boolean(rm?.isShadowPass);
 
     // Update camera based on mode (fixed/free/follow/scripted) and refresh view matrix
     // before frustum culling, zone rendering, and world-space particle rendering.
-    if (rm && rm.camera) {
+    if (!isShadowPass && rm && rm.camera) {
       if (typeof rm.camera.updateByMode === 'function') {
         rm.camera.updateByMode();
       }
-      if (!this.engine._freecamActive && !rm.camera._rigManaged && typeof rm.camera.setCamera === 'function') {
+      if (
+        !this.engine._freecamActive &&
+        !rm.camera._rigManaged &&
+        typeof rm.camera.setCamera === 'function'
+      ) {
         rm.camera.setCamera();
       }
     }
 
-    // Update frustum from current camera matrices for culling
-    if (culler && rm.uProjMat && rm.camera && rm.camera.uViewMat) {
+    // Update frustum from current camera matrices for culling (skip in shadow pass so
+    // off-screen cliffs, buildings, and tall sprites still cast shadows into view)
+    if (!isShadowPass && culler && rm.uProjMat && rm.camera && rm.camera.uViewMat) {
       culler.update(rm.uProjMat, rm.camera.uViewMat);
     }
 
@@ -1032,8 +1038,8 @@ export default class World {
       const zone = this.zoneDict[z];
       if (!zone || !zone.loaded || zone._active === false) continue;
 
-      // Frustum cull zones outside the camera view for performance
-      if (culler && typeof culler.isZoneVisible === 'function') {
+      // Frustum cull zones outside the camera view for performance (main pass only)
+      if (!isShadowPass && culler && typeof culler.isZoneVisible === 'function') {
         if (!culler.isZoneVisible(zone)) continue;
       }
 

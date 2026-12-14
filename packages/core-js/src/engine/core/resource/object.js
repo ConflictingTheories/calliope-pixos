@@ -200,7 +200,7 @@ export default class ModelObject extends Loadable {
         this.id,
         this.pos.toArray(),
         this.lightColor,
-        [0.01, 0.01, 0.01]
+        this.attenuation ?? [1.0, 0.22, 0.12]
       );
     }
 
@@ -537,32 +537,62 @@ export default class ModelObject extends Loadable {
         }
       }
 
-      if (buffers.position) {
-        rm.bindBuffer(buffers.position, rm.shaderProgram.aVertexPosition);
-      }
-      if (buffers.normal) {
-        rm.bindBuffer(buffers.normal, rm.shaderProgram.aVertexNormal);
-      }
-      if (buffers.uv) {
-        rm.bindBuffer(buffers.uv, rm.shaderProgram.aTextureCoord);
-      }
+      const isShadowPass = Boolean(rm.isShadowPass);
+      const isPickerPass = Boolean(rm.isPickerPass);
+      const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
+      const pickerProg = isPickerPass ? rm.effectPrograms?.['picker'] : null;
 
-      const mat = (this.gltfMaterials || [])[buffers.materialIndex];
-      if (mat) {
-        const bc = mat.baseColor || [1, 1, 1, 1];
-        gl.uniform3fv(rm.shaderProgram.uDiffuse, [bc[0], bc[1], bc[2]]);
-        const metallic = mat.metallic ?? 1.0;
-        const roughness = mat.roughness ?? 1.0;
-        gl.uniform3fv(rm.shaderProgram.uSpecular, [metallic * 0.5, metallic * 0.5, metallic * 0.5]);
-        gl.uniform1f(rm.shaderProgram.uSpecularExponent, (1 - roughness) * 100 + 2);
-        gl.uniform1f(rm.shaderProgram.useDiffuse, 0.0);
-      }
+      if (isShadowPass && shadowProg) {
+        if (buffers.position) {
+          const posAttr =
+            shadowProg.aVertexPosition >= 0
+              ? shadowProg.aVertexPosition
+              : rm.shaderProgram.aVertexPosition;
+          rm.bindBuffer(buffers.position, posAttr);
+        }
+        shadowProg.setMatrixUniforms({ scale: effScale, sampler: 0.0 });
+      } else if (isPickerPass && pickerProg) {
+        if (buffers.position) {
+          const posAttr =
+            pickerProg.aVertexPosition >= 0
+              ? pickerProg.aVertexPosition
+              : rm.shaderProgram.aVertexPosition;
+          rm.bindBuffer(buffers.position, posAttr);
+        }
+        pickerProg.setMatrixUniforms({
+          scale: effScale,
+          id: this.getPickingId(),
+          sampler: 0.0,
+        });
+      } else {
+        if (buffers.position) {
+          rm.bindBuffer(buffers.position, rm.shaderProgram.aVertexPosition);
+        }
+        if (buffers.normal) {
+          rm.bindBuffer(buffers.normal, rm.shaderProgram.aVertexNormal);
+        }
+        if (buffers.uv) {
+          rm.bindBuffer(buffers.uv, rm.shaderProgram.aTextureCoord);
+        }
 
-      rm.shaderProgram.setMatrixUniforms({
-        isSelected: this.isSelected,
-        scale: effScale,
-        sampler: 0.0,
-      });
+        const mat = (this.gltfMaterials || [])[buffers.materialIndex];
+        if (mat) {
+          const bc = mat.baseColor || [1, 1, 1, 1];
+          gl.uniform3fv(rm.shaderProgram.uDiffuse, [bc[0], bc[1], bc[2]]);
+          const metallic = mat.metallic ?? 1.0;
+          const roughness = mat.roughness ?? 1.0;
+          gl.uniform3fv(rm.shaderProgram.uSpecular, [metallic * 0.5, metallic * 0.5, metallic * 0.5]);
+          gl.uniform1f(rm.shaderProgram.uSpecularExponent, (1 - roughness) * 100 + 2);
+          gl.uniform1f(rm.shaderProgram.useDiffuse, 0.0);
+        }
+
+        rm.shaderProgram.setMatrixUniforms({
+          isSelected: this.isSelected,
+          receiveShadow: this.receiveShadow !== false,
+          scale: effScale,
+          sampler: 0.0,
+        });
+      }
 
       if (buffers.index) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
@@ -581,6 +611,8 @@ export default class ModelObject extends Loadable {
     let { engine, mesh } = this;
     const rm = engine.renderManager;
     const isPickerPass = rm.isPickerPass;
+    const isShadowPass = Boolean(rm.isShadowPass);
+    const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
 
     // draw each piece of the object (per material)
     if (
@@ -591,19 +623,21 @@ export default class ModelObject extends Loadable {
       Object.keys(mesh.materialsByIndex).length > 0
     ) {
       mesh.indicesPerMaterial.forEach((x, i) => {
-        // vertices
-        rm.bindBuffer(mesh.vertexBuffer, rm.shaderProgram.aVertexPosition);
-        // texture
-        rm.bindBuffer(mesh.textureBuffer, rm.shaderProgram.aTextureCoord);
-        // normal
-        rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
+        const posAttr =
+          shadowProg && shadowProg.aVertexPosition >= 0
+            ? shadowProg.aVertexPosition
+            : rm.shaderProgram.aVertexPosition;
+        rm.bindBuffer(mesh.vertexBuffer, posAttr);
+        if (!isShadowPass) {
+          rm.bindBuffer(mesh.textureBuffer, rm.shaderProgram.aTextureCoord);
+          rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
+        }
 
-        if (!isPickerPass) {
+        if (!isPickerPass && !isShadowPass) {
           // Only set material properties during normal render
           // Diffuse material properties
           const mat = mesh.materialsByIndex[i];
           engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, mat.Kd || [0.7, 0.7, 0.7]);
-          engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, mat.Ns || 2);
 
           // Bind texture if available
           const hasTexture = mat.map_Kd && mat.glTexture;
@@ -615,8 +649,8 @@ export default class ModelObject extends Loadable {
           }
 
           // Specular
-          engine.gl.uniform3fv(rm.shaderProgram.uSpecular, mat.Ks || [0.1, 0.1, 0.2]);
-          engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, mat.Ns || 2);
+          engine.gl.uniform3fv(rm.shaderProgram.uSpecular, mat.Ks || [0.15, 0.15, 0.18]);
+          engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, mat.Ns || 16);
         }
 
         // Reuse cached element buffer for indices (prevents per-frame GPU buffer leak)
@@ -638,7 +672,9 @@ export default class ModelObject extends Loadable {
         }
         const numItems = x.length;
 
-        if (isPickerPass) {
+        if (isShadowPass && shadowProg) {
+          shadowProg.setMatrixUniforms({ scale: this.scale, sampler: 0.0 });
+        } else if (isPickerPass) {
           // During picker pass, only set picker shader uniforms
           rm.effectPrograms['picker'].setMatrixUniforms({
             scale: this.scale,
@@ -649,6 +685,7 @@ export default class ModelObject extends Loadable {
           // During normal render, set main shader uniforms
           rm.shaderProgram.setMatrixUniforms({
             isSelected: this.isSelected,
+            receiveShadow: this.receiveShadow !== false,
             colorMultiplier: this.isSelected
               ? this.engine.frameCount & 0x8
                 ? [1, 0, 0, 1]
@@ -662,22 +699,29 @@ export default class ModelObject extends Loadable {
       });
     } else {
       // no materials
-      // vertices
-      rm.bindBuffer(mesh.vertexBuffer, rm.shaderProgram.aVertexPosition);
-      rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
-      rm.bindBuffer(mesh.textureBuffer, rm.shaderProgram.aTextureCoord);
+      const posAttr =
+        shadowProg && shadowProg.aVertexPosition >= 0
+          ? shadowProg.aVertexPosition
+          : rm.shaderProgram.aVertexPosition;
+      rm.bindBuffer(mesh.vertexBuffer, posAttr);
+      if (!isShadowPass) {
+        rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
+        rm.bindBuffer(mesh.textureBuffer, rm.shaderProgram.aTextureCoord);
+      }
       engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
 
-      if (!isPickerPass) {
+      if (!isPickerPass && !isShadowPass) {
         // Only set material properties during normal render
         // Diffuse
         engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, [0.7, 0.7, 0.7]);
         // Specular
-        engine.gl.uniform3fv(rm.shaderProgram.uSpecular, [0.1, 0.1, 0.2]);
-        engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, 2);
+        engine.gl.uniform3fv(rm.shaderProgram.uSpecular, [0.15, 0.15, 0.18]);
+        engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, 16);
       }
 
-      if (isPickerPass) {
+      if (isShadowPass && shadowProg) {
+        shadowProg.setMatrixUniforms({ scale: this.scale, sampler: 0.0 });
+      } else if (isPickerPass) {
         // During picker pass, only set picker shader uniforms
         rm.effectPrograms['picker'].setMatrixUniforms({
           scale: this.scale,
@@ -688,6 +732,7 @@ export default class ModelObject extends Loadable {
         // During normal render, set main shader uniforms
         rm.shaderProgram.setMatrixUniforms({
           isSelected: this.isSelected,
+          receiveShadow: this.receiveShadow !== false,
           colorMultiplier: this.isSelected
             ? this.engine.frameCount & 0x8
               ? [1, 0, 0, 1]
@@ -738,6 +783,25 @@ export default class ModelObject extends Loadable {
     let { engine, mesh } = this;
     const rm = engine.renderManager;
     const isPickerPass = rm.isPickerPass;
+    const isShadowPass = Boolean(rm.isShadowPass);
+    const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
+
+    if (isShadowPass && shadowProg) {
+      const posAttr =
+        shadowProg.aVertexPosition >= 0
+          ? shadowProg.aVertexPosition
+          : rm.shaderProgram.aVertexPosition;
+      rm.bindBuffer(mesh.vertexBuffer, posAttr);
+      engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+      shadowProg.setMatrixUniforms({ scale: this.scale, sampler: 0.0 });
+      engine.gl.drawElements(
+        engine.gl.TRIANGLES,
+        mesh.indexBuffer.numItems,
+        engine.gl.UNSIGNED_SHORT,
+        0
+      );
+      return;
+    }
 
     engine.gl.disableVertexAttribArray(rm.shaderProgram.aTextureCoord);
     rm.bindBuffer(mesh.vertexBuffer, rm.shaderProgram.aVertexPosition);
@@ -747,8 +811,8 @@ export default class ModelObject extends Loadable {
     if (!isPickerPass) {
       // Set material properties for non-textured objects
       engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, [0.7, 0.7, 0.7]);
-      engine.gl.uniform3fv(rm.shaderProgram.uSpecular, [0.1, 0.1, 0.2]);
-      engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, 2);
+      engine.gl.uniform3fv(rm.shaderProgram.uSpecular, [0.15, 0.15, 0.18]);
+      engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, 16);
     }
 
     if (isPickerPass) {
@@ -762,6 +826,7 @@ export default class ModelObject extends Loadable {
       // During normal render, set main shader uniforms
       rm.shaderProgram.setMatrixUniforms({
         isSelected: false,
+        receiveShadow: this.receiveShadow !== false,
         colorMultiplier: [1, 1, 1, 1],
         scale: this.scale,
         sampler: 1.0,
@@ -781,15 +846,22 @@ export default class ModelObject extends Loadable {
    */
   draw = () => {
     if (!this.loaded || this.visible === false || this.removed) return;
-    // Increment object draw counter for debug metrics
-    if (this.engine && this.engine.renderManager && this.engine.renderManager.debug) {
-      this.engine.renderManager.debug.objectsDrawn++;
+    const rm = this.engine?.renderManager;
+    const isShadowPass = Boolean(rm?.isShadowPass);
+    if (isShadowPass && (this.castShadow === false || rm?.shadowManager?.config?.castFromObjects === false)) {
+      return;
+    }
+    // Increment object draw counter for debug metrics (skip shadow pass)
+    if (!isShadowPass && rm && rm.debug) {
+      rm.debug.objectsDrawn++;
     }
 
     let { engine, mesh } = this;
-    // setup obj attributes
-    engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
-    engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
+    // setup obj attributes (skip main-shader normal/texcoord toggles during shadow pass)
+    if (!isShadowPass) {
+      engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
+      engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
+    }
     // initialize buffers
     engine.renderManager.mvPushMatrix();
 
@@ -836,8 +908,10 @@ export default class ModelObject extends Loadable {
     }
     engine.renderManager.mvPopMatrix();
     // clear obj rendering attributes
-    engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
-    engine.gl.disableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
+    if (!isShadowPass) {
+      engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
+      engine.gl.disableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
+    }
   };
 
   /**

@@ -26,6 +26,15 @@ export const ATMOSPHERE_LOOK_PRESETS = [
       fogColor: [0.16, 0.22, 0.3],
       fogDensity: 0.22,
       fogHeightFalloff: 0.28,
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'directional',
+        strength: 0.55,
+        softness: 1.4,
+        castFromTerrain: true,
+        castFromObjects: true,
+        castFromSprites: true,
+      },
     },
     postProcessing: {
       bloom: { enabled: true, threshold: 0.76, intensity: 0.42, radius: 1.9 },
@@ -62,6 +71,15 @@ export const ATMOSPHERE_LOOK_PRESETS = [
       fogColor: [0.28, 0.18, 0.16],
       fogDensity: 0.32,
       fogHeightFalloff: 0.35,
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'directional',
+        strength: 0.62,
+        softness: 1.8,
+        castFromTerrain: true,
+        castFromObjects: true,
+        castFromSprites: true,
+      },
     },
     postProcessing: {
       bloom: { enabled: true, threshold: 0.7, intensity: 0.58, radius: 2.2 },
@@ -98,6 +116,15 @@ export const ATMOSPHERE_LOOK_PRESETS = [
       fogColor: [0.06, 0.1, 0.2],
       fogDensity: 0.45,
       fogHeightFalloff: 0.4,
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'directional',
+        strength: 0.48,
+        softness: 2.2,
+        castFromTerrain: true,
+        castFromObjects: true,
+        castFromSprites: true,
+      },
     },
     postProcessing: {
       bloom: { enabled: true, threshold: 0.62, intensity: 0.72, radius: 2.4 },
@@ -134,6 +161,16 @@ export const ATMOSPHERE_LOOK_PRESETS = [
       fogColor: [0.1, 0.1, 0.16],
       fogDensity: 0.3,
       fogHeightFalloff: 0.1,
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'pixel-vfx',
+        strength: 0.58,
+        softness: 1.0,
+        castFromTerrain: true,
+        castFromObjects: true,
+        castFromSprites: true,
+        pixelVfx: { resolution: 32, dither: true, pulse: true, maxStretch: 1.65 },
+      },
     },
     postProcessing: {
       bloom: { enabled: false, threshold: 0.8, intensity: 0.3, radius: 1.5 },
@@ -164,6 +201,15 @@ export const ATMOSPHERE_LOOK_PRESETS = [
       fogColor: [0.12, 0.14, 0.2],
       fogDensity: 0.0,
       fogHeightFalloff: 0.0,
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'directional',
+        strength: 0.52,
+        softness: 1.5,
+        castFromTerrain: true,
+        castFromObjects: true,
+        castFromSprites: true,
+      },
     },
     postProcessing: {
       bloom: { enabled: false, threshold: 0.78, intensity: 0.4, radius: 1.8 },
@@ -281,6 +327,43 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
     setDirty(true);
   };
 
+  const patchShadows = partial => {
+    setMap(prev => {
+      const prevShadows =
+        prev?.atmosphere?.shadows && typeof prev.atmosphere.shadows === 'object'
+          ? prev.atmosphere.shadows
+          : { enabled: prev?.atmosphere?.shadows !== false };
+      return {
+        ...(prev || {}),
+        atmosphere: {
+          ...(prev?.atmosphere || {}),
+          shadows: { ...prevShadows, ...partial },
+        },
+      };
+    });
+    setDirty(true);
+  };
+
+  const patchPixelVfx = partial => {
+    setMap(prev => {
+      const prevShadows =
+        prev?.atmosphere?.shadows && typeof prev.atmosphere.shadows === 'object'
+          ? prev.atmosphere.shadows
+          : { enabled: prev?.atmosphere?.shadows !== false };
+      return {
+        ...(prev || {}),
+        atmosphere: {
+          ...(prev?.atmosphere || {}),
+          shadows: {
+            ...prevShadows,
+            pixelVfx: { ...(prevShadows.pixelVfx || {}), ...partial },
+          },
+        },
+      };
+    });
+    setDirty(true);
+  };
+
   const patchPostEffect = (key, partial, defaults = {}) => {
     setMap(prev => ({
       ...(prev || {}),
@@ -306,6 +389,15 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
   };
 
   const sunDir = Array.isArray(atmo.sunDirection) ? atmo.sunDirection : [0.45, -0.55, 0.7];
+  const shadows =
+    typeof atmo.shadows === 'boolean'
+      ? { enabled: atmo.shadows }
+      : atmo.shadows && typeof atmo.shadows === 'object'
+        ? atmo.shadows
+        : {};
+  const shadowsEnabled = shadows.enabled !== false;
+  const spriteShadowMode = shadows.spriteShadowMode === 'pixel-vfx' ? 'pixel-vfx' : 'directional';
+  const pixelVfx = shadows.pixelVfx || {};
   const bloom = pp.bloom || {};
   const focal = pp.focalShift || {};
   const grade = pp.colorGrade || {};
@@ -416,6 +508,174 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
               ))}
             </div>
           </div>
+        </div>
+      </details>
+
+      {/* Shadows & Sprite Shadow Pipeline */}
+      <details className="map-atmo-card" open>
+        <summary className="map-atmo-card__head">
+          <span>Shadows</span>
+        </summary>
+        <div className="map-atmo-card__body">
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={shadowsEnabled}
+              onChange={e => patchShadows({ enabled: e.target.checked })}
+            />
+            <span>Enable Dynamic Shadows</span>
+          </label>
+
+          {shadowsEnabled && (
+            <>
+              <div className="map-editor__field">
+                <span className="map-editor__label">Sprite Shadow Style</span>
+                <div className="map-atmo-segmented" role="radiogroup" aria-label="Sprite Shadow Style">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={spriteShadowMode === 'directional'}
+                    className={`map-atmo-segmented__btn${spriteShadowMode === 'directional' ? ' is-active' : ''}`}
+                    onClick={() => patchShadows({ spriteShadowMode: 'directional' })}
+                  >
+                    Directional Map
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={spriteShadowMode === 'pixel-vfx'}
+                    className={`map-atmo-segmented__btn${spriteShadowMode === 'pixel-vfx' ? ' is-active' : ''}`}
+                    onClick={() => patchShadows({ spriteShadowMode: 'pixel-vfx' })}
+                  >
+                    Pixel VFX
+                  </button>
+                </div>
+                <span className="map-atmo-hint">
+                  {spriteShadowMode === 'pixel-vfx'
+                    ? 'Crisp pixelated ground shadows projected through the PixelVfxBuffer pipeline.'
+                    : 'PCF directional shadow maps cast from sprite alpha silhouettes.'}
+                </span>
+              </div>
+
+              <SliderField
+                label="Shadow Strength"
+                value={shadows.strength ?? 0.55}
+                min={0}
+                max={1}
+                step={0.02}
+                onChange={strength => patchShadows({ strength })}
+              />
+              <SliderField
+                label="PCF Softness"
+                value={shadows.softness ?? 1.5}
+                min={0}
+                max={4}
+                step={0.1}
+                onChange={softness => patchShadows({ softness })}
+              />
+
+              <div className="map-atmo-cast-row">
+                <label className="map-editor__toggle">
+                  <input
+                    type="checkbox"
+                    checked={shadows.castFromTerrain !== false}
+                    onChange={e => patchShadows({ castFromTerrain: e.target.checked })}
+                  />
+                  <span>Terrain</span>
+                </label>
+                <label className="map-editor__toggle">
+                  <input
+                    type="checkbox"
+                    checked={shadows.castFromObjects !== false}
+                    onChange={e => patchShadows({ castFromObjects: e.target.checked })}
+                  />
+                  <span>3D Objects</span>
+                </label>
+                <label className="map-editor__toggle">
+                  <input
+                    type="checkbox"
+                    checked={shadows.castFromSprites !== false}
+                    onChange={e => patchShadows({ castFromSprites: e.target.checked })}
+                  />
+                  <span>Sprites</span>
+                </label>
+              </div>
+
+              {spriteShadowMode === 'pixel-vfx' ? (
+                <div className="map-atmo-subgroup">
+                  <span className="map-editor__label">Pixel VFX Shadow</span>
+                  <SliderField
+                    label="Pixel Resolution"
+                    value={pixelVfx.resolution ?? 32}
+                    min={16}
+                    max={64}
+                    step={4}
+                    suffix=" px"
+                    onChange={resolution => patchPixelVfx({ resolution })}
+                  />
+                  <SliderField
+                    label="Sun-Angle Max Stretch"
+                    value={pixelVfx.maxStretch ?? 1.65}
+                    min={1}
+                    max={3}
+                    step={0.05}
+                    suffix="x"
+                    onChange={maxStretch => patchPixelVfx({ maxStretch })}
+                  />
+                  <label className="map-editor__toggle">
+                    <input
+                      type="checkbox"
+                      checked={pixelVfx.dither !== false}
+                      onChange={e => patchPixelVfx({ dither: e.target.checked })}
+                    />
+                    <span>4×4 Bayer Ordered Dither</span>
+                  </label>
+                  <label className="map-editor__toggle">
+                    <input
+                      type="checkbox"
+                      checked={pixelVfx.pulse !== false}
+                      onChange={e => patchPixelVfx({ pulse: e.target.checked })}
+                    />
+                    <span>Animated Idle/Walk Pulse</span>
+                  </label>
+                </div>
+              ) : (
+                <div className="map-atmo-subgroup">
+                  <span className="map-editor__label">Directional Shadow Map</span>
+                  <div className="map-atmo-segmented" role="radiogroup" aria-label="Shadow Map Resolution">
+                    {[512, 1024, 2048].map(res => (
+                      <button
+                        key={res}
+                        type="button"
+                        role="radio"
+                        aria-checked={(shadows.resolution ?? 1024) === res}
+                        className={`map-atmo-segmented__btn${(shadows.resolution ?? 1024) === res ? ' is-active' : ''}`}
+                        onClick={() => patchShadows({ resolution: res })}
+                      >
+                        {res}
+                      </button>
+                    ))}
+                  </div>
+                  <SliderField
+                    label="Billboard Depth Offset"
+                    value={shadows.billboardOffset ?? 0.06}
+                    min={0}
+                    max={0.3}
+                    step={0.01}
+                    onChange={billboardOffset => patchShadows({ billboardOffset })}
+                  />
+                  <SliderField
+                    label="Normal Bias"
+                    value={shadows.normalBias ?? 0.015}
+                    min={0}
+                    max={0.08}
+                    step={0.002}
+                    onChange={normalBias => patchShadows({ normalBias })}
+                  />
+                </div>
+              )}
+            </>
+          )}
         </div>
       </details>
 

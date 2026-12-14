@@ -269,6 +269,8 @@ function getProgramInfo(state, gl, program) {
     uModelMatrix: gl.getUniformLocation(program, 'uModelMatrix'),
     uUseTexture: gl.getUniformLocation(program, 'uUseTexture'),
     uColor: gl.getUniformLocation(program, 'uColor'),
+    uAlpha: gl.getUniformLocation(program, 'uAlpha'),
+    uUnlit: gl.getUniformLocation(program, 'uUnlit'),
     uShowGrid: gl.getUniformLocation(program, 'uShowGrid'),
     uTexture: gl.getUniformLocation(program, 'uTexture'),
     uIsHovered: gl.getUniformLocation(program, 'uIsHovered'),
@@ -280,6 +282,8 @@ function getProgramInfo(state, gl, program) {
     uSunIntensity: gl.getUniformLocation(program, 'uSunIntensity'),
     uSkyColor: gl.getUniformLocation(program, 'uSkyColor'),
     uGroundColor: gl.getUniformLocation(program, 'uGroundColor'),
+    uRimLightStrength: gl.getUniformLocation(program, 'uRimLightStrength'),
+    uRimLightColor: gl.getUniformLocation(program, 'uRimLightColor'),
     uFogColor: gl.getUniformLocation(program, 'uFogColor'),
     uFogDensity: gl.getUniformLocation(program, 'uFogDensity'),
     uFogHeightFalloff: gl.getUniformLocation(program, 'uFogHeightFalloff'),
@@ -1034,6 +1038,8 @@ export function renderMapGLFrame(
   gl.uniformMatrix4fv(info.uModelViewMatrix, false, viewMatrix);
   gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
   gl.uniform1i(info.uUseLights, lightsEnabled ? 1 : 0);
+  if (info.uAlpha) gl.uniform1f(info.uAlpha, 1.0);
+  if (info.uUnlit) gl.uniform1i(info.uUnlit, 0);
   if (info.uHeightHeatmap) gl.uniform1i(info.uHeightHeatmap, heightHeatmap ? 1 : 0);
   if (cameraPos) gl.uniform3f(info.uCameraPos, cameraPos[0], cameraPos[1], cameraPos[2]);
 
@@ -1055,6 +1061,9 @@ export function renderMapGLFrame(
       : Array.isArray(atmosphere.groundColor)
         ? atmosphere.groundColor
         : [0.36, 0.34, 0.4];
+    const rimC = Array.isArray(atmosphere.rimLightColor)
+      ? atmosphere.rimLightColor
+      : [0.9, 0.94, 1.0];
     if (info.uSunDir) gl.uniform3f(info.uSunDir, sd[0] ?? 0.45, sd[1] ?? -0.55, sd[2] ?? 0.7);
     if (info.uSunColor) gl.uniform3f(info.uSunColor, sc[0] ?? 1, sc[1] ?? 0.96, sc[2] ?? 0.86);
     if (info.uSunIntensity)
@@ -1066,6 +1075,13 @@ export function renderMapGLFrame(
       gl.uniform3f(info.uSkyColor, skyC[0] ?? 0.56, skyC[1] ?? 0.62, skyC[2] ?? 0.72);
     if (info.uGroundColor)
       gl.uniform3f(info.uGroundColor, groundC[0] ?? 0.36, groundC[1] ?? 0.34, groundC[2] ?? 0.4);
+    if (info.uRimLightStrength)
+      gl.uniform1f(
+        info.uRimLightStrength,
+        typeof atmosphere.rimLightStrength === 'number' ? atmosphere.rimLightStrength : 0.24
+      );
+    if (info.uRimLightColor)
+      gl.uniform3f(info.uRimLightColor, rimC[0] ?? 0.9, rimC[1] ?? 0.94, rimC[2] ?? 1.0);
     if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.12, fc[1] ?? 0.16, fc[2] ?? 0.22);
     if (info.uFogDensity)
       gl.uniform1f(
@@ -1281,12 +1297,59 @@ export function renderMapGLFrame(
     }
   }
 
-  // 4) Placement markers
+  // 4) Placement markers & live shadow preview decals
+  const shadowCfg =
+    typeof atmosphere?.shadows === 'boolean'
+      ? { enabled: atmosphere.shadows }
+      : atmosphere?.shadows && typeof atmosphere.shadows === 'object'
+        ? atmosphere.shadows
+        : { enabled: true };
+  const shadowsOn = shadowCfg.enabled !== false;
+  const shadowStrength = Math.max(0, Math.min(1, Number(shadowCfg.strength ?? 0.55)));
+  const isPixelVfxShadow = shadowCfg.spriteShadowMode === 'pixel-vfx';
+  const sunDirRaw = Array.isArray(atmosphere?.sunDirection)
+    ? atmosphere.sunDirection
+    : [0.45, -0.55, 0.72];
+  const sunZ = Math.max(0.25, Math.abs(sunDirRaw[2] ?? 0.72));
+  const maxStretch = Number(shadowCfg.pixelVfx?.maxStretch ?? 2.2);
+  const castOx = Math.max(-maxStretch, Math.min(maxStretch, -(sunDirRaw[0] ?? 0.45) / sunZ)) * 0.28;
+  const castOy = Math.max(-maxStretch, Math.min(maxStretch, -(sunDirRaw[1] ?? -0.55) / sunZ)) * 0.28;
+
+  const renderGroundShadow = (pos, radius, isPixelStyle) => {
+    if (!shadowsOn || shadowStrength <= 0.01 || !Array.isArray(pos)) return;
+    const sx = (pos[0] ?? 0) + castOx;
+    const sy = (pos[1] ?? 0) + castOy;
+    const sz = (pos[2] ?? 0) + 0.012;
+    if (info.uUnlit) gl.uniform1i(info.uUnlit, 1);
+    if (info.uAlpha) gl.uniform1f(info.uAlpha, shadowStrength * (isPixelStyle ? 0.85 : 0.72));
+    if (isPixelStyle) {
+      // Crisp stepped pixel-art cross/diamond footprint preview
+      renderMarker(state, gl, info, [sx, sy, sz], [0.06, 0.06, 0.1], {
+        size: radius * 1.15,
+        height: 0.01,
+      });
+      renderMarker(state, gl, info, [sx, sy, sz + 0.002], [0.03, 0.03, 0.06], {
+        size: radius * 0.78,
+        height: 0.01,
+      });
+    } else {
+      renderMarker(state, gl, info, [sx, sy, sz], [0.05, 0.06, 0.1], {
+        size: radius * 1.05,
+        height: 0.01,
+      });
+    }
+    if (info.uUnlit) gl.uniform1i(info.uUnlit, 0);
+    if (info.uAlpha) gl.uniform1f(info.uAlpha, 1.0);
+  };
+
   gl.uniform1i(info.uUseLights, lightsEnabled ? 1 : 0);
 
   sprites.forEach((sprite, idx) => {
     const portal = isPortalSprite(sprite);
     const isSel = selectedSprite === idx;
+    if (shadowCfg.castFromSprites !== false) {
+      renderGroundShadow(sprite.pos, isSel ? 0.56 : 0.44, isPixelVfxShadow);
+    }
     renderMarker(
       state,
       gl,
@@ -1298,6 +1361,9 @@ export function renderMapGLFrame(
   });
   objects.forEach((obj, idx) => {
     const isSel = selectedObject === idx;
+    if (shadowCfg.castFromObjects !== false) {
+      renderGroundShadow(obj.pos, isSel ? 0.62 : 0.52, false);
+    }
     const previewMesh = modelMeshCache?.get(obj.type);
     if (previewMesh && previewMesh.vertexCount > 0) {
       renderModelPreviewMesh(state, gl, info, obj, previewMesh, isSel);

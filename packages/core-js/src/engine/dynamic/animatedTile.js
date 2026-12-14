@@ -94,6 +94,11 @@ export default class DynamicAnimatedTile extends DynamicSprite {
     if (!this.loaded) return;
     const rm = engine.renderManager;
     const isPickerPass = rm.isPickerPass;
+    const isShadowPass = Boolean(rm.isShadowPass);
+
+    if (isShadowPass && (this.castShadow === false || rm.shadowManager?.config?.castFromTerrain === false)) {
+      return;
+    }
 
     rm.mvPushMatrix();
     translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
@@ -104,15 +109,30 @@ export default class DynamicAnimatedTile extends DynamicSprite {
       (this.drawOffset[rm.camera.cameraDir] ?? this.drawOffset['N']).toArray()
     );
     rotate(rm.uModelMat, rm.uModelMat, degToRad(90), [1, 0, 0]);
-    rm.bindBuffer(this.vertexPosBuf, rm.shaderProgram.aVertexPosition);
-    rm.bindBuffer(this.vertexTexBuf, rm.shaderProgram.aTextureCoord);
+
+    const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
+    const posAttr =
+      shadowProg && shadowProg.aVertexPosition >= 0
+        ? shadowProg.aVertexPosition
+        : rm.shaderProgram.aVertexPosition;
+    const texAttr =
+      shadowProg && shadowProg.aTextureCoord >= 0
+        ? shadowProg.aTextureCoord
+        : rm.shaderProgram.aTextureCoord;
+    rm.bindBuffer(this.vertexPosBuf, posAttr);
+    rm.bindBuffer(this.vertexTexBuf, texAttr);
     this.texture.attach();
 
     // Draw - set uniforms based on render pass
-    if (isPickerPass) {
+    if (isShadowPass && shadowProg) {
+      shadowProg.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
+    } else if (isPickerPass) {
       rm.effectPrograms['picker'].setMatrixUniforms({ id: this.getPickingId() });
     } else {
-      rm.shaderProgram.setMatrixUniforms({ id: this.getPickingId() });
+      rm.shaderProgram.setMatrixUniforms({
+        id: this.getPickingId(),
+        receiveShadow: this.receiveShadow !== false,
+      });
     }
     engine.gl.drawArrays(engine.gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
     rm.mvPopMatrix();

@@ -37,6 +37,35 @@ export function applyAtmosphere(zone, atmOverride = null) {
     far: rm.fogFar,
   };
 
+  // Apply optional project-default + per-zone shadow configuration from manifest.shadows / atmosphere.shadows
+  if (rm.shadowManager) {
+    const manifestShadows =
+      zone.world?.spritz?.manifest?.shadows ??
+      zone.engine?.spritz?.manifest?.shadows ??
+      zone.engine?.manifest?.shadows;
+    const zoneShadows = atm.shadows;
+    if (typeof zoneShadows === 'boolean') {
+      rm.shadowManager.setEnabled(zoneShadows);
+    } else if (zoneShadows && typeof zoneShadows === 'object') {
+      const merged =
+        manifestShadows && typeof manifestShadows === 'object'
+          ? {
+              ...manifestShadows,
+              ...zoneShadows,
+              pixelVfx:
+                manifestShadows.pixelVfx || zoneShadows.pixelVfx
+                  ? { ...(manifestShadows.pixelVfx || {}), ...(zoneShadows.pixelVfx || {}) }
+                  : undefined,
+            }
+          : zoneShadows;
+      rm.shadowManager.configure(merged);
+    } else if (typeof manifestShadows === 'boolean') {
+      rm.shadowManager.setEnabled(manifestShadows);
+    } else if (manifestShadows && typeof manifestShadows === 'object') {
+      rm.shadowManager.configure(manifestShadows);
+    }
+  }
+
   const em = rm.effectManager;
   const pp = zone.postProcessing || zone.world?.spritz?.manifest?.postProcessing || null;
   if (em && typeof em.clearEffects === 'function' && typeof em.applyEffect === 'function') {
@@ -99,11 +128,15 @@ export function triggerVfxHook(zone, entity, hookName, fallbackPos = null) {
   if (!ref || typeof ref !== 'string') return;
   const pm = zone.engine?.renderManager?.particleManager;
   if (!pm) return;
-  const rawPos = fallbackPos || entity?.pos || entity?.position;
+  const rawPos =
+    fallbackPos ||
+    (typeof entity?.getVisualCenterWorldPos === 'function'
+      ? entity.getVisualCenterWorldPos()
+      : entity?.pos || entity?.position);
   const position = Array.isArray(rawPos)
     ? rawPos
     : rawPos && typeof rawPos === 'object'
-      ? [rawPos.x ?? 0, rawPos.y ?? 0, (rawPos.z ?? 0) + 0.5]
+      ? [(rawPos.x ?? 0) + 0.5, (rawPos.y ?? 0) + 0.5, (rawPos.z ?? 0) + 0.5]
       : [zone.bounds?.[0] ?? 0, zone.bounds?.[1] ?? 0, 1];
   const preset = ref.replace(/^vfx\//, '').replace(/\.vfx\.json$/i, '');
   if (typeof pm.emitBurst === 'function') {
@@ -148,11 +181,14 @@ export function spawnZoneEmitters(zone) {
     }
     for (const entity of [...(zone.spriteList || []), ...(zone.objectList || [])]) {
       if (!entity?.vfxHooks?.ambient) continue;
-      const p = entity.pos;
+      const p =
+        typeof entity.getVisualCenterWorldPos === 'function'
+          ? entity.getVisualCenterWorldPos()
+          : entity.pos;
       const position = Array.isArray(p)
         ? p
         : p && typeof p === 'object'
-          ? [p.x ?? 0, p.y ?? 0, (p.z ?? 0) + 0.5]
+          ? [(p.x ?? 0) + 0.5, (p.y ?? 0) + 0.5, (p.z ?? 0) + 0.5]
           : [0, 0, 1];
       pm.addEmitter(`zone:${zone.id}:ent_${entity.id || 'ambient'}`, {
         preset: String(entity.vfxHooks.ambient)
@@ -221,12 +257,25 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
   if (!zone.cellVertexPosBuf || !zone.cellVertexPosBuf[row]) {
     return;
   }
+  if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) {
+    return;
+  }
 
   zone.tileset.texture.attach();
   const vPosRow = zone.cellVertexPosBuf[row];
   const vTexRow = zone.cellVertexTexBuf[row];
   const width = zone.size[0];
   const pickingRow = zone.cellPickingId[row];
+  const shadowProgram = rm.isShadowPass ? rm.effectPrograms?.['shadow'] : null;
+  if (
+    !rm.isShadowPass &&
+    !rm.isPickerPass &&
+    shaderProgram?.aVertexNormal !== -1 &&
+    shaderProgram?.aVertexNormal !== undefined
+  ) {
+    gl.disableVertexAttribArray(shaderProgram.aVertexNormal);
+    gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
+  }
 
   for (let cell = 0; cell < width; cell++) {
     const vPos = vPosRow[cell];
@@ -237,19 +286,25 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
     }
 
     const posAttr =
-      rm.isPickerPass && pickerProgram?.aVertexPosition >= 0
-        ? pickerProgram.aVertexPosition
-        : shaderProgram.aVertexPosition;
+      rm.isShadowPass && shadowProgram?.aVertexPosition >= 0
+        ? shadowProgram.aVertexPosition
+        : rm.isPickerPass && pickerProgram?.aVertexPosition >= 0
+          ? pickerProgram.aVertexPosition
+          : shaderProgram.aVertexPosition;
     const texAttr =
-      rm.isPickerPass && pickerProgram?.aTextureCoord >= 0
-        ? pickerProgram.aTextureCoord
-        : shaderProgram.aTextureCoord;
+      rm.isShadowPass && shadowProgram?.aTextureCoord >= 0
+        ? shadowProgram.aTextureCoord
+        : rm.isPickerPass && pickerProgram?.aTextureCoord >= 0
+          ? pickerProgram.aTextureCoord
+          : shaderProgram.aTextureCoord;
     rm.bindBuffer(vPos, posAttr);
     rm.bindBuffer(vTex, texAttr);
 
     const id = pickingRow[cell];
 
-    if (rm.isPickerPass) {
+    if (rm.isShadowPass && shadowProgram) {
+      shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
+    } else if (rm.isPickerPass) {
       pickerProgram.setMatrixUniforms({ id });
     } else {
       const isHighlighted = zone._highlightedTileSet
@@ -264,7 +319,7 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
       });
     }
     gl.drawArrays(gl.TRIANGLES, 0, vPos.numItems);
-    if (rm.debug) rm.debug.tilesDrawn++;
+    if (!rm.isShadowPass && rm.debug) rm.debug.tilesDrawn++;
   }
 }
 
@@ -273,20 +328,43 @@ export function drawCell(zone, row, cell) {
   const gl = zone.engine.gl;
   const shader = rm.shaderProgram;
   const picker = rm.effectPrograms['picker'];
+  const shadowProgram = rm.effectPrograms?.['shadow'];
   const isPickerPass = rm.isPickerPass;
+  const isShadowPass = rm.isShadowPass;
+
+  if (isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
+  if (
+    !isShadowPass &&
+    !isPickerPass &&
+    shader?.aVertexNormal !== -1 &&
+    shader?.aVertexNormal !== undefined
+  ) {
+    gl.disableVertexAttribArray(shader.aVertexNormal);
+    gl.vertexAttrib3f(shader.aVertexNormal, 0, 0, 1);
+  }
 
   const vPos = zone.cellVertexPosBuf[row][cell];
   const vTex = zone.cellVertexTexBuf[row][cell];
   const posAttr =
-    isPickerPass && picker?.aVertexPosition >= 0 ? picker.aVertexPosition : shader.aVertexPosition;
+    isShadowPass && shadowProgram?.aVertexPosition >= 0
+      ? shadowProgram.aVertexPosition
+      : isPickerPass && picker?.aVertexPosition >= 0
+        ? picker.aVertexPosition
+        : shader.aVertexPosition;
   const texAttr =
-    isPickerPass && picker?.aTextureCoord >= 0 ? picker.aTextureCoord : shader.aTextureCoord;
+    isShadowPass && shadowProgram?.aTextureCoord >= 0
+      ? shadowProgram.aTextureCoord
+      : isPickerPass && picker?.aTextureCoord >= 0
+        ? picker.aTextureCoord
+        : shader.aTextureCoord;
   rm.bindBuffer(vPos, posAttr);
   rm.bindBuffer(vTex, texAttr);
 
   const id = zone.cellPickingId[row][cell];
 
-  if (isPickerPass) {
+  if (isShadowPass && shadowProgram) {
+    shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
+  } else if (isPickerPass) {
     picker.setMatrixUniforms({ id });
   } else {
     shader.setMatrixUniforms({
@@ -331,10 +409,49 @@ export function drawZone(zone) {
   // Update the live camera view matrix BEFORE pushing the matrix stack so
   // mvPopMatrix() does not revert camera.uViewMat to a stale matrix before
   // ParticleManager.render() and HUD/VFX world-to-screen projection run.
-  if (!zone.engine._freecamActive && !rm.camera._rigManaged) rm.camera.setCamera();
+  if (!rm.isShadowPass && !zone.engine._freecamActive && !rm.camera._rigManaged) {
+    rm.camera.setCamera();
+  }
   rm.mvPushMatrix();
 
   if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
+    const isShadowPass = Boolean(rm.isShadowPass);
+    const shadowProgram = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
+
+    if (isShadowPass && shadowProgram) {
+      if (rm.shadowManager?.config?.castFromTerrain !== false) {
+        zone.tileset.texture.attach();
+        const posAttr =
+          shadowProgram.aVertexPosition >= 0
+            ? shadowProgram.aVertexPosition
+            : shaderProgram.aVertexPosition;
+        const texAttr =
+          shadowProgram.aTextureCoord >= 0
+            ? shadowProgram.aTextureCoord
+            : shaderProgram.aTextureCoord;
+        for (const chunk of zone.chunks) {
+          rm.bindBuffer(chunk.vPos, posAttr);
+          if (texAttr >= 0 && chunk.vTex) {
+            rm.bindBuffer(chunk.vTex, texAttr);
+          }
+          shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
+          gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
+        }
+      }
+      if (rm.shadowManager?.config?.castFromObjects !== false) {
+        for (let i = 0; i < zone.objectList.length; i++) {
+          zone.objectList[i].draw();
+        }
+      }
+      if (rm.shadowManager?.shouldSpritesCastDepthShadow?.() !== false) {
+        for (let i = 0; i < zone.spriteList.length; i++) {
+          zone.spriteList[i].draw(zone.engine);
+        }
+      }
+      rm.mvPopMatrix();
+      return;
+    }
+
     zone.tileset.texture.attach();
 
     if (zone.tileOverlay && shaderProgram.uUseTileOverlay) {

@@ -516,6 +516,22 @@ export default class GLEngine {
   }
 
   /**
+   * Configures directional shadow mapping at runtime (enabled, resolution, bias, softness, strength, etc.).
+   * @param {boolean|object} configOrEnabled
+   * @returns {boolean}
+   */
+  setShadows(configOrEnabled = {}) {
+    const sm = this.renderManager?.shadowManager;
+    if (!sm) return false;
+    if (typeof configOrEnabled === 'boolean') {
+      sm.setEnabled(configOrEnabled);
+    } else if (configOrEnabled && typeof configOrEnabled === 'object') {
+      sm.configure(configOrEnabled);
+    }
+    return true;
+  }
+
+  /**
    * Initializes the game engine and the Spritz game instance.
    * @param {SpritzGame} spritz - The Spritz game object to initialize.
    * @returns {Promise<void>} A promise that resolves when initialization is complete.
@@ -707,6 +723,15 @@ export default class GLEngine {
 
     // Core render loop (actually render scene to screen)
     const gl = this.renderManager.engine.gl;
+
+    // Directional shadow depth pass (runs before main scene FBO & skybox)
+    if (this.renderManager.beginShadowPass?.()) {
+      try {
+        this.spritz.render(this);
+      } finally {
+        this.renderManager.endShadowPass();
+      }
+    }
 
     // Begin Post-Processing Pass
     this.renderManager.beginScene();

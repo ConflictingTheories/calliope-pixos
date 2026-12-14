@@ -161,12 +161,14 @@ export default class Sprite extends Loadable {
       this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
     }
     if (this.isLit) {
-      debug('Sprite', { msg: 'Adding Light Loaded', id: this.id, pos: this.pos.toArray() });
+      const [ax, ay, az] = this.getGroundAnchorWorldPos();
+      const lightPos = [ax, ay, az + 0.5];
+      debug('Sprite', { msg: 'Adding Light Loaded', id: this.id, pos: lightPos });
       this.lightIndex = this.engine.renderManager.lightManager.addLight(
         this.id,
-        this.pos.toArray(),
+        lightPos,
         this.lightColor,
-        this.attenuation ?? [0.01, 0.01, 0.01],
+        this.attenuation ?? [1.0, 0.22, 0.12],
         this.direction,
         this.density,
         this.scatteringCoefficients,
@@ -260,11 +262,13 @@ export default class Sprite extends Loadable {
 
     // lighting
     if (this.isLit) {
+      const [ax, ay, az] = this.getGroundAnchorWorldPos();
+      const lightPos = [ax, ay, az + 0.5];
       this.lightIndex = this.engine.renderManager.lightManager.addLight(
         this.id,
-        this.pos.toArray(),
+        lightPos,
         this.lightColor,
-        this.attenuation ?? [0.01, 0.01, 0.01],
+        this.attenuation ?? [1.0, 0.22, 0.12],
         this.direction,
         this.density,
         this.scatteringCoefficients,
@@ -296,12 +300,28 @@ export default class Sprite extends Loadable {
     }
     this._worldSize = normTile;
 
-    // vertices
+    // Honor sprite anchor (default [0.5, 1.0]) so sprites with transparent bottom
+    // padding (e.g. anchor: [0.5, 0.92]) rest their visible feet flush at z = 0
+    // and pivot cleanly around x = 0, y = 0 across all camera & shadow-pass angles.
+    const anchorX =
+      Array.isArray(this.anchor) && Number.isFinite(Number(this.anchor[0]))
+        ? Number(this.anchor[0])
+        : 0.5;
+    const anchorY =
+      Array.isArray(this.anchor) && Number.isFinite(Number(this.anchor[1]))
+        ? Number(this.anchor[1])
+        : 1.0;
+    const left = -anchorX * normTile[0];
+    const right = (1 - anchorX) * normTile[0];
+    const bottom = -(1 - anchorY) * normTile[1];
+    const top = anchorY * normTile[1];
+    this._quadBounds = { left, right, bottom, top };
+
     let verts = [
-      [0, 0, 0],
-      [normTile[0], 0, 0],
-      [normTile[0], 0, normTile[1]],
-      [0, 0, normTile[1]],
+      [left, 0, bottom],
+      [right, 0, bottom],
+      [right, 0, top],
+      [left, 0, top],
     ];
 
     // polys
@@ -628,53 +648,65 @@ export default class Sprite extends Loadable {
   };
 
   /**
-   * Computes the world-space visual center of this sprite's billboarded quad,
-   * matching the exact transform applied in draw() so VFX & popups align at any camera yaw.
-   * @param {number} [yawDeg]
+   * Resolves the sprite's drawOffset as a [x, y, z] numeric tuple, supporting both
+   * Vector/Array values and direction-keyed maps ({ N, S, E, W, ... }).
    * @returns {[number, number, number]}
    */
-  getVisualCenterWorldPos = yawDeg => {
+  getDrawOffsetArray = () => {
+    const rm = this.engine?.renderManager;
+    const camDir = rm?.camera?.cameraDir || 'N';
+    if (this.drawOffset && typeof this.drawOffset === 'object') {
+      if (typeof this.drawOffset.toArray === 'function') {
+        const arr = this.drawOffset.toArray();
+        return [Number(arr[0]) || 0, Number(arr[1]) || 0, Number(arr[2]) || 0];
+      }
+      if (Array.isArray(this.drawOffset)) {
+        return [
+          Number(this.drawOffset[0]) || 0,
+          Number(this.drawOffset[1]) || 0,
+          Number(this.drawOffset[2]) || 0,
+        ];
+      }
+      const vec = this.drawOffset[camDir] ?? this.drawOffset['N'];
+      if (vec && typeof vec.toArray === 'function') {
+        const arr = vec.toArray();
+        return [Number(arr[0]) || 0, Number(arr[1]) || 0, Number(arr[2]) || 0];
+      }
+      if (Array.isArray(vec)) {
+        return [Number(vec[0]) || 0, Number(vec[1]) || 0, Number(vec[2]) || 0];
+      }
+    }
+    return [0, 0, 0];
+  };
+
+  /**
+   * Returns the canonical world-space ground foot pivot [ax, ay, az] for this sprite.
+   * Applying drawOffset in world space before billboard yaw rotation ensures the main
+   * camera pass, directional shadow pass, pixel-VFX shadow pass, lights, and VFX all
+   * share the exact same ground contact point from every camera angle and sun direction.
+   * @returns {[number, number, number]}
+   */
+  getGroundAnchorWorldPos = () => {
     const px = Array.isArray(this.pos) ? (this.pos[0] ?? 0) : (this.pos?.x ?? 0);
     const py = Array.isArray(this.pos) ? (this.pos[1] ?? 0) : (this.pos?.y ?? 0);
     const pz = Array.isArray(this.pos) ? (this.pos[2] ?? 0) : (this.pos?.z ?? 0);
-    const w =
-      this._worldSize?.[0] ?? (Array.isArray(this.worldSize) ? Number(this.worldSize[0]) || 1 : 1);
+    const [ox, oy, oz] = this.getDrawOffsetArray();
+    return [px + 0.5 + ox, py + 0.5 + oy, pz + oz];
+  };
+
+  /**
+   * Computes the world-space visual center of this sprite's billboarded quad,
+   * matching the exact transform applied in draw() so VFX & popups align at any camera yaw.
+   * @returns {[number, number, number]}
+   */
+  getVisualCenterWorldPos = () => {
+    const [ax, ay, az] = this.getGroundAnchorWorldPos();
     const h =
       this._worldSize?.[1] ?? (Array.isArray(this.worldSize) ? Number(this.worldSize[1]) || 1 : 1);
-    const rm = this.engine?.renderManager;
-    const camDir = rm?.camera?.cameraDir || 'N';
-    let ox = 0;
-    let oy = 0;
-    let oz = 0;
-    if (this.drawOffset && typeof this.drawOffset === 'object') {
-      const vec = this.drawOffset.toArray
-        ? this.drawOffset
-        : (this.drawOffset[camDir] ?? this.drawOffset['N']);
-      if (vec?.toArray) {
-        [ox, oy, oz] = vec.toArray();
-      } else if (Array.isArray(vec)) {
-        [ox, oy, oz] = vec;
-      }
-    }
-    const localX = w * 0.5 + ox;
-    const localY = oy;
-    const localZ = h * 0.5 + oz;
-    if (this.fixed) {
-      return [px + localX, py + localY, pz + localZ];
-    }
-    const effYaw =
-      typeof yawDeg === 'number'
-        ? yawDeg
-        : typeof rm?.camera?.getEffectiveYawDeg === 'function'
-          ? rm.camera.getEffectiveYawDeg()
-          : (rm?.camera?.cameraAngle || 0) * (rm?.camera?.cameraVector?.z || 0);
-    // Sprite.draw rotates by degToRad(effYaw) around [0, 0, -1] (i.e. -effYaw around +Z) about pivot [0.5, 0.5, 0]
-    const rad = degToRad(-effYaw);
-    const c = Math.cos(rad);
-    const s = Math.sin(rad);
-    const rx = localX - 0.5;
-    const ry = localY - 0.5;
-    return [px + 0.5 + (c * rx - s * ry), py + 0.5 + (s * rx + c * ry), pz + localZ];
+    const midZ = this._quadBounds
+      ? (this._quadBounds.bottom + this._quadBounds.top) * 0.5
+      : h * 0.5;
+    return [ax, ay, az + midZ];
   };
 
   /**
@@ -683,95 +715,119 @@ export default class Sprite extends Loadable {
    */
   draw = () => {
     if (!this.loaded || this.visible === false || this.removed) return;
-    // Increment sprite draw counter for debug metrics. Counting draws at
-    // the start ensures that only successfully rendered sprites are tallied.
-    if (this.engine && this.engine.renderManager && this.engine.renderManager.debug) {
-      this.engine.renderManager.debug.spritesDrawn++;
-    }
 
     const rm = this.engine.renderManager;
     const isPickerPass = rm.isPickerPass;
+    const isShadowPass = Boolean(rm.isShadowPass);
 
-    //update light position
-    if (this.isLit) {
-      let pos = this.pos.toArray();
-      rm.lightManager.updateLight(this.lightIndex, pos);
+    if (
+      isShadowPass &&
+      (this.castShadow === false ||
+        rm.shadowManager?.config?.castFromSprites === false ||
+        rm.shadowManager?.shouldSpritesCastDepthShadow?.() === false)
+    ) {
+      return;
+    }
+
+    // Increment sprite draw counter for debug metrics (skip shadow pass).
+    if (!isShadowPass && rm && rm.debug) {
+      rm.debug.spritesDrawn++;
+    }
+
+    const groundAnchor = this.getGroundAnchorWorldPos();
+
+    // Update light position at sprite ground anchor (skip redundant update during shadow pass)
+    if (!isShadowPass && this.isLit) {
+      rm.lightManager.updateLight(this.lightIndex, [
+        groundAnchor[0],
+        groundAnchor[1],
+        groundAnchor[2] + 0.5,
+      ]);
+    }
+
+    // Render pixel-art VFX ground shadow before drawing the sprite itself
+    if (
+      !isPickerPass &&
+      !isShadowPass &&
+      this.castShadow !== false &&
+      rm.shadowManager?.isPixelVfxSpriteShadowActive?.()
+    ) {
+      rm.shadowManager.drawPixelVfxSpriteShadow(this);
     }
 
     rm.mvPushMatrix();
 
-    // Get the draw offset for the current camera direction
-    // Handle both formats: drawOffset as a Vector or as an object with direction keys
-    let drawOffsetVec;
-    if (this.drawOffset && typeof this.drawOffset === 'object') {
-      if (this.drawOffset.toArray) {
-        // drawOffset is a Vector - use it directly
-        drawOffsetVec = this.drawOffset;
-      } else {
-        // drawOffset is an object with direction keys (N, S, E, W, etc.)
-        drawOffsetVec =
-          this.drawOffset[rm.camera.cameraDir] ?? this.drawOffset['N'] ?? new Vector(0, 0, 0);
-      }
-    } else {
-      drawOffsetVec = new Vector(0, 0, 0);
-    }
-    const drawOffsetArr = drawOffsetVec.toArray ? drawOffsetVec.toArray() : [0, 0, 0];
-
     // Refresh UVs automatically if camera yaw/octant changed since last draw
     const camDir = rm.camera?.cameraDir || 'N';
-    if (this._lastCameraDir !== camDir) {
+    if (!isShadowPass && this._lastCameraDir !== camDir) {
       this._lastCameraDir = camDir;
       if (this.vertexTexBuf) {
         rm.updateBuffer(this.vertexTexBuf, this.getTexCoords());
       }
     }
 
-    // Position the sprite at its world position
-    translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
+    // Translate to the canonical world-space ground anchor BEFORE yaw rotation so
+    // billboarding, directional shadow-map passes, pixel-VFX shadows, and VFX hooks
+    // all pivot on the exact same foot position from every camera and sun angle.
+    translate(rm.uModelMat, rm.uModelMat, groundAnchor);
 
-    // Billboard around tile center using the live camera yaw so sprites never turn edge-on
-    const yawDeg =
+    const camYawDeg =
       typeof rm.camera?.getEffectiveYawDeg === 'function'
         ? rm.camera.getEffectiveYawDeg()
         : (rm.camera?.cameraAngle || 0) * (rm.camera?.cameraVector?.z || 0);
+    const yawDeg =
+      isShadowPass && rm.shadowManager
+        ? rm.shadowManager.getLightYawDeg(camYawDeg)
+        : camYawDeg;
 
     if (!this.fixed) {
-      translate(rm.uModelMat, rm.uModelMat, [0.5, 0.5, 0]);
       rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
-      translate(rm.uModelMat, rm.uModelMat, [-0.5, -0.5, 0]);
-      translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
-    } else {
-      translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
     }
 
-    // Point billboard normal toward camera + slight skyward tilt for natural soft shading
+    // Local-space billboard normal: uNormalMatrix already applies the yaw rotation,
+    // so local (0, -0.944, 0.33) rotates to face the camera with a gentle skyward tilt.
     const gl = this.engine.gl;
     if (
       !isPickerPass &&
+      !isShadowPass &&
       rm.shaderProgram?.aVertexNormal !== -1 &&
       rm.shaderProgram?.aVertexNormal !== undefined
     ) {
-      const yr = degToRad(yawDeg);
       gl.disableVertexAttribArray(rm.shaderProgram.aVertexNormal);
-      gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, Math.sin(yr), -Math.cos(yr), 0.35);
+      gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, 0.0, -0.944, 0.33);
     }
 
-    // Bind buffers - resolve attribute locations from the active shader (picker vs main)
+    // Bind buffers - resolve attribute locations from the active shader (shadow vs picker vs main)
+    const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
     const pickerProg = isPickerPass ? rm.effectPrograms?.['picker'] : null;
     const posAttr =
-      pickerProg && pickerProg.aVertexPosition >= 0
-        ? pickerProg.aVertexPosition
-        : rm.shaderProgram.aVertexPosition;
+      shadowProg && shadowProg.aVertexPosition >= 0
+        ? shadowProg.aVertexPosition
+        : pickerProg && pickerProg.aVertexPosition >= 0
+          ? pickerProg.aVertexPosition
+          : rm.shaderProgram.aVertexPosition;
     const texAttr =
-      pickerProg && pickerProg.aTextureCoord >= 0
-        ? pickerProg.aTextureCoord
-        : rm.shaderProgram.aTextureCoord;
+      shadowProg && shadowProg.aTextureCoord >= 0
+        ? shadowProg.aTextureCoord
+        : pickerProg && pickerProg.aTextureCoord >= 0
+          ? pickerProg.aTextureCoord
+          : rm.shaderProgram.aTextureCoord;
     rm.bindBuffer(this.vertexPosBuf, posAttr);
-    rm.bindBuffer(this.vertexTexBuf, texAttr);
+    if (texAttr >= 0) {
+      rm.bindBuffer(this.vertexTexBuf, texAttr);
+    }
 
-    const hasLayers = !isPickerPass && this.layerStack && this.layerStack.hasVisibleLayers();
+    const hasLayers =
+      !isPickerPass && !isShadowPass && this.layerStack && this.layerStack.hasVisibleLayers();
 
-    if (isPickerPass) {
+    if (isShadowPass && shadowProg) {
+      this.texture.attach();
+      shadowProg.setMatrixUniforms({
+        sampler: 1.0,
+        alphaCutoff: 0.15,
+      });
+      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+    } else if (isPickerPass) {
       this.texture.attach();
       // During picker pass, only set picker shader uniforms
       rm.effectPrograms['picker'].setMatrixUniforms({
@@ -819,19 +875,18 @@ export default class Sprite extends Loadable {
           : [...this._statusTint];
       }
 
-      if (rm.shaderProgram?.uRimLightStrength) {
-        gl.uniform1f(rm.shaderProgram.uRimLightStrength, this.rimLightStrength ?? 0.25);
-        if (rm.shaderProgram.uRimLightColor) {
-          gl.uniform3fv(rm.shaderProgram.uRimLightColor, this.rimLightColor || [0.65, 0.8, 1.0]);
-        }
-      }
+      const spriteRimStrength = this.rimLightStrength ?? 0.25;
+      const spriteRimColor = this.rimLightColor || [0.65, 0.8, 1.0];
 
       if (!hasLayers) {
         this.texture.attach();
         rm.shaderProgram.setMatrixUniforms({
           id: this.getPickingId(),
           isSelected: isColoredPass,
-          isBillboard: true,
+          isBillboard: !this.fixed,
+          receiveShadow: this.receiveShadow !== false,
+          rimLightStrength: spriteRimStrength,
+          rimLightColor: spriteRimColor,
           sampler: 1.0,
           ...(baseMultiplier ? { colorMultiplier: baseMultiplier } : {}),
         });
@@ -858,7 +913,10 @@ export default class Sprite extends Loadable {
           rm.shaderProgram.setMatrixUniforms({
             id: this.getPickingId(),
             isSelected: isColoredPass,
-            isBillboard: true,
+            isBillboard: !this.fixed,
+            receiveShadow: this.receiveShadow !== false,
+            rimLightStrength: spriteRimStrength,
+            rimLightColor: spriteRimColor,
             sampler: 1.0,
             ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: [1, 1, 1, 1] }),
           });
@@ -887,16 +945,24 @@ export default class Sprite extends Loadable {
       }
     }
 
+    // Restore default upward normal so subsequent legacy draws never inherit sprite normal
+    if (
+      !isPickerPass &&
+      !isShadowPass &&
+      rm.shaderProgram?.aVertexNormal !== -1 &&
+      rm.shaderProgram?.aVertexNormal !== undefined
+    ) {
+      gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, 0.0, 0.0, 1.0);
+    }
+
     rm.mvPopMatrix();
 
-    // Draw Speech (skip during picker pass - speech bubbles don't need to be pickable)
-    if (this.enableSpeech && !isPickerPass) {
+    // Draw Speech (skip during picker & shadow passes)
+    if (this.enableSpeech && !isPickerPass && !isShadowPass) {
       rm.mvPushMatrix();
 
-      // Undo rotation so that character plane is normal to LOS
-      // Use the same drawOffset handling as above
-      translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
-      translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
+      // Undo rotation so that speech bubble plane stays anchored over the sprite
+      translate(rm.uModelMat, rm.uModelMat, groundAnchor);
       rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
 
       // Bind texture for speech bubble
