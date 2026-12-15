@@ -37,7 +37,7 @@ export default class PixoScriptInterpreter {
   constructor(engine) {
     this.engine = engine;
     this.pixoscript = pixoscript;
-    this.pixosLib = new PixoScriptLibrary(this.pixoscript);
+    this.pixosLib = new PixoScriptLibrary(this.pixoscript, PixoScriptInterpreter);
     this.scope = {};
     this.env = null;
     this.library = null;

@@ -1613,6 +1613,68 @@ export default function SpriteEditor({
                     </label>
                   ))}
                 </div>
+
+                <h4 className="sprite-editor__section-title">Rendering &amp; Interaction</h4>
+                <div className="sprite-editor__props-grid">
+                  <label>
+                    <span>Portrait source</span>
+                    <Input
+                      value={spriteData.portraitSrc || ''}
+                      onChange={value => updateSpriteProperty('portraitSrc', value || undefined)}
+                      placeholder="e.g. portraits/hero.png"
+                    />
+                  </label>
+                  {packageImages.length > 0 && (
+                    <label>
+                      <span>Pick portrait image</span>
+                      <select
+                        className="ps-input"
+                        value={spriteData.portraitSrc || ''}
+                        onChange={e =>
+                          updateSpriteProperty('portraitSrc', e.target.value || undefined)
+                        }
+                      >
+                        <option value="">— None —</option>
+                        {packageImages.map(imgPath => (
+                          <option key={imgPath} value={imgPath}>
+                            {imgPath}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    <span>Layer order</span>
+                    <InputNumber
+                      step={1}
+                      value={spriteData.layerOrder ?? 0}
+                      onChange={value => updateSpriteProperty('layerOrder', Number(value) || 0)}
+                    />
+                  </label>
+                </div>
+                <div
+                  className="sprite-editor__row"
+                  style={{ marginTop: 8, flexWrap: 'wrap', gap: 12 }}
+                >
+                  {[
+                    ['castShadow', 'Cast shadow', true],
+                    ['receiveShadow', 'Receive shadow', true],
+                    ['billboard', 'Billboard', true],
+                    ['blocking', 'Blocking', false],
+                    ['walkable', 'Walkable', false],
+                    ['interactable', 'Interactable', true],
+                    ['enableSpeech', 'Speech bubble', false],
+                  ].map(([key, label, def]) => (
+                    <label key={key} className="sprite-editor__inline-check">
+                      <input
+                        type="checkbox"
+                        checked={spriteData[key] !== undefined ? Boolean(spriteData[key]) : def}
+                        onChange={e => updateSpriteProperty(key, e.target.checked)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
               </section>
             )}
           </div>

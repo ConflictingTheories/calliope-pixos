@@ -364,14 +364,16 @@ in vec3 vPosition;
 in vec3 vWorldPos;
 
 // Per-light struct mirrors the engine light uniform convention
-// (uLights[i].enabled/.position/.color/.density/.intensity/.lightType)
+// (uLights[i].enabled/.position/.color/.density/.intensity/.lightType/.direction/.coneCos)
 struct PreviewLight {
   float enabled;
   vec3 position;
   vec3 color;
   float density;
   float intensity;
-  float lightType; // 0 = point, 1 = directional
+  float lightType; // 0 = point, 1 = directional, 2 = spot, 3 = ambient
+  vec3 direction;
+  float coneCos;
 };
 
 uniform sampler2D uTexture;
@@ -439,19 +441,32 @@ void main() {
     for (int i = 0; i < 16; i++) {
       if (uLights[i].enabled < 0.5) continue;
       float lIntensity = uLights[i].intensity > 0.0 ? uLights[i].intensity : max(uLights[i].density, 0.0);
-      if (uLights[i].lightType > 0.5) {
-        vec3 dDir = normalize(length(uLights[i].position) > 0.0001 ? uLights[i].position : vec3(0.0, 0.0, 1.0));
+      if (uLights[i].lightType > 2.5) {
+        // Ambient fill light
+        lit += color.rgb * uLights[i].color * lIntensity * 0.5;
+      } else if (uLights[i].lightType > 0.5 && uLights[i].lightType < 1.5) {
+        // Directional light
+        vec3 rawDir = length(uLights[i].direction) > 0.0001 ? -uLights[i].direction : uLights[i].position;
+        vec3 dDir = normalize(length(rawDir) > 0.0001 ? rawDir : vec3(0.0, 0.0, 1.0));
         float dDiff = max(dot(norm, dDir), 0.0);
         lit += color.rgb * uLights[i].color * dDiff * lIntensity;
       } else {
+        // Point (0) or Spot (2) light
         vec3 toLight = uLights[i].position - vWorldPos;
         float dist = length(toLight);
         vec3 ldir = toLight / max(dist, 0.0001);
         float atten = 1.0 / (1.0 + 0.14 * dist + 0.03 * dist * dist);
+        float spotFactor = 1.0;
+        if (uLights[i].lightType > 1.5) {
+          vec3 spotDir = normalize(length(uLights[i].direction) > 0.0001 ? uLights[i].direction : vec3(0.0, 0.0, -1.0));
+          float theta = dot(-ldir, spotDir);
+          float cutoff = uLights[i].coneCos;
+          spotFactor = smoothstep(cutoff, min(1.0, cutoff + 0.15), theta);
+        }
         float diff = max(dot(norm, ldir), 0.0);
         vec3 halfVec = normalize(ldir + viewDir);
         float spec = diff > 0.0 ? pow(max(dot(norm, halfVec), 0.0), 28.0) : 0.0;
-        lit += (color.rgb * diff + 0.25 * spec) * uLights[i].color * atten * lIntensity;
+        lit += (color.rgb * diff + 0.25 * spec) * uLights[i].color * atten * spotFactor * lIntensity;
       }
     }
   }

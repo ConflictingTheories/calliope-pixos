@@ -593,6 +593,17 @@
         "headerDecoration": { "type": "string" },
         "bgPattern": { "type": "string" },
         "cursorSymbol": { "type": "string" },
+        "cursorSprite": { "type": "string" },
+        "borderImage": { "type": "string" },
+        "nineSlice": {
+          "type": "object",
+          "properties": {
+            "top": { "type": "number", "minimum": 0 },
+            "right": { "type": "number", "minimum": 0 },
+            "bottom": { "type": "number", "minimum": 0 },
+            "left": { "type": "number", "minimum": 0 }
+          }
+        },
         "portraitStyle": { "type": "string" },
         "portraitShape": { "type": "string" }
       },

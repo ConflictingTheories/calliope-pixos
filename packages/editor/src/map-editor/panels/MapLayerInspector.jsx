@@ -1196,6 +1196,251 @@ export function MapLayerInspector({
 
             <div className="map-editor__divider">
               <div className="map-editor__section-title">
+                <span>Spatial Trigger Volumes ({(map?.triggerVolumes || []).length})</span>
+                <Button
+                  size="sm"
+                  appearance="ghost"
+                  onClick={() => {
+                    const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
+                    const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
+                    const cz = heights[cy]?.[cx] ?? 0;
+                    const nextVol = {
+                      id: `volume_${Date.now()}`,
+                      shape: 'aabb',
+                      min: [cx, cy, cz],
+                      max: [cx + 2, cy + 2, cz + 2],
+                      onEnter: '',
+                      onExit: '',
+                      onlyAvatar: true,
+                    };
+                    setMap(prev => ({
+                      ...(prev || {}),
+                      triggerVolumes: [...(prev?.triggerVolumes || []), nextVol],
+                    }));
+                    setDirty(true);
+                  }}
+                >
+                  + Add
+                </Button>
+              </div>
+              {Array.isArray(map?.contactZones) && map.contactZones.length > 0 && (
+                <div className="map-editor__info-banner" style={{ marginTop: 6 }}>
+                  <span>
+                    {map.contactZones.length} legacy <code>contactZones</code> entry(ies) detected.
+                  </span>
+                  <Button
+                    size="xs"
+                    appearance="ghost"
+                    onClick={() => {
+                      setMap(prev => ({
+                        ...(prev || {}),
+                        triggerVolumes: [
+                          ...(prev?.triggerVolumes || []),
+                          ...(prev?.contactZones || []),
+                        ],
+                        contactZones: undefined,
+                      }));
+                      setDirty(true);
+                    }}
+                  >
+                    Migrate to triggerVolumes
+                  </Button>
+                </div>
+              )}
+              <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
+                {(map?.triggerVolumes || []).map((vol, idx) => {
+                  const shape = vol.shape === 'cylinder' ? 'cylinder' : 'aabb';
+                  const min = Array.isArray(vol.min) ? vol.min : [0, 0, 0];
+                  const max = Array.isArray(vol.max) ? vol.max : [2, 2, 2];
+                  const center = Array.isArray(vol.center)
+                    ? vol.center
+                    : [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2] ?? 0];
+                  const updateVol = patch => {
+                    const next = (map.triggerVolumes || []).map((it, i) =>
+                      i === idx ? { ...it, ...patch } : it
+                    );
+                    setMap(prev => ({ ...(prev || {}), triggerVolumes: next }));
+                    setDirty(true);
+                  };
+                  return (
+                    <div key={vol.id || idx} className="map-editor__item-editor">
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Volume ID</label>
+                        <Input
+                          value={vol.id || ''}
+                          onChange={v =>
+                            updateVol({
+                              id: typeof v === 'string' ? v : (v?.target?.value ?? ''),
+                            })
+                          }
+                        />
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Shape</label>
+                        <select
+                          className="ps-input"
+                          value={shape}
+                          onChange={e => {
+                            const nextShape = e.target.value;
+                            if (nextShape === 'cylinder') {
+                              updateVol({
+                                shape: 'cylinder',
+                                center,
+                                radius: vol.radius ?? 1.5,
+                                zMin: vol.zMin ?? min[2] ?? -1,
+                                zMax: vol.zMax ?? max[2] ?? 3,
+                              });
+                            } else {
+                              updateVol({
+                                shape: 'aabb',
+                                min: Array.isArray(vol.min)
+                                  ? vol.min
+                                  : [
+                                      center[0] - (vol.radius ?? 1),
+                                      center[1] - (vol.radius ?? 1),
+                                      vol.zMin ?? 0,
+                                    ],
+                                max: Array.isArray(vol.max)
+                                  ? vol.max
+                                  : [
+                                      center[0] + (vol.radius ?? 1),
+                                      center[1] + (vol.radius ?? 1),
+                                      vol.zMax ?? 2,
+                                    ],
+                              });
+                            }
+                          }}
+                        >
+                          <option value="aabb">Box (AABB)</option>
+                          <option value="cylinder">Cylinder</option>
+                        </select>
+                      </div>
+                      {shape === 'aabb' ? (
+                        <>
+                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
+                            <span style={{ fontSize: 10 }}>Min</span>
+                            {[0, 1, 2].map(axis => (
+                              <InputNumber
+                                key={axis}
+                                step={0.5}
+                                value={min[axis] ?? 0}
+                                onChange={v => {
+                                  const nextMin = [...min];
+                                  nextMin[axis] = Number(v) || 0;
+                                  updateVol({ min: nextMin });
+                                }}
+                                aria-label={`Volume min ${['X', 'Y', 'Z'][axis]}`}
+                              />
+                            ))}
+                          </div>
+                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
+                            <span style={{ fontSize: 10 }}>Max</span>
+                            {[0, 1, 2].map(axis => (
+                              <InputNumber
+                                key={axis}
+                                step={0.5}
+                                value={max[axis] ?? 0}
+                                onChange={v => {
+                                  const nextMax = [...max];
+                                  nextMax[axis] = Number(v) || 0;
+                                  updateVol({ max: nextMax });
+                                }}
+                                aria-label={`Volume max ${['X', 'Y', 'Z'][axis]}`}
+                              />
+                            ))}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
+                            <span style={{ fontSize: 10 }}>Ctr</span>
+                            {[0, 1, 2].map(axis => (
+                              <InputNumber
+                                key={axis}
+                                step={0.5}
+                                value={center[axis] ?? 0}
+                                onChange={v => {
+                                  const nextCtr = [...center];
+                                  nextCtr[axis] = Number(v) || 0;
+                                  updateVol({ center: nextCtr });
+                                }}
+                                aria-label={`Volume center ${['X', 'Y', 'Z'][axis]}`}
+                              />
+                            ))}
+                          </div>
+                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
+                            <span style={{ fontSize: 10 }}>Rad</span>
+                            <InputNumber
+                              min={0.1}
+                              step={0.25}
+                              value={vol.radius ?? 1.5}
+                              onChange={v => updateVol({ radius: Math.max(0.1, Number(v) || 1) })}
+                              aria-label="Volume radius"
+                            />
+                            <span style={{ fontSize: 10 }}>Z</span>
+                            <InputNumber
+                              step={0.5}
+                              value={vol.zMin ?? -1}
+                              onChange={v => updateVol({ zMin: Number(v) || 0 })}
+                              aria-label="Volume zMin"
+                            />
+                            <InputNumber
+                              step={0.5}
+                              value={vol.zMax ?? 3}
+                              onChange={v => updateVol({ zMax: Number(v) || 0 })}
+                              aria-label="Volume zMax"
+                            />
+                          </div>
+                        </>
+                      )}
+                      {renderScriptConnector(
+                        'On Enter',
+                        vol.onEnter || vol.trigger || '',
+                        val => updateVol({ onEnter: val || undefined }),
+                        'scripts/on_enter.pxs'
+                      )}
+                      {renderScriptConnector(
+                        'On Exit',
+                        vol.onExit || '',
+                        val => updateVol({ onExit: val || undefined }),
+                        'scripts/on_exit.pxs'
+                      )}
+                      <div
+                        className="map-editor__row"
+                        style={{ alignItems: 'center', justifyContent: 'space-between' }}
+                      >
+                        <label className="map-editor__toggle">
+                          <input
+                            type="checkbox"
+                            checked={vol.onlyAvatar !== false}
+                            onChange={e => updateVol({ onlyAvatar: e.target.checked })}
+                          />
+                          Avatar only
+                        </label>
+                        <Button
+                          size="sm"
+                          appearance="primary"
+                          color="red"
+                          onClick={() => {
+                            const next = (map.triggerVolumes || []).filter((_, i) => i !== idx);
+                            setMap(prev => ({ ...(prev || {}), triggerVolumes: next }));
+                            setDirty(true);
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {(map?.triggerVolumes || []).length === 0 && (
+                  <div className="map-editor__hint">No spatial trigger volumes configured.</div>
+                )}
+              </div>
+            </div>
+
+            <div className="map-editor__divider">
+              <div className="map-editor__section-title">
                 <span>Declarative Map VFX Hooks</span>
               </div>
               <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>

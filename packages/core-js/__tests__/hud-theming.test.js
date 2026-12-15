@@ -200,4 +200,29 @@ describe('HUD & Menu Theming System', () => {
       'data-units-compact': 'true',
     });
   });
+
+  it('supports 9-slice borderImage, nineSlice insets, and cursorSprite across manifest schema and CSS vars', () => {
+    const manifestSchemaPath = path.resolve(__dirname, '../../specs/formats/manifest.schema.json');
+    const manifestSchema = JSON.parse(fs.readFileSync(manifestSchemaPath, 'utf8'));
+    expect(manifestSchema.properties.theme.properties.borderImage).toBeDefined();
+    expect(manifestSchema.properties.theme.properties.nineSlice).toBeDefined();
+    expect(manifestSchema.properties.theme.properties.cursorSprite).toBeDefined();
+
+    const custom = resolveHudTheme({
+      preset: 'classic-crystal',
+      borderImage: 'ui/frame_9slice.png',
+      nineSlice: { top: 10, right: 12, bottom: 10, left: 12 },
+      cursorSprite: 'ui/hand_cursor.png',
+    });
+    expect(custom.borderImage).toBe('ui/frame_9slice.png');
+    expect(custom.cursorSprite).toBe('ui/hand_cursor.png');
+
+    const vars = themeToCssVars(custom, { borderImageUrl: 'blob:frame_9slice' });
+    expect(vars['--pixos-border-image']).toBe('url("blob:frame_9slice")');
+    expect(vars['--pixos-nine-slice']).toBe('10 12 10 12');
+    expect(vars['--pixos-nine-slice-width']).toBe('10px 12px 10px 12px');
+
+    const attrs = themeToDataAttrs(custom);
+    expect(attrs['data-has-border-image']).toBe('true');
+  });
 });

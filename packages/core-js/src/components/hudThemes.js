@@ -477,9 +477,10 @@ export function resolveHudTheme(theme) {
  * Convert a manifest/runtime `theme` object into inline CSS custom properties.
  * Backwards compatible with sparse legacy manifest `theme` objects.
  * @param {string|object|null|undefined} theme
+ * @param {{ borderImageUrl?: string|null }} [resolvedAssets]
  * @returns {Record<string, string>}
  */
-export function themeToCssVars(theme) {
+export function themeToCssVars(theme, resolvedAssets = {}) {
   if (!theme || (typeof theme !== 'object' && typeof theme !== 'string')) return {};
   const t = resolveHudTheme(theme);
   const vars = {};
@@ -516,6 +517,19 @@ export function themeToCssVars(theme) {
   vars['--pixos-blur'] = toPx(t.backdropBlur, '8px');
   vars['--pixos-shadow'] = SHADOW_MAP[t.shadowDepth] || SHADOW_MAP.deep;
   vars['--pixos-cursor-symbol'] = `'${String(t.cursorSymbol || '▶').replace(/'/g, '')} '`;
+  const borderImgSrc = resolvedAssets?.borderImageUrl || t.borderImage;
+  if (typeof borderImgSrc === 'string' && borderImgSrc.trim()) {
+    const safeUrl = borderImgSrc.trim().replace(/["'()\\\n\r]/g, '');
+    vars['--pixos-border-image'] = `url("${safeUrl}")`;
+  }
+  if (t.nineSlice && typeof t.nineSlice === 'object') {
+    const top = Math.max(0, Number(t.nineSlice.top ?? 12) || 0);
+    const right = Math.max(0, Number(t.nineSlice.right ?? top) || 0);
+    const bottom = Math.max(0, Number(t.nineSlice.bottom ?? top) || 0);
+    const left = Math.max(0, Number(t.nineSlice.left ?? right) || 0);
+    vars['--pixos-nine-slice'] = `${top} ${right} ${bottom} ${left}`;
+    vars['--pixos-nine-slice-width'] = `${top}px ${right}px ${bottom}px ${left}px`;
+  }
   return vars;
 }
 
@@ -526,7 +540,7 @@ export function themeToCssVars(theme) {
  */
 export function themeToDataAttrs(theme) {
   const t = resolveHudTheme(theme);
-  return {
+  const attrs = {
     'data-frame': t.frameStyle || 'clean',
     'data-ornament': t.cornerOrnament || 'none',
     'data-header-deco': t.headerDecoration || 'divider',
@@ -534,6 +548,10 @@ export function themeToDataAttrs(theme) {
     'data-portrait-style': t.portraitStyle || 'smooth',
     'data-portrait-shape': t.portraitShape || 'rounded',
   };
+  if (typeof t.borderImage === 'string' && t.borderImage.trim()) {
+    attrs['data-has-border-image'] = 'true';
+  }
+  return attrs;
 }
 
 /**

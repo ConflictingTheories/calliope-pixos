@@ -281,6 +281,24 @@
   color: var(--pixos-accent);
   font-weight: 900;
   margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pixos-hud-cursor-sprite {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.pixos-hud-overlay[data-has-border-image='true'] .pixos-themed-panel {
+  border-style: solid;
+  border-image-source: var(--pixos-border-image);
+  border-image-slice: var(--pixos-nine-slice, 12) fill;
+  border-image-width: var(--pixos-nine-slice-width, auto);
+  border-image-repeat: stretch;
 }
 
 /* Context Interaction Prompt */

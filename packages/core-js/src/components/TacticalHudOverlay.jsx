@@ -79,6 +79,8 @@ export default function TacticalHudOverlay({
   const [menuIndex, setMenuIndex] = useState(0);
   const [message, setMessage] = useState(null);
   const [portraitSrc, setPortraitSrc] = useState(null);
+  const [themeBorderImageUrl, setThemeBorderImageUrl] = useState(null);
+  const [themeCursorSpriteUrl, setThemeCursorSpriteUrl] = useState(null);
   const [choice, setChoice] = useState(null);
   const [choiceIndex, setChoiceIndex] = useState(0);
   const [declMenuIndex, setDeclMenuIndex] = useState(0);
@@ -682,8 +684,64 @@ export default function TacticalHudOverlay({
   const effectiveTheme = runtimeTheme || theme || null;
   const resolvedTheme = resolveHudTheme(effectiveTheme);
   const resolvedLayout = resolveHudLayout(hudLayout);
+
+  // Resolve theme borderImage & cursorSprite from loaded cartridge zip when relative paths
+  useEffect(() => {
+    let cancelled = false;
+    const resolveZipAsset = (raw, setter) => {
+      if (!raw || typeof raw !== 'string' || !raw.trim()) {
+        setter(null);
+        return;
+      }
+      const trimmed = raw.trim();
+      if (
+        trimmed.startsWith('blob:') ||
+        trimmed.startsWith('data:') ||
+        trimmed.startsWith('http')
+      ) {
+        setter(trimmed);
+        return;
+      }
+      if (portraitCacheRef.current[trimmed]) {
+        setter(portraitCacheRef.current[trimmed]);
+        return;
+      }
+      const zip = getWorld()?.spritz?.zip || getEngine()?.spritz?.zip || null;
+      if (zip && typeof zip.file === 'function') {
+        const clean = trimmed.replace(/^\/+/, '');
+        const entry =
+          zip.file(clean) ||
+          zip.file(`textures/${clean}`) ||
+          zip.file(`assets/${clean}`) ||
+          zip.file(`ui/${clean}`);
+        if (entry && typeof entry.async === 'function') {
+          entry
+            .async('blob')
+            .then(blob => {
+              if (cancelled || !blob) return;
+              const url = URL.createObjectURL(blob);
+              portraitCacheRef.current[trimmed] = url;
+              setter(url);
+            })
+            .catch(() => {
+              if (!cancelled) setter(trimmed);
+            });
+          return;
+        }
+      }
+      setter(trimmed);
+    };
+    resolveZipAsset(resolvedTheme.borderImage, setThemeBorderImageUrl);
+    resolveZipAsset(resolvedTheme.cursorSprite, setThemeCursorSpriteUrl);
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedTheme.borderImage, resolvedTheme.cursorSprite, getEngine, getWorld]);
+
   const combinedStyle = {
-    ...(effectiveTheme ? themeToCssVars(effectiveTheme) : {}),
+    ...(effectiveTheme
+      ? themeToCssVars(effectiveTheme, { borderImageUrl: themeBorderImageUrl })
+      : {}),
     ...hudLayoutToCssVars(resolvedLayout),
   };
   const combinedAttrs = {
@@ -691,6 +749,12 @@ export default function TacticalHudOverlay({
     ...hudLayoutToDataAttrs(resolvedLayout),
   };
   const cursorGlyph = resolvedTheme.cursorSymbol || '▶';
+  const renderCursor = () =>
+    themeCursorSpriteUrl ? (
+      <img src={themeCursorSpriteUrl} alt="" className="pixos-hud-cursor-sprite" />
+    ) : (
+      cursorGlyph
+    );
 
   return (
     <div className="pixos-hud-overlay" aria-live="polite" style={combinedStyle} {...combinedAttrs}>
@@ -808,7 +872,7 @@ export default function TacticalHudOverlay({
               >
                 <span>{item}</span>
                 {idx === menuIndex && (
-                  <span className="pixos-hud-action-cursor">{cursorGlyph}</span>
+                  <span className="pixos-hud-action-cursor">{renderCursor()}</span>
                 )}
               </button>
             ))}
@@ -880,7 +944,9 @@ export default function TacticalHudOverlay({
                 onMouseEnter={() => setChoiceIndex(idx)}
                 onClick={() => selectChoice(idx)}
               >
-                {idx === choiceIndex ? `${cursorGlyph} ` : ''}
+                {idx === choiceIndex && (
+                  <span className="pixos-hud-action-cursor">{renderCursor()} </span>
+                )}
                 {opt}
               </button>
             ))}
@@ -1035,7 +1101,7 @@ export default function TacticalHudOverlay({
                       {item.icon ? `${item.icon} ` : ''}
                       {item.label}
                     </span>
-                    {isActive && <span className="pixos-hud-action-cursor">{cursorGlyph}</span>}
+                    {isActive && <span className="pixos-hud-action-cursor">{renderCursor()}</span>}
                   </button>
                 );
               })}

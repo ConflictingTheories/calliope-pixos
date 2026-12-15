@@ -13,6 +13,7 @@
 
 // Shaders
 import DynamicSpritz from '@Engine/dynamic/spritz.js';
+import GLEngine from '@Engine/core/index.js';
 import World from '@Engine/core/scene/world.js';
 import Zone from '@Engine/core/scene/zone.js';
 import JSZip from 'jszip';
@@ -697,9 +698,6 @@ export default class SpritzPlayer extends DynamicSpritz {
     container.appendChild(canvas);
     container.appendChild(hudCanvas);
     el.appendChild(container);
-
-    // Dynamically import engine to avoid circular deps
-    const { default: GLEngine } = await import('@Engine/core/index.js');
 
     // Create engine
     const engine = new GLEngine(

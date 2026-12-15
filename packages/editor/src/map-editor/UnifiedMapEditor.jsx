@@ -454,6 +454,10 @@ function UnifiedMapEditor({
           heightHeatmap,
           atmosphere: map?.atmosphere,
           emitters: map?.emitters,
+          triggerVolumes: [
+            ...(Array.isArray(map?.triggerVolumes) ? map.triggerVolumes : []),
+            ...(Array.isArray(map?.contactZones) ? map.contactZones : []),
+          ],
           modelMeshCache: pkg.modelMeshCacheRef.current,
         }
       );
@@ -477,6 +481,8 @@ function UnifiedMapEditor({
       heightHeatmap,
       map?.atmosphere,
       map?.emitters,
+      map?.triggerVolumes,
+      map?.contactZones,
       pkg.modelMeshVersion,
       atlasImage,
     ]

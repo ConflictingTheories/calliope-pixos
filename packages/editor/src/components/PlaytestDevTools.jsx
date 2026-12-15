@@ -14,6 +14,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Bug, Flag, Layers, Activity, Save, Terminal, X, Play } from 'lucide-react';
+import PixoScriptInterpreter from 'pixospritz-core/engine/scripting/PixoScriptInterpreter.js';
 
 const TABS = [
   { id: 'flags', label: 'Flags', icon: Flag },
@@ -154,8 +155,6 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
       }
       try {
         if (replInterpRef.current.engine !== eng || !replInterpRef.current.interp) {
-          const { default: PixoScriptInterpreter } =
-            await import('pixospritz-core/engine/scripting/PixoScriptInterpreter.js');
           const interp = new PixoScriptInterpreter(eng);
           interp.initLibrary();
           replInterpRef.current = { engine: eng, interp };

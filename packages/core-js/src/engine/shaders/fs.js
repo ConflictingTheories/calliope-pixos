@@ -27,6 +27,8 @@ export default function fs() {
     vec3 direction;
     vec3 scatteringCoefficients;
     float density;
+    float lightType; // 0 = point, 1 = directional, 2 = spot, 3 = ambient
+    float coneCos;   // cos(half-angle) for spot lights
   };
 
   float unpack(vec4 color) {
@@ -170,13 +172,15 @@ export default function fs() {
     return 1.0 - occluded * clamp(uShadowStrength, 0.0, 1.0);
   }
 
-  // Atmospheric scattering for point lights (evaluated in HDR before tone mapping)
+  // Atmospheric scattering for local point/spot lights (evaluated in HDR before tone mapping)
   vec3 computeVolumetricScatter(vec3 to_camera) {
     vec3 scatteredTotal = vec3(0.0);
     vec3 viewRay = -to_camera;
     for (int i = 0; i < 32; i++) {
       if (i >= uLightCount) break;
       if (uLights[i].enabled <= 0.5) continue;
+      if (uLights[i].lightType > 0.5 && uLights[i].lightType < 1.5) continue;
+      if (uLights[i].lightType > 2.5) continue;
       vec3 toLight = uLights[i].position - vFragPos;
       float dist = length(toLight);
       vec3 lightDir = dist > 0.001 ? toLight / dist : vec3(0.0, 0.0, 1.0);
@@ -211,14 +215,42 @@ export default function fs() {
     float specPow = uSpecularExponent > 1.0 ? uSpecularExponent : 24.0;
     vec3 specTint = length(uSpecular) > 0.001 ? uSpecular : vec3(0.18);
 
-    // Local point lights (early exit at active count; illuminate through directional shadows)
+    // Scene lights (point=0, directional=1, spot=2, ambient=3; early exit at active count)
     for (int i = 0; i < 32; i++) {
       if (i >= uLightCount) break;
       if (uLights[i].enabled <= 0.5) continue;
 
+      float lType = uLights[i].lightType;
+      if (lType > 2.5) {
+        // Ambient fill light
+        reflectedLightColor += uLights[i].color * max(0.0, uLights[i].density) * 0.5;
+        continue;
+      }
+
+      if (lType > 0.5 && lType < 1.5) {
+        // Directional light (direction points away from source, so light vector is -direction)
+        vec3 dirRaw = length(uLights[i].direction) > 0.001 ? -uLights[i].direction : vec3(0.0, 0.0, 1.0);
+        vec3 to_light = normalize(dirRaw);
+        float ndotl = dot(normal, to_light);
+        float cos_angle = uIsBillboard > 0.5 ? 0.5 + 0.5 * max(0.0, ndotl) : max(0.0, ndotl);
+        reflectedLightColor += uLights[i].color * cos_angle * max(0.0, uLights[i].density);
+        continue;
+      }
+
       vec3 lightVec = uLights[i].position - vFragPos;
       float lightDist = length(lightVec);
       vec3 to_light = lightDist > 0.001 ? lightVec / lightDist : vec3(0.0, 0.0, 1.0);
+
+      float spotFactor = 1.0;
+      if (lType > 1.5 && lType < 2.5) {
+        vec3 spotDir = length(uLights[i].direction) > 0.001
+          ? normalize(uLights[i].direction)
+          : vec3(0.0, 0.0, -1.0);
+        float outerCos = uLights[i].coneCos > 0.0 ? uLights[i].coneCos : 0.7071;
+        float innerCos = min(0.999, outerCos + 0.08);
+        spotFactor = smoothstep(outerCos, innerCos, dot(-to_light, spotDir));
+        if (spotFactor <= 0.001) continue;
+      }
 
       float ndotl = dot(normal, to_light);
       float cos_angle = uIsBillboard > 0.5
@@ -235,7 +267,7 @@ export default function fs() {
       }
 
       float attenuation = getAttenuation(uLights[i]);
-      reflectedLightColor += attenuation * (diffuse_color + specular_color);
+      reflectedLightColor += attenuation * spotFactor * (diffuse_color + specular_color);
     }
 
     // Hemisphere sky/ground ambient modulated by vertex AO & subtle shadow occlusion

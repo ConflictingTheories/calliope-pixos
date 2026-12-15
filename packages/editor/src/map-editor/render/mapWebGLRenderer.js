@@ -18,6 +18,7 @@ import { textureCellUV, inBounds, extractCellTile } from '../model/mapDocument.j
 import { evaluateGLTFAnimation } from '../model/mapModels.js';
 
 import { SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/skybox.js';
+import { normalizeZoneLight, lightTypeToCode } from 'pixospritz-core/engine/core/render/light.js';
 
 export const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -251,6 +252,8 @@ function getProgramInfo(state, gl, program) {
       density: gl.getUniformLocation(program, `uLights[${i}].density`),
       intensity: gl.getUniformLocation(program, `uLights[${i}].intensity`),
       lightType: gl.getUniformLocation(program, `uLights[${i}].lightType`),
+      direction: gl.getUniformLocation(program, `uLights[${i}].direction`),
+      coneCos: gl.getUniformLocation(program, `uLights[${i}].coneCos`),
     });
   }
   const info = {
@@ -1015,6 +1018,7 @@ export function renderMapGLFrame(
     heightHeatmap,
     atmosphere,
     emitters,
+    triggerVolumes,
     modelMeshCache,
   } = scene;
 
@@ -1090,39 +1094,24 @@ export function renderMapGLFrame(
     const light = lights[i];
     const loc = info.uLightStructs[i];
     if (light) {
-      const pos = Array.isArray(light.pos)
-        ? light.pos
-        : Array.isArray(light.position)
-          ? light.position
-          : Array.isArray(light.direction)
-            ? light.direction
-            : [0, 0, 0];
-      const color = Array.isArray(light.color) ? light.color : [255, 255, 255];
-      const isNorm =
-        color.length >= 3 &&
-        color.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
-        color.some(c => c > 0 && c < 1);
-      const scale = isNorm ? 1 : 1 / 255;
-      gl.uniform1f(loc.enabled, light.enabled !== false ? 1 : 0);
+      const nl = normalizeZoneLight(light);
+      const pos = Array.isArray(nl.pos)
+        ? nl.pos
+        : Array.isArray(nl.direction)
+          ? nl.direction
+          : [0, 0, 0];
+      const dir = Array.isArray(nl.direction) ? nl.direction : [0, 0, -1];
+      gl.uniform1f(loc.enabled, nl.enabled !== false ? 1 : 0);
       gl.uniform3f(loc.position, pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
-      gl.uniform3f(
-        loc.color,
-        (color[0] ?? 255) * scale,
-        (color[1] ?? 255) * scale,
-        (color[2] ?? 255) * scale
-      );
-      gl.uniform1f(loc.density, typeof light.density === 'number' ? light.density : 1);
-      if (loc.intensity) {
-        const intensity =
-          typeof light.intensity === 'number'
-            ? light.intensity
-            : typeof light.density === 'number'
-              ? light.density
-              : 1;
-        gl.uniform1f(loc.intensity, intensity);
-      }
-      if (loc.lightType) {
-        gl.uniform1f(loc.lightType, light.type === 'directional' ? 1 : 0);
+      gl.uniform3f(loc.color, nl.color[0] ?? 1, nl.color[1] ?? 1, nl.color[2] ?? 1);
+      const intensity = typeof nl.density === 'number' ? nl.density : 1;
+      gl.uniform1f(loc.density, intensity);
+      if (loc.intensity) gl.uniform1f(loc.intensity, intensity);
+      if (loc.lightType) gl.uniform1f(loc.lightType, lightTypeToCode(nl.type));
+      if (loc.direction) gl.uniform3f(loc.direction, dir[0] ?? 0, dir[1] ?? 0, dir[2] ?? -1);
+      if (loc.coneCos) {
+        const clampedDeg = Math.max(1, Math.min(89, Number(nl.angle) || 45));
+        gl.uniform1f(loc.coneCos, Math.cos((clampedDeg * Math.PI) / 180));
       }
     } else {
       gl.uniform1f(loc.enabled, 0);
@@ -1379,6 +1368,63 @@ export function renderMapGLFrame(
         : [0, 0, 1];
     renderMarker(state, gl, info, ep, [0.28, 0.92, 0.84], { size: 0.34, height: 0.45 });
   });
+  if (Array.isArray(triggerVolumes) && triggerVolumes.length > 0) {
+    if (info.uUnlit) gl.uniform1i(info.uUnlit, 1);
+    if (info.uAlpha) gl.uniform1f(info.uAlpha, 0.28);
+    const scratch = state.scratch;
+    const vCount = MARKER_CUBE.positions.length / 3;
+    triggerVolumes.forEach(vol => {
+      if (!vol || typeof vol !== 'object') return;
+      let minX, minY, minZ, maxX, maxY, maxZ;
+      if (vol.shape === 'cylinder' && Array.isArray(vol.center)) {
+        const r = Math.max(0.25, Number(vol.radius) || 1);
+        minX = (vol.center[0] ?? 0) - r;
+        maxX = (vol.center[0] ?? 0) + r;
+        minY = (vol.center[1] ?? 0) - r;
+        maxY = (vol.center[1] ?? 0) + r;
+        minZ = Number.isFinite(vol.zMin) ? vol.zMin : (vol.center[2] ?? 0);
+        maxZ = Number.isFinite(vol.zMax) ? vol.zMax : minZ + 2;
+      } else if (Array.isArray(vol.min) && Array.isArray(vol.max)) {
+        minX = Number(vol.min[0]) || 0;
+        minY = Number(vol.min[1]) || 0;
+        minZ = Number(vol.min[2]) || 0;
+        maxX = Number(vol.max[0]) || minX + 1;
+        maxY = Number(vol.max[1]) || minY + 1;
+        maxZ = Number(vol.max[2]) || minZ + 1;
+      } else {
+        return;
+      }
+      const sx = Math.max(0.2, Math.abs(maxX - minX));
+      const sy = Math.max(0.2, Math.abs(maxY - minY));
+      const sz = Math.max(0.2, Math.abs(maxZ - minZ));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const cz = (minZ + maxZ) / 2;
+      for (let i = 0; i < vCount; i++) {
+        scratch.positions[i * 3] = MARKER_CUBE.positions[i * 3] * sx + cx;
+        scratch.positions[i * 3 + 1] = MARKER_CUBE.positions[i * 3 + 1] * sy + cy;
+        scratch.positions[i * 3 + 2] = MARKER_CUBE.positions[i * 3 + 2] * sz + cz;
+        scratch.normals[i * 3] = MARKER_CUBE.normals[i * 3];
+        scratch.normals[i * 3 + 1] = MARKER_CUBE.normals[i * 3 + 1];
+        scratch.normals[i * 3 + 2] = MARKER_CUBE.normals[i * 3 + 2];
+        scratch.uvs[i * 2] = 0;
+        scratch.uvs[i * 2 + 1] = 0;
+      }
+      gl.uniform1i(info.uUseTexture, 0);
+      gl.uniform3f(info.uColor, 0.96, 0.36, 0.72);
+      bindTriangleBuffers(
+        state,
+        gl,
+        info,
+        scratch.positions.subarray(0, vCount * 3),
+        scratch.normals.subarray(0, vCount * 3),
+        scratch.uvs.subarray(0, vCount * 2)
+      );
+      gl.drawArrays(gl.TRIANGLES, 0, vCount);
+    });
+    if (info.uUnlit) gl.uniform1i(info.uUnlit, 0);
+    if (info.uAlpha) gl.uniform1f(info.uAlpha, 1.0);
+  }
   lights.forEach((light, idx) =>
     renderMarker(
       state,

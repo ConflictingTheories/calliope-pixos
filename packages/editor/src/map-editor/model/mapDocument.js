@@ -285,7 +285,7 @@ export function normalizeLight(light, idx = 0) {
   const isNormalized =
     rawColor.length >= 3 &&
     rawColor.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
-    rawColor.some(c => c > 0 && c < 1);
+    rawColor.some(c => c > 0);
   const color = isNormalized
     ? [Math.round(rawColor[0] * 255), Math.round(rawColor[1] * 255), Math.round(rawColor[2] * 255)]
     : [rawColor[0] ?? 255, rawColor[1] ?? 255, rawColor[2] ?? 255];
@@ -313,7 +313,7 @@ export function rgbToHex(rgb) {
   const isNorm =
     arr.length >= 3 &&
     arr.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
-    arr.some(c => c > 0 && c < 1);
+    arr.some(c => c > 0);
   const clamp = v => Math.max(0, Math.min(255, Math.round((Number(v) || 0) * (isNorm ? 255 : 1))));
   const [r = 255, g = 255, b = 255] = arr;
   return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');

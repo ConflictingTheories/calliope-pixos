@@ -1,5 +1,6 @@
 import { debug } from '../../../utils/debug-logger.js';
 import { resolveTransition } from '../../render/TransitionManager.js';
+import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
 export function evaluateCondition(player, expr = '') {
   const vars = player._vars || player.variables || {};
@@ -370,8 +371,6 @@ export async function doHook(player, action, args) {
               zip?.file?.(`scripts/${args.name}.pxs`) ||
               zip?.file?.(`triggers/${args.name}.pxs`);
             if (entry && typeof entry.async === 'function') {
-              const { default: PixoScriptInterpreter } =
-                await import('@Engine/scripting/PixoScriptInterpreter.js');
               const interpreter = new PixoScriptInterpreter(player.engine);
               const zone = player.engine?.spritz?.world?.currentZone || null;
               interpreter.setScope({ _this: zone, zone, map: zone });

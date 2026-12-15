@@ -1,3 +1,5 @@
+import { normalizeZoneLight } from '../../core/render/light.js';
+
 /**
  * PixoScript bindings for camera controls, lighting, atmosphere, fog,
  * post-processing effects, particles, and time scaling.
@@ -111,18 +113,19 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       const lm = engine.renderManager?.lightManager;
       if (!lm) return false;
       const cfg = toPlainVal(cfgTbl) || {};
-      const pos = Array.isArray(cfg.pos) ? cfg.pos : cfg.position || [0, 0, 2];
-      const color = Array.isArray(cfg.color) ? cfg.color : [1, 1, 1];
+      const nl = normalizeZoneLight({ id: String(id), ...cfg });
       lm.addLight(
-        String(id),
-        pos,
-        color,
-        cfg.attenuation || [1, 0.14, 0.03],
-        cfg.direction || [0, 0, -1],
-        cfg.density ?? cfg.intensity ?? 1,
-        cfg.scatteringCoefficients || [0.1, 0.1, 0.1],
-        cfg.enabled !== false,
-        cfg.flicker || null
+        nl.id,
+        nl.pos || [0, 0, 2],
+        nl.color,
+        nl.attenuation || [1, 0.14, 0.03],
+        nl.direction || [0, 0, -1],
+        nl.density ?? 1,
+        nl.scatteringCoefficients || [0.1, 0.1, 0.1],
+        nl.enabled !== false,
+        nl.flicker || null,
+        nl.type,
+        nl.angle
       );
       return true;
     },

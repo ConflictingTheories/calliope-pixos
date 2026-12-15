@@ -51,7 +51,9 @@ export default class LightManager {
     density = 0.8,
     scatteringCoefficients = [0.06, 0.05, 0.04],
     enabled = true,
-    flicker = null
+    flicker = null,
+    type = 'point',
+    angle = 45
   ) => {
     const shaderProgram = this.renderManager?.shaderProgram;
     const maxLights = shaderProgram?.maxLights ?? 32;
@@ -67,7 +69,9 @@ export default class LightManager {
       density,
       scatteringCoefficients,
       enabled,
-      flicker
+      flicker,
+      type,
+      angle
     );
     this.lights[id] = light;
     return id;
@@ -75,18 +79,20 @@ export default class LightManager {
 
   /**
    * Updates an existing light source.
+   * Accepts either positional arguments `(id, pos, color, ...)` or a patch object `(id, { ... })`.
    * @param {string} id - The light ID.
-   * @param {number[]} [pos] - The new position.
+   * @param {number[]|object} [posOrPatch] - The new position or a partial light patch object.
    * @param {number[]} [color] - The new color.
    * @param {number[]} [attenuation] - The new attenuation.
    * @param {number[]} [direction] - The new direction.
    * @param {number} [density] - The new density.
    * @param {number[]} [scatteringCoefficients] - The new scattering coefficients.
    * @param {boolean} [enabled] - Whether to enable/disable.
+   * @returns {boolean} True when the light existed and was updated.
    */
   updateLight = (
     id,
-    pos,
+    posOrPatch,
     color,
     attenuation,
     direction,
@@ -95,8 +101,33 @@ export default class LightManager {
     enabled
   ) => {
     let light = this.lights[id];
-    if (!light) return;
-    if (pos) light.pos = pos;
+    if (!light) return false;
+    if (posOrPatch && typeof posOrPatch === 'object' && !Array.isArray(posOrPatch)) {
+      const p = posOrPatch;
+      const norm = normalizeZoneLight(p);
+      if (p.pos || p.position) light.pos = norm.pos;
+      if (p.color) {
+        light.baseColor = [...norm.color];
+        light.color = [...norm.color];
+      }
+      if (p.attenuation !== undefined || p.radius !== undefined || p.range !== undefined) {
+        light.attenuation = normalizeAttenuation(norm.attenuation);
+      }
+      if (p.direction) light.direction = p.direction;
+      if (p.density !== undefined || p.intensity !== undefined) {
+        light.density = p.density !== undefined ? p.density : p.intensity;
+      }
+      if (p.scatteringCoefficients) light.scatteringCoefficients = p.scatteringCoefficients;
+      if (p.enabled !== undefined) light.enabled = Boolean(p.enabled);
+      if (p.flicker !== undefined) {
+        light.flicker = p.flicker === true ? { speed: 0.14, amount: 0.12 } : p.flicker;
+      }
+      if (p.type !== undefined) light.type = norm.type;
+      if (p.angle !== undefined) light.angle = norm.angle;
+      this.lights[id] = light;
+      return true;
+    }
+    if (posOrPatch) light.pos = posOrPatch;
     if (color) {
       light.baseColor = [...color];
       light.color = [...color];
@@ -107,6 +138,7 @@ export default class LightManager {
     if (scatteringCoefficients) light.scatteringCoefficients = scatteringCoefficients;
     if (enabled !== undefined) light.enabled = Boolean(enabled);
     this.lights[id] = light;
+    return true;
   };
 
   /**
@@ -204,9 +236,28 @@ export function normalizeAttenuation(atten) {
 }
 
 /**
+ * Numeric light-type codes shared between CPU light setup and GLSL shaders.
+ */
+export const LIGHT_TYPE_CODES = {
+  point: 0,
+  directional: 1,
+  spot: 2,
+  ambient: 3,
+};
+
+/**
+ * Convert a schema light type string to its numeric shader code.
+ * @param {string} [type='point']
+ * @returns {number}
+ */
+export function lightTypeToCode(type = 'point') {
+  return LIGHT_TYPE_CODES[type] ?? 0;
+}
+
+/**
  * Normalize a map/zone light record from either canonical `map.schema.json`
- * (0-1 RGB color, `range`, `intensity`, `attenuation`) or legacy 0-255 RGB / `radius`
- * format into parameters accepted by `LightManager.addLight`.
+ * (0-1 RGB color, `range`, `intensity`, `attenuation`, `type`, `angle`) or legacy
+ * 0-255 RGB / `radius` format into parameters accepted by `LightManager.addLight`.
  * @param {object} l
  * @returns {object}
  */
@@ -227,9 +278,11 @@ export function normalizeZoneLight(l = {}) {
     attenuation = [1.0, 2.0 / r, 1.0 / (r * r)];
   }
   const density = l.density ?? l.intensity;
+  const type = typeof l.type === 'string' && l.type in LIGHT_TYPE_CODES ? l.type : 'point';
+  const angle = typeof l.angle === 'number' && Number.isFinite(l.angle) ? l.angle : 45;
   return {
     id: l.id,
-    pos: l.pos,
+    pos: l.pos ?? l.position,
     color,
     attenuation,
     direction: l.direction,
@@ -237,11 +290,13 @@ export function normalizeZoneLight(l = {}) {
     scatteringCoefficients: l.scatteringCoefficients,
     enabled: l.enabled,
     flicker: l.flicker || null,
+    type,
+    angle,
   };
 }
 
 /**
- * PointLight - Represents a point light source in the scene.
+ * PointLight - Represents a light source (point, directional, spot, or ambient) in the scene.
  */
 export class PointLight {
   /**
@@ -255,6 +310,9 @@ export class PointLight {
    * @param {number} density - The density.
    * @param {number[]} scatteringCoefficients - The scattering coefficients.
    * @param {boolean} enabled - Whether the light is enabled.
+   * @param {object|boolean|null} [flicker=null] - Optional flicker configuration.
+   * @param {string} [type='point'] - Light type ('point'|'directional'|'spot'|'ambient').
+   * @param {number} [angle=45] - Spotlight half-cone angle in degrees.
    */
   constructor(
     engine,
@@ -266,7 +324,9 @@ export class PointLight {
     density,
     scatteringCoefficients,
     enabled,
-    flicker = null
+    flicker = null,
+    type = 'point',
+    angle = 45
   ) {
     /** @type {GLEngine} */
     this.engine = engine;
@@ -287,11 +347,15 @@ export class PointLight {
       ? scatteringCoefficients
       : [0.06, 0.05, 0.04];
     /** @type {number[]} */
-    this.direction = direction ?? [1.0, 1.0, 1.0];
+    this.direction = direction ?? [0.0, 0.0, -1.0];
     /** @type {boolean} */
     this.enabled = enabled ?? true;
     /** @type {{speed?:number, amount?:number}|null} */
     this.flicker = flicker === true ? { speed: 0.14, amount: 0.12 } : flicker;
+    /** @type {string} */
+    this.type = typeof type === 'string' && type in LIGHT_TYPE_CODES ? type : 'point';
+    /** @type {number} */
+    this.angle = typeof angle === 'number' && Number.isFinite(angle) ? angle : 45;
     /** @type {number} */
     this.frame = Math.floor(Math.random() * 600);
   }
@@ -319,14 +383,21 @@ export class PointLight {
    */
   draw = lightUniforms => {
     const { gl } = this.engine;
-    gl.uniform1f(lightUniforms.enabled, this.enabled);
+    gl.uniform1f(lightUniforms.enabled, this.enabled ? 1.0 : 0.0);
     gl.uniform3fv(lightUniforms.position, this.pos);
     gl.uniform3fv(lightUniforms.color, this.color);
     gl.uniform3fv(lightUniforms.attenuation, this.attenuation);
 
-    // Set new uniforms for volumetric lighting
+    // Set volumetric & light-type uniforms
     gl.uniform3fv(lightUniforms.direction, this.direction);
     gl.uniform3fv(lightUniforms.scatteringCoefficients, this.scatteringCoefficients);
     gl.uniform1f(lightUniforms.density, this.density);
+    if (lightUniforms.lightType) {
+      gl.uniform1f(lightUniforms.lightType, lightTypeToCode(this.type));
+    }
+    if (lightUniforms.coneCos) {
+      const clampedDeg = Math.max(1, Math.min(89, Number(this.angle) || 45));
+      gl.uniform1f(lightUniforms.coneCos, Math.cos((clampedDeg * Math.PI) / 180));
+    }
   };
 }

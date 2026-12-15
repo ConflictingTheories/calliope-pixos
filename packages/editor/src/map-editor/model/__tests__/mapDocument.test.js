@@ -15,6 +15,9 @@ import {
   normalizeMapDocument,
   validateMapDocument,
   serializeMapDocument,
+  buildMapSaveDocument,
+  normalizeLight,
+  rgbToHex,
 } from '../mapDocument.js';
 
 const GOLDEN = {
@@ -102,5 +105,30 @@ describe('mapDocument', () => {
     expect(doc.cells).toEqual([[9]]);
     expect(validateMapDocument(doc).every(i => i.severity !== 'error')).toBe(true);
     expect(doc.meta.heightsParseError).toBe('invalid heights.json');
+  });
+
+  it('preserves [1,1,1] normalized white light color in normalizeLight and rgbToHex', () => {
+    expect(normalizeLight({ id: 'sun', color: [1, 1, 1] }).color).toEqual([255, 255, 255]);
+    expect(normalizeLight({ id: 'red', color: [1, 0, 0] }).color).toEqual([255, 0, 0]);
+    expect(normalizeLight({ id: 'black', color: [0, 0, 0] }).color).toEqual([0, 0, 0]);
+    expect(normalizeLight({ id: 'warm', color: [255, 180, 90] }).color).toEqual([255, 180, 90]);
+    expect(rgbToHex([1, 1, 1])).toBe('#ffffff');
+    expect(rgbToHex([1, 0, 0])).toBe('#ff0000');
+    expect(rgbToHex([0, 0, 0])).toBe('#000000');
+    expect(rgbToHex([255, 128, 0])).toBe('#ff8000');
+  });
+
+  it('preserves triggerVolumes through buildMapSaveDocument', () => {
+    const triggerVolumes = [
+      {
+        id: 'ambush',
+        shape: 'aabb',
+        min: [2, 2, 0],
+        max: [5, 5, 2],
+        onEnter: 'scripts/ambush.pxs',
+      },
+    ];
+    const saved = buildMapSaveDocument({ tileset: 'dungeon', triggerVolumes }, { cells: [[1]] });
+    expect(saved.triggerVolumes).toEqual(triggerVolumes);
   });
 });

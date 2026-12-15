@@ -59,7 +59,9 @@ export function activateZone(zone) {
         nl.density,
         nl.scatteringCoefficients,
         nl.enabled,
-        nl.flicker
+        nl.flicker,
+        nl.type,
+        nl.angle
       );
     }
   }

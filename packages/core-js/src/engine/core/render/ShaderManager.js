@@ -288,6 +288,8 @@ export default class ShaderManager {
           `uLights[${i}].scatteringCoefficients`
         ),
         density: gl.getUniformLocation(shaderProgram, `uLights[${i}].density`),
+        lightType: gl.getUniformLocation(shaderProgram, `uLights[${i}].lightType`),
+        coneCos: gl.getUniformLocation(shaderProgram, `uLights[${i}].coneCos`),
       };
     }
 

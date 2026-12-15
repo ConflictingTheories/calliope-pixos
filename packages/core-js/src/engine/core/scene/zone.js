@@ -707,7 +707,9 @@ export default class Zone extends Loadable {
             nl.density,
             nl.scatteringCoefficients,
             nl.enabled,
-            nl.flicker
+            nl.flicker,
+            nl.type,
+            nl.angle
           );
         }
       } catch (e) {

@@ -71,7 +71,8 @@ describe('light normalization & zone reactivation parity', () => {
     activateZone(zone);
 
     expect(addLight).toHaveBeenCalledTimes(1);
-    const [id, pos, color, attenuation, , density, , , flicker] = addLight.mock.calls[0];
+    const [id, pos, color, attenuation, , density, , , flicker, type, angle] =
+      addLight.mock.calls[0];
     expect(id).toBe('hearth');
     expect(pos).toEqual([2, 3, 1]);
     expect(color[0]).toBeCloseTo(1.0);
@@ -80,5 +81,85 @@ describe('light normalization & zone reactivation parity', () => {
     expect(attenuation).toEqual([1.0, 0.4, 0.04]);
     expect(density).toBe(1.2);
     expect(flicker).toBe(true);
+    expect(type).toBe('point');
+    expect(angle).toBe(45);
+  });
+
+  it('preserves pure white [1, 1, 1] and primary [1, 0, 0] normalized colors without dividing by 255', () => {
+    const white = normalizeZoneLight({ id: 'sun_white', color: [1, 1, 1] });
+    expect(white.color).toEqual([1, 1, 1]);
+
+    const red = normalizeZoneLight({ id: 'alert_red', color: [1, 0, 0] });
+    expect(red.color).toEqual([1, 0, 0]);
+  });
+
+  it('supports all four schema light types (point, directional, spot, ambient) and spot cone angle', async () => {
+    const { default: LightManager, lightTypeToCode } = await import('../light.js');
+    expect(lightTypeToCode('point')).toBe(0);
+    expect(lightTypeToCode('directional')).toBe(1);
+    expect(lightTypeToCode('spot')).toBe(2);
+    expect(lightTypeToCode('ambient')).toBe(3);
+    expect(lightTypeToCode('unknown')).toBe(0);
+
+    const uniforms = {};
+    const gl = {
+      uniform1f: vi.fn((loc, val) => {
+        uniforms[loc] = val;
+      }),
+      uniform3fv: vi.fn((loc, val) => {
+        uniforms[loc] = val;
+      }),
+      uniform1i: vi.fn(),
+    };
+    const rm = {
+      engine: { gl },
+      shaderProgram: {
+        maxLights: 8,
+        uLightCount: 'uLightCount',
+        uLights: Array.from({ length: 8 }, (_, i) => ({
+          enabled: `enabled_${i}`,
+          position: `position_${i}`,
+          color: `color_${i}`,
+          attenuation: `attenuation_${i}`,
+          direction: `direction_${i}`,
+          scatteringCoefficients: `scattering_${i}`,
+          density: `density_${i}`,
+          lightType: `lightType_${i}`,
+          coneCos: `coneCos_${i}`,
+        })),
+      },
+    };
+    const lm = new LightManager(rm);
+    lm.addLight(
+      'spot_1',
+      [2, 3, 5],
+      [1, 0.9, 0.7],
+      [1, 0.1, 0.02],
+      [0, 0, -1],
+      1.5,
+      [0.1, 0.1, 0.1],
+      true,
+      null,
+      'spot',
+      30
+    );
+    lm.render();
+
+    expect(uniforms.lightType_0).toBe(2);
+    expect(uniforms.coneCos_0).toBeCloseTo(Math.cos((30 * Math.PI) / 180));
+
+    // Patch-object updateLight (used by PixoScript update_light)
+    const updated = lm.updateLight('spot_1', {
+      type: 'ambient',
+      color: [255, 127.5, 0],
+      intensity: 0.6,
+      angle: 60,
+    });
+    expect(updated).toBe(true);
+    lm.render();
+    expect(uniforms.lightType_0).toBe(3);
+    expect(uniforms.density_0).toBeCloseTo(0.6);
+    expect(uniforms.color_0[0]).toBeCloseTo(1.0);
+    expect(uniforms.color_0[1]).toBeCloseTo(0.5);
   });
 });

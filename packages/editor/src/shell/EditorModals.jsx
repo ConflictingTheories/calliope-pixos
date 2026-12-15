@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import PropTypes from 'prop-types';
 import { Button as UIButton, Modal } from '@pixospritz/ui';
 import CommandPalette from './commands/CommandPalette.jsx';
@@ -11,7 +12,8 @@ import SceneTest from '../components/SceneTest.jsx';
 import TriggerReferenceDrawer from '../components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from '../components/AssetImportDialog.jsx';
 import PackExportDialog from '../components/PackExportDialog.jsx';
-import AvatarArchiveViewer from '../character-builder/AvatarArchiveViewer.jsx';
+
+const AvatarArchiveViewer = lazy(() => import('../character-builder/AvatarArchiveViewer.jsx'));
 import CreatorAccountGate from '../components/CreatorAccountGate.jsx';
 import FirstTimeWizard from '../onboarding/FirstTimeWizard.jsx';
 import FirstCartridgeQuest from '../onboarding/FirstCartridgeQuest.jsx';
@@ -350,33 +352,35 @@ export function EditorModals({
         />
       )}
       {modals.avatarViewerOpen && (
-        <AvatarArchiveViewer
-          projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
-          initialBytes={modals.avatarViewerData?.bytes || null}
-          initialFileName={modals.avatarViewerData?.fileName || ''}
-          onOpenSaveBindings={async () => {
-            modals.setAvatarViewerOpen(false);
-            if (zip) {
-              let entry = findEntryByPath('data/state-schema.json');
-              if (!entry) {
-                await writeFile('data/state-schema.json', '[]');
-                refreshPackageView();
-                entry = findEntryByPath('data/state-schema.json');
+        <Suspense fallback={null}>
+          <AvatarArchiveViewer
+            projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
+            initialBytes={modals.avatarViewerData?.bytes || null}
+            initialFileName={modals.avatarViewerData?.fileName || ''}
+            onOpenSaveBindings={async () => {
+              modals.setAvatarViewerOpen(false);
+              if (zip) {
+                let entry = findEntryByPath('data/state-schema.json');
+                if (!entry) {
+                  await writeFile('data/state-schema.json', '[]');
+                  refreshPackageView();
+                  entry = findEntryByPath('data/state-schema.json');
+                }
+                if (entry) openFileRef.current?.(entry);
+              } else {
+                handleRailToolSelect('rpg-database-editor');
               }
-              if (entry) openFileRef.current?.(entry);
-            } else {
-              handleRailToolSelect('rpg-database-editor');
-            }
-          }}
-          onOpenByocSettings={() => {
-            modals.setAvatarViewerOpen(false);
-            modals.setProjectSettingsOpen(true);
-          }}
-          onClose={() => {
-            modals.setAvatarViewerOpen(false);
-            modals.setAvatarViewerData(null);
-          }}
-        />
+            }}
+            onOpenByocSettings={() => {
+              modals.setAvatarViewerOpen(false);
+              modals.setProjectSettingsOpen(true);
+            }}
+            onClose={() => {
+              modals.setAvatarViewerOpen(false);
+              modals.setAvatarViewerData(null);
+            }}
+          />
+        </Suspense>
       )}
       {modals.portalEditorOpen && (
         <PortalEditor

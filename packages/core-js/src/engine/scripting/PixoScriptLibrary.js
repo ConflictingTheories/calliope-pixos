@@ -58,8 +58,9 @@ export default class PixoScriptLibrary {
    * @param {pixoscript} pixoscript - PixoScript Library
    * @constructor
    */
-  constructor(pixoscript) {
+  constructor(pixoscript, InterpreterClass = null) {
     this.pixoscript = pixoscript;
+    this.InterpreterClass = InterpreterClass;
   }
 
   /**
@@ -973,11 +974,14 @@ export default class PixoScriptLibrary {
         debug('PixoScript', 'Script not found for candidates:', pathCandidates);
         return null;
       }
-      const { default: PixoScriptInterpreter } =
-        await import('@Engine/scripting/PixoScriptInterpreter.js');
+      const InterpreterCtor = this.InterpreterClass;
+      if (!InterpreterCtor) {
+        debug('PixoScript', 'No interpreter constructor available for:', pathCandidates);
+        return null;
+      }
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
-      const interpreter = new PixoScriptInterpreter(engine);
+      const interpreter = new InterpreterCtor(engine);
       interpreter.setScope({
         _this: params.target || envScope._this || zone,
         subject: params.subject || lib.get_avatar(),
