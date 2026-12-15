@@ -161,7 +161,23 @@ export default class AudioSystem {
     this.lifecycle.send({ type: 'INIT_START' });
 
     try {
-      this.context = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioCtx =
+        typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
+      if (typeof AudioCtx !== 'function') {
+        this.lifecycle.send({ type: 'INIT_FAIL' });
+        return;
+      }
+      const ctx = new AudioCtx();
+      if (
+        !ctx ||
+        typeof ctx.createGain !== 'function' ||
+        typeof ctx.createDynamicsCompressor !== 'function'
+      ) {
+        this.context = null;
+        this.lifecycle.send({ type: 'INIT_FAIL' });
+        return;
+      }
+      this.context = ctx;
 
       // Create master gain
       this.masterGain = this.context.createGain();
@@ -169,11 +185,11 @@ export default class AudioSystem {
 
       // Create compressor to prevent clipping
       this.compressor = this.context.createDynamicsCompressor();
-      this.compressor.threshold.value = -24;
-      this.compressor.knee.value = 30;
-      this.compressor.ratio.value = 12;
-      this.compressor.attack.value = 0.003;
-      this.compressor.release.value = 0.25;
+      if (this.compressor?.threshold) this.compressor.threshold.value = -24;
+      if (this.compressor?.knee) this.compressor.knee.value = 30;
+      if (this.compressor?.ratio) this.compressor.ratio.value = 12;
+      if (this.compressor?.attack) this.compressor.attack.value = 0.003;
+      if (this.compressor?.release) this.compressor.release.value = 0.25;
 
       // Create reverb (dry by default)
       this.reverbGain = this.context.createGain();
@@ -205,6 +221,7 @@ export default class AudioSystem {
       }
     } catch (e) {
       console.error('Failed to initialize AudioSystem:', e);
+      this.context = null;
       this.lifecycle.send({ type: 'INIT_FAIL' });
     }
   }
@@ -588,7 +605,9 @@ export default class AudioSystem {
    */
   async decodeFromArrayBuffer(key, arrayBuffer) {
     if (!this.context) await this.init();
-    if (!this.context || !arrayBuffer) return null;
+    if (!this.context || typeof this.context.decodeAudioData !== 'function' || !arrayBuffer) {
+      return null;
+    }
     if (this.bufferCache.has(key)) return this.bufferCache.get(key);
     const decoded = await this.context.decodeAudioData(arrayBuffer.slice(0));
     this.bufferCache.set(key, decoded);

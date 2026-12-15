@@ -293,6 +293,12 @@ export default class SpritzPlayer extends DynamicSpritz {
         this.engine.localization?.setLocale?.(manifest.settings.language);
       }
     }
+    if (typeof manifest.defaultLocale === 'string' && manifest.defaultLocale.trim()) {
+      this.engine.localization?.setFallbackLocale?.(manifest.defaultLocale.trim());
+      if (!manifest.settings?.language) {
+        this.engine.localization?.setLocale?.(manifest.defaultLocale.trim());
+      }
+    }
   };
 
   /**
@@ -328,6 +334,12 @@ export default class SpritzPlayer extends DynamicSpritz {
     const world = this.world;
 
     await this.engine?.stateRegistry?.loadFromZip?.(zipAdapter);
+    const activeLocale =
+      this.engine?.localization?.getLocale?.() ||
+      manifest.defaultLocale ||
+      manifest.settings?.language ||
+      'en';
+    await this.engine?.localization?.loadFromZip?.(zipAdapter, activeLocale);
     await this._loadUniverseFromZip(world, zipAdapter);
 
     for (const zoneId of manifest.initialZones) {

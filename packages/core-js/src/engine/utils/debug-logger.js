@@ -12,7 +12,7 @@
 \*                                                 */
 
 /**
- * Debug Logger - Centralized logging utility for the core engine
+ * Debug Logger - Centralized logging utility for the core engine & Studio editor
  *
  * Usage:
  *   import { debug, debugWarn, debugError } from '../utils/debug-logger.js';
@@ -23,13 +23,17 @@
 
 /* eslint-disable no-console */
 
-// Check for debug mode via global variable or environment
+// Check for debug mode via global variable, localStorage, URL query, or environment
 const isDebugMode = () => {
   if (typeof window !== 'undefined') {
-    return (
-      window.PIXOS_DEBUG === true ||
-      (typeof localStorage !== 'undefined' && localStorage.getItem('pixos_debug') === 'true')
-    );
+    const storageEnabled =
+      typeof localStorage !== 'undefined' &&
+      (localStorage.getItem('pixos_debug') === 'true' ||
+        localStorage.getItem('pixospritz_debug') === 'true');
+    const queryEnabled =
+      typeof window.location?.search === 'string' &&
+      new URLSearchParams(window.location.search).has('debug');
+    return window.PIXOS_DEBUG === true || storageEnabled || queryEnabled;
   }
   return typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
 };
@@ -48,8 +52,10 @@ export function setDebugEnabled(enabled) {
     if (typeof localStorage !== 'undefined') {
       if (enabled) {
         localStorage.setItem('pixos_debug', 'true');
+        localStorage.setItem('pixospritz_debug', 'true');
       } else {
         localStorage.removeItem('pixos_debug');
+        localStorage.removeItem('pixospritz_debug');
       }
     }
   }
@@ -149,7 +155,7 @@ export function debug(component, ...args) {
 
 /**
  * Log a warning with component prefix
- * @param {string} component - Component name
+ * @param {string} component - Component name (e.g., 'Zone', 'Sprite')
  * @param  {...any} args - Log arguments
  */
 export function debugWarn(component, ...args) {
@@ -161,7 +167,7 @@ export function debugWarn(component, ...args) {
 
 /**
  * Log an error (always shown, regardless of debug mode)
- * @param {string} component - Component name
+ * @param {string} component - Component name (e.g., 'Zone', 'Sprite')
  * @param  {...any} args - Log arguments
  */
 export function debugError(component, ...args) {
@@ -169,19 +175,80 @@ export function debugError(component, ...args) {
   notifyListeners('error', component, args);
 }
 
+/**
+ * Start a collapsed console group
+ * @param {string} component - Component name
+ * @param {string} label - Group label
+ */
+export function debugGroup(component, label) {
+  if (_debugEnabled) {
+    console.groupCollapsed(`[${component}] ${label}`);
+  }
+}
+
+/**
+ * End a console group
+ */
+export function debugGroupEnd() {
+  if (_debugEnabled) {
+    console.groupEnd();
+  }
+}
+
+/**
+ * Start a labeled performance timer
+ * @param {string} component - Component name
+ * @param {string} label - Timer label
+ */
+export function debugTime(component, label) {
+  if (_debugEnabled) {
+    console.time(`[${component}] ${label}`);
+  }
+}
+
+/**
+ * End a labeled performance timer and log duration
+ * @param {string} component - Component name
+ * @param {string} label - Timer label
+ */
+export function debugTimeEnd(component, label) {
+  if (_debugEnabled) {
+    console.timeEnd(`[${component}] ${label}`);
+  }
+}
+
+/**
+ * Log structured tabular data
+ * @param {string} component - Component name
+ * @param {any} data - Tabular data
+ */
+export function debugTable(component, data) {
+  if (_debugEnabled) {
+    console.log(`[${component}] Data:`);
+    console.table(data);
+  }
+}
+
 // Expose to window for runtime debugging
 if (typeof window !== 'undefined') {
-  window.pixosDebug = {
+  const api = {
     enable: () => setDebugEnabled(true),
     disable: () => setDebugEnabled(false),
     isEnabled: isDebugEnabled,
   };
+  window.pixosDebug = api;
+  window.pixospritzDebug = api;
 }
 
 export default {
   debug,
   debugWarn,
   debugError,
+  debugGroup,
+  debugGroupEnd,
+  debugTime,
+  debugTimeEnd,
+  debugTable,
   setDebugEnabled,
   isDebugEnabled,
   addLogListener,

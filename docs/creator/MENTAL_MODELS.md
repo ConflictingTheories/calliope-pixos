@@ -48,7 +48,7 @@ PixoSpritz Studio organizes its tools into four focused perspectives in the top 
 
 - **World**: World Overview portal graph, 2.5D/3D Map Editor, Portals, Lights, and Skyboxes.
 - **Story**: SpritzCut 2.0 Cutscene Director, State & World Database, Game Modes, Menus, and HUD Studio.
-- **Craft**: Sprite Editor, Tileset Atlas, Tile Composer, 3D Block Geometry, Character Designer, and Pixel-Art VFX Editor.
+- **Tiles & Chars**: Tileset Atlas, Tile Composer, 3D Block Geometry, Sprite Editor, Character Designer, and `.pxa` Avatar Viewer.
 - **Code**: PixoScript Editor (`.pxs`), PXSL Shaders (`.pxsl`), and Trigger References.
 
 Whenever you want to test an idea, press **`Ctrl+T`** to playtest the current zone immediately — your pending edits save automatically before the live preview boots.

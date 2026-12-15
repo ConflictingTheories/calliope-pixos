@@ -89,6 +89,20 @@ const FIELD_DEFS = [
     validate: () => null,
   },
   {
+    key: 'genre',
+    label: 'Genre',
+    type: 'text',
+    placeholder: 'e.g. RPG, Tactics, Adventure',
+    validate: () => null,
+  },
+  {
+    key: 'tags',
+    label: 'Tags',
+    type: 'list',
+    hint: 'Searchable tags for cartridge discovery',
+    validate: () => null,
+  },
+  {
     key: 'initialZones',
     label: 'Starting Maps',
     type: 'list',
@@ -418,6 +432,24 @@ export default function ProjectSettings({
                 aria-label="Resolution height"
               />
             </div>
+          </Field>
+          <Field label="Aspect Ratio" hint="Optional viewport aspect ratio constraint">
+            <select
+              className="ps-input"
+              aria-label="Aspect Ratio"
+              value={settings.aspectRatio || ''}
+              onChange={e =>
+                handleNestedChange('settings', 'aspectRatio', e.target.value || undefined)
+              }
+            >
+              <option value="">Auto (from resolution)</option>
+              <option value="16:9">16:9 (Widescreen)</option>
+              <option value="16:10">16:10 (Handheld / Deck)</option>
+              <option value="3:2">3:2 (Classic Portable)</option>
+              <option value="4:3">4:3 (Retro CRT)</option>
+              <option value="1:1">1:1 (Square)</option>
+              <option value="21:9">21:9 (Ultrawide)</option>
+            </select>
           </Field>
           <Field>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

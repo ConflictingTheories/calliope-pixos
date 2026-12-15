@@ -16,7 +16,7 @@ When you open PixoSpritz Studio, you can:
 
 ## 2. Navigating the Workspace
 
-- **Top Perspectives Bar (`World | Story | Craft | Code`)**: Switches the left tool rail to match what you're working on.
+- **Top Workspace Switcher (`World | Tiles | Chars | Story | Systems | UI | Code`)**: Switches the left tool rail to match your active discipline (grouped into Spatial, Narrative, and Logic bands, with **All** available in the rail).
 - **Assets Drawer (Left)**: Lists all Zones, Sprites, Tilesets, Cutscenes, VFX, State DB tables, Scripts, and Audio in your spritz. Click any item to open it in its dedicated visual editor.
 - **Document Tabs (Top)**: Keep multiple maps, scripts, and cutscenes open side by side. Unsaved tabs show a dot (`●`).
 - **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump to any tool, command, or editor dialog without leaving the keyboard.
@@ -33,17 +33,17 @@ When you open PixoSpritz Studio, you can:
 - **Entities Mode**: Place NPCs, interactive objects, lights (`L`), portals, and script triggers directly on the grid.
 - **2D / 3D Toggle**: Switch seamlessly between top-down 2D editing and isometric 3D preview.
 
-### Character Designer & Sprite Editor (`Craft`)
+### Character Designer & Sprite Editor (`Chars`)
 
 - **Sprite Editor**: Slice spritesheets into 4- or 8-direction walk cycles, set frame timing, and preview with onion-skinning.
 - **Character Designer**: Assemble modular heroes on the formalized `48×64` modular pixel-art rig (`hair`, `eyes`, `outfit`, `hat`, `back`, `weapon`, `aura`) and export portable **`.pxa` Avatars** that players can carry between spritzes.
 
-### State & World Database (`Story`)
+### State & World Database (`Systems`)
 
 - Manage structured tables for **Flags**, **Objects**, **Inventory Items**, **Factions**, **Classes**, **Skills**, **Statuses**, and **Save Schema** (`data/*.json`).
 - Every ID you define here can be referenced directly in PixoScript triggers, cutscenes, and portal conditions.
 
-### Cutscene Director & Pixel-Art VFX Editor (`Story` / `Craft`)
+### Cutscene Director & Pixel-Art VFX Editor (`Story` / `Systems`)
 
 - **Cutscene Editor (`.pxc`)**: Direct dialogue, character portraits, choices, camera pans, and sprite actions with a live preview stage.
 - **VFX & Skill Editor (`.vfx.json`)**: Layer native pixel-art bursts, arcane rings, slashes, screen shakes, and transitions on a visual timeline, then preview or export directly into a cutscene.

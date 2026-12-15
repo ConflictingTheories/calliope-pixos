@@ -7,6 +7,10 @@
 export function deactivateZone(zone) {
   zone._active = false;
   if (zone.audio) zone.audio.pauseAudio?.();
+  if (zone._ambientSourceId && zone.engine?.audioSystem?.stop) {
+    zone.engine.audioSystem.stop(zone._ambientSourceId);
+    zone._ambientSourceId = null;
+  }
   const rm = zone.engine?.renderManager;
   const pm = rm?.particleManager;
   const lm = rm?.lightManager;

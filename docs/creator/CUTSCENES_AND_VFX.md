@@ -49,7 +49,7 @@ wait 400
 
 ## 2. Authoring Native Pixel-Art VFX (`.vfx.json`)
 
-Open the **VFX & Skill Editor** from the **Craft** perspective to compose multi-layered pixel-art effects on a millisecond timeline without writing code.
+Open the **VFX & Skill Editor** from the **Systems** workspace to compose multi-layered pixel-art effects on a millisecond timeline without writing code.
 
 ### Built-In Native Pixel-Art Effects
 

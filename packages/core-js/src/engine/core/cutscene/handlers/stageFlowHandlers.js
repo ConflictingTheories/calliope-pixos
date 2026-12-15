@@ -283,19 +283,46 @@ export function handleLive3d(player, enabled) {
 export async function doAction(player, actor, verb, args = {}) {
   debug('PxcPlayer', 'Action:', actor, verb, args);
 
+  const world = player.engine?.getContext?.()?.world || player.engine?.spritz?.world;
+  const zone = world?.currentZone;
+  const spr = actor ? zone?.getSpriteById?.(actor) || world?.spriteDict?.[actor] : null;
+  const durationMs = Number(args.duration ?? 300);
+
   switch (verb) {
-    case 'moveTo':
-      await player.wait(args.duration || 300);
+    case 'moveTo': {
+      const tx = args.x !== undefined ? Number(args.x) : undefined;
+      const ty = args.y !== undefined ? Number(args.y) : undefined;
+      if (spr && Number.isFinite(tx) && Number.isFinite(ty)) {
+        await handleSpriteCommand(player, actor, 'walk', [tx, ty], {
+          ...args,
+          duration: durationMs,
+        });
+      } else {
+        await player.wait(durationMs);
+      }
       break;
-    case 'fadeIn':
-      await player.wait(args.duration || 500);
+    }
+    case 'fadeIn': {
+      if (spr) spr.visible = true;
+      await player.wait(Number(args.duration ?? 500));
       break;
-    case 'fadeOut':
-      await player.wait(args.duration || 500);
+    }
+    case 'fadeOut': {
+      await player.wait(Number(args.duration ?? 500));
+      if (spr) spr.visible = false;
       break;
-    case 'shake':
-      await player.wait(args.duration || 200);
+    }
+    case 'shake': {
+      const ce = player.engine?.renderManager?.cameraEffects;
+      const dur = Number(args.duration ?? 200);
+      const intensity = Number(args.intensity ?? 0.3);
+      if (ce?.startShake) {
+        ce.startShake({ intensity, duration: dur / 1000 });
+        player._cutsceneChangedCamera = true;
+      }
+      await player.wait(dur);
       break;
+    }
     default:
       console.warn('[PxcPlayer] Unknown action verb:', verb);
   }

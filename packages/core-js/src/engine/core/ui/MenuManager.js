@@ -181,18 +181,28 @@ export class MenuManager {
       const mapId =
         item.map ||
         (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item.target);
-      if (mapId && world?.loadZone) {
-        Promise.resolve(world.loadZone(mapId, true)).catch(err =>
-          console.warn('Menu load_map failed:', err)
-        );
+      if (mapId && world) {
+        const loadPromise =
+          world.spritz?.zip && typeof world.loadZoneFromZip === 'function'
+            ? world.loadZoneFromZip(mapId, world.spritz.zip)
+            : world.loadZone?.(mapId, true);
+        if (loadPromise) {
+          Promise.resolve(loadPromise).catch(err => console.warn('Menu load_map failed:', err));
+        }
       }
       this.hide();
     } else if (action.startsWith('script:') || item.script) {
       const scriptPath = item.script || action.slice('script:'.length);
-      if (scriptPath && this.engine?.scriptEngine?.runScript) {
-        Promise.resolve(this.engine.scriptEngine.runScript(scriptPath)).catch(err =>
-          console.warn('Menu script failed:', err)
-        );
+      if (scriptPath) {
+        const runner =
+          typeof world?.runScript === 'function'
+            ? () => world.runScript(scriptPath)
+            : typeof this.engine?.scriptEngine?.runScript === 'function'
+              ? () => this.engine.scriptEngine.runScript(scriptPath)
+              : null;
+        if (runner) {
+          Promise.resolve(runner()).catch(err => console.warn('Menu script failed:', err));
+        }
       }
       this.hide();
     } else if (action.startsWith('cutscene:') || item.cutscene) {

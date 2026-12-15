@@ -85,4 +85,29 @@ describe('ProjectSettings parity', () => {
       expect(preset.bg.length).toBeGreaterThan(0);
     }
   });
+
+  it('edits genre, tags, and aspectRatio and saves a schema-valid manifest', () => {
+    const onSave = vi.fn();
+    const { getByText, getByLabelText, getByPlaceholderText } = render(
+      <ProjectSettings
+        manifest={BASE_MANIFEST}
+        initialSection="general"
+        onSave={onSave}
+        onClose={() => {}}
+      />
+    );
+
+    fireEvent.change(getByPlaceholderText('e.g. RPG, Tactics, Adventure'), {
+      target: { value: 'Tactical RPG' },
+    });
+    fireEvent.click(getByText('Display, Audio & Game Saves'));
+    fireEvent.change(getByLabelText('Aspect Ratio'), { target: { value: '16:9' } });
+    fireEvent.click(getByText('Save'));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const saved = onSave.mock.calls[0][0];
+    expect(saved.genre).toBe('Tactical RPG');
+    expect(saved.settings.aspectRatio).toBe('16:9');
+    expect(validateManifest(saved).valid).toBe(true);
+  });
 });

@@ -787,31 +787,7 @@ export default class World {
       },
       getPortal: id => this.portalManager.findPortal(zoneId, id),
       travelViaPortal: portal => this.avatarManager.travelViaPortal(portal),
-      runScript: async (file, params) => {
-        try {
-          const interpreter = new PixoScriptInterpreter(this.engine);
-          // Load script content - file is a path like "elder_talk.pxs"
-          // Scripts are registered via interpreter.registerScript() or loaded from zone
-          const zone = this.getZoneById(zoneId);
-          let scriptContent = null;
-          if (zone && zone.getScript) {
-            scriptContent = zone.getScript(file);
-          }
-          if (!scriptContent) {
-            console.warn(`[Behavior] Script not found: ${file}`);
-            return;
-          }
-          interpreter.setScope({
-            world: this,
-            avatar,
-            zone,
-            params: params || {},
-          });
-          await interpreter.run(scriptContent);
-        } catch (e) {
-          console.error(`[Behavior] Script failed: ${file}`, e);
-        }
-      },
+      runScript: async (file, params) => this.runScript(file, params),
     };
 
     for (const obj of zone.spriteList || []) {
@@ -1190,6 +1166,64 @@ export default class World {
       left = [x - 1, y, Direction.Left],
       right = [x + 1, y, Direction.Right];
     return [top, left, right, bottom];
+  };
+
+  /**
+   * Executes a PixoScript (.pxs) file by path or name against the active cartridge/zone.
+   * Resolves scripts from the active zone or cartridge zip (`scripts/`, `triggers/`, or exact path).
+   * @param {string} scriptPath - Script path or name (with or without `.pxs`).
+   * @param {object} [params={}] - Optional parameters exposed in script scope.
+   * @returns {Promise<any>}
+   */
+  runScript = async (scriptPath, params = {}) => {
+    if (!scriptPath || typeof scriptPath !== 'string') return undefined;
+    const zone = this.currentZone;
+    const avatar = this.avatarManager?.avatar || this.getAvatar?.() || null;
+    const zip = this.spritz?.zip || null;
+
+    let scriptContent = null;
+    if (zone && typeof zone.getScript === 'function') {
+      scriptContent = zone.getScript(scriptPath);
+    }
+
+    if (!scriptContent && zip && typeof zip.file === 'function') {
+      const normalized = scriptPath.replace(/^\/+/, '');
+      const withExt = normalized.endsWith('.pxs') ? normalized : `${normalized}.pxs`;
+      const candidates = [
+        normalized,
+        withExt,
+        `scripts/${normalized}`,
+        `scripts/${withExt}`,
+        `triggers/${normalized}`,
+        `triggers/${withExt}`,
+      ];
+      for (const candidate of candidates) {
+        const entry = zip.file(candidate);
+        if (entry && typeof entry.async === 'function') {
+          scriptContent = await entry.async('string');
+          break;
+        }
+      }
+    }
+
+    if (!scriptContent) {
+      console.warn(`[World] Script not found: ${scriptPath}`);
+      return undefined;
+    }
+
+    const interpreter = new PixoScriptInterpreter(this.engine);
+    interpreter.setScope({
+      world: this,
+      avatar,
+      zone,
+      _this: zone || this,
+      params: params || {},
+    });
+    interpreter.initLibrary();
+    if (zone && typeof zone._preloadScriptsIntoInterpreter === 'function' && zip) {
+      await zone._preloadScriptsIntoInterpreter(zip, interpreter);
+    }
+    return interpreter.run(scriptContent);
   };
 
   /**

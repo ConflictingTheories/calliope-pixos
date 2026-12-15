@@ -257,9 +257,15 @@ export default function PlayingView({
         const mapId =
           item?.map ||
           (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item?.target);
-        if (mapId && world?.loadZone) {
+        if (mapId && world) {
           setStartMenuDismissed(true);
-          Promise.resolve(world.loadZone(mapId, true)).catch(() => {});
+          const loadPromise =
+            world.spritz?.zip && typeof world.loadZoneFromZip === 'function'
+              ? world.loadZoneFromZip(mapId, world.spritz.zip)
+              : world.loadZone?.(mapId, true);
+          if (loadPromise) {
+            Promise.resolve(loadPromise).catch(() => {});
+          }
         }
         return;
       }

@@ -502,6 +502,15 @@ export default class PxcPlayer {
         await this.defineCharacter(event.name, event.sprite, event.portrait, event.options);
         break;
 
+      case 'speaker': {
+        this.currentSpeaker = event.actor || '';
+        const char = this.characters[event.actor];
+        if (char?.portraitImage) {
+          this.portraitImage = char.portraitImage;
+        }
+        break;
+      }
+
       case 'dialogue':
         await this.showDialogue(event);
         break;

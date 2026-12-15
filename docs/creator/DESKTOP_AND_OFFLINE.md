@@ -6,15 +6,15 @@ The **PixoSpritz Desktop Suite** bundles both **PixoSpritz Studio** (the full cr
 
 You do **not** need a PixoSpritz account or an internet connection to build, edit, mod, playtest, or export `.pxz` games on Desktop.
 
-| Feature                                            | Offline Desktop       | Online Account |
-| -------------------------------------------------- | --------------------- | -------------- |
-| Full PixoSpritz Studio (World, Story, Craft, Code) | Included              | Included       |
-| Open & save local `.pxz` / project folders         | Included              | Included       |
-| Playtest & standalone Console Player               | Included              | Included       |
-| Import local `.pxpack` asset packs & custom art    | Included              | Included       |
-| Publish to Game Gallery / Asset Store              | Disabled offline      | Enabled        |
-| Cloud Avatar (`.pxa`) & Trophy Sync                | Disabled offline      | Enabled        |
-| Remote Multiplayer Server Sessions                 | Requires LAN/Internet | Enabled        |
+| Feature                                         | Offline Desktop       | Online Account |
+| ----------------------------------------------- | --------------------- | -------------- |
+| Full PixoSpritz Studio (7 Workspaces)           | Included              | Included       |
+| Open & save local `.pxz` / project folders      | Included              | Included       |
+| Playtest & standalone Console Player            | Included              | Included       |
+| Import local `.pxpack` asset packs & custom art | Included              | Included       |
+| Publish to Game Gallery / Asset Store           | Disabled offline      | Enabled        |
+| Cloud Avatar (`.pxa`) & Trophy Sync             | Disabled offline      | Enabled        |
+| Remote Multiplayer Server Sessions              | Requires LAN/Internet | Enabled        |
 
 Account-only features display a clear offline badge in Desktop Studio so they never block your workflow or throw unexpected network errors.
 

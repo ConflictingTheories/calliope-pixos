@@ -7,7 +7,7 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Getting Started Guide](GETTING_STARTED.md) — Create a spritz, paint a zone, wire NPCs and portals, and playtest in minutes.
 - [Canonical Glossary](GLOSSARY.md) — One-noun-per-concept vocabulary and documentation source-of-truth conventions.
 - [Mental Models](creator/MENTAL_MODELS.md) — How zones, portals, modes, the State Database, and `.pxa` avatars fit together.
-- [Studio IDE Guide](creator/STUDIO_IDE.md) — Complete walkthrough of the Studio Perspectives (`World | Story | Craft | Code`), Map Editor, Sprite/Tileset/3D Block Editors, Cutscene Director, RPG Database, VFX & Shader Editors.
+- [Studio IDE Guide](creator/STUDIO_IDE.md) — Complete walkthrough of the Studio Workspaces (`World | Tiles | Chars | Story | Systems | UI | Code`), Map Editor, Sprite/Tileset/3D Block Editors, Cutscene Director, RPG Database, VFX & Shader Editors.
 - [Zones, Maps & Portals](creator/ZONES_AND_PORTALS.md) — Sculpt 2.5D/3D zones, link portals on the World graph, and configure `pxz://` federated portals.
 - [PixoScript Guide](creator/PIXOSCRIPT_GUIDE.md) — Creator guide to `.pxs` triggers, State DB flags, dialogue, and mode hooks.
 - [Cutscenes & Pixel-Art VFX](creator/CUTSCENES_AND_VFX.md) — Direct SpritzCut 2.0 (`.pxc`) timelines and dual-buffer pixel-art VFX.

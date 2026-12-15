@@ -22,26 +22,26 @@ SpritzCut (`.pxc`) is the declarative cutscene scripting DSL parsed by `packages
 
 ### Stage, Characters & Dialogue
 
-| Directive    | Syntax / Example                            | Description                                           |
-| :----------- | :------------------------------------------ | :---------------------------------------------------- |
-| `@backdrop`  | `@backdrop textures/room.png [fadeIn=800]`  | Set or fade in a 2D backdrop image.                   |
-| `@char`      | `@char HERO sprite=characters/male`         | Register or configure a character portrait/actor.     |
-| `@speaker`   | `@speaker HERO [position=left]`             | Set default active speaker attributes.                |
-| `@text`      | `@text "Chapter 1: Dawn"`                   | Display standalone narration or title overlay text.   |
-| `@bubble`    | `@bubble HERO "Over here!" [duration=2000]` | Show an in-world speech bubble above a sprite.        |
-| `@stagemode` | `@stagemode overlay` / `@stagemode theater` | Switch cutscene presentation stage mode.              |
-| `@live3d`    | `@live3d on` / `@live3d off`                | Toggle live 3D WebGL world rendering behind dialogue. |
+| Directive    | Syntax / Example                            | Description                                                               |
+| :----------- | :------------------------------------------ | :------------------------------------------------------------------------ |
+| `@backdrop`  | `@backdrop textures/room.png [fadeIn=800]`  | Set or fade in a 2D backdrop image (alias: `@set_backdrop`).              |
+| `@char`      | `@char HERO sprite=characters/male`         | Register or configure a character portrait/actor (alias: `@show_cutout`). |
+| `@speaker`   | `@speaker HERO [position=left]`             | Set active speaker identity and portrait for subsequent dialogue.         |
+| `@text`      | `@text "Chapter 1: Dawn"`                   | Display standalone narration or title overlay text.                       |
+| `@bubble`    | `@bubble HERO "Over here!" [duration=2000]` | Show an in-world speech bubble above a sprite.                            |
+| `@stagemode` | `@stagemode overlay` / `@stagemode theater` | Switch cutscene presentation stage mode.                                  |
+| `@live3d`    | `@live3d on` / `@live3d off`                | Toggle live 3D WebGL world rendering behind dialogue.                     |
 
 ### Camera, Sprites, World & Actions
 
-| Directive | Syntax / Example                                                                                  | Description                                                              |
-| :-------- | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------- |
-| `@camera` | `@camera zoom target=avatar [distance=11,pitch=22,duration=450]` / `@camera reset [duration=350]` | Move, zoom, focus, pan, shake, or reset the 3D camera.                   |
-| `@sprite` | `@sprite hero moveTo [x=8,y=5,duration=600]`                                                      | Control an in-world sprite (move, animate, face, show/hide).             |
-| `@action` | `@action HERO moveTo [x=40,duration=600]`                                                         | Execute a stage actor action.                                            |
-| `@do`     | `@do playSfx [name=audio/chime.ogg]`                                                              | Invoke a named runtime action (`playSfx`, `playMusic`, `setFlag`, etc.). |
-| `@zone`   | `@zone ember_sanctum`                                                                             | Load or switch the active world zone.                                    |
-| `@mode`   | `@mode explore`                                                                                   | Switch the active gameplay mode.                                         |
+| Directive | Syntax / Example                                                                                  | Description                                                                                                                         |
+| :-------- | :------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------- |
+| `@camera` | `@camera zoom target=avatar [distance=11,pitch=22,duration=450]` / `@camera reset [duration=350]` | Move, zoom, focus, pan, shake, or reset the 3D camera.                                                                              |
+| `@sprite` | `@sprite hero moveTo [x=8,y=5,duration=600]`                                                      | Control an in-world sprite (`moveTo`, `walk`, `face`, `anim`, `show`, `hide`).                                                      |
+| `@action` | `@action HERO moveTo [x=4,y=5,duration=600]`                                                      | Execute a stage actor action: `moveTo`, `fadeIn`, `fadeOut`, `shake` (with optional `duration`, `intensity`, `x`, `y`, `z`).        |
+| `@do`     | `@do playSfx [name=audio/chime.ogg]`                                                              | Invoke a runtime hook: `playBgm`, `playSfx`, `playVoice`, `stopBgm`, `stopAll`, `setFlag`, `runScript`, or custom registered hooks. |
+| `@zone`   | `@zone ember_sanctum`                                                                             | Load or switch the active world zone (alias: `@load_zone`).                                                                         |
+| `@mode`   | `@mode explore`                                                                                   | Switch the active gameplay mode.                                                                                                    |
 
 ### Audio, VFX & Transitions
 
@@ -75,6 +75,7 @@ SpritzCut (`.pxc`) is the declarative cutscene scripting DSL parsed by `packages
 | `@set`                       | `@set met_elder=true`                          | Set a persistent game flag.                                            |
 | `@if` / `@else` / `@endif`   | `@if met_elder == true` ... `@endif`           | Conditional branching against game flags.                              |
 | `@parallel` / `@endparallel` | `@parallel` ... `@endparallel`                 | Run enclosed commands concurrently until all complete.                 |
+| `@sync`                      | `@sync`                                        | Synchronization barrier between concurrent cutscene beats.             |
 | `@end`                       | `@end`                                         | End cutscene execution and run cleanup.                                |
 
 ## Preview vs. Runtime Scope

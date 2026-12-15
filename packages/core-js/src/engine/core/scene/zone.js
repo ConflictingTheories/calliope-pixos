@@ -637,23 +637,22 @@ export default class Zone extends Loadable {
         }
       }
 
-      // Audio (prefer WebAudio AudioSystem decoded from zip, fallback to AudioLoader)
-      if (zoneJson.audioSrc) {
+      // Audio (support canonical `audioSrc` as well as `music` & `ambientSound` from map.schema.json)
+      const bgmSrc = zoneJson.audioSrc || zoneJson.music || null;
+      if (bgmSrc) {
         try {
           if (
             this.engine?.audioSystem &&
             typeof this.engine.audioSystem.decodeFromArrayBuffer === 'function' &&
             zip?.file
           ) {
-            const cleanAudio = zoneJson.audioSrc.replace(/^\/+/, '');
+            const cleanAudio = bgmSrc.replace(/^\/+/, '');
             const audioEntry =
-              zip.file(zoneJson.audioSrc) ||
-              zip.file(cleanAudio) ||
-              zip.file(`audio/${cleanAudio}`);
+              zip.file(bgmSrc) || zip.file(cleanAudio) || zip.file(`audio/${cleanAudio}`);
             if (audioEntry) {
               const buf = await audioEntry.async('arraybuffer');
-              await this.engine.audioSystem.decodeFromArrayBuffer(zoneJson.audioSrc, buf);
-              await this.engine.audioSystem.playMusic(zoneJson.audioSrc, {
+              await this.engine.audioSystem.decodeFromArrayBuffer(bgmSrc, buf);
+              await this.engine.audioSystem.playMusic(bgmSrc, {
                 fadeIn: 0.5,
                 loop: true,
               });
@@ -661,12 +660,42 @@ export default class Zone extends Loadable {
           } else {
             this.audio = await this.engine.resourceManager.audioLoader.loadFromZip(
               zip,
-              zoneJson.audioSrc,
+              bgmSrc,
               true
             );
           }
         } catch (e) {
           console.error('audio load', e);
+        }
+      }
+
+      if (zoneJson.ambientSound && this.engine?.audioSystem?.play) {
+        try {
+          const ambSrc = zoneJson.ambientSound;
+          const cleanAmb = ambSrc.replace(/^\/+/, '');
+          const ambEntry =
+            zip?.file?.(ambSrc) || zip?.file?.(cleanAmb) || zip?.file?.(`audio/${cleanAmb}`);
+          if (ambEntry && typeof this.engine.audioSystem.decodeFromArrayBuffer === 'function') {
+            const buf = await ambEntry.async('arraybuffer');
+            await this.engine.audioSystem.decodeFromArrayBuffer(ambSrc, buf);
+          }
+          this._ambientSourceId = await this.engine.audioSystem.play(ambSrc, {
+            channel: 'ambient',
+            loop: true,
+            volume: 0.6,
+          });
+        } catch (e) {
+          console.warn('ambient audio load failed', e);
+        }
+      }
+
+      // Optional map-level onLoad script trigger(s) declared in map.schema.json
+      if (zoneJson.onLoad) {
+        const onLoadList = Array.isArray(zoneJson.onLoad) ? zoneJson.onLoad : [zoneJson.onLoad];
+        for (const trigName of onLoadList) {
+          if (typeof trigName !== 'string' || !trigName.trim()) continue;
+          const fn = await this.loadTriggerFromZip(trigName.trim(), zip);
+          this.onLoadActions.add(() => fn(this, this));
         }
       }
 
@@ -804,6 +833,10 @@ export default class Zone extends Loadable {
   dispose = () => {
     const gl = this.engine?.gl;
     const rm = this.engine?.renderManager;
+    if (this._ambientSourceId && this.engine?.audioSystem?.stop) {
+      this.engine.audioSystem.stop(this._ambientSourceId);
+      this._ambientSourceId = null;
+    }
     rm?.particleManager?.removeByPrefix?.(`zone:${this.id}:`);
     rm?.lightManager?.removeByPrefix?.(`tile:${this.id}:`);
     if (Array.isArray(this.lights) && rm?.lightManager?.removeLight) {

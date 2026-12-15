@@ -1017,6 +1017,15 @@ export function MapLayerInspector({
               },
               'e.g. tile/select_test'
             )}
+            {renderScriptConnector(
+              'On Load Script (map.onLoad)',
+              typeof map?.onLoad === 'string' ? map.onLoad : '',
+              val => {
+                setMap(prev => ({ ...(prev || {}), onLoad: val || undefined }));
+                setDirty(true);
+              },
+              'e.g. triggers/zone_intro'
+            )}
             <div className="map-editor__divider">
               <div className="map-editor__section-title">
                 <span>Scripts on load ({triggers.scripts.length})</span>
@@ -1373,6 +1382,55 @@ export function MapLayerInspector({
                     appearance="ghost"
                     title={`Open ${map.audioSrc}`}
                     onClick={() => onOpenAsset(map.audioSrc)}
+                  >
+                    <ExternalLink size={12} />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="map-editor__field">
+              <label className="map-editor__label">Ambient Sound (Loop)</label>
+              <div className="map-editor__script-row">
+                {availableAudio.length > 0 ? (
+                  <select
+                    className="ps-input"
+                    value={map?.ambientSound || ''}
+                    onChange={e => {
+                      setMap(prev => ({
+                        ...(prev || {}),
+                        ambientSound: e.target.value || undefined,
+                      }));
+                      setDirty(true);
+                    }}
+                  >
+                    <option value="">— None —</option>
+                    {map?.ambientSound && !availableAudio.includes(map.ambientSound) && (
+                      <option value={map.ambientSound}>{map.ambientSound}</option>
+                    )}
+                    {availableAudio.map(a => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <Input
+                    value={map?.ambientSound || ''}
+                    onChange={v => {
+                      const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
+                      setMap(prev => ({ ...(prev || {}), ambientSound: val || undefined }));
+                      setDirty(true);
+                    }}
+                    placeholder="audio/wind_loop.ogg"
+                  />
+                )}
+                {onOpenAsset && map?.ambientSound && (
+                  <Button
+                    size="sm"
+                    appearance="ghost"
+                    title={`Open ${map.ambientSound}`}
+                    onClick={() => onOpenAsset(map.ambientSound)}
                   >
                     <ExternalLink size={12} />
                   </Button>

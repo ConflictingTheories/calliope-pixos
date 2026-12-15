@@ -4,7 +4,7 @@ Build your first game in 10 minutes.
 
 ## 1. Create a Project
 
-Open the PixoSpritz Studio (`npm run dev:editor`). Switch between creator workflows at any time using the top **Studio Perspectives** bar (**World | Story | Craft | Code**) or open any tool via the command palette (`Ctrl+K` / `Cmd+K`).
+Open the PixoSpritz Studio (`npm run dev:editor`). Switch between creator workflows at any time using the top **Studio Workspaces** bar (**World | Tiles | Chars | Story | Systems | UI | Code**) or open any tool via the command palette (`Ctrl+K` / `Cmd+K`).
 
 Type "Project Settings" and hit Enter (or click the **Settings** icon in the rail). Fill in:
 
