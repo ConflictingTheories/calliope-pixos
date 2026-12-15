@@ -489,9 +489,40 @@ const roundCoord = v => Math.round(v * 1000) / 1000;
 
 const GEOMETRY_TYPE_OPTIONS = [
   { value: 0, label: '0 — Solid / Blocking' },
-  { value: 2, label: '2 — Slope / Climbable' },
-  { value: 15, label: '15 — Walkable Floor / Open' },
+  { value: 2, label: '2 — North / Slope (Up)' },
+  { value: 15, label: '15 — Walkable Floor (All)' },
 ];
+
+const WALKABILITY_BITS = [
+  { bit: 1, label: 'E (Right)', short: 'E' },
+  { bit: 2, label: 'N (Up)', short: 'N' },
+  { bit: 4, label: 'W (Left)', short: 'W' },
+  { bit: 8, label: 'S (Down)', short: 'S' },
+];
+
+/** Extract upward-facing triangles from shape vertices to build a default walkPoly. */
+export function deriveWalkPolyFromVertices(vertices = []) {
+  if (!Array.isArray(vertices)) return [];
+  const walkTris = [];
+  for (const tri of vertices) {
+    if (!Array.isArray(tri) || tri.length < 3) continue;
+    const [a, b, c] = tri;
+    const ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      uz = b[2] - a[2];
+    const vx = c[0] - a[0],
+      vy = c[1] - a[1],
+      vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy;
+    const ny = uz * vx - ux * vz;
+    const nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz);
+    if (len > 1e-6 && Math.abs(nz) / len >= 0.35) {
+      walkTris.push(tri.slice(0, 3).map(p => [roundCoord(p[0]), roundCoord(p[1]), roundCoord(p[2])]));
+    }
+  }
+  return walkTris;
+}
 
 function autoBoxUvs(vertices) {
   return vertices.map(tri => {
@@ -669,6 +700,7 @@ function GeometryPreview({
   const textureNames = useMemo(() => Object.keys(tilesetData?.textures || {}), [tilesetData]);
   const [previewTexture, setPreviewTexture] = useState(() => textureNames[0] || '');
   const [showTextured, setShowTextured] = useState(true);
+  const [showWalkPoly, setShowWalkPoly] = useState(true);
   const dragRef = useRef(null);
   const projectedTrisRef = useRef([]);
 
@@ -804,6 +836,28 @@ function GeometryPreview({
       }
     }
 
+    // Optional walkPoly overlay (emerald dashed triangles)
+    if (showWalkPoly && Array.isArray(shape?.walkPoly) && shape.walkPoly.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#22c55e';
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      for (const tri of shape.walkPoly) {
+        if (!Array.isArray(tri) || tri.length < 3) continue;
+        const pts = tri.slice(0, 3).map(project);
+        ctx.beginPath();
+        pts.forEach(([sx, sy], vi) => {
+          if (vi === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     const [ox, oy] = project([0, 0, 0]);
     const axes = [
       { pt: [0.35, 0, 0], color: '#f87171', label: 'X' },
@@ -842,6 +896,7 @@ function GeometryPreview({
     tilesetData,
     previewTexture,
     showTextured,
+    showWalkPoly,
   ]);
 
   return (
@@ -932,6 +987,16 @@ function GeometryPreview({
         >
           Reset view
         </Button>
+        {Array.isArray(shape?.walkPoly) && shape.walkPoly.length > 0 && (
+          <Button
+            size="xs"
+            appearance={showWalkPoly ? 'primary' : 'ghost'}
+            onClick={() => setShowWalkPoly(v => !v)}
+            title="Toggle walkable height polygon (walkPoly) overlay"
+          >
+            WalkPoly ({shape.walkPoly.length})
+          </Button>
+        )}
         {atlasImage && textureNames.length > 0 && (
           <>
             <select
@@ -1067,6 +1132,8 @@ export default function GeometryEditor3D({
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [surfacesText, setSurfacesText] = useState('[]');
+  const [walkPolyText, setWalkPolyText] = useState('');
+  const [renameDraft, setRenameDraft] = useState('');
   const rootRef = useRef(null);
   const geometryRef = useRef(geometry);
   geometryRef.current = geometry;
@@ -1195,10 +1262,33 @@ export default function GeometryEditor3D({
 
   useEffect(() => {
     setSurfacesText(JSON.stringify(shape?.surfaces || [], null, 2));
+    setWalkPolyText(shape?.walkPoly ? JSON.stringify(shape.walkPoly, null, 2) : '');
+    setRenameDraft(selectedName || '');
     setSelectedTriangle(prev =>
       shape?.vertices?.length ? Math.min(prev, shape.vertices.length - 1) : 0
     );
-  }, [selectedName, shape?.surfaces, shape?.vertices?.length]);
+  }, [selectedName, shape?.surfaces, shape?.walkPoly, shape?.vertices?.length]);
+
+  const renameShape = () => {
+    const clean = renameDraft.trim().toUpperCase().replace(/\s+/g, '_');
+    if (!clean || clean === selectedName || !shape) {
+      setRenameDraft(selectedName || '');
+      return;
+    }
+    if (clean in geometry) {
+      setError(`Geometry shape "${clean}" already exists.`);
+      return;
+    }
+    setError('');
+    commitGeometry(current => {
+      const next = {};
+      for (const [k, v] of Object.entries(current)) {
+        next[k === selectedName ? clean : k] = v;
+      }
+      return next;
+    });
+    setSelectedName(clean);
+  };
 
   const updateShape = (nextShape, name = selectedName) => {
     commitGeometry(current => ({ ...current, [name]: nextShape }));
@@ -1510,9 +1600,54 @@ export default function GeometryEditor3D({
                   </Button>
                 </div>
 
-                <div className="geo-editor__meta-row">
+                <div className="geo-editor__meta-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Input
+                      size="xs"
+                      aria-label="Shape name"
+                      value={renameDraft}
+                      onChange={setRenameDraft}
+                      onKeyDown={e => e.key === 'Enter' && renameShape()}
+                      style={{ width: 150 }}
+                    />
+                    <Button
+                      size="xs"
+                      appearance="subtle"
+                      disabled={!renameDraft.trim() || renameDraft.trim().toUpperCase().replace(/\s+/g, '_') === selectedName}
+                      onClick={renameShape}
+                    >
+                      Rename
+                    </Button>
+                  </div>
+                  <div className="geo-editor__row-actions">
+                    <Button
+                      size="sm"
+                      appearance="subtle"
+                      aria-label="Duplicate shape"
+                      onClick={duplicateShape}
+                    >
+                      Duplicate
+                    </Button>
+                    <Button
+                      size="sm"
+                      appearance="primary"
+                      color="red"
+                      aria-label={`Remove ${selectedName}`}
+                      onClick={() => {
+                        const next = { ...geometry };
+                        delete next[selectedName];
+                        commitGeometry(next);
+                        setSelectedName(Object.keys(next)[0] || '');
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="geo-editor__meta-row" style={{ flexWrap: 'wrap', gap: 8 }}>
                   <label className="geo-editor__type-field">
-                    <span>Collision Type</span>
+                    <span>Walkability Mask</span>
                     <select
                       aria-label="Collision type preset"
                       className="ps-input"
@@ -1543,30 +1678,136 @@ export default function GeometryEditor3D({
                       onChange={type => updateShape({ ...shape, type })}
                     />
                   </label>
-                  <div className="geo-editor__row-actions">
-                    <Button
-                      size="sm"
-                      appearance="subtle"
-                      aria-label="Duplicate shape"
-                      onClick={duplicateShape}
-                    >
-                      Duplicate
-                    </Button>
-                    <Button
-                      size="sm"
-                      appearance="primary"
-                      color="red"
-                      aria-label={`Remove ${selectedName}`}
-                      onClick={() => {
-                        const next = { ...geometry };
-                        delete next[selectedName];
-                        commitGeometry(next);
-                        setSelectedName(Object.keys(next)[0] || '');
-                      }}
-                    >
-                      Remove
-                    </Button>
+                  <div
+                    role="group"
+                    aria-label="Directional walkability flags"
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}
+                  >
+                    {WALKABILITY_BITS.map(({ bit, label }) => {
+                      const mask = Number(shape.type ?? 0) | 0;
+                      const checked = (mask & bit) !== 0;
+                      return (
+                        <label key={bit} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={e => {
+                              const nextMask = e.target.checked ? mask | bit : mask & ~bit;
+                              updateShape({ ...shape, type: nextMask });
+                            }}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      );
+                    })}
                   </div>
+                </div>
+
+                <div
+                  style={{
+                    border: '1px solid var(--color-border-subtle)',
+                    borderRadius: 6,
+                    padding: '8px 10px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div className="geo-editor__transform-bar">
+                    <span className="geo-editor__bar-label">
+                      Walk Surface (walkPoly){' '}
+                      {Array.isArray(shape.walkPoly) ? `· ${shape.walkPoly.length} tri` : '· default'}
+                    </span>
+                    <Button
+                      size="xs"
+                      appearance="default"
+                      onClick={() => {
+                        const derived = deriveWalkPolyFromVertices(shape.vertices || []);
+                        if (derived.length > 0) updateShape({ ...shape, walkPoly: derived });
+                      }}
+                      title="Generate walkPoly from upward-facing mesh triangles"
+                    >
+                      Auto from Top Faces
+                    </Button>
+                    <Button
+                      size="xs"
+                      appearance="ghost"
+                      onClick={() =>
+                        updateShape({
+                          ...shape,
+                          walkPoly: [
+                            [
+                              [0, 0, 0],
+                              [1, 0, 0],
+                              [1, 1, 0],
+                            ],
+                            [
+                              [0, 0, 0],
+                              [1, 1, 0],
+                              [0, 1, 0],
+                            ],
+                          ],
+                        })
+                      }
+                    >
+                      Flat 0..1
+                    </Button>
+                    {shape.walkPoly && (
+                      <Button
+                        size="xs"
+                        appearance="ghost"
+                        onClick={() => {
+                          const next = { ...shape };
+                          delete next.walkPoly;
+                          updateShape(next);
+                        }}
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                  <details className="geo-editor__advanced">
+                    <summary>Edit walkPoly JSON (height interpolation triangles)</summary>
+                    <textarea
+                      aria-label="walkPoly JSON"
+                      value={walkPolyText}
+                      placeholder="[[[0,0,0],[1,0,0],[1,1,0]], [[0,0,0],[1,1,0],[0,1,0]]]"
+                      onChange={event => {
+                        const raw = event.target.value;
+                        setWalkPolyText(raw);
+                        if (!raw.trim()) {
+                          const next = { ...shape };
+                          delete next.walkPoly;
+                          updateShape(next);
+                          setError('');
+                          return;
+                        }
+                        try {
+                          const parsed = JSON.parse(raw);
+                          if (Array.isArray(parsed)) {
+                            updateShape({ ...shape, walkPoly: parsed });
+                            setError('');
+                          }
+                        } catch {
+                          // validated onBlur
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!walkPolyText.trim()) return;
+                        try {
+                          const parsed = JSON.parse(walkPolyText);
+                          if (!Array.isArray(parsed)) throw new Error('walkPoly must be an array');
+                          updateShape({ ...shape, walkPoly: parsed });
+                          setError('');
+                        } catch (cause) {
+                          setError(`Invalid walkPoly JSON: ${cause.message}`);
+                        }
+                      }}
+                      rows={4}
+                      spellCheck="false"
+                      className="geo-editor__uv-textarea"
+                    />
+                  </details>
                 </div>
 
                 <div className="geo-editor__uv-panel">

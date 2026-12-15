@@ -17,6 +17,7 @@ import {
   BUILTIN_VFX_DEFINITIONS,
   buildVfxArgs,
 } from 'pixospritz-core/engine/core/vfx/builtinVfxDefinitions.js';
+import { normalizeVfxStepsToTracks } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import { Button } from '@pixospritz/ui';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
@@ -388,9 +389,15 @@ const TIMELINE_LANES = [
   { cmd: '@vfx', label: 'Pixel VFX', color: '#f97316' },
   { cmd: '@transition', label: 'Transition', color: '#14b8a6' },
   { cmd: '@hitstop', label: 'Hitstop', color: '#f43f5e' },
+  { cmd: '@timescale', label: 'Time Scale', color: '#a855f7' },
   { cmd: '@damage', label: 'Damage', color: '#eab308' },
   { cmd: '@audio', label: 'Audio', color: '#22c55e' },
   { cmd: '@effect', label: 'Effect', color: '#c084fc' },
+  { cmd: '@atmosphere', label: 'Atmosphere', color: '#06b6d4' },
+  { cmd: '@bloom', label: 'Bloom', color: '#facc15' },
+  { cmd: '@focal', label: 'Focal', color: '#94a3b8' },
+  { cmd: '@light', label: 'Light', color: '#fde047' },
+  { cmd: '@skybox', label: 'Skybox', color: '#60a5fa' },
   { cmd: '@script', label: 'Script', color: '#ec4899' },
 ];
 
@@ -415,79 +422,144 @@ function TypedArgsEditor({
 
   if (step.command === '@camera') {
     const camMode = parsed.positional[0] || 'zoom';
+    const emitCam = (mode, params) => onChangeArgs(formatBracketArgs([mode], params));
     return (
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
         <select
           aria-label="Camera mode"
           value={camMode}
-          onChange={e =>
-            onChangeArgs(
-              formatBracketArgs([e.target.value], {
+          onChange={e => {
+            const next = e.target.value;
+            if (next === 'shake') {
+              emitCam(next, { intensity: parsed.intensity ?? 6, duration: parsed.duration ?? 260 });
+            } else if (next === 'pan' || next === 'focus') {
+              emitCam(next, { x: parsed.x ?? 5, y: parsed.y ?? 5, duration: parsed.duration ?? 350 });
+            } else if (next === 'pop' || next === 'reset') {
+              emitCam(next, { duration: parsed.duration ?? 300 });
+            } else {
+              emitCam(next, {
                 distance: parsed.distance ?? 12,
                 pitch: parsed.pitch ?? 24,
                 duration: parsed.duration ?? 350,
-              })
-            )
-          }
+              });
+            }
+          }}
           style={{ ...inputStyle, width: 72 }}
         >
-          {['zoom', 'shake', 'pan', 'pop'].map(m => (
+          {['zoom', 'shake', 'pan', 'focus', 'pop', 'reset'].map(m => (
             <option key={m} value={m}>
               {m}
             </option>
           ))}
         </select>
-        <label style={{ fontSize: 10 }}>
-          Dist{' '}
-          <input
-            type="number"
-            aria-label="Camera distance"
-            value={Number(parsed.distance ?? 12)}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([camMode], {
-                  distance: e.target.value,
-                  pitch: parsed.pitch ?? 24,
-                  duration: parsed.duration ?? 350,
+        {camMode === 'shake' && (
+          <label style={{ fontSize: 10 }}>
+            Int{' '}
+            <input
+              type="number"
+              step="0.5"
+              aria-label="Shake intensity"
+              value={Number(parsed.intensity ?? 6)}
+              onChange={e =>
+                emitCam(camMode, {
+                  intensity: e.target.value,
+                  duration: parsed.duration ?? 260,
                 })
-              )
-            }
-            style={inputStyle}
-          />
-        </label>
-        <label style={{ fontSize: 10 }}>
-          Pitch{' '}
-          <input
-            type="number"
-            aria-label="Camera pitch"
-            value={Number(parsed.pitch ?? 24)}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([parsed.positional[0] || 'zoom'], {
-                  distance: parsed.distance ?? 12,
-                  pitch: e.target.value,
-                  duration: parsed.duration ?? 350,
-                })
-              )
-            }
-            style={inputStyle}
-          />
-        </label>
+              }
+              style={inputStyle}
+            />
+          </label>
+        )}
+        {(camMode === 'pan' || camMode === 'focus') && (
+          <>
+            <label style={{ fontSize: 10 }}>
+              X{' '}
+              <input
+                type="number"
+                aria-label="Camera X"
+                value={Number(parsed.x ?? 5)}
+                onChange={e =>
+                  emitCam(camMode, {
+                    x: e.target.value,
+                    y: parsed.y ?? 5,
+                    duration: parsed.duration ?? 350,
+                  })
+                }
+                style={{ ...inputStyle, width: 44 }}
+              />
+            </label>
+            <label style={{ fontSize: 10 }}>
+              Y{' '}
+              <input
+                type="number"
+                aria-label="Camera Y"
+                value={Number(parsed.y ?? 5)}
+                onChange={e =>
+                  emitCam(camMode, {
+                    x: parsed.x ?? 5,
+                    y: e.target.value,
+                    duration: parsed.duration ?? 350,
+                  })
+                }
+                style={{ ...inputStyle, width: 44 }}
+              />
+            </label>
+          </>
+        )}
+        {camMode === 'zoom' && (
+          <>
+            <label style={{ fontSize: 10 }}>
+              Dist{' '}
+              <input
+                type="number"
+                aria-label="Camera distance"
+                value={Number(parsed.distance ?? 12)}
+                onChange={e =>
+                  emitCam(camMode, {
+                    distance: e.target.value,
+                    pitch: parsed.pitch ?? 24,
+                    duration: parsed.duration ?? 350,
+                  })
+                }
+                style={inputStyle}
+              />
+            </label>
+            <label style={{ fontSize: 10 }}>
+              Pitch{' '}
+              <input
+                type="number"
+                aria-label="Camera pitch"
+                value={Number(parsed.pitch ?? 24)}
+                onChange={e =>
+                  emitCam(camMode, {
+                    distance: parsed.distance ?? 12,
+                    pitch: e.target.value,
+                    duration: parsed.duration ?? 350,
+                  })
+                }
+                style={inputStyle}
+              />
+            </label>
+          </>
+        )}
         <label style={{ fontSize: 10 }}>
           Dur(ms){' '}
           <input
             type="number"
             aria-label="Camera duration"
             value={Number(parsed.duration ?? 350)}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([parsed.positional[0] || 'zoom'], {
-                  distance: parsed.distance ?? 12,
-                  pitch: parsed.pitch ?? 24,
-                  duration: e.target.value,
-                })
-              )
-            }
+            onChange={e => {
+              const params = { duration: e.target.value };
+              if (camMode === 'shake') params.intensity = parsed.intensity ?? 6;
+              else if (camMode === 'pan' || camMode === 'focus') {
+                params.x = parsed.x ?? 5;
+                params.y = parsed.y ?? 5;
+              } else if (camMode === 'zoom') {
+                params.distance = parsed.distance ?? 12;
+                params.pitch = parsed.pitch ?? 24;
+              }
+              emitCam(camMode, params);
+            }}
             style={inputStyle}
           />
         </label>
@@ -558,6 +630,17 @@ function TypedArgsEditor({
           />
         </label>
         <label style={{ fontSize: 10 }}>
+          Z{' '}
+          <input
+            type="number"
+            step="0.5"
+            aria-label="VFX Z"
+            value={Number(parsed.z ?? 1)}
+            onChange={e => emit({ z: e.target.value })}
+            style={{ ...inputStyle, width: 42 }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
           Count{' '}
           <input
             type="number"
@@ -590,6 +673,38 @@ function TypedArgsEditor({
             onChange={e => emit({ intensity: e.target.value === '' ? undefined : e.target.value })}
             style={{ ...inputStyle, width: 48 }}
           />
+        </label>
+        <label style={{ fontSize: 10 }} title="Duration in seconds">
+          Dur(s){' '}
+          <input
+            type="number"
+            step="0.1"
+            aria-label="VFX duration"
+            value={parsed.duration !== undefined ? Number(parsed.duration) : ''}
+            placeholder="auto"
+            onChange={e => emit({ duration: e.target.value === '' ? undefined : e.target.value })}
+            style={{ ...inputStyle, width: 48 }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }} title="Deterministic RNG seed">
+          Seed{' '}
+          <input
+            type="number"
+            aria-label="VFX seed"
+            value={parsed.seed !== undefined ? Number(parsed.seed) : ''}
+            placeholder="rnd"
+            onChange={e => emit({ seed: e.target.value === '' ? undefined : e.target.value })}
+            style={{ ...inputStyle, width: 48 }}
+          />
+        </label>
+        <label style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 2 }} title="Loop effect">
+          <input
+            type="checkbox"
+            aria-label="VFX loop"
+            checked={parsed.loop === 'true' || parsed.loop === true}
+            onChange={e => emit({ loop: e.target.checked ? 'true' : undefined })}
+          />
+          Loop
         </label>
         <label style={{ fontSize: 10 }} title="Palette colors, comma separated hex">
           Palette
@@ -840,17 +955,35 @@ function TypedArgsEditor({
 
   if (step.command === '@effect') {
     const eff = parsed.positional[0] || 'flash';
+    const EFFECT_OPTIONS = [
+      'flash',
+      'bloom',
+      'vignette',
+      'chromaticAberration',
+      'focalShift',
+      'radialBlur',
+      'colorGrade',
+      'crt',
+      'scanlines',
+      'pixelate',
+      'posterize',
+      'grayscale',
+      'sepia',
+      'thermal',
+      'filmGrain',
+      'clear',
+    ];
     return (
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
         <select
           aria-label="Screen effect"
-          value={eff}
+          value={EFFECT_OPTIONS.includes(eff) ? eff : 'flash'}
           onChange={e =>
             onChangeArgs(formatBracketArgs([e.target.value, parsed.positional[1] || '180']))
           }
-          style={{ ...inputStyle, width: 88 }}
+          style={{ ...inputStyle, width: 124 }}
         >
-          {['flash', 'bloom', 'vignette', 'chromatic', 'clear'].map(k => (
+          {EFFECT_OPTIONS.map(k => (
             <option key={k} value={k}>
               {k}
             </option>
@@ -867,6 +1000,205 @@ function TypedArgsEditor({
           />
         </label>
       </div>
+    );
+  }
+
+  if (step.command === '@timescale') {
+    const scaleVal = Number(parsed.positional[0] ?? parsed.scale ?? 0.35);
+    const durVal = Number(parsed.duration ?? 400);
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <label style={{ fontSize: 10 }}>
+          Scale{' '}
+          <input
+            type="number"
+            step="0.05"
+            min="0.05"
+            max="4"
+            aria-label="Time scale"
+            value={scaleVal}
+            onChange={e => onChangeArgs(formatBracketArgs([e.target.value], { duration: durVal }))}
+            style={inputStyle}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Dur(ms){' '}
+          <input
+            type="number"
+            aria-label="Time scale duration"
+            value={durVal}
+            onChange={e =>
+              onChangeArgs(formatBracketArgs([String(scaleVal)], { duration: e.target.value }))
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@atmosphere') {
+    const preset = parsed.positional[0] || parsed.preset || 'dusk';
+    const durVal = Number(parsed.duration ?? 600);
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <select
+          aria-label="Atmosphere preset"
+          value={preset}
+          onChange={e => onChangeArgs(formatBracketArgs([e.target.value], { duration: durVal }))}
+          style={{ ...inputStyle, width: 96 }}
+        >
+          {['day', 'dawn', 'dusk', 'night', 'storm', 'cavern', 'sanctum', 'void'].map(p => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <label style={{ fontSize: 10 }}>
+          Dur(ms){' '}
+          <input
+            type="number"
+            aria-label="Atmosphere duration"
+            value={durVal}
+            onChange={e => onChangeArgs(formatBracketArgs([preset], { duration: e.target.value }))}
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@bloom') {
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <label style={{ fontSize: 10 }}>
+          Int{' '}
+          <input
+            type="number"
+            step="0.1"
+            aria-label="Bloom intensity"
+            value={Number(parsed.intensity ?? 0.8)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([], {
+                  intensity: e.target.value,
+                  threshold: parsed.threshold ?? 0.6,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Thresh{' '}
+          <input
+            type="number"
+            step="0.05"
+            aria-label="Bloom threshold"
+            value={Number(parsed.threshold ?? 0.6)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([], {
+                  intensity: parsed.intensity ?? 0.8,
+                  threshold: e.target.value,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@focal') {
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <label style={{ fontSize: 10 }}>
+          Dist{' '}
+          <input
+            type="number"
+            aria-label="Focal distance"
+            value={Number(parsed.distance ?? 12)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([], { distance: e.target.value, blur: parsed.blur ?? 2.5 })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Blur{' '}
+          <input
+            type="number"
+            step="0.25"
+            aria-label="Focal blur"
+            value={Number(parsed.blur ?? 2.5)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([], { distance: parsed.distance ?? 12, blur: e.target.value })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@light') {
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <label style={{ fontSize: 10 }}>
+          Color{' '}
+          <input
+            type="color"
+            aria-label="Light color"
+            value={parsed.color || '#fbbf24'}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([], {
+                  color: e.target.value,
+                  intensity: parsed.intensity ?? 1.2,
+                })
+              )
+            }
+            style={{ width: 28, height: 22, padding: 0, border: 'none', background: 'none' }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Int{' '}
+          <input
+            type="number"
+            step="0.1"
+            aria-label="Light intensity"
+            value={Number(parsed.intensity ?? 1.2)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([], {
+                  color: parsed.color || '#fbbf24',
+                  intensity: e.target.value,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@skybox') {
+    const sky = parsed.positional[0] || parsed.preset || 'twilight';
+    return (
+      <input
+        type="text"
+        aria-label="Skybox preset"
+        value={sky}
+        onChange={e => onChangeArgs(formatBracketArgs([e.target.value]))}
+        style={{ ...inputStyle, width: 120 }}
+      />
     );
   }
 
@@ -959,9 +1291,16 @@ export default function VFXSkillEditor({
   );
   const initialTracksResolved = useMemo(() => {
     if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
+    if (Array.isArray(initialMetadata?.tracks) && initialMetadata.tracks.length > 0) {
+      return initialMetadata.tracks;
+    }
+    if (Array.isArray(initialMetadata?.steps) && initialMetadata.steps.length > 0) {
+      const normalized = normalizeVfxStepsToTracks(initialMetadata.steps);
+      if (normalized.length > 0) return normalized;
+    }
     if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
     return DEFAULT_TRACKS;
-  }, [initialTracks, parsedPxc]);
+  }, [initialTracks, initialMetadata, parsedPxc]);
 
   const initialResolvedName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
   const [selectedTrackId, setSelectedTrackId] = useState(null);
@@ -1210,30 +1549,30 @@ export default function VFXSkillEditor({
 
   const addKeyframe = useCallback(
     command => {
+      const DEFAULT_ARGS_BY_CMD = {
+        '@hitstop': '120',
+        '@timescale': '0.35 [duration=400]',
+        '@vfx': 'sparks [x=5] [y=5] [z=1] [count=36]',
+        '@camera': 'zoom [distance=12] [pitch=24] [duration=350]',
+        '@damage': '999 [x=5] [y=5]',
+        '@transition': 'bayer_fade [duration=600] [color=#090d1a] [direction=out]',
+        '@audio': `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`,
+        '@effect': 'flash 180',
+        '@atmosphere': 'dusk [duration=600]',
+        '@bloom': '[intensity=0.8] [threshold=0.6]',
+        '@focal': '[distance=12] [blur=2.5]',
+        '@light': '[color=#fbbf24] [intensity=1.2]',
+        '@skybox': 'twilight',
+        '@script': `${scriptFiles[0] || 'scripts/skill.pxs'}`,
+        '@sprite': 'hero anim [name=skill]',
+      };
       const nextTracks = [
         ...tracks,
         {
           id: `t_${Date.now()}_${tracks.length}`,
           timeMs: playheadMs,
           command,
-          args:
-            command === '@hitstop'
-              ? '120'
-              : command === '@vfx'
-                ? 'sparks [x=5] [y=5] [z=1] [count=36]'
-                : command === '@camera'
-                  ? 'zoom [distance=12] [pitch=24] [duration=350]'
-                  : command === '@damage'
-                    ? '999 [x=5] [y=5]'
-                    : command === '@transition'
-                      ? 'bayer_fade [duration=600] [color=#090d1a] [direction=out]'
-                      : command === '@audio'
-                        ? `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`
-                        : command === '@effect'
-                          ? 'flash 180'
-                          : command === '@script'
-                            ? `${scriptFiles[0] || 'scripts/skill.pxs'}`
-                            : 'hero anim [name=skill]',
+          args: DEFAULT_ARGS_BY_CMD[command] ?? 'hero anim [name=skill]',
         },
       ];
       commitState(skillName, nextTracks);
@@ -1422,9 +1761,15 @@ export default function VFXSkillEditor({
             '@vfx',
             '@transition',
             '@hitstop',
+            '@timescale',
             '@damage',
             '@audio',
             '@effect',
+            '@atmosphere',
+            '@bloom',
+            '@focal',
+            '@light',
+            '@skybox',
             '@script',
           ].map(cmd => (
             <Button key={cmd} size="small" variant="secondary" onClick={() => addKeyframe(cmd)}>

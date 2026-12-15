@@ -76,6 +76,7 @@ export function registerSpritzCutLanguage(monaco) {
       'if',
       'else',
       'endif',
+      'script',
       'playBgm',
       'playSfx',
       'playVoice',
@@ -124,7 +125,7 @@ export function registerSpritzCutLanguage(monaco) {
 
         // SpritzCut 2.0 @ directives
         [
-          /@(backdrop|set_backdrop|char|show_cutout|action|transition|do|end|atmosphere|fog|bloom|focal|light|skybox|shader|camera|vfx|audio|music|sfx|sprite|bubble|speaker|dialogue|stagemode|hitstop|timescale|damage|effect|set|text|choice|label|goto|jump|parallel|endparallel|sync|live3d|mode|zone|load_zone|hook|control|wait|if|else|endif)\b/,
+          /@(backdrop|set_backdrop|char|show_cutout|action|transition|do|end|atmosphere|fog|bloom|focal|light|skybox|shader|camera|vfx|audio|music|sfx|sprite|bubble|speaker|dialogue|stagemode|hitstop|timescale|damage|effect|set|text|choice|label|goto|jump|parallel|endparallel|sync|live3d|mode|zone|load_zone|hook|control|wait|if|else|endif|script)\b/,
           'keyword.command',
         ],
 

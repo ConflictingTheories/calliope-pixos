@@ -34,5 +34,37 @@
       "type": "camera_pop",
       "duration": 320
     }
+  ],
+  "tracks": [
+    {
+      "id": "step_1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=10.5] [duration=280]"
+    },
+    {
+      "id": "step_2",
+      "timeMs": 120,
+      "command": "@vfx",
+      "args": "fire_burst [x=5] [y=5] [z=1] [count=40] [color=#f59e0b]"
+    },
+    {
+      "id": "step_3",
+      "timeMs": 380,
+      "command": "@effect",
+      "args": "flash [color=#f59e0b] [intensity=0.45] [duration=220]"
+    },
+    {
+      "id": "step_4",
+      "timeMs": 420,
+      "command": "@camera",
+      "args": "shake [intensity=0.28] [duration=260]"
+    },
+    {
+      "id": "step_5",
+      "timeMs": 900,
+      "command": "@camera",
+      "args": "pop [duration=320]"
+    }
   ]
 }

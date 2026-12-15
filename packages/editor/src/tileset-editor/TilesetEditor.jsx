@@ -27,6 +27,7 @@ import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
 import { TilesetImportSection } from './TilesetImportSection.jsx';
 import { TilesetAnimationPanel } from './TilesetAnimationPanel.jsx';
+import { TilesetLightingVfxPanel } from './TilesetLightingVfxPanel.jsx';
 import { CellSwatch, paintChecker, Tile3DPreview } from './TilesetPreviews.jsx';
 import './tileset-editor.css';
 
@@ -45,7 +46,7 @@ function tileLayersLabel(tileDef) {
   return `${n} layer${n === 1 ? '' : 's'} \u00b7 ${names.join(', ')}`;
 }
 
-const TERRAIN_FLAGS = ['solid', 'water', 'hazard', 'stairs', 'noEntry'];
+const TERRAIN_FLAGS = ['solid', 'water', 'hazard', 'stairs', 'noEntry', 'preserveHeightOnWalk'];
 const BASE_EMITTER_PRESETS = [
   'fountain',
   'fireflies',
@@ -1076,6 +1077,15 @@ export default function TilesetEditor({
                           shared
                         </span>
                       )}
+                      <span
+                        style={{ display: 'inline-flex', gap: 2, marginLeft: 4, fontSize: 10, opacity: 0.85 }}
+                        aria-hidden="true"
+                      >
+                        {data.animations?.[name] ? <span title="Animated">🎞️</span> : null}
+                        {data.emissive?.[name] ? <span title="Emissive glow">✨</span> : null}
+                        {data.tileLights?.[name] ? <span title="Attached point light">💡</span> : null}
+                        {data.tileEmitters?.[name] ? <span title="Attached particle emitter">🔥</span> : null}
+                      </span>
                     </span>
                     <small>
                       {position?.[0]},{position?.[1]}
@@ -1633,241 +1643,12 @@ export default function TilesetEditor({
               )}
 
               {inspectorTab === 'lighting' && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    marginTop: 8,
-                    fontSize: 11,
-                  }}
-                >
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(data.emissive?.[selectedTexture])}
-                      onChange={e => {
-                        const checked = e.target.checked;
-                        commitData(cur => {
-                          const emissive = { ...(cur.emissive || {}) };
-                          if (checked) emissive[selectedTexture] = 1.0;
-                          else delete emissive[selectedTexture];
-                          return { ...cur, emissive };
-                        });
-                      }}
-                    />
-                    <span>Self-Illuminated (Emissive Glow)</span>
-                  </label>
-
-                  <div
-                    style={{
-                      border: '1px solid var(--color-border-subtle)',
-                      borderRadius: 6,
-                      padding: 6,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 6,
-                    }}
-                  >
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(data.tileLights?.[selectedTexture])}
-                        onChange={e => {
-                          const checked = e.target.checked;
-                          commitData(cur => {
-                            const tileLights = { ...(cur.tileLights || {}) };
-                            if (checked) {
-                              tileLights[selectedTexture] = {
-                                color: [1.0, 0.78, 0.35],
-                                radius: 4.5,
-                                intensity: 1.2,
-                                flicker: { speed: 6, amount: 0.15 },
-                              };
-                            } else {
-                              delete tileLights[selectedTexture];
-                            }
-                            return { ...cur, tileLights };
-                          });
-                        }}
-                      />
-                      <span>Attached Point Light</span>
-                    </label>
-                    {data.tileLights?.[selectedTexture] && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span>Color</span>
-                          <input
-                            type="color"
-                            aria-label="Tile light color"
-                            value={(() => {
-                              const c = data.tileLights[selectedTexture].color || [1, 0.78, 0.35];
-                              return `#${c
-                                .map(v =>
-                                  Math.round(Math.max(0, Math.min(1, v)) * 255)
-                                    .toString(16)
-                                    .padStart(2, '0')
-                                )
-                                .join('')}`;
-                            })()}
-                            onChange={e => {
-                              const hex = e.target.value.replace('#', '');
-                              const color = [
-                                parseInt(hex.slice(0, 2), 16) / 255,
-                                parseInt(hex.slice(2, 4), 16) / 255,
-                                parseInt(hex.slice(4, 6), 16) / 255,
-                              ];
-                              commitData(cur => ({
-                                ...cur,
-                                tileLights: {
-                                  ...(cur.tileLights || {}),
-                                  [selectedTexture]: {
-                                    ...(cur.tileLights?.[selectedTexture] || {}),
-                                    color,
-                                  },
-                                },
-                              }));
-                            }}
-                          />
-                        </label>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-                          <label>
-                            <span>Radius</span>
-                            <input
-                              type="number"
-                              className="ps-input"
-                              min={0.5}
-                              max={20}
-                              step={0.5}
-                              value={data.tileLights[selectedTexture].radius ?? 4.5}
-                              onChange={e => {
-                                const val = Number(e.target.value) || 4.5;
-                                commitData(cur => ({
-                                  ...cur,
-                                  tileLights: {
-                                    ...(cur.tileLights || {}),
-                                    [selectedTexture]: {
-                                      ...(cur.tileLights?.[selectedTexture] || {}),
-                                      radius: val,
-                                    },
-                                  },
-                                }));
-                              }}
-                            />
-                          </label>
-                          <label>
-                            <span>Intensity</span>
-                            <input
-                              type="number"
-                              className="ps-input"
-                              min={0.1}
-                              max={5}
-                              step={0.1}
-                              value={data.tileLights[selectedTexture].intensity ?? 1.2}
-                              onChange={e => {
-                                const val = Number(e.target.value) || 1.2;
-                                commitData(cur => ({
-                                  ...cur,
-                                  tileLights: {
-                                    ...(cur.tileLights || {}),
-                                    [selectedTexture]: {
-                                      ...(cur.tileLights?.[selectedTexture] || {}),
-                                      intensity: val,
-                                    },
-                                  },
-                                }));
-                              }}
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      border: '1px solid var(--color-border-subtle)',
-                      borderRadius: 6,
-                      padding: 6,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 6,
-                    }}
-                  >
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(data.tileEmitters?.[selectedTexture])}
-                        onChange={e => {
-                          const checked = e.target.checked;
-                          commitData(cur => {
-                            const tileEmitters = { ...(cur.tileEmitters || {}) };
-                            if (checked) {
-                              tileEmitters[selectedTexture] = { preset: 'embers', rate: 4 };
-                            } else {
-                              delete tileEmitters[selectedTexture];
-                            }
-                            return { ...cur, tileEmitters };
-                          });
-                        }}
-                      />
-                      <span>Attached Particle Emitter</span>
-                    </label>
-                    {data.tileEmitters?.[selectedTexture] && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 68px', gap: 4 }}>
-                        <label>
-                          <span>Preset</span>
-                          <select
-                            className="ps-input"
-                            value={data.tileEmitters[selectedTexture].preset || 'embers'}
-                            onChange={e => {
-                              const preset = e.target.value;
-                              commitData(cur => ({
-                                ...cur,
-                                tileEmitters: {
-                                  ...(cur.tileEmitters || {}),
-                                  [selectedTexture]: {
-                                    ...(cur.tileEmitters?.[selectedTexture] || {}),
-                                    preset,
-                                  },
-                                },
-                              }));
-                            }}
-                          >
-                            {EMITTER_PRESETS.map(p => (
-                              <option key={p} value={p}>
-                                {p}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          <span>Rate</span>
-                          <input
-                            type="number"
-                            className="ps-input"
-                            min={1}
-                            max={30}
-                            value={data.tileEmitters[selectedTexture].rate ?? 4}
-                            onChange={e => {
-                              const rate = Number(e.target.value) || 4;
-                              commitData(cur => ({
-                                ...cur,
-                                tileEmitters: {
-                                  ...(cur.tileEmitters || {}),
-                                  [selectedTexture]: {
-                                    ...(cur.tileEmitters?.[selectedTexture] || {}),
-                                    rate,
-                                  },
-                                },
-                              }));
-                            }}
-                          />
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <TilesetLightingVfxPanel
+                  selectedTexture={selectedTexture}
+                  data={data}
+                  emitterPresets={EMITTER_PRESETS}
+                  commitData={commitData}
+                />
               )}
 
               {inspectorTab === 'animation' && (
@@ -1916,15 +1697,73 @@ export default function TilesetEditor({
       {tab === 'setup' && (
         <section className="ps-tileset-editor__setup" aria-label="Tileset setup">
           <div className="ps-tileset-editor__setup-group">
-            <h3>Identity</h3>
-            <label>
-              <span>Name</span>
-              <Input
-                value={data.name || ''}
-                onChange={e => patch({ name: e.target.value })}
-                placeholder="tileset"
-              />
-            </label>
+            <h3>Identity &amp; Inheritance</h3>
+            <div className="ps-tileset-editor__setup-grid">
+              <label>
+                <span>Name</span>
+                <Input
+                  value={data.name || ''}
+                  onChange={e => patch({ name: e.target.value })}
+                  placeholder="tileset"
+                />
+              </label>
+              <label>
+                <span>Extends (parent tileset)</span>
+                <Input
+                  value={data.extends || ''}
+                  onChange={e => {
+                    const val = e.target.value.trim();
+                    commitData(cur => {
+                      const next = { ...cur };
+                      if (val) next.extends = val;
+                      else delete next.extends;
+                      return next;
+                    });
+                  }}
+                  placeholder="e.g. common"
+                  aria-label="Parent tileset to extend"
+                />
+              </label>
+              <label>
+                <span>Sheet Background Color (bgColor)</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="color"
+                    aria-label="Tileset background color"
+                    value={(() => {
+                      const c = Array.isArray(data.bgColor) ? data.bgColor : [0, 0, 0];
+                      const norm = c.map(v => (v <= 1 ? Math.round(v * 255) : Math.round(v)));
+                      return `#${norm.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
+                    })()}
+                    onChange={e => {
+                      const hex = e.target.value.replace('#', '');
+                      patch({
+                        bgColor: [
+                          parseInt(hex.slice(0, 2), 16),
+                          parseInt(hex.slice(2, 4), 16),
+                          parseInt(hex.slice(4, 6), 16),
+                        ],
+                      });
+                    }}
+                  />
+                  {Array.isArray(data.bgColor) && (
+                    <Button
+                      size="small"
+                      variant="ghost"
+                      onClick={() =>
+                        commitData(cur => {
+                          const next = { ...cur };
+                          delete next.bgColor;
+                          return next;
+                        })
+                      }
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </label>
+            </div>
           </div>
 
           <div className="ps-tileset-editor__setup-group">
@@ -2012,6 +1851,44 @@ export default function TilesetEditor({
                     patch({ sheetSize: [sheetW, Math.max(1, Number(e.target.value) || 1)] })
                   }
                   aria-label="Sheet height in pixels"
+                />
+              </label>
+              <label>
+                <span>Sheet Offset X (px)</span>
+                <input
+                  type="number"
+                  className="ps-input"
+                  min={0}
+                  value={data.sheetOffsetX ?? 0}
+                  onChange={e => {
+                    const val = Math.max(0, Math.trunc(Number(e.target.value) || 0));
+                    commitData(cur => {
+                      const next = { ...cur };
+                      if (val > 0) next.sheetOffsetX = val;
+                      else delete next.sheetOffsetX;
+                      return next;
+                    });
+                  }}
+                  aria-label="Sheet offset X in pixels"
+                />
+              </label>
+              <label>
+                <span>Sheet Offset Y (px)</span>
+                <input
+                  type="number"
+                  className="ps-input"
+                  min={0}
+                  value={data.sheetOffsetY ?? 0}
+                  onChange={e => {
+                    const val = Math.max(0, Math.trunc(Number(e.target.value) || 0));
+                    commitData(cur => {
+                      const next = { ...cur };
+                      if (val > 0) next.sheetOffsetY = val;
+                      else delete next.sheetOffsetY;
+                      return next;
+                    });
+                  }}
+                  aria-label="Sheet offset Y in pixels"
                 />
               </label>
             </div>

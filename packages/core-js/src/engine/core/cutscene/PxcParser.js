@@ -151,6 +151,15 @@ export function parsePxcCommand(line) {
       };
     }
 
+    case 'script': {
+      const scriptPath = remaining.split(/\s+/)[0] || args.name || args.path || '';
+      return {
+        type: 'hook',
+        action: 'runScript',
+        args: { ...args, name: scriptPath, path: scriptPath },
+      };
+    }
+
     case 'transition':
       return {
         type: 'transition',
@@ -670,10 +679,87 @@ export function parsePxcScript(scriptText) {
  * @param {object} vfxDef
  * @returns {string}
  */
+/**
+ * Normalize legacy/procedural `steps[]` VFX definitions into canonical `tracks[]`.
+ * @param {Array<object>} steps
+ * @returns {Array<{id:string, timeMs:number, command:string, args:string}>}
+ */
+export function normalizeVfxStepsToTracks(steps) {
+  if (!Array.isArray(steps) || steps.length === 0) return [];
+  return steps.map((step, idx) => {
+    const timeMs = Math.max(0, Number(step?.at ?? step?.timeMs ?? 0) || 0);
+    const id = step?.id || `step_${idx + 1}`;
+    const type = String(step?.type || '').toLowerCase();
+    switch (type) {
+      case 'camera_zoom': {
+        const parts = ['zoom'];
+        if (step.distance != null) parts.push(`[distance=${step.distance}]`);
+        if (step.pitch != null) parts.push(`[pitch=${step.pitch}]`);
+        if (step.yaw != null) parts.push(`[yaw=${step.yaw}]`);
+        if (step.duration != null) parts.push(`[duration=${step.duration}]`);
+        return { id, timeMs, command: '@camera', args: parts.join(' ') };
+      }
+      case 'camera_pop':
+      case 'camera_reset': {
+        const dur = step.duration != null ? ` [duration=${step.duration}]` : '';
+        return { id, timeMs, command: '@camera', args: `pop${dur}` };
+      }
+      case 'screen_shake':
+      case 'camera_shake': {
+        const parts = ['shake'];
+        if (step.intensity != null) parts.push(`[intensity=${step.intensity}]`);
+        if (step.duration != null) parts.push(`[duration=${step.duration}]`);
+        return { id, timeMs, command: '@camera', args: parts.join(' ') };
+      }
+      case 'pixel_vfx':
+      case 'vfx': {
+        const preset = step.kind || step.preset || step.effect || 'spark';
+        const parts = [preset];
+        parts.push(`[x=${step.x ?? 5}]`);
+        parts.push(`[y=${step.y ?? 5}]`);
+        parts.push(`[z=${step.z ?? 1}]`);
+        if (step.count != null) parts.push(`[count=${step.count}]`);
+        if (step.color) parts.push(`[color=${step.color}]`);
+        if (step.duration != null) parts.push(`[duration=${step.duration}]`);
+        return { id, timeMs, command: '@vfx', args: parts.join(' ') };
+      }
+      case 'screen_flash': {
+        const parts = ['flash'];
+        if (step.color) parts.push(`[color=${step.color}]`);
+        if (step.intensity != null) parts.push(`[intensity=${step.intensity}]`);
+        if (step.duration != null) parts.push(`[duration=${step.duration}]`);
+        return { id, timeMs, command: '@effect', args: parts.join(' ') };
+      }
+      case 'hitstop':
+        return { id, timeMs, command: '@hitstop', args: String(step.duration ?? 120) };
+      case 'timescale':
+        return {
+          id,
+          timeMs,
+          command: '@timescale',
+          args: `${step.scale ?? 0.5}${step.duration != null ? ` ${step.duration}` : ''}`,
+        };
+      case 'sfx':
+      case 'audio':
+        return { id, timeMs, command: '@sfx', args: String(step.name || step.track || 'hit') };
+      default:
+        return {
+          id,
+          timeMs,
+          command: step?.command || '@vfx',
+          args: step?.args || `${step?.kind || step?.preset || 'spark'} [x=5] [y=5] [z=1]`,
+        };
+    }
+  });
+}
+
 export function compileVfxToPxc(vfxDef) {
   if (!vfxDef || typeof vfxDef !== 'object') return '@end';
   const name = vfxDef.name || vfxDef.id || 'VFX';
-  const tracks = Array.isArray(vfxDef.tracks) ? vfxDef.tracks : [];
+  const tracks =
+    Array.isArray(vfxDef.tracks) && vfxDef.tracks.length > 0
+      ? vfxDef.tracks
+      : normalizeVfxStepsToTracks(vfxDef.steps);
   if (tracks.length > 0) {
     const sorted = [...tracks].sort((a, b) => (Number(a.timeMs) || 0) - (Number(b.timeMs) || 0));
     const lines = [`# Skill Cutaway: ${name}`, '@live3d on'];
@@ -708,5 +794,6 @@ export default {
   parsePxcScript,
   parsePxcCommand,
   parsePxcBracket,
+  normalizeVfxStepsToTracks,
   compileVfxToPxc,
 };

@@ -13,6 +13,8 @@ import {
 } from './visualEventCompiler.js';
 import './VisualEventBuilder.css';
 
+const ATMOSPHERE_PRESETS = ['day', 'dawn', 'sunset', 'dusk', 'night', 'dungeon', 'storm', 'astral'];
+
 function ActionFields({ action, onChange }) {
   const patch = extra => onChange({ ...action, ...extra });
 
@@ -59,6 +61,27 @@ function ActionFields({ action, onChange }) {
           />
         </>
       );
+    case 'set_state':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="State key"
+            placeholder="gold"
+            value={action.key ?? ''}
+            onChange={e => patch({ key: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="State value"
+            placeholder="100"
+            value={String(action.value ?? '')}
+            onChange={e => patch({ value: e.target.value })}
+          />
+        </>
+      );
     case 'give_item':
       return (
         <input
@@ -69,6 +92,27 @@ function ActionFields({ action, onChange }) {
           value={action.itemId ?? ''}
           onChange={e => patch({ itemId: e.target.value })}
         />
+      );
+    case 'remove_item':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input ps-visual-events__input--grow"
+            aria-label="Item ID"
+            placeholder="key"
+            value={action.itemId ?? ''}
+            onChange={e => patch({ itemId: e.target.value })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Quantity"
+            min={1}
+            value={action.qty ?? 1}
+            onChange={e => patch({ qty: Number(e.target.value) || 1 })}
+          />
+        </>
       );
     case 'play_vfx':
       return (
@@ -118,25 +162,51 @@ function ActionFields({ action, onChange }) {
         </>
       );
     case 'play_sfx':
+    case 'play_bgm':
       return (
         <input
           type="text"
           className="ps-visual-events__input ps-visual-events__input--grow"
           aria-label="Audio path"
-          placeholder="audio/sfx/chime.ogg"
+          placeholder={action.type === 'play_bgm' ? 'audio/music/theme.ogg' : 'audio/sfx/chime.ogg'}
           value={action.src ?? ''}
           onChange={e => patch({ src: e.target.value })}
         />
       );
+    case 'stop_bgm':
+      return <span style={{ fontSize: 11, opacity: 0.7 }}>Stops active background music</span>;
     case 'show_banner':
+    case 'toast':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input ps-visual-events__input--grow"
+            aria-label={action.type === 'toast' ? 'Toast text' : 'Banner text'}
+            placeholder="Message…"
+            value={action.text ?? ''}
+            onChange={e => patch({ text: e.target.value })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Duration ms"
+            min={100}
+            step={100}
+            value={action.durationMs ?? 1400}
+            onChange={e => patch({ durationMs: Number(e.target.value) || 1400 })}
+          />
+        </>
+      );
+    case 'open_menu':
       return (
         <input
           type="text"
           className="ps-visual-events__input ps-visual-events__input--grow"
-          aria-label="Banner text"
-          placeholder="Banner message…"
-          value={action.text ?? ''}
-          onChange={e => patch({ text: e.target.value })}
+          aria-label="Menu ID"
+          placeholder="pause / shop / inventory"
+          value={action.menuId ?? ''}
+          onChange={e => patch({ menuId: e.target.value })}
         />
       );
     case 'play_cutscene':
@@ -149,6 +219,185 @@ function ActionFields({ action, onChange }) {
           value={action.path ?? ''}
           onChange={e => patch({ path: e.target.value })}
         />
+      );
+    case 'camera_focus':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input ps-visual-events__input--grow"
+            aria-label="Camera focus target"
+            placeholder="hero / npc_id"
+            value={action.target ?? ''}
+            onChange={e => patch({ target: e.target.value })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Duration ms"
+            min={0}
+            step={50}
+            value={action.duration ?? 450}
+            onChange={e => patch({ duration: Number(e.target.value) || 0 })}
+          />
+        </>
+      );
+    case 'screen_shake':
+      return (
+        <>
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Shake intensity"
+            min={0.05}
+            max={2}
+            step={0.05}
+            value={action.intensity ?? 0.35}
+            onChange={e => patch({ intensity: Number(e.target.value) || 0.35 })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Shake duration ms"
+            min={50}
+            step={50}
+            value={action.duration ?? 300}
+            onChange={e => patch({ duration: Number(e.target.value) || 300 })}
+          />
+        </>
+      );
+    case 'set_atmosphere_preset':
+      return (
+        <select
+          aria-label="Atmosphere preset"
+          className="ps-visual-events__select"
+          value={action.preset ?? 'sunset'}
+          onChange={e => patch({ preset: e.target.value })}
+        >
+          {ATMOSPHERE_PRESETS.map(p => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      );
+    case 'flash_screen':
+      return (
+        <>
+          <input
+            type="color"
+            aria-label="Flash color"
+            value={action.color ?? '#ffffff'}
+            onChange={e => patch({ color: e.target.value })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Flash duration ms"
+            min={50}
+            step={50}
+            value={action.duration ?? 220}
+            onChange={e => patch({ duration: Number(e.target.value) || 220 })}
+          />
+        </>
+      );
+    case 'play_sprite_anim':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="Sprite ID"
+            placeholder="hero"
+            value={action.spriteId ?? ''}
+            onChange={e => patch({ spriteId: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input ps-visual-events__input--grow"
+            aria-label="Animation name"
+            placeholder="cheer / attack / idle"
+            value={action.anim ?? ''}
+            onChange={e => patch({ anim: e.target.value })}
+          />
+        </>
+      );
+    case 'apply_status':
+      return (
+        <>
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="Target ID"
+            placeholder="hero"
+            value={action.targetId ?? ''}
+            onChange={e => patch({ targetId: e.target.value })}
+          />
+          <input
+            type="text"
+            className="ps-visual-events__input"
+            aria-label="Status ID"
+            placeholder="haste / poison"
+            value={action.statusId ?? ''}
+            onChange={e => patch({ statusId: e.target.value })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Turns"
+            min={1}
+            value={action.duration ?? 3}
+            onChange={e => patch({ duration: Number(e.target.value) || 1 })}
+          />
+        </>
+      );
+    case 'unlock_trophy':
+      return (
+        <input
+          type="text"
+          className="ps-visual-events__input ps-visual-events__input--grow"
+          aria-label="Trophy ID"
+          placeholder="first_victory"
+          value={action.trophyId ?? ''}
+          onChange={e => patch({ trophyId: e.target.value })}
+        />
+      );
+    case 'hit_stop':
+    case 'wait':
+      return (
+        <input
+          type="number"
+          className="ps-visual-events__input ps-visual-events__input--num"
+          aria-label="Duration ms"
+          min={16}
+          step={50}
+          value={action.duration ?? (action.type === 'hit_stop' ? 120 : 500)}
+          onChange={e => patch({ duration: Number(e.target.value) || 120 })}
+        />
+      );
+    case 'set_time_scale':
+      return (
+        <>
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Time scale"
+            min={0.05}
+            max={4}
+            step={0.05}
+            value={action.scale ?? 0.35}
+            onChange={e => patch({ scale: Number(e.target.value) || 0.35 })}
+          />
+          <input
+            type="number"
+            className="ps-visual-events__input ps-visual-events__input--num"
+            aria-label="Duration ms"
+            min={0}
+            step={100}
+            value={action.duration ?? 600}
+            onChange={e => patch({ duration: Number(e.target.value) || 0 })}
+          />
+        </>
       );
     default:
       return null;
@@ -208,6 +457,24 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
     updateRule(ruleIdx, { [branch]: list.filter((_, i) => i !== actIdx) });
   };
 
+  const moveAction = (ruleIdx, branch, actIdx, delta) => {
+    const rule = rules[ruleIdx];
+    const list = Array.isArray(rule[branch]) ? [...rule[branch]] : [];
+    const target = actIdx + delta;
+    if (target < 0 || target >= list.length) return;
+    const [moved] = list.splice(actIdx, 1);
+    list.splice(target, 0, moved);
+    updateRule(ruleIdx, { [branch]: list });
+  };
+
+  const duplicateAction = (ruleIdx, branch, actIdx) => {
+    const rule = rules[ruleIdx];
+    const list = Array.isArray(rule[branch]) ? [...rule[branch]] : [];
+    if (!list[actIdx]) return;
+    list.splice(actIdx + 1, 0, JSON.parse(JSON.stringify(list[actIdx])));
+    updateRule(ruleIdx, { [branch]: list });
+  };
+
   return (
     <div className="ps-visual-events" aria-label="Visual Trigger and Event Builder">
       <div className="ps-visual-events__header">
@@ -257,9 +524,90 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
 
       {rules.map((rule, ruleIdx) => {
         const cond = rule.condition || { type: 'always', flag: 'flag', value: true };
-        const needsFlag = cond.type !== 'always';
-        const needsValue = cond.type === 'flag_eq' || cond.type === 'flag_gte';
+        const needsKey = cond.type !== 'always';
+        const needsValue = [
+          'flag_eq',
+          'flag_gte',
+          'has_item',
+          'state_eq',
+          'state_gte',
+          'has_status',
+        ].includes(cond.type);
         const hasCondition = cond.type !== 'always';
+        const keyPlaceholder =
+          cond.type === 'has_item'
+            ? 'item_id'
+            : cond.type === 'has_status'
+              ? 'character_id'
+              : cond.type.startsWith('state_')
+                ? 'state_key'
+                : 'flag_key';
+        const valPlaceholder =
+          cond.type === 'has_item'
+            ? 'min qty (1)'
+            : cond.type === 'has_status'
+              ? 'status_id'
+              : 'expected value';
+
+        const renderActionList = (branch, label) => {
+          const list = Array.isArray(rule[branch]) ? rule[branch] : [];
+          return list.map((act, actIdx) => (
+            <div key={actIdx} className="ps-visual-events__action-card">
+              <select
+                aria-label={label}
+                className="ps-visual-events__select"
+                value={act.type}
+                onChange={e =>
+                  updateAction(ruleIdx, branch, actIdx, createDefaultAction(e.target.value))
+                }
+              >
+                {EVENT_ACTIONS.map(a => (
+                  <option key={a.id} value={a.id}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
+              <ActionFields
+                action={act}
+                onChange={next => updateAction(ruleIdx, branch, actIdx, next)}
+              />
+              <Button
+                appearance="ghost"
+                size="xs"
+                disabled={actIdx === 0}
+                onClick={() => moveAction(ruleIdx, branch, actIdx, -1)}
+                title="Move action up"
+              >
+                ↑
+              </Button>
+              <Button
+                appearance="ghost"
+                size="xs"
+                disabled={actIdx === list.length - 1}
+                onClick={() => moveAction(ruleIdx, branch, actIdx, 1)}
+                title="Move action down"
+              >
+                ↓
+              </Button>
+              <Button
+                appearance="ghost"
+                size="xs"
+                onClick={() => duplicateAction(ruleIdx, branch, actIdx)}
+                title="Duplicate action"
+              >
+                ⧉
+              </Button>
+              <Button
+                appearance="ghost"
+                size="xs"
+                onClick={() => removeAction(ruleIdx, branch, actIdx)}
+                title="Remove action"
+              >
+                ✕
+              </Button>
+            </div>
+          ));
+        };
 
         return (
           <section key={rule.id || ruleIdx} className="ps-visual-events__rule">
@@ -296,12 +644,12 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                     </option>
                   ))}
                 </select>
-                {needsFlag && (
+                {needsKey && (
                   <input
                     type="text"
                     className="ps-visual-events__input"
                     aria-label="Condition flag"
-                    placeholder="flag_key"
+                    placeholder={keyPlaceholder}
                     value={cond.flag ?? ''}
                     onChange={e =>
                       updateRule(ruleIdx, {
@@ -315,7 +663,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                     type="text"
                     className="ps-visual-events__input"
                     aria-label="Condition comparison value"
-                    placeholder="expected value"
+                    placeholder={valPlaceholder}
                     value={String(cond.value ?? '')}
                     onChange={e =>
                       updateRule(ruleIdx, {
@@ -334,35 +682,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                   + Action
                 </Button>
               </div>
-              {(rule.actions || []).map((act, actIdx) => (
-                <div key={actIdx} className="ps-visual-events__action-card">
-                  <select
-                    aria-label="Action type"
-                    className="ps-visual-events__select"
-                    value={act.type}
-                    onChange={e =>
-                      updateAction(ruleIdx, 'actions', actIdx, createDefaultAction(e.target.value))
-                    }
-                  >
-                    {EVENT_ACTIONS.map(a => (
-                      <option key={a.id} value={a.id}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ActionFields
-                    action={act}
-                    onChange={next => updateAction(ruleIdx, 'actions', actIdx, next)}
-                  />
-                  <Button
-                    appearance="ghost"
-                    size="xs"
-                    onClick={() => removeAction(ruleIdx, 'actions', actIdx)}
-                  >
-                    ✕
-                  </Button>
-                </div>
-              ))}
+              {renderActionList('actions', 'Action type')}
             </div>
 
             {hasCondition && (
@@ -377,40 +697,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                     + Else Action
                   </Button>
                 </div>
-                {(rule.elseActions || []).map((act, actIdx) => (
-                  <div key={actIdx} className="ps-visual-events__action-card">
-                    <select
-                      aria-label="Else action type"
-                      className="ps-visual-events__select"
-                      value={act.type}
-                      onChange={e =>
-                        updateAction(
-                          ruleIdx,
-                          'elseActions',
-                          actIdx,
-                          createDefaultAction(e.target.value)
-                        )
-                      }
-                    >
-                      {EVENT_ACTIONS.map(a => (
-                        <option key={a.id} value={a.id}>
-                          {a.label}
-                        </option>
-                      ))}
-                    </select>
-                    <ActionFields
-                      action={act}
-                      onChange={next => updateAction(ruleIdx, 'elseActions', actIdx, next)}
-                    />
-                    <Button
-                      appearance="ghost"
-                      size="xs"
-                      onClick={() => removeAction(ruleIdx, 'elseActions', actIdx)}
-                    >
-                      ✕
-                    </Button>
-                  </div>
-                ))}
+                {renderActionList('elseActions', 'Else action type')}
               </div>
             )}
           </section>

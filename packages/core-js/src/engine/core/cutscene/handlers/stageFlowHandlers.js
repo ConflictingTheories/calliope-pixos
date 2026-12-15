@@ -359,17 +359,18 @@ export async function doHook(player, action, args) {
       }
       break;
 
-    case 'runScript':
-      if (args.name) {
+    case 'runScript': {
+      const scriptRef = args?.name || args?.path;
+      if (scriptRef) {
         try {
           if (typeof player.engine?.spritz?.interpreter?.runScript === 'function') {
-            await player.engine.spritz.interpreter.runScript(args.name);
+            await player.engine.spritz.interpreter.runScript(scriptRef);
           } else {
             const zip = player.engine?.spritz?.zip || player.engine?.spritz?.world?.zip;
             const entry =
-              zip?.file?.(args.name) ||
-              zip?.file?.(`scripts/${args.name}.pxs`) ||
-              zip?.file?.(`triggers/${args.name}.pxs`);
+              zip?.file?.(scriptRef) ||
+              zip?.file?.(`scripts/${scriptRef}.pxs`) ||
+              zip?.file?.(`triggers/${scriptRef}.pxs`);
             if (entry && typeof entry.async === 'function') {
               const interpreter = new PixoScriptInterpreter(player.engine);
               const zone = player.engine?.spritz?.world?.currentZone || null;
@@ -379,10 +380,11 @@ export async function doHook(player, action, args) {
             }
           }
         } catch (err) {
-          console.warn('[PxcPlayer] Script execution failed:', args.name, err);
+          console.warn('[PxcPlayer] Script execution failed:', scriptRef, err);
         }
       }
       break;
+    }
 
     default:
       console.warn('[PxcPlayer] Unknown hook action:', action);

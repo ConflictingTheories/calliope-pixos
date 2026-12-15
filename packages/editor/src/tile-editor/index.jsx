@@ -37,6 +37,7 @@ function TilePreview({
   geometryData,
   tilesetData = null,
   atlasImage = null,
+  activeLayerIndex = null,
   size = 180,
 }) {
   const canvasRef = useRef(null);
@@ -79,9 +80,14 @@ function TilePreview({
       return;
     }
 
+    const previewComponents =
+      activeLayerIndex !== null && components[activeLayerIndex]
+        ? [components[activeLayerIndex]]
+        : components;
+
     // Try textured 3D rendering via tileGeometry.js when geometry + tileset exist
     if (geometryData && tilesetData) {
-      const flatTile = componentsToArray(components);
+      const flatTile = componentsToArray(previewComponents);
       const all = buildTileTriangles(flatTile, geometryData, tilesetData, {
         imageSize: atlasImage ? [atlasImage.naturalWidth, atlasImage.naturalHeight] : undefined,
       });
@@ -167,7 +173,7 @@ function TilePreview({
       'rgba(244, 114, 182, 0.4)',
     ];
 
-    components.forEach((comp, idx) => {
+    previewComponents.forEach((comp, idx) => {
       const zOff = (comp.zOffset || 0) * 0.1;
       const color = layerColors[idx % layerColors.length];
       const strokeColor = color.replace('0.4)', '0.8)');
@@ -212,7 +218,7 @@ function TilePreview({
     ctx.fillText(`${components.length} layer(s)`, 6, size - 6);
     ctx.textAlign = 'right';
     ctx.fillText('Z-up', size - 6, size - 6);
-  }, [components, geometryData, tilesetData, atlasImage, camera, size]);
+  }, [components, geometryData, tilesetData, atlasImage, activeLayerIndex, camera, size]);
 
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
@@ -544,12 +550,14 @@ function TileEditor({
       cancelled = true;
     };
   }, [atlasSrc]);
-  // tiles: Object with named keys
+  // tiles: Object with named keys (array entries), plus preserved non-array metadata (e.g. extends)
   const [tiles, setTiles] = useState({});
+  const [tileMeta, setTileMeta] = useState({});
   const [tileNames, setTileNames] = useState([]);
   const [selectedTileName, setSelectedTileName] = useState(null);
   const [selectedTileNames, setSelectedTileNames] = useState([]);
   const [lastSelectedIndex, setLastSelectedIndex] = useState(-1);
+  const [isolatedLayerIdx, setIsolatedLayerIdx] = useState(null);
   const [geometryNames, setGeometryNames] = useState([]);
   const [geometryData, setGeometryData] = useState(null);
   const [error, setError] = useState(null);
@@ -613,20 +621,27 @@ function TileEditor({
     setSelectedTileNames(sel.names);
   }, []);
 
-  // Parse incoming tile content
+  // Parse incoming tile content (separating array tile definitions from metadata keys like "extends")
   useEffect(() => {
     if (content) {
       try {
         const obj = JSON.parse(content);
-        // tiles.json is a flat object with named tiles
         if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-          setTiles(obj);
-          const names = Object.keys(obj);
+          const parsedTiles = {};
+          const parsedMeta = {};
+          for (const [k, v] of Object.entries(obj)) {
+            if (Array.isArray(v)) parsedTiles[k] = v;
+            else parsedMeta[k] = v;
+          }
+          setTiles(parsedTiles);
+          setTileMeta(parsedMeta);
+          const names = Object.keys(parsedTiles);
           setTileNames(names);
           if (names.length > 0 && !selectedTileName) {
             setSelectedTileName(names[0]);
             setSelectedTileNames([names[0]]);
           }
+          setIsolatedLayerIdx(null);
           // A newly loaded document starts with a fresh undo history.
           historyRef.current.clear();
           setDirty(false);
@@ -699,7 +714,7 @@ function TileEditor({
       ...parseTileComponents(before),
       {
         geometry: geometryNames[0] || 'FLAT_ALL',
-        texture: 'FLOOR',
+        texture: textureList[0] || 'FLOOR',
         zOffset: 0,
         flags: null,
       },
@@ -717,7 +732,7 @@ function TileEditor({
       () => apply(before),
       () => apply(after)
     );
-  }, [selectedTileName, tiles, geometryNames, pushHistory]);
+  }, [selectedTileName, tiles, geometryNames, textureList, pushHistory]);
 
   // Remove a component (undoable)
   const removeComponent = useCallback(
@@ -1181,13 +1196,13 @@ function TileEditor({
     [tiles, captureSelection, applySelection, pushHistory]
   );
 
-  // Save handler
+  // Save handler (preserving non-array metadata keys like extends)
   const handleSave = useCallback(() => {
     if (onSave) {
-      onSave(tiles);
+      onSave({ ...tileMeta, ...tiles });
       setDirty(false);
     }
-  }, [tiles, onSave]);
+  }, [tileMeta, tiles, onSave]);
 
   useEffect(() => {
     if (!effectiveTabId) return;
@@ -1517,6 +1532,7 @@ function TileEditor({
                 geometryData={geometryData}
                 tilesetData={tilesetData}
                 atlasImage={atlasImage}
+                activeLayerIndex={isolatedLayerIdx}
               />
 
               {/* Info */}
@@ -1577,32 +1593,134 @@ function TileEditor({
                     display: 'flex',
                     flexWrap: 'wrap',
                     gap: '6px',
-                    marginBottom: '10px',
+                    marginBottom: '8px',
                   }}
                 >
-                  {components.map((comp, idx) => (
-                    <span
-                      key={idx}
+                  {components.map((comp, idx) => {
+                    const isIso = isolatedLayerIdx === idx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setIsolatedLayerIdx(isIso ? null : idx)}
+                        title={isIso ? 'Show all layers' : `Isolate Layer ${idx + 1} in 3D preview`}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                          background: isIso
+                            ? 'var(--color-brand-secondary-muted, rgba(56,189,248,0.18))'
+                            : 'var(--color-bg-secondary)',
+                          border: isIso
+                            ? '1px solid var(--color-brand-secondary, #38bdf8)'
+                            : '1px solid var(--color-border-subtle)',
+                          color: 'var(--color-text-secondary)',
+                        }}
+                      >
+                        <strong style={{ color: 'var(--color-text-primary)' }}>L{idx + 1}</strong>
+                        <span>{comp.geometry || '—'}</span>
+                        <span style={{ opacity: 0.5 }}>·</span>
+                        <span>{comp.texture || '—'}</span>
+                        <span style={{ opacity: 0.65 }}>Z {comp.zOffset ?? 0}</span>
+                      </button>
+                    );
+                  })}
+                  {isolatedLayerIdx !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setIsolatedLayerIdx(null)}
                       style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
                         padding: '2px 7px',
                         borderRadius: '999px',
-                        fontSize: '11px',
-                        background: 'var(--color-bg-secondary)',
-                        border: '1px solid var(--color-border-subtle)',
+                        fontSize: '10px',
+                        cursor: 'pointer',
+                        background: 'transparent',
+                        border: '1px dashed var(--color-border-strong)',
                         color: 'var(--color-text-secondary)',
                       }}
                     >
-                      <strong style={{ color: 'var(--color-text-primary)' }}>L{idx + 1}</strong>
-                      <span>{comp.geometry || '—'}</span>
-                      <span style={{ opacity: 0.5 }}>·</span>
-                      <span>{comp.texture || '—'}</span>
-                      <span style={{ opacity: 0.65 }}>Z {comp.zOffset ?? 0}</span>
-                    </span>
-                  ))}
+                      Show All
+                    </button>
+                  )}
                 </div>
+                {/* Effective resolved traits inherited from Geometry + Tileset */}
+                {(() => {
+                  const badges = [];
+                  if (tileMeta?.extends) {
+                    badges.push({ label: `extends: ${tileMeta.extends}`, tone: 'muted' });
+                  }
+                  const baseGeo = geometryData?.[components[0]?.geometry];
+                  if (baseGeo) {
+                    const t = baseGeo.type ?? 0;
+                    const walkLabel =
+                      t === 15
+                        ? 'Walkable (All)'
+                        : t === 0
+                          ? 'Blocked (Solid)'
+                          : `Walk mask ${t}`;
+                    badges.push({ label: walkLabel, tone: t === 0 ? 'warn' : 'ok' });
+                    if (Array.isArray(baseGeo.walkPoly) && baseGeo.walkPoly.length > 0) {
+                      badges.push({ label: `walkPoly (${baseGeo.walkPoly.length} tri)`, tone: 'info' });
+                    }
+                  }
+                  const seenTex = new Set(components.map(c => c.texture).filter(Boolean));
+                  for (const tex of seenTex) {
+                    if (tilesetData?.emissive?.[tex]) badges.push({ label: `✨ Emissive (${tex})`, tone: 'info' });
+                    if (tilesetData?.tileLights?.[tex]) badges.push({ label: `💡 Light (${tex})`, tone: 'info' });
+                    if (tilesetData?.tileEmitters?.[tex]) badges.push({ label: `🔥 Emitter (${tex})`, tone: 'info' });
+                    if (tilesetData?.animations?.[tex]) badges.push({ label: `🎞️ Animated (${tex})`, tone: 'info' });
+                    if (tilesetData?.sideTextures?.[tex]) badges.push({ label: `Side: ${tilesetData.sideTextures[tex]}`, tone: 'muted' });
+                    const flags = tilesetData?.tileMetadata?.[tex]?.flags || {};
+                    for (const [fk, fv] of Object.entries(flags)) {
+                      if (fv) badges.push({ label: `flag:${fk}`, tone: 'warn' });
+                    }
+                  }
+                  if (badges.length === 0) return null;
+                  return (
+                    <div
+                      aria-label="Inherited engine properties"
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '5px',
+                        marginBottom: '10px',
+                      }}
+                    >
+                      {badges.map((b, i) => (
+                        <span
+                          key={i}
+                          style={{
+                            fontSize: '10px',
+                            padding: '1px 6px',
+                            borderRadius: '4px',
+                            background:
+                              b.tone === 'ok'
+                                ? 'rgba(34,197,94,0.14)'
+                                : b.tone === 'warn'
+                                  ? 'rgba(245,158,11,0.14)'
+                                  : b.tone === 'info'
+                                    ? 'rgba(56,189,248,0.14)'
+                                    : 'rgba(148,163,184,0.14)',
+                            color:
+                              b.tone === 'ok'
+                                ? '#4ade80'
+                                : b.tone === 'warn'
+                                  ? '#fbbf24'
+                                  : b.tone === 'info'
+                                    ? '#7dd3fc'
+                                    : 'var(--color-text-secondary)',
+                          }}
+                        >
+                          {b.label}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
                 <div
                   style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
                 >

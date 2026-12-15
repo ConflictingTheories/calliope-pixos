@@ -651,56 +651,89 @@ function StoryboardEditor({
         {/* Action editor */}
         {ev.type === 'action' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {/* Quick action buttons */}
-            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-              {[
-                { label: '🖼️', cmd: '@backdrop ', title: 'Set backdrop' },
-                { label: '👤', cmd: '@char ', title: 'Add character' },
-                { label: '🎵', cmd: '@do playBgm [name=]', title: 'Play music' },
-                { label: '🔊', cmd: '@do playSfx [name=]', title: 'Play sound' },
-                { label: '🌀', cmd: '@transition ', title: 'Transition' },
-                { label: '🔇', cmd: '@do stopBgm', title: 'Stop music' },
-                {
-                  label: '✨',
-                  cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]',
-                  title: 'Spawn VFX particles',
-                },
-                {
-                  label: '🎥',
-                  cmd: '@camera zoom [distance=10] [duration=350]',
-                  title: 'Camera zoom',
-                },
-                { label: '💥', cmd: '@hitstop 140', title: 'Impact hitstop' },
-                {
-                  label: '🚩',
-                  cmd: '@do setFlag [name=quest_started,value=true]',
-                  title: 'Set state flag',
-                },
-                {
-                  label: '🔀',
-                  cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch',
-                  title: 'Dialogue choice',
-                },
-                { label: '🏷️', cmd: '@label yes_branch', title: 'Branch label' },
-              ].map(({ label, cmd, title }) => (
-                <button
-                  key={cmd}
-                  onClick={() => updateEvent(selectedIndex, 'command', cmd)}
+            {/* Categorized SpritzCut 2.0 command palette */}
+            {[
+              {
+                group: 'Stage & Camera',
+                items: [
+                  { label: '🖼️ Backdrop', cmd: '@backdrop textures/room.png [fadeIn=500]' },
+                  { label: '🎥 Cam Zoom', cmd: '@camera zoom [distance=10] [duration=350]' },
+                  { label: '📷 Cam Focus', cmd: '@camera focus [x=5] [y=5] [duration=400]' },
+                  { label: '📳 Shake', cmd: '@camera shake [intensity=6] [duration=300]' },
+                  { label: '🌀 Transition', cmd: '@transition fade [direction=out,duration=500]' },
+                  { label: '🗺️ Zone', cmd: '@zone next_zone [effect=fade,duration=500]' },
+                ],
+              },
+              {
+                group: 'Atmosphere & VFX',
+                items: [
+                  { label: '🌅 Atmosphere', cmd: '@atmosphere dusk [duration=600]' },
+                  { label: '🌫️ Fog', cmd: '@fog [color=#1e293b] [near=8] [far=28]' },
+                  { label: '✨ Bloom', cmd: '@bloom [intensity=0.8] [threshold=0.6]' },
+                  { label: '💡 Light', cmd: '@light [color=#fbbf24] [intensity=1.2]' },
+                  { label: '🔥 VFX', cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
+                  { label: '⚡ Effect', cmd: '@effect flash [duration=180]' },
+                  { label: '💥 Hitstop', cmd: '@hitstop 140' },
+                  { label: '⏩ Time Scale', cmd: '@timescale 0.35 [duration=400]' },
+                ],
+              },
+              {
+                group: 'Characters, Audio & Flow',
+                items: [
+                  { label: '👤 Char', cmd: '@char HERO sprite=characters/hero' },
+                  { label: '🚶 Walk', cmd: '@sprite npc walk 10 13 [duration=550]' },
+                  { label: '💭 Bubble', cmd: '@bubble hero "!" [duration=900]' },
+                  { label: '🎵 BGM', cmd: '@do playBgm [name=audio/music/bgm_theme.wav]' },
+                  { label: '🔊 SFX', cmd: '@do playSfx [name=audio/sfx/impact.wav]' },
+                  { label: '🔇 Stop BGM', cmd: '@do stopBgm' },
+                  { label: '🚩 Set Flag', cmd: '@do setFlag [name=quest_started,value=true]' },
+                  { label: '📜 Script', cmd: '@script scripts/event.pxs' },
+                  {
+                    label: '🔀 Choice',
+                    cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch',
+                  },
+                  { label: '🏷️ Label', cmd: '@label yes_branch' },
+                  { label: '↪️ Goto', cmd: '@goto end_scene' },
+                ],
+              },
+            ].map(({ group, items }) => (
+              <div key={group} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <span
                   style={{
-                    padding: '6px 10px',
-                    background: 'var(--color-bg-surface)',
-                    border: '1px solid var(--color-border-default)',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    transition: 'all 0.15s',
+                    fontSize: '9px',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    color: 'var(--color-text-tertiary)',
                   }}
-                  title={title}
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
+                  {group}
+                </span>
+                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                  {items.map(({ label, cmd }) => (
+                    <button
+                      key={cmd}
+                      type="button"
+                      onClick={() => updateEvent(selectedIndex, 'command', cmd)}
+                      style={{
+                        padding: '3px 7px',
+                        background: 'var(--color-bg-surface)',
+                        border: '1px solid var(--color-border-default)',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        color: 'var(--color-text-primary)',
+                        fontSize: '10px',
+                        fontWeight: 500,
+                        transition: 'all 0.15s',
+                      }}
+                      title={cmd}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
             {/* Command input */}
             <input
               type="text"
@@ -1664,6 +1697,8 @@ function CutsceneTool({
                 gridTemplateColumns: 'repeat(3, 1fr)',
                 gap: '4px',
                 marginTop: '8px',
+                maxHeight: '210px',
+                overflowY: 'auto',
               }}
             >
               {[
@@ -1672,6 +1707,26 @@ function CutsceneTool({
                   label: '🖼️ Backdrop',
                   template: '@mode backdrop\n@backdrop textures/room.png [fadeIn=500]',
                 },
+                { label: '🎭 Live 3D', template: '@live3d on' },
+                { label: '🎥 Cam Zoom', template: '@camera zoom [distance=10] [duration=350]' },
+                {
+                  label: '📷 Cam Focus',
+                  template: '@camera focus [x=5] [y=5] [duration=400]',
+                },
+                {
+                  label: '📳 Cam Shake',
+                  template: '@camera shake [intensity=6] [duration=300]',
+                },
+                { label: '🌅 Atmosphere', template: '@atmosphere dusk [duration=600]' },
+                { label: '🌫️ Fog', template: '@fog [color=#1e293b] [near=8] [far=28]' },
+                { label: '✨ Bloom', template: '@bloom [intensity=0.8] [threshold=0.6]' },
+                { label: '🎯 Focal Shift', template: '@focal [distance=12] [blur=2.5]' },
+                { label: '💡 Light', template: '@light [color=#fbbf24] [intensity=1.2]' },
+                { label: '🌌 Skybox', template: '@skybox twilight' },
+                { label: '🔥 VFX Burst', template: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
+                { label: '⚡ Screen FX', template: '@effect flash [duration=180]' },
+                { label: '💥 Hitstop', template: '@hitstop 140' },
+                { label: '⏩ Time Scale', template: '@timescale 0.35 [duration=400]' },
                 { label: '🚶 Walk Sprite', template: '@sprite npc walk 10 13 [duration=550]' },
                 { label: '🧭 Face Sprite', template: '@sprite hero face N' },
                 { label: '👤 Character', template: '@char HERO sprite=characters/hero' },
@@ -1679,6 +1734,7 @@ function CutsceneTool({
                   label: '💬 Speaker',
                   template: '@speaker Guide [portrait=textures/portraits/guide.png]\nHello!',
                 },
+                { label: '💭 Bubble', template: '@bubble hero "!" [duration=900]' },
                 {
                   label: '🔀 Branch Choice',
                   // Canonical SpritzCut choice syntax — the parser also accepts the
@@ -1686,6 +1742,16 @@ function CutsceneTool({
                   // `@choice` form so both editors stay consistent.
                   template:
                     '@choice "Ready to go" -> ready_branch | "Tell me more" -> info_branch\n@label ready_branch\nHERO: Let us move.\n@goto end_scene\n@label info_branch\nHERO: Explain the plan first.\n@label end_scene',
+                },
+                {
+                  label: '❓ If Flag',
+                  template:
+                    '@if quest_started\nHERO: We already began the quest.\n@else\nHERO: Let us get started.\n@endif',
+                },
+                {
+                  label: '🔀 Parallel',
+                  template:
+                    '@parallel\n@camera zoom [distance=10] [duration=400]\n@vfx fire [x=5] [y=5] [z=1] [count=48]\n@endparallel',
                 },
                 { label: '🏷️ Label', template: '@label branch_a' },
                 { label: '↪️ Goto', template: '@goto end_scene' },
@@ -1697,7 +1763,12 @@ function CutsceneTool({
                   label: '🎵 BGM',
                   template: '@do playBgm [name=audio/music/bgm_theme.wav]',
                 },
+                {
+                  label: '🔊 SFX',
+                  template: '@do playSfx [name=audio/sfx/impact.wav]',
+                },
                 { label: '🚩 Set Flag', template: '@do setFlag [name=briefing_done,value=true]' },
+                { label: '📜 Run Script', template: '@script scripts/event.pxs' },
                 { label: '⏱️ Wait', template: 'wait 1000' },
                 { label: '⌨️ Wait Input', template: 'waitInput' },
                 {
@@ -1788,7 +1859,7 @@ function CutsceneTool({
                       onChange={e => {
                         const p = e.target.value;
                         if (!p) return;
-                        insertTemplate(`@do runScript [path=${p}]`);
+                        insertTemplate(`@do runScript [name=${p}]`);
                       }}
                       className="ps-input"
                       style={{ flex: 1, fontSize: '11px', padding: '3px 6px' }}
