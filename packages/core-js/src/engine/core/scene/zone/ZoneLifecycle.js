@@ -4,6 +4,8 @@
  * when switching between zones so inactive zones never linger or compete.
  */
 
+import { normalizeZoneLight } from '@Engine/core/render/light.js';
+
 export function deactivateZone(zone) {
   zone._active = false;
   if (zone.audio) zone.audio.pauseAudio?.();
@@ -47,16 +49,17 @@ export function activateZone(zone) {
   if (Array.isArray(zone.lights) && lm?.addLight) {
     for (const l of zone.lights) {
       if (!l) continue;
+      const nl = normalizeZoneLight(l);
       lm.addLight(
-        l.id,
-        l.pos,
-        l.color,
-        l.attenuation,
-        l.direction,
-        l.density,
-        l.scatteringCoefficients,
-        l.enabled,
-        l.flicker || null
+        nl.id,
+        nl.pos,
+        nl.color,
+        nl.attenuation,
+        nl.direction,
+        nl.density,
+        nl.scatteringCoefficients,
+        nl.enabled,
+        nl.flicker
       );
     }
   }

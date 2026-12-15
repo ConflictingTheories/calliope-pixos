@@ -13,6 +13,7 @@
 
 import Item from './Item.js';
 import { debug } from '../../utils/debug-logger.js';
+import ScriptBoundary from '../../scripting/ScriptBoundary.js';
 
 /**
  * Inventory - Manages a collection of items with stacking and categories.
@@ -224,8 +225,6 @@ export default class Inventory {
     // Execute onUse script if available (via sandboxed ScriptBoundary)
     if (item.onUse && context.engine) {
       try {
-        const ScriptBoundaryModule = await import('../../scripting/ScriptBoundary.js');
-        const ScriptBoundary = ScriptBoundaryModule.default || ScriptBoundaryModule.ScriptBoundary;
         const boundary = new ScriptBoundary({
           createWorker: () =>
             new Worker(new URL('../../scripting/script-worker.js', import.meta.url), {

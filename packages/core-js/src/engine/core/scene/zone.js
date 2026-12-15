@@ -31,6 +31,7 @@ import { debug } from '@Engine/utils/debug-logger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import RemotePackage from '@Engine/utils/RemotePackage.js';
 import { applyZoneSkybox } from '@Engine/core/render/skybox.js';
+import { normalizeZoneLight } from '@Engine/core/render/light.js';
 import { buildZoneChunks, TileOverlayBuffer } from './ZoneMeshBuilder.js';
 import GeoGridSystem from './GeoGridSystem.js';
 import {
@@ -696,24 +697,17 @@ export default class Zone extends Loadable {
         this.lights = zoneJson.lights ?? [];
         const lm = this.engine.renderManager.lightManager;
         for (const l of this.lights) {
-          const rawColor = Array.isArray(l.color) ? l.color : [1, 1, 1];
-          const color = rawColor.some(v => v > 1) ? rawColor.map(v => v / 255) : rawColor;
-          let attenuation = l.attenuation;
-          if (!attenuation && typeof l.radius === 'number' && l.radius > 0) {
-            const r = Math.max(0.5, l.radius);
-            attenuation = [1.0, 2.0 / r, 1.0 / (r * r)];
-          }
-          const density = l.density ?? l.intensity;
+          const nl = normalizeZoneLight(l);
           lm.addLight(
-            l.id,
-            l.pos,
-            color,
-            attenuation,
-            l.direction,
-            density,
-            l.scatteringCoefficients,
-            l.enabled,
-            l.flicker || null
+            nl.id,
+            nl.pos,
+            nl.color,
+            nl.attenuation,
+            nl.direction,
+            nl.density,
+            nl.scatteringCoefficients,
+            nl.enabled,
+            nl.flicker
           );
         }
       } catch (e) {

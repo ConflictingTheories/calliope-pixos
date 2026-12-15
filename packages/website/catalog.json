@@ -303,6 +303,7 @@
       "version": "1.0.0",
       "description": "Weathered mossy monoliths, glowing cyan rune stones, cracked flagstones, shattered & intact fluted 3D columns, ruined arches, and crystal obelisks.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/ancient-colossus-ruins.pxpack",
       "sourcePath": "packages/demos/packs/ancient-colossus-ruins"
     },
     {
@@ -311,7 +312,26 @@
       "version": "1.0.0",
       "description": "Animated starfield void, floating astral flagstones, stained-glass mosaic medallions, luminous crystal spires, and arcane portal rings.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/celestial-sanctuary.pxpack",
       "sourcePath": "packages/demos/packs/celestial-sanctuary"
+    },
+    {
+      "id": "hearth-chiptune-ost",
+      "title": "Emberfall Hearth & Tavern Audio Pack",
+      "version": "1.0.0",
+      "description": "3 seamless fantasy OGG music loops plus 9 retro-crisp UI chimes, footsteps, impacts, and dialogue voice blips.",
+      "format": ".pxpack",
+      "archiveUrl": "/packs/hearth-chiptune-ost.pxpack",
+      "sourcePath": "packages/website/packs/hearth-chiptune-ost.pxpack"
+    },
+    {
+      "id": "hero-rig-pack",
+      "title": "Modular 48x64 Hero Overlay Pack",
+      "version": "1.0.0",
+      "description": "Formalized 48x64 (2x crisp) base hero rig plus 15 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, blade, and aura sheets.",
+      "format": ".pxpack",
+      "archiveUrl": "/packs/hero-rig-pack.pxpack",
+      "sourcePath": "packages/website/packs/hero-rig-pack.pxpack"
     },
     {
       "id": "jungle-mana-overworld",
@@ -319,6 +339,7 @@
       "version": "1.0.0",
       "description": "Lush layered meadows, wildflower glades, dirt paths, vine-draped earthen cliffs, animated rivers, wooden & mossy stone bridges, and floating island geometry.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/jungle-mana-overworld.pxpack",
       "sourcePath": "packages/demos/packs/jungle-mana-overworld"
     },
     {
@@ -327,6 +348,7 @@
       "version": "1.0.0",
       "description": "Riveted iron and rusted steel decking, grated vents, copper pipe networks, animated magitek fluid conduits, brass gears, and industrial catwalks.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/magitek-precursor-foundry.pxpack",
       "sourcePath": "packages/demos/packs/magitek-precursor-foundry"
     },
     {
@@ -335,7 +357,17 @@
       "version": "1.0.0",
       "description": "Gothic castle ashlar, checkerboard marble halls, luminous stained-glass lancets, animated brass clockwork gears, wrought-iron railings, and vaulted 3D arches.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/medieval-twilight-citadel.pxpack",
       "sourcePath": "packages/demos/packs/medieval-twilight-citadel"
+    },
+    {
+      "id": "pixel-vfx-grimoire",
+      "title": "Elemental Pixel-Art VFX & Transitions Grimoire",
+      "version": "1.0.0",
+      "description": "6 native PixoSpritz dual-buffer pixel-art VFX presets and 4 SpritzCut 2.0 transition and choreography scripts ready for Studio.",
+      "format": ".pxpack",
+      "archiveUrl": "/packs/pixel-vfx-grimoire.pxpack",
+      "sourcePath": "packages/website/packs/pixel-vfx-grimoire.pxpack"
     },
     {
       "id": "quest-journal",
@@ -343,6 +375,7 @@
       "version": "1.0.0",
       "description": "Drop-in quest tracking: register, start, and complete quests with a HUD journal panel and toasts.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/quest-journal.pxpack",
       "sourcePath": "packages/demos/packs/quest-journal"
     },
     {
@@ -351,6 +384,7 @@
       "version": "1.0.0",
       "description": "Treasure chests (closed/open), glowing rune pads, animated torches, crates, barrels, doors, ladders, levers, and elemental crystal props with 3D geometry.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/rpg-props-interactables.pxpack",
       "sourcePath": "packages/demos/packs/rpg-props-interactables"
     },
     {
@@ -359,6 +393,7 @@
       "version": "1.0.0",
       "description": "Brushed bulkhead plating, animated cyan energy conduits, viewport starfields, hex grates, airlocks, reactor consoles, and modular 3D catwalk geometry for sci-fi RPGs.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/space-opera-station.pxpack",
       "sourcePath": "packages/demos/packs/space-opera-station"
     },
     {
@@ -367,7 +402,26 @@
       "version": "1.0.0",
       "description": "Genre-agnostic turn-based battle loop with skill data, HP/MP meters, and toasts.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/turn-battle.pxpack",
       "sourcePath": "packages/demos/packs/turn-battle"
+    },
+    {
+      "id": "verdant-terrace-tiles",
+      "title": "Verdant Sanctum Terrace & Grotto Tileset",
+      "version": "1.0.0",
+      "description": "26 tile definitions covering sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge geometry tuned for 2.5D zones.",
+      "format": ".pxpack",
+      "archiveUrl": "/packs/verdant-terrace-tiles.pxpack",
+      "sourcePath": "packages/website/packs/verdant-terrace-tiles.pxpack"
+    },
+    {
+      "id": "vn-dialogue-frames",
+      "title": "Storybook Spritz UI & Dialogue Frames",
+      "version": "1.0.0",
+      "description": "4 verified 48x48 9-slice dialogue themes and borders for RPGs, visual novels, and interactive movies.",
+      "format": ".pxpack",
+      "archiveUrl": "/packs/vn-dialogue-frames.pxpack",
+      "sourcePath": "packages/website/packs/vn-dialogue-frames.pxpack"
     },
     {
       "id": "world-clock",
@@ -375,6 +429,7 @@
       "version": "1.0.0",
       "description": "Day/night clock, calendar events, and crop growth driven by emitted world events.",
       "format": ".pxpack",
+      "archiveUrl": "/packs/world-clock.pxpack",
       "sourcePath": "packages/demos/packs/world-clock"
     }
   ]

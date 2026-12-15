@@ -22,6 +22,7 @@ export default defineConfig({
         },
         // Ensure UMD build uses the correct format
         format: 'umd',
+        exports: 'named',
       },
     },
     sourcemap: true,

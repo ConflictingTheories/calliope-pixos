@@ -378,6 +378,25 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.update_stamina_bar(current: number, max: number, label?: string)`       | Updates the HUD stamina bar readout.                        |
 | `pixos.update_turn_order(units: table)`                                        | Updates the tactical turn-order strip on the HUD.           |
 
+### Declarative HUD (`pixos.ui.*`)
+
+| Function                                                           | Description                                                                        |
+| :----------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `pixos.ui.clear()`                                                 | Removes all declarative HUD widgets, menus, and toasts.                            |
+| `pixos.ui.consume_menu(id: string)`                                | Returns and clears the latest player selection for a declarative HUD menu, or nil. |
+| `pixos.ui.counter(id: string, spec: table)`                        | Creates or updates a declarative HUD numeric/text counter badge.                   |
+| `pixos.ui.dismiss_toast(id: string)`                               | Dismisses an active declarative HUD toast notification by ID.                      |
+| `pixos.ui.has_open_menu()`                                         | Returns true if any declarative HUD menu is currently open.                        |
+| `pixos.ui.hide_menu(id?: string)`                                  | Hides a specific declarative HUD menu or all open menus if id is omitted.          |
+| `pixos.ui.menu(id: string, spec: table)`                           | Displays a declarative interactive HUD menu with selectable items.                 |
+| `pixos.ui.meter(id: string, spec: table)`                          | Creates or updates a declarative HUD progress meter (HP, MP, stamina, charge).     |
+| `pixos.ui.panel(id: string, spec: table)`                          | Creates or updates a declarative HUD info panel with title and body/rows.          |
+| `pixos.ui.remove(id: string)`                                      | Removes a declarative HUD widget by ID.                                            |
+| `pixos.ui.select_menu(id: string, indexOrValue: number \| string)` | Programmatically selects an item in an open declarative HUD menu.                  |
+| `pixos.ui.set_visible(id: string, visible: boolean)`               | Shows or hides a declarative HUD widget by ID.                                     |
+| `pixos.ui.snapshot()`                                              | Returns a snapshot table of all active declarative HUD widgets, menus, and toasts. |
+| `pixos.ui.toast(msg: string, opts?: table)`                        | Displays a transient toast notification via the declarative HUD manager.           |
+
 ### Input
 
 | Function                                                                     | Description                                                                       |

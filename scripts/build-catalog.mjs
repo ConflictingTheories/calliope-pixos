@@ -248,6 +248,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
   }
 
   const packs = [];
+  const seenPackIds = new Set();
   const packsDir = join(baseDemosDir, 'packs');
   if (existsSync(packsDir)) {
     for (const entry of readdirSync(packsDir, { withFileTypes: true })) {
@@ -256,20 +257,53 @@ export function buildCatalog({ root = repoRoot } = {}) {
       if (!existsSync(packJsonPath)) continue;
       try {
         const packMeta = JSON.parse(readFileSync(packJsonPath, 'utf8'));
+        const packId = packMeta.id || entry.name;
+        seenPackIds.add(packId);
+        const archivePath = join(root, 'packages', 'website', 'packs', `${packId}.pxpack`);
         packs.push({
-          id: packMeta.id || entry.name,
+          id: packId,
           title: packMeta.name || packMeta.title || entry.name,
           version: packMeta.version || '1.0.0',
           description: packMeta.description || '',
           format: '.pxpack',
+          ...(existsSync(archivePath) ? { archiveUrl: `/packs/${packId}.pxpack` } : {}),
           sourcePath: `packages/demos/packs/${entry.name}`,
         });
       } catch {
         // skip malformed pack
       }
     }
-    packs.sort((a, b) => a.id.localeCompare(b.id));
   }
+
+  // Include curated .pxpack archives declared in packages/website/data/ecosystem.json
+  // that do not have a separate source folder under packages/demos/packs/.
+  const ecoPath = join(root, 'packages', 'website', 'data', 'ecosystem.json');
+  if (existsSync(ecoPath)) {
+    try {
+      const eco = JSON.parse(readFileSync(ecoPath, 'utf8'));
+      for (const item of eco.catalog || []) {
+        if (item.format !== '.pxpack') continue;
+        const archiveUrl = item.archiveUrl || item.downloadPath || '';
+        const slugMatch = archiveUrl.match(/\/([^/]+)\.pxpack$/);
+        const packId = slugMatch ? slugMatch[1] : item.id;
+        if (!packId || seenPackIds.has(packId)) continue;
+        seenPackIds.add(packId);
+        packs.push({
+          id: packId,
+          title: item.title || item.name || packId,
+          version: item.version || '1.0.0',
+          description: item.summary || item.description || '',
+          format: '.pxpack',
+          ...(archiveUrl ? { archiveUrl } : {}),
+          sourcePath: `packages/website${archiveUrl.startsWith('/') ? archiveUrl : `/${archiveUrl}`}`,
+        });
+      }
+    } catch {
+      // ecosystem.json optional
+    }
+  }
+
+  packs.sort((a, b) => a.id.localeCompare(b.id));
 
   return {
     schemaVersion: '1.0.0',

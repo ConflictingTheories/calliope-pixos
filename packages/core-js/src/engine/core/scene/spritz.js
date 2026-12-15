@@ -17,6 +17,9 @@ import fs from '@Engine/shaders/fs.js';
 import vs from '@Engine/shaders/vs.js';
 import World from '@Engine/core/scene/world.js';
 import { debug } from '@Engine/utils/debug-logger.js';
+import { migrateManifest } from 'pixospritz-specs/migrations';
+import { validateManifest } from 'pixospritz-specs/validator';
+import { createAvatarDoc } from 'pixospritz-specs/byoc';
 
 const START_MENU_WIDTH = 150;
 const START_MENU_HEIGHT = 75;
@@ -104,8 +107,6 @@ export default class Spritz {
     }
 
     const rawManifest = await response.json();
-    const { migrateManifest } = await import('pixospritz-specs/migrations');
-    const { validateManifest } = await import('pixospritz-specs/validator');
 
     const { manifest } = migrateManifest(rawManifest);
     const validation = validateManifest(manifest);
@@ -190,7 +191,6 @@ export default class Spritz {
         throw new Error('exportAvatar: no avatar to export');
       }
 
-      const { createAvatarDoc } = await import('pixospritz-specs/byoc');
       const avatarData =
         typeof avatar.serialize === 'function'
           ? avatar.serialize()

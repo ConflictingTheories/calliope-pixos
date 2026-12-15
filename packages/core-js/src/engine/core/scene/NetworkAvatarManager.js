@@ -14,6 +14,7 @@
 import Avatar from './avatar.js';
 import { Vector } from '@Engine/utils/math/vector.js';
 import { debug } from '@Engine/utils/debug-logger.js';
+import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 
 /**
  * NetworkAvatarManager handles remote players' avatars in the world.
@@ -285,18 +286,14 @@ export default class NetworkAvatarManager {
         return;
       }
     }
-    import('@Engine/utils/loaders/ActionLoader.js')
-      .then(({ ActionLoader }) => {
-        if (ActionLoader) {
-          new ActionLoader(this.engine, action, params || {}, avatar, () => {});
-        }
-      })
-      .catch(err => {
-        console.warn(
-          `[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`,
-          err
-        );
-      });
+    try {
+      new ActionLoader(this.engine, action, params || {}, avatar, () => {});
+    } catch (err) {
+      console.warn(
+        `[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`,
+        err
+      );
+    }
   }
 
   /**

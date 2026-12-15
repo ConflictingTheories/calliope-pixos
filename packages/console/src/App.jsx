@@ -555,12 +555,9 @@ function App() {
     const engine = engineRef.current;
     if (!engine?.saveManager) return;
     if (isOverwrite && !opts.confirmed) {
-      if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
-        const proceed = window.confirm(`Overwrite existing save in Slot ${slotId}?`);
-        if (!proceed) return;
-      } else {
-        return;
-      }
+      setShowSaveDrawer(true);
+      setSaveNotice(`Confirm overwrite in the Saves drawer to replace Slot ${slotId}.`);
+      return;
     }
     const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
     refreshSaveSlots(engine);

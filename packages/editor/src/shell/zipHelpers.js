@@ -38,43 +38,87 @@ export const stripMapSidecars = mapObj => {
 };
 
 /**
- * Light schema bridge: engine/map store colors as 0-255 with `density`;
- * LightEditor works in 0-1 colors with `intensity`/`radius`.
+ * Light schema bridge: canonical `map.schema.json` stores 0-1 RGB `color`,
+ * `range`, `intensity`/`density`, `type`, `direction`, `angle`, `castShadow`,
+ * `flicker`, and `scatteringCoefficients`. Legacy 0-255 colors and `radius`
+ * are normalized on read and serialized back in canonical schema-valid 0-1 RGB.
  */
+const normalizeRgb01 = color => {
+  if (!Array.isArray(color) || color.length < 3) return [1, 1, 1];
+  const nums = color.slice(0, 3).map(v => Number(v) || 0);
+  const isByte = nums.some(v => v > 1);
+  return nums.map(v => Math.max(0, Math.min(1, isByte ? v / 255 : v)));
+};
+
 export const toLightEditor = light => {
   const source = light && typeof light === 'object' ? light : {};
+  const radius =
+    typeof source.radius === 'number'
+      ? source.radius
+      : typeof source.range === 'number'
+        ? source.range
+        : 10;
   return {
     ...source,
-    color: Array.isArray(source.color)
-      ? source.color.map(v => (Number(v) > 1 ? Number(v) / 255 : Number(v)))
-      : [1, 1, 1],
+    type: source.type || 'point',
+    color: normalizeRgb01(source.color),
     intensity:
       typeof source.intensity === 'number'
         ? source.intensity
         : typeof source.density === 'number'
           ? source.density
           : 1,
-    radius: typeof source.radius === 'number' ? source.radius : 10,
+    radius,
+    range: radius,
+    direction: Array.isArray(source.direction) ? [...source.direction] : [0, 0, -1],
+    angle: typeof source.angle === 'number' ? source.angle : 45,
+    castShadow: Boolean(source.castShadow),
+    flicker:
+      source.flicker === true
+        ? { speed: 0.14, amount: 0.12 }
+        : source.flicker && typeof source.flicker === 'object'
+          ? {
+              speed: Number(source.flicker.speed) || 0.14,
+              amount: Number(source.flicker.amount) || 0.12,
+            }
+          : null,
+    scatteringCoefficients: Array.isArray(source.scatteringCoefficients)
+      ? [...source.scatteringCoefficients]
+      : [0.06, 0.05, 0.04],
   };
 };
 
 export const toMapLight = (light, baseLight = null) => {
-  const { intensity, ...rest } = light || {};
-  const merged = { ...(baseLight || {}), ...rest };
-  let color = merged.color;
-  if (Array.isArray(light?.color)) {
-    color = light.color.map(v => Math.round(Number(v) <= 1 ? Number(v) * 255 : Number(v)));
-  } else if (!Array.isArray(color)) {
-    color = [255, 255, 255];
-  }
+  const merged = { ...(baseLight || {}), ...(light || {}) };
+  const color = normalizeRgb01(Array.isArray(light?.color) ? light.color : merged.color);
+  const intensity =
+    typeof light?.intensity === 'number'
+      ? light.intensity
+      : typeof light?.density === 'number'
+        ? light.density
+        : typeof merged.intensity === 'number'
+          ? merged.intensity
+          : typeof merged.density === 'number'
+            ? merged.density
+            : 1;
+  const range =
+    typeof light?.radius === 'number'
+      ? light.radius
+      : typeof light?.range === 'number'
+        ? light.range
+        : typeof merged.range === 'number'
+          ? merged.range
+          : typeof merged.radius === 'number'
+            ? merged.radius
+            : 10;
+
   return {
     ...merged,
+    type: merged.type || 'point',
     color,
-    density:
-      typeof intensity === 'number'
-        ? intensity
-        : typeof merged.density === 'number'
-          ? merged.density
-          : 1,
+    intensity,
+    density: intensity,
+    range,
+    radius: range,
   };
 };

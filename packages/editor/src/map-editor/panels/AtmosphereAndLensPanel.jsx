@@ -645,15 +645,23 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
 
               <SliderField
                 label="Shadow Strength"
-                value={shadows.strength ?? 0.55}
+                value={shadows.strength ?? 0.65}
                 min={0}
                 max={1}
                 step={0.02}
                 onChange={strength => patchShadows({ strength })}
               />
               <SliderField
+                label="Ambient Occlusion"
+                value={shadows.ambientOcclusion ?? 0.28}
+                min={0}
+                max={1}
+                step={0.02}
+                onChange={ambientOcclusion => patchShadows({ ambientOcclusion })}
+              />
+              <SliderField
                 label="PCF Softness"
-                value={shadows.softness ?? 1.5}
+                value={shadows.softness ?? 1.0}
                 min={0}
                 max={4}
                 step={0.1}
@@ -738,8 +746,8 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
                         key={res}
                         type="button"
                         role="radio"
-                        aria-checked={(shadows.resolution ?? 1024) === res}
-                        className={`map-atmo-segmented__btn${(shadows.resolution ?? 1024) === res ? ' is-active' : ''}`}
+                        aria-checked={(shadows.resolution ?? 2048) === res}
+                        className={`map-atmo-segmented__btn${(shadows.resolution ?? 2048) === res ? ' is-active' : ''}`}
                         onClick={() => patchShadows({ resolution: res })}
                       >
                         {res}
@@ -747,20 +755,36 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
                     ))}
                   </div>
                   <SliderField
-                    label="Billboard Depth Offset"
-                    value={shadows.billboardOffset ?? 0.06}
+                    label="Depth Bias"
+                    value={shadows.bias ?? 0.0015}
                     min={0}
-                    max={0.3}
-                    step={0.01}
-                    onChange={billboardOffset => patchShadows({ billboardOffset })}
+                    max={0.01}
+                    step={0.0005}
+                    onChange={bias => patchShadows({ bias })}
                   />
                   <SliderField
                     label="Normal Bias"
-                    value={shadows.normalBias ?? 0.015}
+                    value={shadows.normalBias ?? 0.035}
                     min={0}
-                    max={0.08}
-                    step={0.002}
+                    max={0.1}
+                    step={0.005}
                     onChange={normalBias => patchShadows({ normalBias })}
+                  />
+                  <SliderField
+                    label="Billboard Depth Offset"
+                    value={shadows.billboardOffset ?? 0.45}
+                    min={0}
+                    max={1.0}
+                    step={0.05}
+                    onChange={billboardOffset => patchShadows({ billboardOffset })}
+                  />
+                  <SliderField
+                    label="Shadow Frustum Half-Size"
+                    value={shadows.frustumHalfSize ?? 24}
+                    min={8}
+                    max={64}
+                    step={2}
+                    onChange={frustumHalfSize => patchShadows({ frustumHalfSize })}
                   />
                 </div>
               )}
@@ -798,6 +822,22 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
             max={2}
             step={0.05}
             onChange={fogHeightFalloff => patchAtmosphere({ fogHeightFalloff })}
+          />
+          <SliderField
+            label="Fog Near Distance"
+            value={atmo.fogNear ?? 18}
+            min={0}
+            max={100}
+            step={1}
+            onChange={fogNear => patchAtmosphere({ fogNear })}
+          />
+          <SliderField
+            label="Fog Far Distance"
+            value={atmo.fogFar ?? 75}
+            min={5}
+            max={200}
+            step={1}
+            onChange={fogFar => patchAtmosphere({ fogFar })}
           />
         </div>
       </details>

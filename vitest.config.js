@@ -62,11 +62,11 @@ export default defineConfig({
     // Watch mode settings
     watch: false,
 
-    // Pool settings for parallel execution
-    pool: 'threads',
+    // Pool settings for parallel execution (forks avoids Node 24 worker_threads shutdown hang)
+    pool: 'forks',
     poolOptions: {
-      threads: {
-        singleThread: false,
+      forks: {
+        singleFork: false,
       },
     },
 

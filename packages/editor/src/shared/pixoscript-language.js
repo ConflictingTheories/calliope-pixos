@@ -1649,6 +1649,95 @@ export const PIXOS_API = {
     returns: 'Promise<boolean>',
     category: 'Save',
   },
+
+  // Declarative HUD (pixos.ui.*)
+  'pixos.ui.meter': {
+    signature: 'ui.meter(id: string, spec: table)',
+    description: 'Creates or updates a declarative HUD progress meter (HP, MP, stamina, charge).',
+    params: ['id: Widget identifier', 'spec: { label, value, max, color, anchor, visible }'],
+    category: 'HUD',
+  },
+  'pixos.ui.counter': {
+    signature: 'ui.counter(id: string, spec: table)',
+    description: 'Creates or updates a declarative HUD numeric/text counter badge.',
+    params: ['id: Widget identifier', 'spec: { label, value, icon, anchor, visible }'],
+    category: 'HUD',
+  },
+  'pixos.ui.panel': {
+    signature: 'ui.panel(id: string, spec: table)',
+    description: 'Creates or updates a declarative HUD info panel with title and body/rows.',
+    params: ['id: Widget identifier', 'spec: { title, body, rows, anchor, visible }'],
+    category: 'HUD',
+  },
+  'pixos.ui.menu': {
+    signature: 'ui.menu(id: string, spec: table)',
+    description: 'Displays a declarative interactive HUD menu with selectable items.',
+    params: ['id: Menu identifier', 'spec: { title, items, anchor, cancelable }'],
+    category: 'HUD',
+  },
+  'pixos.ui.select_menu': {
+    signature: 'ui.select_menu(id: string, indexOrValue: number | string)',
+    description: 'Programmatically selects an item in an open declarative HUD menu.',
+    params: ['id: Menu identifier', 'indexOrValue: 1-based index or item value/id'],
+    category: 'HUD',
+  },
+  'pixos.ui.consume_menu': {
+    signature: 'ui.consume_menu(id: string)',
+    description:
+      'Returns and clears the latest player selection for a declarative HUD menu, or nil.',
+    params: ['id: Menu identifier'],
+    returns: 'string | table | nil',
+    category: 'HUD',
+  },
+  'pixos.ui.has_open_menu': {
+    signature: 'ui.has_open_menu()',
+    description: 'Returns true if any declarative HUD menu is currently open.',
+    returns: 'boolean',
+    category: 'HUD',
+  },
+  'pixos.ui.hide_menu': {
+    signature: 'ui.hide_menu(id?: string)',
+    description: 'Hides a specific declarative HUD menu or all open menus if id is omitted.',
+    params: ['id: Optional menu identifier'],
+    category: 'HUD',
+  },
+  'pixos.ui.toast': {
+    signature: 'ui.toast(msg: string, opts?: table)',
+    description: 'Displays a transient toast notification via the declarative HUD manager.',
+    params: ['msg: Toast message text', 'opts: { duration, tone, id }'],
+    returns: 'string',
+    category: 'HUD',
+  },
+  'pixos.ui.dismiss_toast': {
+    signature: 'ui.dismiss_toast(id: string)',
+    description: 'Dismisses an active declarative HUD toast notification by ID.',
+    params: ['id: Toast identifier'],
+    category: 'HUD',
+  },
+  'pixos.ui.set_visible': {
+    signature: 'ui.set_visible(id: string, visible: boolean)',
+    description: 'Shows or hides a declarative HUD widget by ID.',
+    params: ['id: Widget identifier', 'visible: Visibility flag'],
+    category: 'HUD',
+  },
+  'pixos.ui.remove': {
+    signature: 'ui.remove(id: string)',
+    description: 'Removes a declarative HUD widget by ID.',
+    params: ['id: Widget identifier'],
+    category: 'HUD',
+  },
+  'pixos.ui.clear': {
+    signature: 'ui.clear()',
+    description: 'Removes all declarative HUD widgets, menus, and toasts.',
+    category: 'HUD',
+  },
+  'pixos.ui.snapshot': {
+    signature: 'ui.snapshot()',
+    description:
+      'Returns a snapshot table of all active declarative HUD widgets, menus, and toasts.',
+    returns: 'table',
+    category: 'HUD',
+  },
 };
 
 /**
@@ -1787,9 +1876,9 @@ export function registerPixoScriptLanguage(monaco) {
         [/"/, 'string', '@doubleQuoteString'],
         [/'/, 'string', '@singleQuoteString'],
 
-        // PixoScript API calls
+        // PixoScript API calls (including nested namespaces like pixos.ui.*)
         [
-          /pixos\.\w+/,
+          /pixos\.\w+(?:\.\w+)?/,
           {
             cases: {
               '@pixosApi': 'keyword.pixos',
@@ -1870,7 +1959,8 @@ export function registerPixoScriptLanguage(monaco) {
         endLineNumber: position.lineNumber,
         endColumn: word.startColumn,
       });
-      const hasPixosPrefix = /\bpixos\.$/.test(linePrefix);
+      const hasPixosUiPrefix = /\bpixos\.ui\.$/.test(linePrefix);
+      const hasPixosPrefix = !hasPixosUiPrefix && /\bpixos\.$/.test(linePrefix);
       const range = {
         startLineNumber: position.lineNumber,
         endLineNumber: position.lineNumber,
@@ -1882,10 +1972,16 @@ export function registerPixoScriptLanguage(monaco) {
 
       // Add PixoScript API suggestions
       for (const [name, doc] of Object.entries(PIXOS_API)) {
+        if (hasPixosUiPrefix && !name.startsWith('pixos.ui.')) continue;
+        const insertText = hasPixosUiPrefix
+          ? name.replace(/^pixos\.ui\./, '')
+          : hasPixosPrefix
+            ? name.replace(/^pixos\./, '')
+            : name;
         suggestions.push({
           label: name,
           kind: monaco.languages.CompletionItemKind.Function,
-          insertText: hasPixosPrefix ? name.replace(/^pixos\./, '') : name,
+          insertText,
           insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
           documentation: {
             value: `**${doc.signature}**\n\n${doc.description}\n\n${doc.example ? '```lua\n' + doc.example + '\n```' : ''}`,
@@ -1894,8 +1990,8 @@ export function registerPixoScriptLanguage(monaco) {
         });
       }
 
-      // Add Lua keywords (skip when completing after "pixos.")
-      if (!hasPixosPrefix) {
+      // Add Lua keywords (skip when completing after "pixos." or "pixos.ui.")
+      if (!hasPixosPrefix && !hasPixosUiPrefix) {
         const keywords = [
           'local',
           'function',
@@ -1943,7 +2039,11 @@ export function registerPixoScriptLanguage(monaco) {
       // than matching the first pixos.* occurrence on the line.
       const lineContent = model.getLineContent(position.lineNumber);
       const beforeWord = lineContent.slice(0, word.startColumn - 1);
-      const apiName = /\bpixos\.$/.test(beforeWord) ? `pixos.${word.word}` : null;
+      const apiName = /\bpixos\.ui\.$/.test(beforeWord)
+        ? `pixos.ui.${word.word}`
+        : /\bpixos\.$/.test(beforeWord)
+          ? `pixos.${word.word}`
+          : null;
       if (apiName && PIXOS_API[apiName]) {
         const doc = PIXOS_API[apiName];
         return {

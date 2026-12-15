@@ -204,6 +204,43 @@ export function normalizeAttenuation(atten) {
 }
 
 /**
+ * Normalize a map/zone light record from either canonical `map.schema.json`
+ * (0-1 RGB color, `range`, `intensity`, `attenuation`) or legacy 0-255 RGB / `radius`
+ * format into parameters accepted by `LightManager.addLight`.
+ * @param {object} l
+ * @returns {object}
+ */
+export function normalizeZoneLight(l = {}) {
+  const rawColor = Array.isArray(l.color) && l.color.length >= 3 ? l.color : [1, 1, 1];
+  const color = rawColor.some(v => v > 1)
+    ? rawColor.slice(0, 3).map(v => Number(v) / 255)
+    : rawColor.slice(0, 3).map(v => Number(v));
+  let attenuation = l.attenuation;
+  const reach =
+    typeof l.radius === 'number' && l.radius > 0
+      ? l.radius
+      : typeof l.range === 'number' && l.range > 0
+        ? l.range
+        : null;
+  if (!attenuation && reach !== null) {
+    const r = Math.max(0.5, reach);
+    attenuation = [1.0, 2.0 / r, 1.0 / (r * r)];
+  }
+  const density = l.density ?? l.intensity;
+  return {
+    id: l.id,
+    pos: l.pos,
+    color,
+    attenuation,
+    direction: l.direction,
+    density,
+    scatteringCoefficients: l.scatteringCoefficients,
+    enabled: l.enabled,
+    flicker: l.flicker || null,
+  };
+}
+
+/**
  * PointLight - Represents a point light source in the scene.
  */
 export class PointLight {

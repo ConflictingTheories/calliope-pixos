@@ -44,10 +44,17 @@ export default function LightEditor({
     const id = `light_${Date.now()}`;
     onAdd({
       id,
+      type: 'point',
       pos: [0, 0, 2],
       color: [1, 1, 1],
       intensity: 1.0,
       radius: 10,
+      range: 10,
+      direction: [0, 0, -1],
+      angle: 45,
+      castShadow: false,
+      flicker: null,
+      scatteringCoefficients: [0.06, 0.05, 0.04],
       enabled: true,
     });
     setSelectedId(id);
@@ -69,10 +76,26 @@ export default function LightEditor({
   const getPos = l =>
     Array.isArray(l?.pos) ? l.pos : Array.isArray(l?.position) ? l.position : [0, 0, 0];
 
+  const getDir = l => (Array.isArray(l?.direction) ? l.direction : [0, 0, -1]);
+
+  const getScattering = l =>
+    Array.isArray(l?.scatteringCoefficients) ? l.scatteringCoefficients : [0.06, 0.05, 0.04];
+
+  const getFlicker = l =>
+    l?.flicker === true
+      ? { speed: 0.14, amount: 0.12 }
+      : l?.flicker && typeof l.flicker === 'object'
+        ? {
+            speed: Number(l.flicker.speed) || 0.14,
+            amount: Number(l.flicker.amount) || 0.12,
+          }
+        : null;
+
   const handleChange = (field, value) => {
     if (!selected) return;
     const patch = { [field]: value };
     if (field === 'intensity') patch.density = value;
+    if (field === 'radius') patch.range = value;
     onUpdate(selected.id, patch);
   };
 
@@ -81,6 +104,20 @@ export default function LightEditor({
     const pos = [...getPos(selected)];
     pos[axis] = parseFloat(value) || 0;
     onUpdate(selected.id, { pos });
+  };
+
+  const handleDirChange = (axis, value) => {
+    if (!selected) return;
+    const direction = [...getDir(selected)];
+    direction[axis] = parseFloat(value) || 0;
+    onUpdate(selected.id, { direction });
+  };
+
+  const handleScatteringChange = (axis, value) => {
+    if (!selected) return;
+    const scatteringCoefficients = [...getScattering(selected)];
+    scatteringCoefficients[axis] = Math.max(0, parseFloat(value) || 0);
+    onUpdate(selected.id, { scatteringCoefficients });
   };
 
   const rgbToHex = rgb => {
@@ -98,6 +135,9 @@ export default function LightEditor({
     const b = parseInt(hex.slice(5, 7), 16) / 255;
     return [r, g, b];
   };
+
+  const selectedFlicker = selected ? getFlicker(selected) : null;
+  const selectedType = selected?.type || 'point';
 
   return (
     <>
@@ -154,6 +194,20 @@ export default function LightEditor({
               />
             </Field>
 
+            <Field label="Type">
+              <select
+                className="ps-input"
+                aria-label="Light Type"
+                value={selectedType}
+                onChange={e => handleChange('type', e.target.value)}
+              >
+                <option value="point">Point</option>
+                <option value="directional">Directional</option>
+                <option value="spot">Spot</option>
+                <option value="ambient">Ambient</option>
+              </select>
+            </Field>
+
             <Field label="Color">
               <input
                 type="color"
@@ -173,7 +227,7 @@ export default function LightEditor({
               />
             </Field>
 
-            <Field label={`Radius: ${getRadius(selected).toFixed(1)}`}>
+            <Field label={`Radius / Range: ${getRadius(selected).toFixed(1)}`}>
               <input
                 type="range"
                 min="1"
@@ -194,6 +248,108 @@ export default function LightEditor({
                       step="0.5"
                       value={getPos(selected)[i] ?? 0}
                       onChange={e => handlePosChange(i, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+            </Field>
+
+            {(selectedType === 'directional' || selectedType === 'spot') && (
+              <Field label="Direction">
+                <div className="ps-pos-inputs">
+                  {['X', 'Y', 'Z'].map((label, i) => (
+                    <label key={label}>
+                      {label}
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={getDir(selected)[i] ?? 0}
+                        onChange={e => handleDirChange(i, e.target.value)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            {selectedType === 'spot' && (
+              <Field label={`Cone Angle: ${Math.round(Number(selected.angle ?? 45))}°`}>
+                <input
+                  type="range"
+                  min="5"
+                  max="120"
+                  step="1"
+                  value={Number(selected.angle ?? 45)}
+                  onChange={e => handleChange('angle', parseFloat(e.target.value))}
+                />
+              </Field>
+            )}
+
+            <Field label="Cast Shadow">
+              <input
+                type="checkbox"
+                checked={Boolean(selected.castShadow)}
+                onChange={e => handleChange('castShadow', e.target.checked)}
+              />
+            </Field>
+
+            <Field label="Flicker">
+              <input
+                type="checkbox"
+                checked={Boolean(selectedFlicker)}
+                onChange={e =>
+                  handleChange('flicker', e.target.checked ? { speed: 0.14, amount: 0.12 } : null)
+                }
+              />
+            </Field>
+
+            {selectedFlicker && (
+              <>
+                <Field label={`Flicker Speed: ${selectedFlicker.speed.toFixed(2)}`}>
+                  <input
+                    type="range"
+                    min="0.02"
+                    max="0.6"
+                    step="0.02"
+                    value={selectedFlicker.speed}
+                    onChange={e =>
+                      handleChange('flicker', {
+                        ...selectedFlicker,
+                        speed: parseFloat(e.target.value),
+                      })
+                    }
+                  />
+                </Field>
+                <Field label={`Flicker Amount: ${selectedFlicker.amount.toFixed(2)}`}>
+                  <input
+                    type="range"
+                    min="0.02"
+                    max="0.6"
+                    step="0.02"
+                    value={selectedFlicker.amount}
+                    onChange={e =>
+                      handleChange('flicker', {
+                        ...selectedFlicker,
+                        amount: parseFloat(e.target.value),
+                      })
+                    }
+                  />
+                </Field>
+              </>
+            )}
+
+            <Field label="Volumetric Scattering (R / G / B)">
+              <div className="ps-pos-inputs">
+                {['R', 'G', 'B'].map((label, i) => (
+                  <label key={label}>
+                    {label}
+                    <input
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={getScattering(selected)[i] ?? 0.05}
+                      onChange={e => handleScatteringChange(i, e.target.value)}
                     />
                   </label>
                 ))}

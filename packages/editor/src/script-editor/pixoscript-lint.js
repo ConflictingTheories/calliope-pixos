@@ -22,6 +22,12 @@
 import { PIXOS_API } from '../shared/pixoscript-language.js';
 
 const KNOWN_APIS = new Set(Object.keys(PIXOS_API || {}));
+const KNOWN_NAMESPACES = new Set(
+  [...KNOWN_APIS]
+    .map(k => k.split('.'))
+    .filter(parts => parts.length >= 3)
+    .map(parts => `${parts[0]}.${parts[1]}`)
+);
 
 /** Block openers in Lua-family syntax (pixoscript is Lua-based). */
 const BLOCK_OPENERS = /\b(function|if\b.*\bthen|for\b.*\bdo|while\b.*\bdo|do)\b/g;
@@ -124,13 +130,13 @@ export function lintPixoScript(source) {
     }
   }
 
-  // 3. Unknown pixos.* API calls.
-  const apiRe = /\bpixos\.([a-zA-Z_][a-zA-Z0-9_]*)/g;
+  // 3. Unknown pixos.* API calls (including nested namespaces like pixos.ui.*).
+  const apiRe = /\bpixos\.([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)?)/g;
   cleanLines.forEach((line, i) => {
     let m;
     while ((m = apiRe.exec(line)) !== null) {
       const full = `pixos.${m[1]}`;
-      if (!KNOWN_APIS.has(full)) {
+      if (!KNOWN_APIS.has(full) && !KNOWN_NAMESPACES.has(full)) {
         // Suggest close matches (cheap edit-distance-free prefix check).
         const suggestion = [...KNOWN_APIS].find(k => k === full || k.startsWith(full + '_'));
         diagnostics.push({

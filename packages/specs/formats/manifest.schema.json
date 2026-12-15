@@ -806,22 +806,32 @@
         "spriteShadowMode": {
           "type": "string",
           "enum": ["directional", "pixel-vfx"],
-          "default": "pixel-vfx"
+          "default": "directional"
         },
-        "strength": { "type": "number", "minimum": 0, "maximum": 1 },
-        "softness": { "type": "number", "minimum": 0 },
-        "resolution": { "type": "integer", "minimum": 128 },
-        "bias": { "type": "number", "minimum": 0 },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.65 },
+        "ambientOcclusion": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.28 },
+        "softness": { "type": "number", "minimum": 0, "default": 1.0 },
+        "resolution": { "type": "integer", "minimum": 128, "default": 2048 },
+        "bias": { "type": "number", "minimum": 0, "default": 0.0015 },
+        "normalBias": { "type": "number", "minimum": 0, "default": 0.035 },
+        "billboardOffset": { "type": "number", "minimum": 0, "default": 0.45 },
+        "frustumHalfSize": { "type": "number", "minimum": 1, "default": 24.0 },
+        "polygonOffsetFactor": { "type": "number", "default": 1.5 },
+        "polygonOffsetUnits": { "type": "number", "default": 2.0 },
         "castFromTerrain": { "type": "boolean", "default": true },
         "castFromObjects": { "type": "boolean", "default": true },
         "castFromSprites": { "type": "boolean", "default": true },
         "pixelVfx": {
           "type": "object",
           "properties": {
-            "resolution": { "type": "integer", "minimum": 8 },
-            "maxStretch": { "type": "number", "minimum": 0 },
-            "dither": { "type": "boolean" },
-            "pulse": { "type": "boolean" }
+            "resolution": { "type": "integer", "minimum": 8, "default": 32 },
+            "maxStretch": { "type": "number", "minimum": 0, "default": 1.65 },
+            "dither": { "type": "boolean", "default": true },
+            "pulse": { "type": "boolean", "default": true },
+            "color": {
+              "type": ["string", "null"],
+              "description": "Optional CSS hex color tint for pixel-vfx ground shadows"
+            }
           },
           "additionalProperties": true
         }

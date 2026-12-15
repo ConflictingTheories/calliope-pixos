@@ -593,30 +593,88 @@ export default function ProjectSettings({
                     Pixel VFX Shadow
                   </Button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
                   <label style={{ fontSize: 12 }}>
-                    Strength ({(shadows.strength ?? 0.55).toFixed(2)})
+                    Strength ({(shadows.strength ?? 0.65).toFixed(2)})
                     <input
                       type="range"
                       min={0}
                       max={1}
                       step={0.02}
-                      value={shadows.strength ?? 0.55}
+                      value={shadows.strength ?? 0.65}
                       onChange={e => handleShadowsChange({ strength: parseFloat(e.target.value) })}
                     />
                   </label>
                   <label style={{ fontSize: 12 }}>
-                    Softness ({(shadows.softness ?? 1.5).toFixed(1)})
+                    Ambient Occlusion ({(shadows.ambientOcclusion ?? 0.28).toFixed(2)})
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.02}
+                      value={shadows.ambientOcclusion ?? 0.28}
+                      onChange={e =>
+                        handleShadowsChange({ ambientOcclusion: parseFloat(e.target.value) })
+                      }
+                    />
+                  </label>
+                  <label style={{ fontSize: 12 }}>
+                    Softness ({(shadows.softness ?? 1.0).toFixed(1)})
                     <input
                       type="range"
                       min={0}
                       max={4}
                       step={0.1}
-                      value={shadows.softness ?? 1.5}
+                      value={shadows.softness ?? 1.0}
                       onChange={e => handleShadowsChange({ softness: parseFloat(e.target.value) })}
                     />
                   </label>
                 </div>
+                {spriteShadowMode === 'directional' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                    <label style={{ fontSize: 12 }}>
+                      Map Resolution
+                      <select
+                        className="ps-input"
+                        aria-label="Shadow Map Resolution"
+                        value={shadows.resolution ?? 2048}
+                        onChange={e =>
+                          handleShadowsChange({ resolution: Number(e.target.value) || 2048 })
+                        }
+                      >
+                        <option value={512}>512</option>
+                        <option value={1024}>1024</option>
+                        <option value={2048}>2048</option>
+                      </select>
+                    </label>
+                    <label style={{ fontSize: 12 }}>
+                      Normal Bias ({(shadows.normalBias ?? 0.035).toFixed(3)})
+                      <input
+                        type="range"
+                        min={0}
+                        max={0.1}
+                        step={0.005}
+                        value={shadows.normalBias ?? 0.035}
+                        onChange={e =>
+                          handleShadowsChange({ normalBias: parseFloat(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label style={{ fontSize: 12 }}>
+                      Billboard Offset ({(shadows.billboardOffset ?? 0.45).toFixed(2)})
+                      <input
+                        type="range"
+                        min={0}
+                        max={1.0}
+                        step={0.05}
+                        value={shadows.billboardOffset ?? 0.45}
+                        onChange={e =>
+                          handleShadowsChange({ billboardOffset: parseFloat(e.target.value) })
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
                 {spriteShadowMode === 'pixel-vfx' && (
                   <div style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
