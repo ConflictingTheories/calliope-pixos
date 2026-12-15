@@ -311,8 +311,8 @@
       "description": "Default gameplay mode for this map"
     },
     "skybox": {
-      "type": "string",
-      "description": "Skybox shader or texture ID"
+      "type": ["string", "object"],
+      "description": "Skybox preset ID, shader ID, or inline skybox configuration object"
     },
     "skyboxShader": {
       "type": "string",
@@ -329,6 +329,16 @@
     "emitters": {
       "type": "array",
       "description": "Persistent particle emitters placed in the map"
+    },
+    "vfxHooks": {
+      "type": "object",
+      "description": "Lifecycle particle/VFX presets triggered on zone ambient, enter, or exit",
+      "properties": {
+        "ambient": { "type": "string" },
+        "onEnter": { "type": "string" },
+        "onExit": { "type": "string" }
+      },
+      "additionalProperties": true
     },
     "audioSrc": {
       "type": "string",

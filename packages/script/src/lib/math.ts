@@ -200,42 +200,67 @@ function ult(m: LuaType, n: LuaType): boolean {
   return toUnsigned(M) < toUnsigned(N);
 }
 
-const libMath = new Table({
-  abs,
-  acos,
-  asin,
-  atan,
-  atan2,
-  ceil,
-  cos,
-  cosh,
-  deg,
-  exp,
-  floor,
-  fmod,
-  frexp,
-  huge,
-  ldexp,
-  log,
-  log10,
-  max,
-  min,
-  maxinteger,
-  mininteger,
-  modf,
-  pi,
-  pow,
-  rad,
-  random,
-  randomseed,
-  sin,
-  sinh,
-  sqrt,
-  tan,
-  tanh,
-  tointeger,
-  type,
-  ult,
-});
+function createLibMath(): Table {
+  let envSeed = 1;
 
-export { libMath };
+  const envGetRandom = (): number => {
+    envSeed = (16807 * envSeed) % 2147483647;
+    return envSeed / 2147483647;
+  };
+
+  const envRandom = (min?: LuaType, max?: LuaType): number => {
+    if (min === undefined && max === undefined) return envGetRandom();
+    const firstArg = coerceArgToNumber(min, 'random', 1);
+    const MIN = max !== undefined ? firstArg : 1;
+    const MAX = max !== undefined ? coerceArgToNumber(max, 'random', 2) : firstArg;
+
+    if (MIN > MAX) throw new Error("bad argument #2 to 'random' (interval is empty)");
+    return Math.floor(envGetRandom() * (MAX - MIN + 1) + MIN);
+  };
+
+  const envRandomseed = (x: LuaType): void => {
+    envSeed = coerceArgToNumber(x, 'randomseed', 1) || 1;
+  };
+
+  return new Table({
+    abs,
+    acos,
+    asin,
+    atan,
+    atan2,
+    ceil,
+    cos,
+    cosh,
+    deg,
+    exp,
+    floor,
+    fmod,
+    frexp,
+    huge,
+    ldexp,
+    log,
+    log10,
+    max,
+    min,
+    maxinteger,
+    mininteger,
+    modf,
+    pi,
+    pow,
+    rad,
+    random: envRandom,
+    randomseed: envRandomseed,
+    sin,
+    sinh,
+    sqrt,
+    tan,
+    tanh,
+    tointeger,
+    type,
+    ult,
+  });
+}
+
+const libMath = createLibMath();
+
+export { libMath, createLibMath };

@@ -87,18 +87,60 @@
         "type": "object",
         "properties": {
           "frames": {
-            "type": "array",
-            "items": { "type": "integer" },
-            "description": "Frame indices"
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    { "type": "integer" },
+                    { "type": "string" },
+                    {
+                      "type": "array",
+                      "items": { "type": "integer" },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      { "type": "integer" },
+                      { "type": "string" },
+                      {
+                        "type": "array",
+                        "items": { "type": "integer" },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "description": "Frame indices, [col, row] pairs, frame keys, or directional map of frame arrays"
           },
           "speed": {
             "type": "number",
             "minimum": 0,
             "description": "Frames per second"
           },
+          "frameTime": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Duration per frame in milliseconds"
+          },
           "loop": {
             "type": "boolean",
             "default": true
+          },
+          "events": {
+            "type": "object",
+            "description": "Frame-indexed animation callback/event hooks"
           }
         }
       }

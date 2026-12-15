@@ -76,4 +76,25 @@ describe('pxcAdapter canonical SpritzCut round-trip (ED-06)', () => {
     expect(flow.nodes.some(n => n.kind === 'choice')).toBe(true);
     expect(flow.nodes.filter(n => n.kind === 'label')).toHaveLength(3);
   });
+
+  it('serializes SpritzCut 2.0 atmosphere, fog, bloom, focal, skybox, light, text, and control AST nodes without raw source', () => {
+    const script = [
+      '@atmosphere astral [sunIntensity=0.8]',
+      '@fog off',
+      '@bloom [intensity=0.7,threshold=0.6]',
+      '@focal [focusY=0.45,blurAmount=1.4]',
+      '@skybox sunset',
+      '@light add lantern [intensity=1.2]',
+      '@text Chapter One',
+      '@if flag_intro',
+      '@endif',
+    ].join('\n');
+
+    const astNodes = parsePxcScript(script);
+    const syntheticEvents = astNodes.map(ast => ({ type: 'action', ast }));
+    const serialized = serializeVisualEventsToPxc(syntheticEvents);
+    const reparsed = parsePxcScript(serialized);
+
+    expect(reparsed).toEqual(astNodes);
+  });
 });

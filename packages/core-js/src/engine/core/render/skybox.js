@@ -75,9 +75,19 @@ export default class SkyboxManager {
   _applySkyboxParams(program) {
     const gl = this.gl;
     if (!gl || !program || !this.skyboxParams) return;
+    if (!program.__skyboxParamLocs) {
+      program.__skyboxParamLocs = new Map();
+    }
+    const cache = program.__skyboxParamLocs;
     for (const [key, raw] of Object.entries(this.skyboxParams)) {
       if (key === 'timeScale') continue;
-      const loc = gl.getUniformLocation(program, `u${key.charAt(0).toUpperCase()}${key.slice(1)}`);
+      let loc;
+      if (cache.has(key)) {
+        loc = cache.get(key);
+      } else {
+        loc = gl.getUniformLocation(program, `u${key.charAt(0).toUpperCase()}${key.slice(1)}`);
+        cache.set(key, loc);
+      }
       if (!loc && loc !== 0) continue;
       if (Array.isArray(raw)) {
         if (raw.length === 2) gl.uniform2fv(loc, raw);
@@ -92,15 +102,19 @@ export default class SkyboxManager {
   /**
    * Creates an instance of SkyboxManager.
    * @param {RenderManager} renderManager - The render manager instance.
-   * @returns {SkyboxManager} The singleton instance.
+   * @returns {SkyboxManager} The skybox manager instance.
    */
   constructor(renderManager) {
-    if (!SkyboxManager.instance) {
+    if (
+      !SkyboxManager.instance ||
+      (renderManager && SkyboxManager.instance.renderManager !== renderManager)
+    ) {
       /** @type {RenderManager} */
       this.renderManager = renderManager;
       /** @type {GLEngine} */
       this.engine = renderManager.engine;
       SkyboxManager.instance = this;
+      return this;
     }
 
     return SkyboxManager.instance;
@@ -141,7 +155,15 @@ export default class SkyboxManager {
       this.shaderProgram = nextProgram;
     }
 
-    // Create cubemap for skybox
+    // Create cubemap and geometry buffer for skybox (delete prior handles on re-init)
+    if (this.cubeMap) {
+      this.gl.deleteTexture(this.cubeMap);
+      this.cubeMap = null;
+    }
+    if (this.buffer) {
+      this.gl.deleteBuffer(this.buffer);
+      this.buffer = null;
+    }
     this.cubeMap = this.createDefaultCubeMap();
     this.skyboxCenter = centre;
     this.buffer = this.createSkyboxBuffer();
@@ -381,55 +403,6 @@ export default class SkyboxManager {
    * @returns {WebGLProgram} The shader program.
    */
   /**
-   * Initializes the texture shader program (loads textures from bundle zip).
-   */
-  initTextureShaderProgram = ({ vs: vsSource, fs: fsSource }) => {
-    const { gl } = this.engine;
-    const self = this;
-    const vertexShader = this.loadShader(gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = this.loadShader(gl.FRAGMENT_SHADER, fsSource);
-
-    // generate shader program
-    let shaderProgram = gl.createProgram();
-    gl.attachShader(shaderProgram, vertexShader);
-    gl.attachShader(shaderProgram, fragmentShader);
-    gl.linkProgram(shaderProgram);
-    const linked = gl.getProgramParameter(shaderProgram, gl.LINK_STATUS);
-    gl.detachShader(shaderProgram, vertexShader);
-    gl.detachShader(shaderProgram, fragmentShader);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-    if (!linked) {
-      const info = gl.getProgramInfoLog(shaderProgram);
-      gl.deleteProgram(shaderProgram);
-      throw new Error(`WebGL unable to initialize the shader program: ${info}`);
-    }
-
-    // Set up attribute locations
-    shaderProgram.aVertexPosition = gl.getAttribLocation(shaderProgram, 'aVertexPosition');
-    gl.enableVertexAttribArray(shaderProgram.aVertexPosition);
-
-    // Set up uniform locations
-    shaderProgram.uSkyboxTexture = gl.getUniformLocation(shaderProgram, 'uSkyboxTexture');
-    shaderProgram.uSkyboxCenter = gl.getUniformLocation(shaderProgram, 'uSkyboxCenter');
-    shaderProgram.uProjectionMatrix = gl.getUniformLocation(shaderProgram, 'uProjectionMatrix');
-    shaderProgram.uModelMatrix = gl.getUniformLocation(shaderProgram, 'uModelMatrix');
-    shaderProgram.uViewMatrix = gl.getUniformLocation(shaderProgram, 'uViewMatrix');
-    // Set up uniform functions
-    shaderProgram.setMatrixUniforms = function () {
-      const modelMatrix = self.uModelMat;
-      const viewMatrix = self.camera.uViewMat;
-      const projectionMatrix = self.uProjMat;
-      gl.uniformMatrix4fv(this.uProjectionMatrix, false, projectionMatrix);
-      gl.uniformMatrix4fv(this.uModelMatrix, false, modelMatrix);
-      gl.uniformMatrix4fv(this.uViewMatrix, false, viewMatrix);
-    };
-
-    this.shaderProgram = shaderProgram;
-    return shaderProgram;
-  };
-
-  /**
    * Creates the texture skybox program using the shared texture skybox shaders.
    * @returns {WebGLProgram} The shader program.
    */
@@ -456,5 +429,8 @@ export default class SkyboxManager {
     this.buffer = null;
     this.texture = null;
     this.initialized = false;
+    if (SkyboxManager.instance === this) {
+      SkyboxManager.instance = null;
+    }
   }
 }

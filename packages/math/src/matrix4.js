@@ -470,11 +470,11 @@ export function scale(out, a, v) {
 }
 
 /**
- * Returns a new 4x4 identity matrix as a plain array.
- * @returns {number[]} 16-element identity matrix.
+ * Returns a new 4x4 identity matrix as a `Float32Array`.
+ * @returns {Float32Array} 16-element identity matrix.
  */
 export function identity() {
-  return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 }
 
 /**
@@ -586,3 +586,163 @@ export function transpose(out, a) {
   }
   return out;
 }
+
+/**
+ * Rotates a 4x4 matrix `a` around the X axis by `rad` radians and stores the result in `out`.
+ * @param {Mat4Like} out - Destination matrix.
+ * @param {Mat4Like} a - Source matrix.
+ * @param {number} rad - Rotation angle in radians.
+ * @returns {Mat4Like} Destination matrix `out`.
+ */
+export function rotateX(out, a, rad) {
+  const s = Math.sin(rad);
+  const c = Math.cos(rad);
+  const a10 = a[4];
+  const a11 = a[5];
+  const a12 = a[6];
+  const a13 = a[7];
+  const a20 = a[8];
+  const a21 = a[9];
+  const a22 = a[10];
+  const a23 = a[11];
+
+  if (a !== out) {
+    out[0] = a[0];
+    out[1] = a[1];
+    out[2] = a[2];
+    out[3] = a[3];
+    out[12] = a[12];
+    out[13] = a[13];
+    out[14] = a[14];
+    out[15] = a[15];
+  }
+
+  out[4] = a10 * c + a20 * s;
+  out[5] = a11 * c + a21 * s;
+  out[6] = a12 * c + a22 * s;
+  out[7] = a13 * c + a23 * s;
+  out[8] = a20 * c - a10 * s;
+  out[9] = a21 * c - a11 * s;
+  out[10] = a22 * c - a12 * s;
+  out[11] = a23 * c - a13 * s;
+  return out;
+}
+
+/**
+ * Rotates a 4x4 matrix `a` around the Y axis by `rad` radians and stores the result in `out`.
+ * @param {Mat4Like} out - Destination matrix.
+ * @param {Mat4Like} a - Source matrix.
+ * @param {number} rad - Rotation angle in radians.
+ * @returns {Mat4Like} Destination matrix `out`.
+ */
+export function rotateY(out, a, rad) {
+  const s = Math.sin(rad);
+  const c = Math.cos(rad);
+  const a00 = a[0];
+  const a01 = a[1];
+  const a02 = a[2];
+  const a03 = a[3];
+  const a20 = a[8];
+  const a21 = a[9];
+  const a22 = a[10];
+  const a23 = a[11];
+
+  if (a !== out) {
+    out[4] = a[4];
+    out[5] = a[5];
+    out[6] = a[6];
+    out[7] = a[7];
+    out[12] = a[12];
+    out[13] = a[13];
+    out[14] = a[14];
+    out[15] = a[15];
+  }
+
+  out[0] = a00 * c - a20 * s;
+  out[1] = a01 * c - a21 * s;
+  out[2] = a02 * c - a22 * s;
+  out[3] = a03 * c - a23 * s;
+  out[8] = a00 * s + a20 * c;
+  out[9] = a01 * s + a21 * c;
+  out[10] = a02 * s + a22 * c;
+  out[11] = a03 * s + a23 * c;
+  return out;
+}
+
+/**
+ * Rotates a 4x4 matrix `a` around the Z axis by `rad` radians and stores the result in `out`.
+ * @param {Mat4Like} out - Destination matrix.
+ * @param {Mat4Like} a - Source matrix.
+ * @param {number} rad - Rotation angle in radians.
+ * @returns {Mat4Like} Destination matrix `out`.
+ */
+export function rotateZ(out, a, rad) {
+  const s = Math.sin(rad);
+  const c = Math.cos(rad);
+  const a00 = a[0];
+  const a01 = a[1];
+  const a02 = a[2];
+  const a03 = a[3];
+  const a10 = a[4];
+  const a11 = a[5];
+  const a12 = a[6];
+  const a13 = a[7];
+
+  if (a !== out) {
+    out[8] = a[8];
+    out[9] = a[9];
+    out[10] = a[10];
+    out[11] = a[11];
+    out[12] = a[12];
+    out[13] = a[13];
+    out[14] = a[14];
+    out[15] = a[15];
+  }
+
+  out[0] = a00 * c + a10 * s;
+  out[1] = a01 * c + a11 * s;
+  out[2] = a02 * c + a12 * s;
+  out[3] = a03 * c + a13 * s;
+  out[4] = a10 * c - a00 * s;
+  out[5] = a11 * c - a01 * s;
+  out[6] = a12 * c - a02 * s;
+  out[7] = a13 * c - a03 * s;
+  return out;
+}
+
+/**
+ * Creates a right-handed orthographic projection matrix (column-major).
+ * @param {number} left - Left clipping plane.
+ * @param {number} right - Right clipping plane.
+ * @param {number} bottom - Bottom clipping plane.
+ * @param {number} top - Top clipping plane.
+ * @param {number} near - Near clipping plane.
+ * @param {number} far - Far clipping plane.
+ * @param {Mat4Like} [out] - Optional destination matrix.
+ * @returns {Mat4Like} Orthographic projection matrix.
+ */
+export function orthographic(left, right, bottom, top, near, far, out) {
+  const dest = out || new Float32Array(MAT4_LENGTH);
+  const lr = 1 / (left - right);
+  const bt = 1 / (bottom - top);
+  const nf = 1 / (near - far);
+  dest[0] = -2 * lr;
+  dest[1] = 0;
+  dest[2] = 0;
+  dest[3] = 0;
+  dest[4] = 0;
+  dest[5] = -2 * bt;
+  dest[6] = 0;
+  dest[7] = 0;
+  dest[8] = 0;
+  dest[9] = 0;
+  dest[10] = 2 * nf;
+  dest[11] = 0;
+  dest[12] = (left + right) * lr;
+  dest[13] = (top + bottom) * bt;
+  dest[14] = (far + near) * nf;
+  dest[15] = 1;
+  return dest;
+}
+
+export const ortho = orthographic;

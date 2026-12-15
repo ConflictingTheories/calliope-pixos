@@ -298,7 +298,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
       const fields = node.fields
         .map((field, index, arr) => {
           if (field.type === 'TableKey') {
-            return `t.rawset(${generate(field.key)}, ${expression(field.value)})`;
+            return `t.rawset(${expression(field.key)}, ${expression(field.value)})`;
           }
 
           if (field.type === 'TableKeyString') {

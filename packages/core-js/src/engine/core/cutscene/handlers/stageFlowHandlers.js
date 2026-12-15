@@ -75,10 +75,17 @@ export function evaluateCondition(player, expr = '') {
     }
 
     if (k in vars) return vars[k];
+    if (player.engine?.stateRegistry?.hasFlag?.(k)) {
+      return player.engine.stateRegistry.getFlag(k);
+    }
     if (player.engine?.store?.has?.(k)) return player.engine.store.get(k);
     if (player.engine?.store?.get) {
-      const v = player.engine.store.get(k);
-      if (v !== undefined) return v;
+      try {
+        const v = player.engine.store.get(k);
+        if (v !== undefined) return v;
+      } catch {
+        // Store.get throws when key is absent; treat as undefined
+      }
     }
     return undefined;
   };

@@ -75,68 +75,83 @@ export function applyAtmosphere(zone, atmOverride = null) {
     }
   }
 
-  const em = rm.effectManager;
   const pp = zone.postProcessing || zone.world?.spritz?.manifest?.postProcessing || null;
-  const hasOverrideEffects =
+  const hasOverride =
     Boolean(atmOverride) &&
     (atm.bloom !== undefined ||
       atm.vignette !== undefined ||
       atm.focalY !== undefined ||
       atm.focalBlur !== undefined);
-  if (em && typeof em.clearEffects === 'function' && typeof em.applyEffect === 'function') {
-    if (!hasOverrideEffects) {
-      em.clearEffects();
+  applyPostEffects(rm.effectManager, pp, atm, hasOverride);
+}
+
+function applyPostEffects(em, pp, atm, hasOverride) {
+  if (!em || typeof em.clearEffects !== 'function' || typeof em.applyEffect !== 'function') return;
+  const applyBloom = b => {
+    if (b && typeof b === 'object') {
+      em.applyEffect('bloom', {
+        uThreshold: b.threshold ?? 0.78,
+        uIntensity: b.intensity ?? 0.55,
+        uRadius: b.radius ?? 1.8,
+      });
+    } else if (Number(b) > 0) em.applyEffect('bloom', { uIntensity: Number(b) });
+  };
+  const applyVig = v => {
+    if (v && typeof v === 'object') {
+      em.applyEffect('vignette', {
+        uIntensity: v.intensity ?? 0.35,
+        uSoftness: v.softness ?? v.radius ?? 0.65,
+      });
+    } else if (Number(v) > 0) em.applyEffect('vignette', { uIntensity: Number(v) });
+  };
+  if (hasOverride) {
+    if (atm.bloom !== undefined) applyBloom(atm.bloom);
+    if (atm.vignette !== undefined) applyVig(atm.vignette);
+    if (atm.focalY !== undefined || atm.focalBlur !== undefined) {
+      em.applyEffect('focalShift', {
+        uFocusY: atm.focalY ?? 0.5,
+        uBlurAmount: atm.focalBlur ?? 1.6,
+      });
     }
-    if (!hasOverrideEffects && pp && typeof pp === 'object') {
-      if (pp.bloom?.enabled) {
-        em.applyEffect('bloom', {
-          uThreshold: pp.bloom.threshold ?? 0.78,
-          uIntensity: pp.bloom.intensity ?? 0.55,
-          uRadius: pp.bloom.radius ?? 1.8,
-        });
-      }
-      if (pp.focalShift?.enabled) {
-        em.applyEffect('focalShift', {
-          uFocusY: pp.focalShift.focusY ?? 0.5,
-          uFocusRange: pp.focalShift.focusRange ?? 0.22,
-          uBlurAmount: pp.focalShift.blurAmount ?? 1.6,
-          uBokehBoost: pp.focalShift.bokehBoost ?? 0.45,
-          uTiltAngle: pp.focalShift.tiltAngle ?? 0.0,
-        });
-      }
-      if (pp.colorGrade?.enabled) {
-        em.applyEffect('colorGrade', {
-          uTint: Array.isArray(pp.colorGrade.tint) ? pp.colorGrade.tint : [1.0, 1.0, 1.0],
-          uExposure: pp.colorGrade.exposure ?? 1.0,
-          uContrast: pp.colorGrade.contrast ?? 1.0,
-          uSaturation: pp.colorGrade.saturation ?? 1.0,
-          uFlash: pp.colorGrade.flash ?? 0.0,
-        });
-      }
-      if (pp.vignette?.enabled) {
-        em.applyEffect('vignette', {
-          uIntensity: pp.vignette.intensity ?? 0.35,
-          uSoftness: pp.vignette.softness ?? pp.vignette.radius ?? 0.65,
-        });
-      }
-      if (pp.chromaticAberration?.enabled) {
-        em.applyEffect('chromaticAberration', {
-          uAmount: pp.chromaticAberration.amount ?? pp.chromaticAberration.intensity ?? 0.004,
-        });
-      }
-      if (pp.filmGrain?.enabled) {
-        em.applyEffect('filmGrain', {
-          uIntensity: pp.filmGrain.intensity ?? 0.25,
-        });
-      }
-      if (pp.crt?.enabled) {
-        em.applyEffect('crt', {
-          uCurvature: pp.crt.curvature ?? 0.12,
-          uScanlines: pp.crt.scanlines ?? pp.crt.scanlineIntensity ?? 0.35,
-          uVignette: pp.crt.vignette ?? 0.25,
-        });
-      }
-    }
+    return;
+  }
+
+  em.clearEffects();
+  if (!pp || typeof pp !== 'object') return;
+  if (pp.bloom?.enabled) applyBloom(pp.bloom);
+  if (pp.focalShift?.enabled) {
+    em.applyEffect('focalShift', {
+      uFocusY: pp.focalShift.focusY ?? 0.5,
+      uFocusRange: pp.focalShift.focusRange ?? 0.22,
+      uBlurAmount: pp.focalShift.blurAmount ?? 1.6,
+      uBokehBoost: pp.focalShift.bokehBoost ?? 0.45,
+      uTiltAngle: pp.focalShift.tiltAngle ?? 0.0,
+    });
+  }
+  if (pp.colorGrade?.enabled) {
+    em.applyEffect('colorGrade', {
+      uTint: Array.isArray(pp.colorGrade.tint) ? pp.colorGrade.tint : [1.0, 1.0, 1.0],
+      uExposure: pp.colorGrade.exposure ?? 1.0,
+      uContrast: pp.colorGrade.contrast ?? 1.0,
+      uSaturation: pp.colorGrade.saturation ?? 1.0,
+      uFlash: pp.colorGrade.flash ?? 0.0,
+    });
+  }
+  if (pp.vignette?.enabled) applyVig(pp.vignette);
+  if (pp.chromaticAberration?.enabled) {
+    em.applyEffect('chromaticAberration', {
+      uAmount: pp.chromaticAberration.amount ?? pp.chromaticAberration.intensity ?? 0.004,
+    });
+  }
+  if (pp.filmGrain?.enabled) {
+    em.applyEffect('filmGrain', { uIntensity: pp.filmGrain.intensity ?? 0.25 });
+  }
+  if (pp.crt?.enabled) {
+    em.applyEffect('crt', {
+      uCurvature: pp.crt.curvature ?? 0.12,
+      uScanlines: pp.crt.scanlines ?? pp.crt.scanlineIntensity ?? 0.35,
+      uVignette: pp.crt.vignette ?? 0.25,
+    });
   }
 }
 
@@ -270,13 +285,37 @@ export function spawnZoneEmitters(zone) {
   }
 }
 
+function resolvePassAttrs(rm, shader, picker, shadow) {
+  const posAttr =
+    rm.isShadowPass && shadow?.aVertexPosition >= 0
+      ? shadow.aVertexPosition
+      : rm.isPickerPass && picker?.aVertexPosition >= 0
+        ? picker.aVertexPosition
+        : shader.aVertexPosition;
+  const texAttr =
+    rm.isShadowPass && shadow?.aTextureCoord >= 0
+      ? shadow.aTextureCoord
+      : rm.isPickerPass && picker?.aTextureCoord >= 0
+        ? picker.aTextureCoord
+        : shader.aTextureCoord;
+  return { posAttr, texAttr };
+}
+
+function resetFlatNormal(gl, rm, shader) {
+  if (
+    !rm.isShadowPass &&
+    !rm.isPickerPass &&
+    shader?.aVertexNormal !== -1 &&
+    shader?.aVertexNormal !== undefined
+  ) {
+    gl.disableVertexAttribArray(shader.aVertexNormal);
+    gl.vertexAttrib3f(shader.aVertexNormal, 0, 0, 1);
+  }
+}
+
 export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl) {
-  if (!zone.cellVertexPosBuf || !zone.cellVertexPosBuf[row]) {
-    return;
-  }
-  if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) {
-    return;
-  }
+  if (!zone.cellVertexPosBuf?.[row]) return;
+  if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
 
   zone.tileset.texture.attach();
   const vPosRow = zone.cellVertexPosBuf[row];
@@ -284,39 +323,16 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
   const width = zone.size[0];
   const pickingRow = zone.cellPickingId[row];
   const shadowProgram = rm.isShadowPass ? rm.effectPrograms?.['shadow'] : null;
-  if (
-    !rm.isShadowPass &&
-    !rm.isPickerPass &&
-    shaderProgram?.aVertexNormal !== -1 &&
-    shaderProgram?.aVertexNormal !== undefined
-  ) {
-    gl.disableVertexAttribArray(shaderProgram.aVertexNormal);
-    gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
-  }
+  resetFlatNormal(gl, rm, shaderProgram);
+  const { posAttr, texAttr } = resolvePassAttrs(rm, shaderProgram, pickerProgram, shadowProgram);
 
   for (let cell = 0; cell < width; cell++) {
     const vPos = vPosRow[cell];
     const vTex = vTexRow[cell];
+    if (!vPos || !vTex || vPos.numItems === 0) continue;
 
-    if (!vPos || !vTex || vPos.numItems === 0) {
-      continue;
-    }
-
-    const posAttr =
-      rm.isShadowPass && shadowProgram?.aVertexPosition >= 0
-        ? shadowProgram.aVertexPosition
-        : rm.isPickerPass && pickerProgram?.aVertexPosition >= 0
-          ? pickerProgram.aVertexPosition
-          : shaderProgram.aVertexPosition;
-    const texAttr =
-      rm.isShadowPass && shadowProgram?.aTextureCoord >= 0
-        ? shadowProgram.aTextureCoord
-        : rm.isPickerPass && pickerProgram?.aTextureCoord >= 0
-          ? pickerProgram.aTextureCoord
-          : shaderProgram.aTextureCoord;
     rm.bindBuffer(vPos, posAttr);
     rm.bindBuffer(vTex, texAttr);
-
     const id = pickingRow[cell];
 
     if (rm.isShadowPass && shadowProgram) {
@@ -324,9 +340,7 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
     } else if (rm.isPickerPass) {
       pickerProgram.setMatrixUniforms({ id });
     } else {
-      const isHighlighted = zone._highlightedTileSet
-        ? zone._highlightedTileSet.has(`${row},${cell}`)
-        : false;
+      const isHighlighted = zone._highlightedTileSet?.has(`${row},${cell}`) || false;
       const cellColor = isHighlighted && zone._highlight ? zone._highlight : highlight;
       shaderProgram.setMatrixUniforms({
         id,
@@ -346,42 +360,20 @@ export function drawCell(zone, row, cell) {
   const shader = rm.shaderProgram;
   const picker = rm.effectPrograms['picker'];
   const shadowProgram = rm.effectPrograms?.['shadow'];
-  const isPickerPass = rm.isPickerPass;
-  const isShadowPass = rm.isShadowPass;
 
-  if (isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
-  if (
-    !isShadowPass &&
-    !isPickerPass &&
-    shader?.aVertexNormal !== -1 &&
-    shader?.aVertexNormal !== undefined
-  ) {
-    gl.disableVertexAttribArray(shader.aVertexNormal);
-    gl.vertexAttrib3f(shader.aVertexNormal, 0, 0, 1);
-  }
+  if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
+  resetFlatNormal(gl, rm, shader);
 
   const vPos = zone.cellVertexPosBuf[row][cell];
   const vTex = zone.cellVertexTexBuf[row][cell];
-  const posAttr =
-    isShadowPass && shadowProgram?.aVertexPosition >= 0
-      ? shadowProgram.aVertexPosition
-      : isPickerPass && picker?.aVertexPosition >= 0
-        ? picker.aVertexPosition
-        : shader.aVertexPosition;
-  const texAttr =
-    isShadowPass && shadowProgram?.aTextureCoord >= 0
-      ? shadowProgram.aTextureCoord
-      : isPickerPass && picker?.aTextureCoord >= 0
-        ? picker.aTextureCoord
-        : shader.aTextureCoord;
+  const { posAttr, texAttr } = resolvePassAttrs(rm, shader, picker, shadowProgram);
   rm.bindBuffer(vPos, posAttr);
   rm.bindBuffer(vTex, texAttr);
 
   const id = zone.cellPickingId[row][cell];
-
-  if (isShadowPass && shadowProgram) {
+  if (rm.isShadowPass && shadowProgram) {
     shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
-  } else if (isPickerPass) {
+  } else if (rm.isPickerPass) {
     picker.setMatrixUniforms({ id });
   } else {
     shader.setMatrixUniforms({

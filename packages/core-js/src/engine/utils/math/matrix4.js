@@ -33,4 +33,10 @@ export {
   identity,
   mul,
   invert,
+  transpose,
+  rotateX,
+  rotateY,
+  rotateZ,
+  orthographic,
+  ortho,
 } from 'pixospritz-math';

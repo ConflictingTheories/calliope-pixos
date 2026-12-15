@@ -67,9 +67,25 @@ export function migrateManifest(manifest, opts = {}) {
   const from = currentVersion(doc);
   const applied = [];
 
+  const fromParts = from.split('.').map(Number);
+  const latestParts = LATEST_FORMAT_VERSION.split('.').map(Number);
+  if (Number.isFinite(fromParts[0]) && fromParts[0] > latestParts[0]) {
+    throw new Error(
+      `Unsupported future format version ${from} (latest known is ${LATEST_FORMAT_VERSION})`
+    );
+  }
+
   let cursor = from;
   while (compareSemver(cursor, target) < 0) {
-    const step = MIGRATIONS.find(m => m.from === cursor);
+    // Match exact version first, then fall back to matching same major.minor (patch-level compatibility).
+    let step = MIGRATIONS.find(m => m.from === cursor);
+    if (!step) {
+      const [cMaj, cMin] = cursor.split('.').map(Number);
+      step = MIGRATIONS.find(m => {
+        const [mMaj, mMin] = m.from.split('.').map(Number);
+        return mMaj === cMaj && mMin === cMin && compareSemver(cursor, m.to) < 0;
+      });
+    }
     if (!step) {
       throw new Error(`No migration registered from format version ${cursor} (target ${target})`);
     }

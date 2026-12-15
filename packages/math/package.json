@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.js",
     "./vector": "./src/vector.js",
-    "./matrix4": "./src/matrix4.js"
+    "./matrix4": "./src/matrix4.js",
+    "./contract": "./src/contract.js"
   },
   "scripts": {
     "test": "vitest run",

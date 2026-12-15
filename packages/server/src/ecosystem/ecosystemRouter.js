@@ -87,7 +87,9 @@ async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   try {
     return JSON.parse(buf.toString('utf8'));
   } catch {
-    throw new Error('Invalid JSON body.');
+    const err = new Error('Invalid JSON body.');
+    err.statusCode = 400;
+    throw err;
   }
 }
 
@@ -194,7 +196,10 @@ export function createEcosystemRouter({
   return async function handleHttpRequest(req, res) {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
-    const allowEmbed = pathname.startsWith('/console') && url.searchParams.get('embed') === '1';
+    const embedVal = (url.searchParams.get('embed') || '').toLowerCase();
+    const allowEmbed =
+      pathname.startsWith('/console') &&
+      (embedVal === '1' || embedVal === 'true' || embedVal === 'yes');
     setSecurityAndCorsHeaders(req, res, { allowEmbed });
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
@@ -385,7 +390,11 @@ export function createEcosystemRouter({
           type: 'game',
           title: metaOverrides.title || validation.manifest.title,
           description: metaOverrides.description || validation.manifest.description || '',
-          category: metaOverrides.genre || validation.manifest.genre || 'RPG',
+          category:
+            metaOverrides.category || metaOverrides.genre || validation.manifest.genre || 'RPG',
+          universeId: metaOverrides.universeId || null,
+          tags: metaOverrides.tags || [],
+          pxzUrl: cartridgeUrl,
           manifestUrl: cartridgeUrl,
           downloadPath: cartridgeUrl,
           remixedFromId: metaOverrides.remixedFromId || null,
@@ -487,7 +496,18 @@ export function createEcosystemRouter({
           });
         }
 
-        const origin = `https://${req.headers.host || 'pixospritz.com'}`;
+        const host = req.headers.host || 'pixospritz.com';
+        const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+          .split(',')[0]
+          .trim();
+        const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(?::|$)/i.test(host);
+        const proto =
+          forwardedProto === 'http' || forwardedProto === 'https'
+            ? forwardedProto
+            : req.socket?.encrypted || !isLocal
+              ? 'https'
+              : 'http';
+        const origin = `${proto}://${host}`;
         const safeSuccessUrl = resolveSafeRedirectUrl(
           body.successUrl,
           origin,
@@ -672,7 +692,9 @@ export function createEcosystemRouter({
 
       return sendJson(req, res, 404, { error: `Unknown endpoint: ${pathname}` });
     } catch (err) {
-      return sendJson(req, res, err?.statusCode || 400, { error: err?.message || 'Bad request.' });
+      const status = Number(err?.statusCode) || 500;
+      const message = status >= 500 ? 'Internal server error.' : err?.message || 'Bad request.';
+      return sendJson(req, res, status, { error: message });
     }
   };
 }

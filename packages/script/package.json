@@ -5,11 +5,24 @@
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
+  "types": "dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js",
-    "./parser": "./dist/parser.js",
-    "./scope": "./dist/Scope.js",
-    "./table": "./dist/Table.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./parser": {
+      "types": "./dist/parser.d.ts",
+      "default": "./dist/parser.js"
+    },
+    "./scope": {
+      "types": "./dist/Scope.d.ts",
+      "default": "./dist/Scope.js"
+    },
+    "./table": {
+      "types": "./dist/Table.d.ts",
+      "default": "./dist/Table.js"
+    }
   },
   "scripts": {
     "clean": "rimraf dist",

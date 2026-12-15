@@ -59,6 +59,9 @@ function getStudioUrl() {
   if (typeof window !== 'undefined' && window.PixoSpritzConfig?.current?.editor) {
     return window.PixoSpritzConfig.current.editor;
   }
+  if (typeof window !== 'undefined' && window.pixosDesktop) {
+    return '../studio/index.html';
+  }
   return '../editor/index.html';
 }
 
@@ -70,14 +73,7 @@ function App() {
   );
   const [muted, setMuted] = useState(false);
   const [showControls, setShowControls] = useState(false);
-  const [touchPadMode, setTouchPadMode] = useState(() => {
-    if (typeof window === 'undefined') return 'auto';
-    const isCoarsePointer = Boolean(
-      window.matchMedia?.('(pointer: coarse)')?.matches ||
-      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
-    );
-    return window.innerWidth <= 900 && isCoarsePointer ? true : 'auto';
-  });
+  const [touchPadMode, setTouchPadMode] = useState('auto');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [demoCatalog, setDemoCatalog] = useState([]);
@@ -252,7 +248,11 @@ function App() {
         const payload = await res.json();
         const list = normalizeCatalogEntries(payload);
         if (isActive() && list.length > 0) {
-          setDemoCatalog(list);
+          setDemoCatalog(prev => {
+            const seen = new Set(list.map(d => d.id));
+            const extras = prev.filter(d => d.id && !seen.has(d.id));
+            return [...list, ...extras];
+          });
           setCatalogStatus('ready');
           return;
         }
@@ -321,14 +321,24 @@ function App() {
               ? payload
               : [];
           const normalizedRemote = remoteItems
-            .filter(item => item && (item.pxzUrl || item.archiveUrl || item.downloadUrl))
+            .filter(
+              item =>
+                item &&
+                (item.pxzUrl ||
+                  item.archiveUrl ||
+                  item.downloadUrl ||
+                  item.downloadPath ||
+                  item.manifestUrl)
+            )
             .map(item => ({
               id: item.slug || item.id,
               slug: item.slug || item.id,
               title: item.title || item.name || item.slug || item.id,
               description: item.description || item.summary || '',
               genre: item.genre || item.category || 'Community',
-              pxzUrl: normalizeCatalogUrl(item.pxzUrl || item.archiveUrl || item.downloadUrl),
+              pxzUrl: normalizeCatalogUrl(
+                item.pxzUrl || item.archiveUrl || item.downloadUrl || item.downloadPath
+              ),
               manifest: normalizeCatalogUrl(item.manifest || item.manifestUrl || null),
               author: item.author || item.creatorName || 'Community',
               community: true,

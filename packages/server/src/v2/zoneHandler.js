@@ -394,7 +394,7 @@ export default class ZoneHandler {
   computeAvatarDelta(prev, next) {
     if (!prev) return { ...next };
     const delta = {};
-    for (const key of ['x', 'y', 'z', 'facing', 'anim', 'state']) {
+    for (const key of ['x', 'y', 'z', 'facing', 'anim', 'animFrame', 'state']) {
       if (next[key] !== undefined && next[key] !== prev[key]) {
         delta[key] = next[key];
       }
@@ -478,5 +478,9 @@ export default class ZoneHandler {
     );
 
     return { accepted: true, version: snap.version, delta };
+  }
+
+  destroy() {
+    this.roomSnapshots?.clear?.();
   }
 }

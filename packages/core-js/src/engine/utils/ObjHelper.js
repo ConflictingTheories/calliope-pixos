@@ -628,6 +628,7 @@ export default class ObjHelper {
     meshes.forEach(mesh => {
       if (mesh.vao) gl.deleteVertexArray(mesh.vao);
       if (mesh.vertexBuffer) gl.deleteBuffer(mesh.vertexBuffer);
+      if (mesh.indexBuffer) gl.deleteBuffer(mesh.indexBuffer);
       if (mesh.normalBuffer) gl.deleteBuffer(mesh.normalBuffer);
       if (mesh.textureBuffer) gl.deleteBuffer(mesh.textureBuffer);
       if (mesh.texture) gl.deleteTexture(mesh.texture);

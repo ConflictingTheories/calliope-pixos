@@ -75,7 +75,7 @@ export async function playVoiceBlocking(player, audioPath) {
     try {
       const audioUrl = await player.loadAsset(audioPath);
       if (!audioUrl) return;
-      const id = await audio.play(audioUrl, { volume: 1.0 });
+      const id = await audio.play(audioUrl, { volume: 1.0, channel: 'dialogue' });
       if (id) {
         player._voiceAudioId = id;
         await new Promise(resolve => {

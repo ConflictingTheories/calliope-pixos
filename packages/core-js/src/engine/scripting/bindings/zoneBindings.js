@@ -314,20 +314,23 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       if (!world || !spec || !baseZone) return false;
       if (typeof baseZone.disposeChunks === 'function') {
         baseZone.disposeChunks();
-      } else if (Array.isArray(baseZone.chunks)) {
+      } else {
         const gl = engine.gl;
-        if (gl) {
+        if (gl && Array.isArray(baseZone.chunks)) {
           for (const ch of baseZone.chunks) {
-            if (ch?.vPos?.buffer) gl.deleteBuffer(ch.vPos.buffer);
-            if (ch?.vTex?.buffer) gl.deleteBuffer(ch.vTex.buffer);
-            if (ch?.vNorm?.buffer) gl.deleteBuffer(ch.vNorm.buffer);
-            if (ch?.vAO?.buffer) gl.deleteBuffer(ch.vAO.buffer);
-            if (ch?.vEmissive?.buffer) gl.deleteBuffer(ch.vEmissive.buffer);
+            if (ch?.vPos) gl.deleteBuffer(ch.vPos.buffer || ch.vPos);
+            if (ch?.vTex) gl.deleteBuffer(ch.vTex.buffer || ch.vTex);
+            if (ch?.vNorm) gl.deleteBuffer(ch.vNorm.buffer || ch.vNorm);
+            if (ch?.vAO) gl.deleteBuffer(ch.vAO.buffer || ch.vAO);
+            if (ch?.vEmissive) gl.deleteBuffer(ch.vEmissive.buffer || ch.vEmissive);
           }
         }
         baseZone.chunks = [];
       }
       baseZone.id = zoneId || baseZone.id;
+      if (world.zoneDict && baseZone.id) {
+        world.zoneDict[baseZone.id] = baseZone;
+      }
       if (Array.isArray(spec.cells)) baseZone.cells = spec.cells;
       if (Array.isArray(spec.heights)) baseZone.heights = spec.heights;
       if (spec.bounds) baseZone.bounds = spec.bounds;

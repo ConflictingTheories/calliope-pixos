@@ -136,7 +136,10 @@ export class BoundingSphere {
    * Check if this sphere intersects with another
    */
   intersects(other) {
-    const distSq = this.center.sub(other.center).lengthSq();
+    const dx = this.center.x - other.center.x;
+    const dy = this.center.y - other.center.y;
+    const dz = this.center.z - other.center.z;
+    const distSq = dx * dx + dy * dy + dz * dz;
     const radiusSum = this.radius + other.radius;
     return distSq <= radiusSum * radiusSum;
   }

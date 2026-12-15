@@ -208,6 +208,7 @@ export function useCartridgeLoader({ engineRef }) {
       if (!url) return;
       const currentRequest = ++requestId.current;
       setProblem(null);
+      setActivePxzUrl(url);
       setPhase(PHASE.FETCHING);
       setProgress(null);
       try {
@@ -244,15 +245,21 @@ export function useCartridgeLoader({ engineRef }) {
         );
         return;
       }
+      const currentRequest = ++requestId.current;
+      engineRef.current = null;
+      setProblem(null);
+      setPhase(PHASE.FETCHING);
+      setProgress(null);
       try {
         const bytes = await desktop.readLocalFile(filePath);
+        if (requestId.current !== currentRequest) return;
         const file = new File([bytes], basenameOf(filePath), {
           type: SPRITZ_MIME,
           lastModified: Date.now(),
         });
         await loadPackage(file);
       } catch (error) {
-        showError(error, 'DESKTOP_READ_FAILED');
+        if (requestId.current === currentRequest) showError(error, 'DESKTOP_READ_FAILED');
       }
     },
     [loadPackage, showError]

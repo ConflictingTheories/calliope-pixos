@@ -230,10 +230,22 @@ export default class NetworkManager {
 
       switch (data.type) {
         case 'connected':
-          this.clientId = data.clientId;
+          this.clientId = data.clientId || data.payload;
           this.engine.store.set('clientId', this.clientId);
           debug('NetworkManager', `Connected to server with client ID: ${this.clientId}`);
           break;
+        case 'reconnected': {
+          const recPayload = data.payload || data;
+          if (recPayload?.clientId) {
+            this.clientId = recPayload.clientId;
+            this.engine.store.set('clientId', this.clientId);
+          }
+          if (recPayload?.zoneId) {
+            this.zoneId = recPayload.zoneId;
+          }
+          debug('NetworkManager', `Reconnected to server with client ID: ${this.clientId}`);
+          break;
+        }
         case 'zone-loaded':
           this.handleZoneLoaded(data.payload);
           break;
@@ -528,9 +540,8 @@ export default class NetworkManager {
       };
       this.send('action', data);
     } else {
-      // Client authority: handle locally and broadcast
-      this.handleAction({
-        clientId: this.clientId,
+      // Client authority: broadcast to peers via server while applying locally
+      this.send('action', {
         action: actionType,
         params: action?.params,
         spriteId: sprite?.id,
@@ -548,7 +559,7 @@ export default class NetworkManager {
     if (!this.isConnected()) return;
     const rawRate = Number(this.engine?.spritz?.manifest?.network?.tickRate);
     if (!options.force && Number.isFinite(rawRate) && rawRate > 0) {
-      const clampedHz = Math.max(1, Math.min(60, rawRate));
+      const clampedHz = Math.max(1, Math.min(30, rawRate));
       const minIntervalMs = 1000 / clampedHz;
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
       if (this._lastAvatarSendAt != null && now - this._lastAvatarSendAt < minIntervalMs) {

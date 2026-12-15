@@ -389,8 +389,8 @@ const WebGLView = ({
             containerRef={containerRef}
             renderDialogue
             controlsHint={controlsHint}
-            theme={manifestTheme || manifest?.theme}
-            hudLayout={manifest?.hud || null}
+            theme={manifestTheme || manifest?.theme || engineInstance?.spritz?.manifest?.theme}
+            hudLayout={manifest?.hud || engineInstance?.spritz?.manifest?.hud || null}
             showTouchControls={touchControlsActive}
           />
         </div>

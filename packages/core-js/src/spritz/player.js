@@ -276,8 +276,23 @@ export default class SpritzPlayer extends DynamicSpritz {
       this.engine.hostGrants || {}
     );
     this.engine.trophyManager?.loadFromManifest?.(manifest);
+    this.engine.saveManager?.configureFromManifest?.(manifest.saveConfig);
     this.engine.saveManager?.loadMetadata?.();
     this.engine.menuManager?.registerManifestMenus?.(manifest.menus);
+    if (manifest.settings && typeof manifest.settings === 'object') {
+      const audio = this.engine.audioSystem;
+      if (audio) {
+        if (typeof manifest.settings.musicVolume === 'number') {
+          audio.setChannelVolume?.('music', manifest.settings.musicVolume);
+        }
+        if (typeof manifest.settings.sfxVolume === 'number') {
+          audio.setChannelVolume?.('sfx', manifest.settings.sfxVolume);
+        }
+      }
+      if (typeof manifest.settings.language === 'string' && manifest.settings.language) {
+        this.engine.localization?.setLocale?.(manifest.settings.language);
+      }
+    }
   };
 
   /**
@@ -299,6 +314,11 @@ export default class SpritzPlayer extends DynamicSpritz {
       }
       await this.engine.networkManager.connect(manifest.network.url, {
         allowedHosts: manifest.network.allowedHosts,
+        maxPlayers: manifest.network.maxPlayers,
+        tickRate: manifest.network.tickRate,
+        room: manifest.network.room,
+        reconnect: manifest.network.reconnect,
+        reconnectIntervalMs: manifest.network.reconnectIntervalMs,
       });
     }
 
@@ -397,7 +417,10 @@ export default class SpritzPlayer extends DynamicSpritz {
         },
       ]);
     }
-    const prepared = SpritzPlayer.prepareManifest(JSON.parse(await entry.async('string')));
+    const archiveFiles = Object.keys(zip.files).filter(n => !zip.files[n].dir);
+    const prepared = SpritzPlayer.prepareManifest(JSON.parse(await entry.async('string')), {
+      archiveFiles,
+    });
     debug('SpritzPlayer', `Zip manifest valid (${prepared.migration})`, prepared.manifest.title);
 
     await this._mountValidatedPackage(prepared.manifest, zip, { isRemote: false, menu });

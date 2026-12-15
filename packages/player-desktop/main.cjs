@@ -80,14 +80,6 @@ function findBundledGame() {
  * @returns {{ type: 'file'|'url', target: string } | null}
  */
 function resolveModeEntry(packagedDir, workspacePkg, envUrlVar) {
-  const packaged = process.resourcesPath
-    ? path.join(process.resourcesPath, packagedDir, 'index.html')
-    : null;
-  if (packaged && fs.existsSync(packaged)) return { type: 'file', target: packaged };
-
-  const workspaceBuild = path.join(__dirname, '..', workspacePkg, 'build', 'index.html');
-  if (fs.existsSync(workspaceBuild)) return { type: 'file', target: workspaceBuild };
-
   const envUrl = process.env[envUrlVar];
   if (envUrl) {
     try {
@@ -99,6 +91,15 @@ function resolveModeEntry(packagedDir, workspacePkg, envUrlVar) {
       // Ignore malformed URL
     }
   }
+
+  const packaged = process.resourcesPath
+    ? path.join(process.resourcesPath, packagedDir, 'index.html')
+    : null;
+  if (packaged && fs.existsSync(packaged)) return { type: 'file', target: packaged };
+
+  const workspaceBuild = path.join(__dirname, '..', workspacePkg, 'build', 'index.html');
+  if (fs.existsSync(workspaceBuild)) return { type: 'file', target: workspaceBuild };
+
   return null;
 }
 
@@ -142,8 +143,15 @@ function loadEntryIntoWindow(win, mode, queryParams = null) {
   return false;
 }
 
-function deliverFileToRenderer(filePath) {
-  const authorized = authorizeLocalPath(filePath);
+let pendingStudioPath = null;
+
+function deliverFileToRenderer(filePath, { trustPath = true } = {}) {
+  const resolved = filePath ? path.resolve(String(filePath)) : null;
+  const authorized = trustPath
+    ? authorizeLocalPath(filePath)
+    : resolved && allowedLocalPaths.has(resolved)
+      ? resolved
+      : null;
   if (!authorized) return;
   if (/\.pxa$/i.test(authorized)) {
     if (mainWindow && rendererReady) {
@@ -154,7 +162,11 @@ function deliverFileToRenderer(filePath) {
     return;
   }
   if (/\.pxpack$/i.test(authorized) && activeMode !== 'studio') {
-    openStudioWindow({ filePath: authorized });
+    if (!app.isReady()) {
+      pendingStudioPath = authorized;
+    } else {
+      openStudioWindow({ filePath: authorized }, { trustPath: true });
+    }
     return;
   }
   if (mainWindow && rendererReady) {
@@ -323,14 +335,21 @@ function switchWindowMode(mode) {
   return activeMode;
 }
 
-function openStudioWindow(options = null) {
+function openStudioWindow(options = null, { trustPath = false } = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const query = {};
   if (opts.pxz) query.pxz = opts.pxz;
   if (opts.demo) query.demo = opts.demo;
   if (opts.manifestUrl) query.manifestUrl = opts.manifestUrl;
   const rawLocal = opts.filePath || opts.localPath;
-  const authorizedFile = rawLocal ? authorizeLocalPath(rawLocal) : null;
+  const resolvedLocal = rawLocal ? path.resolve(String(rawLocal)) : null;
+  const authorizedFile = !rawLocal
+    ? null
+    : trustPath
+      ? authorizeLocalPath(rawLocal)
+      : resolvedLocal && allowedLocalPaths.has(resolvedLocal)
+        ? resolvedLocal
+        : null;
 
   if (studioWindow && !studioWindow.isDestroyed()) {
     studioWindow.focus();
@@ -420,11 +439,19 @@ function createWindow() {
 
 ipcMain.handle('get-app-mode', () => activeMode);
 ipcMain.handle('switch-mode', (_event, mode) => switchWindowMode(mode));
-ipcMain.handle('open-studio-window', (_event, options) => openStudioWindow(options));
+ipcMain.handle('open-studio-window', (_event, options) =>
+  openStudioWindow(options, { trustPath: false })
+);
 ipcMain.handle('open-console-window', (_event, filePath) => {
   switchWindowMode('console');
-  if (filePath) deliverFileToRenderer(filePath);
+  if (filePath) deliverFileToRenderer(filePath, { trustPath: false });
   return true;
+});
+ipcMain.handle('get-pending-files', () => {
+  const out = { gamePath: pendingOpenPath, avatarPath: pendingAvatarPath };
+  pendingOpenPath = null;
+  pendingAvatarPath = null;
+  return out;
 });
 
 ipcMain.handle('open-project-dialog', async () => {
@@ -442,7 +469,7 @@ ipcMain.handle('open-project-dialog', async () => {
 });
 
 ipcMain.handle('save-project-file', async (_event, suggestedName, bytes) => {
-  const targetWin = BrowserWindow.getFocusedWindow() || mainWindow;
+  const targetWin = getTargetWindow();
   if (!targetWin) return { saved: false };
   const buf = toBuffer(bytes);
   if (buf.length > MAX_PACKAGE_BYTES) {
@@ -498,61 +525,94 @@ ipcMain.handle('read-save', async (_event, slot) => {
   }
 });
 
-ipcMain.handle('write-save', async (_event, slot, data) => {
-  const text = typeof data === 'string' ? data : JSON.stringify(data ?? null);
-  if (Buffer.byteLength(text, 'utf8') > MAX_SAVE_BYTES) {
-    throw new Error(`Save payload exceeds maximum size (${MAX_SAVE_BYTES} bytes).`);
+ipcMain.handle('list-saves', async () => {
+  try {
+    const dir = getSavesDir();
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+    return entries
+      .filter(e => e.isFile() && e.name.toLowerCase().endsWith('.json'))
+      .map(e => ({ slot: e.name.slice(0, -5), filename: e.name }))
+      .sort((a, b) => a.slot.localeCompare(b.slot));
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Failed to list saves' };
   }
-  const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
-  await fs.promises.writeFile(target, text, 'utf8');
-  return { ok: true };
+});
+
+ipcMain.handle('write-save', async (_event, slot, data) => {
+  try {
+    const text = typeof data === 'string' ? data : JSON.stringify(data ?? null);
+    if (Buffer.byteLength(text, 'utf8') > MAX_SAVE_BYTES) {
+      throw new Error(`Save payload exceeds maximum size (${MAX_SAVE_BYTES} bytes).`);
+    }
+    const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
+    await fs.promises.writeFile(target, text, 'utf8');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Failed to write save' };
+  }
 });
 
 ipcMain.handle('delete-save', async (_event, slot) => {
-  const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
-  if (!fs.existsSync(target)) return { ok: true, deleted: false };
-  await fs.promises.unlink(target);
-  return { ok: true, deleted: true };
+  try {
+    const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
+    if (!fs.existsSync(target)) return { ok: true, deleted: false };
+    await fs.promises.unlink(target);
+    return { ok: true, deleted: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Failed to delete save' };
+  }
 });
 
 /* BYOC Local Universal Avatar (.pxa / .json) storage */
 ipcMain.handle('list-avatars', async () => {
-  const dir = getAvatarsDir();
-  const entries = await fs.promises.readdir(dir, { withFileTypes: true });
-  return entries
-    .filter(e => e.isFile() && AVATAR_FILE_EXT_RE.test(e.name))
-    .map(e => ({
-      id: e.name.replace(AVATAR_FILE_EXT_RE, ''),
-      filename: e.name,
-      format: e.name.toLowerCase().endsWith('.pxa') ? 'pxa' : 'json',
-    }))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  try {
+    const dir = getAvatarsDir();
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+    return entries
+      .filter(e => e.isFile() && AVATAR_FILE_EXT_RE.test(e.name))
+      .map(e => ({
+        id: e.name.replace(AVATAR_FILE_EXT_RE, ''),
+        filename: e.name,
+        format: e.name.toLowerCase().endsWith('.pxa') ? 'pxa' : 'json',
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  } catch {
+    return [];
+  }
 });
 
 ipcMain.handle('read-avatar', async (_event, avatarId) => {
-  const clean = sanitizeId(avatarId, 'default');
-  const dir = getAvatarsDir();
-  const pxaPath = path.join(dir, `${clean}.pxa`);
-  if (fs.existsSync(pxaPath)) {
-    return { format: 'pxa', data: await fs.promises.readFile(pxaPath) };
+  try {
+    const clean = sanitizeId(avatarId, 'default');
+    const dir = getAvatarsDir();
+    const pxaPath = path.join(dir, `${clean}.pxa`);
+    if (fs.existsSync(pxaPath)) {
+      return { format: 'pxa', data: await fs.promises.readFile(pxaPath) };
+    }
+    const jsonPath = path.join(dir, `${clean}.json`);
+    if (fs.existsSync(jsonPath)) {
+      return { format: 'json', data: await fs.promises.readFile(jsonPath, 'utf8') };
+    }
+    return null;
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Failed to read avatar' };
   }
-  const jsonPath = path.join(dir, `${clean}.json`);
-  if (fs.existsSync(jsonPath)) {
-    return { format: 'json', data: await fs.promises.readFile(jsonPath, 'utf8') };
-  }
-  return null;
 });
 
 ipcMain.handle('write-avatar', async (_event, avatarId, payload, format = 'pxa') => {
-  const clean = sanitizeId(avatarId, 'default');
-  const ext = format === 'json' ? 'json' : 'pxa';
-  const buf = toBuffer(payload);
-  if (buf.length > MAX_AVATAR_BYTES) {
-    throw new Error(`Avatar payload exceeds maximum size (${MAX_AVATAR_BYTES} bytes).`);
+  try {
+    const clean = sanitizeId(avatarId, 'default');
+    const ext = format === 'json' ? 'json' : 'pxa';
+    const buf = toBuffer(payload);
+    if (buf.length > MAX_AVATAR_BYTES) {
+      throw new Error(`Avatar payload exceeds maximum size (${MAX_AVATAR_BYTES} bytes).`);
+    }
+    const target = path.join(getAvatarsDir(), `${clean}.${ext}`);
+    await fs.promises.writeFile(target, buf);
+    return { id: clean, format: ext };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Failed to write avatar' };
   }
-  const target = path.join(getAvatarsDir(), `${clean}.${ext}`);
-  await fs.promises.writeFile(target, buf);
-  return { id: clean, format: ext };
 });
 
 ipcMain.handle('open-avatar-dialog', async () => {
@@ -582,6 +642,7 @@ ipcMain.handle('quit-app', () => {
 const cliFile = extractArgvFile(process.argv);
 if (cliFile) {
   if (/\.pxa$/i.test(cliFile)) pendingAvatarPath = cliFile;
+  else if (/\.pxpack$/i.test(cliFile)) pendingStudioPath = cliFile;
   else pendingOpenPath = cliFile;
 }
 
@@ -591,7 +652,7 @@ if (!hasSingleInstanceLock) {
 } else {
   app.on('second-instance', (_event, argv) => {
     const incoming = extractArgvFile(argv);
-    if (incoming) deliverFileToRenderer(incoming);
+    if (incoming) deliverFileToRenderer(incoming, { trustPath: true });
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
@@ -601,10 +662,17 @@ if (!hasSingleInstanceLock) {
 
 app.on('open-file', (event, filePath) => {
   event.preventDefault();
-  deliverFileToRenderer(filePath);
+  deliverFileToRenderer(filePath, { trustPath: true });
 });
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+  if (pendingStudioPath) {
+    const target = pendingStudioPath;
+    pendingStudioPath = null;
+    openStudioWindow({ filePath: target }, { trustPath: true });
+  }
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

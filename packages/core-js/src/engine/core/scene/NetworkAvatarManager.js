@@ -69,9 +69,11 @@ export default class NetworkAvatarManager {
         if (localTemplate.texture) avatar.texture = localTemplate.texture;
         if (localTemplate.vertexTexBuf) avatar.vertexTexBuf = localTemplate.vertexTexBuf;
         if (localTemplate.vertexPosBuf) avatar.vertexPosBuf = localTemplate.vertexPosBuf;
-        if (localTemplate.speech && localTemplate.speechTexBuf)
-          ((avatar.speech = localTemplate.speech),
-            (avatar.speechTexBuf = localTemplate.speechTexBuf));
+        if (localTemplate.speech && localTemplate.speechTexBuf) {
+          avatar.speech = localTemplate.speech;
+          avatar.speechTexBuf = localTemplate.speechTexBuf;
+        }
+        avatar._sharedBuffersWithTemplate = localTemplate;
         // mark as loaded so draw will render without waiting for async onLoad
         avatar.loaded = true;
         avatar.templateLoaded = true;
@@ -201,11 +203,16 @@ export default class NetworkAvatarManager {
       if (idx !== -1) this.world.spriteList.splice(idx, 1);
     }
     const gl = this.engine?.gl;
+    const tpl = avatar._sharedBuffersWithTemplate || null;
     if (gl) {
-      if (avatar.vertexPosBuf) gl.deleteBuffer(avatar.vertexPosBuf);
-      if (avatar.vertexTexBuf) gl.deleteBuffer(avatar.vertexTexBuf);
-      if (avatar.speechVerBuf) gl.deleteBuffer(avatar.speechVerBuf);
-      if (avatar.speechTexBuf) gl.deleteBuffer(avatar.speechTexBuf);
+      if (avatar.vertexPosBuf && avatar.vertexPosBuf !== tpl?.vertexPosBuf)
+        gl.deleteBuffer(avatar.vertexPosBuf);
+      if (avatar.vertexTexBuf && avatar.vertexTexBuf !== tpl?.vertexTexBuf)
+        gl.deleteBuffer(avatar.vertexTexBuf);
+      if (avatar.speechVerBuf && avatar.speechVerBuf !== tpl?.speechVerBuf)
+        gl.deleteBuffer(avatar.speechVerBuf);
+      if (avatar.speechTexBuf && avatar.speechTexBuf !== tpl?.speechTexBuf)
+        gl.deleteBuffer(avatar.speechTexBuf);
     }
     avatar.vertexPosBuf = null;
     avatar.vertexTexBuf = null;

@@ -1066,11 +1066,15 @@ export default class GLEngine {
    * @param {number|null} [pitch=null] - The pitch of the speech (0 to 2).
    */
   speechSynthesis(text, voice = null, lang = 'en', rate = null, volume = null, pitch = null) {
-    if (!this.voice || typeof window === 'undefined' || !window.speechSynthesis) {
+    if (
+      typeof window === 'undefined' ||
+      !window.speechSynthesis ||
+      typeof SpeechSynthesisUtterance === 'undefined'
+    ) {
       return;
     }
     /** @type {SpeechSynthesisUtterance} */
-    const speech = this.voice;
+    const speech = new SpeechSynthesisUtterance(String(text ?? ''));
     /** @type {SpeechSynthesisVoice[]} */
     const voices = window.speechSynthesis.getVoices?.() ?? [];
     // Set voice
@@ -1078,7 +1082,6 @@ export default class GLEngine {
     if (rate != null) speech.rate = rate;
     if (volume != null) speech.volume = volume;
     if (pitch != null) speech.pitch = pitch;
-    speech.text = String(text ?? '');
     speech.lang = lang;
     // Speak
     window.speechSynthesis.speak(speech);

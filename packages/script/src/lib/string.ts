@@ -26,7 +26,7 @@ const ROSETTA_STONE: Record<string, string> = {
   '%c': '[\x00-\x1f]',
   '%C': '[^\x00-\x1f]',
   '%d': '\\d',
-  '%D': '[^d]',
+  '%D': '[^\\d]',
   '%l': '[a-z]',
   '%L': '[^a-z]',
   '%p': '[.,"\'?!;:#$%&()*+-/<>=@\\[\\]\\\\^_{}|~]',
@@ -91,12 +91,17 @@ function translatePattern(pattern: string): string {
  *
  * Numeric codes are not necessarily portable across platforms.
  */
-function byte(s: LuaType, i: LuaType, j: LuaType): number[] {
+function byte(s: LuaType, i?: LuaType, j?: LuaType): number[] {
   const S = coerceArgToString(s, 'byte', 1);
-  const I = i === undefined ? 1 : coerceArgToNumber(i, 'byte', 2);
-  const J = j === undefined ? I : coerceArgToNumber(j, 'byte', 3);
+  const rawI = i === undefined ? 1 : coerceArgToNumber(i, 'byte', 2);
+  const rawJ = j === undefined ? rawI : coerceArgToNumber(j, 'byte', 3);
+  let start = posrelat(rawI, S.length);
+  let end = posrelat(rawJ, S.length);
+  if (start < 1) start = 1;
+  if (end > S.length) end = S.length;
+  if (start > end) return [];
 
-  return S.substring(I - 1, J)
+  return S.substring(start - 1, end)
     .split('')
     .map(c => c.charCodeAt(0));
 }
@@ -236,7 +241,7 @@ function gmatch(s: LuaType, pattern: LuaType): () => string[] {
  * then it is used as the replacement string; otherwise, if it is false or nil, then there is no replacement
  * (that is, the original match is kept in the string).
  */
-function gsub(s: LuaType, pattern: LuaType, repl: LuaType, n?: LuaType): string {
+function gsub(s: LuaType, pattern: LuaType, repl: LuaType, n?: LuaType): [string, number] {
   let S = coerceArgToString(s, 'gsub', 1);
   const N = n === undefined ? Infinity : coerceArgToNumber(n, 'gsub', 3);
   const P = translatePattern(coerceArgToString(pattern, 'gsub', 2));
@@ -274,7 +279,7 @@ function gsub(s: LuaType, pattern: LuaType, repl: LuaType, n?: LuaType): string 
     count += 1;
   }
 
-  return `${result}${S}`;
+  return [`${result}${S}`, count];
 }
 
 /**
@@ -302,16 +307,23 @@ function lower(s: LuaType): string {
  * If pattern specifies no captures, then the whole match is returned.
  * A third, optional numeric argument init specifies where to start the search; its default value is 1 and can be negative.
  */
-function match(s: LuaType, pattern: LuaType, init: LuaType = 0): string | RegExpMatchArray {
+function match(
+  s: LuaType,
+  pattern: LuaType,
+  init: LuaType = 1
+): string | RegExpMatchArray | undefined {
   let str = coerceArgToString(s, 'match', 1);
   const patt = coerceArgToString(pattern, 'match', 2);
-  const ini = coerceArgToNumber(init, 'match', 3);
+  const rawIni = coerceArgToNumber(init, 'match', 3);
+  let start = posrelat(rawIni, str.length);
+  if (start < 1) start = 1;
+  if (start > str.length + 1) return undefined;
 
-  str = str.substr(ini);
+  str = str.slice(start - 1);
   const matches = str.match(new RegExp(translatePattern(patt)));
 
   if (!matches) {
-    return;
+    return undefined;
   } else if (!matches[1]) {
     return matches[0];
   }
@@ -327,8 +339,9 @@ function match(s: LuaType, pattern: LuaType, init: LuaType = 0): string | RegExp
  */
 function rep(s: LuaType, n: LuaType, sep?: LuaType): string {
   const str = coerceArgToString(s, 'rep', 1);
-  const num = coerceArgToNumber(n, 'rep', 2);
+  const num = Math.floor(coerceArgToNumber(n, 'rep', 2));
   const SEP = sep === undefined ? '' : coerceArgToString(sep, 'rep', 3);
+  if (num <= 0) return '';
   return Array(num).fill(str).join(SEP);
 }
 

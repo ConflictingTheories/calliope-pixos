@@ -30,6 +30,7 @@ import saveSchema from '../formats/save.schema.json' with { type: 'json' };
 import spriteSchema from '../formats/sprite.schema.json' with { type: 'json' };
 import characterSchema from '../formats/character.schema.json' with { type: 'json' };
 import characterSchemaDef from '../formats/character-schema.schema.json' with { type: 'json' };
+import uiThemeSchema from '../formats/ui-theme.schema.json' with { type: 'json' };
 import { DEFAULT_COMPAT_POLICY } from './compat.js';
 
 /** Stable, machine-readable issue codes. */
@@ -135,6 +136,64 @@ function validateNode(value, schema, path, issues, opts) {
     if (!checkType(value, schema.type, path, issues)) return;
   }
 
+  // combinators (allOf / anyOf / oneOf)
+  if (Array.isArray(schema.allOf)) {
+    for (const sub of schema.allOf) {
+      validateNode(value, sub, path, issues, opts);
+    }
+  }
+  if (Array.isArray(schema.anyOf) && schema.anyOf.length > 0) {
+    const ok = schema.anyOf.some(sub => {
+      const subIssues = [];
+      validateNode(value, sub, path, subIssues, { ...opts, reportUnknownFields: false });
+      return !subIssues.some(i => i.severity === 'error');
+    });
+    if (!ok) {
+      issues.push({
+        code: ISSUE_CODES.WRONG_TYPE,
+        path,
+        severity: 'error',
+        message: `Value at ${path} does not match any allowed schema`,
+      });
+    }
+  }
+  if (Array.isArray(schema.oneOf) && schema.oneOf.length > 0) {
+    let matches = 0;
+    for (const sub of schema.oneOf) {
+      const subIssues = [];
+      validateNode(value, sub, path, subIssues, { ...opts, reportUnknownFields: false });
+      if (!subIssues.some(i => i.severity === 'error')) matches++;
+    }
+    if (matches !== 1) {
+      issues.push({
+        code: ISSUE_CODES.WRONG_TYPE,
+        path,
+        severity: 'error',
+        message: `Value at ${path} must match exactly one allowed schema (matched ${matches})`,
+      });
+    }
+  }
+
+  // string bounds
+  if (typeof value === 'string') {
+    if (schema.minLength !== undefined && value.length < schema.minLength) {
+      issues.push({
+        code: ISSUE_CODES.OUT_OF_RANGE,
+        path,
+        severity: 'error',
+        message: `String at ${path} has length ${value.length}, minimum is ${schema.minLength}`,
+      });
+    }
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+      issues.push({
+        code: ISSUE_CODES.OUT_OF_RANGE,
+        path,
+        severity: 'error',
+        message: `String at ${path} has length ${value.length}, maximum is ${schema.maxLength}`,
+      });
+    }
+  }
+
   // pattern
   if (schema.pattern && typeof value === 'string') {
     let re;
@@ -230,7 +289,7 @@ function validateNode(value, schema, path, issues, opts) {
         validateNode(value[key], propSchema, path ? `${path}.${key}` : key, issues, opts);
       }
     }
-    // Unknown fields: allowed but reported (P1-02 hook decides later whether to reject).
+    // Unknown fields: validate against additionalProperties schema if object, reject if false, else info.
     for (const key of Object.keys(value)) {
       if (!(key in props)) {
         if (schema.additionalProperties === false) {
@@ -240,6 +299,14 @@ function validateNode(value, schema, path, issues, opts) {
             severity: 'error',
             message: `Additional property not allowed: ${path ? `${path}.${key}` : key}`,
           });
+        } else if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
+          validateNode(
+            value[key],
+            schema.additionalProperties,
+            path ? `${path}.${key}` : key,
+            issues,
+            opts
+          );
         } else if (opts.reportUnknownFields !== false) {
           issues.push({
             code: ISSUE_CODES.UNKNOWN_FIELD,
@@ -273,8 +340,9 @@ function compile(schema, name, compileOpts = {}) {
       return { valid: false, issues };
     }
     validateNode(data, schema, '', issues, { ...compileOpts, ...opts });
-    // P1-02 (decided 2026-10-06): migrate-on-load is the default policy.
-    const policy = 'compatPolicy' in opts ? opts.compatPolicy : DEFAULT_COMPAT_POLICY;
+    // P1-02 (decided 2026-10-06): migrate-on-load is the default policy for manifests.
+    const defaultPolicy = compileOpts.checkFormatVersion === false ? null : DEFAULT_COMPAT_POLICY;
+    const policy = 'compatPolicy' in opts ? opts.compatPolicy : defaultPolicy;
     if (policy && typeof policy.checkFormatVersion === 'function') {
       for (const issue of policy.checkFormatVersion(data) || []) {
         issues.push(issue);
@@ -285,12 +353,25 @@ function compile(schema, name, compileOpts = {}) {
   };
 }
 
-export const validateManifest = compile(manifestSchema, 'manifest');
-export const validateMap = compile(mapSchema, 'map', { allowExtendsSkip: true });
-export const validateSave = compile(saveSchema, 'save');
-export const validateSprite = compile(spriteSchema, 'sprite', { allowExtendsSkip: true });
-export const validateCharacter = compile(characterSchema, 'character');
-export const validateCharacterSchema = compile(characterSchemaDef, 'characterSchema');
+export const validateManifest = compile(manifestSchema, 'manifest', { checkFormatVersion: true });
+export const validateMap = compile(mapSchema, 'map', {
+  allowExtendsSkip: true,
+  checkFormatVersion: false,
+});
+export const validateSave = compile(saveSchema, 'save', { checkFormatVersion: false });
+export const validateSprite = compile(spriteSchema, 'sprite', {
+  allowExtendsSkip: true,
+  checkFormatVersion: false,
+});
+export const validateCharacter = compile(characterSchema, 'character', {
+  checkFormatVersion: false,
+});
+export const validateCharacterSchema = compile(characterSchemaDef, 'characterSchema', {
+  checkFormatVersion: false,
+});
+export const validateUiTheme = compile(uiThemeSchema, 'uiTheme', {
+  checkFormatVersion: false,
+});
 
 export const schemas = {
   manifest: manifestSchema,
@@ -299,6 +380,7 @@ export const schemas = {
   sprite: spriteSchema,
   character: characterSchema,
   characterSchema: characterSchemaDef,
+  uiTheme: uiThemeSchema,
 };
 
 export default {
@@ -308,6 +390,7 @@ export default {
   validateSprite,
   validateCharacter,
   validateCharacterSchema,
+  validateUiTheme,
   schemas,
   ISSUE_CODES,
 };

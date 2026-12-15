@@ -156,14 +156,24 @@ async function cmdHash(args, libs) {
     const mpath = path.join(target, 'manifest.json');
     if (!fs.existsSync(mpath)) fail(3, `no manifest.json in ${target}`);
     manifest = readJson(mpath);
-    files = listDirRecursive(target).filter(f => f !== 'manifest.json');
+    files = listDirRecursive(target).map(rel => {
+      const buf = fs.readFileSync(path.join(target, rel));
+      return { path: rel, size: buf.length, hash: libs.graph.fnv1a(buf) };
+    });
   } else {
     const JSZip = await lazyJszip();
     const zip = await JSZip.loadAsync(fs.readFileSync(target));
     const entry = zip.file('manifest.json');
     if (!entry) fail(1, 'archive has no manifest.json');
     manifest = JSON.parse(await entry.async('string'));
-    files = Object.keys(zip.files).filter(n => !zip.files[n].dir && n !== 'manifest.json').sort();
+    const names = Object.keys(zip.files)
+      .filter(n => !zip.files[n].dir)
+      .sort();
+    files = [];
+    for (const n of names) {
+      const buf = await zip.files[n].async('uint8array');
+      files.push({ path: n, size: buf.length, hash: libs.graph.fnv1a(buf) });
+    }
   }
   const g = libs.graph.buildAssetGraph(manifest, files);
   process.stdout.write(g.hash + '\n');
@@ -189,9 +199,14 @@ async function cmdInspect(args, libs) {
     fail(1, `migration failed: ${e.message}`);
   }
   const structural = libs.validator.validateManifest(migrated);
-  const files = Object.keys(zip.files).filter(n => !zip.files[n].dir).sort();
-  const sem = libs.semantic.validateSemantics(migrated, { archiveFiles: files });
-  const graph = libs.graph.buildAssetGraph(migrated, files);
+  const fileNames = Object.keys(zip.files).filter(n => !zip.files[n].dir).sort();
+  const fileMeta = [];
+  for (const n of fileNames) {
+    const buf = await zip.files[n].async('uint8array');
+    fileMeta.push({ path: n, size: buf.length, hash: libs.graph.fnv1a(buf) });
+  }
+  const sem = libs.semantic.validateSemantics(migrated, { archiveFiles: fileNames });
+  const graph = libs.graph.buildAssetGraph(migrated, fileMeta);
 
   const report = {
     file: pxz,

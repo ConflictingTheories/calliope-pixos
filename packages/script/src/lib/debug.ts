@@ -305,32 +305,55 @@ function inspect(value: LuaType, depth: number = 0): string {
 }
 
 /**
- * Creates the debug library table for PixoScript.
+ * Creates an isolated debug library table for a PixoScript environment.
  */
-export const libDebug = new Table();
+export function createLibDebug(): Table {
+  let envHook: HookFunction | null = null;
+  let envHookMask = '';
+  let envHookCount = 0;
+  const envRegistry = new Table();
 
-// Core debug functions
-libDebug.set('getinfo', getinfo);
-libDebug.set('getlocal', getlocal);
-libDebug.set('setlocal', setlocal);
-libDebug.set('getupvalue', getupvalue);
-libDebug.set('setupvalue', setupvalue);
-libDebug.set('sethook', sethook);
-libDebug.set('gethook', gethook);
-libDebug.set('traceback', traceback);
+  const envSetHook = (hook: LuaType, mask?: LuaType, count?: LuaType): void => {
+    if (hook === undefined || hook === null) {
+      envHook = null;
+      envHookMask = '';
+      envHookCount = 0;
+      return;
+    }
+    if (typeof hook !== 'function') {
+      throw new LuaError('bad argument #1 to sethook (function expected)');
+    }
+    envHook = hook as HookFunction;
+    envHookMask = mask ? coerceArgToString(mask, 'sethook', 2) : '';
+    envHookCount = count ? coerceArgToNumber(count, 'sethook', 3) : 0;
+  };
 
-// Metatable access (bypasses __metatable)
-libDebug.set('getmetatable', getmetatable);
-libDebug.set('setmetatable', setmetatable);
+  const envGetHook = (): [HookFunction | undefined, string, number] => [
+    envHook || undefined,
+    envHookMask,
+    envHookCount,
+  ];
 
-// Registry
-libDebug.set('getregistry', getregistry);
+  const envGetRegistry = (): Table => envRegistry;
 
-// Uservalue (limited support)
-libDebug.set('getuservalue', getuservalue);
-libDebug.set('setuservalue', setuservalue);
+  const tbl = new Table();
+  tbl.set('getinfo', getinfo);
+  tbl.set('getlocal', getlocal);
+  tbl.set('setlocal', setlocal);
+  tbl.set('getupvalue', getupvalue);
+  tbl.set('setupvalue', setupvalue);
+  tbl.set('sethook', envSetHook);
+  tbl.set('gethook', envGetHook);
+  tbl.set('traceback', traceback);
+  tbl.set('getmetatable', getmetatable);
+  tbl.set('setmetatable', setmetatable);
+  tbl.set('getregistry', envGetRegistry);
+  tbl.set('getuservalue', getuservalue);
+  tbl.set('setuservalue', setuservalue);
+  tbl.set('inspect', inspect);
+  return tbl;
+}
 
-// Extra utilities
-libDebug.set('inspect', inspect);
+export const libDebug = createLibDebug();
 
 export default libDebug;

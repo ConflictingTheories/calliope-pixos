@@ -32,7 +32,7 @@ export function registerSpritzCutLanguage(monaco) {
     tokenPostfix: '.spritzcut',
 
     // Keywords and commands
-    keywords: ['wait', 'waitInput', 'end'],
+    keywords: ['wait', 'waitInput', 'wait_input', 'end'],
 
     commands: [
       'backdrop',
@@ -41,6 +41,41 @@ export function registerSpritzCutLanguage(monaco) {
       'transition',
       'do',
       'end',
+      'atmosphere',
+      'fog',
+      'bloom',
+      'focal',
+      'light',
+      'skybox',
+      'shader',
+      'camera',
+      'vfx',
+      'audio',
+      'music',
+      'sfx',
+      'sprite',
+      'bubble',
+      'speaker',
+      'stagemode',
+      'hitstop',
+      'timescale',
+      'damage',
+      'effect',
+      'set',
+      'text',
+      'choice',
+      'label',
+      'goto',
+      'jump',
+      'parallel',
+      'endparallel',
+      'sync',
+      'live3d',
+      'mode',
+      'zone',
+      'if',
+      'else',
+      'endif',
       'playBgm',
       'playSfx',
       'playVoice',
@@ -79,8 +114,11 @@ export function registerSpritzCutLanguage(monaco) {
         // Multiline strings (triple quotes)
         [/"""/, 'string.quote', '@multilineString'],
 
-        // @ commands (backdrop, char, action, transition, do)
-        [/@(backdrop|char|action|transition|do|end)\b/, 'keyword.command'],
+        // SpritzCut 2.0 @ directives
+        [
+          /@(backdrop|char|action|transition|do|end|atmosphere|fog|bloom|focal|light|skybox|shader|camera|vfx|audio|music|sfx|sprite|bubble|speaker|stagemode|hitstop|timescale|damage|effect|set|text|choice|label|goto|jump|parallel|endparallel|sync|live3d|mode|zone|wait|if|else|endif)\b/,
+          'keyword.command',
+        ],
 
         // Other @ prefixed commands
         [/@\w+/, 'keyword'],
@@ -140,7 +178,7 @@ export function registerSpritzCutLanguage(monaco) {
       bracketContent: [
         [/\]/, 'delimiter.bracket', '@pop'],
         [
-          /\b(x|y|duration|fadeIn|fadeOut|name|sprite|expression|position|size|delay)\b/,
+          /\b(x|y|z|duration|fadeIn|fadeOut|name|sprite|portrait|expression|position|size|delay|target|yaw|pitch|distance|fov|intensity|threshold|radius|color|near|far|preset|scale|count|kind|direction|enabled)\b/,
           'variable.parameter',
         ],
         [/=/, 'operator'],

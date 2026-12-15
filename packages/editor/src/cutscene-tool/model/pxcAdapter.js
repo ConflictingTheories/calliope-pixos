@@ -36,7 +36,14 @@ export function serializeBracketMeta(meta) {
 
 function serializeAstCommand(ast) {
   if (!ast || typeof ast !== 'object') return '';
-  if (typeof ast.raw === 'string' && ast.raw.trim()) return ast.raw.trim();
+  if (
+    ast.type !== 'text' &&
+    ast.type !== 'control' &&
+    typeof ast.raw === 'string' &&
+    ast.raw.trim()
+  ) {
+    return ast.raw.trim();
+  }
 
   switch (ast.type) {
     case 'char': {
@@ -100,7 +107,7 @@ function serializeAstCommand(ast) {
       return parts.join(' ');
     }
     case 'audio': {
-      const parts = ['@audio', ast.subcmd || ''].filter(Boolean);
+      const parts = ['@audio', ast.subcmd || '', ast.target || ''].filter(Boolean);
       if (Array.isArray(ast.params) && ast.params.length) parts.push(...ast.params);
       const extra = serializeBracketMeta(ast.args);
       if (extra) parts.push(extra);
@@ -118,24 +125,93 @@ function serializeAstCommand(ast) {
       return `@bubble ${ast.spriteId || ''} ${JSON.stringify(ast.text || '')}${extra ? ' ' + extra : ''}`;
     }
     case 'speaker': {
-      const extra = serializeBracketMeta(ast.options);
-      return `@speaker ${ast.name || ''}${extra ? ' ' + extra : ''}`;
+      const extra = serializeBracketMeta(ast.meta || ast.options);
+      return `@speaker ${ast.actor || ast.name || ''}${extra ? ' ' + extra : ''}`;
     }
-    case 'stagemode':
-      return `@stagemode ${ast.mode || 'overlay'}`;
+    case 'stagemode': {
+      const target = ast.options?.enabled === false ? 'off' : ast.unitId || ast.mode || 'overlay';
+      const extra = serializeBracketMeta(
+        ast.options
+          ? Object.fromEntries(Object.entries(ast.options).filter(([k]) => k !== 'enabled'))
+          : undefined
+      );
+      return `@stagemode ${target}${extra ? ' ' + extra : ''}`;
+    }
     case 'hitstop':
       return `@hitstop ${ast.duration || 100}`;
     case 'timescale': {
-      const extra = serializeBracketMeta(ast.duration ? { duration: ast.duration } : undefined);
+      const dur = ast.durationMs ?? ast.duration;
+      const extra = serializeBracketMeta(dur ? { duration: dur } : undefined);
       return `@timescale ${ast.scale ?? 1}${extra ? ' ' + extra : ''}`;
     }
     case 'damage': {
-      const extra = serializeBracketMeta(ast.options);
-      return `@damage ${ast.target || ''} ${ast.amount ?? 0}${extra ? ' ' + extra : ''}`;
+      const extra = serializeBracketMeta(ast.args || ast.options);
+      if (ast.target) {
+        return `@damage ${ast.target} ${ast.amount ?? 0}${extra ? ' ' + extra : ''}`;
+      }
+      const parts = ['@damage', ast.x ?? 0, ast.y ?? 0, ast.amount ?? 0];
+      if (ast.kind && ast.kind !== 'damage') parts.push(ast.kind);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
     }
     case 'effect': {
+      const parts = ['@effect', ast.subcmd || ast.name || ''].filter(Boolean);
+      if (Array.isArray(ast.params) && ast.params.length) parts.push(...ast.params);
       const extra = serializeBracketMeta(ast.args);
-      return `@effect ${ast.name || ''}${extra ? ' ' + extra : ''}`;
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'atmosphere': {
+      const parts = ['@atmosphere'];
+      if (ast.preset) parts.push(ast.preset);
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'fog': {
+      const parts = ['@fog'];
+      if (ast.enabled === false) parts.push('off');
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'bloom': {
+      const parts = ['@bloom'];
+      if (ast.enabled === false) parts.push('off');
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'focal': {
+      const parts = ['@focal'];
+      if (ast.enabled === false) parts.push('off');
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'skybox': {
+      const parts = ['@skybox', ast.shader || 'cosmic'];
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'light': {
+      const parts = ['@light', ast.subcmd || 'add', ast.id || 'cutscene_light'];
+      const extra = serializeBracketMeta(ast.args);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
+    }
+    case 'text': {
+      const extra = serializeBracketMeta(ast.args);
+      return `@text ${ast.raw || ''}${extra ? ' ' + extra : ''}`.trim();
+    }
+    case 'control': {
+      const cmd = ast.cmd || ast.subcmd || 'sync';
+      const extra = serializeBracketMeta(ast.args);
+      const parts = [`@${cmd}`];
+      if (ast.raw) parts.push(ast.raw);
+      if (extra) parts.push(extra);
+      return parts.join(' ');
     }
     case 'set':
       return `@set ${ast.key}=${ast.value}`;

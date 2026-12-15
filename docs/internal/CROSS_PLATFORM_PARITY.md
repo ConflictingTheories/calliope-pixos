@@ -1,6 +1,6 @@
 # Cross-Platform Parity (`core-js` / `core-c` / Desktop)
 
-PixoSpritz targets three runtime environments from a single `.pxz` Spritz v1.1.0 cartridge:
+PixoSpritz targets three runtime environments from a single `.pxz` Spritz v1.2.0 cartridge:
 
 1. **WebGL2 Browser (`packages/core-js` + `packages/console`)**
 2. **Desktop Wrapper (`packages/player-desktop`, Electron + filesystem saves)**

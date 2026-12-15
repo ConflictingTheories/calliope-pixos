@@ -55,6 +55,9 @@ export default class SaveMigration {
    * @returns {Promise<Object>} - Migrated save data.
    */
   static async migrateTo1_0_0(saveData) {
+    const rawFacing = saveData.player?.facing ?? saveData.player?.direction ?? 0;
+    const facing =
+      typeof rawFacing === 'number' && rawFacing >= 0 && rawFacing <= 7 ? rawFacing : 0;
     const migrated = {
       version: '1.0.0',
       format: 'pxsave',
@@ -65,20 +68,40 @@ export default class SaveMigration {
       player: {
         zone: saveData.player?.zone || saveData.zone || 'unknown',
         position: saveData.player?.position || saveData.position || [0, 0, 0],
-        facing: saveData.player?.direction || saveData.player?.facing || 0,
+        facing,
+        ...(saveData.player?.inventory !== undefined
+          ? { inventory: saveData.player.inventory }
+          : {}),
+        ...(saveData.player?.stats !== undefined ? { stats: saveData.player.stats } : {}),
+        ...(saveData.player?.equipment !== undefined
+          ? { equipment: saveData.player.equipment }
+          : {}),
+        ...(saveData.player?.level !== undefined ? { level: saveData.player.level } : {}),
+        ...(saveData.player?.exp !== undefined ? { exp: saveData.player.exp } : {}),
+        ...(saveData.player?.currency !== undefined ? { currency: saveData.player.currency } : {}),
       },
       flags: saveData.flags || saveData.variables || {},
       zones: saveData.zones || {},
     };
 
     // Preserve any additional fields
-    if (saveData.playTime) migrated.playTime = saveData.playTime;
-    if (saveData.slotId) migrated.slotId = saveData.slotId;
-    if (saveData.slotName) migrated.slotName = saveData.slotName;
-    if (saveData.screenshot) migrated.screenshot = saveData.screenshot;
-    if (saveData.checksum) migrated.checksum = saveData.checksum;
-    if (saveData.quests) migrated.quests = saveData.quests;
-    if (saveData.meta) migrated.meta = saveData.meta;
+    const passthrough = [
+      'playTime',
+      'slotId',
+      'slotName',
+      'screenshot',
+      'checksum',
+      'quests',
+      'meta',
+      'namespace',
+      'branch',
+      'parentId',
+      'label',
+      'gameVersion',
+    ];
+    for (const key of passthrough) {
+      if (saveData[key] !== undefined) migrated[key] = saveData[key];
+    }
 
     return migrated;
   }

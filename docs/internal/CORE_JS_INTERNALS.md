@@ -1,6 +1,6 @@
 # `core-js` Runtime Internals
 
-`packages/core-js` implements the WebGL2 game engine (`GLEngine`), Spritz v1.1.0 loader (`SpritzPlayer`), scripting bridge, cutscene runtime, and HUD/input subsystems.
+`packages/core-js` implements the WebGL2 game engine (`GLEngine`), Spritz v1.2.0 loader (`SpritzPlayer`), scripting bridge, cutscene runtime, and HUD/input subsystems.
 
 ## Package Loading & BYOC Avatars
 

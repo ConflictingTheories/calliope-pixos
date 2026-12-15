@@ -345,7 +345,10 @@ export function projectAvatarForWorld(avatarDoc, gameManifest, context = {}) {
   const deniedWardrobe = [];
   for (const w of avatarDoc?.wardrobe || []) {
     const ok = policyCfg.allowCrossWorldWardrobe
-      ? w.shareable !== false && (policyCfg.policy !== 'universe' || isOriginAllowed(w, filterCtx))
+      ? w.shareable !== false &&
+        (policyCfg.policy !== 'universe' && policyCfg.policy !== 'custom'
+          ? true
+          : isOriginAllowed(w, filterCtx))
       : w.originWorld === worldId && w.originUniverse === universeId;
     if (ok) allowedWardrobe.push(w);
     else deniedWardrobe.push(w);
@@ -500,4 +503,40 @@ export function commitWorldSaveToAvatar(
   harvest(next.skills, worldSaveState.earnedSkills);
 
   return next;
+}
+
+/**
+ * Construct a valid `avatar.json` document conforming to `avatar-bundle.schema.json`.
+ * @param {object} [opts]
+ * @returns {object}
+ */
+export function createAvatarDoc(opts = {}) {
+  const now = new Date().toISOString();
+  const id = String(opts.id || 'avatar');
+  const name = String(opts.name || id);
+  const sprite = opts.sprite || 'sprites/avatar.json';
+  return {
+    format: 'pixospritz-avatar',
+    formatVersion: '1.0.0',
+    id,
+    name,
+    createdAt: opts.createdAt || now,
+    updatedAt: opts.updatedAt || now,
+    rigProfile: opts.rigProfile || 'humanoid-32x48',
+    appearance: {
+      sprite,
+      ...(opts.portrait ? { portrait: opts.portrait } : {}),
+      ...(opts.layers ? { layers: opts.layers } : {}),
+    },
+    progression: {
+      level: Number(opts.level) || 1,
+      exp: Number(opts.exp) || 0,
+      worldsVisited: Array.isArray(opts.worldsVisited) ? [...opts.worldsVisited] : [],
+    },
+    ...(opts.stats && typeof opts.stats === 'object' ? { stats: { ...opts.stats } } : {}),
+    wardrobe: Array.isArray(opts.wardrobe) ? [...opts.wardrobe] : [],
+    items: Array.isArray(opts.items) ? [...opts.items] : [],
+    skills: Array.isArray(opts.skills) ? [...opts.skills] : [],
+    saves: opts.saves && typeof opts.saves === 'object' ? { ...opts.saves } : {},
+  };
 }

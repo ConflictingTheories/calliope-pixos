@@ -10,12 +10,19 @@
  * radius of a change without touching the archive: no silent broken references.
  */
 
-/** FNV-1a 32-bit hash — dependency-free, deterministic across runtimes. */
-export function fnv1a(str) {
+/** FNV-1a 32-bit hash — dependency-free, deterministic across runtimes. Accepts string or Uint8Array/Buffer. */
+export function fnv1a(input) {
   let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
+  if (typeof input === 'string') {
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+  } else if (input && typeof input.length === 'number') {
+    for (let i = 0; i < input.length; i++) {
+      h ^= input[i] & 0xff;
+      h = Math.imul(h, 0x01000193);
+    }
   }
   return ('0000000' + (h >>> 0).toString(16)).slice(-8);
 }

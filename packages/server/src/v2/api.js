@@ -120,7 +120,7 @@ export default class API {
         ip,
         isGuest: authResult.isGuest || false,
         sessionId: authResult.sessionId,
-        role: authResult.role || 'user',
+        role: authResult.role || authResult.payload?.role || 'user',
       });
       if (isReconnect) {
         this.zoneHandler.handleReconnect(clientId);
@@ -171,25 +171,26 @@ export default class API {
     const result = this.zoneHandler.handleAvatarUpdate(clientId, avatarPatch);
     if (!result.accepted) {
       if (client.ws?.readyState === 1) {
+        const authAvatar = client.getAvatar();
         client.ws.send(
           JSON.stringify({
             type: 'avatar-update-rejected',
-            payload: { reason: result.reason },
+            payload: {
+              reason: result.reason,
+              authoritative: authAvatar
+                ? {
+                    x: authAvatar.x ?? authAvatar.pos?.x ?? 0,
+                    y: authAvatar.y ?? authAvatar.pos?.y ?? 0,
+                    z: authAvatar.z ?? authAvatar.pos?.z ?? 0,
+                    facing: authAvatar.facing ?? 0,
+                  }
+                : null,
+            },
           })
         );
       }
       return;
     }
-
-    // Also broadcast legacy avatar-update for backwards compatibility alongside avatar-delta
-    this.zoneHandler.broadcastToZone(
-      client.getZoneId(),
-      {
-        type: 'avatar-update',
-        payload: { clientId, avatar: client.getAvatar(), version: result.version },
-      },
-      clientId
-    );
   }
 
   /**

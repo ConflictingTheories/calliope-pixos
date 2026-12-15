@@ -384,7 +384,7 @@ export function buildZoneChunks(zone) {
             cellAttr.upperZ > zTop + 0.05
           ) {
             const deckZ = cellAttr.upperZ;
-            const deckThick = 0.18;
+            const deckThick = 0.22;
             const deckUV = resolveCliffUVRect(
               zone.tileset,
               cellAttr.upperTile || lastTileId,
@@ -607,6 +607,173 @@ export function buildZoneChunks(zone) {
                 }
               }
               chunkTex.push(su0, sv0, su1, sv0, su1, sv1, su0, sv0, su1, sv1, su0, sv1);
+            }
+          } else if (
+            cellAttr &&
+            !cellAttr.invisible &&
+            cellAttr.elevationType === 'ladder' &&
+            typeof cellAttr.upperZ === 'number' &&
+            cellAttr.upperZ > zTop + 0.05
+          ) {
+            // 3D ladder rails and rungs (parity with Studio mapWebGLRenderer)
+            const upperZ = cellAttr.upperZ;
+            const dir = String(cellAttr.stairsDir || 'N').toUpperCase();
+            const ladderUV = resolveCliffUVRect(
+              zone.tileset,
+              cellAttr.upperTile || lastTileId,
+              cellAttr.upperTile || lastTexId
+            );
+            const [lu0, lv0, lu1, lv1] = ladderUV;
+            const pushQuadVerts = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz) => {
+              chunkVerts.push(
+                ax,
+                ay,
+                az,
+                bx,
+                by,
+                bz,
+                cx,
+                cy,
+                cz,
+                ax,
+                ay,
+                az,
+                cx,
+                cy,
+                cz,
+                dx,
+                dy,
+                dz
+              );
+              chunkTex.push(lu0, lv0, lu1, lv0, lu1, lv1, lu0, lv0, lu1, lv1, lu0, lv1);
+              for (let v = 0; v < 6; v++) {
+                chunkNorms.push(nx, ny, nz);
+                chunkAO.push(0.88);
+                chunkEmissive.push(0);
+              }
+            };
+            const ladderSpan = upperZ - zTop;
+            const rungCount = Math.max(2, Math.round(ladderSpan * 3));
+            const railW = 0.08;
+            const rungH = 0.06;
+            const inset = 0.18;
+            const isEW = dir === 'E' || dir === 'W';
+            if (!isEW) {
+              const ly = dir === 'S' ? wy + 0.06 : wy + 0.94;
+              const ny = dir === 'S' ? -1 : 1;
+              // Two vertical rails
+              pushQuadVerts(
+                wx + inset,
+                ly,
+                zTop,
+                wx + inset + railW,
+                ly,
+                zTop,
+                wx + inset + railW,
+                ly,
+                upperZ,
+                wx + inset,
+                ly,
+                upperZ,
+                0,
+                ny,
+                0
+              );
+              pushQuadVerts(
+                wx + 1 - inset - railW,
+                ly,
+                zTop,
+                wx + 1 - inset,
+                ly,
+                zTop,
+                wx + 1 - inset,
+                ly,
+                upperZ,
+                wx + 1 - inset - railW,
+                ly,
+                upperZ,
+                0,
+                ny,
+                0
+              );
+              // Horizontal rungs
+              for (let r = 0; r < rungCount; r++) {
+                const rz = zTop + ((r + 0.5) / rungCount) * ladderSpan;
+                pushQuadVerts(
+                  wx + inset,
+                  ly,
+                  rz,
+                  wx + 1 - inset,
+                  ly,
+                  rz,
+                  wx + 1 - inset,
+                  ly,
+                  rz + rungH,
+                  wx + inset,
+                  ly,
+                  rz + rungH,
+                  0,
+                  ny,
+                  0
+                );
+              }
+            } else {
+              const lx = dir === 'W' ? wx + 0.06 : wx + 0.94;
+              const nx = dir === 'W' ? -1 : 1;
+              pushQuadVerts(
+                lx,
+                wy + inset,
+                zTop,
+                lx,
+                wy + inset + railW,
+                zTop,
+                lx,
+                wy + inset + railW,
+                upperZ,
+                lx,
+                wy + inset,
+                upperZ,
+                nx,
+                0,
+                0
+              );
+              pushQuadVerts(
+                lx,
+                wy + 1 - inset - railW,
+                zTop,
+                lx,
+                wy + 1 - inset,
+                zTop,
+                lx,
+                wy + 1 - inset,
+                upperZ,
+                lx,
+                wy + 1 - inset - railW,
+                upperZ,
+                nx,
+                0,
+                0
+              );
+              for (let r = 0; r < rungCount; r++) {
+                const rz = zTop + ((r + 0.5) / rungCount) * ladderSpan;
+                pushQuadVerts(
+                  lx,
+                  wy + inset,
+                  rz,
+                  lx,
+                  wy + 1 - inset,
+                  rz,
+                  lx,
+                  wy + 1 - inset,
+                  rz + rungH,
+                  lx,
+                  wy + inset,
+                  rz + rungH,
+                  nx,
+                  0,
+                  0
+                );
+              }
             }
           }
 

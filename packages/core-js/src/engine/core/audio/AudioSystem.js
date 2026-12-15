@@ -780,7 +780,14 @@ export default class AudioSystem {
         this.musicTracks.delete(id);
         continue;
       }
-      track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
+      const now = this.context.currentTime;
+      if (typeof track.gain.gain.cancelScheduledValues === 'function') {
+        track.gain.gain.cancelScheduledValues(now);
+      }
+      if (typeof track.gain.gain.setValueAtTime === 'function') {
+        track.gain.gain.setValueAtTime(track.gain.gain.value, now);
+      }
+      track.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
       const timer = setTimeout(() => {
         this._fadeTimeouts.delete(timer);
         try {

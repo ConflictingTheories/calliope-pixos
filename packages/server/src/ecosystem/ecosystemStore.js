@@ -14,6 +14,12 @@ import { createEmailTransport } from './emailTransport.js';
 
 const require = createRequire(import.meta.url);
 
+function httpError(statusCode, message) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+}
+
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const derived = crypto.scryptSync(String(password), salt, 32).toString('hex');
   return `${salt}:${derived}`;
@@ -349,17 +355,17 @@ export class EcosystemStore {
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '');
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      throw new Error('A valid email address is required.');
+      throw httpError(400, 'A valid email address is required.');
     }
     if (!password || String(password).length < 6) {
-      throw new Error('Password must be at least 6 characters.');
+      throw httpError(400, 'Password must be at least 6 characters.');
     }
     for (const existing of this.users.values()) {
       if (existing.email === cleanEmail) {
-        throw new Error('An account with this email already exists.');
+        throw httpError(400, 'An account with this email already exists.');
       }
       if (cleanUser && existing.username === cleanUser) {
-        throw new Error('This username is already taken.');
+        throw httpError(400, 'This username is already taken.');
       }
     }
     const id = `user-${crypto.randomUUID().slice(0, 8)}`;
@@ -406,7 +412,7 @@ export class EcosystemStore {
 
   updateCreatorProfile(userId, patch = {}) {
     const user = this.users.get(userId);
-    if (!user) throw new Error('Account not found.');
+    if (!user) throw httpError(404, 'Account not found.');
     if (typeof patch.displayName === 'string' && patch.displayName.trim()) {
       user.displayName = patch.displayName.trim().slice(0, 64);
     }
@@ -450,10 +456,10 @@ export class EcosystemStore {
 
   createListing(userId, input = {}) {
     const user = this.users.get(userId);
-    if (!user) throw new Error('Creator account required to publish listings.');
+    if (!user) throw httpError(401, 'Creator account required to publish listings.');
     const type = input.type === 'game' ? 'game' : 'asset';
     const title = String(input.title || '').trim();
-    if (!title) throw new Error('Listing title is required.');
+    if (!title) throw httpError(400, 'Listing title is required.');
 
     const requestedPrice = Math.max(0, Math.round(Number(input.priceCents ?? 0) || 0));
     const isAdmin = user.role === 'admin';
@@ -499,10 +505,12 @@ export class EcosystemStore {
       description: String(
         input.description || 'Published via the PixoSpritz Creator Dashboard.'
       ).trim(),
+      pxzUrl:
+        input.pxzUrl || (type === 'game' ? input.downloadPath || input.manifestUrl || null : null),
       manifestUrl: input.manifestUrl || null,
       remixedFromId: input.remixedFromId ? String(input.remixedFromId).trim().slice(0, 80) : null,
       downloadPath:
-        input.downloadPath || `/community/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`,
+        input.downloadPath || `/api/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`,
       previewBadge: priceCents === 0 ? 'Free Community' : `$${(priceCents / 100).toFixed(2)}`,
       downloads: 0,
       createdAt: new Date().toISOString(),
@@ -530,19 +538,17 @@ export class EcosystemStore {
   checkout({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
     const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
     if (uniqueIds.length === 0) {
-      throw new Error('At least one store item is required for checkout.');
+      throw httpError(400, 'At least one store item is required for checkout.');
     }
     const items = uniqueIds.map(id => {
       const item = this.catalog.get(id);
-      if (!item) throw new Error(`Catalog item not found: ${id}`);
+      if (!item) throw httpError(404, `Catalog item not found: ${id}`);
       return item;
     });
 
     const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
     if (totalCents > 0) {
-      const err = new Error('Paid items must be purchased via Stripe Checkout.');
-      err.statusCode = 403;
-      throw err;
+      throw httpError(403, 'Paid items must be purchased via Stripe Checkout.');
     }
 
     const isAccount = mode === 'account' && userId && this.users.has(userId);
@@ -550,7 +556,8 @@ export class EcosystemStore {
       .trim()
       .toLowerCase();
     if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
-      throw new Error(
+      throw httpError(
+        400,
         'Guest checkout requires a valid email address for receipt & download links.'
       );
     }
@@ -649,11 +656,11 @@ export class EcosystemStore {
   createPendingStripeOrder({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
     const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
     if (uniqueIds.length === 0) {
-      throw new Error('At least one store item is required for checkout.');
+      throw httpError(400, 'At least one store item is required for checkout.');
     }
     const items = uniqueIds.map(id => {
       const item = this.catalog.get(id);
-      if (!item) throw new Error(`Catalog item not found: ${id}`);
+      if (!item) throw httpError(404, `Catalog item not found: ${id}`);
       return item;
     });
     const isAccount = mode === 'account' && userId && this.users.has(userId);
@@ -662,7 +669,10 @@ export class EcosystemStore {
       .trim()
       .toLowerCase();
     if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
-      throw new Error('A valid email address is required for your receipt and download links.');
+      throw httpError(
+        400,
+        'A valid email address is required for your receipt and download links.'
+      );
     }
     const recipientEmail = isAccount ? user.email : cleanGuestEmail;
     const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
@@ -982,7 +992,7 @@ export class EcosystemStore {
 
   getCreatorDashboard(userId) {
     const user = this.users.get(userId);
-    if (!user) throw new Error('Account not found.');
+    if (!user) throw httpError(404, 'Account not found.');
     const listings = [...this.catalog.values()].filter(i => i.creatorId === userId);
     const orders = [...this.orders.values()].filter(o => o.userId === userId);
     const purchasedItems = (user.purchasedItemIds || [])
@@ -1040,9 +1050,9 @@ export class EcosystemStore {
 
   createUniverse(userId, input = {}) {
     const user = this.users.get(userId);
-    if (!user) throw new Error('Creator account required to found a shared universe.');
+    if (!user) throw httpError(401, 'Creator account required to found a shared universe.');
     const name = String(input.name || '').trim();
-    if (!name) throw new Error('Universe name is required.');
+    if (!name) throw httpError(400, 'Universe name is required.');
     const id = `uni-${crypto.randomUUID().slice(0, 8)}`;
     const universe = {
       id,

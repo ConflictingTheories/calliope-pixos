@@ -9,7 +9,8 @@ This document is the normative spec for PixoSpritz cartridge packages (`manifest
 **Version history:** v1.0.0 — initial versioned spec. v1.1.0 — adds the
 `playables` array (playable embed blocks, §8); additive-only, old packages
 migrate with no changes (§2.2). v1.2.0 — adds `genre`, `trophies`, `byoc`,
-`network`, `saveConfig`, and `vfx` registry declarations (additive-only).
+`player`, `shadows`, `postProcessing`, `locales`/`defaultLocale`, `permissions`,
+`network`, `saveConfig`, `vfx`, and `map.vfxHooks` declarations (additive-only).
 
 ## 1. Package layout
 
@@ -26,6 +27,7 @@ example.pxz
 ├── scripts/               # pixoscript (.pxs) sources
 ├── cutscenes/             # cutscene definitions (.pxc)
 ├── shaders/               # custom GLSL
+├── locales/               # localization JSON tables (<locale>.json)
 └── assets/                # thumbnails, icons, splash, misc media
 ```
 
@@ -36,23 +38,30 @@ the archive root (`..` segments are rejected by the validator, P1-03).
 
 Validated by `packages/specs/formats/manifest.schema.json`.
 
-| Field                                                                                                                    | Required                | Meaning                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `format`                                                                                                                 | no (default `"spritz"`) | Package kind identifier. Canonical value is `"spritz"`.                                                 |
-| `formatVersion`                                                                                                          | no (default `"1.0.0"`)  | **Package format version** (semver). Absent in pre-1.0 packages; the migration runner (P1-04) fills it. |
-| `title`                                                                                                                  | yes                     | User-facing title.                                                                                      |
-| `version`                                                                                                                | yes                     | Content version (semver). Independent of `formatVersion`.                                               |
-| `initialZones`                                                                                                           | yes (≥1)                | Entry-point zone IDs for a new game.                                                                    |
-| `author`, `description`, `website`, `license`                                                                            | no                      | Provenance metadata.                                                                                    |
-| `maps`, `sprites`, `tilesets`, `models`, `textures`, `audio`, `shaders`, `scripts`, `cutscenes`, `callbacks`, `triggers` | no                      | Declared asset ID lists (see §4 semantic checks).                                                       |
-| `thumbnail`, `icon`, `splash`                                                                                            | no                      | Media paths (must be declared in the archive).                                                          |
-| `settings`                                                                                                               | no                      | Default settings (`resolution`, `fullscreen`, volumes, `language`).                                     |
-| `saveConfig`                                                                                                             | no                      | Save slots / autosave configuration.                                                                    |
-| `requirements`                                                                                                           | no                      | `webgl` (`1 \| 2`), `audio`, `localStorage`, `indexedDB` flags.                                         |
-| `scriptApiVersion`                                                                                                       | no                      | Host scripting API version the package targets (see §5).                                                |
-| `capabilities`                                                                                                           | no                      | Capability names the package's scripts require (see §5).                                                |
-| `playables`                                                                                                              | no (default `[]`)       | Playable embed blocks: PixoSpritz game bundles playable inside this spritz (added in v1.1.0, see §8).   |
-| `data`                                                                                                                   | no                      | Namespaced custom data (`additionalProperties: true`).                                                  |
+| Field                                                                                                                            | Required                | Meaning                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `format`                                                                                                                         | no (default `"spritz"`) | Package kind identifier. Canonical value is `"spritz"`.                                                                        |
+| `formatVersion`                                                                                                                  | no (default `"1.2.0"`)  | **Package format version** (semver). Absent in pre-1.0 packages; the migration runner (P1-04) fills it.                        |
+| `title`                                                                                                                          | yes                     | User-facing title.                                                                                                             |
+| `version`                                                                                                                        | yes                     | Content version (semver). Independent of `formatVersion`.                                                                      |
+| `initialZones`                                                                                                                   | yes (≥1)                | Entry-point zone IDs for a new game.                                                                                           |
+| `author`, `description`, `website`, `license`, `genre`, `tags`                                                                   | no                      | Provenance and catalog metadata.                                                                                               |
+| `maps`, `sprites`, `tilesets`, `models`, `textures`, `audio`, `shaders`, `scripts`, `cutscenes`, `characters`, `vfx`, `triggers` | no                      | Declared asset ID lists (see §4 semantic checks).                                                                              |
+| `thumbnail`, `icon`, `splash`                                                                                                    | no                      | Media paths (must be declared in the archive).                                                                                 |
+| `settings`                                                                                                                       | no                      | Default settings (`resolution`, `aspectRatio`, `orientation`, `fullscreen`, volumes, `language`).                              |
+| `shadows`                                                                                                                        | no                      | Project-wide shadow configuration (`boolean` or `ShadowManager` config object).                                                |
+| `postProcessing`                                                                                                                 | no                      | Default post-processing pipeline (`bloom`, `focalShift`, `colorGrade`, `vignette`, `chromaticAberration`, `filmGrain`, `crt`). |
+| `trophies`                                                                                                                       | no (default `[]`)       | Achievement/trophy definitions (`id`, `title`, `description`, `icon`, `rarity`).                                               |
+| `byoc`                                                                                                                           | no                      | Bring Your Own Character (`.pxa`) compatibility policy and stat/progression rules.                                             |
+| `player`                                                                                                                         | no                      | Party mode, starting party, leader swap, follower visibility, and BYOC binding target.                                         |
+| `locales`, `defaultLocale`                                                                                                       | no                      | Supported localization codes and fallback locale matching `locales/<code>.json`.                                               |
+| `permissions`                                                                                                                    | no                      | Visibility, merge, fork, and live-session access control policies.                                                             |
+| `saveConfig`                                                                                                                     | no                      | Save slots / autosave configuration.                                                                                           |
+| `requirements`                                                                                                                   | no                      | `webgl` (`1 \| 2`), `audio`, `localStorage`, `indexedDB` flags.                                                                |
+| `scriptApiVersion`                                                                                                               | no                      | Host scripting API version the package targets (see §5).                                                                       |
+| `capabilities`                                                                                                                   | no                      | Capability names the package's scripts require (see §5).                                                                       |
+| `playables`                                                                                                                      | no (default `[]`)       | Playable embed blocks: PixoSpritz game bundles playable inside this spritz (added in v1.1.0, see §8).                          |
+| `data`                                                                                                                           | no                      | Namespaced custom data (`additionalProperties: true`).                                                                         |
 
 ### 2.1 Versioning
 

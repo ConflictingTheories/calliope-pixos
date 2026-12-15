@@ -54,6 +54,10 @@ contextBridge.exposeInMainWorld('pixosDesktop', {
   getBundledGame: () => ipcRenderer.invoke('get-bundled-game'),
   /** Returns the local saves directory path. */
   getSaveDir: () => ipcRenderer.invoke('get-save-dir'),
+  /** Lists all saved JSON slot files in the local saves directory. */
+  listSaves: () => ipcRenderer.invoke('list-saves'),
+  /** Pulls any cold-start pending game or avatar file paths queued before renderer mount. */
+  getPendingFiles: () => ipcRenderer.invoke('get-pending-files'),
   /** @param {string} slot Save slot identifier. */
   readSave: slot => ipcRenderer.invoke('read-save', slot),
   /**

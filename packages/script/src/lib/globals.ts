@@ -347,7 +347,7 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
     try {
       parsed = parse(C);
     } catch (e) {
-      return [undefined, e.message];
+      return [undefined, e instanceof Error ? e.message : String(e)];
     }
 
     return () => execChunk(env || _G, parsed);

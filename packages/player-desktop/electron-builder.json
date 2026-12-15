@@ -3,6 +3,7 @@
   "extraResources": [
     { "from": "../console/build", "to": "player" },
     { "from": "../editor/build", "to": "studio" },
+    { "from": "../demos", "to": "demos", "filter": ["**/*.pxz", "catalog.json"] },
     { "from": "assets", "to": "assets", "filter": ["**/*"] }
   ],
   "fileAssociations": [

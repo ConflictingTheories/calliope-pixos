@@ -2,25 +2,16 @@ import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Modal } from '@pixospritz/ui';
 import { SelectPicker } from '@pixospritz/ui/studio';
+import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
 import './SkyboxEditor.css';
 
-const PRESETS = [
-  { value: 'cosmic', label: 'Cosmic', description: 'Starfield nebula with drifting auroras.' },
-  { value: 'morning', label: 'Morning', description: 'Soft blue dawn with warm horizon glow.' },
-  { value: 'sky', label: 'Clear sky', description: 'Bright daytime gradient with cloud wisps.' },
-  { value: 'sunset', label: 'Sunset', description: 'Violet-orange dusk banding.' },
-  { value: 'matrix', label: 'Matrix', description: 'Digital code rain void.' },
-  { value: 'neon', label: 'Neon', description: 'Cyberpunk magenta/cyan gradient.' },
-];
+const PRESETS = SKYBOX_PRESETS.map(p => ({
+  value: p.id,
+  label: p.label,
+  description: p.description,
+}));
 
-const PREVIEW = {
-  cosmic: 'linear-gradient(#171347, #552d83 58%, #e98b92)',
-  morning: 'linear-gradient(#75bde8, #f2d7a2 70%, #80a96b)',
-  sky: 'linear-gradient(#2678c8, #8fd1f1 68%, #c6e8d3)',
-  sunset: 'linear-gradient(#531f71, #e96859 58%, #ffd48b)',
-  matrix: 'repeating-linear-gradient(0deg, #020b07, #020b07 9px, #0b4830 10px)',
-  neon: 'linear-gradient(135deg, #1e064c, #db168d 48%, #08d9ed)',
-};
+const PREVIEW = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
 
 export default function SkyboxEditor({
   maps = [],

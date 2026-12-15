@@ -280,8 +280,8 @@ export class MessageValidator {
         } else if (typeof obj[key] === 'object') {
           cleanObject(obj[key]);
         } else if (typeof obj[key] === 'string') {
-          // Basic XSS prevention for string values
-          obj[key] = obj[key].replace(/</g, '&lt;').replace(/>/g, '&gt;').substring(0, 10000); // Limit string length
+          // Escape HTML angle brackets and limit string length
+          obj[key] = obj[key].replace(/</g, '&lt;').replace(/>/g, '&gt;').substring(0, 10000);
         }
       }
 
@@ -317,6 +317,10 @@ export class ConnectionTracker {
     if (!clients) {
       clients = new Set();
       this.ipToClients.set(ip, clients);
+    }
+
+    if (clients.has(clientId)) {
+      return true;
     }
 
     if (clients.size >= this.maxConnectionsPerIp) {

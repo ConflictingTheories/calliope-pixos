@@ -261,11 +261,26 @@ export default class ParticleManager {
       position: [0, 0, 0],
       relativeToZone: false,
       accumMs: 0,
+      elapsedMs: 0,
       ...presetCfg,
       ...config,
     };
     this.emitters.set(id, merged);
     return id;
+  };
+
+  /**
+   * Emits a one-shot burst of particles from a preset or custom config.
+   * @param {object} config
+   */
+  emitBurst = (config = {}) => {
+    const presetCfg = config.preset ? this.preset(config.preset) || {} : {};
+    const position = config.position || [0, 0, 0];
+    this.emit(position, {
+      ...presetCfg,
+      ...config,
+      count: config.count ?? presetCfg.count ?? 24,
+    });
   };
 
   /**
@@ -462,8 +477,15 @@ export default class ParticleManager {
     if (!rawDt) return;
     const dt = Math.min(60, Math.max(0, rawDt));
 
-    // Step persistent ambient emitters
-    for (const emitter of this.emitters.values()) {
+    // Step persistent ambient emitters (and expire finite-duration emitters)
+    for (const [id, emitter] of this.emitters.entries()) {
+      if (emitter.duration > 0) {
+        emitter.elapsedMs = (emitter.elapsedMs || 0) + dt;
+        if (emitter.elapsedMs >= emitter.duration * 1000) {
+          this.emitters.delete(id);
+          continue;
+        }
+      }
       const rate = Number(emitter.rate) || 4;
       emitter.accumMs = (emitter.accumMs || 0) + dt;
       const intervalMs = 1000 / rate;
@@ -477,7 +499,7 @@ export default class ParticleManager {
       }
     }
 
-    // Update particle physics (Z-up world)
+    // Update particle physics (Z-up world) with O(1) swap-remove
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.vel[0] += (p.gravity[0] || 0) * dt;
@@ -497,7 +519,9 @@ export default class ParticleManager {
       p.pos[2] += p.vel[2] * dt;
       p.age += dt;
       if (p.age >= p.life) {
-        this.particles.splice(i, 1);
+        const last = this.particles.length - 1;
+        if (i !== last) this.particles[i] = this.particles[last];
+        this.particles.pop();
       }
     }
   };

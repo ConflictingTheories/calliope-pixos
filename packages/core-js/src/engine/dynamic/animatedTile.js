@@ -114,16 +114,20 @@ export default class DynamicAnimatedTile extends DynamicSprite {
     rotate(rm.uModelMat, rm.uModelMat, degToRad(90), [1, 0, 0]);
 
     const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
+    const pickerProg = isPickerPass ? rm.effectPrograms?.['picker'] : null;
+    const activeProg = shadowProg || pickerProg || rm.shaderProgram;
     const posAttr =
-      shadowProg && shadowProg.aVertexPosition >= 0
-        ? shadowProg.aVertexPosition
+      activeProg && activeProg.aVertexPosition >= 0
+        ? activeProg.aVertexPosition
         : rm.shaderProgram.aVertexPosition;
     const texAttr =
-      shadowProg && shadowProg.aTextureCoord >= 0
-        ? shadowProg.aTextureCoord
+      activeProg && activeProg.aTextureCoord >= 0
+        ? activeProg.aTextureCoord
         : rm.shaderProgram.aTextureCoord;
     rm.bindBuffer(this.vertexPosBuf, posAttr);
-    rm.bindBuffer(this.vertexTexBuf, texAttr);
+    if (!isPickerPass && texAttr >= 0) {
+      rm.bindBuffer(this.vertexTexBuf, texAttr);
+    }
     this.texture.attach();
 
     // Draw - set uniforms based on render pass

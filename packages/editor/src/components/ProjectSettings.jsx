@@ -15,6 +15,7 @@ import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { BYOC_POLICIES, RIG_PROFILES, resolveByocPolicy } from 'pixospritz-specs';
+import ProjectSettingsPublishingTab from './ProjectSettingsPublishingTab.jsx';
 
 const BYOC_PRESET_INFO = [
   {
@@ -317,6 +318,7 @@ export default function ProjectSettings({
             { id: 'display', label: 'Display, Audio & Game Saves' },
             { id: 'byoc', label: 'BYOC & Avatars' },
             { id: 'effects', label: 'Shadows & Post-Processing' },
+            { id: 'publishing', label: 'Trophies, Locales & Permissions' },
           ].map(tab => (
             <Button
               key={tab.id}
@@ -795,6 +797,167 @@ export default function ProjectSettings({
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
               <input
                 type="checkbox"
+                checked={Boolean(pp.focalShift?.enabled)}
+                onChange={e => handlePostFxChange('focalShift', 'enabled', e.target.checked)}
+              />
+              Tilt-Shift / Focal Depth of Field
+            </label>
+            {pp.focalShift?.enabled && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 8,
+                  marginTop: 6,
+                }}
+              >
+                <label style={{ fontSize: 12 }}>
+                  Focus Y ({(pp.focalShift?.focusY ?? 0.5).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    value={pp.focalShift?.focusY ?? 0.5}
+                    onChange={e =>
+                      handlePostFxChange('focalShift', 'focusY', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Focus Range ({(pp.focalShift?.focusRange ?? 0.25).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={0.8}
+                    step={0.02}
+                    value={pp.focalShift?.focusRange ?? 0.25}
+                    onChange={e =>
+                      handlePostFxChange('focalShift', 'focusRange', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Blur Amount ({(pp.focalShift?.blurAmount ?? 0.45).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0}
+                    max={1.5}
+                    step={0.05}
+                    value={pp.focalShift?.blurAmount ?? 0.45}
+                    onChange={e =>
+                      handlePostFxChange('focalShift', 'blurAmount', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Bokeh Boost ({(pp.focalShift?.bokehBoost ?? 0.35).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0}
+                    max={2}
+                    step={0.05}
+                    value={pp.focalShift?.bokehBoost ?? 0.35}
+                    onChange={e =>
+                      handlePostFxChange('focalShift', 'bokehBoost', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+              </div>
+            )}
+          </Field>
+
+          <Field>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(pp.colorGrade?.enabled)}
+                onChange={e => handlePostFxChange('colorGrade', 'enabled', e.target.checked)}
+              />
+              Color Grading
+            </label>
+            {pp.colorGrade?.enabled && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr 1fr',
+                  gap: 8,
+                  marginTop: 6,
+                }}
+              >
+                <label style={{ fontSize: 12 }}>
+                  Exposure ({(pp.colorGrade?.exposure ?? 1.0).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0.2}
+                    max={2.5}
+                    step={0.05}
+                    value={pp.colorGrade?.exposure ?? 1.0}
+                    onChange={e =>
+                      handlePostFxChange('colorGrade', 'exposure', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Contrast ({(pp.colorGrade?.contrast ?? 1.0).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0.2}
+                    max={2.0}
+                    step={0.05}
+                    value={pp.colorGrade?.contrast ?? 1.0}
+                    onChange={e =>
+                      handlePostFxChange('colorGrade', 'contrast', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Saturation ({(pp.colorGrade?.saturation ?? 1.0).toFixed(2)})
+                  <input
+                    type="range"
+                    min={0}
+                    max={2.0}
+                    step={0.05}
+                    value={pp.colorGrade?.saturation ?? 1.0}
+                    onChange={e =>
+                      handlePostFxChange('colorGrade', 'saturation', parseFloat(e.target.value))
+                    }
+                  />
+                </label>
+              </div>
+            )}
+          </Field>
+
+          <Field>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(pp.filmGrain?.enabled)}
+                onChange={e => handlePostFxChange('filmGrain', 'enabled', e.target.checked)}
+              />
+              Film Grain
+            </label>
+            {pp.filmGrain?.enabled && (
+              <label style={{ fontSize: 12, marginTop: 6, display: 'block' }}>
+                Intensity ({(pp.filmGrain?.intensity ?? 0.08).toFixed(2)})
+                <input
+                  type="range"
+                  min={0}
+                  max={0.5}
+                  step={0.01}
+                  value={pp.filmGrain?.intensity ?? 0.08}
+                  onChange={e =>
+                    handlePostFxChange('filmGrain', 'intensity', parseFloat(e.target.value))
+                  }
+                />
+              </label>
+            )}
+          </Field>
+
+          <Field>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <input
+                type="checkbox"
                 checked={Boolean(pp.crt?.enabled)}
                 onChange={e => handlePostFxChange('crt', 'enabled', e.target.checked)}
               />
@@ -802,6 +965,15 @@ export default function ProjectSettings({
             </label>
           </Field>
         </div>
+      )}
+
+      {section === 'publishing' && (
+        <ProjectSettingsPublishingTab
+          values={values}
+          onChange={handleChange}
+          onNestedChange={handleNestedChange}
+          ListEditor={ListEditor}
+        />
       )}
 
       {section === 'byoc' && (

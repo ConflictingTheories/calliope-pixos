@@ -613,17 +613,22 @@ export function lineRectCollide(line, rect) {
 }
 
 /**
- * Tests whether any corner of `r2` falls strictly inside `r1`.
- * @param {{ x1: number, x2: number, y1: number, y2: number }} r1 - Outer rectangle.
- * @param {{ x1: number, x2: number, y1: number, y2: number }} r2 - Inner/tested rectangle.
- * @returns {boolean} `true` if any corner of `r2` is inside `r1`.
+ * Tests whether two axis-aligned rectangles overlap (open-interval overlap,
+ * including full containment, identical bounds, and cross intersections).
+ * @param {{ x1: number, x2: number, y1: number, y2: number }} r1 - First rectangle.
+ * @param {{ x1: number, x2: number, y1: number, y2: number }} r2 - Second rectangle.
+ * @returns {boolean} `true` if `r1` and `r2` overlap.
  */
 export function rectRectCollide(r1, r2) {
-  if (r2.x1 > r1.x1 && r2.x1 < r1.x2 && r2.y1 > r1.y1 && r2.y1 < r1.y2) return true;
-  if (r2.x2 > r1.x1 && r2.x2 < r1.x2 && r2.y1 > r1.y1 && r2.y1 < r1.y2) return true;
-  if (r2.x2 > r1.x1 && r2.x2 < r1.x2 && r2.y2 > r1.y1 && r2.y2 < r1.y2) return true;
-  if (r2.x1 > r1.x1 && r2.x1 < r1.x2 && r2.y2 > r1.y1 && r2.y2 < r1.y2) return true;
-  return false;
+  const r1MinX = Math.min(r1.x1, r1.x2);
+  const r1MaxX = Math.max(r1.x1, r1.x2);
+  const r1MinY = Math.min(r1.y1, r1.y2);
+  const r1MaxY = Math.max(r1.y1, r1.y2);
+  const r2MinX = Math.min(r2.x1, r2.x2);
+  const r2MaxX = Math.max(r2.x1, r2.x2);
+  const r2MinY = Math.min(r2.y1, r2.y2);
+  const r2MaxY = Math.max(r2.y1, r2.y2);
+  return r1MinX < r2MaxX && r1MaxX > r2MinX && r1MinY < r2MaxY && r1MaxY > r2MinY;
 }
 
 /**

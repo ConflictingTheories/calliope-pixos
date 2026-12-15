@@ -493,8 +493,11 @@ export default class ModelObject extends Loadable {
         if (meshData.indices) {
           buffers.index = gl.createBuffer();
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
-          // Use Uint32 if needed, else Uint16
-          const maxIndex = Math.max(...meshData.indices);
+          // Use Uint32 if needed, else Uint16 (avoid Math.max(...indices) stack overflow on large meshes)
+          let maxIndex = 0;
+          for (let idx = 0; idx < meshData.indices.length; idx++) {
+            if (meshData.indices[idx] > maxIndex) maxIndex = meshData.indices[idx];
+          }
           const IndexType = maxIndex > 65535 ? Uint32Array : Uint16Array;
           buffers.indexType = maxIndex > 65535 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
           gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new IndexType(meshData.indices), gl.STATIC_DRAW);
@@ -1169,6 +1172,15 @@ export default class ModelObject extends Loadable {
           }
         }
       }
+    }
+    if (Array.isArray(this._gltfBuffers)) {
+      for (const buffers of this._gltfBuffers) {
+        if (buffers.position) gl.deleteBuffer(buffers.position);
+        if (buffers.normal) gl.deleteBuffer(buffers.normal);
+        if (buffers.uv) gl.deleteBuffer(buffers.uv);
+        if (buffers.index) gl.deleteBuffer(buffers.index);
+      }
+      this._gltfBuffers = null;
     }
     if (this.speechVerBuf) {
       gl.deleteBuffer(this.speechVerBuf);

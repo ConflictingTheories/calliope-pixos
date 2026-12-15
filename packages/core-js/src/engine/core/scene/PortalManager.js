@@ -11,20 +11,25 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+import {
+  parsePortalUri as parseSpecPortalUri,
+  formatPortalUri as formatSpecPortalUri,
+} from 'pixospritz-specs/universe';
+
 /**
  * Parses a federated cross-package portal URI:
  *   `pxz://<universe-id>/<world-id>#<portal-id>`
+ * Delegates to the canonical `pixospritz-specs/universe` parser.
  * @param {string} uri
  * @returns {{ universeId: string, worldId: string, portalId: string|null }|null}
  */
 export function parsePortalUri(uri) {
-  if (typeof uri !== 'string') return null;
-  const m = uri.trim().match(/^pxz:\/\/([^/#?]+)\/([^/#?]+)(?:#([^/?]+))?$/i);
-  if (!m) return null;
+  const res = parseSpecPortalUri(uri);
+  if (!res || !res.valid) return null;
   return {
-    universeId: m[1],
-    worldId: m[2],
-    portalId: m[3] || null,
+    universeId: res.universeId,
+    worldId: res.worldId,
+    portalId: res.portalId || null,
   };
 }
 
@@ -33,7 +38,7 @@ export function parsePortalUri(uri) {
  */
 export function formatPortalUri({ universeId, worldId, portalId = null }) {
   if (!universeId || !worldId) return null;
-  return portalId ? `pxz://${universeId}/${worldId}#${portalId}` : `pxz://${universeId}/${worldId}`;
+  return formatSpecPortalUri({ universeId, worldId, portalId });
 }
 
 /**

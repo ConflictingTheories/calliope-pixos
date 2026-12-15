@@ -111,10 +111,15 @@ export default class EffectManager {
       0
     );
 
-    // Create depth renderbuffer
+    // Create depth renderbuffer (prefer 24-bit depth in WebGL2 to avoid Z-fighting)
     this.sceneDepthBuffer = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.sceneDepthBuffer);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
+    gl.renderbufferStorage(
+      gl.RENDERBUFFER,
+      gl.DEPTH_COMPONENT24 || gl.DEPTH_COMPONENT16,
+      width,
+      height
+    );
     gl.framebufferRenderbuffer(
       gl.FRAMEBUFFER,
       gl.DEPTH_ATTACHMENT,
@@ -154,6 +159,10 @@ export default class EffectManager {
    */
   _setupQuadBuffer() {
     const gl = this.gl;
+    if (this.quadBuffer) {
+      gl.deleteBuffer(this.quadBuffer);
+      this.quadBuffer = null;
+    }
     this.quadBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
     const vertices = new Float32Array([

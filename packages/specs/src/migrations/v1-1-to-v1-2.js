@@ -31,6 +31,19 @@ export function migrate(manifest) {
 
   out.formatVersion = '1.2.0';
 
+  // Preserve legacy callbacks by migrating them into triggers before stripping
+  if (Array.isArray(out.callbacks) && out.callbacks.length > 0) {
+    const existing = Array.isArray(out.triggers) ? [...out.triggers] : [];
+    const seen = new Set(existing);
+    for (const cb of out.callbacks) {
+      if (typeof cb === 'string' && cb.trim() && !seen.has(cb)) {
+        existing.push(cb);
+        seen.add(cb);
+      }
+    }
+    out.triggers = existing;
+  }
+
   // Strip deprecated legacy console fields
   delete out.consoleVersion;
   delete out.supportedConsoleVersions;

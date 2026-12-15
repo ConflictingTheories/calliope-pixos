@@ -14,6 +14,7 @@ export function resolveThemePreset(manifest) {
 export default function StartMenuOverlay({
   manifest,
   unlockedCount = 0,
+  disabled = false,
   onStart,
   onOpenControls,
   onOpenSaves,
@@ -95,6 +96,7 @@ export default function StartMenuOverlay({
   };
 
   useEffect(() => {
+    if (disabled) return undefined;
     const onKeyDown = e => {
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
@@ -117,7 +119,7 @@ export default function StartMenuOverlay({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  });
+  }, [disabled, items.length, selectedIndex, showBriefing, onStart]);
 
   return (
     <div
@@ -209,6 +211,7 @@ export default function StartMenuOverlay({
 StartMenuOverlay.propTypes = {
   manifest: PropTypes.object,
   unlockedCount: PropTypes.number,
+  disabled: PropTypes.bool,
   onStart: PropTypes.func.isRequired,
   onOpenControls: PropTypes.func,
   onOpenSaves: PropTypes.func,

@@ -27,6 +27,7 @@ SpritzCut (`.pxc`) is the declarative cutscene scripting DSL parsed by `packages
 | `@backdrop`  | `@backdrop textures/room.png [fadeIn=800]`  | Set or fade in a 2D backdrop image.                   |
 | `@char`      | `@char HERO sprite=characters/male`         | Register or configure a character portrait/actor.     |
 | `@speaker`   | `@speaker HERO [position=left]`             | Set default active speaker attributes.                |
+| `@text`      | `@text "Chapter 1: Dawn"`                   | Display standalone narration or title overlay text.   |
 | `@bubble`    | `@bubble HERO "Over here!" [duration=2000]` | Show an in-world speech bubble above a sprite.        |
 | `@stagemode` | `@stagemode overlay` / `@stagemode theater` | Switch cutscene presentation stage mode.              |
 | `@live3d`    | `@live3d on` / `@live3d off`                | Toggle live 3D WebGL world rendering behind dialogue. |

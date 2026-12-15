@@ -139,10 +139,21 @@ function date(input = '%c', time?: number): string | Table {
   );
 }
 
-function setlocale(locale = 'C'): string {
-  if (locale === 'C') return 'C';
+const SUPPORTED_CATEGORIES = new Set(['all', 'collate', 'ctype', 'monetary', 'numeric', 'time']);
+let currentLocale = 'C';
 
-  // TODO: implement fully
+function setlocale(locale?: string | null, category = 'all'): string | null {
+  if (!SUPPORTED_CATEGORIES.has(category)) {
+    throw new LuaError(`bad argument #2 to 'setlocale' (invalid option '${category}')`);
+  }
+  if (locale === undefined || locale === null) {
+    return currentLocale;
+  }
+  if (locale === '' || locale === 'C' || locale === 'POSIX') {
+    currentLocale = locale === 'POSIX' ? 'POSIX' : 'C';
+    return currentLocale;
+  }
+  return null;
 }
 
 function time(table?: Table): number {

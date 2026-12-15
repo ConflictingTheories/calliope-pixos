@@ -1160,6 +1160,495 @@ export const PIXOS_API = {
     returns: 'table',
     category: 'Math',
   },
+
+  // Characters, Party, Equipment, Statuses & BYOC
+  'pixos.create_character': {
+    signature: 'create_character(spec: table)',
+    description: 'Creates and registers a character record from a character spec table.',
+    returns: 'table',
+    category: 'Character',
+  },
+  'pixos.get_character': {
+    signature: 'get_character(charId: string)',
+    description: 'Returns the character record for the given character ID, or nil.',
+    returns: 'table | nil',
+    category: 'Character',
+  },
+  'pixos.bind_character_sprite': {
+    signature: 'bind_character_sprite(charId: string, spriteId: string)',
+    description: 'Binds a character record to an active zone sprite.',
+    returns: 'boolean',
+    category: 'Character',
+  },
+  'pixos.set_appearance': {
+    signature: 'set_appearance(charId: string, patch: table)',
+    description: 'Updates modular appearance layers or tints for a character.',
+    returns: 'boolean',
+    category: 'Character',
+  },
+  'pixos.get_character_stats': {
+    signature: 'get_character_stats(charId: string)',
+    description: 'Returns computed effective stats (base + equipment + status) for a character.',
+    returns: 'table | nil',
+    category: 'Character',
+  },
+  'pixos.give_item': {
+    signature: 'give_item(charId: string, itemOrId: string | table, qty?: number)',
+    description: 'Adds an item to a specific character inventory.',
+    returns: 'boolean',
+    category: 'Inventory',
+  },
+  'pixos.remove_item': {
+    signature: 'remove_item(charId: string, itemId: string, qty?: number)',
+    description: 'Removes an item quantity from a character inventory.',
+    returns: 'boolean',
+    category: 'Inventory',
+  },
+  'pixos.equip_item': {
+    signature: 'equip_item(charId: string, slotId: string, itemOrId: string | table)',
+    description: 'Equips an item into the specified character equipment slot.',
+    returns: 'boolean',
+    category: 'Inventory',
+  },
+  'pixos.unequip_item': {
+    signature: 'unequip_item(charId: string, slotId: string)',
+    description: 'Unequips the item in the specified character equipment slot.',
+    returns: 'boolean',
+    category: 'Inventory',
+  },
+  'pixos.use_item': {
+    signature: 'use_item(charId: string, itemId: string)',
+    description: 'Uses a consumable item on the given character.',
+    returns: 'boolean',
+    category: 'Inventory',
+  },
+  'pixos.apply_status': {
+    signature: 'apply_status(charId: string, statusOrId: string | table, opts?: table)',
+    description: 'Applies a status effect to a character.',
+    returns: 'boolean',
+    category: 'Character',
+  },
+  'pixos.remove_status': {
+    signature: 'remove_status(charId: string, statusId: string)',
+    description: 'Removes an active status effect from a character.',
+    returns: 'boolean',
+    category: 'Character',
+  },
+  'pixos.has_status': {
+    signature: 'has_status(charId: string, statusId: string)',
+    description: 'Returns true if the character currently has the specified status effect.',
+    returns: 'boolean',
+    category: 'Character',
+  },
+  'pixos.tick_statuses': {
+    signature: 'tick_statuses(charId: string)',
+    description: 'Advances turn/duration ticks for all active status effects on a character.',
+    returns: 'table',
+    category: 'Character',
+  },
+  'pixos.get_object_def': {
+    signature: 'get_object_def(id: string)',
+    description: 'Returns a registered object definition from the project database.',
+    returns: 'table | nil',
+    category: 'State',
+  },
+  'pixos.get_object_state': {
+    signature: 'get_object_state(id: string)',
+    description: 'Returns the live mutable state table for a world object.',
+    returns: 'table | nil',
+    category: 'State',
+  },
+  'pixos.set_object_state': {
+    signature: 'set_object_state(id: string, patch: table)',
+    description: 'Merges a state patch into a world object state record.',
+    returns: 'table | nil',
+    category: 'State',
+  },
+  'pixos.get_flag_def': {
+    signature: 'get_flag_def(id: string)',
+    description: 'Returns the schema/metadata definition for a declared game flag.',
+    returns: 'table | nil',
+    category: 'Flags',
+  },
+  'pixos.get_item_def': {
+    signature: 'get_item_def(id: string)',
+    description: 'Returns an item definition from the project item database.',
+    returns: 'table | nil',
+    category: 'Inventory',
+  },
+  'pixos.set_player_character': {
+    signature: 'set_player_character(charId: string, opts?: table)',
+    description: 'Sets the active player character and optionally swaps the controlled sprite.',
+    returns: 'boolean',
+    category: 'Party',
+  },
+  'pixos.get_player_character': {
+    signature: 'get_player_character()',
+    description: 'Returns the currently active player character record, or nil.',
+    returns: 'table | nil',
+    category: 'Party',
+  },
+  'pixos.set_party': {
+    signature: 'set_party(charIds: table)',
+    description: 'Replaces the active party roster with an ordered list of character IDs.',
+    returns: 'table',
+    category: 'Party',
+  },
+  'pixos.get_party': {
+    signature: 'get_party()',
+    description: 'Returns the ordered list of active party member character IDs.',
+    returns: 'table',
+    category: 'Party',
+  },
+  'pixos.add_party_member': {
+    signature: 'add_party_member(charId: string)',
+    description: 'Adds a character to the active party roster.',
+    returns: 'boolean',
+    category: 'Party',
+  },
+  'pixos.remove_party_member': {
+    signature: 'remove_party_member(charId: string)',
+    description: 'Removes a character from the active party roster.',
+    returns: 'boolean',
+    category: 'Party',
+  },
+  'pixos.swap_party_leader': {
+    signature: 'swap_party_leader(charIdOrIndex: string | number)',
+    description: 'Promotes a party member by ID or 1-based index to party leader.',
+    returns: 'boolean',
+    category: 'Party',
+  },
+  'pixos.get_party_leader': {
+    signature: 'get_party_leader()',
+    description: 'Returns the current party leader character record, or nil.',
+    returns: 'table | nil',
+    category: 'Party',
+  },
+  'pixos.get_byoc_avatar': {
+    signature: 'get_byoc_avatar()',
+    description: 'Returns the active Bring-Your-Own-Character (.pxa) avatar projection, or nil.',
+    returns: 'table | nil',
+    category: 'BYOC',
+  },
+  'pixos.is_byoc_active': {
+    signature: 'is_byoc_active()',
+    description: 'Returns true when a local .pxa BYOC avatar is currently active in the world.',
+    returns: 'boolean',
+    category: 'BYOC',
+  },
+  'pixos.apply_byoc_avatar': {
+    signature: 'apply_byoc_avatar()',
+    description: 'Applies the loaded BYOC avatar appearance and stats to the configured target.',
+    returns: 'boolean',
+    category: 'BYOC',
+  },
+  'pixos.clear_byoc_avatar': {
+    signature: 'clear_byoc_avatar()',
+    description: 'Clears the active BYOC avatar override and restores the default protagonist.',
+    returns: 'boolean',
+    category: 'BYOC',
+  },
+  'pixos.commit_byoc_save': {
+    signature: 'commit_byoc_save(saveStateTbl?: table, ctxTbl?: table)',
+    description: 'Commits world progression back into the player local .pxa BYOC avatar.',
+    returns: 'boolean',
+    category: 'BYOC',
+  },
+
+  // Sprite Layers, Movement & Cutouts
+  'pixos.set_sprite_layer': {
+    signature:
+      'set_sprite_layer(spriteId: string, slot: string, defOrSrc: string | table, tint?: string | table)',
+    description:
+      'Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite.',
+    returns: 'boolean',
+    category: 'Sprites',
+  },
+  'pixos.remove_sprite_layer': {
+    signature: 'remove_sprite_layer(spriteId: string, slot: string)',
+    description: 'Removes an overlay layer slot from a sprite.',
+    returns: 'boolean',
+    category: 'Sprites',
+  },
+  'pixos.set_sprite_tint': {
+    signature:
+      'set_sprite_tint(spriteId: string, slotOrTint: string | table, maybeTint?: string | table)',
+    description: 'Sets the color tint of a sprite or a specific overlay layer slot.',
+    returns: 'boolean',
+    category: 'Sprites',
+  },
+  'pixos.set_sprite_layer_visible': {
+    signature: 'set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)',
+    description: 'Toggles visibility of a modular overlay layer on a sprite.',
+    returns: 'boolean',
+    category: 'Sprites',
+  },
+  'pixos.move_to': {
+    signature: 'move_to(spriteId: string, x: number, y: number, opts?: table)',
+    description: 'Pathfinds and smoothly moves a sprite to tile coordinates (x, y).',
+    returns: 'Promise',
+    category: 'Sprites',
+  },
+
+  // Camera Orbit/Pan/Zoom & Cutscene Stage
+  'pixos.camera_orbit': {
+    signature: 'camera_orbit(dYaw?: number, dPitch?: number)',
+    description: 'Orbits the camera by delta yaw and pitch angles in degrees.',
+    category: 'Camera',
+  },
+  'pixos.camera_pan': {
+    signature: 'camera_pan(dx?: number, dy?: number)',
+    description: 'Pans the camera focus target by screen-relative (dx, dy) offsets.',
+    category: 'Camera',
+  },
+  'pixos.camera_zoom': {
+    signature: 'camera_zoom(delta?: number)',
+    description: 'Adjusts camera zoom distance by a relative delta.',
+    category: 'Camera',
+  },
+  'pixos.get_camera_yaw': {
+    signature: 'get_camera_yaw()',
+    description: 'Returns the current effective camera yaw angle in degrees.',
+    returns: 'number',
+    category: 'Camera',
+  },
+  'pixos.set_backdrop': {
+    signature: 'set_backdrop(backdrop: string | table)',
+    description: 'Sets the active cutscene stage backdrop image or gradient.',
+    category: 'Cutscene',
+  },
+  'pixos.show_cutout': {
+    signature: 'show_cutout(sprite: string, cutout: string, position?: string)',
+    description:
+      'Displays a character portrait cutout on the cutscene stage (left, right, center).',
+    category: 'Cutscene',
+  },
+
+  // HUD Timer, Zone Input/Triggers, Audio Meta & Save/Trophies/Locale
+  'pixos.set_hud_timer': {
+    signature: 'set_hud_timer(label: string, seconds: number)',
+    description: 'Displays and starts a labeled countdown timer on the HUD.',
+    category: 'HUD',
+  },
+  'pixos.clear_hud_timer': {
+    signature: 'clear_hud_timer()',
+    description: 'Hides and clears the active HUD countdown timer.',
+    category: 'HUD',
+  },
+  'pixos.get_clicked_tile': {
+    signature: 'get_clicked_tile()',
+    description:
+      'Returns the most recently clicked tile coordinates without clearing them, or nil.',
+    returns: 'table | nil',
+    category: 'Input',
+  },
+  'pixos.highlight_units': {
+    signature: 'highlight_units(units: table, style?: string | table)',
+    description: 'Highlights a set of unit sprites on the tactical battlefield.',
+    category: 'Tactics',
+  },
+  'pixos.remove_trigger_volume': {
+    signature: 'remove_trigger_volume(id: string)',
+    description: 'Removes a spatial trigger volume from the active zone by ID.',
+    returns: 'boolean',
+    category: 'Zone',
+  },
+  'pixos.stop_bgm': {
+    signature: 'stop_bgm()',
+    description: 'Stops the currently playing background music track (alias of stop_music).',
+    category: 'Audio',
+  },
+  'pixos.register_track_meta': {
+    signature: 'register_track_meta(url: string, meta: table)',
+    description: 'Registers BPM, loop points, or display metadata for an audio track URL.',
+    category: 'Audio',
+  },
+  'pixos.delete_save': {
+    signature: 'delete_save(slotId: string | number, action?: boolean)',
+    description: 'Deletes a saved game slot.',
+    returns: 'Promise<boolean>',
+    category: 'Save',
+  },
+  'pixos.has_save': {
+    signature: 'has_save(slotId: string | number, action?: boolean)',
+    description: 'Checks whether a saved game exists in the given slot.',
+    returns: 'Promise<boolean>',
+    category: 'Save',
+  },
+  'pixos.fork_save': {
+    signature: 'fork_save(slotId: string | number, branchName?: string, name?: string)',
+    description: 'Creates a branching timeline fork from an existing save slot.',
+    returns: 'Promise<table | nil>',
+    category: 'Save',
+  },
+  'pixos.get_save_tree': {
+    signature: 'get_save_tree()',
+    description: 'Returns the hierarchical save branch tree for the active cartridge.',
+    returns: 'table',
+    category: 'Save',
+  },
+  'pixos.get_save_slots': {
+    signature: 'get_save_slots()',
+    description: 'Returns metadata summaries for all save slots.',
+    returns: 'table',
+    category: 'Save',
+  },
+  'pixos.has_trophy': {
+    signature: 'has_trophy(trophyId: string)',
+    description: 'Returns true if the specified trophy has been unlocked.',
+    returns: 'boolean',
+    category: 'State',
+  },
+  'pixos.list_trophies': {
+    signature: 'list_trophies()',
+    description: 'Returns all declared trophies and their unlock status.',
+    returns: 'table',
+    category: 'State',
+  },
+  'pixos.load_locale': {
+    signature: 'load_locale(lang: string)',
+    description: 'Loads a localization JSON table for the specified language code.',
+    returns: 'Promise<boolean>',
+    category: 'Localization',
+  },
+  'pixos.clear_interval': {
+    signature: 'clear_interval(id: number)',
+    description: 'Cancels a repeating timer previously created with pixos.set_interval.',
+    category: 'Utility',
+  },
+
+  // Core Runtime Aliases, Events, Particles, Input & Save/Load
+  'pixos.as_array': {
+    signature: 'as_array(tbl: table)',
+    description: 'Converts a Lua table into a dense JavaScript array.',
+    returns: 'Array',
+    category: 'Utility',
+  },
+  'pixos.get_map': {
+    signature: 'get_map()',
+    description: 'Returns the current active zone/map object (alias of get_zone).',
+    returns: 'Zone',
+    category: 'Zone',
+  },
+  'pixos.get_mode': {
+    signature: 'get_mode()',
+    description: 'Returns the name of the currently active gameplay mode.',
+    returns: 'string | nil',
+    category: 'Mode',
+  },
+  'pixos.set_mode_mappings': {
+    signature: 'set_mode_mappings(modeName: string, mappings: table)',
+    description: 'Sets custom input action mappings for a gameplay mode.',
+    category: 'Mode',
+  },
+  'pixos.get_camera_state': {
+    signature: 'get_camera_state()',
+    description:
+      'Returns a table with current camera target, position, yaw, pitch, distance, and direction.',
+    returns: 'table',
+    category: 'Camera',
+  },
+  'pixos.pitch': {
+    signature: 'pitch(direction: string, radians?: number)',
+    description: 'Pitches the camera CW or CCW by the given angle in radians.',
+    category: 'Camera',
+  },
+  'pixos.tilt': {
+    signature: 'tilt(direction: string, radians?: number)',
+    description: 'Tilts the camera CW or CCW by the given angle in radians.',
+    category: 'Camera',
+  },
+  'pixos.unbind_action': {
+    signature: 'unbind_action(action: string, inputType?: string)',
+    description: 'Removes an input binding from a named action.',
+    category: 'Input',
+  },
+  'pixos.register_action_hook': {
+    signature: 'register_action_hook(action: string, hook: function)',
+    description: 'Registers a callback invoked whenever the named input action triggers.',
+    category: 'Input',
+  },
+  'pixos.get_action_input': {
+    signature: 'get_action_input(action: string)',
+    description: 'Returns the current input mapping bound to the named action.',
+    returns: 'any',
+    category: 'Input',
+  },
+  'pixos.input_pressed': {
+    signature: 'input_pressed(key: string)',
+    description: 'Returns true on the frame the specified key or gamepad button was pressed.',
+    returns: 'boolean',
+    category: 'Input',
+  },
+  'pixos.input_down': {
+    signature: 'input_down(key: string)',
+    description: 'Returns true while the specified key or gamepad button is held down.',
+    returns: 'boolean',
+    category: 'Input',
+  },
+  'pixos.create_particles': {
+    signature: 'create_particles(pos: table, presetName?: string)',
+    description: 'Emits a particle burst at pos using an optional named particle preset.',
+    category: 'Effects',
+  },
+  'pixos.clear_particles': {
+    signature: 'clear_particles()',
+    description: 'Clears all active 3D particles from the scene.',
+    category: 'Effects',
+  },
+  'pixos.get_particle_count': {
+    signature: 'get_particle_count()',
+    description: 'Returns the number of currently active 3D particles.',
+    returns: 'number',
+    category: 'Effects',
+  },
+  'pixos.on': {
+    signature: 'on(eventName: string, callback: function, opts?: table)',
+    description: 'Subscribes to an engine or custom script event.',
+    returns: 'string | nil',
+    category: 'Events',
+  },
+  'pixos.once': {
+    signature: 'once(eventName: string, callback: function)',
+    description: 'Subscribes to an engine or custom script event for a single firing.',
+    returns: 'string | nil',
+    category: 'Events',
+  },
+  'pixos.off': {
+    signature: 'off(eventNameOrId: string, callback?: function)',
+    description: 'Unsubscribes a previously registered event listener.',
+    returns: 'boolean',
+    category: 'Events',
+  },
+  'pixos.on_event': {
+    signature: 'on_event(eventName: string, callback: function, opts?: table)',
+    description: 'Subscribes to an engine or custom script event (canonical form of pixos.on).',
+    returns: 'string | nil',
+    category: 'Events',
+  },
+  'pixos.off_event': {
+    signature: 'off_event(eventNameOrId: string, callback?: function)',
+    description: 'Unsubscribes an event listener by listener ID or (eventName, callback).',
+    returns: 'boolean',
+    category: 'Events',
+  },
+  'pixos.emit_event': {
+    signature: 'emit_event(eventName: string, data?: table)',
+    description: 'Emits a custom engine event with an optional data payload.',
+    category: 'Events',
+  },
+  'pixos.save': {
+    signature: 'save(slotId?: string | number, name?: string, action?: boolean)',
+    description: 'Saves the current game state to the specified save slot.',
+    returns: 'Promise<boolean>',
+    category: 'Save',
+  },
+  'pixos.load': {
+    signature: 'load(slotId?: string | number, action?: boolean)',
+    description: 'Loads game state from the specified save slot.',
+    returns: 'Promise<boolean>',
+    category: 'Save',
+  },
 };
 
 /**

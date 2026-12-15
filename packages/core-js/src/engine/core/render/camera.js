@@ -1446,14 +1446,28 @@ export default class CameraManager {
   /**
    * Creates an instance of CameraManager.
    * @param {RenderManager} renderingManager - The rendering manager instance.
-   * @returns {CameraManager} The singleton instance.
+   * @returns {CameraManager} The camera manager instance.
    */
   constructor(renderingManager) {
-    if (!CameraManager.instance) {
+    if (
+      !CameraManager.instance ||
+      (renderingManager && CameraManager.instance.camera?.renderingManager !== renderingManager)
+    ) {
       /** @type {Camera} */
       this.camera = new Camera(renderingManager);
       CameraManager.instance = this;
+      return this;
     }
     return CameraManager.instance;
+  }
+
+  /**
+   * Releases singleton reference so subsequent engine instances bind cleanly.
+   */
+  dispose() {
+    if (CameraManager.instance === this) {
+      CameraManager.instance = null;
+    }
+    this.camera = null;
   }
 }

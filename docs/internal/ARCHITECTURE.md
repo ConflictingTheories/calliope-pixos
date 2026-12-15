@@ -6,7 +6,7 @@
 
 ```text
 packages/math      (Vector, Matrix4)
-packages/specs     (Spritz v1.1.0 schemas, validator, migrations, BYOC, conformance)
+packages/specs     (Spritz v1.2.0 schemas, validator, migrations, BYOC, conformance)
 packages/script    (PixoScript Lua-compatible parser & sandboxed VM)
 packages/ui        (@pixospritz/ui shared design-system components)
         │

@@ -674,18 +674,27 @@ export default class Zone extends Loadable {
       try {
         this.lights = zoneJson.lights ?? [];
         const lm = this.engine.renderManager.lightManager;
-        for (const l of this.lights)
+        for (const l of this.lights) {
+          const rawColor = Array.isArray(l.color) ? l.color : [1, 1, 1];
+          const color = rawColor.some(v => v > 1) ? rawColor.map(v => v / 255) : rawColor;
+          let attenuation = l.attenuation;
+          if (!attenuation && typeof l.radius === 'number' && l.radius > 0) {
+            const r = Math.max(0.5, l.radius);
+            attenuation = [1.0, 2.0 / r, 1.0 / (r * r)];
+          }
+          const density = l.density ?? l.intensity;
           lm.addLight(
             l.id,
             l.pos,
-            l.color,
-            l.attenuation,
+            color,
+            attenuation,
             l.direction,
-            l.density,
+            density,
             l.scatteringCoefficients,
             l.enabled,
             l.flicker || null
           );
+        }
       } catch (e) {
         console.error('lights', e);
       }

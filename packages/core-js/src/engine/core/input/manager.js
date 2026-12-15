@@ -130,7 +130,7 @@ export default class InputManager {
         camera_zoom_out: { keyboard: 'e' },
         camera_rotate_left: { keyboard: 'z' },
         camera_rotate_right: { keyboard: 'x' },
-        menu: { keyboard: 'm', gamepad: 'y' },
+        menu: { keyboard: 'm', gamepad: 'start' },
         run: { keyboard: 'r', gamepad: 'y' },
         bind_camera: { keyboard: 'b' },
         fixed_camera: { keyboard: 'c' },

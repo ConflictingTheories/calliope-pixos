@@ -40,6 +40,9 @@ export default class InventoryUI {
    * Shows the inventory UI.
    */
   show() {
+    if (!this.visible) {
+      this.engine?.uiFocus?.push?.('inventory');
+    }
     this.visible = true;
   }
 
@@ -47,6 +50,9 @@ export default class InventoryUI {
    * Hides the inventory UI.
    */
   hide() {
+    if (this.visible) {
+      this.engine?.uiFocus?.pop?.('inventory');
+    }
     this.visible = false;
     this.selectedSlot = null;
   }
@@ -55,9 +61,10 @@ export default class InventoryUI {
    * Toggles inventory visibility.
    */
   toggle() {
-    this.visible = !this.visible;
-    if (!this.visible) {
-      this.selectedSlot = null;
+    if (this.visible) {
+      this.hide();
+    } else {
+      this.show();
     }
   }
 
@@ -71,7 +78,9 @@ export default class InventoryUI {
     const ctx = this.engine.ctx;
     if (!ctx || !hud) return;
 
-    const inventory = this.engine.world?.avatar?.inventory;
+    const world = this.engine.spritz?.world || this.engine.world;
+    const avatar = world?.getAvatar?.() || world?.avatarManager?.avatar || world?.avatar;
+    const inventory = avatar?.inventory;
     if (!inventory) return;
 
     const canvas = ctx.canvas;

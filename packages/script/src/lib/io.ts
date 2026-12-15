@@ -223,15 +223,29 @@ export function getLibIO(cfg: Config): Table {
     }
 
     const handle = new FileHandle(name, content, m);
+    let closed = false;
 
-    // Create file table
+    // Create file table (supports both colon `file:read(...)` and dot `file.read(...)` calls)
     const fileTable = new Table();
+    const stripSelf = (args: LuaType[]) => (args[0] === fileTable ? args.slice(1) : args);
 
-    fileTable.rawset('read', (...args: LuaType[]) => handle.read(args[0]));
-    fileTable.rawset('write', (...args: LuaType[]) => handle.write(...args));
-    fileTable.rawset('seek', (whence?: LuaType, offset?: LuaType) => handle.seek(whence, offset));
+    fileTable.rawset('__pixos_file_handle', () => handle);
+    fileTable.rawset('__pixos_file_closed', () => closed);
+    fileTable.rawset('read', (...rawArgs: LuaType[]) => {
+      const args = stripSelf(rawArgs);
+      return handle.read(args[0]);
+    });
+    fileTable.rawset('write', (...rawArgs: LuaType[]) => {
+      const args = stripSelf(rawArgs);
+      return handle.write(...args);
+    });
+    fileTable.rawset('seek', (...rawArgs: LuaType[]) => {
+      const args = stripSelf(rawArgs);
+      return handle.seek(args[0], args[1]);
+    });
     fileTable.rawset('flush', () => handle.flush());
     fileTable.rawset('close', () => {
+      closed = true;
       // Save content to virtual FS if writable
       if (m.includes('w') || m.includes('a')) {
         virtualFS.set(name, handle.getContent());
@@ -287,9 +301,18 @@ export function getLibIO(cfg: Config): Table {
     }
 
     if (typeof file === 'string') {
-      const [handle, err] = open(file, 'r');
-      if (!handle) throw new LuaError(err || 'cannot open file');
-      currentInput = new FileHandle(file, '', 'r');
+      const [fileTable, err] = open(file, 'r');
+      if (!fileTable) throw new LuaError(err || 'cannot open file');
+      const getHandle = (fileTable as Table).get('__pixos_file_handle') as
+        | (() => FileHandle)
+        | undefined;
+      if (getHandle) currentInput = getHandle();
+      return fileTable;
+    }
+    if (file instanceof Table) {
+      const getHandle = file.get('__pixos_file_handle') as (() => FileHandle) | undefined;
+      if (getHandle) currentInput = getHandle();
+      return file;
     }
     return undefined;
   });
@@ -308,9 +331,18 @@ export function getLibIO(cfg: Config): Table {
     }
 
     if (typeof file === 'string') {
-      const [handle, err] = open(file, 'w');
-      if (!handle) throw new LuaError(err || 'cannot open file');
-      // currentOutput = handle
+      const [fileTable, err] = open(file, 'w');
+      if (!fileTable) throw new LuaError(err || 'cannot open file');
+      const getHandle = (fileTable as Table).get('__pixos_file_handle') as
+        | (() => FileHandle)
+        | undefined;
+      if (getHandle) currentOutput = getHandle();
+      return fileTable;
+    }
+    if (file instanceof Table) {
+      const getHandle = file.get('__pixos_file_handle') as (() => FileHandle) | undefined;
+      if (getHandle) currentOutput = getHandle();
+      return file;
     }
     return undefined;
   });
@@ -355,7 +387,8 @@ export function getLibIO(cfg: Config): Table {
     if (!(file instanceof Table)) return undefined;
     const closeFn = file.get('close');
     if (!closeFn) return undefined;
-    // We can't really tell if closed without tracking state
+    const isClosedFn = file.get('__pixos_file_closed') as (() => boolean) | undefined;
+    if (isClosedFn && isClosedFn()) return 'closed file';
     return 'file';
   });
 

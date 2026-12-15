@@ -27,10 +27,42 @@ export default class SaveManager {
     this.engine = engine;
     this.slots = [];
     this.metadataKey = 'pixos_save_metadata';
+    this.saveEnabled = true;
+    this.maxSlots = 10;
+    this.quicksaveEnabled = true;
+    this.includeFlags = true;
+    this.includeInventory = true;
     this.autoSaveEnabled = false;
     this.autoSaveInterval = null;
     this.autoSaveSlotId = 0; // Slot 0 reserved for auto-save
     this.loadMetadata();
+  }
+
+  /**
+   * Applies `manifest.saveConfig` settings at cartridge boot.
+   * @param {object} [saveConfig]
+   */
+  configureFromManifest(saveConfig) {
+    if (!saveConfig || typeof saveConfig !== 'object') return;
+    if (typeof saveConfig.enabled === 'boolean') this.saveEnabled = saveConfig.enabled;
+    const slots = saveConfig.slots ?? saveConfig.maxSlots;
+    if (typeof slots === 'number' && slots > 0) this.maxSlots = Math.floor(slots);
+    if (typeof saveConfig.quicksave === 'boolean') this.quicksaveEnabled = saveConfig.quicksave;
+    if (typeof saveConfig.includeFlags === 'boolean') this.includeFlags = saveConfig.includeFlags;
+    if (typeof saveConfig.includeInventory === 'boolean') {
+      this.includeInventory = saveConfig.includeInventory;
+    }
+    if (typeof saveConfig.autosave === 'boolean') {
+      if (saveConfig.autosave) {
+        const intervalSec =
+          typeof saveConfig.autosaveInterval === 'number' && saveConfig.autosaveInterval > 0
+            ? saveConfig.autosaveInterval
+            : 300;
+        this.enableAutoSave?.(intervalSec * 1000);
+      } else {
+        this.disableAutoSave?.();
+      }
+    }
   }
 
   _getGameId() {

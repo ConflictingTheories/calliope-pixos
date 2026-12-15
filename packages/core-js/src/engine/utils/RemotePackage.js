@@ -17,6 +17,17 @@ const RemotePackage = {
         }
         if (type === 'string') return response.text();
         if (type === 'arraybuffer' || type === 'arrayBuffer') return response.arrayBuffer();
+        if (type === 'uint8array' || type === 'uint8Array') {
+          return new Uint8Array(await response.arrayBuffer());
+        }
+        if (type === 'base64') {
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          const chunks = [];
+          for (let i = 0; i < bytes.length; i += 0x8000) {
+            chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
+          }
+          return btoa(chunks.join(''));
+        }
         if (type === 'blob') return response.blob();
         throw new Error(`Unsupported remote package data type: ${type}`);
       },

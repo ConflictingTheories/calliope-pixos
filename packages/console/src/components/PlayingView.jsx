@@ -154,12 +154,30 @@ export default function PlayingView({
 
   const syncTrophiesFromStore = useCallback(
     engine => {
-      const store = engine?.store;
-      if (!store || typeof store.all !== 'function' || trophies.length === 0) return;
-      const flags = store.all() || {};
-      const matched = trophies
-        .filter(t => Boolean(flags[t.id] || flags[`trophy_${t.id}`]))
-        .map(t => t.id);
+      if (!engine || trophies.length === 0) return;
+      const matchedSet = new Set();
+      // 1. Canonical TrophyManager unlocks (persisted under pixos_trophies::<gameId>)
+      const tm = engine.trophyManager;
+      if (tm) {
+        const tmIds =
+          typeof tm.getUnlockedIds === 'function'
+            ? tm.getUnlockedIds()
+            : typeof tm.getUnlocked === 'function'
+              ? tm.getUnlocked().map(t => (typeof t === 'string' ? t : t?.id))
+              : [];
+        for (const id of tmIds || []) {
+          if (id) matchedSet.add(id);
+        }
+      }
+      // 2. Store flags fallback
+      const store = engine.store;
+      if (store && typeof store.all === 'function') {
+        const flags = store.all() || {};
+        for (const t of trophies) {
+          if (flags[t.id] || flags[`trophy_${t.id}`]) matchedSet.add(t.id);
+        }
+      }
+      const matched = Array.from(matchedSet);
       if (matched.length === 0) return;
       setUnlockedTrophies(prev => {
         const merged = Array.from(new Set([...prev, ...matched]));
@@ -247,18 +265,30 @@ export default function PlayingView({
       }
       if (action.startsWith('script:') || item?.script) {
         const scriptPath = item?.script || action.slice('script:'.length);
-        if (scriptPath && engine?.scriptEngine?.runScript) {
+        if (scriptPath) {
           setStartMenuDismissed(true);
-          Promise.resolve(engine.scriptEngine.runScript(scriptPath)).catch(() => {});
+          if (typeof world?.runScript === 'function') {
+            Promise.resolve(world.runScript(scriptPath)).catch(() => {});
+          } else if (typeof engine?.scriptEngine?.runScript === 'function') {
+            Promise.resolve(engine.scriptEngine.runScript(scriptPath)).catch(() => {});
+          }
         }
         return;
       }
       if (action.startsWith('cutscene:') || item?.cutscene) {
         const cutscenePath = item?.cutscene || action.slice('cutscene:'.length);
-        const player = engine?.cutscenePlayer || world?.cutscenePlayer;
-        if (cutscenePath && player?.play) {
+        if (cutscenePath) {
           setStartMenuDismissed(true);
-          Promise.resolve(player.play(cutscenePath)).catch(() => {});
+          if (typeof engine?.cutsceneManager?.playPxcFile === 'function') {
+            Promise.resolve(engine.cutsceneManager.playPxcFile(cutscenePath)).catch(() => {});
+          } else if (typeof engine?.playCutscene === 'function') {
+            Promise.resolve(engine.playCutscene(cutscenePath)).catch(() => {});
+          } else {
+            const player = engine?.cutscenePlayer || world?.cutscenePlayer;
+            if (typeof player?.play === 'function') {
+              Promise.resolve(player.play(cutscenePath)).catch(() => {});
+            }
+          }
         }
         return;
       }
@@ -631,12 +661,14 @@ export default function PlayingView({
             preValidatedArchive={preValidatedArchive}
             showTouchControls={touchPadMode}
             onEngineReady={handleEngineReadyWrapped}
+            onErrorDismiss={onReturnToLauncher}
           />
         </ErrorBoundary>
         {showStartMenu && (
           <StartMenuOverlay
             manifest={activeManifest}
             unlockedCount={unlockedCount}
+            disabled={showTrophies || showControls || showSaveDrawer}
             onStart={() => setStartMenuDismissed(true)}
             onRunAction={handleMenuAction}
             onOpenControls={() => {

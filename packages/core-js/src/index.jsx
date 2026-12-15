@@ -70,6 +70,11 @@ function Pixos({
   );
 }
 
+export { default as GLEngine } from './engine/core/index.js';
+export { default as SpritzPlayer } from './spritz/player.js';
+export { default as PxcPlayer } from './engine/core/cutscene/PxcPlayer.js';
+export { default as AudioSystem } from './engine/core/audio/AudioSystem.js';
+export { default as AvatarBundleManager } from './engine/core/character/AvatarBundleManager.js';
 export {
   CharacterManager,
   CharacterSheet,

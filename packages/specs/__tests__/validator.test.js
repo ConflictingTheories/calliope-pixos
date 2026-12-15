@@ -6,6 +6,7 @@ import {
   validateMap,
   validateSave,
   validateSprite,
+  validateUiTheme,
   ISSUE_CODES,
 } from '../src/validator.js';
 import { migrateManifest, listMigrations, LATEST_FORMAT_VERSION } from '../src/migrations/index.js';
@@ -87,6 +88,36 @@ describe('validator (P1-03)', () => {
     expect(validateSprite(fixture('sprites/valid-hero.json')).valid).toBe(true);
     expect(validateSprite(fixture('sprites/invalid-no-src.json')).valid).toBe(false);
     expect(validateSave(fixture('saves/valid-save.json')).valid).toBe(true);
+  });
+
+  it('validates manifest.shadows, map.vfxHooks, and uiTheme schema without unknown-field warnings', () => {
+    const manifest = {
+      ...fixture('valid-minimal/manifest.json'),
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'pixel-vfx',
+        strength: 0.45,
+        pixelVfx: { resolution: 32, dither: true },
+      },
+      postProcessing: {
+        bloom: { enabled: true, intensity: 0.5 },
+        filmGrain: { enabled: true, intensity: 0.15 },
+      },
+    };
+    const mRes = validateManifest(manifest);
+    expect(mRes.valid).toBe(true);
+    expect(mRes.issues.filter(i => i.code === ISSUE_CODES.UNKNOWN_FIELD)).toEqual([]);
+
+    const map = {
+      ...fixture('maps/valid-tilemap.json'),
+      vfxHooks: { ambient: 'vfx/embers.vfx.json', onEnter: 'vfx/spark.vfx.json' },
+    };
+    const mapRes = validateMap(map);
+    expect(mapRes.valid).toBe(true);
+    expect(mapRes.issues.filter(i => i.code === ISSUE_CODES.UNKNOWN_FIELD)).toEqual([]);
+
+    expect(validateUiTheme({ id: 'retro-gold', name: 'Retro Gold' }).valid).toBe(true);
+    expect(validateUiTheme('not-an-object').valid).toBe(false);
   });
 
   it('produces no console output (pure)', () => {

@@ -24,6 +24,8 @@ import manifestSchema from './formats/manifest.schema.json' with { type: 'json' 
 import characterSchema from './formats/character.schema.json' with { type: 'json' };
 import characterSchemaDef from './formats/character-schema.schema.json' with { type: 'json' };
 import packSchema from './formats/pack.schema.json' with { type: 'json' };
+import avatarBundleSchema from './formats/avatar-bundle.schema.json' with { type: 'json' };
+import uiThemeSchema from './formats/ui-theme.schema.json' with { type: 'json' };
 
 // Constants
 import directions from './constants/directions.json' with { type: 'json' };
@@ -37,6 +39,7 @@ import {
   validateManifest,
   validateCharacter,
   validateCharacterSchema,
+  validateUiTheme,
   schemas,
   ISSUE_CODES,
 } from './src/validator.js';
@@ -56,6 +59,8 @@ export const formats = {
   character: characterSchema,
   characterSchema: characterSchemaDef,
   pack: packSchema,
+  avatarBundle: avatarBundleSchema,
+  uiTheme: uiThemeSchema,
 };
 
 export const constants = {
@@ -82,6 +87,7 @@ export {
 
 export {
   BYOC_POLICIES,
+  createAvatarDoc,
   resolveByocPolicy,
   isSafeAvatarAssetPath,
   validateAvatarBundle,
@@ -105,6 +111,7 @@ export {
   validateManifest,
   validateCharacter,
   validateCharacterSchema,
+  validateUiTheme,
   schemas,
   ISSUE_CODES,
 };
@@ -119,4 +126,5 @@ export default {
   validateManifest,
   validateCharacter,
   validateCharacterSchema,
+  validateUiTheme,
 };

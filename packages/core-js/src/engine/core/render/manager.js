@@ -486,6 +486,7 @@ export default class RenderManager {
     gl.useProgram(this.shaderProgram);
     const targetFBO = this.effectManager ? this.effectManager.getTargetFBO() : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, targetFBO);
+    gl.clearColor(0.04, 0.04, 0.07, 1.0);
     this.initProjection(); // Re-initialize projection in case canvas size changed
   };
 
@@ -1000,6 +1001,7 @@ export default class RenderManager {
     this.particleManager?.dispose?.();
     this.effectManager?.dispose?.();
     this.skyboxManager?.dispose?.();
+    this.cameraManager?.dispose?.();
     this.instancedRenderer?.dispose?.();
     this.shaderManager?.cleanup?.();
     this.transitionManager?.dispose?.();
@@ -1021,8 +1023,5 @@ export default class RenderManager {
     this.effectPrograms = {};
     this.initializedWebGl = false;
     this.contextLifecycle?.send?.({ type: 'DISPOSE' });
-    if (RenderManager._instance === this) {
-      RenderManager._instance = null;
-    }
   };
 }

@@ -49,6 +49,11 @@ export {
   mul,
   invert,
   transpose,
+  rotateX,
+  rotateY,
+  rotateZ,
+  orthographic,
+  ortho,
 } from './matrix4.js';
 
 // Canonical vector contract (P4-01)

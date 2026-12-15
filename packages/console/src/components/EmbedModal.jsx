@@ -82,9 +82,11 @@ export default function EmbedModal({ item, copied, onCopy, onClose }) {
             className="launcher-button secondary compact"
             onClick={() => {
               const url = new URL(window.location.href);
-              url.search = item.pxzUrl
-                ? `?pxz=${encodeURIComponent(item.pxzUrl)}`
-                : `?manifest=${encodeURIComponent(item.manifest)}`;
+              if (item.pxzUrl) {
+                url.search = `?pxz=${encodeURIComponent(item.pxzUrl)}`;
+              } else if (item.manifest) {
+                url.search = `?manifest=${encodeURIComponent(item.manifest)}`;
+              }
               onCopy(url.toString(), 'link');
             }}
           >
