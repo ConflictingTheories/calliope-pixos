@@ -322,16 +322,18 @@ vec2 pxsl_snapPixel(vec2 uv, vec2 grid) {
 }`,
 
   // 4x4 Bayer ordered-dither threshold in [0,1] for authentic retro gradients.
+  // Uses pure arithmetic (no dynamic local array indexing) so it compiles in
+  // both WebGL1 (GLSL ES 1.00) and WebGL2 (GLSL ES 3.00).
   bayer4: `
 float pxsl_bayer4(vec2 pixel) {
-  int x = int(mod(floor(pixel.x), 4.0));
-  int y = int(mod(floor(pixel.y), 4.0));
-  float m[16];
-  m[0] = 0.0;  m[1] = 8.0;  m[2] = 2.0;  m[3] = 10.0;
-  m[4] = 12.0; m[5] = 4.0;  m[6] = 14.0; m[7] = 6.0;
-  m[8] = 3.0;  m[9] = 11.0; m[10] = 1.0; m[11] = 9.0;
-  m[12] = 15.0; m[13] = 7.0; m[14] = 13.0; m[15] = 5.0;
-  return (m[y * 4 + x] + 0.5) / 16.0;
+  vec2 p = mod(floor(pixel), 4.0);
+  float x0 = mod(p.x, 2.0);
+  float y0 = mod(p.y, 2.0);
+  float x1 = floor(p.x * 0.5);
+  float y1 = floor(p.y * 0.5);
+  float c0 = abs(x0 - y0) * 2.0 + y0;
+  float c1 = abs(x1 - y1) * 2.0 + y1;
+  return (c0 * 4.0 + c1 + 0.5) / 16.0;
 }`,
 
   // Ordered-dither a scalar value against the Bayer matrix so gradients break

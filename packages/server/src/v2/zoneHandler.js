@@ -429,6 +429,11 @@ export default class ZoneHandler {
       z: Number(payload.z ?? payload.pos?.z ?? prev?.z ?? 0),
       facing: payload.facing ?? prev?.facing ?? 'S',
       anim: payload.anim ?? prev?.anim ?? 'idle',
+      ...(payload.animFrame !== undefined
+        ? { animFrame: payload.animFrame }
+        : prev?.animFrame !== undefined
+          ? { animFrame: prev.animFrame }
+          : {}),
       state: payload.state ?? prev?.state ?? 'active',
     };
 

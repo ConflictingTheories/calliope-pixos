@@ -11,7 +11,7 @@ A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packag
 | [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)                                |
 | [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                                             |
 | [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance                           |
-| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (World, Story, Craft & Code perspectives)                                   |
+| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (Space, Play & Tech studio workspaces)                                      |
 | [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                                              |
 | [`pixospritz-player-desktop`](./packages/player-desktop) | Electron desktop wrapper & standalone game bundler                                                |
 | [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                                            |

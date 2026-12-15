@@ -1466,7 +1466,7 @@ function CutsceneTool({
                 >
                   <span
                     style={{
-                      color: 'var(--color-warning)',
+                      color: '#fbbf24',
                       fontSize: '12px',
                       fontWeight: 600,
                       display: 'flex',
@@ -1479,9 +1479,7 @@ function CutsceneTool({
                       ? 'Export Complete!'
                       : 'Exporting Video...'}
                   </span>
-                  <span
-                    style={{ color: 'var(--color-warning)', fontSize: '12px', fontWeight: 700 }}
-                  >
+                  <span style={{ color: '#fbbf24', fontSize: '12px', fontWeight: 700 }}>
                     {exportProgress.progress || 0}%
                   </span>
                 </div>
@@ -1502,10 +1500,10 @@ function CutsceneTool({
                       height: '100%',
                       background:
                         exportProgress.status === 'complete'
-                          ? 'var(--color-success)'
+                          ? '#22c55e'
                           : exportProgress.status === 'error'
-                            ? 'var(--color-error)'
-                            : 'var(--color-warning)',
+                            ? '#ef4444'
+                            : '#fbbf24',
                       borderRadius: '3px',
                       transition: 'width 0.2s ease',
                     }}
@@ -1518,7 +1516,7 @@ function CutsceneTool({
                     style={{
                       marginTop: '6px',
                       fontSize: '10px',
-                      color: 'rgba(255,255,255,0.6)',
+                      color: '#cbd5e1',
                       textAlign: 'center',
                     }}
                   >

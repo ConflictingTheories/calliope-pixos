@@ -114,6 +114,7 @@ export function useToolOpeners({
     handleDeleteShader,
     readMapSkybox,
     handleApplySkybox,
+    handleApplyShaderToMap,
     handleImportBakedSprite,
     handleImportBakedLayerSet,
   } = lifecycle;
@@ -1041,11 +1042,19 @@ export function useToolOpeners({
       if (toolId === 'skybox-editor') {
         openTab(
           'skybox-editor',
-          'Skybox Presets',
+          'Skybox & Sky Shaders',
           <SkyboxEditor
             key="skybox-editor"
             embedded
             maps={manifestData?.maps || []}
+            shaders={manifestData?.shaders || []}
+            textures={assets}
+            readShader={readPackageText}
+            onSaveShader={handleSaveShader}
+            onOpenShaderEditor={shaderPath => {
+              modals.setSelectedShader?.(shaderPath);
+              handleRailToolSelectRef.current?.('shader-editor', { shader: shaderPath });
+            }}
             readMapSkybox={readMapSkybox}
             onApply={handleApplySkybox}
             onClose={() => doCloseTab('skybox-editor')}
@@ -1065,8 +1074,10 @@ export function useToolOpeners({
             embedded
             shader={targetShader}
             shaders={manifestData?.shaders || []}
+            maps={manifestData?.maps || []}
             readShader={readPackageText}
             onSave={handleSaveShader}
+            onApplyToMap={handleApplyShaderToMap}
             onDelete={handleDeleteShader}
             onClose={() => {
               modals.setSelectedShader(null);
@@ -1523,6 +1534,7 @@ export function useToolOpeners({
       getData,
       getEntryFullPath,
       handleApplySkybox,
+      handleApplyShaderToMap,
       handleDeleteMode,
       handleDeleteShader,
       handleOpenSiblingPath,

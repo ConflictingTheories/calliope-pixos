@@ -312,19 +312,36 @@
     },
     "skybox": {
       "type": ["string", "object"],
-      "description": "Skybox preset ID, shader ID, or inline skybox configuration object"
+      "description": "Skybox preset ID, custom .pxsl shader path, or inline skybox configuration object"
     },
     "skyboxShader": {
       "type": "string",
-      "description": "Skybox shader ID"
+      "description": "Built-in skybox preset ID ('cosmic', 'morning', 'sky', 'sunset', 'matrix', 'neon') or custom cartridge PXSL shader path (e.g. 'shaders/my_sky.pxsl')"
+    },
+    "skyboxTexture": {
+      "type": "string",
+      "description": "Optional panoramic 2D skybox texture path within the cartridge (e.g. 'textures/sky_panorama.png')"
+    },
+    "skyboxParams": {
+      "type": "object",
+      "description": "Runtime uniform overrides for the active skybox shader (e.g. timeScale, tint)",
+      "properties": {
+        "timeScale": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Multiplier for skybox shader time (0 = frozen, 1 = normal)"
+        }
+      },
+      "additionalProperties": true
     },
     "atmosphere": {
-      "type": "object",
-      "description": "Sun, sky/ground ambient, rim lighting, and fog configuration"
+      "type": ["string", "object"],
+      "description": "Named atmosphere preset ID (e.g. astral, dawn, dusk, night, storm, mist, clear) or inline sun, sky/ground ambient, rim lighting, shadow, and fog configuration"
     },
     "postProcessing": {
       "type": "object",
-      "description": "Zone-level post-processing overrides"
+      "description": "Zone-level post-processing overrides (bloom, focalShift, colorGrade, vignette, chromaticAberration, filmGrain, crt, scanlines, pixelate, posterize, grayscale, sepia, thermal, radialBlur)",
+      "additionalProperties": true
     },
     "emitters": {
       "type": "array",

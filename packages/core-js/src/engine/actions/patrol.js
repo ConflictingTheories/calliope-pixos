@@ -56,10 +56,17 @@ export default {
     if (this.zone.audio) this.zone.audio.pauseAudio();
     if (this.audio) this.audio.playAudio();
   },
+  _stopPatrolAudio: function () {
+    if (this._audioTrackId && this.zone?.engine?.audioSystem?.stop) {
+      this.zone.engine.audioSystem.stop(this._audioTrackId);
+      this._audioTrackId = null;
+    }
+    if (this.audio) this.audio.pauseAudio();
+    if (this.zone?.audio) this.zone.audio.playAudio();
+  },
   tick: function (time) {
     if (!this.loaded) return;
     this.checkInput(time);
-    // load up moves - todo (improve this and make it less manual)
     let endTime = this.startTime + this.moveLength;
     if (time > endTime) {
       let move = this.moveList[this.moveIndex];
@@ -104,7 +111,6 @@ export default {
 
         if (this.sprite.facing !== facing) {
           this.currentAction = this.sprite.faceDir(facing);
-          // return this.completed;
         }
 
         if (this.currentAction) {
@@ -116,8 +122,7 @@ export default {
       if (this.moveIndex + this.direction >= this.moveList.length) {
         this.direction *= -1;
         this.completed = true;
-        if (this.zone.audio) this.zone.audio.playAudio();
-        if (this.audio) this.audio.pauseAudio();
+        this._stopPatrolAudio();
       }
       this.moveIndex += this.direction;
       this.startTime = time;
@@ -129,8 +134,7 @@ export default {
     if (time > this.lastKey + Math.max(this.moveLength, 200)) {
       const kb = this.sprite.engine.inputManager?.keyboard;
       if (kb?.lastPressed?.('q') === 'q') {
-        if (this.zone.audio) this.zone.audio.playAudio();
-        if (this.audio) this.audio.pauseAudio();
+        this._stopPatrolAudio();
         this.completed = true; // toggle
       }
       this.lastKey = performance.now();

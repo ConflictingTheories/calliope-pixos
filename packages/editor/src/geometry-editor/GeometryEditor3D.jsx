@@ -487,6 +487,166 @@ const SHAPE_PRESETS = {
 
 const roundCoord = v => Math.round(v * 1000) / 1000;
 
+const GEOMETRY_TYPE_OPTIONS = [
+  { value: 0, label: '0 — Solid / Blocking' },
+  { value: 2, label: '2 — Slope / Climbable' },
+  { value: 15, label: '15 — Walkable Floor / Open' },
+];
+
+function autoBoxUvs(vertices) {
+  return vertices.map(tri => {
+    if (!Array.isArray(tri) || tri.length < 3) {
+      return [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+      ];
+    }
+    const [a, b, c] = tri;
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = c[0] - a[0];
+    const vy = c[1] - a[1];
+    const vz = c[2] - a[2];
+    const nx = Math.abs(uy * vz - uz * vy);
+    const ny = Math.abs(uz * vx - ux * vz);
+    const nz = Math.abs(ux * vy - uy * vx);
+    if (nz >= nx && nz >= ny) return tri.map(([x, y]) => [roundCoord(x), roundCoord(y)]);
+    if (nx >= ny) return tri.map(([, y, z]) => [roundCoord(y), roundCoord(1 - z)]);
+    return tri.map(([x, , z]) => [roundCoord(x), roundCoord(1 - z)]);
+  });
+}
+
+/**
+ * Generate a clean Z-up block, ramp, or stepped geometry mesh from parametric sliders
+ * with automatic box-projected UVs so creators do not need to edit raw vertices.
+ */
+export function buildParametricShape({
+  mode = 'box',
+  widthX = 1,
+  depthY = 1,
+  heightZ = 1,
+  baseZ = 0,
+  steps = 4,
+} = {}) {
+  const w = Math.max(0.1, Math.min(1, Number(widthX) || 1));
+  const d = Math.max(0.1, Math.min(1, Number(depthY) || 1));
+  const hRaw = Number(heightZ);
+  const h = Math.max(0, Math.min(2, Number.isFinite(hRaw) ? hRaw : 1));
+  const z0 = roundCoord(Math.max(0, Math.min(1, Number(baseZ) || 0)));
+  const z1 = roundCoord(z0 + h);
+  const x0 = roundCoord((1 - w) / 2);
+  const x1 = roundCoord(x0 + w);
+  const y0 = roundCoord((1 - d) / 2);
+  const y1 = roundCoord(y0 + d);
+  const vertices = [];
+
+  const pushQuad = (a, b, c, dd) => {
+    vertices.push([a, b, c], [a, c, dd]);
+  };
+
+  if (mode === 'box') {
+    pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+    if (h > 0.001) {
+      pushQuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
+      pushQuad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
+      pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+      pushQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
+    }
+    return {
+      vertices,
+      surfaces: autoBoxUvs(vertices),
+      type: h <= 0.001 ? 15 : 0,
+    };
+  }
+
+  if (mode === 'steps') {
+    const count = Math.max(2, Math.min(6, Math.round(Number(steps) || 4)));
+    for (let i = 0; i < count; i++) {
+      const sy0 = roundCoord(y0 + (d * i) / count);
+      const sy1 = roundCoord(y0 + (d * (i + 1)) / count);
+      const sz0 = roundCoord(z0 + (h * i) / count);
+      const sz1 = roundCoord(z0 + (h * (i + 1)) / count);
+      pushQuad([x0, sy0, sz1], [x1, sy0, sz1], [x1, sy1, sz1], [x0, sy1, sz1]);
+      pushQuad([x0, sy0, sz0], [x1, sy0, sz0], [x1, sy0, sz1], [x0, sy0, sz1]);
+    }
+    return { vertices, surfaces: autoBoxUvs(vertices), type: 2 };
+  }
+
+  if (mode === 'ramp_s') {
+    pushQuad([x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]);
+    vertices.push(
+      [
+        [x0, y0, z0],
+        [x0, y1, z1],
+        [x0, y1, z0],
+      ],
+      [
+        [x1, y0, z0],
+        [x1, y1, z0],
+        [x1, y1, z1],
+      ]
+    );
+    pushQuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
+  } else if (mode === 'ramp_e') {
+    pushQuad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]);
+    vertices.push(
+      [
+        [x0, y0, z0],
+        [x1, y0, z0],
+        [x1, y0, z1],
+      ],
+      [
+        [x0, y1, z0],
+        [x1, y1, z1],
+        [x1, y1, z0],
+      ]
+    );
+    pushQuad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
+  } else if (mode === 'ramp_w') {
+    pushQuad([x0, y0, z1], [x1, y0, z0], [x1, y1, z0], [x0, y1, z1]);
+    vertices.push(
+      [
+        [x0, y0, z0],
+        [x1, y0, z0],
+        [x0, y0, z1],
+      ],
+      [
+        [x0, y1, z0],
+        [x0, y1, z1],
+        [x1, y1, z0],
+      ]
+    );
+    pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+  } else {
+    pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z0], [x0, y1, z0]);
+    vertices.push(
+      [
+        [x0, y0, z0],
+        [x0, y0, z1],
+        [x0, y1, z0],
+      ],
+      [
+        [x1, y0, z0],
+        [x1, y1, z0],
+        [x1, y0, z1],
+      ]
+    );
+    pushQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
+  }
+  return { vertices, surfaces: autoBoxUvs(vertices), type: 2 };
+}
+
+function pointInTriangle2D(px, py, a, b, c) {
+  const d1 = (px - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (py - b[1]);
+  const d2 = (px - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (py - c[1]);
+  const d3 = (px - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (py - a[1]);
+  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
 function formatTriSummary(tri) {
   if (!Array.isArray(tri)) return '';
   return tri
@@ -498,6 +658,7 @@ function formatTriSummary(tri) {
 function GeometryPreview({
   shape,
   highlightedTriangle = null,
+  onSelectTriangle = null,
   tilesetData = null,
   atlasImage = null,
 }) {
@@ -509,6 +670,7 @@ function GeometryPreview({
   const [previewTexture, setPreviewTexture] = useState(() => textureNames[0] || '');
   const [showTextured, setShowTextured] = useState(true);
   const dragRef = useRef(null);
+  const projectedTrisRef = useRef([]);
 
   useEffect(() => {
     if (textureNames.length > 0 && !textureNames.includes(previewTexture)) {
@@ -574,6 +736,17 @@ function GeometryPreview({
     ctx.closePath();
     ctx.stroke();
 
+    const projectedTris = (shape?.vertices || [])
+      .map((tri, index) => {
+        if (!Array.isArray(tri) || tri.length < 3) return null;
+        const projected = tri.slice(0, 3).map(project);
+        const depth = (projected[0][2] + projected[1][2] + projected[2][2]) / 3;
+        return { projected, depth, index };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.depth - b.depth);
+    projectedTrisRef.current = projectedTris;
+
     const canRenderTextured =
       showTextured && atlasImage && tilesetData && previewTexture && shape?.vertices?.length > 0;
 
@@ -613,17 +786,7 @@ function GeometryPreview({
         }
       }
     } else {
-      const tris = (shape?.vertices || [])
-        .map((tri, index) => {
-          if (!Array.isArray(tri) || tri.length < 3) return null;
-          const projected = tri.slice(0, 3).map(project);
-          const depth = (projected[0][2] + projected[1][2] + projected[2][2]) / 3;
-          return { projected, depth, index };
-        })
-        .filter(Boolean)
-        .sort((a, b) => a.depth - b.depth);
-
-      for (const { projected, index } of tris) {
+      for (const { projected, index } of projectedTris) {
         const isHighlighted = highlightedTriangle === index;
         ctx.beginPath();
         projected.forEach(([sx, sy], vi) => {
@@ -660,12 +823,12 @@ function GeometryPreview({
       ctx.fillText(ax.label, ex + 3, ey);
     }
 
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.font = '10px system-ui, sans-serif';
     ctx.fillText(
       canRenderTextured
-        ? `Textured (${previewTexture}) · Drag to orbit · Z-up`
-        : 'Drag to orbit · Scroll to zoom · Z-up',
+        ? `Textured (${previewTexture}) · Click face to select · Drag to orbit`
+        : 'Click face to select · Drag to orbit · Scroll to zoom',
       10,
       height - 10
     );
@@ -690,21 +853,51 @@ function GeometryPreview({
         className="geo-editor__canvas"
         aria-label="Projected geometry preview"
         onPointerDown={e => {
-          dragRef.current = { x: e.clientX, y: e.clientY };
+          dragRef.current = {
+            x: e.clientX,
+            y: e.clientY,
+            startX: e.clientX,
+            startY: e.clientY,
+          };
           e.currentTarget.setPointerCapture?.(e.pointerId);
         }}
         onPointerMove={e => {
           if (!dragRef.current) return;
           const dx = e.clientX - dragRef.current.x;
           const dy = e.clientY - dragRef.current.y;
-          dragRef.current = { x: e.clientX, y: e.clientY };
+          dragRef.current = {
+            ...dragRef.current,
+            x: e.clientX,
+            y: e.clientY,
+          };
           setAngleY(a => a - dx * 0.01);
           setAngleX(a => Math.max(-1.4, Math.min(1.4, a + dy * 0.01)));
         }}
         onPointerUp={e => {
+          const drag = dragRef.current;
           dragRef.current = null;
           if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
             e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+          if (
+            drag &&
+            onSelectTriangle &&
+            Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4
+          ) {
+            const canvas = canvasRef.current;
+            if (canvas) {
+              const rect = canvas.getBoundingClientRect();
+              const px = ((e.clientX - rect.left) * canvas.width) / rect.width;
+              const py = ((e.clientY - rect.top) * canvas.height) / rect.height;
+              const tris = projectedTrisRef.current;
+              for (let i = tris.length - 1; i >= 0; i--) {
+                const { projected, index } = tris[i];
+                if (pointInTriangle2D(px, py, projected[0], projected[1], projected[2])) {
+                  onSelectTriangle(index);
+                  break;
+                }
+              }
+            }
           }
         }}
         onWheel={e => {
@@ -1274,8 +1467,16 @@ export default function GeometryEditor3D({
               <GeometryPreview
                 shape={shape}
                 highlightedTriangle={selectedTriangle}
+                onSelectTriangle={setSelectedTriangle}
                 tilesetData={tilesetData}
                 atlasImage={atlasImage}
+              />
+
+              <ParametricShapeBuilder
+                onApply={built => {
+                  updateShape({ ...shape, ...built });
+                  setSelectedTriangle(0);
+                }}
               />
 
               <div className="geo-editor__meta-card">
@@ -1311,8 +1512,33 @@ export default function GeometryEditor3D({
 
                 <div className="geo-editor__meta-row">
                   <label className="geo-editor__type-field">
-                    <span>Type</span>
+                    <span>Collision Type</span>
+                    <select
+                      aria-label="Collision type preset"
+                      className="ps-input"
+                      style={{ width: 175, fontSize: 12, padding: '3px 6px' }}
+                      value={
+                        GEOMETRY_TYPE_OPTIONS.some(o => o.value === (shape.type ?? 0))
+                          ? String(shape.type ?? 0)
+                          : 'custom'
+                      }
+                      onChange={e => {
+                        if (e.target.value !== 'custom') {
+                          updateShape({ ...shape, type: Number(e.target.value) });
+                        }
+                      }}
+                    >
+                      {GEOMETRY_TYPE_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                      {!GEOMETRY_TYPE_OPTIONS.some(o => o.value === (shape.type ?? 0)) && (
+                        <option value="custom">Custom ({shape.type})</option>
+                      )}
+                    </select>
                     <InputNumber
+                      aria-label="Type"
                       value={shape.type ?? 0}
                       onChange={type => updateShape({ ...shape, type })}
                     />
@@ -1511,9 +1737,118 @@ export default function GeometryEditor3D({
   );
 }
 
+function ParametricShapeBuilder({ onApply }) {
+  const [mode, setMode] = useState('box');
+  const [widthX, setWidthX] = useState(1);
+  const [depthY, setDepthY] = useState(1);
+  const [heightZ, setHeightZ] = useState(1);
+  const [baseZ, setBaseZ] = useState(0);
+  const [steps, setSteps] = useState(4);
+
+  return (
+    <div
+      className="geo-editor__meta-card geo-editor__builder"
+      aria-label="Parametric shape builder"
+    >
+      <div className="geo-editor__meta-row">
+        <span className="geo-editor__bar-label">Visual Block / Slope Builder</span>
+        <Button
+          size="xs"
+          appearance="primary"
+          onClick={() =>
+            onApply(buildParametricShape({ mode, widthX, depthY, heightZ, baseZ, steps }))
+          }
+        >
+          Apply to Shape
+        </Button>
+      </div>
+      <div className="geo-editor__builder-grid">
+        <label className="geo-editor__builder-field">
+          <span>Mode</span>
+          <select
+            aria-label="Builder shape mode"
+            className="ps-input"
+            value={mode}
+            onChange={e => setMode(e.target.value)}
+          >
+            <option value="box">Box / Platform</option>
+            <option value="ramp_n">Ramp (North)</option>
+            <option value="ramp_s">Ramp (South)</option>
+            <option value="ramp_e">Ramp (East)</option>
+            <option value="ramp_w">Ramp (West)</option>
+            <option value="steps">Steps / Stairs</option>
+          </select>
+        </label>
+        <label className="geo-editor__builder-field">
+          <span>Width X: {widthX.toFixed(2)}</span>
+          <input
+            type="range"
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={widthX}
+            onChange={e => setWidthX(Number(e.target.value))}
+          />
+        </label>
+        <label className="geo-editor__builder-field">
+          <span>Depth Y: {depthY.toFixed(2)}</span>
+          <input
+            type="range"
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={depthY}
+            onChange={e => setDepthY(Number(e.target.value))}
+          />
+        </label>
+        <label className="geo-editor__builder-field">
+          <span>Height Z: {heightZ.toFixed(2)}</span>
+          <input
+            type="range"
+            min={0}
+            max={2}
+            step={0.05}
+            value={heightZ}
+            onChange={e => setHeightZ(Number(e.target.value))}
+          />
+        </label>
+        <label className="geo-editor__builder-field">
+          <span>Base Z: {baseZ.toFixed(2)}</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={baseZ}
+            onChange={e => setBaseZ(Number(e.target.value))}
+          />
+        </label>
+        {mode === 'steps' && (
+          <label className="geo-editor__builder-field">
+            <span>Steps: {steps}</span>
+            <input
+              type="range"
+              min={2}
+              max={6}
+              step={1}
+              value={steps}
+              onChange={e => setSteps(Number(e.target.value))}
+            />
+          </label>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ParametricShapeBuilder.propTypes = {
+  onApply: PropTypes.func.isRequired,
+};
+
 GeometryPreview.propTypes = {
   shape: PropTypes.object,
   highlightedTriangle: PropTypes.number,
+  onSelectTriangle: PropTypes.func,
   tilesetData: PropTypes.object,
   atlasImage: PropTypes.object,
 };

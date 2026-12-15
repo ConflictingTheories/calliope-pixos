@@ -30,6 +30,7 @@ import Loadable from '@Engine/core/queue/loadable.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import RemotePackage from '@Engine/utils/RemotePackage.js';
+import { applyZoneSkybox } from '@Engine/core/render/skybox.js';
 import { buildZoneChunks, TileOverlayBuffer } from './ZoneMeshBuilder.js';
 import GeoGridSystem from './GeoGridSystem.js';
 import {
@@ -216,6 +217,9 @@ export default class Zone extends Loadable {
    */
   applyAtmosphere = (atmOverride = null) => applyAtmosphere(this, atmOverride);
 
+  _applyZoneSkybox = zoneData =>
+    applyZoneSkybox(this.engine?.renderManager?.skyboxManager, zoneData);
+
   triggerVfxHook = (entity, hookName, fallbackPos = null) =>
     triggerVfxHook(this, entity, hookName, fallbackPos);
 
@@ -291,8 +295,9 @@ export default class Zone extends Loadable {
       this.tileset = await this.tsLoader.load(this.tileset, this.spritzName);
       this.attachTilesetListeners();
 
-      // dynamically add sprites (if appl.) - todo - possibly same thing for objects?
+      // Dynamically generate sprites/objects if declared as generator functions
       if (typeof this.sprites === 'function') this.sprites = this.sprites(this.bounds, this);
+      if (typeof this.objects === 'function') this.objects = this.objects(this.bounds, this);
       this.sprites = this.sprites || [];
       this.objects = this.objects || [];
 
@@ -302,10 +307,7 @@ export default class Zone extends Loadable {
         Promise.all(this.objects.map(this.loadObject)),
       ]);
 
-      // If zone specifies a skyboxShader, set it
-      if (data.skyboxShader && this.engine.renderManager?.skyboxManager?.setSkyboxShader) {
-        await this.engine.renderManager.skyboxManager.setSkyboxShader(data.skyboxShader);
-      }
+      await this._applyZoneSkybox(data);
 
       await this.finalize();
       // If zone specifies a default mode name on the map data, attempt to load it from spritz package
@@ -615,18 +617,8 @@ export default class Zone extends Loadable {
         }
       }
 
-      // Skybox shader (if specified on map.json)
-      const skyboxId = zoneJson.skyboxShader || zoneJson.skybox;
-      if (skyboxId && this.engine?.renderManager?.skyboxManager?.setSkyboxShader) {
-        try {
-          await this.engine.renderManager.skyboxManager.setSkyboxShader(skyboxId);
-          if (zoneJson.skyboxParams && this.engine.renderManager.skyboxManager.setSkyboxParams) {
-            this.engine.renderManager.skyboxManager.setSkyboxParams(zoneJson.skyboxParams);
-          }
-        } catch (e) {
-          console.warn('zone skyboxShader load failed', e);
-        }
-      }
+      // Skybox shader & uniform parameters (if specified on map.json)
+      await this._applyZoneSkybox(zoneJson);
 
       // Audio
       if (zoneJson.mode) {

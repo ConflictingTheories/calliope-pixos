@@ -23,4 +23,4 @@ export {
   addLogListener,
   removeLogListener,
   default,
-} from '../../../core-js/src/engine/utils/debug-logger.js';
+} from 'pixospritz-core/engine/utils/debug-logger.js';

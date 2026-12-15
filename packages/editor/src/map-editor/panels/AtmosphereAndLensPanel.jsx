@@ -9,6 +9,16 @@
 
 import PropTypes from 'prop-types';
 import { InputNumber } from '@pixospritz/ui/studio';
+import {
+  ATMOSPHERE_PRESETS,
+  resolveAtmosphereConfig,
+} from 'pixospritz-core/engine/core/scene/atmospherePresets.js';
+
+export const ENGINE_ATMOSPHERE_PRESETS = Object.entries(ATMOSPHERE_PRESETS).map(([id, cfg]) => ({
+  id,
+  label: id.charAt(0).toUpperCase() + id.slice(1),
+  config: cfg,
+}));
 
 export const ATMOSPHERE_LOOK_PRESETS = [
   {
@@ -316,27 +326,30 @@ ColorSwatchField.propTypes = {
 };
 
 export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
-  const atmo = map?.atmosphere || {};
+  const atmo = resolveAtmosphereConfig(map?.atmosphere);
   const pp = map?.postProcessing || {};
+
+  const normalizeAtmoObject = prevAtmo => resolveAtmosphereConfig(prevAtmo);
 
   const patchAtmosphere = partial => {
     setMap(prev => ({
       ...(prev || {}),
-      atmosphere: { ...(prev?.atmosphere || {}), ...partial },
+      atmosphere: { ...normalizeAtmoObject(prev?.atmosphere), ...partial },
     }));
     setDirty(true);
   };
 
   const patchShadows = partial => {
     setMap(prev => {
+      const baseAtmo = normalizeAtmoObject(prev?.atmosphere);
       const prevShadows =
-        prev?.atmosphere?.shadows && typeof prev.atmosphere.shadows === 'object'
-          ? prev.atmosphere.shadows
-          : { enabled: prev?.atmosphere?.shadows !== false };
+        baseAtmo.shadows && typeof baseAtmo.shadows === 'object'
+          ? baseAtmo.shadows
+          : { enabled: baseAtmo.shadows !== false };
       return {
         ...(prev || {}),
         atmosphere: {
-          ...(prev?.atmosphere || {}),
+          ...baseAtmo,
           shadows: { ...prevShadows, ...partial },
         },
       };
@@ -346,14 +359,15 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
 
   const patchPixelVfx = partial => {
     setMap(prev => {
+      const baseAtmo = normalizeAtmoObject(prev?.atmosphere);
       const prevShadows =
-        prev?.atmosphere?.shadows && typeof prev.atmosphere.shadows === 'object'
-          ? prev.atmosphere.shadows
-          : { enabled: prev?.atmosphere?.shadows !== false };
+        baseAtmo.shadows && typeof baseAtmo.shadows === 'object'
+          ? baseAtmo.shadows
+          : { enabled: baseAtmo.shadows !== false };
       return {
         ...(prev || {}),
         atmosphere: {
-          ...(prev?.atmosphere || {}),
+          ...baseAtmo,
           shadows: {
             ...prevShadows,
             pixelVfx: { ...(prevShadows.pixelVfx || {}), ...partial },
@@ -382,8 +396,47 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
   const applyPreset = preset => {
     setMap(prev => ({
       ...(prev || {}),
-      atmosphere: { ...(prev?.atmosphere || {}), ...preset.atmosphere },
+      atmosphere: { ...normalizeAtmoObject(prev?.atmosphere), ...preset.atmosphere },
       postProcessing: { ...(prev?.postProcessing || {}), ...preset.postProcessing },
+    }));
+    setDirty(true);
+  };
+
+  const applyEnginePreset = enginePreset => {
+    const cfg = enginePreset.config || {};
+    const nextAtmo = {
+      fogColor: cfg.fogColor,
+      fogDensity: cfg.fogEnabled === false ? 0 : (cfg.fogDensity ?? 0.35),
+    };
+    const nextPp = {};
+    if (typeof cfg.bloom === 'number') {
+      nextPp.bloom = { enabled: cfg.bloom > 0, threshold: 0.78, intensity: cfg.bloom, radius: 1.8 };
+    }
+    if (typeof cfg.vignette === 'number') {
+      nextPp.vignette = { enabled: cfg.vignette > 0, intensity: cfg.vignette, softness: 0.65 };
+    }
+    if (typeof cfg.focalBlur === 'number') {
+      nextPp.focalShift = {
+        enabled: cfg.focalBlur > 0,
+        focusY: cfg.focalY ?? 0.5,
+        focusRange: 0.22,
+        blurAmount: cfg.focalBlur,
+        bokehBoost: 0.45,
+        tiltAngle: 0,
+      };
+    }
+    setMap(prev => ({
+      ...(prev || {}),
+      atmosphere: {
+        ...normalizeAtmoObject(prev?.atmosphere),
+        preset: enginePreset.id,
+        ...(nextAtmo.fogColor ? { fogColor: nextAtmo.fogColor } : {}),
+        fogDensity: nextAtmo.fogDensity,
+      },
+      postProcessing: {
+        ...(prev?.postProcessing || {}),
+        ...nextPp,
+      },
     }));
     setDirty(true);
   };
@@ -405,6 +458,13 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
   const chromatic = pp.chromaticAberration || {};
   const grain = pp.filmGrain || {};
   const crt = pp.crt || {};
+  const scanlines = pp.scanlines || {};
+  const pixelate = pp.pixelate || {};
+  const posterize = pp.posterize || {};
+  const grayscale = pp.grayscale || {};
+  const sepia = pp.sepia || {};
+  const thermal = pp.thermal || {};
+  const radialBlur = pp.radialBlur || {};
 
   // Visual preview coordinates for the 2.5HD tilt-shift focal band (0 = top, 1 = bottom)
   const focusY = Math.max(0, Math.min(1, focal.focusY ?? 0.5));
@@ -435,6 +495,28 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
               <span>{preset.label}</span>
             </button>
           ))}
+        </div>
+        <div className="map-editor__field" style={{ marginTop: 8 }}>
+          <span className="map-editor__label">Engine Atmosphere Presets</span>
+          <div className="map-atmo-preset-grid">
+            {ENGINE_ATMOSPHERE_PRESETS.map(preset => (
+              <button
+                key={preset.id}
+                type="button"
+                className="map-atmo-preset-btn"
+                onClick={() => applyEnginePreset(preset)}
+              >
+                <span
+                  className="map-atmo-preset-btn__swatch"
+                  style={{
+                    background: normRgbToHex(preset.config.fogColor, '#334155'),
+                  }}
+                  aria-hidden="true"
+                />
+                <span>{preset.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -996,7 +1078,7 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
                 min={0}
                 max={1}
                 step={0.02}
-                onChange={scanlines => patchPostEffect('crt', { scanlines })}
+                onChange={v => patchPostEffect('crt', { scanlines: v })}
               />
               <SliderField
                 label="Screen Curvature"
@@ -1007,6 +1089,148 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
                 onChange={curvature => patchPostEffect('crt', { curvature })}
               />
             </>
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(scanlines.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'scanlines',
+                  { enabled: e.target.checked },
+                  { intensity: 0.35, count: 240 }
+                )
+              }
+            />
+            Scanlines
+          </label>
+          {scanlines.enabled && (
+            <SliderField
+              label="Scanlines Opacity"
+              value={scanlines.intensity ?? 0.35}
+              min={0}
+              max={1}
+              step={0.02}
+              onChange={intensity => patchPostEffect('scanlines', { intensity })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(pixelate.enabled)}
+              onChange={e =>
+                patchPostEffect('pixelate', { enabled: e.target.checked }, { pixelSize: 4 })
+              }
+            />
+            Pixelate (Mosaic)
+          </label>
+          {pixelate.enabled && (
+            <SliderField
+              label="Pixel Block Size"
+              value={pixelate.pixelSize ?? 4}
+              min={1}
+              max={16}
+              step={1}
+              suffix=" px"
+              onChange={pixelSize => patchPostEffect('pixelate', { pixelSize })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(posterize.enabled)}
+              onChange={e =>
+                patchPostEffect('posterize', { enabled: e.target.checked }, { levels: 8 })
+              }
+            />
+            Posterize
+          </label>
+          {posterize.enabled && (
+            <SliderField
+              label="Color Levels"
+              value={posterize.levels ?? 8}
+              min={2}
+              max={32}
+              step={1}
+              onChange={levels => patchPostEffect('posterize', { levels })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(grayscale.enabled)}
+              onChange={e =>
+                patchPostEffect('grayscale', { enabled: e.target.checked }, { amount: 1 })
+              }
+            />
+            Grayscale
+          </label>
+          {grayscale.enabled && (
+            <SliderField
+              label="Grayscale Amount"
+              value={grayscale.amount ?? 1}
+              min={0}
+              max={1}
+              step={0.05}
+              onChange={amount => patchPostEffect('grayscale', { amount })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(sepia.enabled)}
+              onChange={e =>
+                patchPostEffect('sepia', { enabled: e.target.checked }, { amount: 0.85 })
+              }
+            />
+            Sepia
+          </label>
+          {sepia.enabled && (
+            <SliderField
+              label="Sepia Amount"
+              value={sepia.amount ?? 0.85}
+              min={0}
+              max={1}
+              step={0.05}
+              onChange={amount => patchPostEffect('sepia', { amount })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(thermal.enabled)}
+              onChange={e =>
+                patchPostEffect('thermal', { enabled: e.target.checked }, { intensity: 1 })
+              }
+            />
+            Thermal Vision
+          </label>
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(radialBlur.enabled)}
+              onChange={e =>
+                patchPostEffect('radialBlur', { enabled: e.target.checked }, { strength: 0.15 })
+              }
+            />
+            Radial Blur
+          </label>
+          {radialBlur.enabled && (
+            <SliderField
+              label="Radial Blur Strength"
+              value={radialBlur.strength ?? 0.15}
+              min={0}
+              max={0.6}
+              step={0.02}
+              onChange={strength => patchPostEffect('radialBlur', { strength })}
+            />
           )}
         </div>
       </details>

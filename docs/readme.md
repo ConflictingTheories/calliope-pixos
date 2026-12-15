@@ -16,7 +16,7 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Modding & `.pxpack` Asset Packs](creator/MODDING_AND_PACKS.md) — Remix `.pxz` worlds, import `.pxpack` bundles, and publish free games to the Game Gallery.
 - [Creator Tutorials](creator/TUTORIALS.md) — Step-by-step project walkthroughs from first zone to multiplayer & BYOC avatars.
 - [Creator FAQ](creator/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
-- [Core JavaScript API Reference](website/00-pixospritz-api.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.
+- [Core Engine Internals (`core-js`)](internal/CORE_JS_INTERNALS.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.
 - [Local-First AI Generator](specifications/ai-generator-local-first.md) — Using local Ollama / llama.cpp / LM Studio or opt-in cloud models inside the Code perspective.
 
 ## Formats & Specifications

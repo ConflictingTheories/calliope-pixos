@@ -55,21 +55,9 @@ function getVfxPalette(preset) {
   return VFX_PRESET_PALETTES.sparkle;
 }
 
-function resolveThemeColor(varName, fallback = '#f1f5f9') {
-  try {
-    if (typeof document !== 'undefined' && document.documentElement) {
-      const val = getComputedStyle(document.documentElement).getPropertyValue(varName)?.trim();
-      if (val) return val;
-    }
-  } catch {
-    // Ignore non-DOM environments
-  }
-  return fallback;
-}
-
 function generatePlaceholder(name, color = '#112430') {
   const displayName = String(name || 'SPRITE').toUpperCase();
-  const textColor = resolveThemeColor('--color-text-primary', '#f1f5f9');
+  const textColor = '#f1f5f9';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="100%" height="100%" fill="${color}"/><text x="50%" y="50%" font-size="72" fill="${textColor}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, sans-serif" font-weight="bold">${displayName}</text></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
@@ -1345,14 +1333,17 @@ const CutscenePlayer = forwardRef(
     return (
       <div
         ref={stageRef}
+        data-cutscene-stage="true"
         style={{
           position: 'relative',
           width: '100%',
           height: '100%',
-          background: 'var(--color-bg-base)',
+          background: 'radial-gradient(circle at 50% 35%, #162033 0%, #0b1120 78%)',
+          color: '#f8fafc',
+          border: '1px solid var(--color-border-strong)',
           borderRadius: 12,
           overflow: 'hidden',
-          boxShadow: '0 16px 50px rgba(0,0,0,0.6)',
+          boxShadow: 'var(--shadow-md)',
         }}
       >
         {/* Inner camera-transformed scene viewport (isolated from HUD & controls) */}
@@ -1380,29 +1371,32 @@ const CutscenePlayer = forwardRef(
               opacity: backdropSrc ? 1 : 0,
             }}
           />
-          <div
-            className="world"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'center',
-              pointerEvents: 'none',
-            }}
-          >
+          {sceneMode === 'live' && !backdropSrc && !(liveMapData?.cells?.length > 0) && (
             <div
-              className="platform"
+              className="world"
               style={{
-                width: '60%',
-                height: 200,
-                background: 'var(--color-bg-secondary)',
-                opacity: 0.65,
-                borderRadius: 6,
-                marginBottom: 70,
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                pointerEvents: 'none',
               }}
-            />
-          </div>
+            >
+              <div
+                className="platform"
+                style={{
+                  width: '64%',
+                  height: 110,
+                  background:
+                    'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.14) 0%, rgba(15, 23, 42, 0.55) 75%)',
+                  border: '1px solid rgba(148, 163, 184, 0.22)',
+                  borderRadius: 12,
+                  marginBottom: 132,
+                }}
+              />
+            </div>
+          )}
           {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
             <div
               aria-label="In-context 3D map backdrop"
@@ -1579,7 +1573,8 @@ const CutscenePlayer = forwardRef(
             height: 160,
             borderRadius: 8,
             overflow: 'hidden',
-            background: 'var(--color-bg-base)',
+            background: '#0f172a',
+            border: '1px solid rgba(148, 163, 184, 0.35)',
             boxShadow: '0 8px 24px rgba(0,0,0,.6)',
             transition: 'transform 0.25s, opacity 0.25s, z-index 0.1s',
             opacity: portraitVisible ? 1 : 0,
@@ -1679,12 +1674,12 @@ const CutscenePlayer = forwardRef(
               fontWeight: 600,
               background:
                 sceneMode === 'live' && !backdropSrc
-                  ? 'rgba(16, 185, 129, 0.22)'
-                  : 'rgba(56, 189, 248, 0.22)',
+                  ? 'rgba(6, 78, 59, 0.84)'
+                  : 'rgba(12, 42, 74, 0.84)',
               border:
                 sceneMode === 'live' && !backdropSrc
-                  ? '1px solid rgba(52, 211, 153, 0.65)'
-                  : '1px solid rgba(56, 189, 248, 0.65)',
+                  ? '1px solid rgba(52, 211, 153, 0.75)'
+                  : '1px solid rgba(56, 189, 248, 0.75)',
               color: '#f8fafc',
             }}
           >
@@ -1768,25 +1763,27 @@ const CutscenePlayer = forwardRef(
             position: 'absolute',
             left: portraitVisible && portraitSrc ? 'clamp(84px, 28%, 180px)' : 16,
             right: 16,
-            bottom: 52,
+            bottom: 62,
             padding: '12px 14px',
-            background: 'linear-gradient(180deg, rgba(2,6,11,0.95), rgba(3,7,13,0.95))',
+            background: 'linear-gradient(180deg, rgba(10,16,30,0.94), rgba(15,23,42,0.97))',
+            border: '1px solid rgba(148, 163, 184, 0.32)',
             borderRadius: 12,
-            boxShadow: '0 12px 30px rgba(0,0,0,0.5)',
-            color: 'var(--color-text-primary)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.42)',
+            color: '#f8fafc',
             boxSizing: 'border-box',
             zIndex: 15,
           }}
         >
-          <div style={{ fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 6 }}>
+          <div style={{ fontWeight: 700, color: '#7dd3fc', marginBottom: 6, fontSize: 13 }}>
             {speaker}
           </div>
           <div
             style={{
               whiteSpace: 'pre-wrap',
-              lineHeight: 1.38,
-              fontSize: 16,
-              minHeight: 46,
+              lineHeight: 1.4,
+              fontSize: 15,
+              minHeight: 44,
+              color: '#f8fafc',
             }}
           >
             {dialogueText}
@@ -1797,13 +1794,23 @@ const CutscenePlayer = forwardRef(
           data-player-control="true"
           style={{
             position: 'absolute',
-            left: 18,
-            right: 18,
-            bottom: 12,
+            left: 16,
+            right: 16,
+            bottom: 10,
+            minHeight: 38,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 10,
+            padding: '6px 10px',
+            borderRadius: 8,
+            background: 'rgba(10, 16, 30, 0.92)',
+            border: '1px solid rgba(148, 163, 184, 0.28)',
+            color: '#f8fafc',
+            '--color-text-primary': '#f8fafc',
+            '--color-text-secondary': '#cbd5e1',
+            '--color-bg-hover': 'rgba(148, 163, 184, 0.22)',
+            boxSizing: 'border-box',
             zIndex: 20,
           }}
         >
@@ -1815,7 +1822,7 @@ const CutscenePlayer = forwardRef(
                 alignItems: 'center',
                 gap: 8,
                 fontSize: 11,
-                color: 'var(--color-text-secondary, #94a3b8)',
+                color: '#cbd5e1',
                 flex: 1,
                 maxWidth: 320,
               }}
@@ -1829,20 +1836,34 @@ const CutscenePlayer = forwardRef(
                 max={Math.max(0, events.length - 1)}
                 value={Math.max(0, scrubIndex)}
                 onChange={e => scrubToEvent(Number(e.target.value))}
-                style={{ flex: 1 }}
+                style={{
+                  flex: 1,
+                  accentColor: '#38bdf8',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  margin: 0,
+                  height: 16,
+                  boxShadow: 'none',
+                }}
               />
-              <span>
+              <span style={{ color: '#f8fafc', fontVariantNumeric: 'tabular-nums' }}>
                 {scrubIndex >= 0 ? scrubIndex + 1 : 0}/{events.length}
               </span>
             </label>
           ) : (
             <span />
           )}
-          <div data-player-control="true" style={{ display: 'flex', gap: 8 }}>
+          <div data-player-control="true" style={{ display: 'flex', gap: 6 }}>
             <Button
               variant="ghost"
-              size="sm"
+              size="small"
               data-player-control="true"
+              style={{
+                background: playing ? 'rgba(56, 189, 248, 0.16)' : '#0284c7',
+                color: '#ffffff',
+                border: '1px solid rgba(125, 211, 252, 0.55)',
+              }}
               onClick={() => internalPlay()}
               disabled={playing}
             >
@@ -1850,8 +1871,13 @@ const CutscenePlayer = forwardRef(
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="small"
               data-player-control="true"
+              style={{
+                background: 'rgba(30, 41, 59, 0.85)',
+                color: '#f8fafc',
+                border: '1px solid rgba(148, 163, 184, 0.35)',
+              }}
               onClick={() => internalStop()}
               disabled={!playing}
             >
@@ -1859,8 +1885,13 @@ const CutscenePlayer = forwardRef(
             </Button>
             <Button
               variant="ghost"
-              size="sm"
+              size="small"
               data-player-control="true"
+              style={{
+                background: 'rgba(30, 41, 59, 0.85)',
+                color: '#f8fafc',
+                border: '1px solid rgba(148, 163, 184, 0.35)',
+              }}
               onClick={() => internalSkip()}
             >
               Skip

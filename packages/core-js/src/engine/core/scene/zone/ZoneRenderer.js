@@ -85,6 +85,56 @@ export function applyAtmosphere(zone, atmOverride = null) {
   applyPostEffects(rm.effectManager, pp, atm, hasOverride);
 }
 
+const POST_EFFECT_MAPPERS = [
+  [
+    'focalShift',
+    c => ({
+      uFocusY: c.focusY ?? 0.5,
+      uFocusRange: c.focusRange ?? 0.22,
+      uBlurAmount: c.blurAmount ?? 1.6,
+      uBokehBoost: c.bokehBoost ?? 0.45,
+      uTiltAngle: c.tiltAngle ?? 0.0,
+    }),
+  ],
+  [
+    'colorGrade',
+    c => ({
+      uTint: Array.isArray(c.tint) ? c.tint : [1.0, 1.0, 1.0],
+      uExposure: c.exposure ?? 1.0,
+      uContrast: c.contrast ?? 1.0,
+      uSaturation: c.saturation ?? 1.0,
+      uFlash: c.flash ?? 0.0,
+    }),
+  ],
+  ['chromaticAberration', c => ({ uAmount: c.amount ?? c.intensity ?? 0.004 })],
+  ['filmGrain', c => ({ uIntensity: c.intensity ?? 0.25 })],
+  [
+    'crt',
+    c => ({
+      uCurvature: c.curvature ?? 0.12,
+      uScanlines: c.scanlines ?? c.scanlineIntensity ?? 0.35,
+      uVignette: c.vignette ?? 0.25,
+    }),
+  ],
+  [
+    'scanlines',
+    c => ({ uIntensity: c.intensity ?? 0.25, uCount: c.count ?? 240.0, uSpeed: c.speed ?? 0.05 }),
+  ],
+  ['pixelate', c => ({ uPixelSize: c.pixelSize ?? c.size ?? 4.0 })],
+  ['posterize', c => ({ uLevels: c.levels ?? 6.0 })],
+  ['grayscale', c => ({ uIntensity: c.intensity ?? c.amount ?? 0.8 })],
+  ['sepia', c => ({ uIntensity: c.intensity ?? c.amount ?? 0.8 })],
+  ['thermal', c => ({ uIntensity: c.intensity ?? 0.8 })],
+  [
+    'radialBlur',
+    c => ({
+      uCenter: Array.isArray(c.center) ? c.center : [0.5, 0.5],
+      uStrength: c.strength ?? 0.06,
+      uEdgeDarken: c.edgeDarken ?? 0.35,
+    }),
+  ],
+];
+
 function applyPostEffects(em, pp, atm, hasOverride) {
   if (!em || typeof em.clearEffects !== 'function' || typeof em.applyEffect !== 'function') return;
   const applyBloom = b => {
@@ -119,39 +169,9 @@ function applyPostEffects(em, pp, atm, hasOverride) {
   em.clearEffects();
   if (!pp || typeof pp !== 'object') return;
   if (pp.bloom?.enabled) applyBloom(pp.bloom);
-  if (pp.focalShift?.enabled) {
-    em.applyEffect('focalShift', {
-      uFocusY: pp.focalShift.focusY ?? 0.5,
-      uFocusRange: pp.focalShift.focusRange ?? 0.22,
-      uBlurAmount: pp.focalShift.blurAmount ?? 1.6,
-      uBokehBoost: pp.focalShift.bokehBoost ?? 0.45,
-      uTiltAngle: pp.focalShift.tiltAngle ?? 0.0,
-    });
-  }
-  if (pp.colorGrade?.enabled) {
-    em.applyEffect('colorGrade', {
-      uTint: Array.isArray(pp.colorGrade.tint) ? pp.colorGrade.tint : [1.0, 1.0, 1.0],
-      uExposure: pp.colorGrade.exposure ?? 1.0,
-      uContrast: pp.colorGrade.contrast ?? 1.0,
-      uSaturation: pp.colorGrade.saturation ?? 1.0,
-      uFlash: pp.colorGrade.flash ?? 0.0,
-    });
-  }
   if (pp.vignette?.enabled) applyVig(pp.vignette);
-  if (pp.chromaticAberration?.enabled) {
-    em.applyEffect('chromaticAberration', {
-      uAmount: pp.chromaticAberration.amount ?? pp.chromaticAberration.intensity ?? 0.004,
-    });
-  }
-  if (pp.filmGrain?.enabled) {
-    em.applyEffect('filmGrain', { uIntensity: pp.filmGrain.intensity ?? 0.25 });
-  }
-  if (pp.crt?.enabled) {
-    em.applyEffect('crt', {
-      uCurvature: pp.crt.curvature ?? 0.12,
-      uScanlines: pp.crt.scanlines ?? pp.crt.scanlineIntensity ?? 0.35,
-      uVignette: pp.crt.vignette ?? 0.25,
-    });
+  for (const [key, mapUniforms] of POST_EFFECT_MAPPERS) {
+    if (pp[key]?.enabled) em.applyEffect(key, mapUniforms(pp[key]));
   }
 }
 

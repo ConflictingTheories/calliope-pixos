@@ -10,7 +10,7 @@
  * convenience wrapper for two-state UI flags.
  */
 
-import { createMachine } from '../../../core-js/src/engine/core/stateMachine.js';
+import { createMachine } from 'pixospritz-core/engine/core/stateMachine.js';
 
 export { createMachine };
 

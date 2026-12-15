@@ -8,6 +8,8 @@ const VERTEX_STRIDE = 12 * Float32Array.BYTES_PER_ELEMENT;
 function toWebGL2(source, stage) {
   let glsl = source
     .replace(/^\s*precision\s+\w+\s+float\s*;?/gm, '')
+    // Avoid variable/function name collisions in GLSL ES 300 when `texture2D` becomes `texture`.
+    .replace(/\btexture\b(?!\s*\()/g, 'pxTexture')
     .replace(/\battribute\b/g, 'in')
     .replace(/\bvarying\b/g, stage === 'vertex' ? 'out' : 'in')
     .replace(/\btexture2D\s*\(/g, 'texture(');
@@ -20,130 +22,17 @@ function toWebGL2(source, stage) {
   return `#version 300 es\nprecision highp float;\n${glsl}`;
 }
 
-function makePxslPreviewFriendly(source) {
-  // The PXSL parser treats `let` inside main as raw GLSL text, so declarations
-  // survive as invalid GLSL and newline statement boundaries are lost. Hoist
-  // typed declarations into the PXSL block, then leave ordinary assignments
-  // in main. This keeps the package's concise `let name = value` syntax.
-  const typeOf = (expression, valueTypes) => {
-    const expr = expression.trim();
-    if (
-      /\b(?:length|distance|dot|fresnel|pxsl_fresnel|noise|pxsl_noise|step|pulse|pxsl_pulse|sin|cos|tan|pow|exp|sqrt|abs|smoothstep)\s*\(/.test(
-        expr
-      )
-    )
-      return 'float';
-    if (/\.(?:r|g|b|a)\b/.test(expr)) return 'float';
-    if (/\.rgb\b/.test(expr)) return 'vec3';
-    if (/\.rgba\b/.test(expr)) return 'vec4';
-    if (/\b(?:sample|pxsl_sample)\s*\(/.test(expr)) return 'vec4';
-    if (/\b(?:waveUV|pxsl_waveUV)\s*\(/.test(expr)) return 'vec2';
-    if (/\bvec([234])\s*\(/.test(expr)) return `vec${expr.match(/\bvec([234])\s*\(/)[1]}`;
-    if (/\.rgba?\b/.test(expr)) return expr.match(/\.rgba?\b/)[0] === '.rgb' ? 'vec3' : 'vec4';
-    if (/\b(?:brighten|pxsl_brighten)\s*\(/.test(expr)) {
-      const arg = expr.match(/\w+\s*\(\s*([\w.]+)/)?.[1];
-      return valueTypes.get(arg) || 'vec3';
-    }
-    const normalize = expr.match(/\bnormalize\s*\(\s*([^)]*)\)/);
-    if (normalize) {
-      const inner = normalize[1].trim();
-      if (/\bvec([234])\s*\(/.test(inner)) return `vec${inner.match(/\bvec([234])\s*\(/)[1]}`;
-      return valueTypes.get(inner) || 'vec3';
-    }
-    const firstArgument = expr.match(/\bmix\s*\(\s*([^,]+)/)?.[1]?.trim();
-    if (firstArgument) {
-      if (/\.rgb\b|\bvec3\b/.test(firstArgument)) return 'vec3';
-      if (/\.rgba?\b|\bvec4\b/.test(firstArgument)) return 'vec4';
-      return valueTypes.get(firstArgument) || 'float';
-    }
-    const identifiers = expr.match(/[A-Za-z_]\w*/g) || [];
-    return (
-      identifiers.map(name => valueTypes.get(name)).find(type => type?.startsWith('vec')) || 'float'
-    );
-  };
-
-  const renamed = source
-    // Avoid renaming GLSL ES 300 `texture(...)` function calls; only rename bare variable identifier.
-    .replace(/\btexture\b(?!\s*\()/g, 'previewTexture')
-    // `normal` is tokenized as a PXSL type, although the demo uses it as an
-    // input variable. Renaming that identifier keeps the package source
-    // intact while allowing older shaders to preview through the transpiler.
-    .replace(/\bnormal\b/g, 'previewNormal')
-    .replace(/\bcolor\b/g, 'previewColor');
-
-  const lines = renamed.split('\n');
-  const output = [];
-  let inMain = false;
-  let declarations = [];
-  let declarationIndex = -1;
-  let mainBraceDepth = 0;
-  let valueTypes = new Map();
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (/^main\s*\{/.test(trimmed)) {
-      valueTypes = new Map();
-      for (const [, name, type] of renamed.matchAll(
-        /(?:input|uniform|output)\s+(\w+)\s*:\s*(\w+)/g
-      )) {
-        valueTypes.set(name, type);
-      }
-      declarations = [];
-      declarationIndex = output.length;
-      inMain = true;
-      mainBraceDepth = 1;
-      output.push(line);
-      continue;
-    }
-    if (inMain) {
-      mainBraceDepth += (line.match(/{/g) || []).length - (line.match(/}/g) || []).length;
-      if (mainBraceDepth === 0) {
-        output.splice(declarationIndex, 0, ...declarations);
-        inMain = false;
-        output.push(line);
-        continue;
-      }
-    }
-    const local = inMain && line.match(/^(\s*)let\s+(\w+)\s*=\s*(.*?)\s*$/);
-    if (local) {
-      const [, indent, name, expression] = local;
-      const type = typeOf(expression, valueTypes);
-      valueTypes.set(name, type);
-      declarations.push(`let ${name}: ${type}`);
-      output.push(`${indent}${name} = ${expression};`);
-      continue;
-    }
-    if (
-      inMain &&
-      trimmed &&
-      !trimmed.startsWith('//') &&
-      !trimmed.startsWith('/*') &&
-      !trimmed.startsWith('*') &&
-      !/[{}]$/.test(trimmed) &&
-      !trimmed.endsWith(';')
-    ) {
-      output.push(`${line};`);
-    } else {
-      output.push(line);
-    }
-  }
-  return output.join('\n');
-}
-
-function repairPxslLocals(source) {
-  return source;
-}
-
 export function transpilePxsl(source) {
   const startedAt = performance.now();
-  const result = PXSLTranspiler.transpile(makePxslPreviewFriendly(source));
+  const result = PXSLTranspiler.transpile(source);
   if (!result.vs || !result.fs) {
     throw new Error('A previewable PXSL shader needs both @vertex and @fragment stages.');
   }
 
   return {
     name: result.name,
-    vs: toWebGL2(repairPxslLocals(result.vs), 'vertex'),
-    fs: toWebGL2(repairPxslLocals(result.fs), 'fragment'),
+    vs: toWebGL2(result.vs, 'vertex'),
+    fs: toWebGL2(result.fs, 'fragment'),
     transpileMs: performance.now() - startedAt,
   };
 }
@@ -323,7 +212,12 @@ export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
       gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      setUniform(gl, program, 'uTime', 'float', ctx.time);
+      const rawScale = uniformOverridesRef?.current?.timeScale;
+      const timeScale =
+        rawScale !== undefined && Number.isFinite(Number(rawScale))
+          ? Math.max(0, Number(rawScale))
+          : 1;
+      setUniform(gl, program, 'uTime', 'float', ctx.time * timeScale);
       setUniform(gl, program, 'uResolution', 'vec2', [ctx.width, ctx.height]);
       if (uniformOverridesRef?.current) {
         for (const { name, type } of discoveredUniforms) {

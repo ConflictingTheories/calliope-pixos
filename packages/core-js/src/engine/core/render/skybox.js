@@ -12,46 +12,220 @@
 \*                                                 */
 
 import { fetchSkyboxShaderFiles } from './shaders.js';
+import { PXSLTranspiler } from '../../shaders/pxsl/index.js';
+
+export const SKYBOX_PRESETS = Object.freeze([
+  {
+    id: 'cosmic',
+    value: 'cosmic',
+    label: 'Cosmic',
+    description: 'Starfield nebula with drifting auroras.',
+    bg: 'linear-gradient(#171347, #552d83 58%, #e98b92)',
+  },
+  {
+    id: 'morning',
+    value: 'morning',
+    label: 'Morning',
+    description: 'Soft blue dawn with warm horizon glow.',
+    bg: 'linear-gradient(#75bde8, #f2d7a2 70%, #80a96b)',
+  },
+  {
+    id: 'sky',
+    value: 'sky',
+    label: 'Clear Sky',
+    description: 'Bright daytime gradient with cloud wisps.',
+    bg: 'linear-gradient(#2678c8, #8fd1f1 68%, #c6e8d3)',
+  },
+  {
+    id: 'sunset',
+    value: 'sunset',
+    label: 'Sunset',
+    description: 'Violet-orange dusk banding.',
+    bg: 'linear-gradient(#531f71, #e96859 58%, #ffd48b)',
+  },
+  {
+    id: 'matrix',
+    value: 'matrix',
+    label: 'Matrix',
+    description: 'Digital code rain void.',
+    bg: 'repeating-linear-gradient(0deg, #020b07, #020b07 9px, #0b4830 10px)',
+  },
+  {
+    id: 'neon',
+    value: 'neon',
+    label: 'Neon',
+    description: 'Cyberpunk magenta/cyan gradient.',
+    bg: 'linear-gradient(135deg, #1e064c, #db168d 48%, #08d9ed)',
+  },
+]);
+
+/**
+ * Applies map-declared skybox shader and uniform parameters (`skyboxShader`,
+ * string or object `skybox`, and `skyboxParams`) to a SkyboxManager instance.
+ * @param {SkyboxManager|null|undefined} skyboxManager
+ * @param {object|null|undefined} zoneData
+ */
+export async function applyZoneSkybox(skyboxManager, zoneData) {
+  if (!zoneData || !skyboxManager) return;
+  const rawSkybox = zoneData.skybox;
+  const skyboxObj =
+    rawSkybox && typeof rawSkybox === 'object' && !Array.isArray(rawSkybox) ? rawSkybox : null;
+  const skyboxTexture = zoneData.skyboxTexture || skyboxObj?.texture || null;
+  const skyboxId =
+    zoneData.skyboxShader ||
+    (typeof rawSkybox === 'string' ? rawSkybox : null) ||
+    skyboxObj?.shader ||
+    skyboxObj?.preset ||
+    skyboxObj?.id ||
+    null;
+  const mergedParams = {
+    ...(skyboxObj
+      ? Object.fromEntries(
+          Object.entries(skyboxObj).filter(
+            ([k]) => k !== 'shader' && k !== 'preset' && k !== 'id' && k !== 'texture'
+          )
+        )
+      : {}),
+    ...(zoneData.skyboxParams && typeof zoneData.skyboxParams === 'object'
+      ? zoneData.skyboxParams
+      : {}),
+  };
+  if (!skyboxTexture && !skyboxId && Object.keys(mergedParams).length === 0) return;
+  try {
+    if (skyboxTexture && skyboxManager.setSkyboxTexture) {
+      await skyboxManager.setSkyboxTexture(skyboxTexture);
+    } else if (skyboxId && skyboxManager.setSkyboxShader) {
+      await skyboxManager.setSkyboxShader(skyboxId);
+    }
+    if (Object.keys(mergedParams).length > 0 && skyboxManager.setSkyboxParams) {
+      skyboxManager.setSkyboxParams(mergedParams);
+    }
+  } catch (e) {
+    console.warn('zone skyboxShader load failed', e);
+  }
+}
 
 /**
  * SkyboxManager - Manages skybox rendering, including shader switching and cubemap setup.
  */
 export default class SkyboxManager {
   /**
-   * Changes the active skybox shader at runtime.
-   * @param {string} shaderName - The shader name (e.g., 'cosmic', 'sunset', 'morning', 'sky').
+   * Reads a text asset from the active cartridge zip by path.
+   * @param {string} path
+   * @returns {Promise<string|null>}
    */
-  async setSkyboxShader(shaderName) {
-    if (!this.engine.gl) return;
+  async _readZipText(path) {
+    const zip = this.engine?.spritz?.zip;
+    if (!zip || !path) return null;
+    const clean = String(path).replace(/^\/+/, '');
+    let entry = null;
+    if (typeof zip.find === 'function') {
+      entry = zip.find(clean);
+    }
+    if (!entry && zip.root) {
+      const parts = clean.split('/').filter(Boolean);
+      let node = zip.root;
+      for (const part of parts) {
+        node = node?.children?.find(c => c.name === part) || null;
+        if (!node) break;
+      }
+      entry = node;
+    }
+    if (!entry) return null;
+    if (typeof entry.getText === 'function') return entry.getText();
+    if (typeof entry.async === 'function') return entry.async('string');
+    if (entry.data?.getData && typeof entry.data.getData === 'function') {
+      return new Promise((resolve, reject) => {
+        entry.data.getData({ getData: () => {} }, resolve, reject);
+      });
+    }
+    return null;
+  }
+
+  /**
+   * Applies a custom panoramic/equirectangular 2D texture from the cartridge zip.
+   * @param {string} textureSrc
+   */
+  async setSkyboxTexture(textureSrc) {
+    if (!this.engine?.gl || !textureSrc) return;
     this.gl = this.engine.gl;
-    // Use static imports via fetchSkyboxShaderFiles
-    const [vs, fs] = fetchSkyboxShaderFiles(shaderName);
+    const loaded = await this.engine.resourceManager?.loadTextureFromZip?.(
+      textureSrc,
+      this.engine.spritz?.zip
+    );
+    if (!loaded) return;
+    this.texture = loaded;
+    this.activeTexture = String(textureSrc);
+    this.activeShader = 'texture';
+    const attach = () => {
+      const nextProgram = this.createTextureSkyboxProgram();
+      if (this.shaderProgram && this.shaderProgram !== nextProgram) {
+        this.gl?.deleteProgram(this.shaderProgram);
+      }
+      this.shaderProgram = nextProgram;
+    };
+    if (typeof loaded.runWhenLoaded === 'function') loaded.runWhenLoaded(attach);
+    else attach();
+  }
+
+  /**
+   * Compiles and activates a custom PXSL skybox shader from source text.
+   * @param {string} pxslSource
+   * @param {string} [label='custom']
+   */
+  setCustomSkyboxPxsl(pxslSource, label = 'custom') {
+    if (!this.engine?.gl || !pxslSource) return;
+    this.gl = this.engine.gl;
+    const { vs, fs } = PXSLTranspiler.transpile(pxslSource);
+    if (!vs || !fs) {
+      throw new Error('Custom skybox PXSL shader requires both @vertex and @fragment stages.');
+    }
     const nextProgram = this.initSkyboxShaderProgram(vs, fs);
     if (this.shaderProgram && this.shaderProgram !== nextProgram) {
       this.gl.deleteProgram(this.shaderProgram);
     }
+    this.texture = null;
+    this.activeTexture = null;
     this.shaderProgram = nextProgram;
-    this.activeShader = String(shaderName || 'cosmic');
-    // Optionally re-init buffer/cubemap if needed
+    this.activeShader = String(label || 'custom');
+  }
+
+  /**
+   * Changes the active skybox shader at runtime.
+   * Supports built-in presets ('cosmic', 'sunset', 'morning', 'sky', 'matrix', 'neon')
+   * as well as custom cartridge PXSL shaders ('shaders/my_sky.pxsl').
+   * @param {string} shaderName
+   */
+  async setSkyboxShader(shaderName) {
+    if (!this.engine?.gl) return;
+    this.gl = this.engine.gl;
+    const name = String(shaderName || 'cosmic');
+    if (/\.pxsl$/i.test(name)) {
+      const pxslSource = await this._readZipText(name);
+      if (pxslSource) {
+        this.setCustomSkyboxPxsl(pxslSource, name);
+        return;
+      }
+      console.warn(`Custom skybox shader not found in package: ${name}; falling back to cosmic`);
+    }
+    // Use static imports via fetchSkyboxShaderFiles
+    const [vs, fs] = fetchSkyboxShaderFiles(name);
+    const nextProgram = this.initSkyboxShaderProgram(vs, fs);
+    if (this.shaderProgram && this.shaderProgram !== nextProgram) {
+      this.gl.deleteProgram(this.shaderProgram);
+    }
+    this.texture = null;
+    this.activeTexture = null;
+    this.shaderProgram = nextProgram;
+    this.activeShader = name;
   }
 
   /**
    * Lists the built-in skybox shader presets available to the editor & runtime.
-   * @returns {{value: string, label: string, description: string}[]}
+   * @returns {{id: string, value: string, label: string, description: string, bg: string}[]}
    */
   static listSkyboxPresets() {
-    return [
-      { value: 'cosmic', label: 'Cosmic', description: 'Starfield nebula with drifting auroras.' },
-      { value: 'morning', label: 'Morning', description: 'Soft blue dawn with warm horizon glow.' },
-      {
-        value: 'sky',
-        label: 'Clear Sky',
-        description: 'Bright daytime gradient with cloud wisps.',
-      },
-      { value: 'sunset', label: 'Sunset', description: 'Violet-orange dusk banding.' },
-      { value: 'matrix', label: 'Matrix', description: 'Digital code rain void.' },
-      { value: 'neon', label: 'Neon', description: 'Cyberpunk magenta/cyan gradient.' },
-    ];
+    return SKYBOX_PRESETS.map(p => ({ ...p }));
   }
 
   /**
@@ -64,7 +238,10 @@ export default class SkyboxManager {
     if (!params || typeof params !== 'object') return;
     this.skyboxParams = { ...(this.skyboxParams || {}), ...params };
     if (params.timeScale !== undefined) {
-      this.timeScale = Number(params.timeScale) || 0;
+      const parsed = Number(params.timeScale);
+      if (Number.isFinite(parsed)) {
+        this.timeScale = Math.max(0, parsed);
+      }
     }
   }
 
@@ -279,12 +456,16 @@ export default class SkyboxManager {
       throw new Error(`WebGL unable to initialize the skybox shader program: ${info}`);
     }
 
-    // Set up and cache the attribute location for 'aPosition'.
-    shaderProgram.aPosition = gl.getAttribLocation(shaderProgram, 'aPosition');
-    // Note: Don't enable vertex attrib array here - do it at render time to avoid WebGL state issues
+    // Support both built-in skybox 'aPosition' and PXSL 'aVertexPosition' / 'aTextureCoord'.
+    const posLoc = gl.getAttribLocation(shaderProgram, 'aPosition');
+    shaderProgram.aPosition =
+      posLoc >= 0 ? posLoc : gl.getAttribLocation(shaderProgram, 'aVertexPosition');
+    shaderProgram.aTextureCoord = gl.getAttribLocation(shaderProgram, 'aTextureCoord');
 
     // Cache the uniform locations for various uniforms used in the shaders.
     shaderProgram.pMatrixUniform = gl.getUniformLocation(shaderProgram, 'uProjectionMatrix');
+    shaderProgram.uModelMatrix = gl.getUniformLocation(shaderProgram, 'uModelMatrix');
+    shaderProgram.uViewMatrix = gl.getUniformLocation(shaderProgram, 'uViewMatrix');
     shaderProgram.uSkybox = gl.getUniformLocation(shaderProgram, 'uSkybox');
     shaderProgram.uViewDirectionProjectionInverse = gl.getUniformLocation(
       shaderProgram,
@@ -337,11 +518,38 @@ export default class SkyboxManager {
     // Bind the buffer containing vertex data (assuming it's already set up)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
 
-    // Enable the attribute array for 'aPosition'
-    gl.enableVertexAttribArray(this.shaderProgram.aPosition);
+    // Enable the attribute array for 'aPosition' / 'aVertexPosition'
+    if (this.shaderProgram.aPosition >= 0) {
+      gl.enableVertexAttribArray(this.shaderProgram.aPosition);
+      gl.vertexAttribPointer(this.shaderProgram.aPosition, 3, gl.FLOAT, false, 0, 0);
+    }
+    if (this.shaderProgram.aTextureCoord >= 0) {
+      if (!this.uvBuffer) {
+        this.uvBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      } else {
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
+      }
+      gl.enableVertexAttribArray(this.shaderProgram.aTextureCoord);
+      gl.vertexAttribPointer(this.shaderProgram.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+    }
 
-    // Specify how the buffer data should be read from the currently bound buffer
-    gl.vertexAttribPointer(this.shaderProgram.aPosition, 3, gl.FLOAT, false, 0, 0);
+    // Bind identity matrices for PXSL skybox shaders that declare standard MVP uniforms
+    if (
+      this.shaderProgram.pMatrixUniform ||
+      this.shaderProgram.uModelMatrix ||
+      this.shaderProgram.uViewMatrix
+    ) {
+      const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+      if (this.shaderProgram.pMatrixUniform)
+        gl.uniformMatrix4fv(this.shaderProgram.pMatrixUniform, false, identity);
+      if (this.shaderProgram.uModelMatrix)
+        gl.uniformMatrix4fv(this.shaderProgram.uModelMatrix, false, identity);
+      if (this.shaderProgram.uViewMatrix)
+        gl.uniformMatrix4fv(this.shaderProgram.uViewMatrix, false, identity);
+    }
 
     // Bind the cubemap or custom 2D skybox texture
     gl.activeTexture(gl.TEXTURE0);
@@ -375,7 +583,15 @@ export default class SkyboxManager {
       gl.uniform1f(this.shaderProgram.uTime, time);
     }
 
-    // Apply user/editor-authored skybox uniforms (tint, sunDir, density, ...)
+    // Apply user/editor-authored skybox uniforms (tint, sunDir, density, ...).
+    // Default uTint to neutral white when a custom PXSL shader declares it and
+    // no explicit tint override is configured (otherwise WebGL leaves it 0,0,0).
+    if (!this.skyboxParams?.tint) {
+      const tintLoc = gl.getUniformLocation(this.shaderProgram, 'uTint');
+      if (tintLoc !== null && tintLoc !== -1) {
+        gl.uniform3fv(tintLoc, [1.0, 1.0, 1.0]);
+      }
+    }
     if (this.skyboxParams) this._applySkyboxParams(this.shaderProgram);
 
     // pass resolution if the shader expects it

@@ -224,8 +224,10 @@ function normalizeShader(shader) {
 export default function ShaderEditor({
   shader,
   shaders = [],
+  maps = [],
   readShader,
   onSave,
+  onApplyToMap,
   onClose,
   onDelete,
   embedded = false,
@@ -237,6 +239,10 @@ export default function ShaderEditor({
   const [source, setSource] = useState(shader?.source || DEFAULT_SOURCE);
   const [loading, setLoading] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [targetMapId, setTargetMapId] = useState(maps[0] || '');
+  const [applyRole, setApplyRole] = useState('skybox');
+  const [applying, setApplying] = useState(false);
+  const [applyMessage, setApplyMessage] = useState('');
   const [previewStatus, setPreviewStatus] = useState({
     state: 'pending',
     message: 'Preparing preview…',
@@ -340,22 +346,49 @@ export default function ShaderEditor({
 
   const saveRef = useRef(null);
 
-  const handleSave = () => {
+  const resolveShaderPath = () => {
     const cleanName = name.trim();
+    const currentPath = editing?.path || selectedPath;
+    const folder = currentPath?.includes('/')
+      ? currentPath.slice(0, currentPath.lastIndexOf('/'))
+      : 'shaders';
+    return { cleanName, currentPath, path: `${folder || 'shaders'}/${cleanName}.pxsl` };
+  };
+
+  const handleSave = async () => {
+    const { cleanName, currentPath, path } = resolveShaderPath();
     if (!/^[a-z0-9_-]+$/.test(cleanName)) {
       setPreviewStatus({
         state: 'error',
         message: 'Shader name must use lowercase letters, numbers, hyphens, or underscores.',
       });
-      return;
+      return null;
     }
-    const currentPath = editing?.path || selectedPath;
-    const folder = currentPath?.includes('/')
-      ? currentPath.slice(0, currentPath.lastIndexOf('/'))
-      : 'shaders';
-    const path = `${folder || 'shaders'}/${cleanName}.pxsl`;
-    onSave?.({ name: cleanName, path, previousPath: currentPath || null, source });
+    await onSave?.({ name: cleanName, path, previousPath: currentPath || null, source });
+    setEditing({ name: cleanName, path });
+    setSelectedPath(path);
     setDirty(false);
+    return path;
+  };
+
+  const handleApplyShader = async () => {
+    if (!targetMapId || !onApplyToMap) return;
+    setApplying(true);
+    setApplyMessage('');
+    try {
+      const savedPath = await handleSave();
+      if (!savedPath) return;
+      await onApplyToMap({ mapId: targetMapId, shaderPath: savedPath, role: applyRole });
+      setApplyMessage(
+        applyRole === 'skybox'
+          ? `Applied ${savedPath} as Skybox on map "${targetMapId}"`
+          : `Applied ${savedPath} as Custom Post-FX on map "${targetMapId}"`
+      );
+    } catch (err) {
+      setApplyMessage(`Apply failed: ${err?.message || err}`);
+    } finally {
+      setApplying(false);
+    }
   };
 
   saveRef.current = handleSave;
@@ -435,21 +468,39 @@ export default function ShaderEditor({
         }
       >
         <div className="ps-shader-editor__controls">
-          {!editing && shaderOptions.length > 0 && (
-            <Field label="Open package shader" htmlFor="shader-asset-select">
-              <SelectPicker
-                value={selectedPath}
-                onChange={value => {
-                  const selected = shaders.find(item => {
-                    const normalized = normalizeShader(item);
-                    return (normalized.path || normalized.name) === value;
-                  });
-                  loadShader(selected);
-                }}
-                data={shaderOptions}
-                placeholder="Choose a .pxsl asset…"
-                aria-label="Choose a shader asset"
-              />
+          {shaderOptions.length > 0 && (
+            <Field label="Package shaders" htmlFor="shader-asset-select">
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <div style={{ flex: 1 }}>
+                  <SelectPicker
+                    value={selectedPath}
+                    onChange={value => {
+                      const selected = shaders.find(item => {
+                        const normalized = normalizeShader(item);
+                        return (normalized.path || normalized.name) === value;
+                      });
+                      if (selected) loadShader(selected);
+                    }}
+                    data={shaderOptions}
+                    placeholder="Choose a .pxsl asset…"
+                    aria-label="Choose a shader asset"
+                    block
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setEditing(null);
+                    setSelectedPath('');
+                    setName('custom-shader');
+                    setSource(DEFAULT_SOURCE);
+                    setDirty(true);
+                    setApplyMessage('');
+                  }}
+                >
+                  + New
+                </Button>
+              </div>
             </Field>
           )}
 
@@ -501,6 +552,53 @@ export default function ShaderEditor({
             </select>
           </Field>
         </div>
+
+        {maps.length > 0 && onApplyToMap && (
+          <div className="ps-shader-editor__apply-bar" aria-label="Apply shader to map">
+            <div className="ps-shader-editor__apply-title">
+              <strong>Apply to Map</strong>
+              <span>
+                Bind this <code>.pxsl</code> shader directly to a map as its Skybox or Custom
+                Post-FX.
+              </span>
+            </div>
+            <div className="ps-shader-editor__apply-controls">
+              <select
+                aria-label="Target map"
+                className="ps-input"
+                value={targetMapId}
+                onChange={e => setTargetMapId(e.target.value)}
+              >
+                {maps.map(m => (
+                  <option key={m} value={m}>
+                    Map: {m}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Shader usage slot"
+                className="ps-input"
+                value={applyRole}
+                onChange={e => setApplyRole(e.target.value)}
+              >
+                <option value="skybox">Slot: Zone Skybox</option>
+                <option value="postfx">Slot: Custom Post-FX</option>
+              </select>
+              <Button
+                variant="primary"
+                onClick={handleApplyShader}
+                disabled={!targetMapId || applying || loading}
+              >
+                {applying ? 'Applying…' : 'Save & Apply'}
+              </Button>
+            </div>
+            {applyMessage && (
+              <div className="ps-shader-editor__apply-status" role="status">
+                {applyMessage}
+              </div>
+            )}
+          </div>
+        )}
 
         <div
           className="ps-shader-editor__mode-bar"
@@ -704,8 +802,10 @@ export default function ShaderEditor({
 ShaderEditor.propTypes = {
   shader: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   shaders: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+  maps: PropTypes.arrayOf(PropTypes.string),
   readShader: PropTypes.func,
   onSave: PropTypes.func,
+  onApplyToMap: PropTypes.func,
   onClose: PropTypes.func,
   onDelete: PropTypes.func,
   embedded: PropTypes.bool,

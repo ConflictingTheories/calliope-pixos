@@ -100,6 +100,10 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
     update_turn_order: list => {
       emitHudEvent('turnOrder', toPlainVal(list));
     },
+    toast: (msg, opts) => {
+      const normalized = typeof opts === 'number' ? { duration: opts } : toPlainVal(opts) || {};
+      return getUiMgr().toast(msg, normalized);
+    },
     ui: new pixoscript.Table({
       meter: (id, spec) => getUiMgr().setMeter(id, toPlainVal(spec) || {}),
       counter: (id, spec) => getUiMgr().setCounter(id, toPlainVal(spec) || {}),

@@ -256,6 +256,19 @@ export async function openTilesetEditorEntry({
       siblingLinks={siblingLinks}
       onOpenSibling={handleOpenSiblingPath}
       onRegisterUndoHandler={handler => bus.registerUndoHandler(path, handler)}
+      onCreateTileForTexture={async (textureName, geometryName = 'FLAT_ALL') => {
+        if (!textureName) return null;
+        const base = tiles ? { ...tiles } : {};
+        let tileName = textureName;
+        let idxSuffix = 2;
+        while (tileName in base) tileName = `${textureName}_${idxSuffix++}`;
+        const nextTiles = { ...base, [tileName]: [geometryName, textureName, 0] };
+        tiles = nextTiles;
+        await writeFile(tilesSiblingPath, JSON.stringify(nextTiles, null, 2));
+        refreshPackageView();
+        reportSaveOk(tilesSiblingPath, `Created tile "${tileName}" in tiles.json.`);
+        return nextTiles;
+      }}
       onRenameTexture={async (from, clean) => {
         if (!tiles || !from || !clean) return;
         let changed = false;

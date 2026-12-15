@@ -400,6 +400,84 @@ function AtlasTextureThumb({ atlasImage, tilesetData, textureName, selected, onC
   );
 }
 
+const LAYER_FLAG_PRESETS = [
+  { value: '', label: 'Default (none)' },
+  { value: '1', label: '1 — Solid / Blocking' },
+  { value: '2', label: '2 — Water / Liquid' },
+  { value: '4', label: '4 — Hazard / Damage' },
+  { value: '8', label: '8 — Stairs / Climbable' },
+];
+
+function GeometryShapeThumb({ geometryData, geometryName }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const size = 40;
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, size, size);
+    const verts = geometryData?.[geometryName]?.vertices;
+    const cx = size / 2;
+    const cy = size * 0.65;
+    const scale = 15;
+    const project = ([x, y, z]) => [
+      cx + (x - y) * scale * 0.85,
+      cy - z * scale * 0.9 + (x + y - 1) * scale * 0.35,
+    ];
+    ctx.strokeStyle = 'rgba(148,163,184,0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    [
+      [0, 0, 0],
+      [1, 0, 0],
+      [1, 1, 0],
+      [0, 1, 0],
+    ].forEach((p, idx) => {
+      const [sx, sy] = project(p);
+      if (idx === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    ctx.stroke();
+    if (!Array.isArray(verts) || verts.length === 0) return;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1;
+    for (const tri of verts) {
+      if (!Array.isArray(tri) || tri.length < 3) continue;
+      ctx.beginPath();
+      tri.slice(0, 3).forEach((p, idx) => {
+        const [sx, sy] = project(p);
+        if (idx === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }, [geometryData, geometryName]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={40}
+      height={40}
+      aria-hidden="true"
+      title={geometryName || 'No geometry'}
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: 6,
+        border: '1px solid var(--color-border-default)',
+        flexShrink: 0,
+      }}
+    />
+  );
+}
+
 function TileRowThumb({ atlasImage, tilesetData, textureName }) {
   const canvasRef = useRef(null);
   useEffect(() => {
@@ -768,7 +846,9 @@ function TileEditor({
       return;
     }
 
-    const tileArr = ['FLAT_ALL', 'FLOOR', 0];
+    const defaultGeom = geometryNames.find(g => /flat/i.test(g)) || geometryNames[0] || 'FLAT_ALL';
+    const defaultTex = textureList[0] || 'FLOOR';
+    const tileArr = [defaultGeom, defaultTex, 0];
     const selBefore = captureSelection();
     const selAfter = { name, names: [name] };
     const applyAdd = () => {
@@ -790,7 +870,51 @@ function TileEditor({
     setNewTileName('');
     setError(null);
     pushHistory(`Add tile "${name}"`, applyRemove, applyAdd);
-  }, [newTileName, tiles, captureSelection, applySelection, pushHistory]);
+  }, [
+    newTileName,
+    tiles,
+    geometryNames,
+    textureList,
+    captureSelection,
+    applySelection,
+    pushHistory,
+  ]);
+
+  // Batch-generate default tiles for all atlas textures that don't yet have a tile (undoable)
+  const missingAtlasTextures = textureList.filter(tex => !(tex in tiles));
+  const generateTilesFromAtlas = useCallback(() => {
+    const missing = textureList.filter(tex => !(tex in tiles));
+    if (missing.length === 0) return;
+    const defaultGeom = geometryNames.find(g => /flat/i.test(g)) || geometryNames[0] || 'FLAT_ALL';
+    const addedEntries = {};
+    for (const tex of missing) {
+      addedEntries[tex] = [defaultGeom, tex, 0];
+    }
+    const beforeTiles = tiles;
+    const beforeNames = tileNames;
+    const selBefore = captureSelection();
+    const afterTiles = { ...tiles, ...addedEntries };
+    const afterNames = [...tileNames, ...missing];
+    const selAfter = { name: missing[0], names: [missing[0]] };
+
+    const applyGen = () => {
+      setTiles(afterTiles);
+      setTileNames(afterNames);
+      applySelection(selAfter);
+    };
+    const applyUndo = () => {
+      setTiles(beforeTiles);
+      setTileNames(beforeNames);
+      applySelection(selBefore);
+    };
+    applyGen();
+    setError(null);
+    pushHistory(
+      `Generate ${missing.length} tile${missing.length === 1 ? '' : 's'} from atlas`,
+      applyUndo,
+      applyGen
+    );
+  }, [textureList, tiles, tileNames, geometryNames, captureSelection, applySelection, pushHistory]);
 
   // Delete a tile (confirmed, undoable)
   const deleteTile = useCallback(
@@ -1186,6 +1310,18 @@ function TileEditor({
               +
             </Button>
           </div>
+          {missingAtlasTextures.length > 0 && (
+            <Button
+              size="xs"
+              appearance="subtle"
+              block
+              onClick={generateTilesFromAtlas}
+              style={{ marginTop: '6px' }}
+              title="Create default tiles for every atlas texture not yet in tiles.json"
+            >
+              ✨ Generate {missingAtlasTextures.length} from Atlas
+            </Button>
+          )}
         </div>
 
         {/* Tile list */}
@@ -1438,14 +1574,34 @@ function TileEditor({
                 </div>
                 <div
                   style={{
-                    color: 'var(--color-text-secondary)',
-                    fontSize: '11px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '6px',
                     marginBottom: '10px',
-                    fontFamily: 'var(--font-mono)',
-                    overflowWrap: 'anywhere',
                   }}
                 >
-                  [{selectedTileArray.map(v => (typeof v === 'string' ? `"${v}"` : v)).join(', ')}]
+                  {components.map((comp, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        background: 'var(--color-bg-secondary)',
+                        border: '1px solid var(--color-border-subtle)',
+                        color: 'var(--color-text-secondary)',
+                      }}
+                    >
+                      <strong style={{ color: 'var(--color-text-primary)' }}>L{idx + 1}</strong>
+                      <span>{comp.geometry || '—'}</span>
+                      <span style={{ opacity: 0.5 }}>·</span>
+                      <span>{comp.texture || '—'}</span>
+                      <span style={{ opacity: 0.65 }}>Z {comp.zOffset ?? 0}</span>
+                    </span>
+                  ))}
                 </div>
                 <div
                   style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
@@ -1687,25 +1843,33 @@ function TileEditor({
                                 </Button>
                               )}
                           </div>
-                          {geometryNames.length > 0 ? (
-                            <SelectPicker
-                              data={geometryOptions}
-                              value={comp.geometry}
-                              onChange={val => updateComponent(compIdx, 'geometry', val)}
-                              size="sm"
-                              block
-                              placeholder="Select geometry..."
-                              cleanable={false}
-                              searchable
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <GeometryShapeThumb
+                              geometryData={geometryData}
+                              geometryName={comp.geometry}
                             />
-                          ) : (
-                            <Input
-                              value={comp.geometry || ''}
-                              onChange={val => updateComponent(compIdx, 'geometry', val)}
-                              size="sm"
-                              placeholder="FLAT_ALL"
-                            />
-                          )}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              {geometryNames.length > 0 ? (
+                                <SelectPicker
+                                  data={geometryOptions}
+                                  value={comp.geometry}
+                                  onChange={val => updateComponent(compIdx, 'geometry', val)}
+                                  size="sm"
+                                  block
+                                  placeholder="Select geometry..."
+                                  cleanable={false}
+                                  searchable
+                                />
+                              ) : (
+                                <Input
+                                  value={comp.geometry || ''}
+                                  onChange={val => updateComponent(compIdx, 'geometry', val)}
+                                  size="sm"
+                                  placeholder="FLAT_ALL"
+                                />
+                              )}
+                            </div>
+                          </div>
                         </div>
 
                         {/* Texture input */}
@@ -1843,17 +2007,50 @@ function TileEditor({
                               fontWeight: 500,
                             }}
                           >
-                            Flags (optional)
+                            Collision / Layer Flags
                           </label>
-                          <InputNumber
-                            value={comp.flags ?? ''}
-                            onChange={val =>
-                              updateComponent(compIdx, 'flags', val === '' ? null : val)
-                            }
-                            size="sm"
-                            style={{ width: '100%' }}
-                            placeholder="—"
-                          />
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <select
+                              aria-label="Layer collision flag preset"
+                              className="ps-input"
+                              style={{ flex: 1, fontSize: '12px', padding: '4px 6px' }}
+                              value={
+                                comp.flags === null || comp.flags === undefined
+                                  ? ''
+                                  : LAYER_FLAG_PRESETS.some(p => p.value === String(comp.flags))
+                                    ? String(comp.flags)
+                                    : 'custom'
+                              }
+                              onChange={e => {
+                                if (e.target.value === '') {
+                                  updateComponent(compIdx, 'flags', null);
+                                } else if (e.target.value !== 'custom') {
+                                  updateComponent(compIdx, 'flags', Number(e.target.value));
+                                }
+                              }}
+                            >
+                              {LAYER_FLAG_PRESETS.map(p => (
+                                <option key={p.value || 'none'} value={p.value}>
+                                  {p.label}
+                                </option>
+                              ))}
+                              {comp.flags !== null &&
+                                comp.flags !== undefined &&
+                                !LAYER_FLAG_PRESETS.some(p => p.value === String(comp.flags)) && (
+                                  <option value="custom">Custom ({comp.flags})</option>
+                                )}
+                            </select>
+                            <InputNumber
+                              aria-label="Flags (optional)"
+                              value={comp.flags ?? ''}
+                              onChange={val =>
+                                updateComponent(compIdx, 'flags', val === '' ? null : val)
+                              }
+                              size="sm"
+                              style={{ width: '64px' }}
+                              placeholder="—"
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1928,6 +2125,11 @@ AtlasTextureThumb.propTypes = {
   textureName: PropTypes.string,
   selected: PropTypes.bool,
   onClick: PropTypes.func,
+};
+
+GeometryShapeThumb.propTypes = {
+  geometryData: PropTypes.object,
+  geometryName: PropTypes.string,
 };
 
 TileRowThumb.propTypes = {

@@ -17,48 +17,13 @@ import { debug } from '../../shared/debug-logger.js';
 import { textureCellUV, inBounds, extractCellTile } from '../model/mapDocument.js';
 import { evaluateGLTFAnimation } from '../model/mapModels.js';
 
+import { SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/skybox.js';
+
 export const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
 export const PREVIEW_MAX_LIGHTS = 16;
 
-export const SKYBOX_PRESETS = [
-  {
-    id: 'cosmic',
-    label: 'Cosmic',
-    description: 'Starfield nebula with drifting auroras.',
-    bg: 'linear-gradient(#171347, #552d83 58%, #e98b92)',
-  },
-  {
-    id: 'morning',
-    label: 'Morning',
-    description: 'Soft blue dawn with warm horizon glow.',
-    bg: 'linear-gradient(#75bde8, #f2d7a2 70%, #80a96b)',
-  },
-  {
-    id: 'sky',
-    label: 'Clear Sky',
-    description: 'Bright daytime gradient with cloud wisps.',
-    bg: 'linear-gradient(#2678c8, #8fd1f1 68%, #c6e8d3)',
-  },
-  {
-    id: 'sunset',
-    label: 'Sunset',
-    description: 'Violet-orange dusk banding.',
-    bg: 'linear-gradient(#531f71, #e96859 58%, #ffd48b)',
-  },
-  {
-    id: 'matrix',
-    label: 'Matrix',
-    description: 'Digital code rain void.',
-    bg: 'repeating-linear-gradient(0deg, #020b07, #020b07 9px, #0b4830 10px)',
-  },
-  {
-    id: 'neon',
-    label: 'Neon',
-    description: 'Cyberpunk magenta/cyan gradient.',
-    bg: 'linear-gradient(135deg, #1e064c, #db168d 48%, #08d9ed)',
-  },
-];
+export { SKYBOX_PRESETS };
 
 export const BUILT_IN_BEHAVIORS = [
   { id: 'wander', label: 'Wander', defaults: { radius: 3, speed: 1 } },

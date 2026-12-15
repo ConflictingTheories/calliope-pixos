@@ -430,9 +430,20 @@ class PXSLParser {
     return block;
   }
 
+  expectIdentifierName() {
+    const token = this.peek();
+    // Allow semantic type aliases (e.g. `normal`, `color`, `texture`) as variable names
+    if (token.type === TokenType.IDENTIFIER || token.type === TokenType.TYPE) {
+      return this.advance();
+    }
+    throw new Error(
+      `PXSL Parse Error at line ${token.line}: Expected IDENTIFIER, got ${token.type} '${token.value}'`
+    );
+  }
+
   parseVariableDecl(kind) {
     this.advance(); // consume keyword (input/output/uniform/let)
-    const name = this.expect(TokenType.IDENTIFIER).value;
+    const name = this.expectIdentifierName().value;
     this.expect(TokenType.PUNCTUATION, ':');
     const typeToken = this.advance();
     const type = typeToken.value;
@@ -455,7 +466,7 @@ class PXSLParser {
 
   parseConstDecl() {
     this.advance(); // consume 'const'
-    const name = this.expect(TokenType.IDENTIFIER).value;
+    const name = this.expectIdentifierName().value;
     this.expect(TokenType.OPERATOR, '=');
     const value = this.parseExpression();
     return { name, value };
@@ -465,24 +476,32 @@ class PXSLParser {
     this.advance(); // consume 'main'
     this.expect(TokenType.PUNCTUATION, '{');
 
-    let body = '';
+    const lines = [];
+    let currentLine = '';
+    let lastLineNo = null;
     let braceDepth = 1;
 
     while (!this.isAtEnd() && braceDepth > 0) {
       const token = this.advance();
+      if (lastLineNo !== null && token.line !== lastLineNo) {
+        if (currentLine.trim()) lines.push(currentLine.trim());
+        currentLine = '';
+      }
+      lastLineNo = token.line;
 
       if (token.type === TokenType.PUNCTUATION && token.value === '{') {
         braceDepth++;
-        body += '{ ';
+        currentLine += '{ ';
       } else if (token.type === TokenType.PUNCTUATION && token.value === '}') {
         braceDepth--;
-        if (braceDepth > 0) body += '} ';
+        if (braceDepth > 0) currentLine += '} ';
       } else {
-        body += token.value + ' ';
+        currentLine += token.value + ' ';
       }
     }
+    if (currentLine.trim()) lines.push(currentLine.trim());
 
-    return body.trim();
+    return lines.join('\n');
   }
 
   parseExpression() {
@@ -661,9 +680,12 @@ class PXSLCodeGenerator {
       if (regex.test(code)) {
         this.usedBuiltins.add(name);
 
-        // fbm depends on noise
+        // Track transitive builtin dependencies
         if (name === 'fbm') {
           this.usedBuiltins.add('noise');
+        }
+        if (name === 'dither') {
+          this.usedBuiltins.add('bayer4');
         }
       }
     }
@@ -672,11 +694,11 @@ class PXSLCodeGenerator {
   generateBuiltins() {
     const code = [];
 
-    // Order matters for dependencies
+    // Order matters for dependencies (noise before fbm, bayer4 before dither)
+    const priority = ['noise', 'fbm', 'bayer4', 'dither'];
     const ordered = [
-      'noise',
-      'fbm',
-      ...Array.from(this.usedBuiltins).filter(n => n !== 'noise' && n !== 'fbm'),
+      ...priority,
+      ...Array.from(this.usedBuiltins).filter(n => !priority.includes(n)),
     ];
 
     for (const name of ordered) {
@@ -688,8 +710,188 @@ class PXSLCodeGenerator {
     return code.join('\n\n');
   }
 
+  _stripOuterParens(expr) {
+    let s = String(expr || '').trim();
+    while (s.startsWith('(') && s.endsWith(')')) {
+      let depth = 0;
+      let balanced = true;
+      for (let i = 0; i < s.length - 1; i++) {
+        if (s[i] === '(') depth++;
+        else if (s[i] === ')') depth--;
+        if (depth === 0) {
+          balanced = false;
+          break;
+        }
+      }
+      if (!balanced) break;
+      s = s.slice(1, -1).trim();
+    }
+    return s;
+  }
+
+  _splitTopLevel(expr, matcher) {
+    const parts = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < expr.length; i++) {
+      const ch = expr[i];
+      if (ch === '(' || ch === '[') depth++;
+      else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+      else if (depth === 0 && matcher(ch, i, expr)) {
+        parts.push(expr.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    parts.push(expr.slice(start).trim());
+    return parts.filter(Boolean);
+  }
+
+  _promoteType(types) {
+    const rank = {
+      float: 1,
+      int: 1,
+      bool: 1,
+      vec2: 2,
+      vec3: 3,
+      vec4: 4,
+      mat2: 5,
+      mat3: 6,
+      mat4: 7,
+    };
+    let best = 'float';
+    let bestRank = 0;
+    for (const t of types) {
+      if (!t) continue;
+      const r = rank[t] || 0;
+      if (r > bestRank) {
+        best = t;
+        bestRank = r;
+      }
+    }
+    return best;
+  }
+
+  _inferLocalType(expression, valueTypes) {
+    const expr = this._stripOuterParens(expression);
+    if (!expr) return 'float';
+
+    // Split top-level additive/multiplicative expressions (ignoring unary +/-)
+    const addParts = this._splitTopLevel(expr, (ch, i, s) => {
+      if (ch !== '+' && ch !== '-') return false;
+      if (i === 0) return false;
+      const prev = s.slice(0, i).trim();
+      return prev.length > 0 && !/[+\-*/(,=<>!&|]$/.test(prev);
+    });
+    if (addParts.length > 1) {
+      return this._promoteType(addParts.map(p => this._inferLocalType(p, valueTypes)));
+    }
+
+    const mulParts = this._splitTopLevel(expr, ch => ch === '*' || ch === '/');
+    if (mulParts.length > 1) {
+      const types = mulParts.map(p => this._inferLocalType(p, valueTypes));
+      // matN * vecN -> vecN
+      if (types.includes('mat4') && types.includes('vec4')) return 'vec4';
+      if (types.includes('mat3') && types.includes('vec3')) return 'vec3';
+      if (types.includes('mat2') && types.includes('vec2')) return 'vec2';
+      return this._promoteType(types);
+    }
+
+    // Check trailing swizzle on a full expression or call (e.g. `sample(tex, uv).rgb`, `vUV.x`)
+    const swizzleMatch = expr.match(/\.\s*([xyzwrgba]{1,4})$/);
+    if (swizzleMatch) {
+      const len = swizzleMatch[1].length;
+      if (len === 1) return 'float';
+      if (len === 2) return 'vec2';
+      if (len === 3) return 'vec3';
+      if (len === 4) return 'vec4';
+    }
+
+    // Outermost function call or type constructor
+    const callMatch = expr.match(/^([A-Za-z_]\w*)\s*\(([\s\S]*)\)$/);
+    if (callMatch) {
+      const fn = callMatch[1].replace(/^pxsl_/, '');
+      const argsStr = callMatch[2];
+
+      // Explicit GLSL type constructors
+      if (/^(?:float|int|bool|vec2|vec3|vec4|mat2|mat3|mat4)$/.test(fn)) {
+        return fn;
+      }
+
+      // Scalar-returning PXSL builtins & GLSL functions
+      if (
+        /^(?:diffuse|specular|fresnel|remap|pulse|noise|fbm|linearizeDepth|bayer4|dither|sunDisc|stars|heightFog|edgeFade|length|distance|dot|step|smoothstep)$/.test(
+          fn
+        )
+      ) {
+        return 'float';
+      }
+
+      // Fixed-vector-returning PXSL builtins & GLSL functions
+      if (/^(?:pixelate|rotateUV|scaleUV|waveUV|snapPixel)$/.test(fn)) return 'vec2';
+      if (/^(?:saturate|contrast|tint|quantize|skyGradient|cross)$/.test(fn)) return 'vec3';
+      if (/^(?:sample|texture2D|texture|outline|pixelOutline|composite)$/.test(fn)) return 'vec4';
+
+      // Component-wise / type-preserving functions: infer from first argument
+      const args = this._splitTopLevel(argsStr, ch => ch === ',');
+      if (args.length > 0) {
+        return this._inferLocalType(args[0], valueTypes);
+      }
+      return 'float';
+    }
+
+    // Bare numeric literal
+    if (/^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(expr)) {
+      return 'float';
+    }
+
+    // Bare identifier
+    if (/^[A-Za-z_]\w*$/.test(expr)) {
+      return valueTypes.get(expr) || 'float';
+    }
+
+    // Fallback: inspect identifiers for any known vector type
+    const identifiers = expr.match(/[A-Za-z_]\w*/g) || [];
+    return (
+      identifiers.map(name => valueTypes.get(name)).find(t => t && t.startsWith('vec')) || 'float'
+    );
+  }
+
   transformMainBody(body, block, type) {
-    let code = body;
+    const valueTypes = new Map();
+    for (const d of [...block.inputs, ...block.outputs, ...block.uniforms, ...block.locals]) {
+      valueTypes.set(d.name, PXSL_TYPE_ALIASES[d.type] || d.type);
+    }
+
+    // Rewrite `let name [: type] = expr` statements inside main() into valid GLSL declarations
+    const rawLines = body.split('\n');
+    const normalizedLines = [];
+    for (const rawLine of rawLines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) continue;
+      const typedLocal = trimmed.match(/^let\s+(\w+)\s*:\s*(\w+)\s*=\s*(.*?);?$/);
+      if (typedLocal) {
+        const [, name, rawType, expr] = typedLocal;
+        const glslType = PXSL_TYPE_ALIASES[rawType] || rawType;
+        valueTypes.set(name, glslType);
+        normalizedLines.push(`${glslType} ${name} = ${expr.trim()};`);
+        continue;
+      }
+      const inferredLocal = trimmed.match(/^let\s+(\w+)\s*=\s*(.*?);?$/);
+      if (inferredLocal) {
+        const [, name, expr] = inferredLocal;
+        const glslType = this._inferLocalType(expr, valueTypes);
+        valueTypes.set(name, glslType);
+        normalizedLines.push(`${glslType} ${name} = ${expr.trim()};`);
+        continue;
+      }
+      if (!/[{};]$/.test(trimmed) && !/^(?:if|else|for|while)\b/.test(trimmed)) {
+        normalizedLines.push(`${trimmed};`);
+      } else {
+        normalizedLines.push(trimmed);
+      }
+    }
+
+    let code = normalizedLines.join('\n');
 
     // Replace PXSL input names with GLSL names
     for (const input of block.inputs) {
@@ -732,6 +934,9 @@ class PXSLCodeGenerator {
     if (!this.usedBuiltins.has('sample')) {
       code = code.replace(/\bsample\s*\(/g, 'texture2D(');
     }
+
+    // Clean up extra spacing around member access dots (e.g. `vUv . x` -> `vUv.x`)
+    code = code.replace(/\s+\.\s+/g, '.');
 
     // Indent each line
     return code

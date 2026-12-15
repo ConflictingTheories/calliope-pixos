@@ -685,31 +685,93 @@ export function useProjectLifecycle({
   const readMapSkybox = useCallback(
     async mapId => {
       const entry = findEntryByPath(`maps/${mapId}/map.json`);
-      if (!entry) return '';
+      if (!entry) return { shader: '', texture: '', timeScale: 1, tint: null };
       const map = JSON.parse(await getData(entry, true));
-      return map.skyboxShader || map.skybox || '';
+      const rawSkybox = map.skybox;
+      const skyboxObj =
+        rawSkybox && typeof rawSkybox === 'object' && !Array.isArray(rawSkybox) ? rawSkybox : null;
+      const texture = map.skyboxTexture || skyboxObj?.texture || '';
+      const shader =
+        map.skyboxShader ||
+        (typeof rawSkybox === 'string' ? rawSkybox : '') ||
+        skyboxObj?.shader ||
+        skyboxObj?.preset ||
+        skyboxObj?.id ||
+        '';
+      const rawScale = map.skyboxParams?.timeScale ?? skyboxObj?.timeScale;
+      const parsedScale = Number(rawScale);
+      const timeScale = Number.isFinite(parsedScale) ? parsedScale : 1;
+      const tint = Array.isArray(map.skyboxParams?.tint)
+        ? map.skyboxParams.tint
+        : Array.isArray(skyboxObj?.tint)
+          ? skyboxObj.tint
+          : null;
+      return { shader, texture, timeScale, tint };
     },
     [findEntryByPath, getData]
   );
 
   const handleApplySkybox = useCallback(
-    async ({ mapId, shader, timeScale }) => {
+    async ({ mapId, shader, texture = null, timeScale, tint = null }) => {
       const path = `maps/${mapId}/map.json`;
       const entry = findEntryByPath(path);
       if (!entry) throw new Error(`Map not found in package: ${mapId}`);
       const current = JSON.parse(await getData(entry, true));
-      const updated = { ...current, skyboxShader: shader };
+      const updated = { ...current };
       delete updated.skybox;
+      if (texture) {
+        updated.skyboxTexture = texture;
+        updated.skyboxShader = 'texture';
+      } else {
+        delete updated.skyboxTexture;
+        updated.skyboxShader = shader;
+      }
+      const nextParams = { ...(current.skyboxParams || {}) };
       if (timeScale !== undefined && Number(timeScale) !== 1) {
-        updated.skyboxParams = { ...(current.skyboxParams || {}), timeScale: Number(timeScale) };
-      } else if (updated.skyboxParams) {
-        delete updated.skyboxParams.timeScale;
-        if (Object.keys(updated.skyboxParams).length === 0) delete updated.skyboxParams;
+        nextParams.timeScale = Number(timeScale);
+      } else {
+        delete nextParams.timeScale;
+      }
+      if (Array.isArray(tint) && tint.length === 3) {
+        nextParams.tint = tint;
+      } else {
+        delete nextParams.tint;
+      }
+      if (Object.keys(nextParams).length > 0) updated.skyboxParams = nextParams;
+      else delete updated.skyboxParams;
+      await writeFile(path, JSON.stringify(updated, null, 2));
+      if (activeMapPath === path) setActiveMapData(updated);
+      refreshPackageView();
+      toast?.(`Applied ${texture || shader} skybox to ${mapId}`);
+    },
+    [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
+  );
+
+  const handleApplyShaderToMap = useCallback(
+    async ({ mapId, shaderPath, role = 'skybox' }) => {
+      const path = `maps/${mapId}/map.json`;
+      const entry = findEntryByPath(path);
+      if (!entry) throw new Error(`Map not found in package: ${mapId}`);
+      const current = JSON.parse(await getData(entry, true));
+      const updated = { ...current };
+      if (role === 'skybox') {
+        delete updated.skybox;
+        delete updated.skyboxTexture;
+        updated.skyboxShader = shaderPath;
+      } else {
+        updated.postProcessing = {
+          ...(current.postProcessing || {}),
+          customShader: shaderPath,
+        };
       }
       await writeFile(path, JSON.stringify(updated, null, 2));
       if (activeMapPath === path) setActiveMapData(updated);
       refreshPackageView();
-      toast?.(`Applied ${shader} skybox to ${mapId}`);
+      toast?.(
+        role === 'skybox'
+          ? `Applied ${shaderPath} as skybox on ${mapId}`
+          : `Applied ${shaderPath} as custom post-FX on ${mapId}`
+      );
     },
     [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
   );
@@ -1245,6 +1307,7 @@ export function useProjectLifecycle({
     handleDeleteShader,
     readMapSkybox,
     handleApplySkybox,
+    handleApplyShaderToMap,
     handleCreateFileFromDialog,
     handleImportFilesToFolder,
     handleLoadTemplate,

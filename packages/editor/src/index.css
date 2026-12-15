@@ -14,7 +14,7 @@ button {
   font-family: inherit;
 }
 
-input,
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='color']),
 select,
 textarea {
   font-family: inherit;
@@ -29,7 +29,16 @@ textarea {
     box-shadow var(--transition-fast);
 }
 
-input:focus,
+input[type='range'],
+input[type='checkbox'],
+input[type='radio'] {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+input:not([type='range']):not([type='checkbox']):not([type='radio']):focus,
 select:focus,
 textarea:focus {
   outline: none;

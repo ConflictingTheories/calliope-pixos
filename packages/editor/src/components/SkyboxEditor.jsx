@@ -1,56 +1,293 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Modal } from '@pixospritz/ui';
 import { SelectPicker } from '@pixospritz/ui/studio';
 import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
+import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skybox-preview.js';
 import './SkyboxEditor.css';
 
 const PRESETS = SKYBOX_PRESETS.map(p => ({
+  id: p.id,
   value: p.id,
   label: p.label,
   description: p.description,
+  bg: p.bg,
 }));
 
-const PREVIEW = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
+const PREVIEW_BG = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
+
+const CUSTOM_SKYBOX_STARTER = (name = 'custom_skybox') => `@shader "${name}"
+
+@vertex
+input position: vec3
+input uv: vec2
+uniform modelMatrix: mat4
+uniform viewMatrix: mat4
+uniform projectionMatrix: mat4
+output vUV: vec2
+
+main {
+  vUV = uv
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
+}
+
+@fragment
+input vUV: vec2
+uniform time: float
+uniform tint: vec3
+output fragColor: vec4
+
+main {
+  let dir = normalize(vec3(vUV.x * 2.0 - 1.0, vUV.y * 2.0 - 1.0, 1.0))
+  let horizon = vec3(0.95, 0.55, 0.35)
+  let zenith = vec3(0.10, 0.16, 0.38)
+  let sky = skyGradient(horizon, zenith, vUV.y)
+  let twinkle = 0.65 + 0.35 * sin(time * 2.0 + vUV.x * 20.0)
+  let starField = vec3(stars(dir, 90.0)) * (1.0 - vUV.y) * twinkle
+  let sun = sunDisc(dir, normalize(vec3(0.25, 0.35, 1.0)), 0.05, 0.22)
+  let color = (sky + starField + vec3(1.0, 0.9, 0.6) * sun) * tint
+  fragColor = vec4(color, 1.0)
+}`;
+
+function normRgbToHex(rgb) {
+  if (!Array.isArray(rgb) || rgb.length < 3) return '#ffffff';
+  return `#${rgb
+    .slice(0, 3)
+    .map(c =>
+      Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+}
+
+function hexToNormRgb(hex) {
+  const clean = String(hex || '#ffffff').replace('#', '');
+  if (clean.length !== 6) return [1, 1, 1];
+  return [
+    parseInt(clean.slice(0, 2), 16) / 255,
+    parseInt(clean.slice(2, 4), 16) / 255,
+    parseInt(clean.slice(4, 6), 16) / 255,
+  ];
+}
 
 export default function SkyboxEditor({
   maps = [],
+  shaders = [],
+  textures = [],
+  readShader,
+  onSaveShader,
+  onOpenShaderEditor,
   onApply,
   onClose,
   readMapSkybox,
   embedded = false,
 }) {
   const [mapId, setMapId] = useState(maps[0] || '');
+  const [sourceMode, setSourceMode] = useState('preset'); // 'preset' | 'texture' | 'shader'
   const [shader, setShader] = useState('cosmic');
+  const [customShaderPath, setCustomShaderPath] = useState('');
+  const [customShaderSource, setCustomShaderSource] = useState('');
+  const [selectedTexture, setSelectedTexture] = useState('');
   const [currentSkybox, setCurrentSkybox] = useState('');
   const [timeScale, setTimeScale] = useState(1);
+  const [tintEnabled, setTintEnabled] = useState(false);
+  const [tintHex, setTintHex] = useState('#ffffff');
   const [saving, setSaving] = useState(false);
+  const [previewError, setPreviewError] = useState('');
+  const [webglReady, setWebglReady] = useState(false);
   const [error, setError] = useState('');
+
+  const canvasRef = useRef(null);
+  const previewCtrlRef = useRef(null);
+  const previewOptionsRef = useRef({ timeScale: 1, uTint: [1, 1, 1] });
+  const dragRef = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0.14 });
+
+  const shaderPaths = useMemo(
+    () =>
+      (shaders || [])
+        .map(item => (typeof item === 'string' ? item : item?.path || item?.name || ''))
+        .filter(Boolean),
+    [shaders]
+  );
+
+  const textureItems = useMemo(
+    () =>
+      (textures || [])
+        .filter(item => item && (item.path || item.name))
+        .map(item => ({
+          path: item.path || item.name,
+          name: item.name || item.path.split('/').pop(),
+          uri: item.uri || '',
+        })),
+    [textures]
+  );
+
+  useEffect(() => {
+    previewOptionsRef.current = {
+      timeScale,
+      uTint: tintEnabled ? hexToNormRgb(tintHex) : [1, 1, 1],
+    };
+  }, [timeScale, tintEnabled, tintHex]);
 
   useEffect(() => {
     let cancelled = false;
     setCurrentSkybox('');
+    setTimeScale(1);
+    setTintEnabled(false);
+    setTintHex('#ffffff');
     if (!mapId || !readMapSkybox) return undefined;
     readMapSkybox(mapId)
-      .then(value => {
+      .then(result => {
         if (cancelled) return;
-        setCurrentSkybox(value || '');
-        if (PREVIEW[value]) setShader(value);
+        const value = typeof result === 'string' ? result : result?.shader || '';
+        const tex = typeof result === 'object' ? result?.texture || '' : '';
+        const scale =
+          result && typeof result === 'object' && Number.isFinite(Number(result.timeScale))
+            ? Number(result.timeScale)
+            : 1;
+        const tint = typeof result === 'object' && Array.isArray(result?.tint) ? result.tint : null;
+        setCurrentSkybox(tex ? `texture: ${tex}` : value);
+        if (tex) {
+          setSourceMode('texture');
+          setSelectedTexture(tex);
+        } else if (/\.pxsl$/i.test(value)) {
+          setSourceMode('shader');
+          setCustomShaderPath(value);
+        } else {
+          setSourceMode('preset');
+          if (PREVIEW_BG[value]) setShader(value);
+        }
+        setTimeScale(scale);
+        if (tint) {
+          setTintEnabled(true);
+          setTintHex(normRgbToHex(tint));
+        }
       })
       .catch(() => {
-        if (!cancelled) setCurrentSkybox('');
+        if (!cancelled) {
+          setCurrentSkybox('');
+          setTimeScale(1);
+        }
       });
     return () => {
       cancelled = true;
     };
   }, [mapId, readMapSkybox]);
 
+  // Load selected custom PXSL shader source for live preview
+  useEffect(() => {
+    if (sourceMode !== 'shader') return undefined;
+    const target = customShaderPath || shaderPaths[0] || '';
+    if (!target) {
+      setCustomShaderSource('');
+      return undefined;
+    }
+    if (target !== customShaderPath) setCustomShaderPath(target);
+    if (!readShader) return undefined;
+    let cancelled = false;
+    readShader(target)
+      .then(text => {
+        if (!cancelled) setCustomShaderSource(text || '');
+      })
+      .catch(() => {
+        if (!cancelled) setCustomShaderSource('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sourceMode, customShaderPath, shaderPaths, readShader]);
+
+  // Mount live animated WebGL skybox preview
+  useEffect(() => {
+    previewCtrlRef.current?.destroy?.();
+    previewCtrlRef.current = null;
+    setPreviewError('');
+    setWebglReady(false);
+
+    if (sourceMode === 'texture' || !canvasRef.current) return undefined;
+
+    try {
+      if (sourceMode === 'preset') {
+        const ctrl = createBuiltinSkyboxPreview(canvasRef.current, shader, previewOptionsRef);
+        previewCtrlRef.current = ctrl;
+        if (ctrl) setWebglReady(true);
+      } else if (sourceMode === 'shader' && customShaderSource.trim()) {
+        const ctrl = createCustomSkyboxPreview(
+          canvasRef.current,
+          customShaderSource,
+          previewOptionsRef
+        );
+        previewCtrlRef.current = ctrl;
+        if (ctrl) setWebglReady(true);
+      }
+    } catch (err) {
+      setPreviewError(err?.message || 'Could not compile skybox preview.');
+    }
+
+    return () => {
+      previewCtrlRef.current?.destroy?.();
+      previewCtrlRef.current = null;
+    };
+  }, [sourceMode, shader, customShaderSource]);
+
+  const selectedTextureObj = useMemo(
+    () => textureItems.find(t => t.path === selectedTexture) || null,
+    [textureItems, selectedTexture]
+  );
+
+  const handleCustomizeAsShader = async () => {
+    const cleanBase = `${shader || 'sky'}_custom`.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
+    const newPath = `shaders/${cleanBase}.pxsl`;
+    const starter = CUSTOM_SKYBOX_STARTER(cleanBase);
+    try {
+      if (onSaveShader) {
+        await onSaveShader({ name: cleanBase, path: newPath, source: starter });
+      }
+      setCustomShaderPath(newPath);
+      setCustomShaderSource(starter);
+      setSourceMode('shader');
+      onOpenShaderEditor?.(newPath);
+    } catch (err) {
+      setError(err?.message || 'Could not create custom skybox shader.');
+    }
+  };
+
   const apply = async () => {
     setSaving(true);
     setError('');
     try {
-      await onApply?.({ mapId, shader, timeScale });
-      setCurrentSkybox(shader);
+      const tint = tintEnabled ? hexToNormRgb(tintHex) : null;
+      if (sourceMode === 'texture') {
+        if (!selectedTexture) throw new Error('Choose a texture from your package first.');
+        await onApply?.({
+          mapId,
+          shader: 'texture',
+          texture: selectedTexture,
+          timeScale,
+          tint,
+        });
+        setCurrentSkybox(`texture: ${selectedTexture}`);
+      } else if (sourceMode === 'shader') {
+        if (!customShaderPath) throw new Error('Choose or create a .pxsl shader first.');
+        await onApply?.({
+          mapId,
+          shader: customShaderPath,
+          texture: null,
+          timeScale,
+          tint,
+        });
+        setCurrentSkybox(customShaderPath);
+      } else {
+        await onApply?.({
+          mapId,
+          shader,
+          texture: null,
+          timeScale,
+          tint,
+        });
+        setCurrentSkybox(shader);
+      }
     } catch (err) {
       setError(err.message || 'Could not apply skybox.');
     } finally {
@@ -62,7 +299,9 @@ export default function SkyboxEditor({
 
   return (
     <Modal
-      title="Skybox presets"
+      title="Skybox & Sky Shaders"
+      eyebrow="LIVE WEBGL PREVIEW · PRESETS · TEXTURES · PXSL"
+      eyebrowClassName="ps-skybox-editor__eyebrow"
       onClose={onClose}
       embedded={embedded}
       wide
@@ -85,28 +324,200 @@ export default function SkyboxEditor({
           Open or create a package with at least one map to apply a skybox.
         </p>
       )}
-      <div
-        className="ps-skybox-editor__preview"
-        style={{ background: PREVIEW[shader] }}
-        role="img"
-        aria-label={`${shader} skybox preview`}
-      >
-        <span>{shader}</span>
+
+      <div className="ps-skybox-editor__stage-col">
+        <div
+          className="ps-skybox-editor__preview"
+          style={{
+            background:
+              sourceMode === 'texture' && selectedTextureObj?.uri
+                ? `url("${selectedTextureObj.uri}") center / cover no-repeat`
+                : PREVIEW_BG[shader] || PREVIEW_BG.cosmic,
+          }}
+          role="img"
+          aria-label={`${sourceMode === 'texture' ? selectedTexture || 'texture' : sourceMode === 'shader' ? customShaderPath || 'custom shader' : shader} skybox preview`}
+          onPointerDown={e => {
+            if (sourceMode !== 'preset') return;
+            dragRef.current = {
+              active: true,
+              x: e.clientX,
+              y: e.clientY,
+              yaw: dragRef.current.yaw,
+              pitch: dragRef.current.pitch,
+            };
+          }}
+          onPointerMove={e => {
+            if (!dragRef.current.active) return;
+            const dx = e.clientX - dragRef.current.x;
+            const dy = e.clientY - dragRef.current.y;
+            dragRef.current.x = e.clientX;
+            dragRef.current.y = e.clientY;
+            dragRef.current.yaw += dx * 0.008;
+            dragRef.current.pitch = Math.max(
+              -1.1,
+              Math.min(1.1, dragRef.current.pitch - dy * 0.006)
+            );
+            previewCtrlRef.current?.setCamera?.(dragRef.current.yaw, dragRef.current.pitch);
+          }}
+          onPointerUp={() => {
+            dragRef.current.active = false;
+          }}
+          onPointerLeave={() => {
+            dragRef.current.active = false;
+          }}
+        >
+          {sourceMode !== 'texture' && (
+            <canvas
+              ref={canvasRef}
+              className="ps-skybox-editor__canvas"
+              style={{ opacity: webglReady ? 1 : 0 }}
+            />
+          )}
+          <div className="ps-skybox-editor__preview-badge">
+            <span>
+              {sourceMode === 'texture'
+                ? selectedTexture || 'No texture selected'
+                : sourceMode === 'shader'
+                  ? customShaderPath || 'No shader selected'
+                  : activePreset?.label || shader}
+            </span>
+            {sourceMode === 'preset' && webglReady && (
+              <span className="ps-skybox-editor__preview-hint">Drag to look around</span>
+            )}
+          </div>
+          {previewError && <pre className="ps-skybox-editor__preview-error">{previewError}</pre>}
+        </div>
+
+        {/* Source mode tabs */}
+        <div className="ps-skybox-editor__tabs" role="tablist" aria-label="Skybox source mode">
+          {[
+            { id: 'preset', label: 'Built-in Presets' },
+            { id: 'texture', label: `Package Textures (${textureItems.length})` },
+            { id: 'shader', label: `Custom Shaders (${shaderPaths.length})` },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={sourceMode === tab.id}
+              className={`ps-skybox-editor__tab${sourceMode === tab.id ? ' is-active' : ''}`}
+              onClick={() => setSourceMode(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Visual Preset Gallery */}
+        {sourceMode === 'preset' && (
+          <div className="ps-skybox-editor__gallery" role="listbox" aria-label="Skybox presets">
+            {PRESETS.map(p => (
+              <button
+                key={p.id}
+                type="button"
+                role="option"
+                aria-selected={shader === p.id}
+                className={`ps-skybox-editor__preset-card${shader === p.id ? ' is-active' : ''}`}
+                onClick={() => setShader(p.id)}
+              >
+                <span
+                  className="ps-skybox-editor__preset-swatch"
+                  style={{ background: p.bg }}
+                  aria-hidden="true"
+                />
+                <span className="ps-skybox-editor__preset-meta">
+                  <strong>{p.label}</strong>
+                  <small>{p.description}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Package Texture Gallery */}
+        {sourceMode === 'texture' && (
+          <div className="ps-skybox-editor__texture-panel">
+            {textureItems.length === 0 ? (
+              <p className="ps-skybox-editor__empty">
+                No image textures found in this package. Drop a panoramic PNG/JPG into{' '}
+                <code>textures/</code> to use it as a skybox.
+              </p>
+            ) : (
+              <div className="ps-skybox-editor__texture-grid">
+                {textureItems.map(tex => (
+                  <button
+                    key={tex.path}
+                    type="button"
+                    className={`ps-skybox-editor__texture-card${selectedTexture === tex.path ? ' is-active' : ''}`}
+                    onClick={() => setSelectedTexture(tex.path)}
+                  >
+                    {tex.uri ? (
+                      <img src={tex.uri} alt={tex.name} />
+                    ) : (
+                      <span className="ps-skybox-editor__texture-fallback">IMG</span>
+                    )}
+                    <span title={tex.path}>{tex.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Custom PXSL Shader Picker */}
+        {sourceMode === 'shader' && (
+          <div className="ps-skybox-editor__shader-panel">
+            {shaderPaths.length > 0 ? (
+              <Field
+                label="Package PXSL shader"
+                htmlFor="skybox-custom-shader"
+                hint="Any .pxsl shader in your package can drive the zone skybox."
+              >
+                <SelectPicker
+                  id="skybox-custom-shader"
+                  data={shaderPaths.map(p => ({ value: p, label: p }))}
+                  value={customShaderPath}
+                  cleanable={false}
+                  block
+                  onChange={setCustomShaderPath}
+                />
+              </Field>
+            ) : (
+              <p className="ps-skybox-editor__empty">
+                No custom <code>.pxsl</code> shaders in this package yet. Create one below to author
+                a custom animated skybox.
+              </p>
+            )}
+            <div className="ps-skybox-editor__shader-actions">
+              <Button variant="secondary" onClick={handleCustomizeAsShader}>
+                + New Skybox Shader (.pxsl)
+              </Button>
+              {customShaderPath && onOpenShaderEditor && (
+                <Button variant="secondary" onClick={() => onOpenShaderEditor(customShaderPath)}>
+                  Edit in Shader Editor ↗
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
+
       <div className="ps-skybox-editor__fields">
         <p className="ps-skybox-editor__current" aria-live="polite">
           Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
         </p>
-        <Field label="Built-in skybox" htmlFor="skybox-preset" hint={activePreset?.description}>
+
+        <Field label="Apply to map" htmlFor="skybox-map">
           <SelectPicker
-            id="skybox-preset"
-            data={PRESETS}
-            value={shader}
+            id="skybox-map"
+            data={maps.map(id => ({ value: id, label: id }))}
+            value={mapId}
             cleanable={false}
             block
-            onChange={setShader}
+            onChange={setMapId}
           />
         </Field>
+
         <Field
           label="Animation speed"
           htmlFor="skybox-timescale"
@@ -123,22 +534,47 @@ export default function SkyboxEditor({
               onChange={e => setTimeScale(parseFloat(e.target.value))}
               style={{ flex: 1 }}
             />
-            <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: 34 }}>
+            <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: 38 }}>
               {timeScale.toFixed(2)}x
             </span>
           </div>
         </Field>
-        <Field label="Apply to map" htmlFor="skybox-map">
-          <SelectPicker
-            id="skybox-map"
-            data={maps.map(id => ({ value: id, label: id }))}
-            value={mapId}
-            cleanable={false}
-            block
-            onChange={setMapId}
-          />
+
+        <Field
+          label="Tint uniform (optional)"
+          htmlFor="skybox-tint"
+          hint="Passes a uTint vec3 uniform to custom PXSL skybox shaders."
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+              <input
+                type="checkbox"
+                checked={tintEnabled}
+                onChange={e => setTintEnabled(e.target.checked)}
+              />
+              Enable tint
+            </label>
+            {tintEnabled && (
+              <input
+                id="skybox-tint"
+                type="color"
+                value={tintHex}
+                onChange={e => setTintHex(e.target.value)}
+              />
+            )}
+          </div>
         </Field>
+
+        {sourceMode === 'preset' && onOpenShaderEditor && (
+          <div className="ps-skybox-editor__customize-box">
+            <p>Want to tweak colors, stars, or clouds beyond the built-in preset?</p>
+            <Button variant="secondary" onClick={handleCustomizeAsShader}>
+              Customize as PXSL Shader ↗
+            </Button>
+          </div>
+        )}
       </div>
+
       {error && (
         <p className="ps-skybox-editor__error" role="alert">
           {error}
@@ -150,6 +586,11 @@ export default function SkyboxEditor({
 
 SkyboxEditor.propTypes = {
   maps: PropTypes.arrayOf(PropTypes.string),
+  shaders: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+  textures: PropTypes.arrayOf(PropTypes.object),
+  readShader: PropTypes.func,
+  onSaveShader: PropTypes.func,
+  onOpenShaderEditor: PropTypes.func,
   onApply: PropTypes.func,
   onClose: PropTypes.func,
   readMapSkybox: PropTypes.func,

@@ -22,9 +22,11 @@ import { Button, Input, Tabs } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
+import { listPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
 import { TilesetImportSection } from './TilesetImportSection.jsx';
+import { TilesetAnimationPanel } from './TilesetAnimationPanel.jsx';
 import { CellSwatch, paintChecker, Tile3DPreview } from './TilesetPreviews.jsx';
 import './tileset-editor.css';
 
@@ -44,7 +46,21 @@ function tileLayersLabel(tileDef) {
 }
 
 const TERRAIN_FLAGS = ['solid', 'water', 'hazard', 'stairs', 'noEntry'];
-const EMITTER_PRESETS = ['fountain', 'fireflies', 'embers', 'petals', 'pollen', 'sparks', 'water'];
+const BASE_EMITTER_PRESETS = [
+  'fountain',
+  'fireflies',
+  'embers',
+  'petals',
+  'pollen',
+  'sparks',
+  'water',
+];
+const EMITTER_PRESETS = Array.from(
+  new Set([
+    ...BASE_EMITTER_PRESETS,
+    ...(typeof listPixelVfx === 'function' ? listPixelVfx().map(v => v.id) : []),
+  ])
+);
 
 /**
  * Atomically rename a texture key across all dependent tileset maps
@@ -121,6 +137,7 @@ export default function TilesetEditor({
   images = [],
   onSave,
   onRenameTexture = null,
+  onCreateTileForTexture = null,
   tiles = null,
   geometry = null,
   textureUsage = null,
@@ -128,6 +145,11 @@ export default function TilesetEditor({
   onOpenSibling = null,
   onRegisterUndoHandler = null,
 }) {
+  const [localTiles, setLocalTiles] = useState(tiles);
+  useEffect(() => {
+    setLocalTiles(tiles);
+  }, [tiles]);
+
   const {
     current: data,
     index: historyIndex,
@@ -339,14 +361,14 @@ export default function TilesetEditor({
   }, [textures]);
 
   const tilesUsingTexture = useMemo(() => {
-    if (!tiles || !selectedTexture) return [];
-    return Object.keys(tiles).filter(name => {
-      const def = tiles[name];
+    if (!localTiles || !selectedTexture) return [];
+    return Object.keys(localTiles).filter(name => {
+      const def = localTiles[name];
       if (!Array.isArray(def)) return false;
       for (let i = 1; i < def.length; i += 3) if (def[i] === selectedTexture) return true;
       return false;
     });
-  }, [tiles, selectedTexture]);
+  }, [localTiles, selectedTexture]);
 
   const diagnostics = useMemo(() => {
     const seen = new Map();
@@ -894,7 +916,7 @@ export default function TilesetEditor({
       ? tileSelection
       : tilesUsingTexture[0] || textureUsage?.[selectedTexture] || null;
   const activeTileName = previewTileName;
-  const activeTileDef = activeTileName && tiles ? tiles[activeTileName] : null;
+  const activeTileDef = activeTileName && localTiles ? localTiles[activeTileName] : null;
   const tileLayerNames = [];
   let matchingLayerIndex = -1;
   if (Array.isArray(activeTileDef)) {
@@ -1157,6 +1179,13 @@ export default function TilesetEditor({
                   onPointerLeave={() => setHoverCell(null)}
                   onPointerUp={onPointerUp}
                   onPointerCancel={onPointerUp}
+                  onDoubleClick={event => {
+                    const cell = cellFromEvent(event);
+                    if (!cell) return;
+                    if (!cellToTextureMap.has(`${cell[0]},${cell[1]}`)) {
+                      createTextureAtCell(cell[0], cell[1]);
+                    }
+                  }}
                   onWheel={onWheel}
                   onContextMenu={onContextMenu}
                 />
@@ -1378,9 +1407,32 @@ export default function TilesetEditor({
                     </span>
                   </>
                 ) : (
-                  <span className="ps-tileset-editor__hint">
-                    {tiles ? 'No tile uses this texture yet.' : 'Load tiles.json for 3D preview.'}
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
+                    <span className="ps-tileset-editor__hint">
+                      {localTiles
+                        ? 'No tile uses this texture yet.'
+                        : 'Load tiles.json for 3D preview.'}
+                    </span>
+                    {localTiles && onCreateTileForTexture && selectedTexture && (
+                      <Button
+                        size="small"
+                        variant="primary"
+                        onClick={async () => {
+                          const defaultGeom =
+                            Object.keys(geometry || {}).find(g => /flat/i.test(g)) ||
+                            Object.keys(geometry || {})[0] ||
+                            'FLAT_ALL';
+                          const updated = await onCreateTileForTexture(
+                            selectedTexture,
+                            defaultGeom
+                          );
+                          if (updated) setLocalTiles(updated);
+                        }}
+                      >
+                        + Create Tile in tiles.json
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -1819,137 +1871,36 @@ export default function TilesetEditor({
               )}
 
               {inspectorTab === 'animation' && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                    marginTop: 8,
-                    fontSize: 11,
-                  }}
-                >
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(data.animations?.[selectedTexture])}
-                      onChange={e => {
-                        const checked = e.target.checked;
-                        commitData(cur => {
-                          const animations = { ...(cur.animations || {}) };
-                          if (checked) {
-                            animations[selectedTexture] = {
-                              frames: [selectedTexture],
-                              fps: 4,
-                              scroll: [0, 0],
-                            };
-                          } else {
-                            delete animations[selectedTexture];
-                          }
-                          return { ...cur, animations };
-                        });
-                      }}
-                    />
-                    <span>Animated Tile Texture</span>
-                  </label>
-                  {data.animations?.[selectedTexture] && (
-                    <>
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                        <span>Frame Texture Names (comma-separated)</span>
-                        <Input
-                          placeholder="tex1, tex2, ..."
-                          value={(data.animations[selectedTexture].frames || []).join(', ')}
-                          onChange={e => {
-                            const frames = e.target.value
-                              .split(',')
-                              .map(s => s.trim())
-                              .filter(Boolean);
-                            commitData(cur => ({
-                              ...cur,
-                              animations: {
-                                ...(cur.animations || {}),
-                                [selectedTexture]: {
-                                  ...(cur.animations?.[selectedTexture] || {}),
-                                  frames,
-                                },
-                              },
-                            }));
-                          }}
-                        />
-                      </label>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
-                        <label>
-                          <span>FPS</span>
-                          <input
-                            type="number"
-                            className="ps-input"
-                            min={1}
-                            max={60}
-                            value={data.animations[selectedTexture].fps ?? 4}
-                            onChange={e => {
-                              const fps = Number(e.target.value) || 4;
-                              commitData(cur => ({
-                                ...cur,
-                                animations: {
-                                  ...(cur.animations || {}),
-                                  [selectedTexture]: {
-                                    ...(cur.animations?.[selectedTexture] || {}),
-                                    fps,
-                                  },
-                                },
-                              }));
-                            }}
-                          />
-                        </label>
-                        <label>
-                          <span>Scroll U</span>
-                          <input
-                            type="number"
-                            className="ps-input"
-                            step={0.05}
-                            value={data.animations[selectedTexture].scroll?.[0] ?? 0}
-                            onChange={e => {
-                              const u = Number(e.target.value) || 0;
-                              const prevScroll = data.animations[selectedTexture].scroll || [0, 0];
-                              commitData(cur => ({
-                                ...cur,
-                                animations: {
-                                  ...(cur.animations || {}),
-                                  [selectedTexture]: {
-                                    ...(cur.animations?.[selectedTexture] || {}),
-                                    scroll: [u, prevScroll[1] ?? 0],
-                                  },
-                                },
-                              }));
-                            }}
-                          />
-                        </label>
-                        <label>
-                          <span>Scroll V</span>
-                          <input
-                            type="number"
-                            className="ps-input"
-                            step={0.05}
-                            value={data.animations[selectedTexture].scroll?.[1] ?? 0}
-                            onChange={e => {
-                              const v = Number(e.target.value) || 0;
-                              const prevScroll = data.animations[selectedTexture].scroll || [0, 0];
-                              commitData(cur => ({
-                                ...cur,
-                                animations: {
-                                  ...(cur.animations || {}),
-                                  [selectedTexture]: {
-                                    ...(cur.animations?.[selectedTexture] || {}),
-                                    scroll: [prevScroll[0] ?? 0, v],
-                                  },
-                                },
-                              }));
-                            }}
-                          />
-                        </label>
-                      </div>
-                    </>
-                  )}
-                </div>
+                <TilesetAnimationPanel
+                  selectedTexture={selectedTexture}
+                  animation={data.animations?.[selectedTexture] || null}
+                  textures={textures}
+                  textureNames={textureNames}
+                  image={imageRef.current}
+                  tileSize={tileSize}
+                  cols={cols}
+                  rows={rows}
+                  onToggleAnimation={(checked, texName) =>
+                    commitData(cur => {
+                      const animations = { ...(cur.animations || {}) };
+                      if (checked) {
+                        animations[texName] = { frames: [texName], fps: 4, scroll: [0, 0] };
+                      } else {
+                        delete animations[texName];
+                      }
+                      return { ...cur, animations };
+                    })
+                  }
+                  onChangeAnimation={nextAnim =>
+                    commitData(cur => ({
+                      ...cur,
+                      animations: {
+                        ...(cur.animations || {}),
+                        [selectedTexture]: nextAnim,
+                      },
+                    }))
+                  }
+                />
               )}
             </aside>
           ) : (
@@ -2279,6 +2230,7 @@ TilesetEditor.propTypes = {
   images: PropTypes.arrayOf(PropTypes.object),
   onSave: PropTypes.func,
   onRenameTexture: PropTypes.func,
+  onCreateTileForTexture: PropTypes.func,
   tiles: PropTypes.object,
   geometry: PropTypes.object,
   textureUsage: PropTypes.object,
