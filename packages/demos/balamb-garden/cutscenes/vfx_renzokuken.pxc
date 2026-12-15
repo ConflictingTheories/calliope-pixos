@@ -1,3 +1,11 @@
+# Squall Leonhart — Renzokuken Limit Break
+@transition flash_white [duration=140]
+@camera zoom 11.8 [duration=380]
+@vfx vfx/renzokuken.vfx.json
+@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
+Stay focused. Watch the timing gauge — don't miss the trigger spark.
+@effect shake 240
 @speaker Squall Leonhart [portrait=textures/portraits/squall.png]
 Gunblade Trigger — Renzokuken!
+@camera pop 280
 @end

@@ -1313,7 +1313,8 @@ export function renderMapGLFrame(
   const sunZ = Math.max(0.25, Math.abs(sunDirRaw[2] ?? 0.72));
   const maxStretch = Number(shadowCfg.pixelVfx?.maxStretch ?? 2.2);
   const castOx = Math.max(-maxStretch, Math.min(maxStretch, -(sunDirRaw[0] ?? 0.45) / sunZ)) * 0.28;
-  const castOy = Math.max(-maxStretch, Math.min(maxStretch, -(sunDirRaw[1] ?? -0.55) / sunZ)) * 0.28;
+  const castOy =
+    Math.max(-maxStretch, Math.min(maxStretch, -(sunDirRaw[1] ?? -0.55) / sunZ)) * 0.28;
 
   const renderGroundShadow = (pos, radius, isPixelStyle) => {
     if (!shadowsOn || shadowStrength <= 0.01 || !Array.isArray(pos)) return;

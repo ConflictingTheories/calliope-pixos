@@ -369,9 +369,9 @@ export default class PxcPlayer {
         // Wait while paused
         while (this.playbackMachine.matches('paused')) {
           await new Promise(resolve => setTimeout(resolve, 50));
-          if (this.skipRequested) break;
+          if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
         }
-        if (this.skipRequested) break;
+        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
 
         if (event.type === 'end') {
           break;
@@ -379,6 +379,7 @@ export default class PxcPlayer {
 
         if (event.type === 'goto') {
           if (event.target && labelMap[event.target] !== undefined) {
+            ifStack.length = 0;
             i = labelMap[event.target];
           }
           continue;
@@ -388,6 +389,7 @@ export default class PxcPlayer {
           const chosenIdx = await this.showChoice(event.options || []);
           const chosen = event.options?.[chosenIdx] || event.options?.[0];
           if (chosen?.label && labelMap[chosen.label] !== undefined) {
+            ifStack.length = 0;
             i = labelMap[chosen.label];
           }
           continue;

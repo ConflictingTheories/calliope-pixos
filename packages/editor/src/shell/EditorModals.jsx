@@ -113,7 +113,13 @@ export function EditorModals({
           modals.setHelpHubOpen(false);
           modals.setShortcutsOpen(true);
         }}
-        onOpenDocs={() => window.open('https://pixospritz.com/docs.html', '_blank', 'noopener')}
+        onOpenDocs={guideId =>
+          window.open(
+            `https://pixospritz.com/docs.html${guideId ? `?topic=${encodeURIComponent(guideId)}` : ''}`,
+            '_blank',
+            'noopener,noreferrer'
+          )
+        }
         onResetQuest={resetQuest}
       />
       {zip && (
@@ -153,9 +159,16 @@ export function EditorModals({
       {modals.showWizard && (
         <FirstTimeWizard
           onClose={modals.handleWizardClose}
-          onTryDemo={() => void loadDemo('verdant-sanctum')}
+          onTryDemo={() => void loadDemo('emberfall-haven')}
           onOpenPackage={() => zipFileInputRef.current?.click()}
-          onCreateBlank={handleCreateBlankProject}
+          onCreateBlank={() => {
+            const starter = lifecycle.templates?.find?.(t => t.id === 'blank');
+            if (starter && typeof lifecycle.handleLoadTemplate === 'function') {
+              void lifecycle.handleLoadTemplate(starter);
+            } else {
+              handleCreateBlankProject();
+            }
+          }}
           onOpenShortcuts={() => modals.setShortcutsOpen(true)}
         />
       )}
@@ -283,7 +296,7 @@ export function EditorModals({
         reason={modals.creatorGateReason}
         onClose={() => modals.setCreatorGateOpen(false)}
         onSessionChange={next => setCreatorSession(next)}
-        onContinueDemo={() => toast.info('Continuing in Public Demo Mode')}
+        onContinueDemo={() => toast.info('Continuing in Local Offline Mode')}
       />
       <TriggerReferenceDrawer
         open={modals.triggerDrawerOpen}

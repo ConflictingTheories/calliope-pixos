@@ -14,7 +14,5 @@
     "mag": 22,
     "spd": 20
   },
-  "skills": [
-    "blue_eco_mend"
-  ]
+  "skills": ["blue_eco_mend"]
 }

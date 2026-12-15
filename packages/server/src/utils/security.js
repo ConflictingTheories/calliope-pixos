@@ -158,6 +158,12 @@ export class MessageValidator {
       'turn-commit': { required: [], properties: {} },
       'session-vote': { required: [], properties: {} },
       'shared-data-upload': { required: [], properties: {} },
+      'shared-data-list': {
+        required: [],
+        properties: {
+          collection: { type: 'string', maxLength: 128 },
+        },
+      },
       'custom-event': { required: [], properties: {} },
       'create-session': {
         required: ['zoneId'],

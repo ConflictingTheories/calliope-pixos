@@ -568,9 +568,7 @@ export default function ProjectSettings({
                       max={1}
                       step={0.02}
                       value={shadows.strength ?? 0.55}
-                      onChange={e =>
-                        handleShadowsChange({ strength: parseFloat(e.target.value) })
-                      }
+                      onChange={e => handleShadowsChange({ strength: parseFloat(e.target.value) })}
                     />
                   </label>
                   <label style={{ fontSize: 12 }}>
@@ -581,9 +579,7 @@ export default function ProjectSettings({
                       max={4}
                       step={0.1}
                       value={shadows.softness ?? 1.5}
-                      onChange={e =>
-                        handleShadowsChange({ softness: parseFloat(e.target.value) })
-                      }
+                      onChange={e => handleShadowsChange({ softness: parseFloat(e.target.value) })}
                     />
                   </label>
                 </div>
@@ -879,9 +875,7 @@ export default function ProjectSettings({
                           border: active
                             ? '1px solid var(--color-brand-primary)'
                             : '1px solid var(--color-border-subtle)',
-                          background: active
-                            ? 'var(--color-brand-primary-muted)'
-                            : 'transparent',
+                          background: active ? 'var(--color-brand-primary-muted)' : 'transparent',
                           color: 'inherit',
                         }}
                       >

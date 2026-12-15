@@ -113,13 +113,18 @@ export default class API {
         return;
       }
 
-      // Store client with IP and auth info
+      // Store client with IP and auth info (ClientManager sends 'connected' or 'reconnected')
+      const isReconnect = this.clientManager.hasDisconnectedSession(clientId);
       this.clientManager.setClient(clientId, {
         ws,
         ip,
         isGuest: authResult.isGuest || false,
         sessionId: authResult.sessionId,
+        role: authResult.role || 'user',
       });
+      if (isReconnect) {
+        this.zoneHandler.handleReconnect(clientId);
+      }
       this.stateStore
         .saveSession(clientId, {
           ip,
@@ -127,9 +132,6 @@ export default class API {
           sessionId: authResult.sessionId || null,
         })
         .catch(() => {});
-      if (ws.readyState === 1) {
-        ws.send(JSON.stringify({ type: 'connected', clientId }));
-      }
       console.info(
         `[API] Client ${clientId} connected from ${ip} (${authResult.isGuest ? 'guest' : 'authenticated'})`
       );
@@ -379,6 +381,9 @@ export default class API {
     clearInterval(this.heartbeat);
     this.rateLimiter.destroy();
     this.authenticator.destroy();
+    this.clientManager?.destroy?.();
+    this.zoneHandler?.destroy?.();
+    this.ecosystemStore?.close?.();
     this.stateStore?.destroy?.().catch(() => {});
     this.wss.close();
     this.httpServer?.close?.();

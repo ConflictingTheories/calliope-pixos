@@ -53,8 +53,11 @@ export default defineConfig({
     // Hook timeout
     hookTimeout: 10000,
 
-    // Reporter options
+    // Reporter options (write HTML report under coverage/ instead of repo root /html)
     reporters: ['default', 'html'],
+    outputFile: {
+      html: './coverage/vitest-report/index.html',
+    },
 
     // Watch mode settings
     watch: false,

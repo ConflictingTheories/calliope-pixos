@@ -923,6 +923,21 @@ export function useProjectLifecycle({
       : null;
     if (starter && starterMapPath) {
       const files = { ...starter.files };
+      const starterZoneMatch = starterMapPath.match(/^maps\/([^/]+)\/map\.json$/);
+      const starterZoneId = starterZoneMatch?.[1] || 'main';
+      for (const p of Object.keys(files)) {
+        if (p.startsWith('maps/') && !p.startsWith(`maps/${starterZoneId}/`)) {
+          delete files[p];
+        }
+      }
+      if (files['manifest.json'] && typeof files['manifest.json'] === 'object') {
+        const mf = JSON.parse(JSON.stringify(files['manifest.json']));
+        mf.title = 'Empty Zone';
+        mf.formatVersion = mf.formatVersion || '1.2.0';
+        mf.initialZones = [starterZoneId];
+        mf.maps = [starterZoneId];
+        files['manifest.json'] = mf;
+      }
       const map = JSON.parse(JSON.stringify(files[starterMapPath]));
       map.sprites = (map.sprites || []).filter(s => s.bindCamera);
       map.portals = [];
@@ -947,7 +962,7 @@ export function useProjectLifecycle({
           description: 'A new PixoSpritz game',
           author: '',
           format: 'spritz',
-          formatVersion: '1.1.0',
+          formatVersion: '1.2.0',
           initialZones: ['main'],
           maps: ['main'],
           modes: ['explore'],
@@ -1234,6 +1249,7 @@ export function useProjectLifecycle({
     handleImportFilesToFolder,
     handleLoadTemplate,
     handleCreateBlankProject,
+    templates: templatesData?.templates || [],
     handleImportBakedSprite,
     handleImportBakedLayerSet,
   };

@@ -15,13 +15,20 @@ export default defineConfig({
   },
 
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, 'src'),
-      '@Components': path.resolve(__dirname, '../core-js/src/components'),
-      '@Engine': path.resolve(__dirname, '../core-js/src/engine'),
-      '@Spritz': path.resolve(__dirname, '../core-js/src/spritz'),
-      'pixospritz-core': path.resolve(__dirname, '../core-js/src/index.jsx'),
-    },
+    alias: [
+      { find: '@', replacement: path.resolve(__dirname, 'src') },
+      { find: '@Components', replacement: path.resolve(__dirname, '../core-js/src/components') },
+      { find: '@Engine', replacement: path.resolve(__dirname, '../core-js/src/engine') },
+      { find: '@Spritz', replacement: path.resolve(__dirname, '../core-js/src/spritz') },
+      {
+        find: /^pixospritz-core\/(.+)$/,
+        replacement: `${path.resolve(__dirname, '../core-js/src')}/$1`,
+      },
+      {
+        find: /^pixospritz-core$/,
+        replacement: path.resolve(__dirname, '../core-js/src/index.jsx'),
+      },
+    ],
   },
 
   server: {
@@ -108,7 +115,8 @@ function getContentType(filePath) {
     '.pxs': 'text/plain',
     '.pxc': 'text/plain',
     '.pxsl': 'text/plain',
-    '.pxz': 'application/x-pixozine+zip',
+    '.pxz': 'application/x-pixospritz+zip',
+    '.pxa': 'application/x-pixospritz-avatar+zip',
     '.glb': 'model/gltf-binary',
     '.gltf': 'model/gltf+json',
     '.obj': 'text/plain',

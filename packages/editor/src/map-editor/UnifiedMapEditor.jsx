@@ -1,18 +1,6 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – Enhanced Map Editor
- * ---------------------------------------------------------------
+ * PixoSpritz – Editor – UnifiedMapEditor (3-region WebGL 2D/3D map composer shell)
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
- * Thin composition shell for the 3-region WebGL 2D/3D map editor:
- * - render/mapWebGLRenderer.js (WebGL terrain/skirt caching, picking, model preview)
- * - hooks/useMapPackageAssets.js (ZIP asset discovery, GLTF clips, tileset hot-reload)
- * - hooks/useMapBrushTools.js (tile/height brush, fill, rect, line, copy/paste, resize)
- * - hooks/useMapEntities.js (entity selection, picking, CRUD)
- * - hooks/useMapCommands.js (commands, keymaps, px:map-mode events)
- * - hooks/useMapViewportInteraction.js (hover, drag-painting, cell/entity click picking)
- * - hooks/useMapHistory.js (single-source undo/redo store)
- * - panels/MapLayerInspector.jsx & panels/MapEntityInspector.jsx
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -35,7 +23,12 @@ import {
   createPaintingMachine,
   paintToolChange,
 } from './mapEditorMachines.js';
-import { buildMapSaveDocument, normalizeLight, inBounds } from './model/mapDocument.js';
+import {
+  buildMapSaveDocument,
+  mergeMapPortalsIntoSprites,
+  normalizeLight,
+  inBounds,
+} from './model/mapDocument.js';
 import { applyProceduralZoneToEditor } from './model/proceduralZone.js';
 import { useMapHistory } from './hooks/useMapHistory.js';
 import { useMapPackageAssets } from './hooks/useMapPackageAssets.js';
@@ -325,7 +318,7 @@ function UnifiedMapEditor({
 
       setMap(parsedMap);
       setCells(parsedCells || []);
-      setSprites(Array.isArray(parsedMap?.sprites) ? parsedMap.sprites : []);
+      setSprites(mergeMapPortalsIntoSprites(parsedMap));
       setObjects(Array.isArray(parsedMap?.objects) ? parsedMap.objects : []);
 
       const loadedTriggers = {

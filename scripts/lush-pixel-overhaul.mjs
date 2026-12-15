@@ -1142,16 +1142,18 @@ function buildAetherChronicles() {
   console.log('✓ Overhauled aether-chronicles tileset & mossy portal/fountain sprites');
 }
 
-buildBalambGarden();
-build1024Atlas(path.join(DEMOS, 'emberfall-haven', 'textures', 'emberfall_tiles.png'), PAL_DUSK_GRASS, PAL_MOSSY_STONE, PAL_CLIFF_EARTH, PAL_SACRED_WATER, 100, true);
-build1024Atlas(path.join(DEMOS, 'verdant-sanctum', 'textures', 'garden_tiles.png'), PAL_LUSH_GRASS, PAL_MOSSY_STONE, PAL_CLIFF_EARTH, PAL_SACRED_WATER, 200, true);
-build1024Atlas(path.join(DEMOS, 'skyward-citadel', 'textures', 'skyward_tiles.png'), PAL_SKY_GRASS, PAL_MARBLE, PAL_CLIFF_EARTH, PAL_OCEAN, 300, false);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  buildBalambGarden();
+  build1024Atlas(path.join(DEMOS, 'emberfall-haven', 'textures', 'emberfall_tiles.png'), PAL_DUSK_GRASS, PAL_MOSSY_STONE, PAL_CLIFF_EARTH, PAL_SACRED_WATER, 100, true);
+  build1024Atlas(path.join(DEMOS, 'verdant-sanctum', 'textures', 'garden_tiles.png'), PAL_LUSH_GRASS, PAL_MOSSY_STONE, PAL_CLIFF_EARTH, PAL_SACRED_WATER, 200, true);
+  build1024Atlas(path.join(DEMOS, 'skyward-citadel', 'textures', 'skyward_tiles.png'), PAL_SKY_GRASS, PAL_MARBLE, PAL_CLIFF_EARTH, PAL_OCEAN, 300, false);
 
-const arch96 = renderMossyPortalArchSheet(48, 64);
-for (const demo of ['emberfall-haven', 'verdant-sanctum', 'skyward-citadel']) {
-  writePng(path.join(DEMOS, demo, 'textures', 'sprites', 'portal_arch.png'), 96, 64, arch96);
+  const arch96 = renderMossyPortalArchSheet(48, 64);
+  for (const demo of ['emberfall-haven', 'verdant-sanctum', 'skyward-citadel']) {
+    writePng(path.join(DEMOS, demo, 'textures', 'sprites', 'portal_arch.png'), 96, 64, arch96);
+  }
+  console.log('✓ Overhauled emberfall-haven, verdant-sanctum & skyward-citadel lush tilesets & mossy portal arches');
+
+  buildAetherChronicles();
+  console.log('ALL 5 DEMOS OVERHAULED WITH LUSH 2.5HD PIXEL ART!');
 }
-console.log('✓ Overhauled emberfall-haven, verdant-sanctum & skyward-citadel lush tilesets & mossy portal arches');
-
-buildAetherChronicles();
-console.log('ALL 5 DEMOS OVERHAULED WITH LUSH 2.5HD PIXEL ART!');

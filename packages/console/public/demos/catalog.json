@@ -12,7 +12,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 0.59,
+    "uncompressedMB": 0.6,
     "armReady": true,
     "tags": [
       "Sci-Fantasy Tactical RPG",
@@ -36,7 +36,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 0.74,
+    "uncompressedMB": 0.75,
     "armReady": true,
     "tags": [
       "Flagship",
@@ -86,15 +86,9 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 2.95,
+    "uncompressedMB": 2.96,
     "armReady": true,
-    "tags": [
-      "Mythic Lantern Action-RPG",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "example-spritz",
@@ -109,7 +103,7 @@
     "manifest": "../demos/example-spritz/manifest.json",
     "pxzUrl": "../demos/example-spritz/elemental-trials.pxz",
     "zones": 15,
-    "uncompressedMB": 15.77,
+    "uncompressedMB": 15.72,
     "armReady": true,
     "tags": [
       "Classic Elemental Adventure RPG",
@@ -159,13 +153,7 @@
     "zones": 2,
     "uncompressedMB": 1.55,
     "armReady": true,
-    "tags": [
-      "2.5HD Action-Platformer",
-      "platformer",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "verdant-sanctum",
@@ -180,15 +168,8 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 1.35,
+    "uncompressedMB": 1.36,
     "armReady": true,
-    "tags": [
-      "Botanical Tactical RPG",
-      "explore",
-      "tactics",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   }
 ]

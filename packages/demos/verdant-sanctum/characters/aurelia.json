@@ -14,8 +14,5 @@
     "mag": 24,
     "spd": 16
   },
-  "skills": [
-    "sunblade_arc",
-    "verdant_bloom"
-  ]
+  "skills": ["sunblade_arc", "verdant_bloom"]
 }

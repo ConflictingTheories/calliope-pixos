@@ -1,4 +1,4 @@
-# Spritz Package Format — Specification v1.1.0
+# Spritz Package Format — Specification v1.2.0
 
 A **Spritz** (`.pxz`) is the distributable playable cartridge of the PixoSpritz ecosystem: an
 interactive, playable package (game, visual novel, diorama, interactive story) authored in
@@ -8,7 +8,8 @@ This document is the normative spec for PixoSpritz cartridge packages (`manifest
 
 **Version history:** v1.0.0 — initial versioned spec. v1.1.0 — adds the
 `playables` array (playable embed blocks, §8); additive-only, old packages
-migrate with no changes (§2.2).
+migrate with no changes (§2.2). v1.2.0 — adds `genre`, `trophies`, `byoc`,
+`network`, `saveConfig`, and `vfx` registry declarations (additive-only).
 
 ## 1. Package layout
 

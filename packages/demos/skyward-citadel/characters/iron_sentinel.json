@@ -13,7 +13,5 @@
     "def": 22,
     "spd": 10
   },
-  "skills": [
-    "iron_cleave"
-  ]
+  "skills": ["iron_cleave"]
 }

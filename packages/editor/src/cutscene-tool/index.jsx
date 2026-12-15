@@ -25,6 +25,7 @@ import CutscenePlayer from './CutscenePlayer';
 import FlowView from './FlowView.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
+import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import {
   parsePxcToVisualEvents as parseDSLToEvents,
   serializeVisualEventsToPxc as serializeEvents,
@@ -901,10 +902,20 @@ function CutsceneTool({
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState(null);
 
-  // History for undo/redo
-  const [history, setHistory] = useState([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-  const historyIndexRef = useRef(-1);
+  // History for undo/redo (StrictMode-safe via useUndoHistory)
+  const {
+    index: historyIndex,
+    entries: history,
+    canUndo,
+    canRedo,
+    commit: commitHistory,
+    reset: resetHistory,
+    undo: historyUndo,
+    redo: historyRedo,
+  } = useUndoHistory([{ type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} }], {
+    maxHistory: 60,
+    debounceMs: 350,
+  });
 
   // Speed state for player
   const [speed, setSpeed] = useState(60);
@@ -1010,67 +1021,32 @@ function CutsceneTool({
     }
   }, []);
 
-  const historyDebounceRef = useRef(null);
-
   // Push snapshot into history; supports debounced commits for text fields
-  const pushHistorySnapshot = useCallback((nextEvents, { debounced = false } = {}) => {
-    const commitNow = () => {
-      const snapshot = JSON.parse(JSON.stringify(nextEvents));
-      setHistory(prev => {
-        const idx = historyIndexRef.current;
-        const trimmed = prev.slice(0, idx + 1);
-        const updated = [...trimmed, snapshot];
-        historyIndexRef.current = updated.length - 1;
-        setHistoryIndex(updated.length - 1);
-        return updated;
-      });
-    };
-    if (historyDebounceRef.current) {
-      clearTimeout(historyDebounceRef.current);
-      historyDebounceRef.current = null;
-    }
-    if (debounced) {
-      historyDebounceRef.current = setTimeout(() => {
-        historyDebounceRef.current = null;
-        commitNow();
-      }, 350);
-    } else {
-      commitNow();
-    }
-    setDirty(true);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (historyDebounceRef.current) clearTimeout(historyDebounceRef.current);
-    };
-  }, []);
+  const pushHistorySnapshot = useCallback(
+    (nextEvents, { debounced = false } = {}) => {
+      commitHistory(nextEvents, { debounced });
+      setDirty(true);
+    },
+    [commitHistory]
+  );
 
   // Undo last action
   const undo = useCallback(() => {
-    if (historyIndex > 0) {
-      const nextIdx = historyIndex - 1;
-      const prevState = history[nextIdx];
-      historyIndexRef.current = nextIdx;
-      setEvents(prevState);
-      setTextContent(serializeEvents(prevState));
-      setHistoryIndex(nextIdx);
-      setDirty(true);
-    }
-  }, [history, historyIndex]);
+    const prevState = historyUndo();
+    if (!prevState) return;
+    setEvents(prevState);
+    setTextContent(serializeEvents(prevState));
+    setDirty(true);
+  }, [historyUndo]);
 
   // Redo next action
   const redo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      const nextIdx = historyIndex + 1;
-      const nextState = history[nextIdx];
-      historyIndexRef.current = nextIdx;
-      setEvents(nextState);
-      setTextContent(serializeEvents(nextState));
-      setHistoryIndex(nextIdx);
-      setDirty(true);
-    }
-  }, [history, historyIndex]);
+    const nextState = historyRedo();
+    if (!nextState) return;
+    setEvents(nextState);
+    setTextContent(serializeEvents(nextState));
+    setDirty(true);
+  }, [historyRedo]);
 
   // Undo/redo/save refs for global keymap
   const undoRef = useRef(null);
@@ -1098,10 +1074,10 @@ function CutsceneTool({
 
   useToolUndoRegistration(onRegisterUndoHandler, {
     scopeLabel: 'Cutscene Editor',
-    canUndo: historyIndex > 0,
-    canRedo: historyIndex < history.length - 1,
-    undoLabel: historyIndex > 0 ? 'Cutscene edit' : null,
-    redoLabel: historyIndex < history.length - 1 ? 'Cutscene edit' : null,
+    canUndo,
+    canRedo,
+    undoLabel: canUndo ? 'Cutscene edit' : null,
+    redoLabel: canRedo ? 'Cutscene edit' : null,
     undoEntries,
     redoEntries,
     undo,
@@ -1157,9 +1133,7 @@ function CutsceneTool({
       }
 
       setEvents(parsed);
-      historyIndexRef.current = 0;
-      setHistory([JSON.parse(JSON.stringify(parsed))]);
-      setHistoryIndex(0);
+      resetHistory(parsed);
       setDirty(false);
       setError(null);
       initialLoadDone.current = true;
@@ -1172,13 +1146,11 @@ function CutsceneTool({
         { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
       ];
       setEvents(defaultEvents);
-      historyIndexRef.current = 0;
-      setHistory([JSON.parse(JSON.stringify(defaultEvents))]);
-      setHistoryIndex(0);
+      resetHistory(defaultEvents);
       setDirty(false);
       initialLoadDone.current = true;
     }
-  }, [documentPath, content]);
+  }, [documentPath, content, resetHistory]);
 
   // Build portrait options from portrait/sprite image assets preserving archive paths
   const portraitOptions = useMemo(() => {
@@ -1250,12 +1222,13 @@ function CutsceneTool({
 
   const handleSave = useCallback(async () => {
     if (onSave) {
-      // Save as DSL script for .pxc files, JSON for others
+      // Save as DSL script for .pxc files, JSON for others (re-parse text mode edits too)
       if (fileExtension === '.pxc') {
         const dslScript = editorMode === 'text' ? textContent : serializeEvents(events);
         await onSave(dslScript);
       } else {
-        await onSave(events);
+        const eventsToSave = editorMode === 'text' ? parseDSLToEvents(textContent) : events;
+        await onSave(eventsToSave);
       }
       setDirty(false);
     } else {
@@ -1998,15 +1971,10 @@ function CutsceneTool({
               <Button appearance="primary" size="sm" style={{ flex: 1 }} onClick={handleSave}>
                 Save
               </Button>
-              <Button appearance="default" size="sm" onClick={undo} disabled={historyIndex <= 0}>
+              <Button appearance="default" size="sm" onClick={undo} disabled={!canUndo}>
                 Undo
               </Button>
-              <Button
-                appearance="default"
-                size="sm"
-                onClick={redo}
-                disabled={historyIndex >= history.length - 1}
-              >
+              <Button appearance="default" size="sm" onClick={redo} disabled={!canRedo}>
                 Redo
               </Button>
             </div>

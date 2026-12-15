@@ -279,7 +279,9 @@ export class Camera {
     // 1. Direct entity reference (ignore stale/removed sprites from inactive zones)
     if (this.followTarget && typeof this.followTarget === 'object') {
       const staleZone =
-        this.followTarget.zone && world?.currentZone && this.followTarget.zone !== world.currentZone;
+        this.followTarget.zone &&
+        world?.currentZone &&
+        this.followTarget.zone !== world.currentZone;
       if (this.followTarget.removed || this.followTarget.zone?._active === false || staleZone) {
         this.followTarget = null;
       } else {

@@ -111,5 +111,4 @@ structured context:
 `services/__tests__/`: `hardware-profiler.test.js` (tier mapping with injected
 env), `ai-tools.test.js` (schema validation, registry shape, error envelope),
 `context-assembler.test.js` (toggles, truncation, broken-repository resilience).
-Run with the editor's vitest suite. **Note: not executed here** — no
-`node_modules` in this environment; run `npm install && npm test` before merge.
+Run with `npx vitest run packages/editor/src/ai-generator`.

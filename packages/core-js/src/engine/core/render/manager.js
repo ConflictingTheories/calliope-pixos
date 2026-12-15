@@ -322,10 +322,7 @@ export default class RenderManager {
     // Initialize skybox
     this.skyboxManager.init();
 
-    // Initialize texture atlas for batched rendering
-    this.textureAtlas.init();
-
-    // Initialize shadow map depth FBO
+    // Initialize shadow map depth FBO (textureAtlas initializes lazily when used)
     this.shadowManager.init();
 
     // Initialize effect manager

@@ -28,22 +28,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "eco_sanctuary"
-      ],
+      "initialZones": ["eco_sanctuary"],
       "zones": 2,
-      "modes": [
-        "explore",
-        "tactics"
-      ],
+      "modes": ["explore", "tactics"],
       "manifestUrl": "/packages/demos/aether-chronicles/manifest.json",
-      "manifestSha256": "850a51629384729269ab8055400ceeb70b8c026e949ec743169ab2a261914061",
-      "uncompressedMB": 0.59,
+      "manifestSha256": "554e54df5a2885eaf35028274d6ccc873e1b2d9b65c9d2e39134991a92b60ba7",
+      "uncompressedMB": 0.6,
       "armReady": true,
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
-      "archiveBytes": 488535,
-      "archiveSha256": "89e061bb7bcae0910496df90573b79a7d465104360632753d4dfbe04aafd261a",
+      "archiveBytes": 492545,
+      "archiveSha256": "6ef99fd64c486e7d21bc5d7f5703f3ca8949f79ab617d77642eed8efa5b69e62",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -73,22 +68,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "astral_bridge"
-      ],
+      "initialZones": ["astral_bridge"],
       "zones": 2,
-      "modes": [
-        "explore",
-        "battle"
-      ],
+      "modes": ["explore", "battle"],
       "manifestUrl": "/packages/demos/astral-sanctum/manifest.json",
-      "manifestSha256": "e328ba21134a4efbf95bc52418fd61046ff8d2cd6619dbe959ca0b6fc0f5e74e",
-      "uncompressedMB": 0.74,
+      "manifestSha256": "dd3c5f59f307eabaa72ad2aaacc4e822107004a4d5b8bf4c80766f1859303a8d",
+      "uncompressedMB": 0.75,
       "armReady": true,
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
-      "archiveBytes": 540973,
-      "archiveSha256": "f0e2ea14e304254d082f6beab7d77818013bf62e0287f9d10a3416f817fc5d5f",
+      "archiveBytes": 543590,
+      "archiveSha256": "d95eb6b81330ab5ea7d7153b5737389c38cc120e8e11929bed50d5cab3afae34",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -116,22 +106,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "balamb_garden"
-      ],
+      "initialZones": ["balamb_garden"],
       "zones": 4,
-      "modes": [
-        "explore",
-        "battle"
-      ],
+      "modes": ["explore", "battle"],
       "manifestUrl": "/packages/demos/balamb-garden/manifest.json",
-      "manifestSha256": "13973704671faf97a9f35b6d0d9196bf106ca46308ce7a202552d000a83453f6",
+      "manifestSha256": "32119678896875a76a5a8064361e84fd7ddbd0d9043805e48510e739635fb159",
       "uncompressedMB": 15.14,
       "armReady": true,
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
-      "archiveBytes": 14461920,
-      "archiveSha256": "47d1733efe081818864b8bbfae69711f9f0acd9089aa5d1d8db9c8b1d47af049",
+      "archiveBytes": 2034907,
+      "archiveSha256": "65becbc089a098ae91b588b272de99cebccdc19efb9d94c7ea904c7f4b39da3c",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
@@ -143,13 +128,7 @@
       "description": "Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
       "genre": "Mythic Lantern Action-RPG",
-      "tags": [
-        "Mythic Lantern Action-RPG",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -158,21 +137,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "lantern_square"
-      ],
+      "initialZones": ["lantern_square"],
       "zones": 3,
-      "modes": [
-        "adventure"
-      ],
+      "modes": ["adventure"],
       "manifestUrl": "/packages/demos/emberfall-haven/manifest.json",
-      "manifestSha256": "e2698aeb0dcfeba3cc9b3239facf9a6afc82b48d0ef24db5226fcafa31888d2c",
-      "uncompressedMB": 2.95,
+      "manifestSha256": "a9cc3b035f258e0caa30e9300d551692482f3122712c8b857e4e3fa1424e073b",
+      "uncompressedMB": 2.96,
       "armReady": true,
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 1402606,
-      "archiveSha256": "64487c571aa24f58adc1f8c81449abd57b80261fabd8f0ce36417bfc9ee2863f",
+      "archiveBytes": 1405191,
+      "archiveSha256": "e181938bb219da5e60a36f12dcc1da126ec80c8e82b3735800971e81aefae2de",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -200,23 +175,17 @@
         "hasSaveConfig": true
       },
       "featured": false,
-      "initialZones": [
-        "village-hub"
-      ],
+      "initialZones": ["village-hub"],
       "zones": 15,
-      "modes": [
-        "explore",
-        "fight",
-        "tactics"
-      ],
+      "modes": ["explore", "fight", "tactics"],
       "manifestUrl": "/packages/demos/example-spritz/manifest.json",
-      "manifestSha256": "9bd2bbc29048cdab4909e9bf646ce820cd47cfc04c5ed3726602bbf575ac029f",
-      "uncompressedMB": 15.77,
+      "manifestSha256": "9c69585689c0653c872e4c8affbc67d7b9279f31e4aeaaf865f565760c3e7993",
+      "uncompressedMB": 15.72,
       "armReady": true,
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
-      "archiveBytes": 12213466,
-      "archiveSha256": "cd48a8eceec2c61e83112ec46c6aa44971784e7cd5548407dc46646f6c186048",
+      "archiveBytes": 12180108,
+      "archiveSha256": "7a2a7c522bb2ce8ec0420b6e558760ed28cdaf1767aae2e9afed0aef41efa197",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -244,21 +213,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "plaza_hub"
-      ],
+      "initialZones": ["plaza_hub"],
       "zones": 2,
-      "modes": [
-        "multiplayer"
-      ],
+      "modes": ["multiplayer"],
       "manifestUrl": "/packages/demos/lantern-plaza-mp/manifest.json",
-      "manifestSha256": "683764a4cea34f94b25c1343849d791714ee105439e4e28ec3ff754982f335d3",
+      "manifestSha256": "d8c0f09969fc36098eb002b74debd58f76452e605f52185251e0f5bd0c50e294",
       "uncompressedMB": 0.68,
       "armReady": true,
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "archiveBytes": 616583,
-      "archiveSha256": "f8d2dd0761d503dd05a64f87414b028bbcd0bd3eee5d1af5fd773cef8e80ff1e",
+      "archiveBytes": 617409,
+      "archiveSha256": "46d0ba9cf886bae0f64ccb2d1bfaf3a05b0d349ba310a7aa1232f155f2de8e61",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -270,13 +235,7 @@
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
       "genre": "2.5HD Action-Platformer",
-      "tags": [
-        "2.5HD Action-Platformer",
-        "platformer",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -285,21 +244,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "sunlit_keep"
-      ],
+      "initialZones": ["sunlit_keep"],
       "zones": 2,
-      "modes": [
-        "platformer"
-      ],
+      "modes": ["platformer"],
       "manifestUrl": "/packages/demos/skyward-citadel/manifest.json",
-      "manifestSha256": "94e5dd345f47ce3e0899cc6ef7eca64358cefd841266723efd455e166d1db467",
+      "manifestSha256": "f8962b59faf7831a7a3fa759dbb61490a4db24b1059a1c6e718d2bb0e6c3ef3d",
       "uncompressedMB": 1.55,
       "armReady": true,
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 912796,
-      "archiveSha256": "58410fe38474abcc21f66b77334670a3f74e7f87bf9107f0a253326dd07841be",
+      "archiveBytes": 914813,
+      "archiveSha256": "7073b790d1be4cc6dc8f50c7ed27ec70061f49b7827141b97d4d9583ff754366",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
@@ -327,22 +282,17 @@
         "hasSaveConfig": true
       },
       "featured": true,
-      "initialZones": [
-        "sunlit_terrace"
-      ],
+      "initialZones": ["sunlit_terrace"],
       "zones": 3,
-      "modes": [
-        "explore",
-        "tactics"
-      ],
+      "modes": ["explore", "tactics"],
       "manifestUrl": "/packages/demos/verdant-sanctum/manifest.json",
-      "manifestSha256": "6a25db9e4cfbc4b943650d9520a4b0eb98bcdc0ab59fd9f0d5e657296cdeb71b",
-      "uncompressedMB": 1.35,
+      "manifestSha256": "08fe3fb6667d8d6e501028c26aa1d82e969dc852189bdd15297815a852d21e36",
+      "uncompressedMB": 1.36,
       "armReady": true,
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 857570,
-      "archiveSha256": "c7a42a86843781c12a0d0f89d99e40a286b66fb4fbf25fdbbe9e0b4f703eeec2",
+      "archiveBytes": 859480,
+      "archiveSha256": "2a30ebc28b66d5ac2a628d20e6ab0f32e69f9ed3e138dc96048f08e1b8337955",
       "sourcePath": "packages/demos/verdant-sanctum"
     }
   ],

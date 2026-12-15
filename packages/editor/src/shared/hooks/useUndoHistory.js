@@ -3,6 +3,7 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 const DEFAULT_MAX_HISTORY = 100;
 
 function cloneValue(value) {
+  if (value === undefined) return undefined;
   if (typeof globalThis.structuredClone === 'function') {
     try {
       return globalThis.structuredClone(value);
@@ -13,6 +14,14 @@ function cloneValue(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function pushTrimmed(entries, index, snapshot, maxHistory) {
+  const base = entries.slice(0, index + 1);
+  base.push(snapshot);
+  const maxEntries = maxHistory || DEFAULT_MAX_HISTORY;
+  const trimmed = base.length > maxEntries ? base.slice(base.length - maxEntries) : base;
+  return trimmed;
+}
+
 function historyReducer(state, action) {
   switch (action.type) {
     case 'RESET': {
@@ -20,40 +29,59 @@ function historyReducer(state, action) {
       return {
         entries: [snapshot],
         index: 0,
+        draft: undefined,
+        hasDraft: false,
+      };
+    }
+    case 'DRAFT': {
+      return {
+        ...state,
+        draft: cloneValue(action.value),
+        hasDraft: true,
       };
     }
     case 'PUSH': {
-      const snapshot = cloneValue(action.value);
-      const base = state.entries.slice(0, state.index + 1);
-      base.push(snapshot);
-      const maxEntries = action.maxHistory || DEFAULT_MAX_HISTORY;
-      const trimmed = base.length > maxEntries ? base.slice(base.length - maxEntries) : base;
+      const hasExplicit = 'value' in action && action.value !== undefined;
+      if (!hasExplicit && !state.hasDraft) return state;
+      const snapshot = hasExplicit ? cloneValue(action.value) : cloneValue(state.draft);
+      const trimmed = pushTrimmed(state.entries, state.index, snapshot, action.maxHistory);
       return {
         entries: trimmed,
         index: trimmed.length - 1,
+        draft: undefined,
+        hasDraft: false,
       };
     }
-    case 'REPLACE_CURRENT': {
-      const snapshot = cloneValue(action.value);
-      const nextEntries = state.entries.slice();
-      nextEntries[state.index] = snapshot;
-      return {
-        entries: nextEntries,
-        index: state.index,
-      };
-    }
-    case 'UNDO': {
+    case 'FLUSH_AND_UNDO': {
+      if (state.hasDraft) {
+        const trimmed = pushTrimmed(
+          state.entries,
+          state.index,
+          cloneValue(state.draft),
+          action.maxHistory
+        );
+        return {
+          entries: trimmed,
+          index: Math.max(0, trimmed.length - 2),
+          draft: undefined,
+          hasDraft: false,
+        };
+      }
       if (state.index <= 0) return state;
       return {
         ...state,
         index: state.index - 1,
+        draft: undefined,
+        hasDraft: false,
       };
     }
     case 'REDO': {
-      if (state.index >= state.entries.length - 1) return state;
+      if (state.hasDraft || state.index >= state.entries.length - 1) return state;
       return {
         ...state,
         index: state.index + 1,
+        draft: undefined,
+        hasDraft: false,
       };
     }
     default:
@@ -62,9 +90,10 @@ function historyReducer(state, action) {
 }
 
 /**
- * React StrictMode-safe undo/redo history hook with optional debounced commits.
- * Keeps `entries` and `index` in a single atomic reducer to avoid double-invocation
- * bugs caused by calling nested state setters inside updater callbacks.
+ * React StrictMode-safe undo/redo history hook with debounced draft commits.
+ * Keeps `entries`, `index`, and uncommitted `draft` in a single pure reducer so
+ * debounced typing never overwrites pre-edit history snapshots and immediate
+ * undo/redo resolves synchronously.
  *
  * @template T
  * @param {T} initialValue
@@ -76,107 +105,98 @@ export function useUndoHistory(initialValue, options = {}) {
   const [state, dispatch] = useReducer(historyReducer, initialValue, init => ({
     entries: [cloneValue(init)],
     index: 0,
+    draft: undefined,
+    hasDraft: false,
   }));
 
   const stateRef = useRef(state);
-  stateRef.current = state;
-
   const debounceTimerRef = useRef(null);
-  const pendingValueRef = useRef(null);
 
-  const flushPending = useCallback(() => {
+  const applyAction = useCallback(action => {
+    const nextState = historyReducer(stateRef.current, action);
+    stateRef.current = nextState;
+    dispatch(action);
+    return nextState;
+  }, []);
+
+  const clearDebounce = useCallback(() => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    if (pendingValueRef.current !== null) {
-      const val = pendingValueRef.current;
-      pendingValueRef.current = null;
-      dispatch({ type: 'PUSH', value: val, maxHistory });
+  }, []);
+
+  const flushPending = useCallback(() => {
+    clearDebounce();
+    if (stateRef.current.hasDraft) {
+      applyAction({ type: 'PUSH', maxHistory });
     }
-  }, [maxHistory]);
+  }, [applyAction, clearDebounce, maxHistory]);
 
   useEffect(() => {
     return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
+      clearDebounce();
     };
-  }, []);
+  }, [clearDebounce]);
 
-  const current = state.entries[state.index];
+  const current = state.hasDraft ? state.draft : state.entries[state.index];
 
   const commit = useCallback(
     (nextValueOrUpdater, { debounced = false } = {}) => {
-      const prev =
-        pendingValueRef.current !== null
-          ? pendingValueRef.current
-          : stateRef.current.entries[stateRef.current.index];
+      const s = stateRef.current;
+      const prev = s.hasDraft ? s.draft : s.entries[s.index];
       const nextValue =
         typeof nextValueOrUpdater === 'function'
           ? nextValueOrUpdater(cloneValue(prev))
           : nextValueOrUpdater;
 
+      clearDebounce();
       if (debounced && debounceMs > 0) {
-        pendingValueRef.current = cloneValue(nextValue);
-        dispatch({ type: 'REPLACE_CURRENT', value: nextValue });
-        if (debounceTimerRef.current) {
-          clearTimeout(debounceTimerRef.current);
-        }
+        applyAction({ type: 'DRAFT', value: nextValue });
         debounceTimerRef.current = setTimeout(() => {
           debounceTimerRef.current = null;
-          if (pendingValueRef.current !== null) {
-            const committed = pendingValueRef.current;
-            pendingValueRef.current = null;
-            dispatch({ type: 'PUSH', value: committed, maxHistory });
+          if (stateRef.current.hasDraft) {
+            applyAction({ type: 'PUSH', maxHistory });
           }
         }, debounceMs);
       } else {
-        if (debounceTimerRef.current) {
-          clearTimeout(debounceTimerRef.current);
-          debounceTimerRef.current = null;
-        }
-        pendingValueRef.current = null;
-        dispatch({ type: 'PUSH', value: nextValue, maxHistory });
+        applyAction({ type: 'PUSH', value: nextValue, maxHistory });
       }
       return nextValue;
     },
-    [debounceMs, maxHistory]
+    [applyAction, clearDebounce, debounceMs, maxHistory]
   );
 
-  const reset = useCallback(nextValue => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
-    pendingValueRef.current = null;
-    dispatch({ type: 'RESET', value: nextValue });
-  }, []);
+  const reset = useCallback(
+    nextValue => {
+      clearDebounce();
+      applyAction({ type: 'RESET', value: nextValue });
+    },
+    [applyAction, clearDebounce]
+  );
 
   const undo = useCallback(() => {
-    flushPending();
-    if (stateRef.current.index <= 0) return null;
-    const prevValue = cloneValue(stateRef.current.entries[stateRef.current.index - 1]);
-    dispatch({ type: 'UNDO' });
-    return prevValue;
-  }, [flushPending]);
+    clearDebounce();
+    const s = stateRef.current;
+    if (!s.hasDraft && s.index <= 0) return null;
+    const nextState = applyAction({ type: 'FLUSH_AND_UNDO', maxHistory });
+    return cloneValue(nextState.entries[nextState.index]);
+  }, [applyAction, clearDebounce, maxHistory]);
 
   const redo = useCallback(() => {
-    flushPending();
-    if (stateRef.current.index >= stateRef.current.entries.length - 1) {
-      return null;
-    }
-    const nextValue = cloneValue(stateRef.current.entries[stateRef.current.index + 1]);
-    dispatch({ type: 'REDO' });
-    return nextValue;
-  }, [flushPending]);
+    clearDebounce();
+    const s = stateRef.current;
+    if (s.hasDraft || s.index >= s.entries.length - 1) return null;
+    const nextState = applyAction({ type: 'REDO' });
+    return cloneValue(nextState.entries[nextState.index]);
+  }, [applyAction, clearDebounce]);
 
   return {
     current,
     entries: state.entries,
     index: state.index,
-    canUndo: state.index > 0,
-    canRedo: state.index < state.entries.length - 1,
+    canUndo: state.hasDraft || state.index > 0,
+    canRedo: !state.hasDraft && state.index < state.entries.length - 1,
     commit,
     reset,
     undo,

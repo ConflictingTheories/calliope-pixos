@@ -288,9 +288,10 @@ export function set(mat, dest) {
 }
 
 /**
- * Checks whether an integer value is a power of 2 (bitwise test).
+ * Checks whether an integer value satisfies the bitwise power-of-2 test (`(value & (value - 1)) === 0`).
+ * Note: Returns `true` for `0` per legacy WebGL math contract (`matrix4.spec.js`).
  * @param {number} value - Integer to test.
- * @returns {boolean} `true` if `(value & (value - 1)) === 0`.
+ * @returns {boolean}
  */
 export function isPowerOf2(value) {
   return (value & (value - 1)) === 0;

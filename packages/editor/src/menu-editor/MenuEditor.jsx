@@ -16,10 +16,12 @@
  * Existing data is migrated on load: a bare `{ id, title, items }` or a
  * `{ menus: [...] }` array is normalised into the canonical shape.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Input, Tabs } from '@pixospritz/ui/studio';
 import { keymap } from '../shell/commands/keymap.js';
+import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import './menu-editor.css';
 
 const BLANK_MENU = () => ({
@@ -156,9 +158,20 @@ export default function MenuEditor({
   theme = null,
   onSaveTheme = null,
   onOpenHudStudio = null,
+  onRegisterUndoHandler = null,
 }) {
   const effectiveTabId = tabId || documentPath;
-  const [menus, setMenus] = useState(null);
+  const {
+    current: menus,
+    index: historyIndex,
+    entries: historyEntries,
+    canUndo,
+    canRedo,
+    commit: commitMenus,
+    reset: resetMenus,
+    undo: historyUndo,
+    redo: historyRedo,
+  } = useUndoHistory(null, { maxHistory: 50, debounceMs: 300 });
   const [selectedMenuId, setSelectedMenuId] = useState('');
   const [selectedItem, setSelectedItem] = useState(0);
   const [tab, setTab] = useState('items');
@@ -172,17 +185,13 @@ export default function MenuEditor({
   }, [theme]);
   const [error, setError] = useState('');
   const [previewSelection, setPreviewSelection] = useState(0);
-  const [history, setHistory] = useState([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
   const rootRef = useRef(null);
 
   useEffect(() => {
     try {
       const parsed = content ? JSON.parse(content) : null;
       const doc = normalizeMenusDocument(parsed);
-      setMenus(doc.menus);
-      setHistory([JSON.parse(JSON.stringify(doc.menus))]);
-      setHistoryIndex(0);
+      resetMenus(doc.menus);
       setSelectedMenuId(previous =>
         previous && doc.menus[previous] ? previous : Object.keys(doc.menus)[0] || ''
       );
@@ -193,63 +202,115 @@ export default function MenuEditor({
     } catch (cause) {
       setError(`Invalid menu JSON: ${cause.message}`);
     }
-  }, [content]);
+  }, [content, resetMenus]);
 
   const menu = menus?.[selectedMenuId];
 
-  const mut = updater => {
-    setMenus(current => {
-      if (!current) return current;
-      const next = updater(current);
-      setHistory(prev => {
-        const trimmed = prev.slice(0, historyIndex + 1);
-        const updated = [...trimmed, JSON.parse(JSON.stringify(next))].slice(-40);
-        setHistoryIndex(updated.length - 1);
-        return updated;
-      });
-      return next;
-    });
-    setDirty(true);
-  };
+  const mut = useCallback(
+    (updater, { debounced = false } = {}) => {
+      commitMenus(
+        current => {
+          if (!current) return current;
+          return updater(current);
+        },
+        { debounced }
+      );
+      setDirty(true);
+    },
+    [commitMenus]
+  );
 
-  const undo = () => {
-    if (historyIndex <= 0) return;
-    const nextIdx = historyIndex - 1;
-    setMenus(JSON.parse(JSON.stringify(history[nextIdx])));
-    setHistoryIndex(nextIdx);
+  const undo = useCallback(() => {
+    if (!canUndo) return;
+    historyUndo();
     setDirty(true);
-  };
+  }, [canUndo, historyUndo]);
 
-  const redo = () => {
-    if (historyIndex >= history.length - 1) return;
-    const nextIdx = historyIndex + 1;
-    setMenus(JSON.parse(JSON.stringify(history[nextIdx])));
-    setHistoryIndex(nextIdx);
+  const redo = useCallback(() => {
+    if (!canRedo) return;
+    historyRedo();
     setDirty(true);
-  };
+  }, [canRedo, historyRedo]);
 
   const undoRef = useRef(null);
   const redoRef = useRef(null);
   undoRef.current = undo;
   redoRef.current = redo;
 
+  const undoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, historyIndex) }, (_, i) => ({
+        id: `menu_u_${historyIndex - i}`,
+        label: `Menu edit #${historyIndex - i}`,
+      })),
+    [historyIndex]
+  );
+  const redoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, historyEntries.length - 1 - historyIndex) }, (_, i) => ({
+        id: `menu_r_${historyIndex + 1 + i}`,
+        label: `Menu edit #${historyIndex + 1 + i}`,
+      })),
+    [historyEntries.length, historyIndex]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: 'Menu Editor',
+    canUndo,
+    canRedo,
+    undoLabel: canUndo ? 'Menu edit' : null,
+    redoLabel: canRedo ? 'Menu edit' : null,
+    undoEntries,
+    redoEntries,
+    undo,
+    redo,
+  });
+
   useEffect(() => {
+    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
-      keymap.register('menu.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-      keymap.register('menu.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
-      keymap.register('menu.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('menu.undo', 'ctrl+z', () => undoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('menu.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('menu.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
     ];
     return () => offs.forEach(off => off());
-  }, []);
+  }, [onRegisterUndoHandler]);
 
-  const updateMenu = patch =>
-    mut(current => ({ ...current, [selectedMenuId]: { ...menu, ...patch } }));
+  const updateMenu = (patch, opts) =>
+    mut(
+      current => ({
+        ...current,
+        [selectedMenuId]: { ...(current[selectedMenuId] || {}), ...patch },
+      }),
+      opts
+    );
 
   const updateItem = (index, patch) =>
-    updateMenu({
-      items: menu.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-    });
+    mut(
+      current => {
+        const curMenu = current[selectedMenuId] || { items: [] };
+        return {
+          ...current,
+          [selectedMenuId]: {
+            ...curMenu,
+            items: (curMenu.items || []).map((item, i) =>
+              i === index ? { ...item, ...patch } : item
+            ),
+          },
+        };
+      },
+      { debounced: true }
+    );
 
   const addItem = () => {
     const id = uniqueItemId(menu.items, 'item');
@@ -371,7 +432,7 @@ export default function MenuEditor({
       normalized[id] = { ...value, items };
     }
     onSave({ menus: normalized });
-    setMenus(normalized);
+    resetMenus(normalized);
     setDirty(false);
     setError('');
   };
@@ -467,15 +528,10 @@ export default function MenuEditor({
           </p>
         </div>
         <div className="ps-menu-editor__header-actions">
-          <Button size="sm" appearance="ghost" disabled={historyIndex <= 0} onClick={undo}>
+          <Button size="sm" appearance="ghost" disabled={!canUndo} onClick={undo}>
             Undo
           </Button>
-          <Button
-            size="sm"
-            appearance="ghost"
-            disabled={historyIndex >= history.length - 1}
-            onClick={redo}
-          >
+          <Button size="sm" appearance="ghost" disabled={!canRedo} onClick={redo}>
             Redo
           </Button>
           <span
@@ -1003,6 +1059,7 @@ MenuEditor.propTypes = {
   theme: PropTypes.object,
   onSaveTheme: PropTypes.func,
   onOpenHudStudio: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };
 
 MenuIdField.propTypes = {

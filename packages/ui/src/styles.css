@@ -7,9 +7,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--px-font-sans, var(--font-sans, 'Inter', system-ui, sans-serif));
   font-weight: 600;
-  border-radius: var(--radius-md, 6px);
+  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
   border: 1px solid transparent;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 80ms ease;
@@ -22,7 +22,7 @@
 }
 
 .ps-btn:focus-visible {
-  outline: 2px solid var(--color-secondary, #4ecdc4);
+  outline: 2px solid var(--px-brand-secondary, var(--color-secondary, #4ecdc4));
   outline-offset: 2px;
 }
 
@@ -42,19 +42,19 @@
 }
 
 .ps-btn-primary {
-  background: var(--color-primary, #ececf1);
-  color: var(--color-on-primary, #0a0a12);
-  border-color: var(--color-primary, #ececf1);
+  background: var(--px-brand-primary, var(--color-primary, #ececf1));
+  color: var(--px-text-inverse, var(--color-on-primary, #0a0a12));
+  border-color: var(--px-brand-primary, var(--color-primary, #ececf1));
 }
 
 .ps-btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-light, #ffffff);
+  background: var(--px-brand-primary-hover, var(--color-primary-light, #ffffff));
 }
 
 .ps-btn-secondary {
-  background: var(--color-bg-tertiary, #151520);
-  color: var(--color-text, #f0f0f5);
-  border-color: var(--color-border-light, rgba(255, 255, 255, 0.15));
+  background: var(--px-bg-elevated, var(--color-bg-tertiary, #151520));
+  color: var(--px-text-primary, var(--color-text, #f0f0f5));
+  border-color: var(--px-border-default, var(--color-border-light, rgba(255, 255, 255, 0.15)));
 }
 
 .ps-btn-secondary:hover:not(:disabled) {
@@ -218,6 +218,10 @@
 .ps-modal-body {
   padding: 18px 20px;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
 }
 
 .ps-modal-footer {
@@ -265,8 +269,18 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: var(--color-bg-elevated, rgba(255, 255, 255, 0.08));
-  color: var(--color-text-primary, var(--color-text, #f0f0f5));
+  background: var(--px-bg-elevated, var(--color-bg-elevated, rgba(255, 255, 255, 0.08)));
+  color: var(--px-text-primary, var(--color-text, #f0f0f5));
+}
+
+.ps-badge-primary {
+  background: var(--px-brand-primary, var(--color-brand-primary, #ececf1));
+  color: var(--px-text-inverse, var(--color-text-inverse, #0a0a12));
+}
+
+.ps-badge-danger {
+  background: var(--color-error-quiet, rgba(239, 68, 68, 0.16));
+  color: var(--color-error-text, #f87171);
 }
 
 .ps-badge-success {
@@ -286,7 +300,7 @@
 
 .ps-badge-info {
   background: var(--color-info-quiet, rgba(78, 205, 196, 0.16));
-  color: var(--color-info-text, var(--color-brand-secondary, #4ecdc4));
+  color: var(--px-brand-secondary, var(--color-info-text, #4ecdc4));
 }
 
 .ps-spinner {
@@ -409,6 +423,11 @@
 .ps-icon-btn-medium {
   width: 30px;
   height: 30px;
+}
+
+.ps-icon-btn-large {
+  width: 36px;
+  height: 36px;
 }
 
 .ps-icon-btn:hover,

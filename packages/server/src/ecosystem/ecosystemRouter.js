@@ -26,16 +26,33 @@ function resolveCorsOrigin(req) {
     .filter(Boolean);
   if (configured.length === 0) return '*';
   const origin = req.headers?.origin || '';
-  return configured.includes(origin) ? origin : configured[0];
+  return configured.includes(origin) ? origin : null;
 }
 
-function setSecurityAndCorsHeaders(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', resolveCorsOrigin(req));
+function setSecurityAndCorsHeaders(req, res, { allowEmbed = false } = {}) {
+  const corsOrigin = resolveCorsOrigin(req);
+  if (corsOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', corsOrigin);
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Stripe-Signature');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  if (!allowEmbed) {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  }
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+}
+
+function resolveSafeRedirectUrl(candidate, allowedOrigin, fallbackUrl) {
+  if (!candidate || typeof candidate !== 'string') return fallbackUrl;
+  try {
+    const parsed = new URL(candidate, allowedOrigin);
+    if (parsed.origin !== new URL(allowedOrigin).origin) return fallbackUrl;
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return fallbackUrl;
+    return parsed.toString();
+  } catch {
+    return fallbackUrl;
+  }
 }
 
 function sendJson(req, res, statusCode, payload) {
@@ -168,17 +185,23 @@ export function createEcosystemRouter({
     max: rateLimitMax,
     maxEntries: rateLimitMaxEntries,
   });
+  const creatorLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: rateLimitMax,
+    maxEntries: rateLimitMaxEntries,
+  });
 
   return async function handleHttpRequest(req, res) {
-    setSecurityAndCorsHeaders(req, res);
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const pathname = url.pathname;
+    const allowEmbed = pathname.startsWith('/console') && url.searchParams.get('embed') === '1';
+    setSecurityAndCorsHeaders(req, res, { allowEmbed });
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
       res.end();
       return;
     }
 
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    const pathname = url.pathname;
     const forwardedIp = trustProxy ? req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() : null;
     const clientIp = forwardedIp || req.socket?.remoteAddress || 'local';
 
@@ -258,6 +281,11 @@ export function createEcosystemRouter({
       }
 
       if (req.method === 'POST' && pathname === '/api/creator/listings') {
+        if (!creatorLimiter(`creator:${clientIp}`)) {
+          return sendJson(req, res, 429, {
+            error: 'Too many creator write requests. Try shortly.',
+          });
+        }
         const user = extractAuthUser(req, authenticator, store);
         if (!user) {
           return sendJson(req, res, 401, { error: 'Sign in to publish to the Game Gallery.' });
@@ -267,7 +295,35 @@ export function createEcosystemRouter({
         return sendJson(req, res, 201, { listing });
       }
 
+      if (
+        (req.method === 'PUT' || req.method === 'DELETE') &&
+        pathname.startsWith('/api/creator/listings/')
+      ) {
+        if (!creatorLimiter(`creator:${clientIp}`)) {
+          return sendJson(req, res, 429, {
+            error: 'Too many creator write requests. Try shortly.',
+          });
+        }
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) {
+          return sendJson(req, res, 401, { error: 'Authentication required.' });
+        }
+        const listingId = decodeURIComponent(pathname.slice('/api/creator/listings/'.length));
+        if (req.method === 'PUT') {
+          const body = await readJsonBody(req);
+          const updated = store.updateListing(user.id, listingId, body);
+          return sendJson(req, res, 200, { listing: updated });
+        }
+        const result = store.deleteListing(user.id, listingId);
+        return sendJson(req, res, 200, result);
+      }
+
       if (req.method === 'POST' && pathname === '/api/creator/upload') {
+        if (!creatorLimiter(`creator:${clientIp}`)) {
+          return sendJson(req, res, 429, {
+            error: 'Too many creator write requests. Try shortly.',
+          });
+        }
         const user = extractAuthUser(req, authenticator, store);
         if (!user) {
           return sendJson(req, res, 401, { error: 'Sign in to upload a .pxz cartridge.' });
@@ -301,6 +357,21 @@ export function createEcosystemRouter({
           return sendJson(req, res, 400, { error: 'Valid cartridge slug is required.' });
         }
 
+        const cartridgeUrl = `/api/uploads/${slug}.pxz`;
+        const existingOwnerListing = [...store.catalog.values()].find(
+          item => item.manifestUrl === cartridgeUrl || item.downloadPath === cartridgeUrl
+        );
+        if (
+          existingOwnerListing &&
+          existingOwnerListing.creatorId &&
+          existingOwnerListing.creatorId !== user.id &&
+          user.role !== 'admin'
+        ) {
+          return sendJson(req, res, 409, {
+            error: `Slug "${slug}" is already owned by another creator. Choose a different slug.`,
+          });
+        }
+
         fs.mkdirSync(resolvedUploadsDir, { recursive: true });
         const targetPath = path.resolve(resolvedUploadsDir, `${slug}.pxz`);
         if (!targetPath.startsWith(`${resolvedUploadsDir}${path.sep}`)) {
@@ -308,7 +379,6 @@ export function createEcosystemRouter({
         }
         fs.writeFileSync(targetPath, zipBuf);
 
-        const cartridgeUrl = `/api/uploads/${slug}.pxz`;
         const playUrl = `/console/?manifest=${encodeURIComponent(cartridgeUrl)}`;
         const embedHtml = `<iframe src="${playUrl}&embed=1" width="960" height="640" style="border:0" allowfullscreen></iframe>`;
         const listing = store.createListing(user.id, {
@@ -318,6 +388,7 @@ export function createEcosystemRouter({
           category: metaOverrides.genre || validation.manifest.genre || 'RPG',
           manifestUrl: cartridgeUrl,
           downloadPath: cartridgeUrl,
+          remixedFromId: metaOverrides.remixedFromId || null,
           priceCents: 0,
         });
         return sendJson(req, res, 201, {
@@ -417,13 +488,23 @@ export function createEcosystemRouter({
         }
 
         const origin = `https://${req.headers.host || 'pixospritz.com'}`;
+        const safeSuccessUrl = resolveSafeRedirectUrl(
+          body.successUrl,
+          origin,
+          `${origin}/store.html?checkout=success&order=${order.id}`
+        );
+        const safeCancelUrl = resolveSafeRedirectUrl(
+          body.cancelUrl,
+          origin,
+          `${origin}/store.html?checkout=cancelled`
+        );
         const session = await createStripeCheckoutSession({
           secretKey: stripeSecretKey,
           items,
           orderId: order.id,
           customerEmail: order.email,
-          successUrl: body.successUrl || `${origin}/store.html?checkout=success&order=${order.id}`,
-          cancelUrl: body.cancelUrl || `${origin}/store.html?checkout=cancelled`,
+          successUrl: safeSuccessUrl,
+          cancelUrl: safeCancelUrl,
           metadata: {
             userId: order.userId || 'guest',
             itemIds: items.map(i => i.id).join(','),
@@ -507,31 +588,42 @@ export function createEcosystemRouter({
         return sendJson(req, res, 200, { received: true, ignored: true });
       }
 
+      if (req.method === 'POST' && pathname === '/api/downloads/refresh') {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        const body = await readJsonBody(req);
+        const refreshed = store.refreshDownloadToken(user.id, body.itemId);
+        return sendJson(req, res, 200, { download: refreshed });
+      }
+
       if (req.method === 'GET' && pathname.startsWith('/api/downloads/')) {
         const rawSuffix = pathname.slice('/api/downloads/'.length);
         const isFileEndpoint = rawSuffix.endsWith('/file');
         const token = decodeURIComponent(
           isFileEndpoint ? rawSuffix.slice(0, -'/file'.length) : rawSuffix
         );
-        const resolved = store.resolveDownloadToken(token);
+        const wantsBinary = isFileEndpoint || url.searchParams.get('download') === '1';
+        const resolved = store.resolveDownloadToken(token, { incrementCount: false });
         if (!resolved) {
           return sendJson(req, res, 404, { error: 'Download link not found or expired.' });
         }
 
-        const wantsBinary = isFileEndpoint || url.searchParams.get('download') === '1';
         if (wantsBinary) {
-          const artifactPath = resolvePackArtifactPath(
-            resolvedPacksDir,
-            resolved.downloadPath || resolved.item?.downloadPath
-          );
-          if (
-            !artifactPath ||
-            !fs.existsSync(artifactPath) ||
-            !fs.statSync(artifactPath).isFile()
-          ) {
+          const rawPath = resolved.downloadPath || resolved.item?.downloadPath;
+          const candidateDirs = [resolvedPacksDir, resolvedUploadsDir];
+          let artifactPath = null;
+          for (const dir of candidateDirs) {
+            const p = resolvePackArtifactPath(dir, rawPath);
+            if (p && fs.existsSync(p) && fs.statSync(p).isFile()) {
+              artifactPath = p;
+              break;
+            }
+          }
+          if (!artifactPath) {
             return sendJson(req, res, 404, { error: 'Download artifact file not found.' });
           }
           const buf = fs.readFileSync(artifactPath);
+          store.resolveDownloadToken(token, { incrementCount: true });
           const safeFilename = path.basename(artifactPath).replace(/"/g, '');
           setSecurityAndCorsHeaders(req, res);
           res.writeHead(200, {
@@ -553,6 +645,11 @@ export function createEcosystemRouter({
       }
 
       if (req.method === 'POST' && pathname === '/api/community/universes') {
+        if (!creatorLimiter(`creator:${clientIp}`)) {
+          return sendJson(req, res, 429, {
+            error: 'Too many creator write requests. Try shortly.',
+          });
+        }
         const user = extractAuthUser(req, authenticator, store);
         if (!user)
           return sendJson(req, res, 401, { error: 'Sign in to create a Shared Universe.' });

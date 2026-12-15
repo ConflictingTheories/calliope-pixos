@@ -40,6 +40,30 @@ static void ensure_dirs(const char* dir_path) {
     MKDIR(tmp);
 }
 
+static void sanitize_game_id(const char* raw, char* out, size_t out_size) {
+    if (!out || out_size == 0) return;
+    if (!raw || !raw[0]) {
+        snprintf(out, out_size, "default");
+        return;
+    }
+    size_t j = 0;
+    for (size_t i = 0; raw[i] != '\0' && j + 1 < out_size; i++) {
+        unsigned char c = (unsigned char)raw[i];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') || c == '-' || c == '_') {
+            out[j++] = (char)c;
+        } else if (c == '.' && i > 0 && raw[i - 1] != '.' && raw[i + 1] != '.') {
+            out[j++] = '.';
+        } else {
+            out[j++] = '_';
+        }
+    }
+    out[j] = '\0';
+    if (j == 0 || strcmp(out, ".") == 0 || strcmp(out, "..") == 0) {
+        snprintf(out, out_size, "default");
+    }
+}
+
 bool save_manager_slot_path(
     const char* base_dir,
     const char* game_id,
@@ -48,7 +72,8 @@ bool save_manager_slot_path(
     size_t out_size
 ) {
     if (!out_path || out_size < 32) return false;
-    const char* gid = (game_id && game_id[0]) ? game_id : "default";
+    char gid[128];
+    sanitize_game_id(game_id, gid, sizeof(gid));
     if (base_dir && base_dir[0]) {
         snprintf(out_path, out_size, "%s/%s/slot_%d.json", base_dir, gid, slot_id);
         return true;

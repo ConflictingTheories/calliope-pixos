@@ -581,7 +581,11 @@ export default class ModelObject extends Loadable {
           gl.uniform3fv(rm.shaderProgram.uDiffuse, [bc[0], bc[1], bc[2]]);
           const metallic = mat.metallic ?? 1.0;
           const roughness = mat.roughness ?? 1.0;
-          gl.uniform3fv(rm.shaderProgram.uSpecular, [metallic * 0.5, metallic * 0.5, metallic * 0.5]);
+          gl.uniform3fv(rm.shaderProgram.uSpecular, [
+            metallic * 0.5,
+            metallic * 0.5,
+            metallic * 0.5,
+          ]);
           gl.uniform1f(rm.shaderProgram.uSpecularExponent, (1 - roughness) * 100 + 2);
           gl.uniform1f(rm.shaderProgram.useDiffuse, 0.0);
         }
@@ -848,7 +852,10 @@ export default class ModelObject extends Loadable {
     if (!this.loaded || this.visible === false || this.removed) return;
     const rm = this.engine?.renderManager;
     const isShadowPass = Boolean(rm?.isShadowPass);
-    if (isShadowPass && (this.castShadow === false || rm?.shadowManager?.config?.castFromObjects === false)) {
+    if (
+      isShadowPass &&
+      (this.castShadow === false || rm?.shadowManager?.config?.castFromObjects === false)
+    ) {
       return;
     }
     // Increment object draw counter for debug metrics (skip shadow pass)

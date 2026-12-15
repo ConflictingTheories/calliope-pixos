@@ -26,16 +26,21 @@ import {
   openGeometryEditorEntry,
   openTilesetEditorEntry,
 } from './openers/tilesetOpeners.jsx';
-import { openCutsceneToolEntry } from './openers/cutsceneOpener.jsx';
+import {
+  openCutsceneToolEntry,
+  saveVfxPayload,
+  saveNewCutscene,
+} from './openers/cutsceneOpener.jsx';
 import {
   openTilesetWorkspaceTool,
   openAvatarViewerWorkspaceTab,
   openModelPreviewEmptyTab,
   openOverviewTabEntry,
+  openMenuWorkspaceTab,
 } from './openers/workspaceOpeners.jsx';
-import SkyboxEditor from '../components/SkyboxEditor.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
+const SkyboxEditor = getTool('skybox-editor').component;
 const AvatarArchiveViewer = getTool('avatar-viewer').component;
 const ModelPreview = getTool('model-preview').component;
 const SpriteBaker = getTool('sprite-baker').component;
@@ -546,11 +551,16 @@ export function useToolOpeners({
               onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
-              onSave={async vfxData => {
-                await writeFileRef.current?.(fullPath, JSON.stringify(vfxData, null, 2));
-                refreshPackageViewRef.current?.();
-                reportSaveOk(fullPath, `Saved ${entry.name}`);
-              }}
+              onSave={vfxData =>
+                saveVfxPayload({
+                  vfxData,
+                  currentPath: fullPath,
+                  findEntryByPath,
+                  writeFile: writeFileRef.current,
+                  refreshPackageView: refreshPackageViewRef.current,
+                  openFile: openFileRef.current,
+                })
+              }
               onExportPxc={async pxcSource => {
                 const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
                 await writeFileRef.current?.(pxcPath, pxcSource);
@@ -1165,68 +1175,24 @@ export function useToolOpeners({
         return;
       }
       if (toolId === 'menu-editor') {
-        const existingMenuTab = tabsRef.current.find(
-          t => t.id === 'menus.json' || t.id === 'menu.json' || t.id.endsWith('/menus.json')
-        );
-        if (existingMenuTab) {
-          setActiveTabId(existingMenuTab.id);
-          return;
-        }
-        const menusEntry = zip
-          ? findEntryByPath('menus.json') || findEntryByPath('menu.json')
-          : null;
-        if (menusEntry && openFileRef.current) {
-          openFileRef.current(menusEntry);
-          return;
-        }
-        if (activeMapPath && activeMapData?.menu) {
-          const zoneMenuText = JSON.stringify(activeMapData.menu, null, 2);
-          openTab(
-            `${activeMapPath}#menu`,
-            'Zone Menu',
-            <MenuEditorTool
-              key={`${activeMapPath}#menu`}
-              documentPath="menus.json"
-              core={toolCore}
-              text={zoneMenuText}
-              initialProps={{
-                theme: manifestData?.theme || null,
-                onSaveTheme: nextTheme =>
-                  handleSaveManifest({ ...(manifestData || {}), theme: nextTheme }),
-                onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
-              }}
-            />
-          );
-          return;
-        }
-        const defaultMenus = JSON.stringify(
-          {
-            menus: {
-              main: {
-                title: 'Main Menu',
-                items: [{ id: 'start', label: 'Start Game', action: 'close_menu' }],
-              },
-            },
-          },
-          null,
-          2
-        );
-        openTab(
-          'menus.json',
-          'menus.json',
-          <MenuEditorTool
-            key="menus.json"
-            documentPath="menus.json"
-            core={toolCore}
-            text={defaultMenus}
-            initialProps={{
-              theme: manifestData?.theme || null,
-              onSaveTheme: nextTheme =>
-                handleSaveManifest({ ...(manifestData || {}), theme: nextTheme }),
-              onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
-            }}
-          />
-        );
+        openMenuWorkspaceTab({
+          tabsRef,
+          setActiveTabId,
+          zip,
+          findEntryByPath,
+          openFileRef,
+          activeMapPath,
+          activeMapData,
+          setActiveMapData,
+          writeFileRef,
+          refreshPackageViewRef,
+          manifestData,
+          handleSaveManifest,
+          handleRailToolSelectRef,
+          openTab,
+          toolCore,
+          MenuEditorTool,
+        });
         return;
       }
 
@@ -1340,16 +1306,13 @@ export function useToolOpeners({
                 toast.info('Open or create a package to save VFX files.');
                 return;
               }
-              const slug =
-                String(vfxData?.id || 'skill')
-                  .toLowerCase()
-                  .replace(/[^a-z0-9_-]+/g, '_')
-                  .replace(/^_+|_+$/g, '') || 'skill';
-              const vfxPath = `vfx/${slug}.vfx.json`;
-              await writeFile(vfxPath, JSON.stringify(vfxData, null, 2));
-              refreshPackageView();
-              reportSaveOk(vfxPath, `Saved ${vfxPath}`);
-              toast(`Saved ${vfxPath}`);
+              const savedPath = await saveVfxPayload({
+                vfxData,
+                findEntryByPath,
+                writeFile,
+                refreshPackageView,
+              });
+              toast(`Saved ${savedPath}`);
             }}
             onExportPxc={async (pxcSource, skillLabel) => {
               if (!zip) {
@@ -1361,7 +1324,12 @@ export function useToolOpeners({
                   .toLowerCase()
                   .replace(/[^a-z0-9_-]+/g, '_')
                   .replace(/^_+|_+$/g, '') || 'crimson_flame';
-              const pxcPath = `vfx/${slug}.pxc`;
+              let pxcPath = `vfx/${slug}.pxc`;
+              if (findEntryByPath(pxcPath)) {
+                let n = 2;
+                while (findEntryByPath(`vfx/${slug}_${n}.pxc`)) n += 1;
+                pxcPath = `vfx/${slug}_${n}.pxc`;
+              }
               await writeFile(pxcPath, pxcSource);
               refreshPackageView();
               reportSaveOk(pxcPath, `Exported ${pxcPath}`);
@@ -1507,12 +1475,13 @@ export function useToolOpeners({
                 toast.info('Open or create a package to save cutscenes.');
                 return;
               }
-              const targetPath = 'cutscenes/new_scene.pxc';
-              const saveData =
-                typeof data === 'string' ? data : JSON.stringify({ events: data }, null, 2);
-              await writeFile(targetPath, saveData);
-              refreshPackageView();
-              reportSaveOk(targetPath, `Saved ${targetPath}`);
+              await saveNewCutscene({
+                data,
+                findEntryByPath,
+                writeFile,
+                refreshPackageView,
+                openFile: openFileRef.current,
+              });
             }}
           />,
           'tool'

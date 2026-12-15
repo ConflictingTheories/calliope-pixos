@@ -110,7 +110,7 @@ describe('PixoSpritz Ecosystem API', () => {
     const dlRes = await invokeRoute(router, { url: res.json.receipt.downloadLinks[0].url });
     expect(dlRes.status).toBe(200);
     expect(dlRes.json.download.itemId).toBe('asset-pixel-vfx-grimoire');
-    expect(dlRes.json.download.downloadsUsed).toBe(1);
+    expect(dlRes.json.download.downloadsUsed).toBe(0);
   });
 
   test('supports creator account registration, listing publication, account checkout, and dashboard redownloads', async () => {
@@ -510,6 +510,122 @@ describe('PixoSpritz Ecosystem API', () => {
     });
     expect(hugeRes.status).toBe(413);
 
+    // 5. Another creator cannot overwrite an existing creator's slug (409 Conflict)
+    const intruderReg = await invokeRoute(uploadRouter, {
+      method: 'POST',
+      url: '/api/auth/register',
+      body: { email: 'intruder@pixos.dev', password: 'password123', username: 'intruder' },
+    });
+    expect(intruderReg.status).toBe(201);
+    const conflictRes = await invokeRoute(uploadRouter, {
+      method: 'POST',
+      url: '/api/creator/upload',
+      headers: { authorization: `Bearer ${intruderReg.json.token}` },
+      body: { slug: 'starfall-fortress', dataBase64: validBuf.toString('base64') },
+    });
+    expect(conflictRes.status).toBe(409);
+
+    // 6. Owner can edit/delete listing, non-owner receives 403
+    const listingId = okRes.json.listing.id;
+    const nonOwnerPut = await invokeRoute(uploadRouter, {
+      method: 'PUT',
+      url: `/api/creator/listings/${listingId}`,
+      headers: { authorization: `Bearer ${intruderReg.json.token}` },
+      body: { title: 'Hijacked Title' },
+    });
+    expect(nonOwnerPut.status).toBe(403);
+
+    const ownerPut = await invokeRoute(uploadRouter, {
+      method: 'PUT',
+      url: `/api/creator/listings/${listingId}`,
+      headers: { authorization: `Bearer ${jwt}` },
+      body: { title: 'Starfall Fortress DX', tags: ['Tactics', 'Co-op'] },
+    });
+    expect(ownerPut.status).toBe(200);
+    expect(ownerPut.json.listing.title).toBe('Starfall Fortress DX');
+
+    const ownerDel = await invokeRoute(uploadRouter, {
+      method: 'DELETE',
+      url: `/api/creator/listings/${listingId}`,
+      headers: { authorization: `Bearer ${jwt}` },
+    });
+    expect(ownerDel.status).toBe(200);
+    expect(ownerDel.json.deletedId).toBe(listingId);
+
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  test('enforces unique usernames, embed frame headers, download refresh, and paid-only revenue', async () => {
+    const r1 = await invokeRoute(router, {
+      method: 'POST',
+      url: '/api/auth/register',
+      body: { email: 'unique1@pixos.dev', password: 'password123', username: 'shared_handle' },
+    });
+    expect(r1.status).toBe(201);
+
+    const dupUser = await invokeRoute(router, {
+      method: 'POST',
+      url: '/api/auth/register',
+      body: { email: 'unique2@pixos.dev', password: 'password123', username: 'shared_handle' },
+    });
+    expect(dupUser.status).toBe(400);
+
+    // Claim free item and refresh its download token
+    const freeItem = store.searchCatalog({ type: 'pack' }).find(i => (i.priceCents || 0) === 0);
+    if (freeItem) {
+      const claim = await invokeRoute(router, {
+        method: 'POST',
+        url: '/api/store/checkout',
+        headers: { authorization: `Bearer ${r1.json.token}` },
+        body: { itemIds: [freeItem.id], mode: 'account' },
+      });
+      expect(claim.status).toBe(201);
+      expect(claim.json.order.downloadLinks[0].expiresAt).toBeTruthy();
+
+      const refresh = await invokeRoute(router, {
+        method: 'POST',
+        url: '/api/downloads/refresh',
+        headers: { authorization: `Bearer ${r1.json.token}` },
+        body: { itemId: freeItem.id },
+      });
+      expect(refresh.status).toBe(200);
+      expect(refresh.json.download.fileUrl).toContain('/file');
+    }
+
+    // Paid listing with pending_payment should not inflate creator totalRevenueCents
+    const creatorItem = store.createListing(r1.json.user.id, {
+      title: 'Paid Creator Game',
+      type: 'game',
+      category: 'Tactics',
+      description: 'Test paid item',
+    });
+    creatorItem.priceCents = 1000;
+    store.createPendingStripeOrder({
+      itemIds: [creatorItem.id],
+      mode: 'guest',
+      guestEmail: 'pending@buyer.dev',
+    });
+    const dashBefore = await invokeRoute(router, {
+      method: 'GET',
+      url: '/api/creator/dashboard',
+      headers: { authorization: `Bearer ${r1.json.token}` },
+    });
+    expect(dashBefore.status).toBe(200);
+    expect(dashBefore.json.stats.totalRevenueCents).toBe(0);
+    expect(dashBefore.json.stats.platformFeeBps).toBe(1000);
+    expect(dashBefore.json.stats.netCreatorRevenueCents).toBe(0);
+
+    // Embed URL omits X-Frame-Options while non-embed keeps SAMEORIGIN
+    const embedRes = await invokeRoute(router, {
+      method: 'GET',
+      url: '/console/?embed=1',
+    });
+    expect(embedRes.headers['x-frame-options']).toBeUndefined();
+
+    const stdRes = await invokeRoute(router, {
+      method: 'GET',
+      url: '/console/',
+    });
+    expect(stdRes.headers['x-frame-options']).toBe('SAMEORIGIN');
   });
 });

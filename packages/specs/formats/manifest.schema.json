@@ -24,6 +24,10 @@
       "description": "Spritz package format version (semver). Absent in pre-1.0 packages; filled by the migration runner.",
       "default": "1.2.0"
     },
+    "id": {
+      "type": "string",
+      "description": "Stable package identifier slug"
+    },
     "title": {
       "type": "string",
       "description": "Game title"
@@ -227,6 +231,10 @@
             "minLength": 1,
             "description": "Unique playable ID within this package"
           },
+          "id": {
+            "type": "string",
+            "description": "Stable package identifier slug"
+          },
           "title": {
             "type": "string",
             "minLength": 1
@@ -283,6 +291,10 @@
             "type": "object",
             "description": "Content shown when the player cannot load (unsupported platform, blocked scripts)",
             "properties": {
+              "id": {
+                "type": "string",
+                "description": "Stable package identifier slug"
+              },
               "title": {
                 "type": "string"
               },
@@ -315,6 +327,10 @@
             "type": "string",
             "minLength": 1,
             "description": "Unique trophy ID within this game"
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable package identifier slug"
           },
           "title": {
             "type": "string",
@@ -359,6 +375,15 @@
           },
           "minItems": 2,
           "maxItems": 2
+        },
+        "aspectRatio": {
+          "type": ["string", "number"],
+          "description": "Preferred viewport aspect ratio (e.g. '16:9', '4:3', 1.777)"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": ["landscape", "portrait"],
+          "description": "Viewport orientation hint"
         },
         "fullscreen": {
           "type": "boolean"
@@ -770,6 +795,25 @@
         }
       },
       "additionalProperties": false
+    },
+    "aspectRatio": {
+      "type": ["string", "number"],
+      "description": "Top-level viewport aspect ratio fallback"
+    },
+    "display": {
+      "type": "object",
+      "description": "Display viewport overrides (width, height, aspectRatio)",
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "aspectRatio": { "type": ["string", "number"] }
+      },
+      "additionalProperties": true
+    },
+    "postProcessing": {
+      "type": "object",
+      "description": "Default zone/world post-processing pipeline settings (bloom, focalShift, colorGrade, vignette, chromaticAberration)",
+      "additionalProperties": true
     }
   }
 }

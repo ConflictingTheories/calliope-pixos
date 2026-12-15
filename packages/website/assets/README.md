@@ -7,10 +7,9 @@ This directory contains assets for the PixoSpritz marketing website.
 ```
 assets/
 ├── favicon.png          - Website favicon (32x32 or 64x64)
-├── placeholder-game.png - Default game card image (640x360, 16:9 ratio)
-├── games/              - Game screenshots and promotional images
-│   └── example-game.png
-└── screenshots/        - Additional website screenshots
+├── worlds/              - World & cartridge SVG artwork
+├── packs/               - Asset pack artwork
+└── games/               - Game screenshots and promotional images
 ```
 
 ## Image Specifications

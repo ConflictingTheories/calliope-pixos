@@ -561,23 +561,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     if (!el) throw new Error('mountBundle: element is required');
     if (!bundleData) throw new Error('mountBundle: bundle data is required');
 
-    // The viewport is resolved from the manifest unless the host pins one, so an
-    // embedded `.pxz` matches the Console instead of silently rendering 480×640.
-    const parsedManifestForViewport = await (async () => {
-      try {
-        const z = await JSZip.loadAsync(bundleData);
-        const entry = getManifestEntry(z);
-        if (!entry) return null;
-        return JSON.parse(await entry.async('string'));
-      } catch {
-        return null;
-      }
-    })();
-    const resolvedViewport = resolveViewportDimensions(parsedManifestForViewport);
-    const width = Number(options.width) > 0 ? Number(options.width) : resolvedViewport.width;
-    const height = Number(options.height) > 0 ? Number(options.height) : resolvedViewport.height;
-
-    // Optional full-archive SHA-256 verification
+    // Optional full-archive SHA-256 verification before ZIP parsing
     if (options.archiveSha256) {
       const bytes = bundleData instanceof Uint8Array ? bundleData : new Uint8Array(bundleData);
       const hash = await crypto.subtle.digest('SHA-256', bytes);
@@ -593,7 +577,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       }
     }
 
-    // Load archive and extract canonical manifest.json before verifying §8 manifestHash
+    // Load archive once and extract canonical manifest.json before verifying §8 manifestHash
     const zip = await JSZip.loadAsync(bundleData);
     const manifestEntry = getManifestEntry(zip);
     if (!manifestEntry) {
@@ -601,6 +585,16 @@ export default class SpritzPlayer extends DynamicSpritz {
     }
 
     const manifestText = await manifestEntry.async('string');
+
+    let parsedManifestForViewport = null;
+    try {
+      parsedManifestForViewport = JSON.parse(manifestText);
+    } catch {
+      parsedManifestForViewport = null;
+    }
+    const resolvedViewport = resolveViewportDimensions(parsedManifestForViewport);
+    const width = Number(options.width) > 0 ? Number(options.width) : resolvedViewport.width;
+    const height = Number(options.height) > 0 ? Number(options.height) : resolvedViewport.height;
 
     // Verify §8 bundle.manifestHash (8-char hex FNV-1a or 64-char hex SHA-256 of manifest)
     if (options.manifestHash) {

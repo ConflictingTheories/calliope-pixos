@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Lightbulb, X } from 'lucide-react';
+import { normalizeToolId } from './perspectives.js';
 import './ToolCoach.css';
 
 const STORAGE_KEY = 'pixospritz_coach_seen';
@@ -98,10 +99,6 @@ const TIPS = {
     title: 'Project history',
     body: 'Review saved changes here. Use it to remember what you changed before the last playtest.',
   },
-  'menu-editor-tool': {
-    title: 'Design a menu',
-    body: 'Menus are data: a title and a list of items with actions. Preview the flow before wiring it to a mode.',
-  },
   settings: {
     title: 'Project settings',
     body: 'The manifest lives here: title, starting zones, modes, resolution and save options. Invalid values block export.',
@@ -117,11 +114,12 @@ function readSeen() {
 }
 
 export default function ToolCoach({ toolId, enabled = true, replayKey = 0 }) {
+  const canonicalToolId = normalizeToolId(toolId) || toolId;
   const [visible, setVisible] = useState(false);
   const lastReplay = useRef(replayKey);
 
   useEffect(() => {
-    const tip = TIPS[toolId];
+    const tip = TIPS[canonicalToolId];
     if (!enabled || !tip) {
       setVisible(false);
       return;
@@ -131,17 +129,17 @@ export default function ToolCoach({ toolId, enabled = true, replayKey = 0 }) {
       setVisible(true);
       return;
     }
-    setVisible(!readSeen()[toolId]);
-  }, [toolId, enabled, replayKey]);
+    setVisible(!readSeen()[canonicalToolId]);
+  }, [canonicalToolId, enabled, replayKey]);
 
-  if (!visible || !TIPS[toolId]) return null;
-  const tip = TIPS[toolId];
+  if (!visible || !TIPS[canonicalToolId]) return null;
+  const tip = TIPS[canonicalToolId];
 
   const dismiss = () => {
     setVisible(false);
     try {
       const seen = readSeen();
-      seen[toolId] = true;
+      seen[canonicalToolId] = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(seen));
     } catch {
       /* storage may be unavailable */

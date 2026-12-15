@@ -6,25 +6,11 @@
   "formatVersion": "1.2.0",
   "description": "Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.",
   "author": "PixoSpritz",
-  "initialZones": [
-    "plaza_hub"
-  ],
-  "maps": [
-    "plaza_hub",
-    "duel_courtyard"
-  ],
-  "modes": [
-    "multiplayer"
-  ],
-  "tilesets": [
-    "plaza"
-  ],
-  "sprites": [
-    "traveler",
-    "guide_lyra",
-    "lantern_post",
-    "portal_arch"
-  ],
+  "initialZones": ["plaza_hub"],
+  "maps": ["plaza_hub", "duel_courtyard"],
+  "modes": ["multiplayer"],
+  "tilesets": ["plaza"],
+  "sprites": ["traveler", "guide_lyra", "lantern_post", "portal_arch"],
   "textures": [
     "textures/plaza_tiles.png",
     "textures/sprites/traveler.png",
@@ -41,13 +27,8 @@
     "audio/sfx/select.ogg",
     "audio/sfx/bell.ogg"
   ],
-  "scripts": [
-    "scripts/sprites/traveler.pxs",
-    "scripts/sprites/guide_lyra.pxs"
-  ],
-  "cutscenes": [
-    "cutscenes/plaza_welcome.pxc"
-  ],
+  "scripts": ["scripts/sprites/traveler.pxs", "scripts/sprites/guide_lyra.pxs"],
+  "cutscenes": ["cutscenes/plaza_welcome.pxc"],
   "triggers": [
     "triggers/zone/plaza_hub_load.pxs",
     "triggers/zone/duel_courtyard_load.pxs",
@@ -69,10 +50,7 @@
     "preset": "obsidian-forge"
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,
@@ -80,8 +58,10 @@
   },
   "saveConfig": {
     "enabled": true,
-    "maxSlots": 3,
+    "slots": 3,
     "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true,
     "includeFlags": true,
     "includeInventory": true
   },
@@ -94,9 +74,7 @@
   "byoc": {
     "enabled": true,
     "policy": "universe",
-    "allowedUniverses": [
-      "pixospritz-festival"
-    ],
+    "allowedUniverses": ["pixospritz-festival"],
     "allowCrossWorldWardrobe": true,
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
@@ -107,35 +85,21 @@
   "menus": {
     "start": {
       "title": "LANTERN PLAZA ONLINE",
-      "items": [
-        "Enter Plaza Hub",
-        "Guild & Emote Guide",
-        "Controls"
-      ]
+      "items": ["Enter Plaza Hub", "Guild & Emote Guide", "Controls"]
     },
     "pause": {
       "title": "GUILD COMMAND",
-      "items": [
-        "Resume",
-        "Travel to Duel Courtyard",
-        "Emote Guide",
-        "Controls"
-      ]
+      "items": ["Resume", "Travel to Duel Courtyard", "Emote Guide", "Controls"]
     }
   },
-  "characters": [
-    "characters/vanguard.json",
-    "characters/keeper.json"
-  ],
+  "characters": ["characters/vanguard.json", "characters/keeper.json"],
   "data": {
     "classes": "data/classes.json",
     "skills": "data/skills.json",
     "items": "data/items.json",
     "statuses": "data/statuses.json"
   },
-  "vfx": [
-    "vfx/beacon_ignition.vfx.json"
-  ],
+  "vfx": ["vfx/beacon_ignition.vfx.json"],
   "trophies": [
     {
       "id": "plaza_faction",

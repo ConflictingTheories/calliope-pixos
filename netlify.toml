@@ -11,7 +11,46 @@
   NODE_VERSION = "20"
 
 [[redirects]]
-  # Serve index.html for any path (useful for single-page routing / pretty URLs)
-  from = "/*"
-  to = "/index.html"
+  from = "/docs"
+  to = "/docs.html"
   status = 200
+
+[[redirects]]
+  from = "/store"
+  to = "/store.html"
+  status = 200
+
+[[redirects]]
+  from = "/games"
+  to = "/games.html"
+  status = 200
+
+[[redirects]]
+  from = "/creator"
+  to = "/creator.html"
+  status = 200
+
+[[redirects]]
+  from = "/editor"
+  to = "/editor/index.html"
+  status = 301
+
+[[redirects]]
+  from = "/console"
+  to = "/console/index.html"
+  status = 301
+
+[[headers]]
+  for = "/*.pxz"
+  [headers.values]
+    Content-Type = "application/octet-stream"
+
+[[headers]]
+  for = "/*.pxpack"
+  [headers.values]
+    Content-Type = "application/octet-stream"
+
+[[headers]]
+  for = "/*.pxa"
+  [headers.values]
+    Content-Type = "application/octet-stream"

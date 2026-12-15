@@ -3,13 +3,14 @@
 **Level:** Intermediate · **Duration:** 12 min · **Perspectives:** Craft → World
 
 In PixoSpritz, every 2.5HD map cell renders from a three-stage pipeline:
+
 1. **Tileset Atlas (`tilesets/<name>/tileset.json`)** — maps named texture regions (`GRASS`, `COBBLESTONE`, `WATER`) to grid coordinates on a spritesheet, plus collision flags, emissive glow, tile lights, and particle emitters.
 2. **Tile Definitions (`tilesets/<name>/tiles.json`)** — binds named tiles to top/side textures and a 3D block shape.
 3. **Block Geometry (`tilesets/<name>/geometry.json`)** — defines custom 3D block profiles (ramps, stairs, arches, columns, bridges) that turn flat tiles into tactile PS1/PS2-era architecture.
 
 ---
 
-## Step 1 — Slice Your Atlas in Craft → Tileset Editor
+## Step 1 — Slice Your Atlas in Tiles → Atlas (`tileset-editor`)
 
 1. Open **Craft → Tileset Atlas** and select your project's `tileset.json`.
 2. Switch the atlas toolbar to **Select** mode (default) and click any mapped cell to inspect its properties without overwriting existing tiles.
@@ -27,7 +28,7 @@ In PixoSpritz, every 2.5HD map cell renders from a three-stage pipeline:
 
 ## Step 3 — Sculpt 3D Block Shapes in Geometry Editor
 
-1. Click **Edit Block Geometry →** from the Tileset toolbar (or open **Craft → 3D Block Geometry**).
+1. Click **Edit Block Geometry →** from the Tileset toolbar (or open **Tiles → 3D Blocks**).
 2. Choose a base profile (`stair_n`, `ramp_e`, `pillar`, `arch`, or `overpass`) and preview it with live turntable rotation.
 3. Save `geometry.json`, then open **Tile Composer (`tiles.json`)** to link your new block shape to a tile ID such as `STONE_STAIRS`.
 
@@ -49,3 +50,7 @@ In PixoSpritz, every 2.5HD map cell renders from a three-stage pipeline:
 3. Press **Ctrl+T / Cmd+T** to launch Playtest:
    - Confirm your avatar walks smoothly up the stairs onto the upper terrace.
    - Confirm cliff side faces render without stretching and emissive tiles cast light onto nearby characters.
+
+## Next Step
+
+Continue to [Tutorial 7: Characters, State Database & Runtime Save Slots](07-characters-database-and-saves.md).

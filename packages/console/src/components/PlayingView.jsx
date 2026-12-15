@@ -269,7 +269,13 @@ export default function PlayingView({
         }
       }
     },
-    [onCloseControls, onCloseSaveDrawer, onToggleControls, onToggleSaveDrawer, syncTrophiesFromStore]
+    [
+      onCloseControls,
+      onCloseSaveDrawer,
+      onToggleControls,
+      onToggleSaveDrawer,
+      syncTrophiesFromStore,
+    ]
   );
 
   useEffect(() => {
@@ -330,7 +336,10 @@ export default function PlayingView({
   }, [showMoreMenu]);
 
   const remixUrl =
-    !standaloneMode && activePxzUrl ? buildStudioRemixUrl({ pxz: activePxzUrl }) : null;
+    !standaloneMode && (activePxzUrl || manifestUrl)
+      ? buildStudioRemixUrl({ pxz: activePxzUrl || undefined }) ||
+        (manifestUrl ? `../editor/index.html?manifestUrl=${encodeURIComponent(manifestUrl)}` : null)
+      : null;
 
   return (
     <div
@@ -535,8 +544,13 @@ export default function PlayingView({
               className="launcher-button secondary compact"
               onClick={onToggleTouchPad}
               aria-pressed={touchPadMode === true}
+              title="Cycle touch controls (Auto / On / Off)"
             >
-              Pad
+              {touchPadMode === 'auto'
+                ? 'Pad: Auto'
+                : touchPadMode === true
+                  ? 'Pad: On'
+                  : 'Pad: Off'}
             </button>
             <button
               type="button"
@@ -607,7 +621,7 @@ export default function PlayingView({
         className="screen-container"
         style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}
       >
-        <ErrorBoundary onReset={onReturnToLauncher}>
+        <ErrorBoundary onReset={onReturnToLauncher} isChromeless={isChromeless}>
           <PixosClient
             key={gameFile ? `${gameFile.name}-${gameFile.lastModified}` : manifestUrl}
             width={viewport.width}

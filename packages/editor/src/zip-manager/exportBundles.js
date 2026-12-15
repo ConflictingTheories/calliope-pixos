@@ -15,7 +15,7 @@ export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
   const bundle = new JSZip();
   const title = meta.title || name;
   const safeTitle = escapeHtml(title);
-  const res = Array.isArray(meta.settings?.resolution) ? meta.settings.resolution : [960, 640];
+  const res = Array.isArray(meta.settings?.resolution) ? meta.settings.resolution : [1280, 720];
 
   bundle.file('game.pxz', pxzBytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
   bundle.file(
@@ -58,7 +58,7 @@ export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
 export function buildDesktopReleaseBundle({ name, meta = {}, pxzBytes }) {
   const bundle = new JSZip();
   const title = meta.title || name;
-  const res = Array.isArray(meta.settings?.resolution) ? meta.settings.resolution : [960, 640];
+  const res = Array.isArray(meta.settings?.resolution) ? meta.settings.resolution : [1280, 720];
 
   bundle.file('assets/game.pxz', pxzBytes, {
     date: DETERMINISTIC_DATE,
@@ -73,8 +73,8 @@ export function buildDesktopReleaseBundle({ name, meta = {}, pxzBytes }) {
         productName: title,
         version: meta.version || '1.0.0',
         window: {
-          width: res[0] || 960,
-          height: res[1] || 640,
+          width: res[0] || 1280,
+          height: res[1] || 720,
           fullscreen: Boolean(meta.settings?.fullscreen),
         },
         bundledGame: 'assets/game.pxz',

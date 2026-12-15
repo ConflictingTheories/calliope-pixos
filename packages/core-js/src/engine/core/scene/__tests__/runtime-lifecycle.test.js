@@ -68,7 +68,9 @@ function createMockEngine() {
       aTextureCoord: 1,
       setMatrixUniforms: vi.fn(),
     },
-    effectPrograms: { picker: { aVertexPosition: 0, aTextureCoord: 1, setMatrixUniforms: vi.fn() } },
+    effectPrograms: {
+      picker: { aVertexPosition: 0, aTextureCoord: 1, setMatrixUniforms: vi.fn() },
+    },
     bindBuffer: vi.fn(),
   };
 
@@ -127,7 +129,13 @@ describe('Engine runtime lifecycle fixes (zones, physics, walkability, camera, p
     z1.bounds = [0, 0, 10, 10];
     z1._active = true;
     z1.lights = [{ id: 'torch_a', pos: [2, 2, 1] }];
-    const s1 = { id: 'avatar', pos: { x: 2, y: 2, z: 0 }, loaded: true, zone: z1, bindCamera: true };
+    const s1 = {
+      id: 'avatar',
+      pos: { x: 2, y: 2, z: 0 },
+      loaded: true,
+      zone: z1,
+      bindCamera: true,
+    };
     const o1 = { id: 'crate_a', pos: { x: 4, y: 4, z: 0 }, loaded: true, zone: z1 };
     z1.spriteList = [s1];
     z1.spriteDict = { avatar: s1 };
@@ -135,14 +143,24 @@ describe('Engine runtime lifecycle fixes (zones, physics, walkability, camera, p
     z1.objectDict = { crate_a: o1 };
     engine.physicsManager.addBody(s1);
     engine.physicsManager.addStaticBody(o1);
-    engine.physicsManager.addTriggerVolume({ id: 'zone:zone_a:portal', min: [0, 0, 0], max: [1, 1, 1] });
+    engine.physicsManager.addTriggerVolume({
+      id: 'zone:zone_a:portal',
+      min: [0, 0, 0],
+      max: [1, 1, 1],
+    });
     engine.renderManager.lightManager.addLight('torch_a');
     engine.renderManager.particleManager.addEmitter('zone:zone_a:embers', {});
 
     const z2 = new Zone('zone_b', world);
     z2.bounds = [50, 50, 60, 60]; // Deliberately non-overlapping with zone_a
     z2._active = true;
-    const s2 = { id: 'avatar', pos: { x: 52, y: 52, z: 0 }, loaded: true, zone: z2, bindCamera: true };
+    const s2 = {
+      id: 'avatar',
+      pos: { x: 52, y: 52, z: 0 },
+      loaded: true,
+      zone: z2,
+      bindCamera: true,
+    };
     z2.spriteList = [s2];
     z2.spriteDict = { avatar: s2 };
 

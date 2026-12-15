@@ -132,10 +132,11 @@ export default class CutsceneManager {
       this.skip();
     }
     this.active = true;
+    const prevCallbacks = { ...this.player.callbacks };
     // Wrap caller-provided callbacks so the owned player's onCutsceneEnd
     // (which flushes completion) is always preserved.
     const wrapped = {
-      ...this.player.callbacks,
+      ...prevCallbacks,
       ...callbacks,
       onCutsceneEnd: () => {
         this._flushCompletion();
@@ -143,10 +144,40 @@ export default class CutsceneManager {
         if (typeof callbacks.onEnd === 'function') callbacks.onEnd();
       },
     };
-    Object.assign(this.player.callbacks, wrapped);
+    this.player.callbacks = wrapped;
     try {
       await this.player.playCutscene(scriptText);
     } finally {
+      this.player.callbacks = prevCallbacks;
+      this.active = false;
+    }
+  };
+
+  /**
+   * Plays a `.pxc` or `.vfx.json` file path via the owned PxcPlayer.
+   * @param {string} filePath
+   * @param {object} [callbacks]
+   * @returns {Promise<void>}
+   */
+  playPxcFile = async (filePath, callbacks = {}) => {
+    if (this.active) {
+      this.skip();
+    }
+    this.active = true;
+    const prevCallbacks = { ...this.player.callbacks };
+    this.player.callbacks = {
+      ...prevCallbacks,
+      ...callbacks,
+      onCutsceneEnd: () => {
+        this._flushCompletion();
+        if (typeof callbacks.onCutsceneEnd === 'function') callbacks.onCutsceneEnd();
+        if (typeof callbacks.onEnd === 'function') callbacks.onEnd();
+      },
+    };
+    try {
+      await this.player.playCutsceneFile(filePath);
+    } finally {
+      this.player.callbacks = prevCallbacks;
       this.active = false;
     }
   };
@@ -278,13 +309,17 @@ export default class CutsceneManager {
     }
 
     this._currentPromise = promise;
-    Promise.resolve(promise).then(() => {
-      if (this._runToken !== token) return;
-      this._currentPromise = null;
-      if (this.active) {
-        this.update(0);
-      }
-    });
+    Promise.resolve(promise)
+      .catch(err => {
+        console.warn('[CutsceneManager] Step failed:', err);
+      })
+      .finally(() => {
+        if (this._runToken !== token) return;
+        this._currentPromise = null;
+        if (this.active) {
+          this.update(0);
+        }
+      });
   };
 
   /**

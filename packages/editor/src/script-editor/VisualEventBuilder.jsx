@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui/studio';
+import { VfxPicker } from '../shared/components/VfxPicker.jsx';
 import {
   EVENT_ACTIONS,
   EVENT_CONDITIONS,
@@ -72,13 +73,12 @@ function ActionFields({ action, onChange }) {
     case 'play_vfx':
       return (
         <>
-          <input
-            type="text"
-            className="ps-visual-events__input"
-            aria-label="VFX preset"
-            placeholder="sparkle"
+          <VfxPicker
+            label=""
             value={action.preset ?? ''}
-            onChange={e => patch({ preset: e.target.value })}
+            onChange={val => patch({ preset: val || 'sparkle' })}
+            allowEmpty={false}
+            showPreview={false}
           />
           <input
             type="number"

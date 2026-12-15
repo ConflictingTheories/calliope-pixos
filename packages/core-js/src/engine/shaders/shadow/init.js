@@ -31,11 +31,7 @@ export default function init(shaderProgram) {
   shaderProgram.alphaCutoff = gl.getUniformLocation(shaderProgram, 'uAlphaCutoff');
   shaderProgram.samplerUniform = gl.getUniformLocation(shaderProgram, 'uSampler');
 
-  shaderProgram.setMatrixUniforms = ({
-    scale = null,
-    sampler = 0.0,
-    alphaCutoff = 0.15,
-  } = {}) => {
+  shaderProgram.setMatrixUniforms = ({ scale = null, sampler = 0.0, alphaCutoff = 0.15 } = {}) => {
     const sm = self.shadowManager;
     if (shaderProgram.mMatrixUniform) {
       gl.uniformMatrix4fv(shaderProgram.mMatrixUniform, false, self.uModelMat);

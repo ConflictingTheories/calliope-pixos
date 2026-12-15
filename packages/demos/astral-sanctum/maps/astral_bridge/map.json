@@ -2,62 +2,25 @@
   "name": "Astral Bridge — Starlight Approach",
   "mode": "explore",
   "tileset": "astral_temple",
-  "bounds": [
-    0,
-    0,
-    18,
-    18
-  ],
+  "bounds": [0, 0, 18, 18],
   "skyboxShader": "cosmic",
   "audioSrc": "audio/music/bgm_astral_sanctum.wav",
   "atmosphere": {
-    "sunDirection": [
-      0.35,
-      -0.45,
-      0.82
-    ],
-    "sunColor": [
-      0.76,
-      0.84,
-      1
-    ],
+    "sunDirection": [0.35, -0.45, 0.82],
+    "sunColor": [0.76, 0.84, 1],
     "sunIntensity": 0.72,
-    "skyAmbient": [
-      0.22,
-      0.24,
-      0.46
-    ],
-    "groundAmbient": [
-      0.14,
-      0.1,
-      0.28
-    ],
-    "fogColor": [
-      0.09,
-      0.08,
-      0.22
-    ],
+    "skyAmbient": [0.22, 0.24, 0.46],
+    "groundAmbient": [0.14, 0.1, 0.28],
+    "fogColor": [0.09, 0.08, 0.22],
     "fogDensity": 0.12,
     "fogHeightFalloff": 0.24
   },
   "lights": [
     {
       "id": "bridge_brazier_sw",
-      "pos": [
-        6.5,
-        11.5,
-        1.6
-      ],
-      "color": [
-        0.35,
-        0.82,
-        1
-      ],
-      "attenuation": [
-        0.85,
-        0.5,
-        0.32
-      ],
+      "pos": [6.5, 11.5, 1.6],
+      "color": [0.35, 0.82, 1],
+      "attenuation": [0.85, 0.5, 0.32],
       "density": 0.9,
       "flicker": {
         "speed": 0.15,
@@ -66,21 +29,9 @@
     },
     {
       "id": "bridge_brazier_se",
-      "pos": [
-        11.5,
-        11.5,
-        1.6
-      ],
-      "color": [
-        0.35,
-        0.82,
-        1
-      ],
-      "attenuation": [
-        0.85,
-        0.5,
-        0.32
-      ],
+      "pos": [11.5, 11.5, 1.6],
+      "color": [0.35, 0.82, 1],
+      "attenuation": [0.85, 0.5, 0.32],
       "density": 0.9,
       "flicker": {
         "speed": 0.16,
@@ -89,21 +40,9 @@
     },
     {
       "id": "bridge_portal_glow",
-      "pos": [
-        8.5,
-        2.5,
-        2.4
-      ],
-      "color": [
-        0.72,
-        0.42,
-        1
-      ],
-      "attenuation": [
-        0.8,
-        0.45,
-        0.28
-      ],
+      "pos": [8.5, 2.5, 2.4],
+      "color": [0.72, 0.42, 1],
+      "attenuation": [0.8, 0.45, 0.28],
       "density": 0.95,
       "flicker": {
         "speed": 0.18,
@@ -115,22 +54,14 @@
     {
       "id": "bridge_stardust",
       "preset": "fireflies",
-      "pos": [
-        8.5,
-        8.5,
-        1.8
-      ],
+      "pos": [8.5, 8.5, 1.8],
       "rate": 8,
       "radius": 6
     },
     {
       "id": "portal_sparks",
       "preset": "embers",
-      "pos": [
-        8.5,
-        2.5,
-        2.2
-      ],
+      "pos": [8.5, 2.5, 2.2],
       "rate": 7,
       "radius": 2.5
     }
@@ -139,22 +70,14 @@
     {
       "id": "avatar",
       "type": "lyra_valkyrie",
-      "pos": [
-        8,
-        14,
-        0
-      ],
+      "pos": [8, 14, 0],
       "facing": "N",
       "bindCamera": true
     },
     {
       "id": "orion",
       "type": "orion_chronomage",
-      "pos": [
-        6,
-        13,
-        0
-      ],
+      "pos": [6, 13, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/orion_brief"
@@ -163,11 +86,7 @@
     {
       "id": "sera",
       "type": "sera_summoner",
-      "pos": [
-        11,
-        13,
-        0
-      ],
+      "pos": [11, 13, 0],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/sera_summon_preview"
@@ -176,11 +95,7 @@
     {
       "id": "pedestal_bahamut",
       "type": "summon_pedestal",
-      "pos": [
-        11,
-        3,
-        1
-      ],
+      "pos": [11, 3, 1],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/preview_celestial_judgment"
@@ -189,15 +104,9 @@
     {
       "id": "portal_to_throne",
       "type": "dimension_portal",
-      "pos": [
-        8,
-        2,
-        1
-      ],
+      "pos": [8, 2, 1],
       "facing": "S",
-      "zones": [
-        "sanctum_throne"
-      ],
+      "zones": ["sanctum_throne"],
       "targetPortal": "portal_to_bridge",
       "targetFacing": "N",
       "transition": {
@@ -212,31 +121,19 @@
     {
       "id": "brazier_sw",
       "type": "astral_brazier",
-      "pos": [
-        6,
-        11,
-        0
-      ],
+      "pos": [6, 11, 0],
       "facing": "S"
     },
     {
       "id": "brazier_se",
       "type": "astral_brazier",
-      "pos": [
-        11,
-        11,
-        0
-      ],
+      "pos": [11, 11, 0],
       "facing": "S"
     },
     {
       "id": "crystal_nw",
       "type": "eclipse_crystal",
-      "pos": [
-        6,
-        3,
-        1
-      ],
+      "pos": [6, 3, 1],
       "facing": "S"
     }
   ],

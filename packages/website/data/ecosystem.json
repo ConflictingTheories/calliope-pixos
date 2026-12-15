@@ -30,7 +30,7 @@
       "category": "Mental Models & Studio",
       "title": "Build Your First Spritz & Link Two Zones with Portals",
       "summary": "Learn the PixoSpritz mental model, paint two zones in the World perspective, wire a door portal, and playtest live with Ctrl+T.",
-      "href": "docs.html?topic=zones-portals"
+      "href": "docs.html?topic=tut-01"
     },
     {
       "id": "tut-event-scripting",
@@ -39,7 +39,7 @@
       "category": "PixoScript (.pxs)",
       "title": "Script NPC Events, Flags & Locked Gates in PixoScript",
       "summary": "Use the State Database and clean Lua-style pixos.* commands to build dialogue choices, keys, quests, and gated portals.",
-      "href": "docs.html?topic=scripting"
+      "href": "docs.html?topic=tut-02"
     },
     {
       "id": "tut-pixel-vfx",
@@ -48,16 +48,16 @@
       "category": "Cutscenes & VFX",
       "title": "Direct SpritzCut 2.0 Cutscenes & Native Pixel-Art VFX",
       "summary": "Combine camera rails, dialogue beats, pixel-art spell bursts, hit flashes, and iris wipes in the Studio Cutscene & VFX editors.",
-      "href": "docs.html?topic=cutscenes-vfx"
+      "href": "docs.html?topic=tut-03"
     },
     {
-      "id": "tut-multiplayer",
+      "id": "tut-custom-modes",
       "level": "Intermediate",
       "duration": "15 min",
-      "category": "Multiplayer & Networking",
-      "title": "Build Real-Time Multiplayer Worlds with WebSocket Sync",
-      "summary": "Configure manifest.network, sync live avatars across zones, and script cooperative server events using Lantern Plaza Online as a template.",
-      "href": "docs.html?topic=multiplayer"
+      "category": "Modes & HUD Studio",
+      "title": "Custom Modes, Input & HUD Studio",
+      "summary": "Register custom gameplay modes with pixos.register_mode, bind keyboard/gamepad controls, and design reactive HUD overlays.",
+      "href": "docs.html?topic=tut-04"
     },
     {
       "id": "tut-byoc",
@@ -123,6 +123,15 @@
       "license": "Creator-defined — see .pxz NOTICE",
       "featuredSpritzId": "game-aether-chronicles",
       "tags": ["Sci-Fantasy", "Visual Novel", "Cutscenes"]
+    },
+    {
+      "id": "pixospritz-festival",
+      "name": "PixoSpritz Festival Commons",
+      "tagline": "Social plazas, showcase worlds, and open BYOC traveler crossroads.",
+      "curator": "PixoSpritz Community",
+      "license": "Open Shared Universe",
+      "featuredSpritzId": "game-lantern-plaza-mp",
+      "tags": ["Multiplayer", "Social", "BYOC Ready"]
     }
   ],
   "catalog": [
@@ -140,9 +149,9 @@
       "archiveUrl": "/packs/hero-rig-pack.pxpack",
       "featured": true,
       "tags": ["Free", "16-Bit", "48x64", "BYOC"],
-      "description": "Formalized 48x64 (2x crisp) base hero rig plus 14 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, sword, and aura sheets.",
+      "description": "Formalized 48x64 (2x crisp) base hero rig plus 15 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, blade, and aura sheets.",
       "downloadPath": "/packs/hero-rig-pack.pxpack",
-      "previewBadge": "Free · 48x64 Rig"
+      "previewBadge": "Free · 1 Rig + 15 Layers"
     },
     {
       "id": "asset-pixel-vfx-grimoire",
@@ -158,9 +167,9 @@
       "archiveUrl": "/packs/pixel-vfx-grimoire.pxpack",
       "featured": true,
       "tags": ["Free", "VFX", "Transitions", "Pixel Art"],
-      "description": "24 native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, radiant slashes, iris & diamond wipes) ready for SpritzCut 2.0.",
+      "description": "6 native PixoSpritz dual-buffer pixel-art VFX presets and 4 SpritzCut 2.0 transition and choreography scripts ready for Studio.",
       "downloadPath": "/packs/pixel-vfx-grimoire.pxpack",
-      "previewBadge": "Free · 24 VFX"
+      "previewBadge": "Free · 6 VFX + 4 Cuts"
     },
     {
       "id": "asset-verdant-terrace-tiles",
@@ -176,9 +185,9 @@
       "archiveUrl": "/packs/verdant-terrace-tiles.pxpack",
       "featured": true,
       "tags": ["Free", "Tileset", "3D Props", "Fantasy"],
-      "description": "Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge props tuned for PixoSpritz 2.5D zones.",
+      "description": "26 tile definitions covering sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge geometry tuned for 2.5D zones.",
       "downloadPath": "/packs/verdant-terrace-tiles.pxpack",
-      "previewBadge": "Free · 160+ Tiles"
+      "previewBadge": "Free · 26 Tiles"
     },
     {
       "id": "asset-hearth-chiptune-ost",
@@ -194,9 +203,9 @@
       "archiveUrl": "/packs/hearth-chiptune-ost.pxpack",
       "featured": false,
       "tags": ["Free", "Audio", "OGG", "SFX"],
-      "description": "12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips.",
+      "description": "3 seamless fantasy OGG music loops plus 9 retro-crisp UI chimes, footsteps, impacts, and dialogue voice blips.",
       "downloadPath": "/packs/hearth-chiptune-ost.pxpack",
-      "previewBadge": "Free · 12 Loops + 40 SFX"
+      "previewBadge": "Free · 3 Loops + 9 SFX"
     },
     {
       "id": "asset-vn-dialogue-frames",
@@ -212,9 +221,9 @@
       "archiveUrl": "/packs/vn-dialogue-frames.pxpack",
       "featured": false,
       "tags": ["Free", "UI", "Visual Novel", "9-Slice"],
-      "description": "Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and interactive movies.",
+      "description": "4 verified 48x48 9-slice dialogue themes and borders for RPGs, visual novels, and interactive movies.",
       "downloadPath": "/packs/vn-dialogue-frames.pxpack",
-      "previewBadge": "Free · 6 UI Themes"
+      "previewBadge": "Free · 4 UI Themes"
     },
     {
       "id": "asset-space-opera-station",
@@ -341,6 +350,60 @@
       "description": "Treasure chests, glowing rune pads, animated torches, crates, barrels, doors, ladders, levers, and elemental crystal props with 3D geometry.",
       "downloadPath": "/packs/rpg-props-interactables.pxpack",
       "previewBadge": "Free · RPG Props"
+    },
+    {
+      "id": "asset-quest-journal",
+      "type": "asset",
+      "title": "Quest Journal Script Module",
+      "category": "Gameplay Scripts",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Official",
+      "universeId": "uni-emberfall",
+      "priceCents": 0,
+      "format": ".pxpack",
+      "packageKind": "pack",
+      "archiveUrl": "/packs/quest-journal.pxpack",
+      "featured": false,
+      "tags": ["Free", "Scripts", "Quests", "HUD"],
+      "description": "Drop-in PixoScript quest lifecycle tracker and JSON quest table with HUD journal updates and completion rewards.",
+      "downloadPath": "/packs/quest-journal.pxpack",
+      "previewBadge": "Free · Script Module"
+    },
+    {
+      "id": "asset-turn-battle",
+      "type": "asset",
+      "title": "Turn-Based Battle Script Module",
+      "category": "Gameplay Scripts",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Official",
+      "universeId": "uni-verdant-isles",
+      "priceCents": 0,
+      "format": ".pxpack",
+      "packageKind": "pack",
+      "archiveUrl": "/packs/turn-battle.pxpack",
+      "featured": false,
+      "tags": ["Free", "Scripts", "Combat", "RPG"],
+      "description": "Genre-agnostic turn-based battle loop in PixoScript with skill tables, defend/flee states, HP/MP meters, and XP/gold rewards.",
+      "downloadPath": "/packs/turn-battle.pxpack",
+      "previewBadge": "Free · Script Module"
+    },
+    {
+      "id": "asset-world-clock",
+      "type": "asset",
+      "title": "World Clock & Farming Script Module",
+      "category": "Gameplay Scripts",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Official",
+      "universeId": "pixospritz-festival",
+      "priceCents": 0,
+      "format": ".pxpack",
+      "packageKind": "pack",
+      "archiveUrl": "/packs/world-clock.pxpack",
+      "featured": false,
+      "tags": ["Free", "Scripts", "Simulation", "Farming"],
+      "description": "Day/night clock, calendar progression, and event-driven crop growth simulation module for town and slice-of-life sprites.",
+      "downloadPath": "/packs/world-clock.pxpack",
+      "previewBadge": "Free · Script Module"
     },
     {
       "id": "game-astral-sanctum",

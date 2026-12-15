@@ -292,7 +292,7 @@ export default class ShaderManager {
     }
 
     // Add setMatrixUniforms method
-    const self = this.renderManager;
+    const self = this.renderManager || {};
     self.ambientColor = self.ambientColor || [0.68, 0.72, 0.82];
     self.atmosphere = self.atmosphere || {
       sunDirection: [0.45, -0.55, 0.72],
@@ -488,8 +488,8 @@ export default class ShaderManager {
     const self = this.renderManager;
 
     // Use provided sources or get from renderManager
-    if (!vsSource) vsSource = self.particleVsSource || '';
-    if (!fsSource) fsSource = self.particleFsSource || '';
+    if (!vsSource) vsSource = self?.particleVsSource || '';
+    if (!fsSource) fsSource = self?.particleFsSource || '';
 
     const particleShaderProgram = linkGlProgram(gl, vsSource, fsSource, {
       label: 'particle',

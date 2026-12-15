@@ -5,7 +5,7 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { URL } = require('url');
+const { URL, pathToFileURL } = require('url');
 
 const ALLOWED_PACKAGE_EXT_RE = /\.(pxz|pxa|pxpack|zip|spritz)$/i;
 const AVATAR_FILE_EXT_RE = /\.(pxa|json)$/i;
@@ -108,14 +108,27 @@ function resolveEntryForMode(mode) {
     : resolveModeEntry('player', 'console', 'PIXOS_CONSOLE_URL');
 }
 
-function loadEntryIntoWindow(win, mode) {
+function loadEntryIntoWindow(win, mode, queryParams = null) {
   const entry = resolveEntryForMode(mode);
+  const query =
+    queryParams && typeof queryParams === 'object'
+      ? Object.fromEntries(
+          Object.entries(queryParams)
+            .filter(([, v]) => v !== undefined && v !== null && v !== '')
+            .map(([k, v]) => [k, String(v)])
+        )
+      : null;
+  const hasQuery = Boolean(query && Object.keys(query).length > 0);
   if (entry?.type === 'file') {
-    win.loadFile(entry.target);
+    win.loadFile(entry.target, hasQuery ? { query } : undefined);
     return true;
   }
   if (entry?.type === 'url') {
-    win.loadURL(entry.target);
+    const targetUrl = new URL(entry.target);
+    if (hasQuery) {
+      for (const [k, v] of Object.entries(query)) targetUrl.searchParams.set(k, v);
+    }
+    win.loadURL(targetUrl.toString());
     return true;
   }
   const cmd = mode === 'studio' ? 'npm run build:editor' : 'npm run build:console';
@@ -138,6 +151,10 @@ function deliverFileToRenderer(filePath) {
     } else {
       pendingAvatarPath = authorized;
     }
+    return;
+  }
+  if (/\.pxpack$/i.test(authorized) && activeMode !== 'studio') {
+    openStudioWindow({ filePath: authorized });
     return;
   }
   if (mainWindow && rendererReady) {
@@ -180,7 +197,12 @@ function lockDownWindowNavigation(win, getMode) {
     const allowedOrigin = entry?.type === 'url' ? new URL(entry.target).origin : null;
     try {
       const parsed = new URL(targetUrl);
-      const isAllowedFile = parsed.protocol === 'file:' && entry?.type === 'file';
+      const entryFileUrl = entry?.type === 'file' ? pathToFileURL(entry.target).href : null;
+      const isAllowedFile = Boolean(
+        entryFileUrl &&
+          parsed.protocol === 'file:' &&
+          `${parsed.protocol}//${parsed.host}${parsed.pathname}` === entryFileUrl
+      );
       const isAllowedHttp = allowedOrigin && parsed.origin === allowedOrigin;
       if (!isAllowedFile && !isAllowedHttp) {
         event.preventDefault();
@@ -188,6 +210,24 @@ function lockDownWindowNavigation(win, getMode) {
     } catch {
       event.preventDefault();
     }
+  });
+}
+
+function getTargetWindow() {
+  const focused = BrowserWindow.getFocusedWindow();
+  if (focused && !focused.isDestroyed()) return focused;
+  if (mainWindow && !mainWindow.isDestroyed()) return mainWindow;
+  if (studioWindow && !studioWindow.isDestroyed()) return studioWindow;
+  return null;
+}
+
+function attachFullscreenEvents(win) {
+  if (!win || win.isDestroyed()) return;
+  win.on('enter-full-screen', () => {
+    if (!win.isDestroyed()) win.webContents.send('fullscreen-change', true);
+  });
+  win.on('leave-full-screen', () => {
+    if (!win.isDestroyed()) win.webContents.send('fullscreen-change', false);
   });
 }
 
@@ -204,7 +244,9 @@ function buildAppMenu(bundledGame) {
           label: 'Open Game / Project (.pxz)…',
           accelerator: 'CmdOrCtrl+O',
           click: async () => {
-            const result = await dialog.showOpenDialog(mainWindow, {
+            const targetWin = getTargetWindow();
+            if (!targetWin) return;
+            const result = await dialog.showOpenDialog(targetWin, {
               properties: ['openFile'],
               filters: [
                 {
@@ -222,15 +264,14 @@ function buildAppMenu(bundledGame) {
           label: 'Load Character Avatar (.pxa)…',
           accelerator: 'CmdOrCtrl+Shift+O',
           click: async () => {
-            const result = await dialog.showOpenDialog(mainWindow, {
+            const targetWin = getTargetWindow();
+            if (!targetWin) return;
+            const result = await dialog.showOpenDialog(targetWin, {
               properties: ['openFile'],
               filters: [{ name: 'PixoSpritz Character Avatars', extensions: ['pxa', 'zip'] }],
             });
             if (!result.canceled && result.filePaths.length > 0) {
-              const authorized = authorizeLocalPath(result.filePaths[0]);
-              if (authorized && mainWindow && rendererReady) {
-                mainWindow.webContents.send('load-avatar', authorized);
-              }
+              deliverFileToRenderer(result.filePaths[0]);
             }
           },
         },
@@ -282,13 +323,28 @@ function switchWindowMode(mode) {
   return activeMode;
 }
 
-function openStudioWindow() {
+function openStudioWindow(options = null) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const query = {};
+  if (opts.pxz) query.pxz = opts.pxz;
+  if (opts.demo) query.demo = opts.demo;
+  if (opts.manifestUrl) query.manifestUrl = opts.manifestUrl;
+  const rawLocal = opts.filePath || opts.localPath;
+  const authorizedFile = rawLocal ? authorizeLocalPath(rawLocal) : null;
+
   if (studioWindow && !studioWindow.isDestroyed()) {
     studioWindow.focus();
+    if (authorizedFile) {
+      studioWindow.webContents.send('load-game', authorizedFile);
+    } else if (Object.keys(query).length > 0) {
+      loadEntryIntoWindow(studioWindow, 'studio', query);
+    }
     return true;
   }
+  const iconPath = path.join(__dirname, 'icon.png');
   studioWindow = new BrowserWindow({
     ...STUDIO_WINDOW_SIZE,
+    ...(fs.existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -298,7 +354,15 @@ function openStudioWindow() {
     title: STUDIO_TITLE,
   });
   lockDownWindowNavigation(studioWindow, () => 'studio');
-  loadEntryIntoWindow(studioWindow, 'studio');
+  attachFullscreenEvents(studioWindow);
+  if (authorizedFile) {
+    studioWindow.webContents.once('did-finish-load', () => {
+      if (studioWindow && !studioWindow.isDestroyed()) {
+        studioWindow.webContents.send('load-game', authorizedFile);
+      }
+    });
+  }
+  loadEntryIntoWindow(studioWindow, 'studio', query);
   studioWindow.on('closed', () => {
     studioWindow = null;
   });
@@ -331,6 +395,7 @@ function createWindow() {
   rendererReady = false;
 
   lockDownWindowNavigation(mainWindow, () => activeMode);
+  attachFullscreenEvents(mainWindow);
 
   mainWindow.webContents.on('did-finish-load', () => {
     rendererReady = true;
@@ -355,7 +420,7 @@ function createWindow() {
 
 ipcMain.handle('get-app-mode', () => activeMode);
 ipcMain.handle('switch-mode', (_event, mode) => switchWindowMode(mode));
-ipcMain.handle('open-studio-window', () => openStudioWindow());
+ipcMain.handle('open-studio-window', (_event, options) => openStudioWindow(options));
 ipcMain.handle('open-console-window', (_event, filePath) => {
   switchWindowMode('console');
   if (filePath) deliverFileToRenderer(filePath);
@@ -363,8 +428,9 @@ ipcMain.handle('open-console-window', (_event, filePath) => {
 });
 
 ipcMain.handle('open-project-dialog', async () => {
-  if (!mainWindow) return null;
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const targetWin = getTargetWindow();
+  if (!targetWin) return null;
+  const result = await dialog.showOpenDialog(targetWin, {
     properties: ['openFile'],
     filters: [
       { name: 'PixoSpritz Projects', extensions: ['pxz', 'pxpack', 'zip', 'spritz'] },
@@ -419,18 +485,34 @@ ipcMain.handle('get-save-dir', () => getSavesDir());
 
 ipcMain.handle('read-save', async (_event, slot) => {
   const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
-  if (!fs.existsSync(target)) return null;
-  return fs.promises.readFile(target, 'utf8');
+  if (!fs.existsSync(target)) return { ok: false, data: null };
+  try {
+    const raw = await fs.promises.readFile(target, 'utf8');
+    try {
+      return { ok: true, data: JSON.parse(raw) };
+    } catch {
+      return { ok: true, data: raw };
+    }
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Failed to read save' };
+  }
 });
 
 ipcMain.handle('write-save', async (_event, slot, data) => {
-  const text = String(data ?? '');
+  const text = typeof data === 'string' ? data : JSON.stringify(data ?? null);
   if (Buffer.byteLength(text, 'utf8') > MAX_SAVE_BYTES) {
     throw new Error(`Save payload exceeds maximum size (${MAX_SAVE_BYTES} bytes).`);
   }
   const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
   await fs.promises.writeFile(target, text, 'utf8');
-  return true;
+  return { ok: true };
+});
+
+ipcMain.handle('delete-save', async (_event, slot) => {
+  const target = path.join(getSavesDir(), `${sanitizeId(slot, 'slot0')}.json`);
+  if (!fs.existsSync(target)) return { ok: true, deleted: false };
+  await fs.promises.unlink(target);
+  return { ok: true, deleted: true };
 });
 
 /* BYOC Local Universal Avatar (.pxa / .json) storage */
@@ -474,8 +556,9 @@ ipcMain.handle('write-avatar', async (_event, avatarId, payload, format = 'pxa')
 });
 
 ipcMain.handle('open-avatar-dialog', async () => {
-  if (!mainWindow) return null;
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const targetWin = getTargetWindow();
+  if (!targetWin) return null;
+  const result = await dialog.showOpenDialog(targetWin, {
     properties: ['openFile'],
     filters: AVATAR_DIALOG_FILTERS,
   });
@@ -485,9 +568,10 @@ ipcMain.handle('open-avatar-dialog', async () => {
 });
 
 ipcMain.handle('toggle-fullscreen', () => {
-  if (!mainWindow) return false;
-  const next = !mainWindow.isFullScreen();
-  mainWindow.setFullScreen(next);
+  const targetWin = getTargetWindow();
+  if (!targetWin) return false;
+  const next = !targetWin.isFullScreen();
+  targetWin.setFullScreen(next);
   return next;
 });
 
@@ -499,6 +583,20 @@ const cliFile = extractArgvFile(process.argv);
 if (cliFile) {
   if (/\.pxa$/i.test(cliFile)) pendingAvatarPath = cliFile;
   else pendingOpenPath = cliFile;
+}
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, argv) => {
+    const incoming = extractArgvFile(argv);
+    if (incoming) deliverFileToRenderer(incoming);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
 }
 
 app.on('open-file', (event, filePath) => {

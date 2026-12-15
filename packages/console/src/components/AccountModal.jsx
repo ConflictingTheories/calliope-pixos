@@ -12,7 +12,9 @@ export default function AccountModal({
   onSignOut,
   onClose,
 }) {
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [email, setEmail] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const modalRef = useRef(null);
@@ -71,8 +73,9 @@ export default function AccountModal({
           <div>
             <p className="hub-modal-copy">
               Signed in as <strong>{accountSession.user.displayName}</strong> (
-              {accountSession.user.email}). Your spritzes and avatars from the PixoSpritz Hub are
-              linked to this PixoSpritz Console.
+              {accountSession.user.email}). Your claimed <code>.pxz</code> library from the Creator
+              Portal is linked to PixoSpritz Console; <code>.pxa</code> avatars remain stored
+              locally on your device.
             </p>
             <div className="hub-modal-actions hub-modal-actions-gap">
               <button type="button" className="launcher-button compact" onClick={onViewLibrary}>
@@ -90,10 +93,32 @@ export default function AccountModal({
         ) : (
           <div>
             <p className="hub-modal-copy">
-              Public spritzes are free to play without an account. Sign in to connect to a
-              self-hosted or configured PixoSpritz Hub server to sync your <code>.pxz</code> library
-              and <code>.pxa</code> avatars.
+              Public cartridges are free to play without an account. Sign in or register to connect
+              to a configured Creator Portal server to access your <code>.pxz</code> library;{' '}
+              <code>.pxa</code> avatars remain stored locally on your device.
             </p>
+            <div className="hub-modal-actions hub-modal-actions-gap" style={{ marginBottom: 10 }}>
+              <button
+                type="button"
+                className={`launcher-button compact${mode === 'login' ? '' : ' secondary'}`}
+                onClick={() => {
+                  setMode('login');
+                  setError('');
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className={`launcher-button compact${mode === 'register' ? '' : ' secondary'}`}
+                onClick={() => {
+                  setMode('register');
+                  setError('');
+                }}
+              >
+                Create Account
+              </button>
+            </div>
             <form
               onSubmit={async e => {
                 e.preventDefault();
@@ -104,11 +129,20 @@ export default function AccountModal({
                   return;
                 }
                 const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+                const endpoint = mode === 'register' ? '/auth/register' : '/auth/login';
+                const payload =
+                  mode === 'register'
+                    ? {
+                        email: clean,
+                        password,
+                        displayName: displayName.trim() || clean.split('@')[0],
+                      }
+                    : { email: clean, password };
                 try {
-                  const res = await fetch(`${apiBase}/auth/login`, {
+                  const res = await fetch(`${apiBase}${endpoint}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: clean, password }),
+                    body: JSON.stringify(payload),
                   });
                   const data = await res.json().catch(() => ({}));
                   if (res.ok && data.user) {
@@ -116,22 +150,36 @@ export default function AccountModal({
                     onClose();
                     return;
                   }
-                  if (res.status === 401) {
-                    setError(data.error || 'Invalid email or password.');
+                  if (res.status === 400 || res.status === 401 || res.status === 409) {
+                    setError(
+                      data.error ||
+                        (mode === 'register'
+                          ? 'Unable to register account.'
+                          : 'Invalid email or password.')
+                    );
                     return;
                   }
                   throw new Error(data.error || 'Account server is offline');
                 } catch {
                   setError(
-                    'PixoSpritz Hub server is currently unreachable. Public cartridges remain free to play offline.'
+                    'Creator Portal server is currently unreachable. Public cartridges remain free to play offline.'
                   );
                 }
               }}
               className="account-login-form"
             >
+              {mode === 'register' && (
+                <input
+                  type="text"
+                  placeholder="Display name"
+                  value={displayName}
+                  onChange={e => setDisplayName(e.target.value)}
+                  className="account-login-input"
+                />
+              )}
               <input
                 type="text"
-                placeholder="Email or username"
+                placeholder={mode === 'register' ? 'Email address' : 'Email or username'}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
@@ -139,7 +187,7 @@ export default function AccountModal({
               />
               <input
                 type="password"
-                placeholder="Password"
+                placeholder="Password (min 6 chars)"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
@@ -147,7 +195,7 @@ export default function AccountModal({
               />
               {error && <p className="account-login-error">{error}</p>}
               <button type="submit" className="launcher-button compact">
-                Sign In
+                {mode === 'register' ? 'Create Account' : 'Sign In'}
               </button>
             </form>
           </div>

@@ -42,7 +42,8 @@ for (const step of STEPS) {
   const npmArgs = step.rootScript
     ? ['run', step.rootScript, ...(step.args || [])]
     : ['run', step.script, '-w', step.pkg, '--if-present'];
-  const r = spawnSync('npm', npmArgs, { stdio: 'inherit', shell: true });
+  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const r = spawnSync(npmBin, npmArgs, { stdio: 'inherit' });
   if (r.status !== 0) {
     console.error(`[build] FAILED at step "${step.pkg}" (${step.label}) — aborting.`);
     process.exit(r.status ?? 1);

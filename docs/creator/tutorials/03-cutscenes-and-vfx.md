@@ -28,17 +28,23 @@ HERO: [expression=smile,position=left] The beacons are waking up!
 2. Trigger it from `modes/explore/setup.pxs` when the player first enters the world:
 
 ```lua
-function onStart()
-  if not pixos.get_flag("seen_opening") then
-    pixos.set_flag("seen_opening", true)
-    pixos.play_cutscene("cutscenes/opening.pxc")
-  end
-end
+pixos.register_mode("explore", {
+  setup = function()
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera("avatar")
+    if not pixos.get_flag("seen_opening") then
+      pixos.set_flag("seen_opening", true)
+      pixos.play_cutscene("cutscenes/opening.pxc")
+    end
+    return {}
+  end,
+  teardown = function() end
+})
 ```
 
 ## 3. Author & Wire a Custom Pixel-Art VFX Asset
 
-1. Switch to **Craft -> VFX Editor**, duplicate a spark burst preset into `vfx/ember_burst.vfx.json`, and customize its palette stops, particle count, and caster/target preview coordinates.
+1. Open **Story -> VFX** (`vfx-skill-editor`), duplicate a spark burst preset into `vfx/ember_burst.vfx.json`, and customize its palette stops, particle count, and caster/target preview coordinates.
 2. Trigger `vfx/ember_burst.vfx.json` directly from your cutscene (`@vfx`), from PixoScript, or declaratively via **VFX Hooks** in the Behavior Editor or Map Layer Inspector:
 
 ```text

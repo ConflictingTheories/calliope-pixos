@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import { HUD_THEME_PRESETS, resolveHudTheme, themeToCssVars } from 'pixospritz-core/components/hudThemes.js';
+import {
+  HUD_THEME_PRESETS,
+  resolveHudTheme,
+  themeToCssVars,
+} from 'pixospritz-core/components/hudThemes.js';
 
 export function resolveThemePreset(manifest) {
   const preset = resolveHudTheme(manifest?.theme).preset;
@@ -50,7 +54,11 @@ export default function StartMenuOverlay({
         onOpenControls?.();
         return;
       }
-      if (item.action === 'open_saves' || item.action === 'load_game' || item.action === 'save_game') {
+      if (
+        item.action === 'open_saves' ||
+        item.action === 'load_game' ||
+        item.action === 'save_game'
+      ) {
         onOpenSaves?.();
         return;
       }
@@ -127,9 +135,7 @@ export default function StartMenuOverlay({
 
         <h1 className="start-menu-title">{title}</h1>
 
-        {manifest?.description && (
-          <p className="start-menu-synopsis">{manifest.description}</p>
-        )}
+        {manifest?.description && <p className="start-menu-synopsis">{manifest.description}</p>}
 
         {showBriefing ? (
           <div className="start-menu-briefing" data-testid="start-menu-briefing">
@@ -187,11 +193,7 @@ export default function StartMenuOverlay({
 
         <div className="start-menu-footer">
           {trophies.length > 0 ? (
-            <button
-              type="button"
-              className="start-menu-trophy-pill"
-              onClick={onOpenTrophies}
-            >
+            <button type="button" className="start-menu-trophy-pill" onClick={onOpenTrophies}>
               🏆 {unlockedCount} / {trophies.length} Trophies
             </button>
           ) : (

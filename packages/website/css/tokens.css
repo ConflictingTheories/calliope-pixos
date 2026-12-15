@@ -53,3 +53,47 @@
   --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
   --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.48);
 }
+
+[data-theme='light'] {
+  /* Core Neutral Surfaces (Clean Paper Light Palette) */
+  --px-bg-base: #f5f5f7;
+  --px-bg-surface: #ffffff;
+  --px-bg-elevated: #eceef2;
+  --px-bg-hover: #e4e6ec;
+  --px-bg-active: #dcdde4;
+  --px-bg-inverse: #14141c;
+
+  /* Text Hierarchy */
+  --px-text-primary: #14141c;
+  --px-text-secondary: #4a4a5a;
+  --px-text-tertiary: #6a6a7c;
+  --px-text-inverse: #ffffff;
+
+  /* Brand & Accents */
+  --px-brand-primary: #14141c;
+  --px-brand-primary-hover: #000000;
+  --px-brand-primary-active: #2e2e3c;
+  --px-brand-secondary: #0d9488;
+  --px-brand-secondary-hover: #0f766e;
+  --px-brand-accent: #db2777;
+  --px-brand-warm: #d97706;
+  --px-ember: #ea580c;
+  --px-ember-bright: #f97316;
+  --px-gold: #b45309;
+
+  /* Borders */
+  --px-border-subtle: rgba(20, 20, 28, 0.08);
+  --px-border-default: rgba(20, 20, 28, 0.14);
+  --px-border-strong: rgba(20, 20, 28, 0.24);
+
+  /* Semantic Signal Colors */
+  --px-success: #16a34a;
+  --px-warning: #d97706;
+  --px-error: #dc2626;
+  --px-info: #2563eb;
+
+  /* Shadows */
+  --px-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.16);
+}

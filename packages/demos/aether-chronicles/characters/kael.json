@@ -14,8 +14,5 @@
     "mag": 14,
     "spd": 15
   },
-  "skills": [
-    "eco_slash",
-    "eco_surge"
-  ]
+  "skills": ["eco_slash", "eco_surge"]
 }

@@ -12,8 +12,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { Button, Field, Input, Modal, ProgressBar } from '@pixospritz/ui';
-import { Radio, RadioGroup } from '@pixospritz/ui/studio';
+import { Button, Field, Input, Modal, ProgressBar, Radio, RadioGroup } from '@pixospritz/ui/studio';
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 import { runPreflightValidation } from '../core/validation/preflightValidator.js';
@@ -307,7 +306,7 @@ export function ExportDialog({
                 maxHeight: 110,
                 overflowY: 'auto',
                 fontSize: 11,
-                color: 'var(--text-primary, #e2e8f0)',
+                color: 'var(--color-text-primary)',
               }}
             >
               {activeIssues.slice(0, 8).map((iss, idx) => {
@@ -325,7 +324,7 @@ export function ExportDialog({
                         style={{
                           background: 'none',
                           border: 'none',
-                          color: '#38bdf8',
+                          color: 'var(--color-brand-secondary)',
                           cursor: 'pointer',
                           textDecoration: 'underline',
                           padding: 0,
@@ -350,7 +349,7 @@ export function ExportDialog({
                 marginTop: 4,
                 fontSize: 11,
                 cursor: 'pointer',
-                color: 'var(--text-primary, #e2e8f0)',
+                color: 'var(--color-text-primary)',
               }}
             >
               <input

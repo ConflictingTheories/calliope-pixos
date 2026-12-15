@@ -194,6 +194,7 @@ export default function CharacterBuilderTool({
   zip = null,
   packageFiles = EMPTY_FILES,
   writeFile = null,
+  deleteFile = null,
   onSave = null,
   onRefresh = null,
   onOpenAsset = null,
@@ -454,6 +455,11 @@ export default function CharacterBuilderTool({
       try {
         await writeFile('manifest.json', JSON.stringify(updatedManifest, null, 2) + '\n');
         setManifestDoc(updatedManifest);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('px:manifest-updated', { detail: { manifest: updatedManifest } })
+          );
+        }
         await onRefresh?.();
         toast.success('Updated Player & Party settings in manifest.json');
       } catch (err) {
@@ -911,24 +917,35 @@ export default function CharacterBuilderTool({
       toast.warning(`Character ID "${cleanId}" already exists.`);
       return;
     }
+    const oldPath =
+      filePath && filePath.startsWith('characters/') && filePath.endsWith('.json')
+        ? filePath
+        : charData.id
+          ? `characters/${charData.id}.json`
+          : null;
     const updated = { ...charData, id: cleanId };
     setCharData(updated);
     const targetPath = `characters/${cleanId}.json`;
     if (typeof writeFile === 'function') {
       await writeFile(targetPath, JSON.stringify(updated, null, 2) + '\n');
+      if (oldPath && oldPath !== targetPath && typeof deleteFile === 'function') {
+        await deleteFile(oldPath);
+      }
       await onRefresh?.();
       if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
       else onOpenAsset?.(targetPath);
       setDirty(false);
-      toast.success(`Saved renamed character as ${targetPath}`);
+      toast.success(`Renamed character to ${targetPath}`);
     } else {
       setDirty(true);
     }
   }, [
     renameIdDraft,
     charData,
+    filePath,
     rosterEntries,
     writeFile,
+    deleteFile,
     onRefresh,
     onSelectCharacter,
     onOpenAsset,
@@ -950,13 +967,19 @@ export default function CharacterBuilderTool({
       return;
     }
     const cleanId = (charData.id || 'hero_custom').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-    const payload = JSON.stringify({ ...charData, id: cleanId }, null, 2) + '\n';
     const isFileMode =
       filePath &&
       filePath.startsWith('characters/') &&
       filePath.endsWith('.json') &&
       filePath === `characters/${cleanId}.json`;
     const targetPath = isFileMode ? filePath : `characters/${cleanId}.json`;
+    if (!isFileMode && targetPath !== filePath && rosterEntries.some(r => r.path === targetPath)) {
+      toast.warning(
+        `Character "${cleanId}" already exists at ${targetPath}. Rename first to avoid overwriting.`
+      );
+      return;
+    }
+    const payload = JSON.stringify({ ...charData, id: cleanId }, null, 2) + '\n';
 
     try {
       if (typeof onSave === 'function' && isFileMode) {
@@ -1004,15 +1027,16 @@ export default function CharacterBuilderTool({
     const onShellSave = e => {
       const targetTab = e?.detail?.tabId;
       if (targetTab && targetTab !== activeTabDocPath) return;
-      if (viewMode === 'schema' || filePath?.endsWith('character-schema.json')) {
-        handleSaveSchemaOnly();
-      } else {
-        handleSaveCharacter();
+      if (schemaDirty) {
+        void handleSaveSchemaOnly();
+      }
+      if (dirty) {
+        void handleSaveCharacter();
       }
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [activeTabDocPath, viewMode, filePath, handleSaveCharacter, handleSaveSchemaOnly]);
+  }, [activeTabDocPath, dirty, schemaDirty, handleSaveCharacter, handleSaveSchemaOnly]);
 
   const isDefaultAvatar = Boolean(
     playerConfig.defaultCharacterId && charData.id === playerConfig.defaultCharacterId
@@ -1818,6 +1842,7 @@ CharacterBuilderTool.propTypes = {
   zip: PropTypes.object,
   packageFiles: PropTypes.arrayOf(PropTypes.string),
   writeFile: PropTypes.func,
+  deleteFile: PropTypes.func,
   onSave: PropTypes.func,
   onRefresh: PropTypes.func,
   onOpenAsset: PropTypes.func,

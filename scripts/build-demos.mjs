@@ -22,21 +22,32 @@ const ARCHIVE_FILENAME_OVERRIDES = {
   'example-spritz': 'elemental-trials.pxz',
 };
 
-const EXCLUDED_DIRS = new Set(['__tests__', 'node_modules']);
-const EXCLUDED_FILES = new Set(['.DS_Store', 'Thumbs.db', 'package.json', 'package-lock.json']);
-const EXCLUDED_ROOT_EXTS = /\.(pxz|mjs|cjs|js)$/i;
+const EXCLUDED_DIRS = new Set(['__tests__', 'node_modules', 'callbacks', 'art_gen']);
+const DEMO_EXCLUDED_DIRS = {
+  'balamb-garden': new Set(['assets']),
+};
+const EXCLUDED_FILES = new Set([
+  '.DS_Store',
+  'Thumbs.db',
+  'package.json',
+  'package-lock.json',
+  'manifest.local.json',
+  'manifest.network.json',
+  'web3.js',
+]);
+const EXCLUDED_EXTS = /\.(pxz|mjs|cjs|js|py|md)$/i;
 
-function walkDir(absDir, relBase, zip) {
+function walkDir(absDir, relBase, zip, extraExcludedDirs = null) {
   for (const entry of readdirSync(absDir, { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue;
     const absPath = join(absDir, entry.name);
     const relPath = relBase ? posix.join(relBase, entry.name) : entry.name;
     if (entry.isDirectory()) {
-      if (EXCLUDED_DIRS.has(entry.name)) continue;
-      walkDir(absPath, relPath, zip);
+      if (EXCLUDED_DIRS.has(entry.name) || extraExcludedDirs?.has(entry.name)) continue;
+      walkDir(absPath, relPath, zip, extraExcludedDirs);
     } else if (entry.isFile()) {
       if (EXCLUDED_FILES.has(entry.name)) continue;
-      if (!relBase && EXCLUDED_ROOT_EXTS.test(entry.name)) continue;
+      if (EXCLUDED_EXTS.test(entry.name)) continue;
       zip.file(relPath, readFileSync(absPath), {
         date: new Date('1980-01-01T00:00:00.000Z'),
       });
@@ -56,7 +67,7 @@ export async function buildDemoArchive(demoDir, id, { ifMissing = false } = {}) 
   }
 
   const zip = new JSZip();
-  walkDir(demoDir, '', zip);
+  walkDir(demoDir, '', zip, DEMO_EXCLUDED_DIRS[id] || null);
 
   const buffer = await zip.generateAsync({
     type: 'nodebuffer',

@@ -4,7 +4,7 @@ import './HelpHub.css';
 
 const CORE_CONCEPTS = [
   [
-    'Spritz (.pxz)',
+    'Cartridge (.pxz)',
     'Your whole game: maps, sprites, scripts, cutscenes, audio and data in one portable file.',
   ],
   [
@@ -134,8 +134,8 @@ export default function HelpHub({
               live.
             </li>
             <li>
-              Select an asset in the catalog and use the inspector&apos;s <strong>Uses</strong> /{' '}
-              <strong>Used by</strong> links to see how the package fits together.
+              Open <strong>Project Overview</strong> or press <kbd>Ctrl</kbd>+<kbd>P</kbd> to jump
+              between maps, scripts, and assets across your project.
             </li>
             <li>
               Press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type what you want to do. The command palette

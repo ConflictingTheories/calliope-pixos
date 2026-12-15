@@ -227,7 +227,10 @@ export default class GLEngine {
       initial: 'constructed',
       states: {
         constructed: {
-          on: { INIT_START: { target: 'initializing' } },
+          on: {
+            INIT_START: { target: 'initializing' },
+            DESTROY: { target: 'destroyed' },
+          },
         },
         initializing: {
           on: {
@@ -344,7 +347,14 @@ export default class GLEngine {
    */
   async playVfx(vfxPathOrDef) {
     if (typeof vfxPathOrDef === 'string') {
-      await this.cutsceneManager.playPxc(vfxPathOrDef);
+      const trimmed = vfxPathOrDef.trim();
+      const looksLikePath =
+        /\.(pxc|vfx\.json|json)$/i.test(trimmed) || trimmed.includes('/') || trimmed.includes('\\');
+      if (looksLikePath && typeof this.cutsceneManager.playPxcFile === 'function') {
+        await this.cutsceneManager.playPxcFile(trimmed);
+      } else {
+        await this.cutsceneManager.playPxc(trimmed);
+      }
     } else if (vfxPathOrDef && typeof vfxPathOrDef === 'object') {
       await this.cutsceneManager.playVfxTimeline(vfxPathOrDef);
     }
@@ -763,7 +773,7 @@ export default class GLEngine {
     // End Post-Processing Pass (renders to screen with effects)
     this.renderManager.endScene(timestamp);
 
-    this.cutsceneManager.update(); // Update cutscene (if applicable)
+    this.cutsceneManager.update(rawDelta * 1000); // Update cutscene with real elapsed ms
     this.renderManager.updateTransition(); // Update transitions
     this.inputManager?.gamepad?.render?.(); // Render legacy canvas gamepad if attached
 
@@ -955,6 +965,13 @@ export default class GLEngine {
     this._callbackManager?.clear?.();
     this._scriptEventListeners?.clear?.();
     this.saveManager?.dispose?.();
+    if (this.trophyManager?._syncTimer) {
+      clearTimeout(this.trophyManager._syncTimer);
+      this.trophyManager._syncTimer = null;
+    }
+    this.stateRegistry?.clear?.();
+    this.avatarBundleManager?.clear?.();
+    this._worldMerger = null;
     this.networkManager?.disconnect?.();
     const world = this.spritz?.world;
     if (world) {
@@ -1021,7 +1038,11 @@ export default class GLEngine {
     this.ctx = null;
     this.gp = null;
     this.spritz = null;
-    if (this.lifecycle.matches('running') || this.lifecycle.matches('stopped')) {
+    if (
+      this.lifecycle.matches('constructed') ||
+      this.lifecycle.matches('running') ||
+      this.lifecycle.matches('stopped')
+    ) {
       this.lifecycle.send({ type: 'DESTROY' });
     }
   }

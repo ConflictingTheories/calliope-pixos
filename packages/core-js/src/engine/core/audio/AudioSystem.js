@@ -117,7 +117,11 @@ export default class AudioSystem {
             DISPOSE: { target: 'disposed' },
           },
         },
-        disposed: {},
+        disposed: {
+          on: {
+            INIT_START: { target: 'initializing' },
+          },
+        },
       },
     });
 
@@ -141,6 +145,8 @@ export default class AudioSystem {
     this.stemGroups = new Map();
     /** @type {number} Monotonic sequence counter to cancel stale async playMusic loads */
     this._musicSeq = 0;
+    /** @type {number} Monotonic track ID counter to prevent same-ms collisions */
+    this._trackIdSeq = 0;
     /** @type {string|null} Currently playing music track key for deduplication */
     this._currentMusicKey = null;
   }
@@ -194,6 +200,9 @@ export default class AudioSystem {
 
       this.initialized = true;
       this.lifecycle.send({ type: 'INIT_OK' });
+      if (this.context?.state === 'running') {
+        this.lifecycle.send({ type: 'RESUME' });
+      }
     } catch (e) {
       console.error('Failed to initialize AudioSystem:', e);
       this.lifecycle.send({ type: 'INIT_FAIL' });
@@ -238,9 +247,12 @@ export default class AudioSystem {
     channel.volume = clampedVolume;
 
     if (fadeTime > 0 && this.context) {
+      const now = this.context.currentTime;
+      channel.gainNode.gain.cancelScheduledValues?.(now);
+      channel.gainNode.gain.setValueAtTime?.(channel.gainNode.gain.value, now);
       channel.gainNode.gain.linearRampToValueAtTime(
         channel.muted ? 0 : clampedVolume,
-        this.context.currentTime + fadeTime
+        now + fadeTime
       );
     } else {
       channel.gainNode.gain.value = channel.muted ? 0 : clampedVolume;
@@ -309,13 +321,14 @@ export default class AudioSystem {
       const zip = this.engine?.spritz?.zip;
 
       if (zip && typeof zip.file === 'function') {
-        const candidates = [url, clean, `audio/${clean}`];
+        const candidates = [url, clean];
         if (!clean.startsWith('audio/')) {
           candidates.push(`audio/${clean}`);
         } else {
           candidates.push(clean.replace(/^audio\//, ''));
         }
-        for (const candidate of candidates) {
+        const uniqueCandidates = [...new Set(candidates)];
+        for (const candidate of uniqueCandidates) {
           const entry = zip.file(candidate);
           if (entry && typeof entry.async === 'function') {
             arrayBuffer = await entry.async('arrayBuffer');
@@ -411,7 +424,11 @@ export default class AudioSystem {
   stop(id) {
     const source = this.activeSources.get(id);
     if (source) {
-      source.stop();
+      try {
+        source.stop();
+      } catch {
+        // Already stopped
+      }
       this.activeSources.delete(id);
       this.sourceChannels.delete(id);
     }
@@ -516,7 +533,10 @@ export default class AudioSystem {
             this.musicTracks.delete(id);
             continue;
           }
-          track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
+          const now = this.context.currentTime;
+          track.gain.gain.cancelScheduledValues?.(now);
+          track.gain.gain.setValueAtTime?.(track.gain.gain.value, now);
+          track.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
           const timer = setTimeout(() => {
             this._fadeTimeouts.delete(timer);
             try {
@@ -543,7 +563,7 @@ export default class AudioSystem {
       source.connect(gainNode);
       gainNode.connect(channel.gainNode);
 
-      const id = `music_${seq}_${Date.now()}`;
+      const id = `music_${seq}_${++this._trackIdSeq}`;
       this.musicTracks.set(id, { source, gain: gainNode });
       this._currentMusicKey = musicKey;
 
@@ -551,7 +571,9 @@ export default class AudioSystem {
 
       // Fade in
       if (fadeIn > 0) {
-        gainNode.gain.linearRampToValueAtTime(1, this.context.currentTime + fadeIn);
+        const now = this.context.currentTime;
+        gainNode.gain.setValueAtTime?.(0, now);
+        gainNode.gain.linearRampToValueAtTime(1, now + fadeIn);
       }
     } catch (e) {
       if (this.engine?.debug) console.warn('AudioSystem.playMusic failed:', e);
@@ -642,6 +664,7 @@ export default class AudioSystem {
       source.start(startAt);
 
       if (fadeIn > 0 && targetWeight > 0) {
+        gainNode.gain.setValueAtTime?.(0, startAt);
         gainNode.gain.linearRampToValueAtTime(targetWeight, startAt + fadeIn);
       }
       groupMap.set(name, { source, gain: gainNode, weight: targetWeight });
@@ -661,7 +684,10 @@ export default class AudioSystem {
     const w = Math.max(0, Math.min(1, Number(weight) || 0));
     stem.weight = w;
     if (fadeSec > 0 && this.context) {
-      stem.gain.gain.linearRampToValueAtTime(w, this.context.currentTime + fadeSec);
+      const now = this.context.currentTime;
+      stem.gain.gain.cancelScheduledValues?.(now);
+      stem.gain.gain.setValueAtTime?.(stem.gain.gain.value, now);
+      stem.gain.gain.linearRampToValueAtTime(w, now + fadeSec);
     } else {
       stem.gain.gain.value = w;
     }
@@ -676,7 +702,10 @@ export default class AudioSystem {
     if (!group) return;
     for (const stem of group.values()) {
       if (fadeOut > 0 && this.context) {
-        stem.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
+        const now = this.context.currentTime;
+        stem.gain.gain.cancelScheduledValues?.(now);
+        stem.gain.gain.setValueAtTime?.(stem.gain.gain.value, now);
+        stem.gain.gain.linearRampToValueAtTime(0, now + fadeOut);
         const timer = setTimeout(() => {
           this._fadeTimeouts.delete(timer);
           try {

@@ -304,8 +304,10 @@ function ScriptEditor({
       try {
         await onSave(content);
         setHasChanges(false);
+        setRunStatus({ ok: true, text: 'Saved' });
       } catch (err) {
         console.error('Save failed:', err);
+        setRunStatus({ ok: false, text: `Save failed: ${err?.message || err}` });
       }
     } else {
       console.warn('ScriptEditor: No onSave callback provided');

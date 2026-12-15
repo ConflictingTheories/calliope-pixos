@@ -92,5 +92,25 @@
       "id": "bastion_init",
       "trigger": "zone/bastion_load"
     }
+  ],
+  "lights": [
+    {
+      "id": "bastion_brazier_n",
+      "type": "point",
+      "pos": [6, 3, 2],
+      "color": [1, 0.68, 0.35],
+      "intensity": 1.5,
+      "radius": 7,
+      "flicker": true
+    },
+    {
+      "id": "bastion_brazier_s",
+      "type": "point",
+      "pos": [6, 9, 2],
+      "color": [1, 0.68, 0.35],
+      "intensity": 1.4,
+      "radius": 6,
+      "flicker": true
+    }
   ]
 }

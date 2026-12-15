@@ -278,7 +278,9 @@ export default class PixelVfxShadowRenderer {
     const pulsePhase =
       pvfx.pulse === false
         ? 0
-        : (isMoving ? (sprite.animFrame || 0) * 1.57 : Math.floor(nowSec * 6) * 0.45);
+        : isMoving
+          ? (sprite.animFrame || 0) * 1.57
+          : Math.floor(nowSec * 6) * 0.45;
 
     // Derive cool ambient-tinted shadow color (or user override)
     const groundAmb = atm.groundAmbient || [0.36, 0.34, 0.42];

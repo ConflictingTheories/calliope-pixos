@@ -652,7 +652,7 @@
 }
 
 .App.is-drag-active::after {
-  content: 'Drop .pxz game package to play';
+  content: 'Drop .pxz cartridge or .pxa avatar';
   position: fixed;
   inset: 16px;
   border: 2px dashed var(--color-brand-secondary);
@@ -689,6 +689,19 @@
   max-height: none;
   flex: 1;
   border-radius: 0;
+}
+
+.console-frame.is-embed .console-controls-popover,
+.console-frame.is-standalone .console-controls-popover {
+  position: fixed;
+  top: 46px;
+  right: 12px;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  z-index: 520;
+  margin-bottom: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
 }
 
 .console-controls-popover {
@@ -1156,6 +1169,16 @@
 .account-login-input {
   padding: 8px 10px;
   border-radius: 6px;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.account-login-input:focus {
+  outline: none;
+  border-color: var(--color-brand-secondary);
 }
 
 .account-login-error {

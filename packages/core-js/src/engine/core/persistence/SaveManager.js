@@ -374,18 +374,7 @@ export default class SaveManager {
         return false;
       }
 
-      // 2. Migrate save data if needed
-      if (saveData.version !== SaveMigration.CURRENT_VERSION || saveData.format !== 'pxsave') {
-        saveData = await SaveMigration.migrate(saveData);
-      }
-
-      // 3. Validate save data
-      if (!SaveMigration.validate(saveData)) {
-        console.error('Invalid save data format');
-        return false;
-      }
-
-      // 4. Verify checksum if present (hash data WITHOUT the stored checksum)
+      // 2. Verify checksum BEFORE migrating (migration modifies version/fields)
       if (saveData.checksum) {
         const storedChecksum = saveData.checksum;
         const dataWithoutChecksum = { ...saveData };
@@ -405,6 +394,23 @@ export default class SaveManager {
             return false;
           }
         }
+      }
+
+      // 3. Migrate save data if needed
+      if (saveData.version !== SaveMigration.CURRENT_VERSION || saveData.format !== 'pxsave') {
+        saveData = await SaveMigration.migrate(saveData);
+        if (saveData.checksum) {
+          const dataWithoutChecksum = { ...saveData };
+          delete dataWithoutChecksum.checksum;
+          const refreshed = await this.generateChecksum(dataWithoutChecksum);
+          if (refreshed) saveData.checksum = refreshed;
+        }
+      }
+
+      // 4. Validate save data
+      if (!SaveMigration.validate(saveData)) {
+        console.error('Invalid save data format');
+        return false;
       }
 
       // 5. Apply state to engine
@@ -528,7 +534,9 @@ export default class SaveManager {
           await db.db.saves.delete(rowId);
         }
       }
-      this.slots = this.slots.filter(s => String(s.id) !== slotKey);
+      this.slots = this.slots.filter(
+        s => !(String(s.id) === slotKey && (s.gameId || 'default') === gameId)
+      );
       this.saveMetadata();
       return true;
     } catch (e) {
@@ -585,20 +593,32 @@ export default class SaveManager {
       const gameId = this._getGameId();
       const sourceKey = String(saveId);
       const db = this.engine.database || this.engine.db;
-      if (!db || !db.db) {
+      const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!db?.db && !desktopBridge?.readSave) {
         console.error('Database not initialized');
         return null;
       }
-      const entries = await db.db.saves
-        .where('slotId')
-        .anyOf(saveId, sourceKey)
-        .sortBy('timestamp');
-      const scoped = entries.filter(e => (e.gameId || 'default') === gameId);
-      if (scoped.length === 0) {
+      let parentData = null;
+      if (desktopBridge?.readSave) {
+        const res = await desktopBridge.readSave(`${gameId}__${sourceKey}`);
+        if (res?.ok && res.data) {
+          parentData = res.data;
+        }
+      }
+      if (!parentData && db?.db?.saves) {
+        const entries = await db.db.saves
+          .where('slotId')
+          .anyOf(saveId, sourceKey)
+          .sortBy('timestamp');
+        const scoped = entries.filter(e => (e.gameId || 'default') === gameId);
+        if (scoped.length > 0) {
+          parentData = scoped[scoped.length - 1].data;
+        }
+      }
+      if (!parentData) {
         console.warn(`No save found for id ${saveId}`);
         return null;
       }
-      const parentData = scoped[scoped.length - 1].data;
       const newId = String(this.generateSaveId());
       const forkedData = {
         ...JSON.parse(JSON.stringify(parentData)),
@@ -613,12 +633,17 @@ export default class SaveManager {
       delete forkedData.checksum;
       const forkChecksum = await this.generateChecksum(forkedData);
       if (forkChecksum) forkedData.checksum = forkChecksum;
-      await db.db.saves.add({
-        slotId: newId,
-        gameId: forkedData.gameId,
-        timestamp: Date.now(),
-        data: forkedData,
-      });
+      if (desktopBridge?.writeSave) {
+        await desktopBridge.writeSave(`${forkedData.gameId || gameId}__${newId}`, forkedData);
+      }
+      if (db?.db?.saves) {
+        await db.db.saves.add({
+          slotId: newId,
+          gameId: forkedData.gameId || gameId,
+          timestamp: Date.now(),
+          data: forkedData,
+        });
+      }
       const slot = new SaveSlot(newId, {
         name: forkedData.slotName,
         namespace: forkedData.namespace,

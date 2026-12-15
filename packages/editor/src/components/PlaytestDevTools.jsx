@@ -386,7 +386,12 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                 placeholder="pixos.set_flag('hp', 99)"
                 value={replInput}
                 onChange={e => setReplInput(e.target.value)}
-                style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 11, padding: '4px 6px' }}
+                style={{
+                  flex: 1,
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 11,
+                  padding: '4px 6px',
+                }}
               />
               <button type="submit" className="ps-btn" style={{ padding: '4px 8px' }}>
                 <Play size={11} />

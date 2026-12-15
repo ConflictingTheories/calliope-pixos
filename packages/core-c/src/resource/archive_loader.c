@@ -16,6 +16,7 @@
 #include "../hud/hud_manager.h"
 #include "../vendor/cJSON.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -480,6 +481,22 @@ int archive_extract_file(ArchiveHandle* archive, const char* path, const char* d
     return 0;
 }
 
+static bool is_safe_archive_entry_path(const char* rel_path) {
+    if (!rel_path || !rel_path[0]) return false;
+    if (rel_path[0] == '/' || rel_path[0] == '\\') return false;
+    if (strchr(rel_path, '\\') != NULL || strchr(rel_path, ':') != NULL) return false;
+    const char* p = rel_path;
+    while (*p) {
+        if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || p[2] == '\0')) {
+            return false;
+        }
+        const char* slash = strchr(p, '/');
+        if (!slash) break;
+        p = slash + 1;
+    }
+    return true;
+}
+
 int archive_extract_all(ArchiveHandle* archive, const char* dest_dir) {
     if (!archive || !archive->loaded || !dest_dir) return -1;
     
@@ -490,6 +507,10 @@ int archive_extract_all(ArchiveHandle* archive, const char* dest_dir) {
         ArchiveEntry* entry = &archive->entries[i];
         
         if (entry->is_directory) continue;
+        if (!is_safe_archive_entry_path(entry->path)) {
+            fprintf(stderr, "Blocked unsafe archive entry path: %s\n", entry->path);
+            continue;
+        }
         
         char dest_path[ARCHIVE_MAX_PATH * 2];
         snprintf(dest_path, sizeof(dest_path), "%s/%s", dest_dir, entry->path);

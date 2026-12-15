@@ -422,6 +422,18 @@ export default function EditorShell({
               className="editor-shell__workspace-bar"
               role="tablist"
               aria-label={`${activeWorkspace.label} workspace tools`}
+              onKeyDown={e => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                const tools = activeWorkspace.tools || [];
+                if (tools.length === 0) return;
+                const idx = tools.findIndex(t => t.id === canonicalActiveTool);
+                const nextIdx =
+                  e.key === 'ArrowRight'
+                    ? (idx + 1) % tools.length
+                    : (idx - 1 + tools.length) % tools.length;
+                e.preventDefault();
+                onToolChange(tools[nextIdx].id);
+              }}
             >
               <span className="editor-shell__workspace-badge">{activeWorkspace.label}</span>
               {activeWorkspace.tools.map(mode => {

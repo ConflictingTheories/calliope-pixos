@@ -260,7 +260,12 @@ export default function LauncherView({
                         <button
                           type="button"
                           className="launcher-button secondary compact"
-                          onClick={() => window.pixosDesktop.openStudioWindow()}
+                          onClick={() =>
+                            window.pixosDesktop.openStudioWindow({
+                              pxz: demo.pxzUrl || undefined,
+                              demo: demo.id,
+                            })
+                          }
                           title="Open PixoSpritz Studio desktop window"
                         >
                           Remix in Studio

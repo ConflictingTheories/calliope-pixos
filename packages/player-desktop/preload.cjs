@@ -13,8 +13,8 @@ contextBridge.exposeInMainWorld('pixosDesktop', {
   getAppMode: () => ipcRenderer.invoke('get-app-mode'),
   /** @param {'console'|'studio'} mode Target window mode. */
   switchMode: mode => ipcRenderer.invoke('switch-mode', mode),
-  /** Opens or focuses the standalone Studio window. */
-  openStudioWindow: () => ipcRenderer.invoke('open-studio-window'),
+  /** Opens or focuses the standalone Studio window, optionally with cartridge params. */
+  openStudioWindow: options => ipcRenderer.invoke('open-studio-window', options),
   /** @param {string} [filePath] Optional package path to open in Console mode. */
   openConsoleWindow: filePath => ipcRenderer.invoke('open-console-window', filePath),
   /** Opens a native file dialog for `.pxz`/`.pxpack` projects. */
@@ -57,11 +57,16 @@ contextBridge.exposeInMainWorld('pixosDesktop', {
   /** @param {string} slot Save slot identifier. */
   readSave: slot => ipcRenderer.invoke('read-save', slot),
   /**
-   * Persists serialized save data to a named slot.
+   * Persists save data (JSON-serialized if an object) to a named slot.
    * @param {string} slot Save slot identifier.
-   * @param {string} data Serialized save payload.
+   * @param {object|string} data Save payload.
    */
   writeSave: (slot, data) => ipcRenderer.invoke('write-save', slot, data),
+  /**
+   * Deletes a persisted save slot from disk.
+   * @param {string} slot Save slot identifier.
+   */
+  deleteSave: slot => ipcRenderer.invoke('delete-save', slot),
   /** Lists locally stored universal avatar files. */
   listAvatars: () => ipcRenderer.invoke('list-avatars'),
   /** @param {string} avatarId Avatar identifier to read. */
@@ -76,8 +81,15 @@ contextBridge.exposeInMainWorld('pixosDesktop', {
     ipcRenderer.invoke('write-avatar', avatarId, payload, format),
   /** Opens a native file dialog for `.pxa` character avatars. */
   openAvatarDialog: () => ipcRenderer.invoke('open-avatar-dialog'),
-  /** Toggles fullscreen state on the main window. */
+  /** Toggles fullscreen state on the focused desktop window. */
   toggleFullscreen: () => ipcRenderer.invoke('toggle-fullscreen'),
+  /** Subscribes to native desktop fullscreen transitions. */
+  onFullscreenChange(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, isFullscreen) => callback(Boolean(isFullscreen));
+    ipcRenderer.on('fullscreen-change', listener);
+    return () => ipcRenderer.removeListener('fullscreen-change', listener);
+  },
   /** Quits the desktop application. */
   quit: () => ipcRenderer.invoke('quit-app'),
 });

@@ -92,7 +92,9 @@ async function bootDemo(demoPath, demoId, engines) {
   const player = new SpritzPlayer();
   await engine.init(player);
 
-  const rendered = render(React.createElement(TacticalHudOverlay, { engine, renderDialogue: true }));
+  const rendered = render(
+    React.createElement(TacticalHudOverlay, { engine, renderDialogue: true })
+  );
   for (let i = 0; i < 2; i++) {
     await act(async () => {
       engine.render();
@@ -134,7 +136,12 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
 
       await act(async () => {
         window.dispatchEvent(
-          new window.KeyboardEvent('keydown', { key: 'm', keyCode: 77, bubbles: true, cancelable: true })
+          new window.KeyboardEvent('keydown', {
+            key: 'm',
+            keyCode: 77,
+            bubbles: true,
+            cancelable: true,
+          })
         );
       });
       for (let i = 0; i < 4; i++) {
@@ -145,7 +152,12 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
       }
       await act(async () => {
         window.dispatchEvent(
-          new window.KeyboardEvent('keyup', { key: 'm', keyCode: 77, bubbles: true, cancelable: true })
+          new window.KeyboardEvent('keyup', {
+            key: 'm',
+            keyCode: 77,
+            bubbles: true,
+            cancelable: true,
+          })
         );
       });
       for (let i = 0; i < 6; i++) {
@@ -163,7 +175,12 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
 
       await act(async () => {
         window.dispatchEvent(
-          new window.KeyboardEvent('keydown', { key: 'b', keyCode: 66, bubbles: true, cancelable: true })
+          new window.KeyboardEvent('keydown', {
+            key: 'b',
+            keyCode: 66,
+            bubbles: true,
+            cancelable: true,
+          })
         );
       });
       for (let i = 0; i < 4; i++) {
@@ -174,7 +191,12 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
       }
       await act(async () => {
         window.dispatchEvent(
-          new window.KeyboardEvent('keyup', { key: 'b', keyCode: 66, bubbles: true, cancelable: true })
+          new window.KeyboardEvent('keyup', {
+            key: 'b',
+            keyCode: 66,
+            bubbles: true,
+            cancelable: true,
+          })
         );
       });
       for (let i = 0; i < 20 && engine.modeManager.getMode() !== 'battle'; i++) {

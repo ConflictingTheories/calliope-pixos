@@ -12,8 +12,5 @@
     "def": 20,
     "spd": 18
   },
-  "skills": [
-    "beacon_ignition",
-    "arena_taunt"
-  ]
+  "skills": ["beacon_ignition", "arena_taunt"]
 }

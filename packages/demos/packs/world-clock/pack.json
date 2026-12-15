@@ -1,5 +1,6 @@
 {
   "format": "pixopack",
+  "formatVersion": "1.0.0",
   "id": "world-clock",
   "name": "World Clock & Farming",
   "version": "1.0.0",

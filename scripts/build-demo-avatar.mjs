@@ -279,9 +279,9 @@ async function main() {
       exp: 6840,
       titles: ['Emberfall Pathfinder', 'Skyward Glider', 'Keeper of the Grove'],
       worldsVisited: [
-        'chronicles/emberfall-haven',
+        'uni-emberfall/emberfall-haven',
         'sky-realms/skyward-citadel',
-        'wilds/verdant-sanctum',
+        'pixospritz-festival/verdant-sanctum',
       ],
     },
     appearance: {
@@ -459,7 +459,7 @@ async function main() {
       battlesWon: 47,
     },
     saves: {
-      'chronicles/emberfall-haven': {
+      'uni-emberfall/emberfall-haven': {
         updatedAt: '2026-11-20T18:30:00.000Z',
         level: 12,
         exp: 6840,
@@ -468,7 +468,7 @@ async function main() {
         inventory: ['sunforged-blade', 'citadel-sigil-key', 'verdant-tonic'],
         skills: ['ember-slash'],
         flags: { ember_beacon_lit: true, met_blacksmith: true, defeated_ash_warden: true },
-        checkpoint: { map: 'haven_square', x: 8, y: 6 },
+        checkpoint: { map: 'lantern_square', x: 8, y: 6 },
       },
       'sky-realms/skyward-citadel': {
         updatedAt: '2026-11-26T15:10:00.000Z',
@@ -479,9 +479,9 @@ async function main() {
         inventory: ['aether-grapple'],
         skills: ['wind-step'],
         flags: { wind_spire_unlocked: true, feathers_collected: 18 },
-        checkpoint: { map: 'cloud_deck', x: 14, y: 4 },
+        checkpoint: { map: 'sunlit_keep', x: 14, y: 4 },
       },
-      'wilds/verdant-sanctum': {
+      'pixospritz-festival/verdant-sanctum': {
         updatedAt: '2026-12-03T11:45:00.000Z',
         level: 6,
         exp: 1850,
@@ -490,7 +490,7 @@ async function main() {
         inventory: ['verdant-tonic'],
         skills: ['grove-mend'],
         flags: { ancient_oak_awakened: true },
-        checkpoint: { map: 'sanctum_clearing', x: 5, y: 9 },
+        checkpoint: { map: 'sunlit_terrace', x: 5, y: 9 },
       },
     },
   };

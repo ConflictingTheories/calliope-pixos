@@ -48,7 +48,7 @@
             >Console</a
           >
           <a
-            href="editor/index.html?mode=demo"
+            href="editor/index.html"
             target="_blank"
             rel="noopener"
             class="btn btn-primary btn-sm"
@@ -227,7 +227,18 @@
                     rows="3"
                     placeholder="Short description…"
                   ></textarea>
+                  <label style="font-size: 0.82rem; color: var(--text-muted)">
+                    Cartridge File (<code>.pxz</code>) — required for live server uploads
+                    <input
+                      type="file"
+                      id="publishPxzFile"
+                      accept=".pxz,.zip"
+                      class="input"
+                      style="margin-top: 6px"
+                    />
+                  </label>
                   <button type="submit" class="btn btn-primary">Publish Free .pxz Listing</button>
+                  <p id="publishStatus" class="form-status"></p>
                 </form>
               </div>
 
@@ -259,6 +270,7 @@
                   </div>
                 </form>
                 <h3>My Published Listings</h3>
+                <div id="creatorStatsBar" class="badge-row" style="margin-bottom: 12px"></div>
                 <div id="creatorListingsList" class="list-stack"></div>
               </div>
             </div>

@@ -1,3 +1,11 @@
+# Guardian Force Shiva — Diamond Dust Signature Cast
+@transition flash_white [duration=180]
+@camera zoom 11.2 [duration=420]
+@vfx vfx/diamond_dust.vfx.json
 @speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
-Guardian Force Shiva — Diamond Dust!
+Temperature dropping across the quadrant — channeling Guardian Force Shiva!
+@effect shake 200
+@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
+Crystalline Gale, freeze their guard solid — Diamond Dust!
+@camera pop 300
 @end

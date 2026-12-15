@@ -40,9 +40,9 @@ export async function loadSprite(zone, data) {
   }
 }
 
-export async function loadSpriteFromZip(zone, data, zip) {
+export async function loadSpriteFromZip(zone, data, zip, skipCache = false) {
   data.zone = zone;
-  if (!zone.spriteDict[data.id]) {
+  if (skipCache || !zone.spriteDict[data.id]) {
     const spr = await zone.spriteLoader.loadFromZip(zip, data.type, zone.spritzName, async s =>
       s.onLoadFromZip(data, zip)
     );

@@ -19,9 +19,12 @@
         { topic: 'zones-portals', title: 'Zones & Portals', file: 'ZONES_AND_PORTALS.md' },
         { topic: 'scripting', title: 'PixoScript Guide', file: 'PIXOSCRIPT_GUIDE.md' },
         { topic: 'pixoscript-ref', title: 'PixoScript Reference', file: 'PIXOSCRIPT_REFERENCE.md' },
+        { topic: 'stdlib', title: 'PixoScript Stdlib', file: 'stdlib.md' },
         { topic: 'cutscenes-vfx', title: 'Cutscenes & VFX', file: 'CUTSCENES_AND_VFX.md' },
+        { topic: 'cutscenes-spec', title: 'SpritzCut (.pxc) Spec', file: 'cutscenes.md' },
         { topic: 'multiplayer', title: 'Multiplayer Guide', file: 'MULTIPLAYER_GUIDE.md' },
         { topic: 'modding-packs', title: 'Modding & Asset Packs', file: 'MODDING_AND_PACKS.md' },
+        { topic: 'ai-local', title: 'Local-First AI Studio', file: 'ai-generator-local-first.md' },
       ],
     },
     {
@@ -70,6 +73,7 @@
       label: 'Reference & Desktop',
       items: [
         { topic: 'desktop-offline', title: 'Desktop & Offline', file: 'DESKTOP_AND_OFFLINE.md' },
+        { topic: 'byoc-spec', title: 'Universal Avatar (.pxa)', file: 'UNIVERSAL_AVATAR_BYOC.md' },
         { topic: 'spritz-format', title: 'Spritz (.pxz) Spec', file: 'SPRITZ_FORMAT.md' },
         { topic: 'faq', title: 'Creator FAQ', file: 'FAQ.md' },
       ],

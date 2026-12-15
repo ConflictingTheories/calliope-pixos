@@ -313,6 +313,28 @@ function buildVnDialogueFrames() {
   };
 }
 
+function buildScriptModulePack(packId) {
+  const packDir = join(demosDir, 'packs', packId);
+  const packMeta = JSON.parse(readFileSync(join(packDir, 'pack.json'), 'utf8'));
+  const files = {};
+  for (const entries of Object.values(packMeta.contents || {})) {
+    for (const entry of entries) {
+      for (const rel of entry.files || []) {
+        files[rel] = readFileSync(join(packDir, rel));
+      }
+    }
+  }
+  return {
+    filename: `${packId}.pxpack`,
+    pack: {
+      ...packMeta,
+      format: PACK_FORMAT,
+      formatVersion: packMeta.formatVersion || PACK_FORMAT_VERSION,
+    },
+    files,
+  };
+}
+
 const FIXED_DATE = new Date('2026-01-01T00:00:00.000Z');
 
 export async function buildPacks({ targetDir = outDir } = {}) {
@@ -323,6 +345,9 @@ export async function buildPacks({ targetDir = outDir } = {}) {
     buildVerdantTerraceTiles(),
     buildHearthChiptuneOst(),
     buildVnDialogueFrames(),
+    buildScriptModulePack('quest-journal'),
+    buildScriptModulePack('turn-battle'),
+    buildScriptModulePack('world-clock'),
   ];
 
   const built = [];

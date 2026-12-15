@@ -377,3 +377,90 @@ export function openOverviewTabEntry({
     'tool'
   );
 }
+
+export function openMenuWorkspaceTab({
+  tabsRef,
+  setActiveTabId,
+  zip,
+  findEntryByPath,
+  openFileRef,
+  activeMapPath,
+  activeMapData,
+  setActiveMapData,
+  writeFileRef,
+  refreshPackageViewRef,
+  manifestData,
+  handleSaveManifest,
+  handleRailToolSelectRef,
+  openTab,
+  toolCore,
+  MenuEditorTool,
+}) {
+  const existingMenuTab = tabsRef.current.find(
+    t => t.id === 'menus.json' || t.id === 'menu.json' || t.id.endsWith('/menus.json')
+  );
+  if (existingMenuTab) {
+    setActiveTabId(existingMenuTab.id);
+    return;
+  }
+  const menusEntry = zip ? findEntryByPath('menus.json') || findEntryByPath('menu.json') : null;
+  if (menusEntry && openFileRef.current) {
+    openFileRef.current(menusEntry);
+    return;
+  }
+  if (activeMapPath && activeMapData?.menu) {
+    const zoneMenuText = JSON.stringify(activeMapData.menu, null, 2);
+    const zoneMenuTabId = `${activeMapPath}#menu`;
+    openTab(
+      zoneMenuTabId,
+      'Zone Menu',
+      <MenuEditorTool
+        key={zoneMenuTabId}
+        documentPath={zoneMenuTabId}
+        core={toolCore}
+        text={zoneMenuText}
+        initialProps={{
+          theme: manifestData?.theme || null,
+          onSave: async nextMenu => {
+            const nextMap = { ...(activeMapData || {}), menu: nextMenu };
+            await writeFileRef.current?.(activeMapPath, JSON.stringify(nextMap, null, 2));
+            setActiveMapData?.(nextMap);
+            refreshPackageViewRef.current?.();
+            reportSaveOk(zoneMenuTabId, 'Saved zone menu');
+          },
+          onSaveTheme: nextTheme =>
+            handleSaveManifest({ ...(manifestData || {}), theme: nextTheme }),
+          onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
+        }}
+      />
+    );
+    return;
+  }
+  const defaultMenus = JSON.stringify(
+    {
+      menus: {
+        main: {
+          title: 'Main Menu',
+          items: [{ id: 'start', label: 'Start Game', action: 'close_menu' }],
+        },
+      },
+    },
+    null,
+    2
+  );
+  openTab(
+    'menus.json',
+    'menus.json',
+    <MenuEditorTool
+      key="menus.json"
+      documentPath="menus.json"
+      core={toolCore}
+      text={defaultMenus}
+      initialProps={{
+        theme: manifestData?.theme || null,
+        onSaveTheme: nextTheme => handleSaveManifest({ ...(manifestData || {}), theme: nextTheme }),
+        onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
+      }}
+    />
+  );
+}

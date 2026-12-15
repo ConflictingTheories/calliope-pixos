@@ -178,7 +178,9 @@ export class MenuManager {
     } else if (action.startsWith('open_menu:')) {
       this.show(action.slice('open_menu:'.length));
     } else if (action === 'load_map' || action.startsWith('load_map:') || item.map) {
-      const mapId = item.map || (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item.target);
+      const mapId =
+        item.map ||
+        (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item.target);
       if (mapId && world?.loadZone) {
         Promise.resolve(world.loadZone(mapId, true)).catch(err =>
           console.warn('Menu load_map failed:', err)

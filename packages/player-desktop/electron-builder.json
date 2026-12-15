@@ -15,7 +15,7 @@
       "name": "Legacy PixoSpritz Game"
     }
   ],
-  "files": ["main.cjs", "preload.cjs", "package.json"],
+  "files": ["main.cjs", "preload.cjs", "package.json", "icon.png"],
   "linux": { "category": "Game", "target": ["AppImage", "deb"] },
   "mac": { "category": "public.app-category.games", "target": ["dmg"] },
   "productName": "PixoSpritz Desktop",

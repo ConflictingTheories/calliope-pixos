@@ -9,14 +9,8 @@
     "interact": "Space / Enter",
     "menu": "Esc / M"
   },
-  "initialZones": [
-    "village-hub"
-  ],
-  "modes": [
-    "explore",
-    "fight",
-    "tactics"
-  ],
+  "initialZones": ["village-hub"],
+  "modes": ["explore", "fight", "tactics"],
   "maps": [
     "village-hub",
     "dungeon-entrance",
@@ -34,11 +28,7 @@
     "particle-demo",
     "town-village"
   ],
-  "tilesets": [
-    "common",
-    "sewer",
-    "village"
-  ],
+  "tilesets": ["common", "sewer", "village"],
   "network": {
     "enabled": false,
     "authority": "client"
@@ -175,8 +165,10 @@
   },
   "saveConfig": {
     "enabled": true,
-    "maxSlots": 3,
+    "slots": 3,
     "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true,
     "includeFlags": true,
     "includeInventory": true
   },
@@ -191,10 +183,7 @@
     "preset": "classic-crystal"
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.85,
@@ -203,33 +192,21 @@
   "menus": {
     "start": {
       "title": "THE ELEMENTAL TRIALS",
-      "items": [
-        "Begin the Four Trials",
-        "Trial Chambers Guide",
-        "Controls"
-      ]
+      "items": ["Begin the Four Trials", "Trial Chambers Guide", "Controls"]
     },
     "pause": {
       "title": "TRIAL CHRONICLE",
-      "items": [
-        "Resume",
-        "Chamber Progress",
-        "Controls"
-      ]
+      "items": ["Resume", "Chamber Progress", "Controls"]
     }
   },
-  "characters": [
-    "characters/champion.json"
-  ],
+  "characters": ["characters/champion.json"],
   "data": {
     "classes": "data/classes.json",
     "skills": "data/skills.json",
     "items": "data/items.json",
     "statuses": "data/statuses.json"
   },
-  "vfx": [
-    "vfx/elemental_convergence.vfx.json"
-  ],
+  "vfx": ["vfx/elemental_convergence.vfx.json"],
   "trophies": [
     {
       "id": "trials_oath",

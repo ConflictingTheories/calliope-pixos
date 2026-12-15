@@ -110,6 +110,8 @@ export default class TrophyManager {
    */
   loadFromManifest(manifest) {
     if (!manifest || typeof manifest !== 'object') return 0;
+    this.definitions.clear();
+    this.unlocked.clear();
     this.gameId = String(manifest.id || manifest.title || 'default');
     const defs = Array.isArray(manifest.trophies) ? manifest.trophies : [];
     this.define(defs);

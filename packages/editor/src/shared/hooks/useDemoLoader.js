@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *       PixoSpritz – Editor – Demo & Cartridge Loader (ED-01/ED-08)
  * ---------------------------------------------------------------
- * Unified demo catalog (all 7 shipped demos, including Balamb Garden),
+ * Unified demo catalog (all 8 shipped demos, including Balamb Garden & Astral Sanctum),
  * remote cartridge loader with URL scheme guards, and boot query
  * (`?demo=`, `?pxz=`, `?pack=`) orchestration extracted from `app.jsx`.
  */
@@ -15,7 +15,7 @@ import verdantSanctumPackageUrl from '../../../../demos/verdant-sanctum/verdant-
 import aetherChroniclesPackageUrl from '../../../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
- * Canonical catalog of all 7 shipped PixoSpritz demo cartridges (ED-08).
+ * Canonical catalog of all 8 shipped PixoSpritz demo cartridges (ED-08).
  */
 export const DEMO_CATALOG = Object.freeze([
   {
@@ -213,6 +213,23 @@ export function useDemoLoader({ handleLoadPackageFile, toast, onPackLoaded }) {
       void handleLoadRemoteCartridge(`../demos/${demoId}/${demoId}.pxz`, `${demoId}.pxz`);
     }
   }, [loadDemo, handleLoadRemoteCartridge, onPackLoaded, toast]);
+
+  // Subscribe to Electron Desktop OS/menu file opens (`window.pixosDesktop.onLoadGame`).
+  useEffect(() => {
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    if (!desktop?.onLoadGame || !desktop?.readLocalFile) return undefined;
+    return desktop.onLoadGame(async filePath => {
+      if (!filePath) return;
+      try {
+        const raw = await desktop.readLocalFile(filePath);
+        const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+        const name = String(filePath).split(/[\\/]/).pop() || 'cartridge.pxz';
+        await handleLoadPackageFile(new File([bytes], name, { type: 'application/zip' }));
+      } catch (err) {
+        toast(`Failed to open desktop file: ${err?.message || err}`);
+      }
+    });
+  }, [handleLoadPackageFile, toast]);
 
   return {
     demos: DEMO_CATALOG,

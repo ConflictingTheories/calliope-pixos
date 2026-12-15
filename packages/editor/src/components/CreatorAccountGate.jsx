@@ -40,7 +40,7 @@ export function isDemoQueryMode() {
 /**
  * Creator Account Session Bar & Login Modal for PixoSpritz Online Editor.
  *
- * - Public Demo Mode: anyone can explore and test flagship demo spritzes without logging in.
+ * - Local Offline Mode: anyone can author, playtest, and export `.pxz` cartridges locally without logging in.
  * - Full Creator Mode: signing into a PixoSpritz Account links publishing, cloud exports,
  *   and store listings to the user's Creator Dashboard (synced via `pixospritz_account_session`).
  */
@@ -96,12 +96,12 @@ export default function CreatorAccountGate({
         onClose?.();
       } else {
         setError(
-          'PixoSpritz Hub is unavailable. Continue in Public Demo Mode for full local authoring.'
+          'Creator Portal is unavailable. Continue in Local Offline Mode for full local authoring.'
         );
       }
     } catch {
       setError(
-        'Cannot reach PixoSpritz Hub right now. Continue in Public Demo Mode for full local authoring.'
+        'Cannot reach Creator Portal right now. Continue in Local Offline Mode for full local authoring.'
       );
     } finally {
       setBusy(false);
@@ -139,7 +139,7 @@ export default function CreatorAccountGate({
       );
     } catch {
       setError(
-        'Unable to reach PixoSpritz Hub. You can continue working locally in Public Demo Mode without signing in.'
+        'Unable to reach Creator Portal. You can continue working locally in Local Offline Mode without signing in.'
       );
     } finally {
       setBusy(false);
@@ -215,13 +215,13 @@ export default function CreatorAccountGate({
             )}
           </div>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-            Your Online Editor is linked to your PixoSpritz Creator Account. Exports, Hub/Storefront
-            publishing (when available), and purchased asset packs sync automatically with the
-            Creator Dashboard and Online Console.
+            Your Studio session is linked to your PixoSpritz Creator Account. Exported{' '}
+            <code>.pxz</code> cartridges can be uploaded directly to your Creator Portal on a
+            configured PixoSpritz server.
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <UIButton variant="ghost" onClick={handleSignOut}>
-              Sign Out (Switch to Demo Mode)
+              Sign Out (Use Offline)
             </UIButton>
             <UIButton variant="primary" onClick={onClose}>
               Done
@@ -235,8 +235,8 @@ export default function CreatorAccountGate({
               style={{
                 padding: '8px 10px',
                 borderRadius: 6,
-                background: 'rgba(255, 107, 157, 0.14)',
-                border: '1px solid rgba(255, 107, 157, 0.4)',
+                background: 'var(--color-brand-accent-muted)',
+                border: '1px solid var(--color-brand-accent)',
                 fontSize: 12,
               }}
             >
@@ -244,9 +244,9 @@ export default function CreatorAccountGate({
             </div>
           )}
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>
-            <strong>Local / Demo Authoring</strong> lets you create, edit, playtest, and export{' '}
-            <code>.pxz</code> packages locally without signing in. Sign in to a configured
-            PixoSpritz Hub server to sync cloud exports and Game Gallery listings.
+            <strong>Offline &amp; Local Authoring</strong> gives you the complete Studio IDE,
+            playtesting, and <code>.pxz</code> export with no account required. Sign in to publish
+            to a PixoSpritz Creator Portal server.
           </p>
 
           <div style={{ display: 'flex', gap: 8 }}>
@@ -275,22 +275,14 @@ export default function CreatorAccountGate({
                   placeholder="Display Name"
                   value={displayName}
                   onChange={e => setDisplayName(e.target.value)}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 6,
-                    border: '1px solid var(--color-border, #3f3f46)',
-                  }}
+                  className="ps-input"
                 />
                 <input
                   type="text"
                   placeholder="Studio / Collective Name (optional)"
                   value={studioName}
                   onChange={e => setStudioName(e.target.value)}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 6,
-                    border: '1px solid var(--color-border, #3f3f46)',
-                  }}
+                  className="ps-input"
                 />
               </>
             )}
@@ -300,11 +292,7 @@ export default function CreatorAccountGate({
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
-              style={{
-                padding: '8px 10px',
-                borderRadius: 6,
-                border: '1px solid var(--color-border, #3f3f46)',
-              }}
+              className="ps-input"
             />
             <input
               type="password"
@@ -312,13 +300,9 @@ export default function CreatorAccountGate({
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
-              style={{
-                padding: '8px 10px',
-                borderRadius: 6,
-                border: '1px solid var(--color-border, #3f3f46)',
-              }}
+              className="ps-input"
             />
-            {error && <div style={{ color: '#ff6b9d', fontSize: 12 }}>{error}</div>}
+            {error && <div style={{ color: 'var(--color-error-text)', fontSize: 12 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
               <UIButton type="submit" variant="primary" disabled={busy}>
                 {mode === 'register' ? 'Register & Link Editor' : 'Sign In'}
@@ -354,7 +338,7 @@ export default function CreatorAccountGate({
                 onClose?.();
               }}
             >
-              Continue in Public Demo Mode
+              Continue in Local Offline Mode
             </UIButton>
           </div>
         </div>

@@ -575,7 +575,7 @@ export default function RPGDatabaseEditor({
     reset: resetHistory,
     undo: historyUndo,
     redo: historyRedo,
-  } = useUndoHistory(initialRows, { maxHistory: 50 });
+  } = useUndoHistory(initialRows, { maxHistory: 50, debounceMs: 300 });
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [filterText, setFilterText] = useState('');
@@ -595,8 +595,8 @@ export default function RPGDatabaseEditor({
   const selected = safeRows[selectedIndex] || null;
 
   const commitRows = useCallback(
-    nextRows => {
-      commitHistory(nextRows);
+    (nextRows, opts) => {
+      commitHistory(nextRows, opts);
       setSaveError(null);
       setDirty(true);
     },
@@ -673,8 +673,10 @@ export default function RPGDatabaseEditor({
   }, [onRegisterUndoHandler]);
 
   const updateRowField = (field, value) => {
+    const isTextLike = typeof value === 'string' || typeof value === 'number';
     commitRows(
-      safeRows.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row))
+      safeRows.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row)),
+      { debounced: isTextLike }
     );
   };
 
@@ -712,7 +714,13 @@ export default function RPGDatabaseEditor({
   };
 
   const handleSave = useCallback(async () => {
-    const serialized = JSON.stringify(safeRows, null, 2);
+    const isWrappedObject =
+      parsed &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      Array.isArray(parsed[initialKey]);
+    const payload = isWrappedObject ? { ...parsed, [initialKey]: safeRows } : safeRows;
+    const serialized = JSON.stringify(payload, null, 2);
     setSaveError(null);
     try {
       if (typeof onSave === 'function') await onSave(serialized, tableKey);
@@ -720,7 +728,7 @@ export default function RPGDatabaseEditor({
     } catch (err) {
       setSaveError(err?.message || 'Failed to save database entries.');
     }
-  }, [safeRows, onSave, tableKey]);
+  }, [parsed, initialKey, safeRows, onSave, tableKey]);
 
   const effectivePath = documentPath || filePath;
 

@@ -33,35 +33,31 @@ function cmdExists(bin) {
   }
 }
 
+const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024; // 2 MB
+
 export class LocalRamGuard {
   constructor(maxRamGB = 16) {
     this.maxRamGB = Math.max(4, Number(maxRamGB) || 16);
     this.activeModel = null; // { id, runtime, ramGB, loadedAt }
   }
 
+  getHeadroomGB() {
+    if (this.maxRamGB <= 8) return 3.5;
+    if (this.maxRamGB <= 16) return Math.max(3.5, Math.min(8.5, this.maxRamGB - 5.5));
+    return Math.max(8.5, this.maxRamGB - 6.0);
+  }
+
   canFit(modelId) {
     const entry = getModelById(modelId);
     const needed = entry?.ramGB ?? 3.5;
-    const headroom =
-      this.maxRamGB <= 8
-        ? 3.5
-        : this.maxRamGB <= 16
-          ? Math.min(6.5, this.maxRamGB - 6.0)
-          : Math.max(8.0, this.maxRamGB - 6.0);
-    return needed <= headroom;
+    return needed <= this.getHeadroomGB();
   }
 
   needsSwap(modelId) {
     if (!this.activeModel || this.activeModel.id === modelId) return false;
     const entry = getModelById(modelId);
     const nextRam = entry?.ramGB ?? 3.5;
-    const headroom =
-      this.maxRamGB <= 8
-        ? 3.5
-        : this.maxRamGB <= 16
-          ? Math.min(6.5, this.maxRamGB - 6.0)
-          : Math.max(8.0, this.maxRamGB - 6.0);
-    return this.activeModel.ramGB + nextRam > headroom;
+    return this.activeModel.ramGB + nextRam > this.getHeadroomGB();
   }
 
   markActive(modelId, runtime = 'ollama') {
@@ -99,16 +95,31 @@ function writeLocalManifest(modelsDir, manifest) {
   fs.writeFileSync(path.join(modelsDir, 'installed.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = MAX_JSON_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on('data', c => chunks.push(c));
+    let total = 0;
+    let aborted = false;
+    req.on('data', c => {
+      if (aborted) return;
+      total += c.length;
+      if (total > maxBytes) {
+        aborted = true;
+        const err = new Error(`Request body exceeds ${maxBytes} bytes limit.`);
+        err.statusCode = 413;
+        reject(err);
+        return;
+      }
+      chunks.push(c);
+    });
     req.on('end', () => {
+      if (aborted) return;
       const raw = Buffer.concat(chunks).toString('utf8').trim();
       if (!raw) return resolve({});
       try {
         resolve(JSON.parse(raw));
       } catch (err) {
+        err.statusCode = 400;
         reject(err);
       }
     });
@@ -133,6 +144,8 @@ export function createLocalAiServer(options = {}) {
   const ollamaUrl = (options.ollamaUrl || DEFAULT_OLLAMA_URL).replace(/\/$/, '');
   const sdUrl = (options.sdUrl || process.env.LOCAL_SD_URL || '').replace(/\/$/, '');
   const ttsUrl = (options.ttsUrl || process.env.LOCAL_TTS_URL || '').replace(/\/$/, '');
+  const sfxUrl = (options.sfxUrl || process.env.LOCAL_SFX_URL || '').replace(/\/$/, '');
+  const musicUrl = (options.musicUrl || process.env.LOCAL_MUSIC_URL || '').replace(/\/$/, '');
   const mesh3dUrl = (options.mesh3dUrl || process.env.LOCAL_3D_URL || '').replace(/\/$/, '');
   const fetchImpl = options.fetchImpl || globalThis.fetch;
 
@@ -152,6 +165,13 @@ export function createLocalAiServer(options = {}) {
   }
 
   async function ensureModelReady(modelId, runtime = 'ollama') {
+    if (!ramGuard.canFit(modelId)) {
+      const err = new Error(
+        `Model "${modelId}" exceeds local RAM budget (${ramGuard.getHeadroomGB()} GB headroom of ${ramGuard.maxRamGB} GB).`
+      );
+      err.statusCode = 400;
+      throw err;
+    }
     if (ramGuard.needsSwap(modelId)) {
       const prev = ramGuard.clear();
       if (prev?.runtime === 'ollama') {
@@ -199,6 +219,8 @@ export function createLocalAiServer(options = {}) {
             ollamaModels: ollamaTags,
             sdServer: Boolean(sdUrl),
             ttsServer: Boolean(ttsUrl),
+            sfxServer: Boolean(sfxUrl),
+            musicServer: Boolean(musicUrl),
             mesh3dServer: Boolean(mesh3dUrl),
             blender: cmdExists('blender'),
             python3: cmdExists('python3'),
@@ -210,14 +232,32 @@ export function createLocalAiServer(options = {}) {
       if (req.method === 'GET' && urlPath === '/models') {
         const ollamaTags = new Set(await getInstalledOllamaTags());
         const manifest = readLocalManifest(modelsDir);
-        const models = MODEL_CATALOG.map(m => ({
-          ...m,
-          installed:
-            m.provider === 'builtin' ||
-            (m.provider === 'ollama' && ollamaTags.has(m.id)) ||
-            Boolean(manifest.sidecarModels?.[m.id]?.installed),
-          fitsBudget: ramGuard.canFit(m.id),
-        }));
+        const sidecarConfigured = m => {
+          if (m.category === 'image' || m.id.includes('sd')) return Boolean(sdUrl);
+          if (m.category === '3d' || m.id.includes('mesh') || m.id.includes('shap'))
+            return Boolean(mesh3dUrl);
+          if (m.id.includes('sfx') || m.id.includes('audiogen')) return Boolean(sfxUrl);
+          if (m.id.includes('music')) return Boolean(musicUrl);
+          if (m.category === 'audio' || m.id.includes('tts') || m.id.includes('piper'))
+            return Boolean(ttsUrl);
+          return false;
+        };
+        const models = MODEL_CATALOG.map(m => {
+          const isConfigured =
+            m.provider === 'builtin' || m.provider === 'ollama' || sidecarConfigured(m);
+          return {
+            ...m,
+            installed:
+              m.provider === 'builtin' ||
+              (m.provider === 'ollama' && ollamaTags.has(m.id)) ||
+              (isConfigured && Boolean(manifest.sidecarModels?.[m.id]?.installed)),
+            configured: isConfigured,
+            registered: Boolean(
+              manifest.sidecarModels?.[m.id]?.registered || manifest.sidecarModels?.[m.id]?.installed
+            ),
+            fitsBudget: ramGuard.canFit(m.id),
+          };
+        });
         sendJson(res, 200, {
           ok: true,
           ramBudgetGB: ramGuard.maxRamGB,
@@ -263,12 +303,21 @@ export function createLocalAiServer(options = {}) {
           return;
         }
 
-        // Register sidecar model pack locally in ~/.pixospritz/models
+        // Register sidecar model configuration locally (honestly report installed only if configured)
         const manifest = readLocalManifest(modelsDir);
         manifest.sidecarModels = manifest.sidecarModels || {};
+        const sidecarConfigured = Boolean(
+          (entry?.category === 'image' && sdUrl) ||
+            ((entry?.id?.includes('sfx') || entry?.id?.includes('audiogen')) && sfxUrl) ||
+            (entry?.id?.includes('music') && musicUrl) ||
+            (entry?.category === 'audio' && ttsUrl) ||
+            (entry?.category === '3d' && mesh3dUrl)
+        );
         manifest.sidecarModels[modelId] = {
-          installed: true,
-          installedAt: new Date().toISOString(),
+          installed: false,
+          registered: true,
+          configured: sidecarConfigured,
+          registeredAt: new Date().toISOString(),
           ramGB: entry?.ramGB ?? 2.0,
         };
         writeLocalManifest(modelsDir, manifest);
@@ -276,8 +325,13 @@ export function createLocalAiServer(options = {}) {
           ok: true,
           modelId,
           runtime: 'sidecar',
-          installed: true,
-          note: entry?.endpointHint || 'Registered in local sidecar manifest',
+          installed: false,
+          configured: sidecarConfigured,
+          registered: true,
+          note: sidecarConfigured
+            ? entry?.endpointHint || 'Sidecar endpoint configured; model ready via sidecar'
+            : entry?.endpointHint ||
+              'Registered in local sidecar manifest; configure the corresponding sidecar backend URL to activate.',
         });
         return;
       }
@@ -354,12 +408,33 @@ export function createLocalAiServer(options = {}) {
         return;
       }
 
-      if (
-        req.method === 'POST' &&
-        (urlPath === '/v1/audio/speech' ||
-          urlPath === '/v1/audio/sfx' ||
-          urlPath === '/v1/audio/music')
-      ) {
+      if (req.method === 'POST' && (urlPath === '/v1/audio/sfx' || urlPath === '/v1/audio/music')) {
+        const sfxOrMusicUrl = urlPath === '/v1/audio/music' ? musicUrl : sfxUrl;
+        if (!sfxOrMusicUrl) {
+          sendJson(res, 503, {
+            ok: false,
+            fallback: 'procedural',
+            error: `No ${urlPath === '/v1/audio/music' ? 'LOCAL_MUSIC_URL' : 'LOCAL_SFX_URL'} backend configured; use procedural WAV synthesizer.`,
+          });
+          return;
+        }
+        const body = await readJsonBody(req);
+        await ensureModelReady(body.model || 'audio-gen', 'sidecar');
+        const r = await fetchImpl(sfxOrMusicUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const buf = Buffer.from(await r.arrayBuffer());
+        res.writeHead(r.status, {
+          'Content-Type': r.headers.get('content-type') || 'audio/wav',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(buf);
+        return;
+      }
+
+      if (req.method === 'POST' && urlPath === '/v1/audio/speech') {
         const body = await readJsonBody(req);
         if (!ttsUrl) {
           sendJson(res, 503, {
@@ -386,7 +461,7 @@ export function createLocalAiServer(options = {}) {
 
       sendJson(res, 404, { ok: false, error: `Unknown route: ${urlPath}` });
     } catch (err) {
-      sendJson(res, 500, { ok: false, error: err?.message || String(err) });
+      sendJson(res, err?.statusCode || 500, { ok: false, error: err?.message || String(err) });
     }
   };
 

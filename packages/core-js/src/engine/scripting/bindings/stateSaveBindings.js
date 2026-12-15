@@ -105,7 +105,12 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
     add_to_inventory: item => add_inventory(item),
     save: async (slotId, name, action = false) => {
       try {
-        const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
+        const slot =
+          typeof slotId === 'number'
+            ? slotId
+            : /^\d+$/.test(String(slotId ?? ''))
+              ? parseInt(slotId, 10)
+              : String(slotId || 1);
         const saveName = name || `Slot ${slot}`;
         const result = await engine.saveManager.saveGame(slot, saveName);
         if (action) return () => Promise.resolve(result);
@@ -118,7 +123,12 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
     },
     load: async (slotId, action = false) => {
       try {
-        const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
+        const slot =
+          typeof slotId === 'number'
+            ? slotId
+            : /^\d+$/.test(String(slotId ?? ''))
+              ? parseInt(slotId, 10)
+              : String(slotId || 1);
         const result = await engine.saveManager.loadGame(slot);
         if (action) return () => Promise.resolve(result);
         return result;
@@ -130,7 +140,12 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
     },
     delete_save: async (slotId, action = false) => {
       try {
-        const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
+        const slot =
+          typeof slotId === 'number'
+            ? slotId
+            : /^\d+$/.test(String(slotId ?? ''))
+              ? parseInt(slotId, 10)
+              : String(slotId || 1);
         const result = await engine.saveManager.deleteSave(slot);
         if (action) return () => Promise.resolve(result);
         return result;
@@ -142,7 +157,12 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
     },
     has_save: async (slotId, action = false) => {
       try {
-        const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
+        const slot =
+          typeof slotId === 'number'
+            ? slotId
+            : /^\d+$/.test(String(slotId ?? ''))
+              ? parseInt(slotId, 10)
+              : String(slotId || 1);
         const result = await engine.saveManager.hasSave(slot);
         if (action) return () => Promise.resolve(result);
         return result;
@@ -150,6 +170,24 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         console.warn('pixos.has_save failed', e);
         if (action) return () => Promise.resolve(false);
         return false;
+      }
+    },
+    fork_save: async (slotId, branchName = 'branch', name = null) => {
+      try {
+        if (typeof engine.saveManager?.forkSave !== 'function') return null;
+        return await engine.saveManager.forkSave(slotId, String(branchName || 'branch'), name);
+      } catch (e) {
+        console.warn('pixos.fork_save failed', e);
+        return null;
+      }
+    },
+    get_save_tree: () => {
+      try {
+        const tree = engine.saveManager?.getTree?.() || [];
+        return toLuaVal ? toLuaVal(tree) : tree;
+      } catch (e) {
+        console.warn('pixos.get_save_tree failed', e);
+        return new pixoscript.Table();
       }
     },
     get_save_slots: () => {
@@ -184,6 +222,24 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
     unlock_trophy: (trophyId, title) => {
       const id = String(trophyId || '').trim();
       if (!id) return false;
+      const tm = engine.trophyManager;
+      if (tm && typeof tm.unlock === 'function' && tm.definitions?.has?.(id)) {
+        const res = tm.unlock(id);
+        engine.store?.set?.(id, true);
+        engine.store?.set?.(`trophy_${id}`, true);
+        if (res?.ok && !res.alreadyUnlocked) {
+          const payload = {
+            id,
+            title: res.trophy?.def?.title || title || id,
+            points: res.trophy?.def?.points || 0,
+          };
+          engine._callbackManager?.emit?.('trophy:unlocked', payload);
+          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('pixos:trophy-unlocked', { detail: payload }));
+          }
+        }
+        return Boolean(res?.ok);
+      }
       const already = Boolean(
         engine.store?.has?.(id) ? engine.store.get(id) : engine.store?.has?.(`trophy_${id}`)
       );
@@ -202,6 +258,16 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         }
       }
       return true;
+    },
+    has_trophy: trophyId => {
+      const id = String(trophyId || '').trim();
+      if (!id) return false;
+      if (engine.trophyManager?.isUnlocked?.(id)) return true;
+      return Boolean(engine.store?.has?.(`trophy_${id}`) && engine.store.get(`trophy_${id}`));
+    },
+    list_trophies: () => {
+      const list = engine.trophyManager?.list?.() || [];
+      return toLuaVal ? toLuaVal(list) : list;
     },
   };
 }

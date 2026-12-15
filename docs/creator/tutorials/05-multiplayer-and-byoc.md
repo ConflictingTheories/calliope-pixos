@@ -28,9 +28,9 @@ When two browser tabs open your `.pxz` in **PixoSpritz Console**, both players s
 
 ## 2. Design a Modular Character in Craft
 
-1. Switch to **Craft -> Character Builder** (`character-builder`).
+1. Switch to **Chars -> Designer** (`character-builder`).
 2. Layer **Body**, **Hair**, **Eyes**, **Outfit**, **Cloak**, and **Weapon** sheets onto the shared pixel grid.
-3. Preview idle and 4-directional walk cycles in **Avatar Viewer** (`Craft -> Avatar Viewer`).
+3. Preview idle and 4-directional walk cycles in **Chars -> .pxa Viewer**.
 
 ## 3. Export & Import a `.pxa` Universal Avatar
 
@@ -40,4 +40,8 @@ When two browser tabs open your `.pxz` in **PixoSpritz Console**, both players s
 
 ## 4. Package Your Finished Spritz
 
-Click **Export -> Export `.pxz`** in Studio. Your single `.pxz` cartridge runs identically in the Web Console, Electron Desktop Player, and native C/OpenGL runtime.
+Click **Export -> Export `.pxz`** in Studio. Your single `.pxz` cartridge runs in the Web Console (`packages/console`) and Electron Desktop Player (`packages/player-desktop`), while `packages/core-c` serves as a reference C / OpenGL ES / Lua 5.4 runtime.
+
+## Next Step
+
+Continue to [Tutorial 6: Tilesets, Multi-Cell Selection & 3D Block Geometry](06-tileset-and-3d-blocks.md).

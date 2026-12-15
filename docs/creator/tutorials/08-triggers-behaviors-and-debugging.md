@@ -9,6 +9,7 @@ Once your maps, cast, and cutscenes are in place, **triggers**, **behaviors**, *
 ## Step 1 — Wire Zone, Sprite & Portal Triggers
 
 PixoSpritz runs PixoScript (`.pxs`) hooks automatically at three scopes:
+
 - **Zone load (`triggers/zone/<zone>_load.pxs`)** — sets atmosphere (`bloom`, `vignette`, `focalShift`), starts zone BGM, initializes quest objectives, and plays one-time intro cutscenes guarded by a flag.
 - **Sprite interaction (`triggers/sprite/<npc>_talk.pxs`)** — runs when the player presses **E / Space** near an NPC, chest, or shrine, or clicks them in pointer-enabled modes.
 - **Portal transitions (`maps/<id>/map.json` `portals[]`)** — warps cleanly to another zone's `targetPos` (always offset by at least 1 tile from the return portal to prevent bounce-back loops).
@@ -22,15 +23,15 @@ end
 
 pixos.set_flag("shrine_lit", true)
 pixos.play_sfx("audio/sfx/chime.ogg")
-pixos.play_vfx("vfx/eco_surge.vfx.json")
+pixos.play_pixel_vfx("vfx/eco_surge.vfx.json")
 pixos.ui.toast("Shrine Activated — Spire Gate Unlocked!", { kind = "success" })
 pixos.play_pxc_cutscene("cutscenes/shrine_awakening.pxc")
 ```
 
 ## Step 2 — Attach Declarative VFX & Menus
 
-1. Author a custom timeline in **Craft → VFX / Skill Editor** (e.g. `vfx/eco_surge.vfx.json`).
-2. Invoke it from any trigger with `pixos.play_vfx("vfx/eco_surge.vfx.json")` or inside a `.pxc` cutscene with `@vfx vfx/eco_surge.vfx.json`.
+1. Author a custom timeline in **Story → VFX** (`vfx-skill-editor`, e.g. `vfx/eco_surge.vfx.json`).
+2. Invoke it from any trigger with `pixos.play_pixel_vfx("vfx/eco_surge.vfx.json")` or inside a `.pxc` cutscene with `@vfx vfx/eco_surge.vfx.json`.
 3. Build a Start Menu or Pause Menu with `pixos.ui.menu`:
 
 ```lua

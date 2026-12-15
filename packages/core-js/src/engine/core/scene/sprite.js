@@ -776,9 +776,7 @@ export default class Sprite extends Loadable {
         ? rm.camera.getEffectiveYawDeg()
         : (rm.camera?.cameraAngle || 0) * (rm.camera?.cameraVector?.z || 0);
     const yawDeg =
-      isShadowPass && rm.shadowManager
-        ? rm.shadowManager.getLightYawDeg(camYawDeg)
-        : camYawDeg;
+      isShadowPass && rm.shadowManager ? rm.shadowManager.getLightYawDeg(camYawDeg) : camYawDeg;
 
     if (!this.fixed) {
       rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);

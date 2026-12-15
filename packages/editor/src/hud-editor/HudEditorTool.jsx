@@ -7,7 +7,7 @@
  * typography, padding, anchor positions, scaling & zone themes).
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   DEFAULT_HUD_LAYOUT,
@@ -17,6 +17,7 @@ import {
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import { Button } from '@pixospritz/ui/studio';
+import { useShellSave } from '../shared/hooks/useShellSave.js';
 import ThemeControlsPanel from './ThemeControlsPanel.jsx';
 import HudLayoutPanel from './HudLayoutPanel.jsx';
 import HudStagePreview from './HudStagePreview.jsx';
@@ -48,25 +49,27 @@ export default function HudEditorTool({
     setDirty(false);
   }, [manifest]);
 
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
   // Keep synchronized when another tool (e.g. MenuEditor quick theme) saves manifest.json
+  // without discarding unsaved local HUD edits.
   useEffect(() => {
     const onManifestUpdated = e => {
       const next = e.detail?.manifest;
       if (!next) return;
       setLiveManifest(next);
-      setThemeDraft(stripThemePresetMeta(next.theme));
-      setHudDraft(resolveHudLayout(next.hud));
-      setDirty(false);
+      if (!dirtyRef.current) {
+        setThemeDraft(stripThemePresetMeta(next.theme));
+        setHudDraft(resolveHudLayout(next.hud));
+        setDirty(false);
+      }
     };
     window.addEventListener('px:manifest-updated', onManifestUpdated);
     return () => window.removeEventListener('px:manifest-updated', onManifestUpdated);
   }, []);
 
-  useEffect(() => {
-    document.dispatchEvent(new CustomEvent('px:tool-dirty', { detail: { path: tabId, dirty } }));
-  }, [dirty, tabId]);
-
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     if (!onSaveManifest) return;
     setSaving(true);
     try {
@@ -104,16 +107,9 @@ export default function HudEditorTool({
     } finally {
       setSaving(false);
     }
-  };
+  }, [onSaveManifest, onSaveUiTheme, themeDraft, hudDraft, liveManifest]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      if (e.detail?.tabId && e.detail.tabId !== tabId) return;
-      handleSave();
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  });
+  useShellSave(tabId, handleSave, { dirty });
 
   const handleResetAll = () => {
     setThemeDraft(stripThemePresetMeta(DEFAULT_HUD_THEME));

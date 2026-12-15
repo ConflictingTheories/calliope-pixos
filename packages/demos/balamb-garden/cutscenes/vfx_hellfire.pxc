@@ -1,3 +1,11 @@
+# Guardian Force Ifrit — Hellfire Trial Surge
+@transition flash_white [duration=160]
+@camera zoom 11.4 [duration=450]
+@vfx vfx/hellfire.vfx.json
+@effect shake 280
+@speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
+You dare test the Fire Cavern without faltering? Show me your resolve, SeeD cadet!
 @speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
 Feel the magma of the earth — HELLFIRE!
+@camera pop 320
 @end

@@ -385,16 +385,13 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
     return load(cfg.loadFile(FILENAME), FILENAME, mode, env);
   }
 
-  const _G = new Table({
+  const baseGlobals: Record<string, LuaType> = {
     _VERSION,
     assert,
-    dofile,
     collectgarbage,
     error,
     getmetatable,
     ipairs,
-    load,
-    loadfile,
     next,
     pairs,
     pcall,
@@ -409,7 +406,14 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
     tostring,
     type,
     xpcall,
-  });
+  };
+  if (!cfg.sandbox) {
+    baseGlobals.dofile = dofile;
+    baseGlobals.load = load;
+    baseGlobals.loadfile = loadfile;
+  }
+
+  const _G = new Table(baseGlobals);
 
   return _G;
 }

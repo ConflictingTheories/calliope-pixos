@@ -11,7 +11,15 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
-import { Button, Input, SelectPicker, Message, Progress, ButtonGroup, Nav } from '@pixospritz/ui/studio';
+import {
+  Button,
+  Input,
+  SelectPicker,
+  Message,
+  Progress,
+  ButtonGroup,
+  Nav,
+} from '@pixospritz/ui/studio';
 
 import {
   aiService,

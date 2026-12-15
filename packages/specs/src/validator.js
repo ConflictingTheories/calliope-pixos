@@ -209,7 +209,9 @@ function validateNode(value, schema, path, issues, opts) {
 
   // objects
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    const usesExtends = path === '' && Array.isArray(value.extends) && value.extends.length > 0;
+    const isMapSchema = Boolean(opts.allowExtendsSkip);
+    const usesExtends =
+      isMapSchema && path === '' && Array.isArray(value.extends) && value.extends.length > 0;
     if (Array.isArray(schema.required) && !usesExtends) {
       for (const field of schema.required) {
         if (!(field in value)) {
@@ -251,7 +253,7 @@ function validateNode(value, schema, path, issues, opts) {
   }
 }
 
-function compile(schema, name) {
+function compile(schema, name, compileOpts = {}) {
   /**
    * @param {*} data - document to validate
    * @param {object} [opts] - { compatPolicy?: { checkFormatVersion?: (data) => issue[] } | null, reportUnknownFields?: boolean }
@@ -270,7 +272,7 @@ function compile(schema, name) {
       });
       return { valid: false, issues };
     }
-    validateNode(data, schema, '', issues, opts);
+    validateNode(data, schema, '', issues, { ...compileOpts, ...opts });
     // P1-02 (decided 2026-10-06): migrate-on-load is the default policy.
     const policy = 'compatPolicy' in opts ? opts.compatPolicy : DEFAULT_COMPAT_POLICY;
     if (policy && typeof policy.checkFormatVersion === 'function') {
@@ -284,9 +286,9 @@ function compile(schema, name) {
 }
 
 export const validateManifest = compile(manifestSchema, 'manifest');
-export const validateMap = compile(mapSchema, 'map');
+export const validateMap = compile(mapSchema, 'map', { allowExtendsSkip: true });
 export const validateSave = compile(saveSchema, 'save');
-export const validateSprite = compile(spriteSchema, 'sprite');
+export const validateSprite = compile(spriteSchema, 'sprite', { allowExtendsSkip: true });
 export const validateCharacter = compile(characterSchema, 'character');
 export const validateCharacterSchema = compile(characterSchemaDef, 'characterSchema');
 

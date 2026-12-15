@@ -32,9 +32,12 @@ export function extractManifestFromZipBuffer(zipBuf) {
     return { error: 'Corrupt .pxz central directory offset.' };
   }
 
+  const MAX_UNCOMPRESSED_BYTES = 128 * 1024 * 1024; // 128 MB cumulative cap
+
   let cursor = cdOffset;
   const entries = [];
   let manifestEntry = null;
+  let totalUncompressed = 0;
 
   for (let i = 0; i < totalEntries && cursor + 46 <= zipBuf.length; i++) {
     if (zipBuf.readUInt32LE(cursor) !== CD_SIG) {
@@ -42,14 +45,25 @@ export function extractManifestFromZipBuffer(zipBuf) {
     }
     const method = zipBuf.readUInt16LE(cursor + 10);
     const compressedSize = zipBuf.readUInt32LE(cursor + 20);
+    const uncompressedSize = zipBuf.readUInt32LE(cursor + 24);
     const nameLen = zipBuf.readUInt16LE(cursor + 28);
     const extraLen = zipBuf.readUInt16LE(cursor + 30);
     const commentLen = zipBuf.readUInt16LE(cursor + 32);
     const localHeaderOffset = zipBuf.readUInt32LE(cursor + 42);
     const name = zipBuf.toString('utf8', cursor + 46, cursor + 46 + nameLen);
 
-    if (name.includes('..') || name.startsWith('/')) {
+    if (
+      name.includes('..') ||
+      name.startsWith('/') ||
+      name.includes('\\') ||
+      name.includes('\0') ||
+      name.includes(':')
+    ) {
       return { error: `Unsafe archive entry path rejected: ${name}` };
+    }
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > MAX_UNCOMPRESSED_BYTES) {
+      return { error: 'Archive uncompressed payload exceeds maximum allowed size.' };
     }
     entries.push(name);
     if (name === 'manifest.json') {
@@ -80,7 +94,9 @@ export function extractManifestFromZipBuffer(zipBuf) {
     if (manifestEntry.method === 0) {
       manifestText = rawSlice.toString('utf8');
     } else if (manifestEntry.method === 8) {
-      manifestText = zlib.inflateRawSync(rawSlice).toString('utf8');
+      manifestText = zlib
+        .inflateRawSync(rawSlice, { maxOutputLength: 2 * 1024 * 1024 })
+        .toString('utf8');
     } else {
       return { error: `Unsupported ZIP compression method (${manifestEntry.method}).` };
     }

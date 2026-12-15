@@ -24,11 +24,11 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/specs` (`pixospritz-specs`)
 
-- Normative `.pxz` / Spritz v1.1.0 specification (`SPRITZ_FORMAT.md`), JSON Schemas (`manifest`, `map`, `sprite`, `save`), semantic validators, format migrations, asset-graph builder, `spritz` CLI, and C header generator.
+- Normative `.pxz` / Spritz v1.2.0 specification (`SPRITZ_FORMAT.md`), JSON Schemas (`manifest`, `map`, `sprite`, `save`), semantic validators, format migrations, asset-graph builder, `spritz` CLI, and C header generator.
 
 ### `packages/editor` (`pixospritz-editor`)
 
-- React 18 + Vite Studio IDE organized into **World**, **Story**, **Craft**, and **Code** Studio Perspectives with multi-document tabs, Command Palette (`Ctrl+K`/`Cmd+K`), Global Search (`Ctrl+P`/`Cmd+P`), `CommandBus` undo/redo, live scene/game playtesting, and `.pxz` export.
+- React 18 + Vite Studio IDE organized around seven workspaces (**World**, **Tiles**, **Chars**, **Story**, **Systems**, **UI**, **Code**) with multi-document tabs, Command Palette (`Ctrl+K`/`Cmd+K`), Global Search (`Ctrl+P`/`Cmd+P`), `CommandBus` undo/redo, live scene/game playtesting, and `.pxz` export.
 
 ### `packages/console` (`pixospritz-console`)
 
@@ -38,18 +38,18 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 - Electron desktop shell wrapping `packages/console/build` and `packages/editor/build`, providing filesystem-backed saves (`userData/saves`), `.pxz`/`.pxa` file association handlers, and standalone single-game bundling (`assets/game.pxz` + `electron-builder.json`).
 
-### `packages/ui` (`@pixospritz/ui`)
+### `packages/ui` (`@pixospritz/ui`) & `packages/tokens` (`@pixospritz/tokens`)
 
-- Shared UI component library used across the studio tools.
+- Shared Studio UI component library and unified CSS design token variables (`tokens.css`).
 
 ### `packages/server` (`pixospritz-server`)
 
-- WebSocket multiplayer and zone synchronization server (`src/main.js`, `src/auth/`, `src/v2/`).
+- WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`src/main.js`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
 
 ### `packages/website` (`pixospritz-website`)
 
-- Static site (`index.html`, `docs.html`) and `scripts/sync-docs.mjs` build pipeline bundling authoritative creator markdown documentation into `packages/website/docs/` (gitignored).
+- Static marketing portal (`index.html`, `games.html`, `store.html`, `creator.html`, `docs.html`) and `scripts/sync-docs.mjs` + `scripts/assemble-site.mjs` pipeline bundling public creator Markdown docs into `packages/website/docs/`.
 
 ### `packages/demos`
 
-- Seven playable sample packages and `.pxz` archives (`emberfall-haven`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `balamb-garden`, `skyward-citadel`, `example-spritz`).
+- Eight playable sample packages and `.pxz` archives (`emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `balamb-garden`, `skyward-citadel`, `example-spritz`).

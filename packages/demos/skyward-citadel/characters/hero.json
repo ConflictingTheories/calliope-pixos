@@ -13,8 +13,5 @@
     "def": 16,
     "spd": 22
   },
-  "skills": [
-    "sky_slash",
-    "sprint_lunge"
-  ]
+  "skills": ["sky_slash", "sprint_lunge"]
 }

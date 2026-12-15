@@ -77,12 +77,20 @@ export async function playVoiceBlocking(player, audioPath) {
       if (!audioUrl) return;
       const id = await audio.play(audioUrl, { volume: 1.0 });
       if (id) {
+        player._voiceAudioId = id;
         await new Promise(resolve => {
           const check = () => {
-            if (!audio.activeSources?.has(id)) {
+            if (
+              player.skipRequested ||
+              !player.playbackMachine?.matches?.('playing') ||
+              !audio.activeSources?.has(id)
+            ) {
+              if (player._voiceAudioId === id) {
+                player._voiceAudioId = null;
+              }
               resolve();
             } else {
-              setTimeout(check, 100);
+              setTimeout(check, 60);
             }
           };
           check();
@@ -136,6 +144,10 @@ export function stopBgm(player) {
 
 export function stopAllAudio(player) {
   player.stopBgm();
+  if (player._voiceAudioId) {
+    player.engine?.audioSystem?.stop?.(player._voiceAudioId);
+    player._voiceAudioId = null;
+  }
   if (player.sfxAudio) {
     player.sfxAudio.pause();
     player.sfxAudio = null;

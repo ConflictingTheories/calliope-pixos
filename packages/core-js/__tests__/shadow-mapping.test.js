@@ -531,10 +531,7 @@ describe('Shadow Mapping Pipeline', () => {
   describe('Lighting Surface Fairness & Calibration', () => {
     it('computeTriangleNormals orients CW FLAT floor tiles upward (+Z) and legacy outer walls outward', () => {
       // CW-wound FLAT tile in [0..1]x[0..1] at z=0 (matches geometry.json FLAT)
-      const flatVerts = [
-        0, 1, 0, 1, 1, 0, 1, 0, 0,
-        0, 1, 0, 1, 0, 0, 0, 0, 0,
-      ];
+      const flatVerts = [0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0];
       const flatNormals = computeTriangleNormals(flatVerts, [0, 0]);
       for (let i = 0; i < flatNormals.length; i += 3) {
         expect(flatNormals[i]).toBeCloseTo(0, 5);

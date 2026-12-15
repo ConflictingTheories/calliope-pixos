@@ -339,7 +339,13 @@ export default class PhysicsManager {
     const zoneSprites = this.engine?.spritz?.world?.currentZone?.spriteList;
     if (Array.isArray(zoneSprites)) {
       for (const sprite of zoneSprites) {
-        if (!sprite || sprite.removed || sprite.visible === false || seen.has(sprite) || !sprite.pos)
+        if (
+          !sprite ||
+          sprite.removed ||
+          sprite.visible === false ||
+          seen.has(sprite) ||
+          !sprite.pos
+        )
           continue;
         seen.add(sprite);
         if (typeof sprite.getAABB === 'function') {

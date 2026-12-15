@@ -6,7 +6,9 @@ function computeTriangleBarycentricUV(t, dp0, dp1) {
   const uy = t[1][1] - t[0][1];
   const vx = t[2][0] - t[0][0];
   const vy = t[2][1] - t[0][1];
-  const d = 1 / (ux * vy - uy * vx);
+  const det = ux * vy - uy * vx;
+  if (Math.abs(det) < 1e-9) return [0, 0];
+  const d = 1 / det;
   const t0 = d * vy;
   const t1 = -d * vx;
   const t2 = -d * uy;

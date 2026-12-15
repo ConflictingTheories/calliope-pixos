@@ -502,7 +502,6 @@ const App = () => {
         onOpenGettingStarted={() => modals.setHelpHubOpen(true)}
         onOpenWorld={openers.openOverviewTab}
         onOpenSettings={() => modals.setProjectSettingsOpen(true)}
-        onOpenHudStudio={() => openers.handleRailToolSelect('hud-editor')}
         onPlay={() => void playtest.playActiveScene()}
         onPlayGame={() => void playtest.playFullGame()}
         onToolChange={openers.handleRailToolSelect}

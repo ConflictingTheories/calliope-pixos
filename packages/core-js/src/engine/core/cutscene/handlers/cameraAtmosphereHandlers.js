@@ -1,3 +1,9 @@
+import {
+  ATMOSPHERE_PRESETS,
+  ATMOSPHERE_ALIASES,
+  resolveAtmosphereConfig,
+} from '../../scene/atmospherePresets.js';
+
 export function parseVec(raw, fallback) {
   if (Array.isArray(raw)) return raw.map(Number);
   if (typeof raw === 'string') {
@@ -226,90 +232,7 @@ export function handleEffectCommand(player, subcmd, params = [], args = {}) {
   }
 }
 
-const ATMOSPHERE_PRESETS = {
-  astral: {
-    fogColor: [0.06, 0.05, 0.16],
-    fogNear: 8,
-    fogFar: 28,
-    bloom: 0.45,
-    vignette: 0.3,
-    focalY: 0.52,
-    focalBlur: 1.4,
-  },
-  eclipse: {
-    fogColor: [0.16, 0.04, 0.08],
-    fogNear: 6,
-    fogFar: 22,
-    bloom: 0.55,
-    vignette: 0.42,
-    focalY: 0.5,
-    focalBlur: 1.8,
-  },
-  celestial: {
-    fogColor: [0.09, 0.14, 0.28],
-    fogNear: 10,
-    fogFar: 34,
-    bloom: 0.5,
-    vignette: 0.22,
-    focalY: 0.48,
-    focalBlur: 1.2,
-  },
-  clear: { fogEnabled: false, bloom: 0.22, vignette: 0.15, focalBlur: 0.0 },
-  dawn: {
-    fogColor: [0.28, 0.2, 0.24],
-    fogNear: 12,
-    fogFar: 40,
-    bloom: 0.38,
-    vignette: 0.18,
-    focalY: 0.5,
-    focalBlur: 1.0,
-  },
-  dusk: {
-    fogColor: [0.24, 0.1, 0.18],
-    fogNear: 10,
-    fogFar: 32,
-    bloom: 0.5,
-    vignette: 0.32,
-    focalY: 0.5,
-    focalBlur: 1.5,
-  },
-  night: {
-    fogColor: [0.03, 0.04, 0.1],
-    fogNear: 7,
-    fogFar: 24,
-    bloom: 0.6,
-    vignette: 0.4,
-    focalY: 0.52,
-    focalBlur: 1.6,
-  },
-  storm: {
-    fogColor: [0.1, 0.12, 0.16],
-    fogNear: 5,
-    fogFar: 18,
-    bloom: 0.35,
-    vignette: 0.5,
-    focalY: 0.5,
-    focalBlur: 1.9,
-  },
-  mist: {
-    fogColor: [0.55, 0.6, 0.66],
-    fogNear: 4,
-    fogFar: 20,
-    bloom: 0.28,
-    vignette: 0.12,
-    focalY: 0.55,
-    focalBlur: 2.2,
-  },
-};
-
-const ATMOSPHERE_ALIASES = {
-  dark: 'night',
-  sunset: 'dusk',
-  sunrise: 'dawn',
-  foggy: 'mist',
-  calm: 'clear',
-  holy: 'celestial',
-};
+export { ATMOSPHERE_PRESETS, ATMOSPHERE_ALIASES };
 
 export function handleFogCommand(player, enabled, args = {}) {
   const rm = player.engine?.renderManager;
@@ -372,11 +295,11 @@ export function handleAtmosphereCommand(player, preset, args = {}) {
   const zone = player.engine?.spritz?.world?.currentZone;
   const rm = player.engine?.renderManager;
   const em = rm?.effectManager;
-  const key = String(preset || '').toLowerCase();
-  const resolvedKey = ATMOSPHERE_ALIASES[key] || key;
-  const base =
-    resolvedKey && ATMOSPHERE_PRESETS[resolvedKey] ? ATMOSPHERE_PRESETS[resolvedKey] : {};
+  const base = resolveAtmosphereConfig(preset);
   const cfg = { ...base, ...args };
+  if (zone?.applyAtmosphere) {
+    zone.applyAtmosphere(cfg);
+  }
   if (
     cfg.fogColor !== undefined ||
     cfg.fogNear !== undefined ||
@@ -409,9 +332,6 @@ export function handleAtmosphereCommand(player, preset, args = {}) {
       blur: cfg.focalBlur ?? 1.4,
       duration: cfg.duration ?? 350,
     });
-  }
-  if (zone?.applyAtmosphere) {
-    zone.applyAtmosphere(cfg);
   }
 }
 

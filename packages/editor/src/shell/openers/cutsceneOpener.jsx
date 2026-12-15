@@ -154,3 +154,60 @@ export async function openCutsceneToolEntry({
     />
   );
 }
+
+export async function saveVfxPayload({
+  vfxData,
+  currentPath = null,
+  findEntryByPath,
+  writeFile,
+  refreshPackageView,
+  openFile,
+}) {
+  const { newPath, ...cleanVfx } = vfxData || {};
+  const slug =
+    String(cleanVfx?.id || cleanVfx?.name || 'skill')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'skill';
+  let targetPath =
+    typeof newPath === 'string' && newPath.trim()
+      ? newPath.trim()
+      : currentPath || `vfx/${slug}.vfx.json`;
+  const isNewTarget = !currentPath || targetPath !== currentPath;
+  if (isNewTarget && findEntryByPath?.(targetPath)) {
+    const base = targetPath.replace(/\.vfx\.json$/i, '');
+    let n = 2;
+    while (findEntryByPath(`${base}_${n}.vfx.json`)) n += 1;
+    targetPath = `${base}_${n}.vfx.json`;
+  }
+  await writeFile?.(targetPath, JSON.stringify(cleanVfx, null, 2));
+  refreshPackageView?.();
+  reportSaveOk(targetPath, `Saved ${targetPath}`);
+  if (targetPath !== currentPath && openFile) {
+    const createdEntry = findEntryByPath?.(targetPath);
+    if (createdEntry) openFile(createdEntry);
+  }
+  return targetPath;
+}
+
+export async function saveNewCutscene({
+  data,
+  findEntryByPath,
+  writeFile,
+  refreshPackageView,
+  openFile,
+}) {
+  let targetPath = 'cutscenes/new_scene.pxc';
+  if (findEntryByPath?.(targetPath)) {
+    let n = 2;
+    while (findEntryByPath(`cutscenes/new_scene_${n}.pxc`)) n += 1;
+    targetPath = `cutscenes/new_scene_${n}.pxc`;
+  }
+  const saveData = typeof data === 'string' ? data : JSON.stringify({ events: data }, null, 2);
+  await writeFile?.(targetPath, saveData);
+  refreshPackageView?.();
+  reportSaveOk(targetPath, `Saved ${targetPath}`);
+  const createdEntry = findEntryByPath?.(targetPath);
+  if (createdEntry && openFile) openFile(createdEntry);
+  return targetPath;
+}

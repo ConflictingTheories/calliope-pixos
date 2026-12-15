@@ -698,14 +698,14 @@ local zone = pixos.get_zone()
 ### Camera API
 
 ```lua
--- Set camera position
-pixos.set_camera_position(x, y, z)
+-- Bind camera to follow a sprite
+pixos.bind_camera("avatar")
 
--- Look at point
-pixos.look_at(x, y, z, targetX, targetY, targetZ)
-
--- Focus camera
+-- Focus camera on a world coordinate
 pixos.focus_camera({x = 10, y = 10, z = 0}, {mode = 'isometric'})
+
+-- Apply the default 2.5HD camera preset
+pixos.camera_hd2d_preset()
 
 -- Zoom camera
 pixos.zoom_camera(5.0)

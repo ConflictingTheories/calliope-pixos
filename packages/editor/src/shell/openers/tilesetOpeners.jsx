@@ -19,7 +19,14 @@ export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
   ];
 }
 
-async function loadTilesetAtlasForDir({ parentPath, zip, getData, getEntryFullPath, findEntryByPath, toDataUri }) {
+async function loadTilesetAtlasForDir({
+  parentPath,
+  zip,
+  getData,
+  getEntryFullPath,
+  findEntryByPath,
+  toDataUri,
+}) {
   let tilesetData = null;
   let textureList = [];
   let atlasSrc = null;

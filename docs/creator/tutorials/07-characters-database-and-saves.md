@@ -6,14 +6,14 @@ PixoSpritz separates **visual rigs** (`sprites/*.json`), **character sheets** (`
 
 ---
 
-## Step 1 — Create Your Cast in Craft → Character Builder
+## Step 1 — Create Your Cast in Chars → Designer (`character-builder`)
 
 1. Open **Craft → Character Builder**.
 2. Click **New Character** and enter an ID (e.g. `kael`).
 3. Assign the character's base sprite (`sprites/kael.json`), portrait (`textures/portraits/kael.png`), class (`vanguard`), and starting stats (`hp: 180`, `mp: 60`, `atk: 26`, `def: 18`, `spd: 14`).
 4. Click **Save Character** to write `characters/kael.json`.
 
-## Step 2 — Author Classes, Skills, Items & Statuses in Story → RPG Database
+## Step 2 — Author Classes, Skills, Items & Statuses in Systems → Database
 
 1. Switch to **Story → RPG Database**.
 2. Populate the shared tables that your combat modes and menus query:
@@ -41,14 +41,15 @@ PixoSpritz separates **visual rigs** (`sprites/*.json`), **character sheets** (`
 ```json
 "saveConfig": {
   "enabled": true,
-  "maxSlots": 3,
+  "slots": 3,
   "autosave": true,
+  "autosaveInterval": 300,
   "includeFlags": true,
   "includeInventory": true
 }
 ```
 
-2. In **Story → RPG Database → Flags (`data/flags.json`)**, document your quest milestones (e.g. `spire_unlocked`, `boss_defeated`, `relics_found`) so triggers and cutscenes share consistent names.
+2. In **Systems → Database → Flags (`data/flags.json`)**, document your quest milestones (e.g. `spire_unlocked`, `boss_defeated`, `relics_found`) so triggers and cutscenes share consistent names.
 3. In PixoScript, read and write persistent flags with `pixos.get_flag(key)` and `pixos.set_flag(key, value)`.
 
 ## Step 4 — Verify Save/Load Round-Trip in Playtest
@@ -56,3 +57,7 @@ PixoSpritz separates **visual rigs** (`sprites/*.json`), **character sheets** (`
 1. Press **Ctrl+T / Cmd+T** to playtest.
 2. Trigger a flag change (talk to an NPC or open a chest), then open the **Saves & Avatar** drawer and save to **Slot 1**.
 3. Reload the zone or restart Playtest and click **Load** on **Slot 1**—confirm your position, HP/MP, inventory, and quest flags restore cleanly.
+
+## Next Step
+
+Continue to [Tutorial 8: Triggers, Behaviors, VFX Hooks & Live Debugging](08-triggers-behaviors-and-debugging.md).

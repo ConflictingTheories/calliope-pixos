@@ -70,9 +70,14 @@ function App() {
   );
   const [muted, setMuted] = useState(false);
   const [showControls, setShowControls] = useState(false);
-  const [touchPadMode, setTouchPadMode] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth <= 900 ? true : 'auto'
-  );
+  const [touchPadMode, setTouchPadMode] = useState(() => {
+    if (typeof window === 'undefined') return 'auto';
+    const isCoarsePointer = Boolean(
+      window.matchMedia?.('(pointer: coarse)')?.matches ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
+    );
+    return window.innerWidth <= 900 && isCoarsePointer ? true : 'auto';
+  });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [demoCatalog, setDemoCatalog] = useState([]);
@@ -309,9 +314,60 @@ function App() {
         const ct = (res.headers.get('content-type') || '').toLowerCase();
         if (active && res.ok && ct.includes('application/json')) {
           setHubAvailable(true);
+          const payload = await res.json().catch(() => null);
+          const remoteItems = Array.isArray(payload?.items)
+            ? payload.items
+            : Array.isArray(payload)
+              ? payload
+              : [];
+          const normalizedRemote = remoteItems
+            .filter(item => item && (item.pxzUrl || item.archiveUrl || item.downloadUrl))
+            .map(item => ({
+              id: item.slug || item.id,
+              slug: item.slug || item.id,
+              title: item.title || item.name || item.slug || item.id,
+              description: item.description || item.summary || '',
+              genre: item.genre || item.category || 'Community',
+              pxzUrl: normalizeCatalogUrl(item.pxzUrl || item.archiveUrl || item.downloadUrl),
+              manifest: normalizeCatalogUrl(item.manifest || item.manifestUrl || null),
+              author: item.author || item.creatorName || 'Community',
+              community: true,
+            }));
+          if (normalizedRemote.length > 0) {
+            setDemoCatalog(prev => {
+              const seen = new Set(prev.map(d => d.id));
+              const additions = normalizedRemote.filter(d => d.id && !seen.has(d.id));
+              return additions.length > 0 ? [...prev, ...additions] : prev;
+            });
+            setCatalogStatus('ready');
+          }
         }
       } catch {
-        // Static/offline mode — Hub account features stay hidden
+        // Static/offline mode — Creator Portal account features stay hidden
+      }
+
+      // Validate stored account session against /api/auth/me when online
+      try {
+        const raw = localStorage.getItem('pixospritz_account_session');
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed?.token && parsed.token !== 'local-demo-token') {
+          const meRes = await fetch(`${apiBase}/auth/me`, {
+            headers: { Authorization: `Bearer ${parsed.token}` },
+          });
+          if (active && meRes.status === 401) {
+            localStorage.removeItem('pixospritz_account_session');
+            setAccountSession(null);
+          } else if (active && meRes.ok) {
+            const meData = await meRes.json().catch(() => null);
+            if (meData?.user) {
+              const refreshed = { user: meData.user, token: parsed.token };
+              localStorage.setItem('pixospritz_account_session', JSON.stringify(refreshed));
+              setAccountSession(refreshed);
+            }
+          }
+        }
+      } catch {
+        // Offline or unreachable — keep cached session until server responds
       }
     })();
 
@@ -337,7 +393,14 @@ function App() {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    const unsubDesktopFs = desktop?.onFullscreenChange
+      ? desktop.onFullscreenChange(next => setIsFullscreen(Boolean(next)))
+      : null;
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      if (typeof unsubDesktopFs === 'function') unsubDesktopFs();
+    };
   }, []);
 
   useEffect(() => {
@@ -371,9 +434,18 @@ function App() {
       if (!detail || !detail.worldId) return;
       if (detail.avatarBytes instanceof Uint8Array && detail.avatarBytes.length > 0) {
         persistentAvatarBytesRef.current = detail.avatarBytes;
+        const avatarLabel =
+          detail.avatarName || persistentAvatarNameRef.current || 'Portable Avatar';
+        persistentAvatarNameRef.current = avatarLabel;
+        setActiveAvatarName(avatarLabel);
       }
+      const worldKey = String(detail.worldId).trim().toLowerCase();
       const catalogMatch = demoCatalog.find(
-        d => d.id === detail.worldId || d.slug === detail.worldId
+        d =>
+          String(d.id || '').toLowerCase() === worldKey ||
+          String(d.slug || '').toLowerCase() === worldKey ||
+          (Array.isArray(d.aliases) && d.aliases.some(a => String(a).toLowerCase() === worldKey)) ||
+          (typeof d.pxzUrl === 'string' && d.pxzUrl.toLowerCase().includes(`/${worldKey}/`))
       );
       const targetUrl =
         detail.packageUrl ||
@@ -437,7 +509,8 @@ function App() {
   const toggleFullscreen = async () => {
     const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
     if (desktop?.toggleFullscreen) {
-      await desktop.toggleFullscreen();
+      const next = await desktop.toggleFullscreen();
+      setIsFullscreen(Boolean(next));
       return;
     }
     const target = frameRef.current || document.documentElement;
@@ -651,11 +724,23 @@ function App() {
                   ))}
               </ul>
             )}
-            {!isChromeless && (
-              <button className="launcher-button secondary" onClick={returnToLauncher}>
-                Back to game library
+            <div className="error-actions">
+              <button
+                className="launcher-button"
+                onClick={() => {
+                  if (activePxzUrl) void loadRemotePackage(activePxzUrl);
+                  else if (manifestUrl) void loadManifest(manifestUrl);
+                  else window.location.reload();
+                }}
+              >
+                Retry
               </button>
-            )}
+              {!isChromeless && (
+                <button className="launcher-button secondary" onClick={returnToLauncher}>
+                  Back to game library
+                </button>
+              )}
+            </div>
           </div>
         </main>
       )}

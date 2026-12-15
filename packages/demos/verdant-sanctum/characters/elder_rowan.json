@@ -14,7 +14,5 @@
     "mag": 34,
     "spd": 13
   },
-  "skills": [
-    "grotto_resonance"
-  ]
+  "skills": ["grotto_resonance"]
 }

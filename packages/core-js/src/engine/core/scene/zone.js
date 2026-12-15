@@ -797,6 +797,12 @@ export default class Zone extends Loadable {
     const rm = this.engine?.renderManager;
     rm?.particleManager?.removeByPrefix?.(`zone:${this.id}:`);
     rm?.lightManager?.removeByPrefix?.(`tile:${this.id}:`);
+    if (Array.isArray(this.lights) && rm?.lightManager?.removeLight) {
+      for (const l of this.lights) {
+        if (l?.id !== undefined) rm.lightManager.removeLight(l.id);
+      }
+    }
+    this.loaded = false;
     this.engine?.physicsManager?.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
     if (gl) {
       if (Array.isArray(this.chunks)) {
@@ -1035,7 +1041,8 @@ export default class Zone extends Loadable {
 
   loadSprite = data => loadSprite(this, data);
 
-  loadSpriteFromZip = (data, zip) => loadSpriteFromZip(this, data, zip);
+  loadSpriteFromZip = (data, zip, skipCache = false) =>
+    loadSpriteFromZip(this, data, zip, skipCache);
 
   addSprite = sprite => addSprite(this, sprite);
 
@@ -1097,7 +1104,6 @@ export default class Zone extends Loadable {
       gp._lastPollTime = time;
       gp.checkInput?.();
     }
-    this.engine.inputManager?.handleInput?.(time);
     this.lastKey = time;
   };
 

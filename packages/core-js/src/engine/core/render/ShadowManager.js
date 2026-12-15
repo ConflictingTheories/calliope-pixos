@@ -150,17 +150,7 @@ export default class ShadowManager {
       const type = gl.UNSIGNED_INT ?? 0x1405;
       const depthAttachment = gl.DEPTH_ATTACHMENT ?? 0x8d00;
 
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        internalFormat,
-        reqRes,
-        reqRes,
-        0,
-        format,
-        type,
-        null
-      );
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, reqRes, reqRes, 0, format, type, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

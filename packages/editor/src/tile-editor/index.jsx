@@ -1673,18 +1673,19 @@ function TileEditor({
                             >
                               Geometry
                             </label>
-                            {onOpenSibling && siblingLinks?.find(l => l.id === 'geometry')?.path && (
-                              <Button
-                                size="xs"
-                                appearance="ghost"
-                                onClick={() =>
-                                  onOpenSibling(siblingLinks.find(l => l.id === 'geometry').path)
-                                }
-                                title={`Edit ${comp.geometry || 'geometry'} in Geometry 3D`}
-                              >
-                                ↗ Geometry
-                              </Button>
-                            )}
+                            {onOpenSibling &&
+                              siblingLinks?.find(l => l.id === 'geometry')?.path && (
+                                <Button
+                                  size="xs"
+                                  appearance="ghost"
+                                  onClick={() =>
+                                    onOpenSibling(siblingLinks.find(l => l.id === 'geometry').path)
+                                  }
+                                  title={`Edit ${comp.geometry || 'geometry'} in Geometry 3D`}
+                                >
+                                  ↗ Geometry
+                                </Button>
+                              )}
                           </div>
                           {geometryNames.length > 0 ? (
                             <SelectPicker

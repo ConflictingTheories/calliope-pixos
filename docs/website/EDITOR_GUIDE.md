@@ -28,12 +28,11 @@ This guide walks you through using the PixoSpritz visual editor to create games.
 
 1. Start the editor in development (`npm run dev:editor`, typically `http://localhost:5173`)
 2. Open an existing `.pxz` package or click **Create New Package** (or launch a bundled demo)
-3. Use the top **Studio Perspectives** switcher to focus the workspace on your current craft discipline:
-   - **World**: World Overview & 2.5D/3D Map Editor
-   - **Story**: Cutscene Director (`.pxc`), RPG Database, Game Modes & Menus
-   - **Craft**: Sprites, Tilesets, Tile Composer, 3D Block Geometry, VFX/Skills & Models
-   - **Code**: PixoScript Editor (`.pxs`), PXSL Shaders (`.pxsl`), Networking, Local-First AI Studio & History
-   - Toggle **All** in the icon rail whenever you want every tool visible at once.
+3. Use the top workspace switcher (`World | Tiles | Chars | Story | Systems | UI | Code`) or IconRail flyouts to focus on your current craft discipline:
+   - **World & Tiles**: World Overview, 2.5D/3D Map Editor, Skybox, Tileset Atlas, Tile Composer & 3D Block Geometry
+   - **Chars, Story & Systems**: Sprites, 48x64 Character Builder, `.pxa` Viewer, 3D Baker, Cutscene Director (`.pxc`), VFX/Skill Editor, State/RPG Database & Game Modes
+   - **UI & Code**: HUD & Menu Studio, PixoScript Editor (`.pxs`), PXSL Shaders (`.pxsl`), Networking, Local-First AI Studio & History
+   - Click **All** in the icon rail whenever you want every tool visible at once.
 
 ### Transport & Preview Controls
 

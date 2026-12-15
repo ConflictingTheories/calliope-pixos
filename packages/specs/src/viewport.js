@@ -67,12 +67,15 @@ export function resolveViewportDimensions(manifest, defaults = DEFAULT_VIEWPORT)
     .trim()
     .toLowerCase();
   const fallback = orientation === 'portrait' ? PORTRAIT_VIEWPORT : base;
-  const ratio = parseAspectRatio(
-    manifest?.settings?.aspectRatio ?? display.aspectRatio ?? manifest?.aspectRatio ?? '16:9'
-  );
+  const explicitAspect =
+    manifest?.settings?.aspectRatio ?? display.aspectRatio ?? manifest?.aspectRatio;
+  if (explicitAspect == null || String(explicitAspect).trim() === '') {
+    return { ...fallback };
+  }
+  const ratio = parseAspectRatio(explicitAspect);
   if (!ratio) return { ...fallback };
   const height = fallback.height;
-  return { width: Math.round((height * ratio) / (fallback.width / fallback.height)), height };
+  return { width: Math.round(height * ratio), height };
 }
 
 export default { resolveViewportDimensions, parseAspectRatio, DEFAULT_VIEWPORT, PORTRAIT_VIEWPORT };

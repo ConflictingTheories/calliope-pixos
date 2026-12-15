@@ -16,9 +16,11 @@ import { createMigratedTool } from '../shell/migrateTool.jsx';
 export const MenuEditorTool = createMigratedTool({
   kind: 'json',
   View: MenuEditor,
-  mapProps: ({ documentPath }) => ({
+  mapProps: ({ documentPath, bus }) => ({
     tabId: documentPath,
     documentPath,
+    onRegisterUndoHandler:
+      bus && documentPath ? handler => bus.registerUndoHandler(documentPath, handler) : null,
   }),
   commands: [
     {

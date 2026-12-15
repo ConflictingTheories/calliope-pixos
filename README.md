@@ -70,16 +70,15 @@ npm run verify
 
 ### PixoSpritz Studio (`packages/editor`)
 
-Organized around four focused **Studio Perspectives**:
+Organized around seven rail **Studio Workspaces** grouped into three bands (`Space`, `Play`, `Tech`):
 
-- **World**: World & Zone linkage graph, 2.5D/3D Map Editor (`paint`, `erase`, `fill`, `rect`, `line`, `height`, sprites, portals, lights, skybox).
-- **Story**: SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (characters, jobs, items, skills, enemies, statuses, flags, state schema, and shops), Game Modes (`setup.pxs` / `update.pxs`), and HUD/Menu Editor.
-- **Craft**: Sprite & Animation Editor, Tileset Atlas, Tile Composer, 3D Block Geometry Editor, VFX/Skill Timeline Editor, and 3D Model Previewer (`.glb`/`.gltf`/`.obj`).
-- **Code**: Monaco PixoScript Editor (`.pxs`), Mushu Flow Live Shader Editor (`.pxsl`), Network & Multiplayer config, Local-First AI Studio, and Project History.
+- **World & Tiles**: World & Zone linkage graph, 2.5D/3D Map Editor (`paint`, `erase`, `fill`, `rect`, `line`, `height`, sprites, portals, lights, skybox), Tileset Atlas, Tile Composer, 3D Block Geometry Editor, and 3D Model Previewer (`.glb`/`.gltf`/`.obj`).
+- **Chars, Story & Systems**: Character Builder & `.pxa` Avatar Archive Viewer, Sprite & Animation Editor, SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (classes, skills, items, statuses, flags, state schema), Game Modes (`setup.pxs` / `update.pxs`), and VFX/Skill Timeline Editor.
+- **UI & Code**: HUD & Menu Studio, Monaco PixoScript Editor (`.pxs`), Live Shader Editor (`.pxsl`), Network & Multiplayer config, Local-First AI Studio, and Project History.
 
 ### Documentation
 
-Browse [docs/readme.md](./docs/readme.md) for guides, the [Spritz Package Format Spec v1.1.0](./packages/specs/SPRITZ_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
+Browse [docs/readme.md](./docs/readme.md) for guides, the [Spritz Package Format Spec v1.2.0](./packages/specs/SPRITZ_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
 
 ## License
 

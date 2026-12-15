@@ -96,7 +96,10 @@ export default class DynamicAnimatedTile extends DynamicSprite {
     const isPickerPass = rm.isPickerPass;
     const isShadowPass = Boolean(rm.isShadowPass);
 
-    if (isShadowPass && (this.castShadow === false || rm.shadowManager?.config?.castFromTerrain === false)) {
+    if (
+      isShadowPass &&
+      (this.castShadow === false || rm.shadowManager?.config?.castFromTerrain === false)
+    ) {
       return;
     }
 

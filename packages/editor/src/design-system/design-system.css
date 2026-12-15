@@ -74,9 +74,8 @@
    * ============================================================ */
   --color-text-primary: var(--px-text-primary);
   --color-text-secondary: var(--px-text-secondary);
-  --color-text-tertiary: #9498b0;
+  --color-text-tertiary: var(--px-text-tertiary);
   --color-text-inverse: var(--px-text-inverse);
-  --color-on-brand-primary: var(--color-text-inverse);
 
   --text-primary: var(--color-text-primary);
   --text-secondary: var(--color-text-secondary);
@@ -116,10 +115,10 @@
   --color-warning: var(--px-warning);
   --color-warning-quiet: rgba(245, 158, 11, 0.12);
   --color-warning-text: #fcd34d;
-  --color-error: #ef4444;
+  --color-error: var(--px-error);
   --color-error-quiet: rgba(239, 68, 68, 0.12);
   --color-error-text: #fca5a5;
-  --color-info: #3b82f6;
+  --color-info: var(--px-info);
   --color-info-quiet: rgba(59, 130, 246, 0.12);
   --color-info-text: #7dd3fc;
   --color-purple: #c084fc;

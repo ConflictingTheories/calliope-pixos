@@ -43,7 +43,10 @@ const STATIC_ENTRIES = [
 for (const entry of STATIC_ENTRIES) {
   const src = resolve(websiteRoot, entry);
   if (existsSync(src)) {
-    cpSync(src, resolve(distDir, entry), { recursive: true });
+    cpSync(src, resolve(distDir, entry), {
+      recursive: true,
+      filter: candidate => !candidate.endsWith(`${resolve(websiteRoot, 'assets', 'README.md')}`),
+    });
   }
 }
 

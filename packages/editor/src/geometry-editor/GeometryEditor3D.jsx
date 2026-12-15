@@ -579,9 +579,14 @@ function GeometryPreview({
 
     if (canRenderTextured) {
       const tempGeo = { __preview: shape };
-      const texturedTris = buildTileTriangles(['__preview', previewTexture, 0], tempGeo, tilesetData, {
-        imageSize: [atlasImage.naturalWidth, atlasImage.naturalHeight],
-      });
+      const texturedTris = buildTileTriangles(
+        ['__preview', previewTexture, 0],
+        tempGeo,
+        tilesetData,
+        {
+          imageSize: [atlasImage.naturalWidth, atlasImage.naturalHeight],
+        }
+      );
       paintTileTriangles(ctx, texturedTris, {
         image: atlasImage,
         project: p => {
@@ -664,7 +669,17 @@ function GeometryPreview({
       10,
       height - 10
     );
-  }, [shape, angleX, angleY, zoom, highlightedTriangle, atlasImage, tilesetData, previewTexture, showTextured]);
+  }, [
+    shape,
+    angleX,
+    angleY,
+    zoom,
+    highlightedTriangle,
+    atlasImage,
+    tilesetData,
+    previewTexture,
+    showTextured,
+  ]);
 
   return (
     <div className="geo-editor__preview-card">
@@ -848,6 +863,7 @@ export default function GeometryEditor3D({
     };
   }, [atlasSrc]);
   const [geometry, setGeometry] = useState({});
+  const [wrapperMeta, setWrapperMeta] = useState(null);
   const [historyState, setHistoryState] = useState({ entries: [], index: -1 });
   const history = historyState.entries;
   const historyIndex = historyState.index;
@@ -865,10 +881,21 @@ export default function GeometryEditor3D({
   useEffect(() => {
     try {
       const parsed = JSON.parse(content || '{}');
-      const source =
-        parsed.geometry && typeof parsed.geometry === 'object' && !Array.isArray(parsed.geometry)
-          ? parsed.geometry
-          : parsed;
+      const isWrapped =
+        parsed &&
+        typeof parsed === 'object' &&
+        parsed.geometry &&
+        typeof parsed.geometry === 'object' &&
+        !Array.isArray(parsed.geometry);
+      const source = isWrapped ? parsed.geometry : parsed;
+      if (isWrapped) {
+        const rest = { ...parsed };
+        delete rest.geometry;
+        setWrapperMeta(rest);
+      } else {
+        setWrapperMeta(null);
+      }
+      geometryRef.current = source;
       setGeometry(source);
       setHistoryState({ entries: [JSON.parse(JSON.stringify(source))], index: 0 });
       setSelectedName(Object.keys(source)[0] || '');
@@ -877,7 +904,9 @@ export default function GeometryEditor3D({
       setDirty(false);
     } catch (cause) {
       setError(`Invalid geometry JSON: ${cause.message}`);
+      geometryRef.current = {};
       setGeometry({});
+      setWrapperMeta(null);
       setHistoryState({ entries: [], index: -1 });
       setSelectedName('');
     }
@@ -898,7 +927,9 @@ export default function GeometryEditor3D({
   const undo = useCallback(() => {
     if (historyIndex <= 0) return;
     const nextIdx = historyIndex - 1;
-    setGeometry(JSON.parse(JSON.stringify(history[nextIdx])));
+    const snapshot = JSON.parse(JSON.stringify(history[nextIdx]));
+    geometryRef.current = snapshot;
+    setGeometry(snapshot);
     setHistoryState(prev => ({ ...prev, index: nextIdx }));
     setDirty(true);
   }, [history, historyIndex]);
@@ -906,7 +937,9 @@ export default function GeometryEditor3D({
   const redo = useCallback(() => {
     if (historyIndex >= history.length - 1) return;
     const nextIdx = historyIndex + 1;
-    setGeometry(JSON.parse(JSON.stringify(history[nextIdx])));
+    const snapshot = JSON.parse(JSON.stringify(history[nextIdx]));
+    geometryRef.current = snapshot;
+    setGeometry(snapshot);
     setHistoryState(prev => ({ ...prev, index: nextIdx }));
     setDirty(true);
   }, [history, historyIndex]);
@@ -1067,10 +1100,15 @@ export default function GeometryEditor3D({
   };
 
   const handleSave = useCallback(async () => {
-    if (!names.length || error) return;
-    await onSave?.(geometry);
+    if (!names.length) {
+      setError('Add at least one geometry shape before saving.');
+      return;
+    }
+    if (error) return;
+    const payload = wrapperMeta ? { ...wrapperMeta, geometry } : geometry;
+    await onSave?.(payload);
     setDirty(false);
-  }, [names.length, error, geometry, onSave]);
+  }, [names.length, error, wrapperMeta, geometry, onSave]);
 
   useEffect(() => {
     if (!documentPath) return;

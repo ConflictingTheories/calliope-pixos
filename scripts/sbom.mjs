@@ -23,7 +23,8 @@ mkdirSync(outDir, { recursive: true });
 const policy = JSON.parse(readFileSync(join(root, 'scripts', 'dependency-policy.json'), 'utf8'));
 
 function run(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { cwd: root, encoding: 'utf8', shell: true, ...opts });
+  const bin = cmd === 'npm' && process.platform === 'win32' ? 'npm.cmd' : cmd;
+  const r = spawnSync(bin, args, { cwd: root, encoding: 'utf8', ...opts });
   return r;
 }
 

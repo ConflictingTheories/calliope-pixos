@@ -221,6 +221,13 @@ export const TOOLS = [
     chunk: 'tool-mode',
   }),
   defineTool({
+    id: 'skybox-editor',
+    title: 'Skybox Presets',
+    load: () => import('../components/SkyboxEditor.jsx'),
+    matches: () => false,
+    chunk: 'tool-skybox',
+  }),
+  defineTool({
     id: 'hud-editor',
     title: 'HUD & UI Studio',
     load: () => import('../hud-editor/index.jsx'),
@@ -267,6 +274,7 @@ export const FALLBACK_TOOL_ID = 'script-editor';
 
 const TOOL_ID_ALIASES = {
   'project-overview': 'world-overview',
+  'geometry-editor-3d': 'geometry-editor',
 };
 
 export function getTool(id) {

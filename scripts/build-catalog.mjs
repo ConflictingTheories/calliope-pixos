@@ -301,6 +301,7 @@ export function buildConsoleCatalog(catalog) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const checkMode = process.argv.includes('--check');
   const ecoCheck = await validateEcosystemCatalog();
   if (!ecoCheck.valid) {
     console.error(
@@ -309,11 +310,48 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   const catalog = buildCatalog();
+  let expectedWebsiteJson = JSON.stringify(catalog, null, 2) + '\n';
+  let expectedConsoleJson = JSON.stringify(buildConsoleCatalog(catalog), null, 2) + '\n';
+  try {
+    const prettier = await import('prettier');
+    expectedWebsiteJson = await prettier.format(expectedWebsiteJson, { parser: 'json' });
+    expectedConsoleJson = await prettier.format(expectedConsoleJson, { parser: 'json' });
+  } catch {
+    // Prettier optional in minimal environments
+  }
+
+  if (checkMode) {
+    const stale = [];
+    const matchesJson = (filePath, expectedStr) => {
+      if (!existsSync(filePath)) return false;
+      try {
+        return JSON.stringify(JSON.parse(readFileSync(filePath, 'utf8'))) === JSON.stringify(JSON.parse(expectedStr));
+      } catch {
+        return false;
+      }
+    };
+    if (!matchesJson(outPath, expectedWebsiteJson)) {
+      stale.push(outPath);
+    }
+    if (!matchesJson(consoleCatalogPath, expectedConsoleJson)) {
+      stale.push(consoleCatalogPath);
+    }
+    if (stale.length > 0) {
+      console.error(
+        `[catalog] Stale catalog artifacts detected:\n  - ${stale.join('\n  - ')}\nRun \`npm run build:catalog\` to regenerate.`
+      );
+      process.exit(1);
+    }
+    console.log(
+      `[catalog] OK — ${catalog.count} cartridges and ${catalog.packs.length} packs match disk.`
+    );
+    process.exit(0);
+  }
+
   mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
-  const consoleEntries = buildConsoleCatalog(catalog);
+  writeFileSync(outPath, expectedWebsiteJson, 'utf8');
   mkdirSync(dirname(consoleCatalogPath), { recursive: true });
-  writeFileSync(consoleCatalogPath, JSON.stringify(consoleEntries, null, 2) + '\n', 'utf8');
+  writeFileSync(consoleCatalogPath, expectedConsoleJson, 'utf8');
   console.log(
     `[catalog] Wrote ${catalog.count} cartridges and ${catalog.packs.length} packs to ${outPath} and ${consoleCatalogPath}`
   );

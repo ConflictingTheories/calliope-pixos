@@ -207,10 +207,8 @@ export default class ModeManager {
     let snapKeys = [];
     let snapCodes = [];
     if (kb) {
-      snapKeys = kb.justPressedKeys.splice(0);
-      snapCodes = kb.justPressedCodes.splice(0);
-      kb.justPressedKeys.push(...snapKeys);
-      kb.justPressedCodes.push(...snapCodes);
+      snapKeys = kb.justPressedKeys.slice();
+      snapCodes = kb.justPressedCodes.slice();
     }
     const clearSnapshot = () => {
       try {

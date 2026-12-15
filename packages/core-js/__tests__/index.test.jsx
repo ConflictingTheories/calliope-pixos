@@ -42,7 +42,7 @@ describe('Pixos Component', () => {
   test('has correct dimensions', () => {
     render(<Pixos />);
     const webglView = screen.getAllByTestId('webgl-view')[0];
-    expect(webglView.style.width).toBe('480px');
-    expect(webglView.style.height).toBe('640px');
+    expect(webglView.style.width).toBe('1280px');
+    expect(webglView.style.height).toBe('720px');
   });
 });

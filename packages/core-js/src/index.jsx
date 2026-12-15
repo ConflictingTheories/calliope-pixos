@@ -24,8 +24,8 @@ function Pixos({
   zipData,
   preValidatedArchive,
   manifest,
-  width = 480,
-  height = 640,
+  width = 1280,
+  height = 720,
   controlsHint,
   showTouchControls,
   fontUrl,
@@ -54,8 +54,8 @@ function Pixos({
       <WebGLView
         className="pixos"
         key={`pixos-${instanceKey}`}
-        width={width ?? 480}
-        height={height ?? 640}
+        width={width ?? 1280}
+        height={height ?? 720}
         SpritzProvider={spritz}
         zipData={zipData ?? ''}
         preValidatedArchive={preValidatedArchive ?? null}

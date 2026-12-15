@@ -258,8 +258,15 @@ const CutscenePlayer = forwardRef(
       }
 
       let rafId = null;
-      // Each instance owns a live library effect created on first paint.
-      const instances = activeVfxList.map(fx => ({ ...fx, effect: null, frame: null }));
+      // Each instance owns a live library effect and an offscreen canvas so concurrent
+      // effects composite cleanly instead of overwriting via putImageData.
+      const instances = activeVfxList.map(fx => ({
+        ...fx,
+        effect: null,
+        frame: null,
+        offscreen: null,
+        offCtx: null,
+      }));
 
       const renderFrame = ts => {
         const rect = canvas.getBoundingClientRect();
@@ -291,13 +298,23 @@ const CutscenePlayer = forwardRef(
                 ...(fx.args || {}),
               });
               fx.frame = { w, h, data: new Uint32Array(w * h) };
+              if (typeof document !== 'undefined') {
+                fx.offscreen = document.createElement('canvas');
+                fx.offscreen.width = w;
+                fx.offscreen.height = h;
+                fx.offCtx = fx.offscreen.getContext('2d');
+              }
             }
+            fx.frame.data.fill(0);
             fx.effect.seek(elapsed / 1000);
             fx.effect.draw(fx.frame, 'back');
             fx.effect.draw(fx.frame, 'front');
-            const img = ctx.createImageData(w, h);
-            new Uint32Array(img.data.buffer).set(fx.frame.data);
-            ctx.putImageData(img, 0, 0);
+            if (fx.offCtx && fx.offscreen) {
+              const img = fx.offCtx.createImageData(w, h);
+              new Uint32Array(img.data.buffer).set(fx.frame.data);
+              fx.offCtx.putImageData(img, 0, 0);
+              ctx.drawImage(fx.offscreen, 0, 0);
+            }
             continue;
           }
 
@@ -1057,6 +1074,7 @@ const CutscenePlayer = forwardRef(
         message: 'Setting up recording...',
       });
 
+      let savedOriginalAudio = null;
       try {
         const stageElement = stageRef.current;
         const width = stageElement.offsetWidth || 960;
@@ -1080,6 +1098,7 @@ const CutscenePlayer = forwardRef(
         }
 
         const OriginalAudio = window.Audio;
+        savedOriginalAudio = OriginalAudio;
         const audioElements = [];
 
         if (audioContext && audioDestination) {
@@ -1309,7 +1328,9 @@ const CutscenePlayer = forwardRef(
         onExportProgress?.({ status: 'error', progress: 0, message: error.message });
         return { success: false, error: error.message };
       } finally {
-        if (exportContextRef.current?.OriginalAudio) {
+        if (savedOriginalAudio) {
+          window.Audio = savedOriginalAudio;
+        } else if (exportContextRef.current?.OriginalAudio) {
           window.Audio = exportContextRef.current.OriginalAudio;
         }
       }

@@ -457,7 +457,11 @@ export default class ZoneHandler {
 
     snap.entities.set(clientId, next);
     snap.version += 1;
-    client.setAvatar({ ...(client.getAvatar() || {}), ...next });
+    client.setAvatar({
+      ...(client.getAvatar() || {}),
+      ...next,
+      pos: { x: next.x, y: next.y, z: next.z },
+    });
 
     if (this.stateStore?.connected) {
       this.stateStore.savePlayerPosition?.(zoneId, clientId, next).catch(() => {});

@@ -12,7 +12,5 @@
     "def": 18,
     "spd": 16
   },
-  "skills": [
-    "beacon_ignition"
-  ]
+  "skills": ["beacon_ignition"]
 }

@@ -1,4 +1,5 @@
 import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
+import { resolveAtmosphereConfig } from '../atmospherePresets.js';
 
 function ensureSortedByY(arr) {
   for (let i = 1; i < arr.length; i++) {
@@ -12,7 +13,8 @@ function ensureSortedByY(arr) {
 export function applyAtmosphere(zone, atmOverride = null) {
   const rm = zone.engine?.renderManager;
   if (!rm) return;
-  const atm = atmOverride || zone.atmosphere || {};
+  const rawAtm = atmOverride || zone.atmosphere || {};
+  const atm = resolveAtmosphereConfig(rawAtm);
   rm.atmosphere = {
     sunDirection: atm.sunDirection || [0.45, -0.55, 0.72],
     sunColor: atm.sunColor || [1.0, 0.96, 0.88],
@@ -26,10 +28,17 @@ export function applyAtmosphere(zone, atmOverride = null) {
   rm.ambientColor = rm.atmosphere.skyAmbient;
   const fog = atm.fog || {};
   const flatDensity = typeof atm.fogDensity === 'number' ? atm.fogDensity : 0;
-  rm.fogEnabled = fog.enabled !== undefined ? Boolean(fog.enabled) : flatDensity > 0.001;
+  rm.fogEnabled =
+    fog.enabled !== undefined
+      ? Boolean(fog.enabled)
+      : atm.fogEnabled !== undefined
+        ? Boolean(atm.fogEnabled)
+        : flatDensity > 0.001;
   rm.fogColor = fog.color || atm.fogColor || [0.08, 0.06, 0.14];
-  rm.fogNear = fog.near ?? (flatDensity > 0 ? Math.max(8.0, 28.0 - flatDensity * 28.0) : 22.0);
-  rm.fogFar = fog.far ?? (flatDensity > 0 ? Math.max(30.0, 105.0 - flatDensity * 95.0) : 85.0);
+  rm.fogNear =
+    fog.near ?? atm.fogNear ?? (flatDensity > 0 ? Math.max(8.0, 28.0 - flatDensity * 28.0) : 22.0);
+  rm.fogFar =
+    fog.far ?? atm.fogFar ?? (flatDensity > 0 ? Math.max(30.0, 105.0 - flatDensity * 95.0) : 85.0);
   rm.fogConfig = {
     enabled: rm.fogEnabled,
     color: rm.fogColor,
@@ -68,9 +77,17 @@ export function applyAtmosphere(zone, atmOverride = null) {
 
   const em = rm.effectManager;
   const pp = zone.postProcessing || zone.world?.spritz?.manifest?.postProcessing || null;
+  const hasOverrideEffects =
+    Boolean(atmOverride) &&
+    (atm.bloom !== undefined ||
+      atm.vignette !== undefined ||
+      atm.focalY !== undefined ||
+      atm.focalBlur !== undefined);
   if (em && typeof em.clearEffects === 'function' && typeof em.applyEffect === 'function') {
-    em.clearEffects();
-    if (pp && typeof pp === 'object') {
+    if (!hasOverrideEffects) {
+      em.clearEffects();
+    }
+    if (!hasOverrideEffects && pp && typeof pp === 'object') {
       if (pp.bloom?.enabled) {
         em.applyEffect('bloom', {
           uThreshold: pp.bloom.threshold ?? 0.78,
@@ -386,7 +403,7 @@ export function drawZone(zone) {
   const pickerProgram = rm.effectPrograms['picker'];
 
   const sel = zone.selectedTiles;
-  zone.selectedSet = sel && sel.length ? new Set(sel.map(t => `${t[0]},${t[1]}`)) : null;
+  zone._selectedSet = sel && sel.length ? new Set(sel.map(t => `${t[0]},${t[1]}`)) : null;
 
   const hlTiles = zone._highlightedTiles;
   zone._highlightedTileSet = null;
@@ -400,7 +417,7 @@ export function drawZone(zone) {
     );
   }
   if (!zone._highlightedTileSet) {
-    zone.highlight = zone.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
+    zone._highlight = zone.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
   }
 
   ensureSortedByY(zone.spriteList);
@@ -536,35 +553,34 @@ export function drawZone(zone) {
     return;
   }
 
-  let si = 0;
-  let oi = 0;
-
-  const drawForward =
-    zone.engine.renderManager.camera.cameraDir === 'N' ||
-    zone.engine.renderManager.camera.cameraDir === 'NE' ||
-    zone.engine.renderManager.camera.cameraDir === 'NW' ||
-    zone.engine.renderManager.camera.cameraDir === 'E';
+  const camDir = zone.engine.renderManager.camera.cameraDir;
+  const drawForward = camDir === 'N' || camDir === 'NE' || camDir === 'NW' || camDir === 'E';
 
   if (drawForward) {
+    let si = 0;
+    let oi = 0;
     for (let j = 0; j < zone.size[1]; j++) {
-      zone.drawRow(j, zone.selectedSet, zone.highlight, rm, shaderProgram, pickerProgram, gl);
+      zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
       while (oi < zone.objectList.length && zone.objectList[oi].pos.y - zone.bounds[1] <= j)
         zone.objectList[oi++].draw();
       while (si < zone.spriteList.length && zone.spriteList[si].pos.y - zone.bounds[1] <= j)
         zone.spriteList[si++].draw(zone.engine);
     }
+    while (oi < zone.objectList.length) zone.objectList[oi++].draw();
+    while (si < zone.spriteList.length) zone.spriteList[si++].draw(zone.engine);
   } else {
+    let si = zone.spriteList.length - 1;
+    let oi = zone.objectList.length - 1;
     for (let j = zone.size[1] - 1; j >= 0; j--) {
-      zone.drawRow(j, zone.selectedSet, zone.highlight, rm, shaderProgram, pickerProgram, gl);
-      while (oi < zone.objectList.length && zone.bounds[1] - zone.objectList[oi].pos.y <= j)
-        zone.objectList[oi++].draw();
-      while (si < zone.spriteList.length && zone.bounds[1] - zone.spriteList[si].pos.y <= j)
-        zone.spriteList[si++].draw(zone.engine);
+      zone.drawRow(j, zone._selectedSet, zone._highlight, rm, shaderProgram, pickerProgram, gl);
+      while (oi >= 0 && zone.objectList[oi].pos.y - zone.bounds[1] >= j)
+        zone.objectList[oi--].draw();
+      while (si >= 0 && zone.spriteList[si].pos.y - zone.bounds[1] >= j)
+        zone.spriteList[si--].draw(zone.engine);
     }
+    while (oi >= 0) zone.objectList[oi--].draw();
+    while (si >= 0) zone.spriteList[si--].draw(zone.engine);
   }
-
-  while (oi < zone.objectList.length) zone.objectList[oi++].draw();
-  while (si < zone.spriteList.length) zone.spriteList[si++].draw(zone.engine);
 
   rm.mvPopMatrix();
 }

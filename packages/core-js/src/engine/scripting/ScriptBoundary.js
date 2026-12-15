@@ -142,19 +142,25 @@ export default class ScriptBoundary {
 
     return new Promise(resolve => {
       const timer = setTimeout(() => {
-        // Time termination: kill the worker; the run cannot continue.
-        this.pending.delete(id);
+        // Time termination: kill the worker; every pending run on it must settle.
         try {
           worker.terminate();
         } catch {
           /* already gone */
         }
         this.worker = null; // next execute() respawns a fresh worker
-        resolve({
-          ok: false,
-          code: 'timeout',
-          message: `Script exceeded ${this.timeoutMs}ms execution budget and was terminated`,
-        });
+        for (const [pendingId, entry] of Array.from(this.pending.entries())) {
+          clearTimeout(entry.timer);
+          this.pending.delete(pendingId);
+          entry.resolve({
+            ok: false,
+            code: pendingId === id ? 'timeout' : 'aborted',
+            message:
+              pendingId === id
+                ? `Script exceeded ${this.timeoutMs}ms execution budget and was terminated`
+                : 'Worker terminated due to sibling script timeout',
+          });
+        }
       }, this.timeoutMs);
 
       this.pending.set(id, { resolve, timer });

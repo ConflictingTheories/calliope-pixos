@@ -67,9 +67,11 @@ class ErrorBoundary extends React.Component {
               {this.state.errorInfo && <pre>{this.state.errorInfo.componentStack}</pre>}
             </details>
             <div className="error-actions">
-              <button className="error-btn error-btn--menu" onClick={this.handleReturnToMenu}>
-                Return to Menu
-              </button>
+              {!this.props.isChromeless && (
+                <button className="error-btn error-btn--menu" onClick={this.handleReturnToMenu}>
+                  Return to Menu
+                </button>
+              )}
               <button className="error-btn error-btn--reboot" onClick={this.handleReboot}>
                 Reboot System
               </button>
@@ -86,6 +88,7 @@ class ErrorBoundary extends React.Component {
 ErrorBoundary.propTypes = {
   children: PropTypes.node,
   onReset: PropTypes.func,
+  isChromeless: PropTypes.bool,
 };
 
 export default ErrorBoundary;

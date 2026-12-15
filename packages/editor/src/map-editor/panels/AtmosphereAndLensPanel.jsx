@@ -530,7 +530,11 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
             <>
               <div className="map-editor__field">
                 <span className="map-editor__label">Sprite Shadow Style</span>
-                <div className="map-atmo-segmented" role="radiogroup" aria-label="Sprite Shadow Style">
+                <div
+                  className="map-atmo-segmented"
+                  role="radiogroup"
+                  aria-label="Sprite Shadow Style"
+                >
                   <button
                     type="button"
                     role="radio"
@@ -642,7 +646,11 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
               ) : (
                 <div className="map-atmo-subgroup">
                   <span className="map-editor__label">Directional Shadow Map</span>
-                  <div className="map-atmo-segmented" role="radiogroup" aria-label="Shadow Map Resolution">
+                  <div
+                    className="map-atmo-segmented"
+                    role="radiogroup"
+                    aria-label="Shadow Map Resolution"
+                  >
                     {[512, 1024, 2048].map(res => (
                       <button
                         key={res}

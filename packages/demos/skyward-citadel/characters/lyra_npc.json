@@ -13,7 +13,5 @@
     "def": 14,
     "spd": 24
   },
-  "skills": [
-    "wind_signal"
-  ]
+  "skills": ["wind_signal"]
 }

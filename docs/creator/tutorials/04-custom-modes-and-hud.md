@@ -6,8 +6,8 @@
 
 ## 1. Add a Custom Mode
 
-1. In the **Story** perspective, click **New Asset (`+`) -> Game Mode** and name it `puzzle`.
-2. Studio creates `modes/puzzle/mode.json`, `modes/puzzle/setup.pxs`, and `modes/puzzle/update.pxs`. Clicking `modes/puzzle/mode.json` opens directly in the **Mode Editor**.
+1. In the **Systems** workspace (**Story** perspective), click **New Asset (`+`) -> Game Mode** and name it `puzzle`.
+2. Studio creates `modes/puzzle/mode.json`, `modes/puzzle/setup.pxs`, and `modes/puzzle/update.pxs`. Clicking `modes/puzzle/mode.json` opens directly in **Systems -> Game Modes**.
 
 ```json
 {
@@ -23,7 +23,7 @@
 In `modes/puzzle/update.pxs`:
 
 ```lua
-function onUpdate(dt)
+return function(time, params)
   if pixos.input_pressed("cancel") then
     pixos.set_mode("explore")
     return
@@ -39,7 +39,7 @@ Document the controls in `manifest.json` under `"controls"` so the Console playe
 
 ## 3. Design a Custom HUD Layout
 
-1. Create `hud/main.hud.json` (or open any file in `hud/` from the Assets panel — it routes straight into **HUD Studio**).
+1. Create `hud/main.hud.json` in **UI -> HUD & Themes** (or open any file in `hud/` from the Assets panel — it routes straight into **HUD Studio**).
 2. Add a status counter bound to a State Database flag (such as `crystals` or `lanterns_lit`).
 3. Bind an inventory button or toggle key so players can inspect real item icons loaded through `ResourceManager`.
 

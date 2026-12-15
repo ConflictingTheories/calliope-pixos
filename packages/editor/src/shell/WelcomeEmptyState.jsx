@@ -45,7 +45,7 @@ export function WelcomeEmptyState({
           {creatorSession?.user
             ? `Creator: @${creatorSession.user.username || creatorSession.user.displayName}`
             : demoModeBadge
-              ? 'Public Demo Mode · Sign In for Full Studio'
+              ? 'Offline Studio · Sign In to Publish'
               : 'Sign In to Creator Account'}
         </button>
       </div>
@@ -96,34 +96,54 @@ export function WelcomeEmptyState({
       </div>
       {modals.showMoreStart && (
         <div className="editor-empty-state__more">
-          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('skyward-citadel')}>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('skyward-citadel')}
+          >
             Skyward Citadel (platformer)
           </UIButton>
-          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('verdant-sanctum')}>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('verdant-sanctum')}
+          >
             Verdant Sanctum (tactical)
           </UIButton>
           <UIButton
             variant="secondary"
-            size="md"
+            size="medium"
             onClick={() => void loadDemo('aether-chronicles')}
           >
             Aether Chronicles (2.5HD)
           </UIButton>
-          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('lantern-plaza-mp')}>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('lantern-plaza-mp')}
+          >
             Lantern Plaza (multiplayer)
           </UIButton>
-          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('elemental-trials')}>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('elemental-trials')}
+          >
             The Elemental Trials (starter)
           </UIButton>
-          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('balamb-garden')}>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('balamb-garden')}
+          >
             Balamb Garden (campus RPG)
           </UIButton>
-          <UIButton variant="ghost" size="md" onClick={handleCreateBlankProject}>
+          <UIButton variant="ghost" size="medium" onClick={handleCreateBlankProject}>
             New empty project
           </UIButton>
           <UIButton
             variant="ghost"
-            size="md"
+            size="medium"
             onClick={() => {
               modals.setAvatarViewerData(null);
               modals.setAvatarViewerOpen(true);

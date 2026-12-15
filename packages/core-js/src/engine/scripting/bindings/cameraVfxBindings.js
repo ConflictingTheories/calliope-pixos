@@ -261,16 +261,6 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       zone.applyAtmosphere({ preset: String(preset || 'astral'), ...overrides });
       return true;
     },
-    play_pixel_vfx: (kind, optsTbl) => {
-      try {
-        const opts = toPlainVal(optsTbl) || {};
-        if (typeof engine.playPixelVfx !== 'function') return null;
-        return engine.playPixelVfx(String(kind || 'fire'), opts) || null;
-      } catch (e) {
-        console.warn('[play_pixel_vfx] failed:', e);
-        return null;
-      }
-    },
     play_pixel_transition: async (kind = 'bayer_fade', optsTbl) => {
       try {
         const opts = toPlainVal(optsTbl) || {};

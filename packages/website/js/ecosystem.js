@@ -9,6 +9,7 @@
  */
 (function () {
   const SESSION_KEY = 'pixospritz_account_session';
+  const PREVIEW_SESSION_KEY = 'pixospritz_creator_preview_session';
   const LOCAL_STATE_KEY = 'pixospritz_ecosystem_local_v1';
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -18,6 +19,7 @@
     apiAvailable: false,
     apiBase: window.PixoSpritzConfig?.current?.apiBase || '/api',
     session: loadSession(),
+    dashboardStats: null,
     announcements: [],
     tutorials: [],
     universes: [],
@@ -38,17 +40,29 @@
   function loadSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.token && parsed.token !== 'local-demo-token') return parsed;
+      }
+      const previewRaw = localStorage.getItem(PREVIEW_SESSION_KEY);
+      return previewRaw ? JSON.parse(previewRaw) : null;
     } catch {
       return null;
     }
   }
 
-  function saveSession(session) {
+  function saveSession(session, { isPreview = false } = {}) {
     state.session = session;
     try {
-      if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      else localStorage.removeItem(SESSION_KEY);
+      if (!session) {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(PREVIEW_SESSION_KEY);
+      } else if (isPreview || session.isPreview) {
+        localStorage.setItem(PREVIEW_SESSION_KEY, JSON.stringify({ ...session, isPreview: true }));
+      } else {
+        localStorage.removeItem(PREVIEW_SESSION_KEY);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      }
     } catch {
       // ignore storage quota errors
     }
@@ -113,6 +127,7 @@
       state.universes = uni.universes || [];
       state.announcements = ann.announcements || [];
       state.tutorials = tut.tutorials || [];
+      await refreshDashboardFromApi();
     } catch {
       state.apiAvailable = false;
       try {
@@ -578,6 +593,21 @@
     if (profileStudio) profileStudio.value = user.studioName || '';
     if (profileBio) profileBio.value = user.bio || '';
 
+    const statsEl = document.getElementById('creatorStatsBar');
+    if (statsEl) {
+      const s = state.dashboardStats;
+      if (s) {
+        const netDollars = ((s.netCreatorRevenueCents || 0) / 100).toFixed(2);
+        const grossDollars = ((s.totalRevenueCents || 0) / 100).toFixed(2);
+        const splitLabel = s.platformFeeBps
+          ? `${Math.round((10000 - s.platformFeeBps) / 100)}/${Math.round(s.platformFeeBps / 100)} split`
+          : '100% free gallery';
+        statsEl.innerHTML = `<span class="badge">${s.listingCount || 0} listings</span><span class="badge">${s.totalDownloads || 0} downloads</span><span class="badge badge--teal">$${netDollars} net ($${grossDollars} gross · ${splitLabel})</span>`;
+      } else {
+        statsEl.innerHTML = '';
+      }
+    }
+
     const myListings = state.catalog.filter(
       i => i.creatorId === user.id || i.creatorName === (user.studioName || user.displayName)
     );
@@ -589,12 +619,16 @@
           : myListings
               .map(
                 l => `
-            <div class="list-row">
+            <div class="list-row" data-listing-id="${esc(l.id)}">
               <div>
                 <strong>${esc(l.title)}</strong>
                 <span style="color:var(--text-muted);"> · ${esc(l.format || '.pxz')} · ${esc(formatPrice(l.priceCents))}</span>
               </div>
-              <span class="badge">${l.downloads || 0} downloads</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span class="badge">${l.downloads || 0} downloads</span>
+                <button type="button" class="btn btn-ghost btn-xs" data-edit-listing="${esc(l.id)}">Edit</button>
+                <button type="button" class="btn btn-ghost btn-xs" data-delete-listing="${esc(l.id)}">Delete</button>
+              </div>
             </div>`
               )
               .join('');
@@ -615,13 +649,18 @@
                 <strong>${esc(item.title)}</strong>
                 <span style="color:var(--text-muted);"> · ${esc(item.format)} · ${esc(item.creatorName)}</span>
               </div>
-              <div style="display:flex;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 ${
                   item.type === 'game'
                     ? `<a class="btn btn-primary btn-xs" href="${esc(consolePlayUrl(item))}" target="_blank" rel="noopener">Play</a>`
                     : ''
                 }
                 <a class="btn btn-secondary btn-xs" href="${esc(resolveSitePath(item.downloadPath))}" download>Download</a>
+                ${
+                  state.apiAvailable && state.session?.token && !state.session?.isPreview
+                    ? `<button type="button" class="btn btn-ghost btn-xs" data-refresh-token="${esc(item.id)}">Refresh Link</button>`
+                    : ''
+                }
               </div>
             </div>`
               )
@@ -720,11 +759,12 @@
           });
           saveSession({ user: res.user, token: res.token });
         } catch {
-          saveSession({ user: demoUser, token: 'local-demo-token' });
+          saveSession({ user: demoUser, token: null, isPreview: true }, { isPreview: true });
         }
       } else {
-        saveSession({ user: demoUser, token: 'local-demo-token' });
+        saveSession({ user: demoUser, token: null, isPreview: true }, { isPreview: true });
       }
+      await refreshDashboardFromApi();
       renderAll();
     });
 
@@ -789,6 +829,8 @@
     document.getElementById('creatorPublishForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       if (!state.session?.user) return;
+      const statusEl = document.getElementById('publishStatus');
+      if (statusEl) statusEl.textContent = '';
       const payload = {
         type: 'game',
         title: document.getElementById('publishTitle')?.value || '',
@@ -799,17 +841,37 @@
         description: document.getElementById('publishDesc')?.value || '',
       };
       if (!payload.title.trim()) return;
+      const pxzFile = document.getElementById('publishPxzFile')?.files?.[0] || null;
 
       let created = null;
-      if (state.apiAvailable) {
+      if (state.apiAvailable && state.session?.token) {
         try {
-          const res = await apiFetch('/creator/listings', {
-            method: 'POST',
-            body: JSON.stringify(payload),
-          });
-          created = res.listing;
-        } catch {
-          created = null;
+          if (pxzFile) {
+            const bytes = new Uint8Array(await pxzFile.arrayBuffer());
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            const dataBase64 = btoa(bin);
+            const res = await apiFetch('/creator/upload', {
+              method: 'POST',
+              body: JSON.stringify({
+                ...payload,
+                filename: pxzFile.name,
+                dataBase64,
+              }),
+            });
+            created = res.listing;
+            if (statusEl) statusEl.textContent = `Uploaded ${pxzFile.name} to Game Gallery.`;
+          } else {
+            const res = await apiFetch('/creator/listings', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            created = res.listing;
+            if (statusEl) statusEl.textContent = 'Published listing to Game Gallery.';
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = err.message || 'Upload failed.';
+          return;
         }
       }
       if (!created) {
@@ -828,18 +890,120 @@
           manifestUrl: '/demos/emberfall-haven/manifest.json',
           pxzUrl: '/demos/emberfall-haven/emberfall-haven.pxz',
           downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
-          previewBadge: 'Community Preview',
+          previewBadge: 'Local Preview',
           downloads: 0,
         };
         const local = loadLocalOverlay();
         local.customListings = [...(local.customListings || []), created];
         saveLocalOverlay(local);
+        if (statusEl) statusEl.textContent = 'Saved local preview listing in this browser.';
       }
 
       state.catalog.unshift(created);
       e.target.reset();
+      await refreshDashboardFromApi();
       renderAll();
     });
+
+    document.getElementById('creatorListingsList')?.addEventListener('click', async e => {
+      const editBtn = e.target.closest('[data-edit-listing]');
+      const delBtn = e.target.closest('[data-delete-listing]');
+      if (editBtn) {
+        const id = editBtn.getAttribute('data-edit-listing');
+        const current = state.catalog.find(i => i.id === id);
+        if (!current) return;
+        const nextTitle = window.prompt('Update listing title:', current.title);
+        if (!nextTitle || !nextTitle.trim()) return;
+        if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
+          try {
+            const res = await apiFetch(`/creator/listings/${encodeURIComponent(id)}`, {
+              method: 'PUT',
+              body: JSON.stringify({ title: nextTitle.trim() }),
+            });
+            if (res.listing) Object.assign(current, res.listing);
+          } catch (err) {
+            window.alert(err.message || 'Unable to update listing.');
+            return;
+          }
+        } else {
+          current.title = nextTitle.trim();
+          const local = loadLocalOverlay();
+          local.customListings = (local.customListings || []).map(item =>
+            item.id === id ? { ...item, title: current.title } : item
+          );
+          saveLocalOverlay(local);
+        }
+        renderAll();
+      } else if (delBtn) {
+        const id = delBtn.getAttribute('data-delete-listing');
+        if (!window.confirm('Delete this listing?')) return;
+        if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
+          try {
+            await apiFetch(`/creator/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          } catch (err) {
+            window.alert(err.message || 'Unable to delete listing.');
+            return;
+          }
+        } else {
+          const local = loadLocalOverlay();
+          local.customListings = (local.customListings || []).filter(item => item.id !== id);
+          saveLocalOverlay(local);
+        }
+        state.catalog = state.catalog.filter(item => item.id !== id);
+        await refreshDashboardFromApi();
+        renderAll();
+      }
+    });
+
+    document.getElementById('creatorPurchasesList')?.addEventListener('click', async e => {
+      const btn = e.target.closest('[data-refresh-token]');
+      if (!btn || !state.apiAvailable || !state.session?.token) return;
+      const itemId = btn.getAttribute('data-refresh-token');
+      btn.disabled = true;
+      try {
+        const res = await apiFetch('/downloads/refresh', {
+          method: 'POST',
+          body: JSON.stringify({ itemId }),
+        });
+        if (res?.download?.fileUrl) {
+          const a = document.createElement('a');
+          a.href = res.download.fileUrl;
+          a.download = '';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      } catch (err) {
+        window.alert(err.message || 'Failed to refresh download link.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  async function refreshDashboardFromApi() {
+    if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+      state.dashboardStats = null;
+      return;
+    }
+    try {
+      const dash = await apiFetch('/creator/dashboard');
+      if (dash?.profile) {
+        state.session.user = dash.profile;
+        saveSession(state.session);
+      }
+      if (dash?.stats) {
+        state.dashboardStats = dash.stats;
+      }
+      if (Array.isArray(dash?.purchasedItems)) {
+        const seen = new Set(state.catalog.map(i => i.id));
+        for (const item of dash.purchasedItems) {
+          if (item?.id && !seen.has(item.id)) state.catalog.push(item);
+        }
+      }
+    } catch {
+      // ignore if dashboard unavailable
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {

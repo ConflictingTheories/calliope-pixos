@@ -126,6 +126,7 @@ const execChunkAsync = async (_G: Table, chunk: string, chunkName?: string): Pro
  * @param {Config} [config={}] - Runtime overrides (paths, IO, filesystem helpers).
  */
 function createEnv(config: Config = {}): {
+  _G: Table;
   parse: (script: string) => Script;
   parseAsync: (script: string) => AsyncScript;
   parseFile: (path: string) => Script;
@@ -211,6 +212,7 @@ function createEnv(config: Config = {}): {
   };
 
   return {
+    _G,
     parse,
     parseAsync,
     parseFile,

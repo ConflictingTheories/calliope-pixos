@@ -94,9 +94,22 @@ export default class PixelVfxOverlayRenderer {
    */
   playVfxDefinition(definition, options = {}) {
     if (!definition || typeof definition !== 'object') return null;
-    const tmpId = `__adhoc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    registerVfxDefinition({ ...definition, id: tmpId });
-    return this.playPixelVfx(tmpId, options);
+    if (typeof definition.create === 'function') {
+      const fx = definition.create(options);
+      const kind = String(definition.id || definition.preset || 'custom').toLowerCase();
+      this.activeEffects.push({ fx, kind, type: 'vfx', anchor: null });
+      this.engine._callbackManager?.emit?.('vfx:pixel', { kind, options });
+      return fx;
+    }
+    const baseId = String(
+      definition.preset || definition.base || definition.extends || definition.id || 'fire'
+    ).toLowerCase();
+    const overrides = definition.overrides || definition.options || {};
+    const merged = { ...overrides, ...(options || {}) };
+    if (options?.palette && overrides.palette && Array.isArray(overrides.palette)) {
+      merged.palette = overrides.palette;
+    }
+    return this.playPixelVfx(baseId, merged);
   }
 
   /**

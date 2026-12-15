@@ -20,6 +20,7 @@ import {
 import { Button } from '@pixospritz/ui';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
+import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import './VFXSkillEditor.css';
 
 const EMPTY_FILES = [];
@@ -882,9 +883,7 @@ function TypedArgsEditor({
           placeholder="scripts/skill.pxs"
           value={scriptPath}
           onChange={e =>
-            onChangeArgs(
-              formatBracketArgs([e.target.value], hookName ? { hook: hookName } : {})
-            )
+            onChangeArgs(formatBracketArgs([e.target.value], hookName ? { hook: hookName } : {}))
           }
           style={{ ...inputStyle, flex: 1, minWidth: 130 }}
         />
@@ -964,23 +963,27 @@ export default function VFXSkillEditor({
     return DEFAULT_TRACKS;
   }, [initialTracks, parsedPxc]);
 
-  const [skillName, setSkillName] = useState(
-    () => initialMetadata?.name || parsedPxc?.skillName || initialSkillName
-  );
-  const [tracks, setTracks] = useState(initialTracksResolved);
+  const initialResolvedName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
   const [selectedTrackId, setSelectedTrackId] = useState(null);
-  const [historyState, setHistoryState] = useState(() => ({
-    entries: [
-      {
-        skillName: initialMetadata?.name || parsedPxc?.skillName || initialSkillName,
-        tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
-      },
-    ],
-    index: 0,
-  }));
-  const history = historyState.entries;
-  const historyIndex = historyState.index;
+  const vfxHistory = useUndoHistory(
+    {
+      skillName: initialResolvedName,
+      tracks: initialTracksResolved,
+    },
+    { maxHistory: 40, debounceMs: 300 }
+  );
+  const {
+    reset: resetVfxHistory,
+    commit: commitVfxHistory,
+    undo: undoVfxHistory,
+    redo: redoVfxHistory,
+  } = vfxHistory;
+  const skillName = vfxHistory.current.skillName;
+  const tracks = vfxHistory.current.tracks;
+  const history = vfxHistory.entries;
+  const historyIndex = vfxHistory.index;
   const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [rawMode, setRawMode] = useState(false);
   const [showDsl, setShowDsl] = useState(true);
   const [showLibrary, setShowLibrary] = useState(false);
@@ -997,11 +1000,9 @@ export default function VFXSkillEditor({
   // Re-sync editor state when switching VFX files or receiving updated props
   useEffect(() => {
     const nextName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
-    setSkillName(nextName);
-    setTracks(initialTracksResolved);
-    setHistoryState({
-      entries: [{ skillName: nextName, tracks: JSON.parse(JSON.stringify(initialTracksResolved)) }],
-      index: 0,
+    resetVfxHistory({
+      skillName: nextName,
+      tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
     });
     setSelectedTrackId(null);
     setDirty(false);
@@ -1011,6 +1012,7 @@ export default function VFXSkillEditor({
     initialTracksResolved,
     initialMetadata?.name,
     parsedPxc?.skillName,
+    resetVfxHistory,
   ]);
 
   const buildSavePayload = useCallback(() => {
@@ -1025,40 +1027,32 @@ export default function VFXSkillEditor({
     };
   }, [initialMetadata, skillName, tracks]);
 
-  const commitState = useCallback((nextName, nextTracks) => {
-    const snap = {
-      skillName: nextName,
-      tracks: JSON.parse(JSON.stringify(nextTracks)),
-    };
-    setSkillName(nextName);
-    setTracks(nextTracks);
-    setHistoryState(prev => {
-      const trimmed = prev.entries.slice(0, prev.index + 1);
-      const updated = [...trimmed, snap].slice(-40);
-      return { entries: updated, index: updated.length - 1 };
-    });
-    setDirty(true);
-  }, []);
+  const commitState = useCallback(
+    (nextName, nextTracks, { debounced = false } = {}) => {
+      commitVfxHistory(
+        {
+          skillName: nextName,
+          tracks: JSON.parse(JSON.stringify(nextTracks)),
+        },
+        { debounced }
+      );
+      setSaveError('');
+      setDirty(true);
+    },
+    [commitVfxHistory]
+  );
 
   const undo = useCallback(() => {
-    if (historyIndex <= 0) return;
-    const nextIdx = historyIndex - 1;
-    const snap = history[nextIdx];
-    setSkillName(snap.skillName);
-    setTracks(JSON.parse(JSON.stringify(snap.tracks)));
-    setHistoryState(prev => ({ ...prev, index: nextIdx }));
+    if (!vfxHistory.canUndo) return;
+    undoVfxHistory();
     setDirty(true);
-  }, [history, historyIndex]);
+  }, [vfxHistory.canUndo, undoVfxHistory]);
 
   const redo = useCallback(() => {
-    if (historyIndex >= history.length - 1) return;
-    const nextIdx = historyIndex + 1;
-    const snap = history[nextIdx];
-    setSkillName(snap.skillName);
-    setTracks(JSON.parse(JSON.stringify(snap.tracks)));
-    setHistoryState(prev => ({ ...prev, index: nextIdx }));
+    if (!vfxHistory.canRedo) return;
+    redoVfxHistory();
     setDirty(true);
-  }, [history, historyIndex]);
+  }, [vfxHistory.canRedo, redoVfxHistory]);
 
   const undoRef = useRef(null);
   const redoRef = useRef(null);
@@ -1084,10 +1078,10 @@ export default function VFXSkillEditor({
 
   useToolUndoRegistration(onRegisterUndoHandler, {
     scopeLabel: 'VFX & Skill Editor',
-    canUndo: historyIndex > 0,
-    canRedo: historyIndex < history.length - 1,
-    undoLabel: historyIndex > 0 ? 'VFX timeline edit' : null,
-    redoLabel: historyIndex < history.length - 1 ? 'VFX timeline edit' : null,
+    canUndo: vfxHistory.canUndo,
+    canRedo: vfxHistory.canRedo,
+    undoLabel: vfxHistory.canUndo ? 'VFX timeline edit' : null,
+    redoLabel: vfxHistory.canRedo ? 'VFX timeline edit' : null,
     undoEntries,
     redoEntries,
     undo,
@@ -1117,8 +1111,13 @@ export default function VFXSkillEditor({
       const tabId = e?.detail?.tabId;
       if (tabId && documentPath && tabId !== documentPath) return;
       if (dirty && onSave) {
-        await onSave(buildSavePayload());
-        setDirty(false);
+        try {
+          await onSave(buildSavePayload());
+          setSaveError('');
+          setDirty(false);
+        } catch (err) {
+          setSaveError(err?.message || 'Failed to save VFX file.');
+        }
       }
     };
     document.addEventListener('px:shell-save', onShellSave);
@@ -1320,7 +1319,7 @@ export default function VFXSkillEditor({
             type="text"
             aria-label="Skill name"
             value={skillName}
-            onChange={e => commitState(e.target.value, tracks)}
+            onChange={e => commitState(e.target.value, tracks, { debounced: true })}
             className="ps-input"
             style={{ width: 180 }}
           />
@@ -1352,15 +1351,10 @@ export default function VFXSkillEditor({
         </div>
 
         <div className="vfx-skill-editor__actions">
-          <Button size="small" variant="secondary" disabled={historyIndex <= 0} onClick={undo}>
+          <Button size="small" variant="secondary" disabled={!vfxHistory.canUndo} onClick={undo}>
             Undo
           </Button>
-          <Button
-            size="small"
-            variant="secondary"
-            disabled={historyIndex >= history.length - 1}
-            onClick={redo}
-          >
+          <Button size="small" variant="secondary" disabled={!vfxHistory.canRedo} onClick={redo}>
             Redo
           </Button>
           {onSave && (
@@ -1368,8 +1362,13 @@ export default function VFXSkillEditor({
               size="small"
               variant="primary"
               onClick={async () => {
-                await onSave(buildSavePayload());
-                setDirty(false);
+                try {
+                  await onSave(buildSavePayload());
+                  setSaveError('');
+                  setDirty(false);
+                } catch (err) {
+                  setSaveError(err?.message || 'Failed to save VFX file.');
+                }
               }}
             >
               {dirty ? 'Save .vfx.json*' : 'Save .vfx.json'}
@@ -1394,12 +1393,22 @@ export default function VFXSkillEditor({
                     .toLowerCase()
                     .replace(/[^a-z0-9_-]+/g, '_')
                     .replace(/^_+|_+$/g, '') || 'effect';
-                await onSave({ ...payload, id: `vfx_${slug}`, newPath: `vfx/${slug}.vfx.json` });
-                setDirty(false);
+                try {
+                  await onSave({ ...payload, id: `vfx_${slug}`, newPath: `vfx/${slug}.vfx.json` });
+                  setSaveError('');
+                  setDirty(false);
+                } catch (err) {
+                  setSaveError(err?.message || 'Failed to save new VFX file.');
+                }
               }}
             >
               Save as new…
             </Button>
+          )}
+          {saveError && (
+            <span role="alert" style={{ color: 'var(--color-error)', fontSize: 12 }}>
+              {saveError}
+            </span>
           )}
         </div>
       </div>

@@ -315,7 +315,7 @@ export class EcosystemStore {
     return safe;
   }
 
-  _dispatchReceiptEmail(receipt) {
+  _dispatchReceiptEmail(receipt, order = null) {
     if (!this.emailTransport || typeof this.emailTransport.send !== 'function') {
       return;
     }
@@ -330,6 +330,11 @@ export class EcosystemStore {
         if (result && typeof result === 'object') {
           receipt.deliveryStatus = result.deliveryStatus || receipt.deliveryStatus;
           if (result.sentAt) receipt.sentAt = result.sentAt;
+          if (order && this._db) {
+            this._runSqliteTransaction(() => this._upsertSqliteOrder(order));
+          } else if (order) {
+            this._persist();
+          }
         }
       })
       .catch(() => {});
@@ -352,6 +357,9 @@ export class EcosystemStore {
     for (const existing of this.users.values()) {
       if (existing.email === cleanEmail) {
         throw new Error('An account with this email already exists.');
+      }
+      if (cleanUser && existing.username === cleanUser) {
+        throw new Error('This username is already taken.');
       }
     }
     const id = `user-${crypto.randomUUID().slice(0, 8)}`;
@@ -492,6 +500,7 @@ export class EcosystemStore {
         input.description || 'Published via the PixoSpritz Creator Dashboard.'
       ).trim(),
       manifestUrl: input.manifestUrl || null,
+      remixedFromId: input.remixedFromId ? String(input.remixedFromId).trim().slice(0, 80) : null,
       downloadPath:
         input.downloadPath || `/community/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`,
       previewBadge: priceCents === 0 ? 'Free Community' : `$${(priceCents / 100).toFixed(2)}`,
@@ -550,6 +559,7 @@ export class EcosystemStore {
     const recipientEmail = isAccount ? user.email : cleanGuestEmail;
     const orderId = `ord-${crypto.randomUUID().slice(0, 10)}`;
     const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
     const mintedTokens = [];
     const downloadLinks = items.map(item => {
@@ -565,6 +575,7 @@ export class EcosystemStore {
         recipientEmail,
         downloadsUsed: 0,
         revoked: false,
+        expiresAt,
         createdAt: now,
       };
       this.downloadTokens.set(token, tokenRecord);
@@ -574,6 +585,7 @@ export class EcosystemStore {
         title: item.title,
         format: item.format,
         token,
+        expiresAt,
         url: `/api/downloads/${token}`,
       };
     });
@@ -595,7 +607,6 @@ export class EcosystemStore {
       downloadLinks,
       previewText: `Thank you for supporting PixoSpritz creators! Order ${orderId} includes ${items.map(i => i.title).join(', ')}.`,
     };
-    this._dispatchReceiptEmail(receipt);
 
     const order = {
       id: orderId,
@@ -617,6 +628,7 @@ export class EcosystemStore {
     };
 
     this.orders.set(orderId, order);
+    this._dispatchReceiptEmail(receipt, order);
     if (this._db) {
       this._runSqliteTransaction(() => {
         this._upsertSqliteOrder(order);
@@ -749,7 +761,7 @@ export class EcosystemStore {
       downloadLinks,
       previewText: `Thank you for supporting PixoSpritz! Order ${order.id} includes ${order.items.map(i => i.title).join(', ')}.`,
     };
-    this._dispatchReceiptEmail(order.receipt);
+    this._dispatchReceiptEmail(order.receipt, order);
 
     if (this._db) {
       this._runSqliteTransaction(() => {
@@ -839,7 +851,7 @@ export class EcosystemStore {
     return null;
   }
 
-  resolveDownloadToken(token) {
+  resolveDownloadToken(token, { incrementCount = true } = {}) {
     const record = this.downloadTokens.get(token);
     if (!record || record.revoked) return null;
     if (record.expiresAt && Date.parse(record.expiresAt) < Date.now()) {
@@ -849,16 +861,18 @@ export class EcosystemStore {
     if (order && (order.status === 'refunded' || order.status === 'expired')) {
       return null;
     }
-    record.downloadsUsed += 1;
     const item = this.catalog.get(record.itemId);
-    if (item) item.downloads = (item.downloads || 0) + 1;
-    if (this._db) {
-      this._runSqliteTransaction(() => {
-        this._upsertSqliteToken(record);
-        if (item) this._upsertSqliteCatalog(item);
-      });
-    } else {
-      this._persist();
+    if (incrementCount) {
+      record.downloadsUsed += 1;
+      if (item) item.downloads = (item.downloads || 0) + 1;
+      if (this._db) {
+        this._runSqliteTransaction(() => {
+          this._upsertSqliteToken(record);
+          if (item) this._upsertSqliteCatalog(item);
+        });
+      } else {
+        this._persist();
+      }
     }
     return {
       ...record,
@@ -874,6 +888,98 @@ export class EcosystemStore {
     };
   }
 
+  updateListing(userId, listingId, patch = {}) {
+    const user = this.users.get(userId);
+    const listing = this.catalog.get(listingId);
+    if (!listing) {
+      const err = new Error('Listing not found.');
+      err.statusCode = 404;
+      throw err;
+    }
+    if (!user || (listing.creatorId !== user.id && user.role !== 'admin')) {
+      const err = new Error('You do not have permission to edit this listing.');
+      err.statusCode = 403;
+      throw err;
+    }
+    if (typeof patch.title === 'string' && patch.title.trim()) {
+      listing.title = patch.title.trim().slice(0, 100);
+    }
+    if (typeof patch.description === 'string') {
+      listing.description = patch.description.trim();
+    }
+    if (typeof patch.category === 'string' && patch.category.trim()) {
+      listing.category = patch.category.trim();
+    }
+    if (Array.isArray(patch.tags)) {
+      listing.tags = patch.tags
+        .map(t => String(t).trim())
+        .filter(Boolean)
+        .slice(0, 8);
+    }
+    listing.updatedAt = new Date().toISOString();
+    if (this._db) this._upsertSqliteCatalog(listing);
+    else this._persist();
+    return listing;
+  }
+
+  deleteListing(userId, listingId) {
+    const user = this.users.get(userId);
+    const listing = this.catalog.get(listingId);
+    if (!listing) {
+      const err = new Error('Listing not found.');
+      err.statusCode = 404;
+      throw err;
+    }
+    if (!user || (listing.creatorId !== user.id && user.role !== 'admin')) {
+      const err = new Error('You do not have permission to delete this listing.');
+      err.statusCode = 403;
+      throw err;
+    }
+    this.catalog.delete(listingId);
+    if (this._db) {
+      this._db.prepare('DELETE FROM catalog WHERE id = ?').run(listingId);
+    } else {
+      this._persist();
+    }
+    return { ok: true, deletedId: listingId };
+  }
+
+  refreshDownloadToken(userId, itemId) {
+    const user = this.users.get(userId);
+    if (!user) {
+      const err = new Error('Account not found.');
+      err.statusCode = 404;
+      throw err;
+    }
+    const ownsItem = (user.purchasedItemIds || []).includes(itemId);
+    const item = this.catalog.get(itemId);
+    if (!item || !ownsItem) {
+      const err = new Error('Item not owned by this account.');
+      err.statusCode = 403;
+      throw err;
+    }
+    const token = crypto.randomBytes(20).toString('hex');
+    const record = {
+      token,
+      orderId: null,
+      ownerUserId: user.id,
+      itemId: item.id,
+      downloadPath: item.downloadPath || item.manifestUrl || null,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      downloadsUsed: 0,
+      revoked: false,
+    };
+    this.downloadTokens.set(token, record);
+    if (this._db) this._upsertSqliteToken(record);
+    else this._persist();
+    return {
+      ...record,
+      url: `/api/downloads/${token}`,
+      fileUrl: `/api/downloads/${token}/file`,
+    };
+  }
+
   getCreatorDashboard(userId) {
     const user = this.users.get(userId);
     if (!user) throw new Error('Account not found.');
@@ -884,7 +990,11 @@ export class EcosystemStore {
       .filter(Boolean)
       .map(item => {
         const existingToken = [...this.downloadTokens.values()].find(
-          t => !t.revoked && t.ownerUserId === userId && t.itemId === item.id
+          t =>
+            !t.revoked &&
+            t.ownerUserId === userId &&
+            t.itemId === item.id &&
+            (!t.expiresAt || Date.parse(t.expiresAt) > Date.now())
         );
         return {
           ...item,
@@ -894,14 +1004,18 @@ export class EcosystemStore {
         };
       });
 
+    const PLATFORM_FEE_BPS = 1000; // 10% platform fee, 90% net creator share
+    const PAID_STATUSES = new Set(['paid', 'fulfilled', 'completed']);
     const totalRevenueCents = [...this.orders.values()].reduce((sum, order) => {
-      if (order.status === 'refunded' || order.status === 'expired') return sum;
+      if (!PAID_STATUSES.has(order.status)) return sum;
       for (const line of order.items) {
         const item = this.catalog.get(line.id);
         if (item && item.creatorId === userId) sum += line.priceCents || 0;
       }
       return sum;
     }, 0);
+    const platformFeeCents = Math.round((totalRevenueCents * PLATFORM_FEE_BPS) / 10000);
+    const netCreatorRevenueCents = Math.max(0, totalRevenueCents - platformFeeCents);
 
     return {
       profile: this._sanitizeUser(user),
@@ -912,6 +1026,9 @@ export class EcosystemStore {
         listingCount: listings.length,
         totalDownloads: listings.reduce((s, l) => s + (l.downloads || 0), 0),
         totalRevenueCents,
+        platformFeeBps: PLATFORM_FEE_BPS,
+        platformFeeCents,
+        netCreatorRevenueCents,
         ownedCount: purchasedItems.length,
       },
     };

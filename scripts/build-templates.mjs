@@ -2,7 +2,7 @@
 /**
  * Builds and validates `packages/editor/src/data/templates.json` (TM-01, TM-02).
  *
- * Ensures every template declares Spritz formatVersion 1.1.0, includes an
+ * Ensures every template declares Spritz formatVersion 1.2.0, includes an
  * Action Platformer starter, and passes manifest/map/sprite validation.
  */
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ if (!templates.some(t => t.id === 'action-platformer')) {
         'A 2.5D action-platformer starter with multi-elevation terrain, jump physics, and collectible crystals.',
       author: 'PixoSpritz Templates',
       format: 'spritz',
-      formatVersion: '1.1.0',
+      formatVersion: '1.2.0',
       initialZones: ['sky-course'],
       maps: ['sky-course'],
       modes: ['platformer'],
@@ -144,20 +144,20 @@ if (!templates.some(t => t.id === 'action-platformer')) {
       update: 'update.pxs',
     },
     'modes/platformer/setup.pxs':
-      '-- Platformer mode setup\nfunction onStart()\n  pixos.set_flag("crystals", 0)\n  pixos.play_cutscene("cutscenes/intro.pxc")\nend\n',
+      '-- Platformer mode setup (canonical contract)\nPlatformer = Platformer or { walkSpeed = 0.12, z = 0, vz = 0, gravity = 0.018, jumpForce = 0.26, groundZ = 0 }\npixos.register_mode("platformer", {\n  setup = function()\n    pixos.set_flag("crystals", 0)\n    pixos.play_cutscene("cutscenes/intro.pxc")\n    return {}\n  end,\n  cleanup = function() end,\n})\n',
     'modes/platformer/update.pxs':
-      '-- Platformer mode per-frame movement & jump\nfunction onUpdate(dt)\n  local dx, dy = 0, 0\n  if pixos.input_down("right") or pixos.input_down("d") then dx = 0.12 end\n  if pixos.input_down("left") or pixos.input_down("a") then dx = -0.12 end\n  if pixos.input_down("down") or pixos.input_down("s") then dy = 0.12 end\n  if pixos.input_down("up") or pixos.input_down("w") then dy = -0.12 end\n  if dx ~= 0 or dy ~= 0 then pixos.move_sprite("avatar", dx, dy) end\nend\n',
+      '-- Platformer mode per-frame movement, jump & gravity physics\nreturn function(time, params)\n  local pos = pixos.get_sprite_pos("avatar")\n  if not pos then return end\n  local dx, dy = 0, 0\n  if pixos.input_down("right") or pixos.input_down("d") then dx = Platformer.walkSpeed end\n  if pixos.input_down("left") or pixos.input_down("a") then dx = -Platformer.walkSpeed end\n  if pixos.input_down("down") or pixos.input_down("s") then dy = Platformer.walkSpeed end\n  if pixos.input_down("up") or pixos.input_down("w") then dy = -Platformer.walkSpeed end\n  if pixos.input_pressed("space") and Platformer.z <= Platformer.groundZ then\n    Platformer.vz = Platformer.jumpForce\n  end\n  Platformer.z = math.max(Platformer.groundZ, Platformer.z + Platformer.vz)\n  if Platformer.z > Platformer.groundZ then Platformer.vz = Platformer.vz - Platformer.gravity else Platformer.vz = 0 end\n  if dx ~= 0 or dy ~= 0 or Platformer.z > Platformer.groundZ then pixos.move_sprite("avatar", dx, dy) end\nend\n',
     'triggers/collect_crystal.pxs':
       '-- Collectible sky crystal\nlocal count = (pixos.get_flag("crystals") or 0) + 1\npixos.set_flag("crystals", count)\npixos.play_pixel_vfx("sparkle", { count = 24 })\npixos.show_message("Collected Sky Crystal (" .. tostring(count) .. "/2)!")\n',
     'cutscenes/intro.pxc':
-      '# Sky Course Intro\n@transition iris_in [duration=500]\n@camera zoom [distance=12] [duration=600]\nNARRATOR: Leap across the rising ledges and gather both Sky Crystals!\n@end\n',
+      '# Sky Course Intro\n@transition iris_in [duration=500]\n@camera zoom 12 [duration=600]\nNARRATOR: Leap across the rising ledges and gather both Sky Crystals!\n@end\n',
   };
 
   templates.push({
     id: 'action-platformer',
     name: 'Action Platformer',
     icon: '🏃',
-    difficulty: 'Intermediate',
+    difficulty: 'intermediate',
     description:
       '2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.',
     files: platformerFiles,

@@ -45,7 +45,7 @@ const MIME_TYPES = {
   '.xm': 'audio/xm',
   '.pxz': 'application/octet-stream',
   '.pxpack': 'application/octet-stream',
-  '.pxa': 'application/json; charset=utf-8',
+  '.pxa': 'application/octet-stream',
   '.pxs': 'text/plain; charset=utf-8',
   '.pxc': 'text/plain; charset=utf-8',
   '.pxsl': 'text/plain; charset=utf-8',

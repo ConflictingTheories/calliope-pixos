@@ -1,5 +1,6 @@
 {
   "format": "pixopack",
+  "formatVersion": "1.0.0",
   "id": "quest-journal",
   "name": "Quest Journal",
   "version": "1.0.0",

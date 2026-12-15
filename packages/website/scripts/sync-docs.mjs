@@ -28,6 +28,10 @@ const DOCS_MAP = [
   ['docs/GETTING_STARTED.md', 'GETTING_STARTED.md'],
   ['docs/GLOSSARY.md', 'GLOSSARY.md'],
   ['docs/scripting/PIXOSCRIPT_REFERENCE.md', 'PIXOSCRIPT_REFERENCE.md'],
+  ['docs/scripting/stdlib.md', 'stdlib.md'],
+  ['docs/specifications/UNIVERSAL_AVATAR_BYOC.md', 'UNIVERSAL_AVATAR_BYOC.md'],
+  ['docs/specifications/cutscenes.md', 'cutscenes.md'],
+  ['docs/specifications/ai-generator-local-first.md', 'ai-generator-local-first.md'],
   ['packages/specs/SPRITZ_FORMAT.md', 'SPRITZ_FORMAT.md'],
 ];
 
@@ -37,7 +41,9 @@ const LINK_REWRITES = [
   ['(../scripting/PIXOSCRIPT_REFERENCE.md)', '(PIXOSCRIPT_REFERENCE.md)'],
   ['(scripting/PIXOSCRIPT_REFERENCE.md)', '(PIXOSCRIPT_REFERENCE.md)'],
   ['(../packages/specs/SPRITZ_FORMAT.md)', '(SPRITZ_FORMAT.md)'],
+  ['(../../packages/specs/SPRITZ_FORMAT.md)', '(SPRITZ_FORMAT.md)'],
   ['(creator/STUDIO_IDE.md)', '(STUDIO_IDE.md)'],
+  ['(../creator/STUDIO_IDE.md)', '(STUDIO_IDE.md)'],
   ['(readme.md)', '(TUTORIALS.md)'],
 ];
 

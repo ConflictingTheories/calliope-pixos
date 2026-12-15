@@ -1,5 +1,6 @@
 {
   "format": "pixopack",
+  "formatVersion": "1.0.0",
   "id": "turn-battle",
   "name": "Turn-Based Battle",
   "version": "1.0.0",

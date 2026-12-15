@@ -23,6 +23,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import sys
 
 try:
@@ -270,10 +271,7 @@ def build_pixospritz_json(cfg, action_names, dirs_list, layer_slot=None, sheet_n
         "anchor": [0.5, 0.92],
         "hotspotOffset": [0.5, 0.5, 0],
         "drawOffset": {
-            "S": [-0.1, -0.1, 0],
-            "W": [-0.1, -0.1, 0],
-            "E": [-0.1, -0.1, 0],
-            "N": [-0.1, -0.1, 0],
+            dir_name: [-0.1, -0.1, 0] for dir_name, _angle in dirs_list
         },
         "rigProfile": {
             "id": f"rig_{cell_w}x{cell_h}_{len(dirs_list)}dir",
@@ -291,6 +289,41 @@ def build_pixospritz_json(cfg, action_names, dirs_list, layer_slot=None, sheet_n
     if layer_slot:
         doc["layerSlot"] = layer_slot
     return doc
+
+
+def setup_ortho_camera(scene, target, pitch_deg, aspect_ratio):
+    cam = scene.camera
+    if cam is None or cam.type != "CAMERA":
+        cam_data = bpy.data.cameras.new(name="PixoSpritzOrthoCam")
+        cam = bpy.data.objects.new("PixoSpritzOrthoCam", cam_data)
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+
+    cam.data.type = "ORTHO"
+    try:
+        from mathutils import Vector
+        bbox = [target.matrix_world @ Vector(corner) for corner in target.bound_box]
+        min_v = Vector((min(v.x for v in bbox), min(v.y for v in bbox), min(v.z for v in bbox)))
+        max_v = Vector((max(v.x for v in bbox), max(v.y for v in bbox), max(v.z for v in bbox)))
+        center = (min_v + max_v) * 0.5
+        span_x = max(0.5, max_v.x - min_v.x)
+        span_y = max(0.5, max_v.y - min_v.y)
+        span_z = max(0.5, max_v.z - min_v.z)
+    except Exception:
+        center = tuple(target.location)
+        span_x = span_y = span_z = 2.0
+
+    cx, cy, cz = center[0], center[1], center[2]
+    cam.data.ortho_scale = max(span_z, max(span_x, span_y) * aspect_ratio) * 1.25
+    pitch_rad = math.radians(max(0.0, min(85.0, float(pitch_deg))))
+    dist = max(4.0, max(span_x, span_y, span_z) * 3.0)
+    cam.location = (
+        cx,
+        cy - dist * math.cos(pitch_rad),
+        cz + dist * math.sin(pitch_rad),
+    )
+    cam.rotation_euler = (math.radians(90.0 - float(pitch_deg)), 0.0, 0.0)
+    return cam
 
 
 def bake_in_blender(cfg):
@@ -321,6 +354,34 @@ def bake_in_blender(cfg):
                 break
     if target is None:
         raise RuntimeError("No armature or mesh object found to bake.")
+
+    setup_ortho_camera(scene, target, cfg["pitch"], cfg["width"] / float(cfg["height"]))
+
+    # Apply orthographic camera pitch (--pitch) and optional locked bounding box (--lock-bounds)
+    cam = scene.camera
+    if cam is not None:
+        pitch_rad = math.radians(max(0.0, min(89.0, float(cfg["pitch"]))))
+        bbox_corners = [target.matrix_world @ mathutils.Vector(c) for c in target.bound_box] if "mathutils" in globals() else []
+        if not bbox_corners:
+            try:
+                import mathutils as _mu
+                bbox_corners = [target.matrix_world @ _mu.Vector(c) for c in target.bound_box]
+            except Exception:
+                bbox_corners = []
+        if bbox_corners:
+            xs = [v.x for v in bbox_corners]
+            ys = [v.y for v in bbox_corners]
+            zs = [v.z for v in bbox_corners]
+            cx = (min(xs) + max(xs)) * 0.5
+            cy = (min(ys) + max(ys)) * 0.5
+            cz = (min(zs) + max(zs)) * 0.5
+            span = max(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs), 1.0)
+            dist = span * 3.0
+            cam.location = (cx, cy - dist * math.cos(pitch_rad), cz + dist * math.sin(pitch_rad))
+            cam.rotation_euler = (math.radians(90.0) - pitch_rad, 0.0, 0.0)
+            if cfg["lock_bounds"] and cam.data is not None:
+                cam.data.type = "ORTHO"
+                cam.data.ortho_scale = span * 1.25
 
     # Resolve actions to bake
     if cfg["actions"]:
@@ -409,12 +470,15 @@ def bake_in_blender(cfg):
         print(f"[PixoSpritz] Baked sprite sheet -> {sheet_png}")
         print(f"[PixoSpritz] Wrote sprite definition -> {json_path}")
 
-    if cfg.get("layers"):
-        for obj_name, slot in cfg["layers"]:
-            layer_name = f"{cfg['name']}_{slot}" if slot != "body" else cfg["name"]
-            render_pass(layer_name, layer_slot=slot, only_object=obj_name)
-    else:
-        render_pass(cfg["name"])
+    try:
+        if cfg.get("layers"):
+            for obj_name, slot in cfg["layers"]:
+                layer_name = f"{cfg['name']}_{slot}" if slot != "body" else cfg["name"]
+                render_pass(layer_name, layer_slot=slot, only_object=obj_name)
+        else:
+            render_pass(cfg["name"])
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

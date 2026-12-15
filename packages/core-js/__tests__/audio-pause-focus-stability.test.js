@@ -215,7 +215,9 @@ describe('TacticalHudOverlay actionMenu key guard & Tab pass-through', () => {
     // Same-tick Enter (at +10ms) must NOT close or select item 0
     nowMs = 1010;
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      );
     });
     expect(queryByRole('menu')).not.toBeNull();
     expect(world._selectedMenuAction).toBeUndefined();
@@ -223,7 +225,9 @@ describe('TacticalHudOverlay actionMenu key guard & Tab pass-through', () => {
     // Same-tick Escape (at +20ms) must NOT cancel
     nowMs = 1020;
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
     });
     expect(queryByRole('menu')).not.toBeNull();
 
@@ -245,7 +249,9 @@ describe('TacticalHudOverlay actionMenu key guard & Tab pass-through', () => {
     // After 80ms (+120ms), Enter selects the active item cleanly
     nowMs = 1120;
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      );
     });
     expect(world._selectedMenuAction).toBe('Attack');
     expect(queryByRole('menu')).toBeNull();

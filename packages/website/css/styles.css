@@ -5,12 +5,6 @@
 
 @import './tokens.css';
 
-@font-face {
-  font-family: 'PixoPixel';
-  src: url('../pixospritz/font/minecraftia.ttf') format('truetype');
-  font-display: swap;
-}
-
 :root {
   /* Core surfaces */
   --bg-ink: var(--px-bg-base);
@@ -44,7 +38,6 @@
   /* Typography */
   --font-sans: var(--px-font-sans);
   --font-mono: var(--px-font-mono);
-  --font-pixel: 'PixoPixel', var(--font-mono);
 
   /* Layout */
   --max-w: 1180px;
@@ -1746,4 +1739,54 @@ pre code {
   .cartridge-switcher {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---------- Workflow Comparison Table ---------- */
+.compare-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.compare-table thead th {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+}
+
+.compare-table thead th:nth-child(2) {
+  color: var(--teal-bright);
+}
+
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.compare-table tbody td:first-child {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.compare-table tbody td:nth-child(2) {
+  color: var(--text-primary);
+  background: rgba(78, 205, 196, 0.04);
 }

@@ -235,6 +235,15 @@ export function useCartridgeLoader({ engineRef }) {
     async filePath => {
       const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
       if (!desktop?.readLocalFile || !filePath) return;
+      if (isPixoPackFile(filePath)) {
+        showError(
+          new Error(
+            `"${basenameOf(filePath)}" is a PixoPack (.pxpack) asset pack for PixoSpritz Studio, not a playable .pxz game cartridge.`
+          ),
+          'PIXOPACK_NOT_PLAYABLE'
+        );
+        return;
+      }
       try {
         const bytes = await desktop.readLocalFile(filePath);
         const file = new File([bytes], basenameOf(filePath), {
@@ -260,6 +269,7 @@ export function useCartridgeLoader({ engineRef }) {
     setGameFile(null);
     setPreValidatedArchive(null);
     setGameTitle('');
+    setViewport(DEFAULT_VIEWPORT);
     setProgress(null);
     setPhase(PHASE.READY);
   }, [engineRef]);

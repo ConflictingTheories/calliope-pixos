@@ -131,6 +131,14 @@ describe('MessageValidator', () => {
     expect(result.valid).toBe(false);
   });
 
+  test('validates shared-data-list message and enforces collection string bound', () => {
+    expect(validator.validate('shared-data-list', { collection: 'scores' }).valid).toBe(true);
+    expect(validator.validate('shared-data-list', {}).valid).toBe(true);
+    expect(validator.validate('shared-data-list', { collection: 'x'.repeat(200) }).valid).toBe(
+      false
+    );
+  });
+
   test('allows unknown message types', () => {
     const payload = { foo: 'bar' };
     const result = validator.validate('unknown-type', payload);

@@ -473,3 +473,31 @@ export function extractCellTile(cell) {
   }
   return { tileType: null, inlineHeight: null };
 }
+
+/**
+ * Merges legacy/template top-level `map.portals[]` entries into `map.sprites[]`
+ * so template portals appear and edit cleanly in the Map Editor.
+ */
+export function mergeMapPortalsIntoSprites(parsedMap) {
+  const baseSprites = Array.isArray(parsedMap?.sprites) ? parsedMap.sprites : [];
+  const rawPortals = Array.isArray(parsedMap?.portals) ? parsedMap.portals : [];
+  if (rawPortals.length === 0) return baseSprites;
+  const seenIds = new Set(baseSprites.map(s => s?.id).filter(Boolean));
+  const synthesized = rawPortals
+    .filter(p => p && !seenIds.has(p.id))
+    .map(p => ({
+      id: p.id || `portal_${p.targetZone || 'dest'}`,
+      type: p.type || 'portal',
+      pos: Array.isArray(p.pos) ? p.pos : [Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0],
+      zones: Array.isArray(p.zones)
+        ? p.zones
+        : [
+            {
+              target: p.targetZone || 'main',
+              spawn: [Number(p.targetX) || 0, Number(p.targetY) || 0],
+            },
+          ],
+      ...(p.label ? { label: p.label } : {}),
+    }));
+  return [...baseSprites, ...synthesized];
+}

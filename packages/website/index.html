@@ -292,7 +292,10 @@
                 Customize a 48×64 modular <code>.pxa</code> hero with layered hair, cloaks, and gear
                 — then carry that same character across compatible BYOC worlds.
               </p>
-              <a href="store.html" class="text-link">Browse BYOC Kits →</a>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <a href="store.html" class="text-link">Browse BYOC Kits →</a>
+                <a href="demos/avatars/lyra-dawnstrider.pxa" download class="text-link">Download Sample .pxa ↓</a>
+              </div>
             </article>
 
             <article class="pillar-card">
@@ -363,35 +366,35 @@
           <div class="craft-grid">
             <div class="perspectives-list">
               <div class="perspective-row">
-                <div class="perspective-row__label">World</div>
+                <div class="perspective-row__label">World &amp; Tiles</div>
                 <p>
-                  <strong>2.5D/3D Tilemaps &amp; Portals.</strong> Sculpt multi-tier elevations,
-                  place dynamic point lights and <code>.glb</code>/<code>.obj</code> landmarks, and
-                  wire zone transitions in the World Overview graph.
+                  <strong>2.5D/3D Tilemaps, Atlas &amp; 3D Blocks.</strong> Sculpt multi-tier
+                  elevations, slice tileset atlases, shape Z-up blocks, place point lights and
+                  <code>.glb</code>/<code>.obj</code> props, and link portals in the World Graph.
                 </p>
               </div>
               <div class="perspective-row">
-                <div class="perspective-row__label">Story</div>
+                <div class="perspective-row__label">Story &amp; Systems</div>
                 <p>
-                  <strong>SpritzCut 2.0 &amp; State Database.</strong> Direct live-world camera
-                  rails, branching dialogue, and pixel-art VFX timelines backed by a unified RPG
-                  State Registry.
+                  <strong>SpritzCut 2.0, VFX &amp; State Database.</strong> Direct live-world
+                  camera rails, branching dialogue, pixel-art VFX bursts, game modes, and RPG
+                  classes/items/saves in one State Registry.
                 </p>
               </div>
               <div class="perspective-row">
-                <div class="perspective-row__label">Craft</div>
+                <div class="perspective-row__label">Craft &amp; UI</div>
                 <p>
-                  <strong>48×64 Modular Heroes &amp; Pixel VFX.</strong> Layer hair, cloaks, gear,
-                  and auras on a formalized 48×64 rig, bake sprites, and tune dual-buffer spell
-                  bursts and iris wipes.
+                  <strong>48×64 Modular Heroes, 3D Baker &amp; HUD Studio.</strong> Layer hair,
+                  cloaks, and weapons, inspect portable <code>.pxa</code> avatars, bake 3D rigs to
+                  sprites, and customize 9-slice HUD &amp; menus.
                 </p>
               </div>
               <div class="perspective-row">
-                <div class="perspective-row__label">Code</div>
+                <div class="perspective-row__label">Code &amp; Online</div>
                 <p>
-                  <strong>PixoScript &amp; PXSL Shaders.</strong> Write concise Lua-style
-                  <code>.pxs</code> event scripts and custom <code>.pxsl</code>/GLSL post-process
-                  shaders with instant live playtest.
+                  <strong>PixoScript, PXSL Shaders &amp; Multiplayer.</strong> Write concise
+                  Lua-style <code>.pxs</code> scripts, live <code>.pxsl</code>/GLSL post-process
+                  shaders, WebSocket co-op zones, and optional local-first AI workflows.
                 </p>
               </div>
             </div>
@@ -485,7 +488,7 @@ emberfall-haven.pxz
                 into your project.
               </p>
             </div>
-            <a href="store.html" class="btn btn-secondary btn-sm">Browse All 12 Packs →</a>
+            <a href="store.html" class="btn btn-secondary btn-sm">Browse All 15 Packs →</a>
           </div>
 
           <div id="homeFeaturedPacks" class="card-grid card-grid--3"></div>
@@ -567,8 +570,63 @@ emberfall-haven.pxz
         </div>
       </section>
 
+      <!-- Why PixoSpritz Comparison -->
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-head__copy">
+              <div class="eyebrow eyebrow--gold">Workflow Comparison</div>
+              <h2 class="section-title">How PixoSpritz compares to general-purpose engines.</h2>
+              <p class="section-lead">
+                Purpose-built around self-contained <code>.pxz</code> cartridges so 2.5HD RPGs ship
+                without build boilerplate.
+              </p>
+            </div>
+          </div>
+
+          <div class="compare-table-wrap">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>PixoSpritz</th>
+                  <th>Classic Tile Makers</th>
+                  <th>General 3D Engines</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>2.5HD Lit Dioramas &amp; Depth of Field</td>
+                  <td>Built-in WebGL2 pipeline + <code>.pxsl</code> shaders</td>
+                  <td>Flat 2D plugins only</td>
+                  <td>Manual shader &amp; billboard setup</td>
+                </tr>
+                <tr>
+                  <td>Single-File Distribution</td>
+                  <td>One remixable <code>.pxz</code> archive</td>
+                  <td>OS-specific installers / web exports</td>
+                  <td>Heavy compiled binaries</td>
+                </tr>
+                <tr>
+                  <td>Portable Cross-World Hero</td>
+                  <td>Native <code>.pxa</code> BYOC Memory Cards</td>
+                  <td>None</td>
+                  <td>Custom backend per game</td>
+                </tr>
+                <tr>
+                  <td>Offline Studio + Live Console</td>
+                  <td>Browser &amp; Electron Desktop in sync</td>
+                  <td>Desktop only or cloud-locked</td>
+                  <td>Requires external toolchain</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- FAQ -->
-      <section id="faq" class="section">
+      <section id="faq" class="section section--alt">
         <div class="container">
           <div class="section-head">
             <div class="section-head__copy">

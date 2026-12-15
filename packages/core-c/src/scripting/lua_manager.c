@@ -17,6 +17,7 @@
  */
 
 #include "lua_manager.h"
+#include "lua_sandbox.h"
 #include "../engine.h"
 #include "../game_flags.h"
 #include "../save_manager.h"
@@ -475,8 +476,9 @@ int lua_manager_init(LuaManager* lm, Engine* engine) {
         return -1;
     }
     
-    // Open standard libraries
+    // Open standard libraries, then immediately enforce sandbox-by-default
     luaL_openlibs(lm->L);
+    lua_sandbox_apply(lm->L);
     
     // Register pixos library
     luaL_requiref(lm->L, "pixos", luaopen_pixos, 1);
