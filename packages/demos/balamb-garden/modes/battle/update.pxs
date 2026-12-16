@@ -226,7 +226,7 @@ return function(time, params)
       pixos.set_flag('ff8_has_ifrit', true)
       pixos.set_flag('ifrit_subdued', true)
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
-      pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc')
+      pixos.play_cutscene('cutscenes/seed_pass.pxc')
     else
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
       pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)

@@ -1,4 +1,4 @@
-pixos.play_pxc_cutscene('cutscenes/sanctum_arrival.pxc', {
+pixos.play_cutscene('cutscenes/sanctum_arrival.pxc', {
   onEnd = function()
     pixos.set_mode('battle')
   end

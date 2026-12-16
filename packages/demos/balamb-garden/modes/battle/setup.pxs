@@ -199,8 +199,8 @@ pixos.register_mode('battle', {
     FF8Battle.enemyHp = FF8Battle.enemyMaxHp
     pixos.play_bgm('audio/music/bgm_battle.wav')
     pixos.camera_hd2d_preset()
-    pixos.set_effect('bloom', true, { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.2, uSoftness = 0.68 })
+    pixos.set_post_effect('bloom', { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.2, uSoftness = 0.68 })
     pixos.show_banner('BATTLE START — ' .. FF8Battle.enemyName, '#38bdf8', 1500)
     ff8_open_battle_menu('squall')
     return {}

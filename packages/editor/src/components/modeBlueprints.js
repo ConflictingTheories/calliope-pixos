@@ -14,15 +14,15 @@ export const LIFECYCLE_STAGES = [
     file: 'setup.pxs',
     title: '1. Setup (Runs Once on Enter)',
     summary:
-      'Initialize _G mode state, position the camera, start BGM, show the Start Menu or HUD, and register input/selection handlers.',
-    examples: 'Start Menu, camera angle, BGM, _G state defaults, load .pxa save check',
+      'Register mode handlers via pixos.register_mode(), initialize _G state, position the camera, start BGM, and show the Start Menu or HUD.',
+    examples: 'pixos.register_mode, Start Menu, camera angle, BGM, _G state defaults, .pxa save load',
   },
   {
     key: 'update',
     file: 'update.pxs',
     title: '2. Update (Runs Every Frame)',
     summary:
-      'Poll keyboard/gamepad/menu actions, move sprites, check random encounters, advance timers, and transition to other modes or zones.',
+      'Return function(time, params) to poll keyboard/gamepad/menu actions, move sprites, check random encounters, advance timers, and transition modes or zones.',
     examples: 'Menu choice dispatch, movement, combat turns, encounter rolls, pause toggle',
   },
   {
@@ -30,8 +30,8 @@ export const LIFECYCLE_STAGES = [
     file: 'teardown.pxs',
     title: '3. Teardown (Runs Once on Exit)',
     summary:
-      'Clean up overlays, close active menus, disable temporary post-processing effects (DoF/bloom), and flush transient mode state.',
-    examples: 'Close menus, clear tile highlights, disable focalShift, save checkpoint',
+      'Clean up overlays, hide active menus, disable temporary post-processing effects (DoF/vignette), and flush transient mode state.',
+    examples: 'Hide menus, clear tile highlights, disable focalShift, save checkpoint',
   },
 ];
 
@@ -44,63 +44,60 @@ export const MODE_BLUEPRINTS = [
     summary:
       'Traditional title screen over a live 3D background map with New Game, Continue (.pxa Save), Settings, and Credits.',
     setup: `-- Start Menu / Game Launch Screen (setup.pxs)
--- Runs once when the game boots into the Title zone.
-_G.title = {
-  orbitAngle = 0,
-  hasSave = pixos.has_save and pixos.has_save(1) or false,
-  menuOpen = true,
-}
+-- Registers the 'title' mode lifecycle and opens the Start Menu over a live showcase zone.
+pixos.register_mode('title', {
+  setup = function()
+    _G.title = {
+      lastTime = nil,
+      menuOpen = true,
+    }
 
--- Frame the background showcase map with a gentle 2.5HD tilt-shift lens
-if pixos.apply_post_effect then
-  pixos.apply_post_effect('focalShift', { uFocusY = 0.52, uFocusRange = 0.24, uBlurAmount = 1.1 })
-end
+    -- Frame the background showcase map with a gentle 2.5HD tilt-shift lens
+    pixos.set_focal_shift({ focusY = 0.52, focusRange = 0.24, blurAmount = 1.1 })
 
--- Build traditional Start Menu choices (Continue appears when a .pxa save exists)
-local choices = {}
-if _G.title.hasSave then
-  table.insert(choices, { id = 'continue', label = 'Continue Journey (.pxa Save)' })
-end
-table.insert(choices, { id = 'new_game', label = 'New Game' })
-table.insert(choices, { id = 'settings', label = 'Settings' })
-table.insert(choices, { id = 'credits', label = 'Credits' })
+    -- Build traditional Start Menu choices (Continue loads .pxa save slot 1)
+    local choices = {
+      { id = 'continue', label = 'Continue Journey (.pxa Save)' },
+      { id = 'new_game', label = 'New Game' },
+      { id = 'settings', label = 'Settings' },
+      { id = 'credits', label = 'Credits' },
+    }
 
-pixos.show_menu({
-  id = 'title_menu',
-  title = 'PRESS START',
-  choices = choices,
-  cancelable = false,
+    pixos.ui.menu('title_menu', {
+      title = 'PRESS START',
+      items = choices,
+    })
+  end,
 })
 `,
     update: `-- Start Menu / Game Launch Screen (update.pxs)
 -- Gently orbits the background scene and dispatches Start Menu selections.
-return function(dt)
+return function(time, params)
   if not _G.title then return end
 
-  -- Subtle cinematic background camera drift
-  _G.title.orbitAngle = (_G.title.orbitAngle or 0) + (dt or 0.016) * 0.12
-  if pixos.camera_orbit then
-    pixos.camera_orbit(_G.title.orbitAngle, 0.52)
+  local dt = 0.016
+  if _G.title.lastTime and time then
+    dt = math.min(0.05, math.max(0, time - _G.title.lastTime))
   end
+  _G.title.lastTime = time
 
-  local action = pixos.poll_menu_action and pixos.poll_menu_action() or nil
+  -- Subtle cinematic background camera drift (incremental delta yaw/pitch)
+  pixos.camera_orbit(dt * 0.15, 0)
+
+  local action = pixos.ui.consume_menu('title_menu')
   if not action then return end
 
   if action == 'continue' then
     -- Restore player state, inventory, flags, and avatar from .pxa save slot 1
-    if pixos.load_game then
-      pixos.load_game(1)
-    end
+    pixos.load(1)
     pixos.set_mode('explore')
   elseif action == 'new_game' then
-    -- Reset world flags, spawn default playable avatar, and enter the first zone
-    if pixos.reset_state then pixos.reset_state() end
-    if pixos.load_zone then
-      pixos.load_zone('starting_village', { transition = 'fade', duration = 600 })
-    end
+    -- Initialize fresh journey flags and transition to the starting zone
+    pixos.set_flag('started_new_game', true)
+    pixos.transition_zone('starting_village', 'fade', 600)
     pixos.set_mode('explore')
   elseif action == 'settings' then
-    pixos.show_toast('Settings: Adjust audio, display & controls in HUD menu.')
+    pixos.toast('Settings: Adjust audio, display & controls in HUD menu.')
   elseif action == 'credits' then
     pixos.show_dialogue('PixoSpritz Studio', 'Crafted with PixoSpritz Engine.')
   end
@@ -108,8 +105,8 @@ end
 `,
     teardown: `-- Start Menu Teardown (teardown.pxs)
 -- Clean up title menu and restore sharp gameplay focus.
-if pixos.close_menu then pixos.close_menu('title_menu') end
-if pixos.disable_post_effect then pixos.disable_post_effect('focalShift') end
+pixos.ui.hide_menu('title_menu')
+pixos.disable_post_effect('focalShift')
 _G.title = nil
 `,
   },
@@ -121,28 +118,30 @@ _G.title = nil
     summary:
       'Classic RPG exploration with movement, NPC dialogue, shops, portals, optional random encounters, and .pxa quick-save.',
     setup: `-- RPG Exploration Mode (setup.pxs)
-_G.explore = {
-  stepCounter = 0,
-  encounterThreshold = 14,
-  encountersEnabled = true,
-  paused = false,
-}
+pixos.register_mode('explore', {
+  setup = function()
+    _G.explore = {
+      stepCounter = 0,
+      encounterThreshold = 14,
+      encountersEnabled = true,
+      lastPos = pixos.get_sprite_pos('avatar'),
+      paused = false,
+    }
 
--- Lock camera gently onto the playable avatar
-if pixos.camera_follow then
-  pixos.camera_follow('avatar')
-end
+    -- Lock camera gently onto the playable avatar
+    pixos.bind_camera('avatar')
+  end,
+})
 `,
     update: `-- RPG Exploration Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.explore then return end
 
   -- Open Pause / Inventory / Save (.pxa) menu on Escape
-  if pixos.key_just_pressed and pixos.key_just_pressed('Escape') then
-    pixos.show_menu({
-      id = 'pause_menu',
+  if pixos.input_pressed('Escape') then
+    pixos.ui.menu('pause_menu', {
       title = 'PAUSED',
-      choices = {
+      items = {
         { id = 'resume', label = 'Resume' },
         { id = 'save_pxa', label = 'Save Game (.pxa Slot 1)' },
         { id = 'title', label = 'Return to Title' },
@@ -150,27 +149,37 @@ return function(dt)
     })
   end
 
-  local action = pixos.poll_menu_action and pixos.poll_menu_action() or nil
-  if action == 'save_pxa' then
-    if pixos.save_game then pixos.save_game(1) end
-    pixos.show_toast('Saved avatar & world progress to Slot 1 (.pxa)')
+  local action = pixos.ui.consume_menu('pause_menu')
+  if action == 'resume' then
+    pixos.ui.hide_menu('pause_menu')
+  elseif action == 'save_pxa' then
+    pixos.save(1, 'Slot 1')
+    pixos.toast('Saved avatar & world progress to Slot 1 (.pxa)')
   elseif action == 'title' then
     pixos.set_mode('title')
     return
   end
 
-  -- Optional random encounter roll after walking steps in danger zones
-  if _G.explore.encountersEnabled and pixos.avatar_stepped and pixos.avatar_stepped() then
-    _G.explore.stepCounter = _G.explore.stepCounter + 1
-    if _G.explore.stepCounter >= _G.explore.encounterThreshold then
-      _G.explore.stepCounter = 0
-      pixos.set_mode('battle', { returnZone = pixos.current_zone and pixos.current_zone() or nil })
+  -- Optional random encounter roll when avatar moves to a new position
+  if _G.explore.encountersEnabled then
+    local pos = pixos.get_sprite_pos('avatar')
+    local prev = _G.explore.lastPos
+    if pos and prev and (math.abs((pos[1] or 0) - (prev[1] or 0)) >= 1 or math.abs((pos[2] or 0) - (prev[2] or 0)) >= 1) then
+      _G.explore.lastPos = pos
+      _G.explore.stepCounter = _G.explore.stepCounter + 1
+      if _G.explore.stepCounter >= _G.explore.encounterThreshold then
+        _G.explore.stepCounter = 0
+        local zone = pixos.get_zone()
+        pixos.set_mode('battle', { returnZone = zone and zone.id or nil })
+      end
+    elseif pos and not prev then
+      _G.explore.lastPos = pos
     end
   end
 end
 `,
     teardown: `-- RPG Exploration Teardown (teardown.pxs)
-if pixos.close_menu then pixos.close_menu('pause_menu') end
+pixos.ui.hide_menu('pause_menu')
 _G.explore = nil
 `,
   },
@@ -182,60 +191,62 @@ _G.explore = nil
     summary:
       'Menu-driven party vs enemy combat with Attack, Skill, Item, and Flee actions, VFX feedback, and victory return.',
     setup: `-- Turn-Based Battle Mode (setup.pxs)
-_G.battle = {
-  turn = 'player',
-  enemyHp = 45,
-  playerHp = 60,
-  promptOpen = false,
-}
+pixos.register_mode('battle', {
+  setup = function()
+    _G.battle = {
+      turn = 'player',
+      enemyHp = 45,
+      playerHp = 60,
+      promptOpen = false,
+    }
 
-pixos.show_toast('Battle Start!')
-pixos.show_menu({
-  id = 'battle_cmd',
-  title = 'BATTLE COMMAND',
-  choices = {
-    { id = 'attack', label = 'Attack' },
-    { id = 'skill', label = 'Magic / Skill' },
-    { id = 'item', label = 'Use Potion' },
-    { id = 'flee', label = 'Flee' },
-  },
-  cancelable = false,
+    pixos.toast('Battle Start!')
+    pixos.ui.menu('battle_cmd', {
+      title = 'BATTLE COMMAND',
+      items = {
+        { id = 'attack', label = 'Attack' },
+        { id = 'skill', label = 'Magic / Skill' },
+        { id = 'item', label = 'Use Potion' },
+        { id = 'flee', label = 'Flee' },
+      },
+    })
+  end,
 })
 `,
     update: `-- Turn-Based Battle Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.battle then return end
 
-  local action = pixos.poll_menu_action and pixos.poll_menu_action() or nil
+  local action = pixos.ui.consume_menu('battle_cmd')
   if not action then return end
 
   if action == 'attack' or action == 'skill' then
     local dmg = action == 'skill' and 22 or 14
     _G.battle.enemyHp = math.max(0, _G.battle.enemyHp - dmg)
-    pixos.show_toast('Dealt ' .. tostring(dmg) .. ' damage! Enemy HP: ' .. tostring(_G.battle.enemyHp))
+    pixos.toast('Dealt ' .. tostring(dmg) .. ' damage! Enemy HP: ' .. tostring(_G.battle.enemyHp))
     if _G.battle.enemyHp <= 0 then
-      pixos.show_toast('Victory!')
+      pixos.toast('Victory!')
       pixos.set_mode('explore')
       return
     end
     -- Enemy counterattack
     _G.battle.playerHp = math.max(0, _G.battle.playerHp - 8)
     if _G.battle.playerHp <= 0 then
-      pixos.show_toast('Defeated — returning to Title Screen')
+      pixos.toast('Defeated — returning to Title Screen')
       pixos.set_mode('title')
       return
     end
   elseif action == 'item' then
     _G.battle.playerHp = math.min(60, _G.battle.playerHp + 25)
-    pixos.show_toast('Restored HP to ' .. tostring(_G.battle.playerHp))
+    pixos.toast('Restored HP to ' .. tostring(_G.battle.playerHp))
   elseif action == 'flee' then
-    pixos.show_toast('Escaped safely!')
+    pixos.toast('Escaped safely!')
     pixos.set_mode('explore')
   end
 end
 `,
     teardown: `-- Turn-Based Battle Teardown (teardown.pxs)
-if pixos.close_menu then pixos.close_menu('battle_cmd') end
+pixos.ui.hide_menu('battle_cmd')
 _G.battle = nil
 `,
   },
@@ -247,39 +258,35 @@ _G.battle = nil
     summary:
       'Isometric grid tactics with cursor picking, move/attack range overlays, elevation advantage, and turn phases.',
     setup: `-- Tactics / Strategy Mode (setup.pxs)
-_G.tactics = {
-  phase = 'player',
-  selectedUnit = nil,
-  moveRange = 4,
-}
-
-pixos.show_toast('Player Phase — Select a unit or tile')
-return {
+pixos.register_mode('tactics', {
   picker = true,
+  setup = function()
+    _G.tactics = {
+      phase = 'player',
+      selectedUnit = nil,
+      moveRange = 4,
+    }
+    pixos.toast('Player Phase — Select a unit or tile')
+  end,
   onSelect = function(zone, row, cell, kind)
-    if zone and zone.setTileOverlay then
-      zone.setTileOverlay(3, { { x = cell, y = row } }, 255)
-    end
-    pixos.show_toast('Selected tile (' .. tostring(cell) .. ', ' .. tostring(row) .. ')')
+    pixos.clear_tile_highlights()
+    pixos.highlight_tile(cell, row, 'move')
+    pixos.toast('Selected tile (' .. tostring(cell) .. ', ' .. tostring(row) .. ')')
     return true
   end,
-}
+})
 `,
     update: `-- Tactics / Strategy Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.tactics then return end
-  if pixos.key_just_pressed and pixos.key_just_pressed('Tab') then
+  if pixos.input_pressed('Tab') then
     _G.tactics.phase = _G.tactics.phase == 'player' and 'enemy' or 'player'
-    pixos.show_toast(_G.tactics.phase == 'player' and 'Player Phase' or 'Enemy Phase')
+    pixos.toast(_G.tactics.phase == 'player' and 'Player Phase' or 'Enemy Phase')
   end
 end
 `,
     teardown: `-- Tactics / Strategy Teardown (teardown.pxs)
-if zone and zone.clearTileOverlay then
-  zone.clearTileOverlay(1)
-  zone.clearTileOverlay(2)
-  zone.clearTileOverlay(3)
-end
+pixos.clear_tile_highlights()
 _G.tactics = nil
 `,
   },
@@ -291,32 +298,42 @@ _G.tactics = nil
     summary:
       'Real-time melee & dash combat with attack cooldowns, hit-stop VFX, and responsive dodge controls.',
     setup: `-- Action / Hack-n-Slash Mode (setup.pxs)
-_G.action = {
-  attackCooldown = 0,
-  dashCooldown = 0,
-  comboStep = 0,
-}
+pixos.register_mode('action', {
+  setup = function()
+    _G.action = {
+      lastTime = nil,
+      attackCooldown = 0,
+      dashCooldown = 0,
+      comboStep = 0,
+    }
 
-if pixos.camera_follow then pixos.camera_follow('avatar') end
-pixos.show_toast('Action Mode: [Space] Attack · [Shift] Dash')
+    pixos.bind_camera('avatar')
+    pixos.toast('Action Mode: [Space] Attack · [Shift] Dash')
+  end,
+})
 `,
     update: `-- Action / Hack-n-Slash Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.action then return end
-  local step = dt or 0.016
+  local step = 0.016
+  if _G.action.lastTime and time then
+    step = math.min(0.05, math.max(0, time - _G.action.lastTime))
+  end
+  _G.action.lastTime = time
+
   _G.action.attackCooldown = math.max(0, _G.action.attackCooldown - step)
   _G.action.dashCooldown = math.max(0, _G.action.dashCooldown - step)
 
-  if pixos.key_just_pressed and pixos.key_just_pressed('Space') and _G.action.attackCooldown <= 0 then
+  if pixos.input_pressed('Space') and _G.action.attackCooldown <= 0 then
     _G.action.comboStep = (_G.action.comboStep % 3) + 1
     _G.action.attackCooldown = 0.28
-    if pixos.camera_shake then pixos.camera_shake(0.15, 120) end
-    pixos.show_toast('Slash Combo #' .. tostring(_G.action.comboStep))
+    pixos.screen_shake(0.15, 120)
+    pixos.toast('Slash Combo #' .. tostring(_G.action.comboStep))
   end
 
-  if pixos.key_just_pressed and pixos.key_just_pressed('Shift') and _G.action.dashCooldown <= 0 then
+  if pixos.input_pressed('Shift') and _G.action.dashCooldown <= 0 then
     _G.action.dashCooldown = 0.65
-    pixos.show_toast('Dash!')
+    pixos.toast('Dash!')
   end
 end
 `,
@@ -332,22 +349,31 @@ _G.action = nil
     summary:
       'Jump physics, gravity, coyote time, elevated walkways/overpasses, and ladder climbing.',
     setup: `-- 2.5D Platformer Mode (setup.pxs)
-_G.platformer = {
-  vz = 0,
-  gravity = -24,
-  jumpSpeed = 10.5,
-  grounded = true,
-  coyoteTimer = 0,
-}
+pixos.register_mode('platformer', {
+  setup = function()
+    _G.platformer = {
+      lastTime = nil,
+      vz = 0,
+      gravity = -24,
+      jumpSpeed = 10.5,
+      grounded = true,
+      coyoteTimer = 0,
+    }
 
-if pixos.camera_follow then pixos.camera_follow('avatar') end
-pixos.show_toast('Platformer Mode: Move + [Space] Jump')
+    pixos.bind_camera('avatar')
+    pixos.toast('Platformer Mode: Move + [Space] Jump')
+  end,
+})
 `,
     update: `-- 2.5D Platformer Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.platformer then return end
-  local step = dt or 0.016
   local p = _G.platformer
+  local step = 0.016
+  if p.lastTime and time then
+    step = math.min(0.05, math.max(0, time - p.lastTime))
+  end
+  p.lastTime = time
 
   if p.grounded then
     p.coyoteTimer = 0.12
@@ -355,7 +381,7 @@ return function(dt)
     p.coyoteTimer = math.max(0, p.coyoteTimer - step)
   end
 
-  if pixos.key_just_pressed and pixos.key_just_pressed('Space') and p.coyoteTimer > 0 then
+  if pixos.input_pressed('Space') and p.coyoteTimer > 0 then
     p.vz = p.jumpSpeed
     p.grounded = false
     p.coyoteTimer = 0
@@ -379,19 +405,23 @@ _G.platformer = nil
     summary:
       'Turn-stepped puzzle logic with move counter, reset key [R], and win-condition portal unlock.',
     setup: `-- Grid Puzzle Mode (setup.pxs)
-_G.puzzle = {
-  moves = 0,
-  solved = false,
-}
+pixos.register_mode('puzzle', {
+  setup = function()
+    _G.puzzle = {
+      moves = 0,
+      solved = false,
+    }
 
-pixos.show_toast('Puzzle Mode: Solve the room · [R] Reset')
+    pixos.toast('Puzzle Mode: Solve the room · [R] Reset')
+  end,
+})
 `,
     update: `-- Grid Puzzle Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.puzzle or _G.puzzle.solved then return end
-  if pixos.key_just_pressed and pixos.key_just_pressed('KeyR') then
+  if pixos.input_pressed('KeyR') then
     _G.puzzle.moves = 0
-    pixos.show_toast('Puzzle reset!')
+    pixos.toast('Puzzle reset!')
   end
 end
 `,
@@ -407,31 +437,31 @@ _G.puzzle = nil
     summary:
       'Dialogue-first storytelling with portraits, branching player choices, story flags, and scene jumps.',
     setup: `-- Visual Novel / Story Mode (setup.pxs)
-_G.story = {
-  chapter = 1,
-  beat = 1,
-}
+pixos.register_mode('visual-novel', {
+  setup = function()
+    _G.story = {
+      chapter = 1,
+      beat = 1,
+    }
 
-if pixos.apply_post_effect then
-  pixos.apply_post_effect('focalShift', { uFocusY = 0.45, uFocusRange = 0.25, uBlurAmount = 1.4 })
-end
-
-pixos.show_dialogue('Narrator', 'The lanterns flicker across the courtyard. What do you do?')
-pixos.show_menu({
-  id = 'vn_choice',
-  title = 'CHOOSE YOUR PATH',
-  choices = {
-    { id = 'investigate', label = 'Investigate the glowing shrine' },
-    { id = 'talk', label = 'Speak with the keeper' },
-  },
+    pixos.set_focal_shift({ focusY = 0.45, focusRange = 0.25, blurAmount = 1.4 })
+    pixos.show_dialogue('Narrator', 'The lanterns flicker across the courtyard. What do you do?')
+    pixos.ui.menu('vn_choice', {
+      title = 'CHOOSE YOUR PATH',
+      items = {
+        { id = 'investigate', label = 'Investigate the glowing shrine' },
+        { id = 'talk', label = 'Speak with the keeper' },
+      },
+    })
+  end,
 })
 `,
     update: `-- Visual Novel / Story Mode (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.story then return end
-  local choice = pixos.poll_menu_action and pixos.poll_menu_action() or nil
+  local choice = pixos.ui.consume_menu('vn_choice')
   if choice == 'investigate' then
-    if pixos.set_flag then pixos.set_flag('visited_shrine', true) end
+    pixos.set_flag('visited_shrine', true)
     pixos.show_dialogue('Narrator', 'A hidden staircase reveals itself beneath the stone.')
   elseif choice == 'talk' then
     pixos.show_dialogue('Keeper', 'Welcome, traveler. Take this key before dusk.')
@@ -439,8 +469,8 @@ return function(dt)
 end
 `,
     teardown: `-- Visual Novel Teardown (teardown.pxs)
-if pixos.close_menu then pixos.close_menu('vn_choice') end
-if pixos.disable_post_effect then pixos.disable_post_effect('focalShift') end
+pixos.ui.hide_menu('vn_choice')
+pixos.disable_post_effect('focalShift')
 _G.story = nil
 `,
   },
@@ -452,18 +482,20 @@ _G.story = nil
     summary:
       'Hands-free scripted cinema mode that autoplays a sequence of .pxc cutscenes and returns to the Title Screen.',
     setup: `-- Autoplay Movie / Cutscene Reel (setup.pxs)
-_G.movie = {
-  playlist = { 'cutscenes/intro.pxc' },
-  index = 1,
-  playing = false,
-}
+pixos.register_mode('movie', {
+  setup = function()
+    _G.movie = {
+      playlist = { 'cutscenes/intro.pxc' },
+      index = 1,
+      playing = false,
+    }
 
-if pixos.apply_post_effect then
-  pixos.apply_post_effect('vignette', { uIntensity = 0.35, uSoftness = 0.65 })
-end
+    pixos.set_post_effect('vignette', { uIntensity = 0.35, uSoftness = 0.65 })
+  end,
+})
 `,
     update: `-- Autoplay Movie / Cutscene Reel (update.pxs)
-return function(dt)
+return function(time, params)
   if not _G.movie then return end
   if not _G.movie.playing then
     local nextScene = _G.movie.playlist[_G.movie.index]
@@ -473,15 +505,13 @@ return function(dt)
     end
     _G.movie.playing = true
     _G.movie.index = _G.movie.index + 1
-    if pixos.play_cutscene then
-      pixos.play_cutscene(nextScene)
-    end
+    pixos.play_cutscene(nextScene)
     _G.movie.playing = false
   end
 end
 `,
     teardown: `-- Autoplay Movie Teardown (teardown.pxs)
-if pixos.disable_post_effect then pixos.disable_post_effect('vignette') end
+pixos.disable_post_effect('vignette')
 _G.movie = nil
 `,
   },
@@ -492,30 +522,30 @@ export const MODE_SNIPPETS = [
     id: 'load_pxa_save',
     label: '+ Load .pxa Save',
     target: 'update',
-    code: `\n-- Load player progress & avatar from .pxa save slot 1\nif pixos.has_save and pixos.has_save(1) then\n  pixos.load_game(1)\n  pixos.set_mode('explore')\nend\n`,
+    code: `\n-- Load player progress & avatar from .pxa save slot 1\nif pixos.load(1) then\n  pixos.set_mode('explore')\nend\n`,
   },
   {
     id: 'save_pxa_save',
     label: '+ Save .pxa Slot',
     target: 'update',
-    code: `\n-- Save current avatar, inventory & flags to .pxa slot 1\nif pixos.save_game then\n  pixos.save_game(1)\n  pixos.show_toast('Saved to Slot 1 (.pxa)')\nend\n`,
+    code: `\n-- Save current avatar, inventory & flags to .pxa slot 1\npixos.save(1, 'Slot 1')\npixos.toast('Saved to Slot 1 (.pxa)')\n`,
   },
   {
     id: 'play_cutscene',
     label: '+ Play Cutscene (.pxc)',
     target: 'setup',
-    code: `\n-- Trigger a SpritzCut (.pxc) cutscene\nif pixos.play_cutscene then\n  pixos.play_cutscene('cutscenes/intro.pxc')\nend\n`,
+    code: `\n-- Trigger a SpritzCut (.pxc) cutscene\npixos.play_cutscene('cutscenes/intro.pxc')\n`,
   },
   {
     id: 'focal_dof',
     label: '+ 2.5HD Tilt-Shift DoF',
     target: 'setup',
-    code: `\n-- Enable 2.5HD lens focal shifting (depth of field)\nif pixos.apply_post_effect then\n  pixos.apply_post_effect('focalShift', { uFocusY = 0.5, uFocusRange = 0.22, uBlurAmount = 1.5, uBokehBoost = 0.45 })\nend\n`,
+    code: `\n-- Enable 2.5HD lens focal shifting (depth of field)\npixos.set_focal_shift({ focusY = 0.5, focusRange = 0.22, blurAmount = 1.5, bokehBoost = 0.45 })\n`,
   },
   {
     id: 'random_encounter',
     label: '+ Random Encounter',
     target: 'update',
-    code: `\n-- Roll for random encounter every step\nif pixos.avatar_stepped and pixos.avatar_stepped() and math.random() < 0.08 then\n  pixos.set_mode('battle')\nend\n`,
+    code: `\n-- Roll for random encounter when avatar changes position\nlocal pos = pixos.get_sprite_pos('avatar')\nif pos and _G.lastEncounterPos and (math.abs((pos[1] or 0) - (_G.lastEncounterPos[1] or 0)) >= 1 or math.abs((pos[2] or 0) - (_G.lastEncounterPos[2] or 0)) >= 1) then\n  _G.lastEncounterPos = pos\n  if math.random() < 0.08 then\n    pixos.set_mode('battle')\n  end\nelseif pos and not _G.lastEncounterPos then\n  _G.lastEncounterPos = pos\nend\n`,
   },
 ];

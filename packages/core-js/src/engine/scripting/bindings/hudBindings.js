@@ -53,25 +53,25 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
     },
     clear_hud_timer: () => emitHudEvent('timer', { visible: false }),
     show_action_menu: options => {
-      const world = engine.world || engine.spritz?.world;
+      const ctx = engine.getContext?.();
+      const world = ctx?.world || engine.world || engine.spritz?.world;
       if (world) world._selectedMenuAction = null;
-      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+      if (ctx) ctx.selectedMenuAction = null;
       emitHudEvent('actionMenu', { visible: true, options: toPlainVal(options) });
     },
     hide_action_menu: () => {
-      const world = engine.world || engine.spritz?.world;
+      const ctx = engine.getContext?.();
+      const world = ctx?.world || engine.world || engine.spritz?.world;
       if (world) world._selectedMenuAction = null;
-      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+      if (ctx) ctx.selectedMenuAction = null;
       emitHudEvent('actionMenu', { visible: false });
     },
     consume_menu_action: () => {
-      const world = engine.world || engine.spritz?.world;
-      const action =
-        world?._selectedMenuAction ||
-        (typeof window !== 'undefined' ? window.__pixosSelectedMenuAction : undefined) ||
-        undefined;
+      const ctx = engine.getContext?.();
+      const world = ctx?.world || engine.world || engine.spritz?.world;
+      const action = world?._selectedMenuAction || ctx?.selectedMenuAction || undefined;
       if (world) world._selectedMenuAction = null;
-      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+      if (ctx) ctx.selectedMenuAction = null;
       return action;
     },
     show_damage_number: (x, y, dmg, opts) => {

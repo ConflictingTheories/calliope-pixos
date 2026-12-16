@@ -15,6 +15,10 @@ export class EngineContext {
     this.engine = engine;
     /** @type {Map<string, unknown>} */
     this._services = new Map();
+    /** @type {boolean} */
+    this.dialogUIMounted = false;
+    /** @type {unknown} */
+    this.selectedMenuAction = null;
   }
 
   /**

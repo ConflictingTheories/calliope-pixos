@@ -4,22 +4,9 @@
 pixos.log('Menu trigger: Options selected');
 
 -- For now, just show a dialogue about options
-pixos.run_scene({
-    {
-        sprite = nil,
-        action = 'dialogue',
-        args = {
-            {
-                "GAME OPTIONS",
-                "Controls: Arrow keys / WASD to move",
-                "Space/Enter: Interact with objects",
-                "Escape: Pause menu",
-                "This demo showcases all PixoSpritz features!"
-            },
-            false,
-            { autoclose = true }
-        }
-    }
-});
+pixos.show_dialogue(
+    'GAME OPTIONS',
+    'Controls: Arrow keys / WASD to move\nSpace/Enter: Interact with objects\nEscape: Pause menu\nThis demo showcases all PixoSpritz features!'
+);
 
 return nil;

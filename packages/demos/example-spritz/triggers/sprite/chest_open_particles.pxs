@@ -37,23 +37,22 @@ pixos.emit_particles(chest_pos, {
 
 -- Treasure sparkles rising
 for i = 1, 8 do
-    pixos.delay(i * 100, function()
-        local sparkle_pos = {
-            chest_pos[1] + (math.random() - 0.5) * 0.8,
-            chest_pos[2] + (math.random() - 0.5) * 0.8,
-            chest_pos[3] + 0.3
-        };
-        pixos.emit_particles(sparkle_pos, {
-            count = 8,
-            life = 1200,
-            speed = 0.03,
-            spread = 0.5,
-            size = 0.1,
-            color = { 1.0, 1.0, 0.5 },
-            gravity = { 0, 0, 0.003 },
-            drag = 0.98
-        });
-    end);
+    pixos.wait(100);
+    local sparkle_pos = {
+        chest_pos[1] + (math.random() - 0.5) * 0.8,
+        chest_pos[2] + (math.random() - 0.5) * 0.8,
+        chest_pos[3] + 0.3
+    };
+    pixos.emit_particles(sparkle_pos, {
+        count = 8,
+        life = 1200,
+        speed = 0.03,
+        spread = 0.5,
+        size = 0.1,
+        color = { 1.0, 1.0, 0.5 },
+        gravity = { 0, 0, 0.003 },
+        drag = 0.98
+    });
 end;
 
 -- Mark as opened
@@ -62,7 +61,7 @@ pixos.set(chest, 'state', 'open');
 -- Transfer items to player
 local item_messages = {};
 for i, item in ipairs(inventory) do
-    pixos.add_to_inventory(player, item);
+    pixos.add_item(item);
     table.insert(item_messages, item);
     
     -- Item-specific particle colors
@@ -76,27 +75,22 @@ for i, item in ipairs(inventory) do
     end;
     
     -- Delayed item acquisition particles
-    pixos.delay(500 + i * 300, function()
-        pixos.emit_particles(chest_pos, {
-            count = 15,
-            life = 1000,
-            speed = 0.04,
-            spread = 1.0,
-            size = 0.12,
-            color = item_color,
-            gravity = { 0, 0, 0.002 },
-            drag = 0.96
-        });
-    end);
+    pixos.wait(300);
+    pixos.emit_particles(chest_pos, {
+        count = 15,
+        life = 1000,
+        speed = 0.04,
+        spread = 1.0,
+        size = 0.12,
+        color = item_color,
+        gravity = { 0, 0, 0.002 },
+        drag = 0.96
+    });
 end;
 
 -- Show what was found
 local item_text = table.concat(item_messages, ', ');
-pixos.delay(800, function()
-    pixos.show_dialogue({
-        speaker = 'Treasure',
-        text = 'You found: ' .. item_text .. '!'
-    });
-end);
+pixos.wait(800);
+pixos.show_dialogue('Treasure', 'You found: ' .. item_text .. '!');
 
 pixos.log(pixos.as_obj({ msg = 'Chest opened', items = item_messages }));

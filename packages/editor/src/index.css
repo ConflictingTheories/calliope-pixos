@@ -3,12 +3,6 @@
  * Clean, professional dark theme
  */
 
-/* 
- * NOTE: Base resets, buttons, inputs, and RSuite overrides are now in 
- * design-system.css. The styles below are kept for backward compatibility
- * and any component-specific overrides.
- */
-
 /* Controls & Inputs */
 button {
   font-family: inherit;
@@ -42,13 +36,13 @@ input:not([type='range']):not([type='checkbox']):not([type='radio']):focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--border-focus);
+  border-color: var(--color-border-focus);
   box-shadow: var(--shadow-focus);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--text-dim);
+  color: var(--color-text-tertiary);
 }
 
 /* Compact scrollbars */

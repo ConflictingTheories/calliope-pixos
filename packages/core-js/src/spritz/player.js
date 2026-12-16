@@ -716,15 +716,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     el.appendChild(container);
 
     // Create engine
-    const engine = new GLEngine(
-      canvas,
-      hudCanvas,
-      mipmapCanvas,
-      null,
-      fileInput,
-      width,
-      height
-    );
+    const engine = new GLEngine(canvas, hudCanvas, mipmapCanvas, fileInput, width, height);
     engine.manifestUrl = null; // Bundle is provided directly, not via URL
 
     // Create player (SpritzProvider)

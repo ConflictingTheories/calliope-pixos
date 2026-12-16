@@ -6,7 +6,7 @@ import ZoneHandler from './zoneHandler.js';
 import SessionHandler from './sessionHandler.js';
 import SharedDataStore from './sharedStore.js';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../utils/security.js';
-import { RedisStore } from '../utils/redisStore.js';
+import { StateStore } from '../utils/stateStore.js';
 import { Authenticator } from '../auth/index.js';
 import { EcosystemStore } from '../ecosystem/ecosystemStore.js';
 import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
@@ -58,10 +58,7 @@ export default class API {
       }
     }, 30000);
     this.clientManager = new ClientManager();
-    this.stateStore = new RedisStore({ url: process.env.REDIS_URL || undefined });
-    if (process.env.REDIS_URL) {
-      this.stateStore.connect().catch(() => {});
-    }
+    this.stateStore = new StateStore();
     this.zoneHandler = new ZoneHandler(this.clientManager, { stateStore: this.stateStore });
     this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
     this.sharedStore = new SharedDataStore({

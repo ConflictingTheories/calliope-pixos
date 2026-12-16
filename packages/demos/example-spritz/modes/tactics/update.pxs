@@ -7,7 +7,7 @@ return function(time, params)
   end
 
   if pixos.is_action_pressed('explore') then
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.hide_action_menu()
     pixos.set_mode('explore')
     return

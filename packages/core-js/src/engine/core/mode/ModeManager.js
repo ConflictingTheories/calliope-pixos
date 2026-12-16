@@ -128,9 +128,10 @@ export default class ModeManager {
     this.currentMode = { name, handlers, params };
     // Clear any stale menu selection & transient input from the previous mode so
     // battle clicks or Escape presses cannot leak into the incoming mode.
-    const world = this.engine?.spritz?.world || this.engine?.world;
+    const ctx = this.engine?.getContext?.();
+    const world = ctx?.world || this.engine?.spritz?.world || this.engine?.world;
     if (world) world._selectedMenuAction = null;
-    if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+    if (ctx) ctx.selectedMenuAction = null;
     this.engine?.inputManager?.flushTransientInput?.();
     debug('ModeManager', 'set mode ->', name, params, handlers);
 

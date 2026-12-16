@@ -20,9 +20,7 @@ end
 
 -- Play the epic quest introduction cutscene
 pixos.log('Playing epic-quest cutscene...');
-pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/epic-quest.pxc')
-});
+pixos.play_cutscene('cutscenes/epic-quest.pxc');
 
 -- After cutscene completes, set quest flag
 pixos.set_flag('quest_epic_accepted', true);

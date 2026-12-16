@@ -9,7 +9,7 @@ The core WebGL-based game engine for PixoSpritz.
 - Map loading and rendering
 - Entity/Actor system
 - Event system (keyboard, mouse, touch, gamepad)
-- Audio engine with BPM analysis
+- Audio engine with Web Audio spatialization and stem mixing
 - Cutscene player with DSL support
 - HUD/UI overlay system
 

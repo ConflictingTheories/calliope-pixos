@@ -46,37 +46,37 @@
       "id": "garden_ext_landmark",
       "type": "balamb_garden_ext",
       "pos": [4.2, 3.2, 0.05],
-      "useScale": [1.4, 1.4, 1.4]
+      "scale": [1.4, 1.4, 1.4]
     },
     {
       "id": "balamb_town_landmark",
       "type": "balamb_town_ext",
       "pos": [3.2, 9, 0.05],
-      "useScale": [1.25, 1.25, 1.25]
+      "scale": [1.25, 1.25, 1.25]
     },
     {
       "id": "fire_cavern_landmark",
       "type": "fire_cavern_arch",
       "pos": [21, 5.2, 1],
-      "useScale": [1.35, 1.35, 1.35]
+      "scale": [1.35, 1.35, 1.35]
     },
     {
       "id": "ow_pine_1",
       "type": "world_pine",
       "pos": [10, 3.2, 0],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "ow_pine_2",
       "type": "world_pine",
       "pos": [12.5, 4.4, 0],
-      "useScale": [1.1, 1.1, 1.1]
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "ow_pine_3",
       "type": "world_pine",
       "pos": [14.2, 2.8, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     }
   ],
   "sprites": [

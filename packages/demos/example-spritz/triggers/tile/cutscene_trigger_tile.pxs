@@ -27,9 +27,7 @@ end
 pixos.log('Playing tile cutscene: ' .. cutscene_file);
 
 -- Play the cutscene
-pixos.sync({
-    pixos.play_pxc_cutscene(cutscene_file)
-});
+pixos.play_cutscene(cutscene_file);
 
 -- Mark as played if one-time
 if one_time then

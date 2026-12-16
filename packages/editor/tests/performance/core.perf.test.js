@@ -6,14 +6,13 @@
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
  * Command throughput, history coalescing, journal append,
- * cutscene clock playthrough, and deterministic export.
+ * and deterministic export.
  */
 
 import { describe, it } from 'vitest';
 import { CommandBus } from '../../src/core/commands/commandBus.js';
 import { CommandHistory, createStrokeAccumulator } from '../../src/core/commands/history.js';
 import { RecoveryJournal, createMemoryBackend } from '../../src/core/recovery/journal.js';
-import { TimelineClock } from '../../src/cutscene-tool/player/timelineClock.js';
 import { ZipProjectRepository } from '../../src/core/project/repository.js';
 import { expectWithinBudget } from './budgets.js';
 
@@ -63,20 +62,6 @@ describe('core performance', () => {
       for (let i = 0; i < 5000; i++) {
         await journal.journalBatch('perf', [{ name: 'paint', documents: ['map.json'] }], i);
       }
-    });
-  });
-
-  it('plays a 500-node cutscene at 60Hz within budget', () => {
-    const nodes = Array.from({ length: 500 }, (_, i) => ({
-      id: `n${i}`,
-      type: 'dialogue',
-      duration: 1,
-    }));
-    expectWithinBudget('cutscene.500nodes', () => {
-      const clock = new TimelineClock(nodes, { tickHz: 60 });
-      clock.play();
-      const step = 1 / 60;
-      for (let t = 0; t < 500; t += step) clock.advance(step);
     });
   });
 

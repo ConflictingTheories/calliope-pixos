@@ -21,8 +21,8 @@ SPRITE_DECLARATIONS["vespera"] = {
 function play_vespera_action(actionName)
   local decl = SPRITE_DECLARATIONS["vespera"]
   local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
-  if pixos and pixos.sprite_anim then
-    pixos.sprite_anim("vespera", anim)
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("vespera", anim)
   end
   return anim
 end

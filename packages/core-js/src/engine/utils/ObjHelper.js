@@ -100,9 +100,8 @@ const vec3 = {
  * @property {boolean} [hasTexture] - Whether mesh has a texture
  * @property {WebGLVertexArrayObject} [vao] - Vertex array object after buffer init
  * @property {number} [count] - Number of vertices for drawArrays
- * @property {WebGLBuffer} [vertexBuffer] - Position buffer (for legacy compatibility)
- * @property {WebGLBuffer} [normalBuffer] - Normal buffer (for legacy compatibility)
- * @property {WebGLBuffer} [textureBuffer] - UV buffer (for legacy compatibility)
+ * @property {WebGLBuffer} [indexBuffer] - Optional element index buffer
+ * @property {WebGLBuffer[]} [_vaoBuffers] - Owned VBO handles for cleanup
  */
 
 /**
@@ -425,93 +424,60 @@ export default class ObjHelper {
     const gl = this.gl;
 
     meshes.forEach(mesh => {
-      // Create VAO for modern WebGL2 approach
+      const positions = mesh.positions || mesh.vertices || [];
+      const uvs = mesh.uvs || mesh.textures || [];
+      const normals = mesh.normals || mesh.vertexNormals || [];
+
       const vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
 
-      // Position buffer (attribute 0)
-      const posBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.positions), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      const vaoBuffers = [];
 
-      // Normal buffer (attribute 1)
-      const normBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.normals), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(1);
-      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      // Position buffer (attribute 0 - matches ShaderManager bindAttribs)
+      if (positions.length > 0) {
+        const posBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        vaoBuffers.push(posBuf);
+      }
 
-      // UV buffer (attribute 2)
-      const uvBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.uvs), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(2);
-      gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+      // UV buffer (attribute 1 - matches ShaderManager bindAttribs)
+      if (uvs.length > 0) {
+        const uvBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+        vaoBuffers.push(uvBuf);
+      }
 
-      // Store references
+      // Normal buffer (attribute 2 - matches ShaderManager bindAttribs)
+      if (normals.length > 0) {
+        const normBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+        vaoBuffers.push(normBuf);
+      }
+
+      // Optional index buffer bound inside VAO
+      if (mesh.indices && mesh.indices.length > 0) {
+        mesh.indexBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.indices), gl.STATIC_DRAW);
+        mesh.indexBuffer.itemSize = 1;
+        mesh.indexBuffer.numItems = mesh.indices.length;
+      }
+
       mesh.vao = vao;
-      mesh.count = mesh.positions.length / 3;
+      mesh.count = positions.length / 3;
+      mesh._vaoBuffers = vaoBuffers;
 
-      // Legacy compatibility - store buffer references for existing engine code
-      mesh.vertexBuffer = posBuf;
-      mesh.vertexBuffer.numItems = mesh.count;
-      mesh.normalBuffer = normBuf;
-      mesh.normalBuffer.numItems = mesh.count;
-      mesh.textureBuffer = uvBuf;
-      mesh.textureBuffer.numItems = mesh.count;
-
-      // Unbind VAO
       gl.bindVertexArray(null);
     });
-  }
-
-  /**
-   * Initialize buffers in legacy format for compatibility with existing engine
-   * This creates buffers compatible with the existing OBJ library interface
-   *
-   * @param {ObjMeshBuilder} mesh - Legacy mesh object with vertices, vertexNormals, textures arrays
-   * @returns {ObjMeshBuilder} Mesh with initialized buffers
-   */
-  initLegacyBuffers(mesh) {
-    const gl = this.gl;
-
-    // Vertex positions
-    mesh.vertexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vertexBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.vertices), gl.STATIC_DRAW);
-    mesh.vertexBuffer.itemSize = 3;
-    mesh.vertexBuffer.numItems = mesh.vertices.length / 3;
-
-    // Vertex normals
-    if (mesh.vertexNormals && mesh.vertexNormals.length > 0) {
-      mesh.normalBuffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normalBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.vertexNormals), gl.STATIC_DRAW);
-      mesh.normalBuffer.itemSize = 3;
-      mesh.normalBuffer.numItems = mesh.vertexNormals.length / 3;
-    }
-
-    // Texture coordinates
-    if (mesh.textures && mesh.textures.length > 0) {
-      mesh.textureBuffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.textureBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.textures), gl.STATIC_DRAW);
-      mesh.textureBuffer.itemSize = 2;
-      mesh.textureBuffer.numItems = mesh.textures.length / 2;
-    }
-
-    // Indices
-    if (mesh.indices && mesh.indices.length > 0) {
-      mesh.indexBuffer = gl.createBuffer();
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.indices), gl.STATIC_DRAW);
-      mesh.indexBuffer.itemSize = 1;
-      mesh.indexBuffer.numItems = mesh.indices.length;
-    }
-
-    return mesh;
   }
 
   /**
@@ -652,10 +618,10 @@ export default class ObjHelper {
 
     meshes.forEach(mesh => {
       if (mesh.vao) gl.deleteVertexArray(mesh.vao);
-      if (mesh.vertexBuffer) gl.deleteBuffer(mesh.vertexBuffer);
+      if (Array.isArray(mesh._vaoBuffers)) {
+        mesh._vaoBuffers.forEach(buf => buf && gl.deleteBuffer(buf));
+      }
       if (mesh.indexBuffer) gl.deleteBuffer(mesh.indexBuffer);
-      if (mesh.normalBuffer) gl.deleteBuffer(mesh.normalBuffer);
-      if (mesh.textureBuffer) gl.deleteBuffer(mesh.textureBuffer);
       if (mesh.texture) gl.deleteTexture(mesh.texture);
     });
   }

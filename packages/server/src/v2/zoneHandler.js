@@ -20,7 +20,7 @@ export default class ZoneHandler {
     this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
     this.maxStepDistance = opts.maxStepDistance ?? 12;
     this.maxStatePayloadBytes = opts.maxStatePayloadBytes ?? 64 * 1024;
-    /** @type {import('../utils/redisStore.js').RedisStore | null} */
+    /** @type {import('../utils/stateStore.js').StateStore | null} */
     this.stateStore = opts.stateStore || null;
 
     /** @type {import('./clientManager.js').default} */
@@ -195,9 +195,7 @@ export default class ZoneHandler {
           state: avatar.state ?? 'active',
         };
         snap.entities.set(clientId, entry);
-        if (this.stateStore?.connected) {
-          this.stateStore.savePlayerPosition?.(zoneId, clientId, entry).catch(() => {});
-        }
+        this.stateStore?.savePlayerPosition?.(zoneId, clientId, entry).catch(() => {});
       }
     }
 
@@ -278,9 +276,7 @@ export default class ZoneHandler {
           if (this.zoneHosts.get(zoneId) === clientId) {
             this.zoneHosts.set(zoneId, zone.values().next().value);
           }
-          if (this.stateStore?.connected) {
-            this.stateStore.removePlayerFromZone?.(zoneId, clientId).catch(() => {});
-          }
+          this.stateStore?.removePlayerFromZone?.(zoneId, clientId).catch(() => {});
           this._persistZoneSnapshot(zoneId);
         }
       }
@@ -554,9 +550,7 @@ export default class ZoneHandler {
       pos: { x: next.x, y: next.y, z: next.z },
     });
 
-    if (this.stateStore?.connected) {
-      this.stateStore.savePlayerPosition?.(zoneId, clientId, next).catch(() => {});
-    }
+    this.stateStore?.savePlayerPosition?.(zoneId, clientId, next).catch(() => {});
     this._persistZoneSnapshot(zoneId);
 
     this.broadcastToZone(

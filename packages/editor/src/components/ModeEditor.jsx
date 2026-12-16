@@ -470,7 +470,7 @@ export default function ModeEditor({
             <div className="ps-mode-editor__script-heading">
               <div>
                 <h3>Setup</h3>
-                <p>Runs when the mode starts. Register handlers and initialize state.</p>
+                <p>Runs when the mode starts. Register mode via <code>pixos.register_mode</code> and initialize state.</p>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <code>setup.pxs</code>
@@ -493,7 +493,7 @@ export default function ModeEditor({
                 setSetupScript(event.target.value);
                 setDirty(true);
               }}
-              placeholder="-- Setup runs once when this mode becomes active."
+              placeholder="-- Register your mode via pixos.register_mode('name', { setup = function() ... end })"
               spellCheck={false}
               disabled={loadingScripts}
             />
@@ -525,7 +525,7 @@ export default function ModeEditor({
                 setUpdateScript(event.target.value);
                 setDirty(true);
               }}
-              placeholder="-- Update runs repeatedly while this mode is active."
+              placeholder="-- Return function(time, params) to run each frame while this mode is active."
               spellCheck={false}
               disabled={loadingScripts}
             />

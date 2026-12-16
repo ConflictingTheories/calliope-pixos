@@ -191,6 +191,7 @@ export default class ShaderManager {
       bindAttribs: [
         [0, 'aVertexPosition'],
         [1, 'aTextureCoord'],
+        [2, 'aVertexNormal'],
       ],
     });
 
@@ -498,6 +499,7 @@ export default class ShaderManager {
       bindAttribs: [
         [0, 'aVertexPosition'],
         [1, 'aTextureCoord'],
+        [2, 'aVertexNormal'],
       ],
     });
 

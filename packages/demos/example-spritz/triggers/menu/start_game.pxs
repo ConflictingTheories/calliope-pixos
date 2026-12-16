@@ -9,9 +9,7 @@ pixos.close_menu();
 -- Start the game intro if not already played
 if not pixos.has_flag('intro_played') then
     pixos.log('Starting game intro cutscene...');
-    pixos.sync({
-        pixos.play_pxc_cutscene('cutscenes/game-intro.pxc')
-    });
+    pixos.play_cutscene('cutscenes/game-intro.pxc');
     pixos.set_flag('intro_played', true);
 end;
 

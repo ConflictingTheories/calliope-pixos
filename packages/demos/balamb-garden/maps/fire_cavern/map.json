@@ -98,7 +98,7 @@
       "id": "cavern_inner_arch",
       "type": "fire_cavern_arch",
       "pos": [1.5, 7, 0],
-      "useScale": [1.15, 1.15, 1.15]
+      "scale": [1.15, 1.15, 1.15]
     }
   ],
   "sprites": [

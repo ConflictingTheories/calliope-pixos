@@ -1341,14 +1341,14 @@ function TileEditor({
             size="xs"
             placeholder="🔍 Search tiles..."
             value={searchFilter}
-            onChange={setSearchFilter}
+            onChange={e => setSearchFilter(e.target.value)}
             style={{ marginBottom: '8px' }}
           />
           {/* Add new */}
           <div style={{ display: 'flex', gap: '6px' }}>
             <Input
               value={newTileName}
-              onChange={setNewTileName}
+              onChange={e => setNewTileName(e.target.value)}
               placeholder="NEW_TILE"
               size="xs"
               style={{ flex: 1 }}
@@ -1408,7 +1408,7 @@ function TileEditor({
                     {renamingTile === name ? (
                       <Input
                         value={renameValue}
-                        onChange={setRenameValue}
+                        onChange={e => setRenameValue(e.target.value)}
                         size="xs"
                         autoFocus
                         onBlur={() => renameTile(name)}
@@ -2004,7 +2004,7 @@ function TileEditor({
                                 <SelectPicker
                                   data={geometryOptions}
                                   value={comp.geometry}
-                                  onChange={val => updateComponent(compIdx, 'geometry', val)}
+                                  onChange={e => updateComponent(compIdx, 'geometry', e.target.value)}
                                   size="sm"
                                   block
                                   placeholder="Select geometry..."
@@ -2014,7 +2014,7 @@ function TileEditor({
                               ) : (
                                 <Input
                                   value={comp.geometry || ''}
-                                  onChange={val => updateComponent(compIdx, 'geometry', val)}
+                                  onChange={e => updateComponent(compIdx, 'geometry', e.target.value)}
                                   size="sm"
                                   placeholder="FLAT_ALL"
                                 />
@@ -2059,7 +2059,7 @@ function TileEditor({
                             <SelectPicker
                               data={textureOptions}
                               value={comp.texture}
-                              onChange={val => updateComponent(compIdx, 'texture', val)}
+                              onChange={e => updateComponent(compIdx, 'texture', e.target.value)}
                               size="sm"
                               block
                               placeholder="Select texture..."
@@ -2068,7 +2068,7 @@ function TileEditor({
                           ) : (
                             <Input
                               value={comp.texture || ''}
-                              onChange={val => updateComponent(compIdx, 'texture', val)}
+                              onChange={e => updateComponent(compIdx, 'texture', e.target.value)}
                               size="sm"
                               placeholder="FLOOR"
                             />

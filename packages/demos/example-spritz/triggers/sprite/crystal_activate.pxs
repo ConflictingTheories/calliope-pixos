@@ -129,12 +129,8 @@ if state.crystalsActivated >= 4 then
         pixos.play_sfx('audio/door_unlock.mp3');
         
         -- Delayed celebration dialogue
-        pixos.delay(1500, function()
-            pixos.show_dialogue({
-                speaker = 'System',
-                text = 'All four crystals have been activated! The ancient seal is broken and the path forward is open!'
-            });
-        end);
+        pixos.wait(1500);
+        pixos.show_dialogue('System', 'All four crystals have been activated! The ancient seal is broken and the path forward is open!');
     end;
 end;
 

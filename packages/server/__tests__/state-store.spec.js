@@ -1,19 +1,18 @@
 /**
  * ---------------------------------------------------------------
- *               PixoSpritz – Server – Redis Store Tests
+ *               PixoSpritz – Server – State Store Tests
  * ---------------------------------------------------------------
- * Tests for RedisStore with in-memory fallback
+ * Tests for in-memory StateStore with TTL management.
  */
 
 import { test, describe, expect, beforeEach, afterEach } from 'vitest';
-import { RedisStore } from '../src/utils/redisStore.js';
+import { StateStore } from '../src/utils/stateStore.js';
 
-describe('RedisStore (in-memory fallback)', () => {
+describe('StateStore', () => {
   let store;
 
   beforeEach(() => {
-    // Create store without Redis URL to use memory fallback
-    store = new RedisStore({
+    store = new StateStore({
       sessionTtl: 60,
       zoneTtl: 300,
       prefix: 'test:',
@@ -61,7 +60,7 @@ describe('RedisStore (in-memory fallback)', () => {
 
       expect(loaded.zoneId).toBe('zone-1');
       expect(loaded.avatar).toEqual({ x: 10, y: 20 });
-      expect(loaded.savedAt).toBeTruthy(); // Should have timestamp
+      expect(loaded.savedAt).toBeTruthy();
     });
 
     test('loadSession returns null for non-existent session', async () => {
@@ -101,8 +100,10 @@ describe('RedisStore (in-memory fallback)', () => {
 
       const players = await store.getZonePlayers(zoneId);
 
-      // In memory fallback, this is stored in zone state
-      expect(players).toBeTruthy();
+      expect(players).toEqual({
+        'player-1': { x: 10, y: 20 },
+        'player-2': { x: 30, y: 40 },
+      });
     });
 
     test('removePlayerFromZone removes player', async () => {
@@ -111,8 +112,7 @@ describe('RedisStore (in-memory fallback)', () => {
 
       await store.removePlayerFromZone(zoneId, 'player-1');
 
-      // Should succeed without error
-      expect(true).toBeTruthy();
+      expect(await store.getZonePlayers(zoneId)).toEqual({});
     });
 
     test('getZonePlayers returns empty object for empty zone', async () => {
@@ -128,13 +128,11 @@ describe('RedisStore (in-memory fallback)', () => {
 
       const stats = await store.getStats();
 
-      expect(stats.connected).toBe(false); // No Redis connection
+      expect(stats.mode).toBe('memory');
       expect(stats.memoryEntries >= 2).toBeTruthy();
     });
 
-    test('cleanupExpired removes old entries', async () => {
-      // This is hard to test without time manipulation
-      // Just verify it doesn't throw
+    test('cleanupExpired removes old entries', () => {
       store.cleanupExpired();
       expect(true).toBeTruthy();
     });
@@ -144,25 +142,18 @@ describe('RedisStore (in-memory fallback)', () => {
       expect(key).toBe('test:zone:test-id');
     });
   });
-
-  describe('Connection', () => {
-    test('connect returns false without Redis URL', async () => {
-      const result = await store.connect();
-      expect(result).toBe(false);
-    });
-  });
 });
 
-describe('RedisStore key prefixing', () => {
+describe('StateStore key prefixing', () => {
   test('uses custom prefix', () => {
-    const store = new RedisStore({ prefix: 'custom:' });
+    const store = new StateStore({ prefix: 'custom:' });
     const key = store.key('session', 'test');
     expect(key).toBe('custom:session:test');
     store.destroy();
   });
 
   test('uses default prefix', () => {
-    const store = new RedisStore({});
+    const store = new StateStore({});
     const key = store.key('zone', 'test');
     expect(key).toBe('pixospritz:zone:test');
     store.destroy();

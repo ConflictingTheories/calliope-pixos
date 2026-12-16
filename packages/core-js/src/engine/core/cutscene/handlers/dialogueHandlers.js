@@ -136,7 +136,7 @@ export async function showChoice(player, options = []) {
     player.engine?.getContext?.()?.world ||
     player.engine?.spritz?.world ||
     player.engine?.world ||
-    (typeof window !== 'undefined' ? window.__pixosWorld : null);
+    null;
   const hasChoiceUI = Boolean(
     world && (world._dialogUIActive || player.engine?.hud?.supportsChoices)
   );

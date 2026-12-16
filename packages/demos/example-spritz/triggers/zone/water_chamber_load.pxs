@@ -18,9 +18,7 @@ else
     pixos.play_bgm('audio/ocean-waves.mp3');
     
     -- Play the water trial cutscene intro
-    pixos.sync({
-        pixos.play_pxc_cutscene('cutscenes/water-trial.pxc')
-    });
+    pixos.play_cutscene('cutscenes/water-trial.pxc');
     
     -- After cutscene, mark trial complete
     pixos.set_flag('water_trial_complete', true);
@@ -45,6 +43,6 @@ pixos.emit_particles({10, 4, -1}, { preset = 'water', count = 15, life = 2500 })
 pixos.emit_particles({6, 8, -1}, { preset = 'water', count = 15, life = 2500 });
 
 -- Set water shader effect for the chamber
-pixos.set_skybox_shader('ocean');
+pixos.set_skybox('ocean');
 
 return nil;

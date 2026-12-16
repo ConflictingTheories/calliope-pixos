@@ -374,7 +374,7 @@ export function buildBakedSpriteDefinition({
     if (canonical && !actions[canonical.action]) {
       actions[canonical.action] = key;
       // Also expose canonical alias directly in animations so scripts/engine can call
-      // `pixos.sprite_anim(id, "attack")` or `"run"` regardless of raw 3D clip name.
+      // `pixos.play_sprite_anim(id, "attack")` or `"run"` regardless of raw 3D clip name.
       if (!animations[canonical.action]) {
         animations[canonical.action] = { ...entry, aliasOf: key };
       }
@@ -464,8 +464,8 @@ export function buildSpritePixoscriptDeclaration(spriteId, spriteJson) {
     `function play_${id}_action(actionName)`,
     `  local decl = SPRITE_DECLARATIONS["${id}"]`,
     `  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "${defaultAnim}"`,
-    `  if pixos and pixos.sprite_anim then`,
-    `    pixos.sprite_anim("${id}", anim)`,
+    `  if pixos and pixos.play_sprite_anim then`,
+    `    pixos.play_sprite_anim("${id}", anim)`,
     `  end`,
     `  return anim`,
     `end`,

@@ -37,7 +37,7 @@ return function(time, params)
 
   if pixos.is_action_pressed('battle') then
     pixos.hide_interaction_prompt()
-    pixos.set_zone('rosewood_bastion')
+    pixos.load_zone('rosewood_bastion')
     pixos.set_mode('tactics')
     return
   end

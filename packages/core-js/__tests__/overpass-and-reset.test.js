@@ -238,7 +238,7 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
 
     const canvas = document.createElement('canvas');
     const hudCanvas = document.createElement('canvas');
-    const engine = new GLEngine(canvas, hudCanvas, null, null, null, 640, 480);
+    const engine = new GLEngine(canvas, hudCanvas, null, null, 640, 480);
 
     // Populate state as if a full playtest ran
     engine.store.set('quest_started', true);
@@ -265,8 +265,7 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
       zoneList: [],
     };
     engine.spritz = { world: fakeWorld };
-    window.__pixosWorld = fakeWorld;
-    window.__pixosSelectedMenuAction = 'attack';
+    engine.getContext().selectedMenuAction = 'attack';
 
     const clearPhysicsSpy = vi.spyOn(engine.physicsManager, 'clear');
 
@@ -287,26 +286,24 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
     expect(fakeWorld._pendingMessage).toBeNull();
     expect(fakeWorld._pendingChoice).toBeNull();
     expect(fakeWorld.isPaused).toBe(false);
-    expect(window.__pixosWorld).toBeNull();
-    expect(window.__pixosSelectedMenuAction).toBeNull();
+    expect(engine.getContext().selectedMenuAction).toBeNull();
   });
 
   it('prevents a stale cancelled engine from wiping a newer active engine ResourceManager and Hud', () => {
     ResourceManager._instance = null;
-    Hud._instance = null;
     InputManager._instance = null;
     Keyboard._instance = null;
 
     const canvas1 = document.createElement('canvas');
     const hudCanvas1 = document.createElement('canvas');
-    const engine1 = new GLEngine(canvas1, hudCanvas1, null, null, null, 640, 480);
+    const engine1 = new GLEngine(canvas1, hudCanvas1, null, null, 640, 480);
     engine1.gl = { deleteTexture: vi.fn() };
     engine1.resourceManager = new ResourceManager(engine1);
 
     // Engine 2 takes ownership of the singletons (simulating a fast restart / remount)
     const canvas2 = document.createElement('canvas');
     const hudCanvas2 = document.createElement('canvas');
-    const engine2 = new GLEngine(canvas2, hudCanvas2, null, null, null, 640, 480);
+    const engine2 = new GLEngine(canvas2, hudCanvas2, null, null, 640, 480);
     engine2.gl = { deleteTexture: vi.fn() };
     engine2.resourceManager = new ResourceManager(engine2);
 

@@ -101,7 +101,7 @@ pixos.emit_particles(orb_pos, {
 });
 
 -- Change skybox
-pixos.set_skybox_shader(weather.skybox);
+pixos.set_skybox(weather.skybox);
 pixos.play_sfx('audio/chime.mp3');
 
 -- Show dialogue

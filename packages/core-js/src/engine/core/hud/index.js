@@ -28,31 +28,20 @@ export default class Hud {
   /**
    * Creates an instance of Hud.
    * @param {GLEngine} engine - The main game engine instance.
-   * @returns {Hud} The singleton instance.
    */
   constructor(engine) {
-    if (!Hud._instance) {
-      /** @type {GLEngine} */
-      this.engine = engine;
-      /** @type {Image|null} */
-      this.backdropImage = null;
-      /** @type {Array} */
-      this.cutoutImages = []; // Array of {image, position} objects
-      /** @type {InventoryUI} */
-      this.inventoryUI = new InventoryUI(engine);
-      /** @type {DamagePopupManager} */
-      this.damagePopups = new DamagePopupManager(engine);
-      /** @type {Map<string, Object>} - Track active HUD elements */
-      this.activeElements = new Map();
-      Hud._instance = this;
-    } else if (engine) {
-      // Singleton reuse: re-point at the live engine so the HUD never draws
-      // with a stale 2D context (StrictMode remounts, isolated players).
-      Hud._instance.engine = engine;
-      if (Hud._instance.inventoryUI) Hud._instance.inventoryUI.engine = engine;
-      if (Hud._instance.damagePopups) Hud._instance.damagePopups.engine = engine;
-    }
-    return Hud._instance;
+    /** @type {GLEngine} */
+    this.engine = engine;
+    /** @type {Image|null} */
+    this.backdropImage = null;
+    /** @type {Array} */
+    this.cutoutImages = []; // Array of {image, position} objects
+    /** @type {InventoryUI} */
+    this.inventoryUI = new InventoryUI(engine);
+    /** @type {DamagePopupManager} */
+    this.damagePopups = new DamagePopupManager(engine);
+    /** @type {Map<string, Object>} - Track active HUD elements */
+    this.activeElements = new Map();
   }
 
   /**

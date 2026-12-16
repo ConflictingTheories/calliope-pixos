@@ -45,9 +45,7 @@ waitInput
 @end
 ]];
     
-    pixos.sync({
-        pixos.play_pxc_script(intro)
-    });
+    pixos.play_cutscene(intro);
     
     pixos.set_flag('game_intro_played', true);
 end
@@ -55,10 +53,6 @@ end
 -- Load the cutscene demo zone
 pixos.log('Loading cutscene demo zone...');
 pixos.remove_all_zones();
-pixos.sync({
-    pixos.run_cutscene({
-        { type = 'load_zone', zone = 'cutscene-demo', effect = 'fade' }
-    })
-});
+pixos.transition_zone('cutscene-demo', 'fade', 450);
 
 return nil;

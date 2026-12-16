@@ -29,9 +29,7 @@ end
 pixos.log('All crystals collected - playing gathering cutscene');
 
 -- Play the elemental gathering cutscene
-pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/elemental-gathering.pxc')
-});
+pixos.play_cutscene('cutscenes/elemental-gathering.pxc')
 
 -- After cutscene, mark event as complete and grant rewards
 pixos.set_flag('story_gathering_complete', true);

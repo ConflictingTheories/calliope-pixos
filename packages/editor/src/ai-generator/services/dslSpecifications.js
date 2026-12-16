@@ -46,19 +46,15 @@ pixos.add_flag('counter', 1)        -- Add to numeric flag
 ### Synchronous Execution (IMPORTANT)
 \`\`\`lua
 pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/demo.pxc')
+    pixos.play_cutscene('cutscenes/demo.pxc')
 })
 -- Code here runs AFTER cutscene completes
 \`\`\`
 
-### Cutscene Steps
+### Cutscene Transitions & Zones
 \`\`\`lua
-local steps = {
-    { type = 'transition', effect = 'fade', direction = 'out', duration = 500 },
-    { type = 'load_zone', zone = 'village', zip = 'maps/village.zip' },
-    { type = 'transition', effect = 'fade', direction = 'in', duration = 500 }
-}
-pixos.sync({ pixos.run_cutscene(steps) })
+pixos.play_transition('bayer_fade', { duration = 500 })
+pixos.transition_zone('village', 'fade', 500)
 \`\`\`
 
 ### Sprite Functions
@@ -72,27 +68,20 @@ pixos.sync({ pixos.move_sprite('npc_id', {5, 3, 1}, false) })  -- pos, running
 pixos.log(pixos.as_obj({ msg = 'Event occurred', data = someData }))
 \`\`\`
 
-### Signal Completion
-\`\`\`lua
-pixos.callback_finish(1)  -- Success (positive)
-pixos.callback_finish(0)  -- Failure (zero/negative)
-\`\`\`
-
 ## Script Templates
 
-### Callback Script (callbacks/*.pxs)
+### Trigger Script (triggers/*.pxs)
 \`\`\`lua
 local _this = pixos.get_caller()
 local player = pixos.get_subject()
 
-pixos.log(pixos.as_obj({ msg = 'callback triggered', caller = _this }))
+pixos.log(pixos.as_obj({ msg = 'trigger fired', caller = _this }))
 
 -- Your logic here
-
-pixos.callback_finish(1)
+return nil
 \`\`\`
 
-### NPC Interaction (callbacks/npc_*.pxs)
+### NPC Interaction (triggers/sprite/npc_*.pxs)
 \`\`\`lua
 local npc = pixos.get_caller()
 local player = pixos.get_subject()
@@ -102,7 +91,7 @@ if pixos.has_flag('quest_accepted') then
     return
 end
 
-pixos.sync({ pixos.play_pxc_cutscene('cutscenes/quest-intro.pxc') })
+pixos.play_cutscene('cutscenes/quest-intro.pxc')
 pixos.set_flag('quest_accepted', true)
 
 return nil
@@ -114,11 +103,8 @@ local _this = pixos.get_caller()
 pixos.log(pixos.as_obj({ msg = 'zone loaded', zone = _this }))
 
 pixos.set_mode('explore')
-pixos.set_skybox_shader('sunset')
-
-local steps = {}
-table.insert(steps, { type = 'transition', effect = 'fade', direction = 'in', duration = 500 })
-pixos.sync({ pixos.run_cutscene(steps) })
+pixos.set_skybox('sunset')
+pixos.play_transition('bayer_fade', { duration = 500 })
 
 return nil
 \`\`\`
@@ -126,19 +112,10 @@ return nil
 ### Portal Trigger (triggers/event/portal.pxs)
 \`\`\`lua
 local portal = pixos.get_caller()
-local player = pixos.get_subject()
-
 local zones = pixos.from(portal, 'zones')
-local zip = pixos.from(portal, 'zip')
 
 pixos.remove_all_zones()
-
-local steps = {}
-table.insert(steps, { type = 'transition', effect = 'blur', direction = 'out', duration = 500 })
-table.insert(steps, { type = 'load_zone', zone = zones, zip = zip })
-table.insert(steps, { type = 'transition', effect = 'blur', direction = 'in', duration = 500 })
-
-pixos.sync({ pixos.run_cutscene(steps) })
+pixos.transition_zone(zones, 'fade', 500)
 return nil
 \`\`\`
 

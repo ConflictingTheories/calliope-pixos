@@ -650,24 +650,24 @@ function buildSunlitKeep() {
         id: 'keep_tower_ne',
         type: 'castle-tower-hexagon-roof',
         pos: [16, 2, 2],
-        useScale: [1.05, 1.05, 1.05],
+        scale: [1.05, 1.05, 1.05],
       },
-      { id: 'keep_gate_spire', type: 'castle-gate', pos: [14, 2, 2], useScale: [0.95, 0.95, 0.95] },
+      { id: 'keep_gate_spire', type: 'castle-gate', pos: [14, 2, 2], scale: [0.95, 0.95, 0.95] },
       {
         id: 'keep_banner_w',
         type: 'castle-flag-banner-long',
         pos: [5, 2, 1],
-        useScale: [0.95, 0.95, 0.95],
+        scale: [0.95, 0.95, 0.95],
       },
-      { id: 'tree_nw', type: 'tree', pos: [2, 11, 0], useScale: [0.9, 0.9, 0.9] },
-      { id: 'tree_se', type: 'tree', pos: [15, 11, 0], useScale: [0.95, 0.95, 0.95] },
-      { id: 'crate_1', type: 'crate', pos: [5, 6, 0], useScale: [0.7, 0.7, 0.7] },
-      { id: 'sign_start', type: 'sign', pos: [4, 11, 0], useScale: [0.8, 0.8, 0.8] },
-      { id: 'coin_1', type: 'coin-gold', pos: [8, 7, 1.2], useScale: [0.65, 0.65, 0.65] },
-      { id: 'coin_2', type: 'coin-gold', pos: [9, 6, 1.2], useScale: [0.65, 0.65, 0.65] },
-      { id: 'jewel_west', type: 'jewel', pos: [4, 3, 1.2], useScale: [0.7, 0.7, 0.7] },
-      { id: 'heart_east', type: 'heart', pos: [14, 8, 0.2], useScale: [0.65, 0.65, 0.65] },
-      { id: 'flag_spire', type: 'flag', pos: [15, 3, 2], useScale: [0.9, 0.9, 0.9] },
+      { id: 'tree_nw', type: 'tree', pos: [2, 11, 0], scale: [0.9, 0.9, 0.9] },
+      { id: 'tree_se', type: 'tree', pos: [15, 11, 0], scale: [0.95, 0.95, 0.95] },
+      { id: 'crate_1', type: 'crate', pos: [5, 6, 0], scale: [0.7, 0.7, 0.7] },
+      { id: 'sign_start', type: 'sign', pos: [4, 11, 0], scale: [0.8, 0.8, 0.8] },
+      { id: 'coin_1', type: 'coin-gold', pos: [8, 7, 1.2], scale: [0.65, 0.65, 0.65] },
+      { id: 'coin_2', type: 'coin-gold', pos: [9, 6, 1.2], scale: [0.65, 0.65, 0.65] },
+      { id: 'jewel_west', type: 'jewel', pos: [4, 3, 1.2], scale: [0.7, 0.7, 0.7] },
+      { id: 'heart_east', type: 'heart', pos: [14, 8, 0.2], scale: [0.65, 0.65, 0.65] },
+      { id: 'flag_spire', type: 'flag', pos: [15, 3, 2], scale: [0.9, 0.9, 0.9] },
     ],
     sprites: [
       { id: 'avatar', type: 'hero', pos: [3, 11, 0], facing: 'E' },
@@ -757,16 +757,16 @@ function buildSkySpire() {
         id: 'summit_tower',
         type: 'castle-tower-hexagon-roof',
         pos: [9, 2, 0],
-        useScale: [1.1, 1.1, 1.1],
+        scale: [1.1, 1.1, 1.1],
       },
       {
         id: 'summit_banner',
         type: 'castle-flag-banner-long',
         pos: [3, 2, 0],
-        useScale: [1.0, 1.0, 1.0],
+        scale: [1.0, 1.0, 1.0],
       },
-      { id: 'summit_flag', type: 'flag', pos: [5, 2, 1], useScale: [1.0, 1.0, 1.0] },
-      { id: 'summit_jewel', type: 'jewel', pos: [6, 3, 1.2], useScale: [0.85, 0.85, 0.85] },
+      { id: 'summit_flag', type: 'flag', pos: [5, 2, 1], scale: [1.0, 1.0, 1.0] },
+      { id: 'summit_jewel', type: 'jewel', pos: [6, 3, 1.2], scale: [0.85, 0.85, 0.85] },
     ],
     sprites: [
       { id: 'avatar', type: 'hero', pos: [5, 8, 0], facing: 'N' },
@@ -1003,7 +1003,7 @@ return function(time, params)
           else
             pixos.set_flag('spire_cleared', true)
             pixos.show_banner('SKYWARD CITADEL CONQUERED!', '#4ade80', 2600)
-            pixos.play_pxc_cutscene('cutscenes/victory.pxc')
+            pixos.play_cutscene('cutscenes/victory.pxc')
           end
         end
       end
@@ -1146,11 +1146,11 @@ function putTrigger(rel, body) {
 
 putTrigger(
   'zone/keep_load',
-  `pixos.play_music('audio/music/skyward_theme.ogg', { fadeIn = 0.6, loop = true })
+  `pixos.play_bgm('audio/music/skyward_theme.ogg', { fadeIn = 0.6, loop = true })
 if not pixos.get_flag('skyward_intro_seen') then
   pixos.set_flag('skyward_intro_seen', true)
   pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/lyra_talk.pxc')
+    pixos.play_cutscene('cutscenes/lyra_talk.pxc')
   })
 end
 `
@@ -1159,12 +1159,12 @@ end
 putTrigger(
   'sprite/lyra_talk',
   `if pixos.get_flag('sentinel_defeated') then
-  pixos.show_message(
+  pixos.show_dialogue(
     "You bested the Iron Sentinel and claimed the Citadel Key! Ascend the eastern ramp to the Sky Spire portal whenever you're ready!",
     { speaker = 'Ranger Lyra', portrait = 'textures/portraits/lyra_npc.png' }
   )
 else
-  pixos.show_message(
+  pixos.show_dialogue(
     "Welcome to Skyward Citadel! Hold [Shift] to sprint, press [Space] to jump onto the marble ledges, [E] to pick up coins & the Sun Jewel, and [J]/[F] to fight the Iron Sentinel!",
     { speaker = 'Ranger Lyra', portrait = 'textures/portraits/lyra_npc.png' }
   )
@@ -1175,13 +1175,13 @@ end
 putTrigger(
   'sprite/treasure_chest',
   `if pixos.get_flag('chest_opened') then
-  pixos.show_message("The Skyward Chest is empty.", { speaker = 'Hero', portrait = 'textures/portraits/hero.png' })
+  pixos.show_dialogue("The Skyward Chest is empty.", { speaker = 'Hero', portrait = 'textures/portraits/hero.png' })
   return
 end
 pixos.set_flag('chest_opened', true)
 pixos.play_sprite_anim('treasure_chest', 'opened')
 pixos.play_sfx('audio/sfx/pickup.ogg')
-pixos.show_message("Found the Windwalker Boots! Sprint + Jump across the citadel platforms!", {
+pixos.show_dialogue("Found the Windwalker Boots! Sprint + Jump across the citadel platforms!", {
   speaker = 'Skyward Chest', portrait = 'textures/portraits/hero.png'
 })
 `
@@ -1190,20 +1190,20 @@ pixos.show_message("Found the Windwalker Boots! Sprint + Jump across the citadel
 putTrigger(
   'sprite/spire_portal',
   `if not pixos.get_flag('sentinel_defeated') then
-  pixos.show_message("The Sky Spire gate is locked! Defeat the Iron Sentinel patrolling the central plaza to claim the Citadel Key.", {
+  pixos.show_dialogue("The Sky Spire gate is locked! Defeat the Iron Sentinel patrolling the central plaza to claim the Citadel Key.", {
     speaker = 'Hero', portrait = 'textures/portraits/hero.png'
   })
   return
 end
 pixos.play_sfx('audio/sfx/pickup.ogg')
-pixos.set_zone('sky_spire')
+pixos.transition_zone('sky_spire')
 pixos.set_mode('platformer')
 `
 );
 
 putTrigger(
   'sprite/keep_return',
-  `pixos.set_zone('sunlit_keep')
+  `pixos.load_zone('sunlit_keep')
 pixos.set_mode('platformer')
 `
 );

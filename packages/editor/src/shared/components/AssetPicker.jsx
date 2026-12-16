@@ -42,7 +42,7 @@ export function AssetPicker({
         <Input
           list={hasOptions ? listId : undefined}
           value={value || ''}
-          onChange={e => onChange(typeof e === 'string' ? e : e.target.value)}
+          onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           className={monospace ? 'map-editor__code' : undefined}
         />

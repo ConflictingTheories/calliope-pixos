@@ -6,11 +6,6 @@ import {
   quantizePalette,
   postProcessSpritesheetBuffer,
 } from '../imagePostprocessor.js';
-import {
-  makeSeamlessTile,
-  synthesizeLiquidFrames,
-  packSemanticTilesetAtlas,
-} from '../tilesetPipeline.js';
 import { synthesizeScoreToWav, synthesizeSfxToWav } from '../audioGenerator.js';
 import {
   validateSpritesheetPixels,
@@ -113,33 +108,6 @@ describe('Deterministic Image Post-Processor & Validation Gate', () => {
     });
     const q = quantizePalette(pinned.rgba, pinned.width, pinned.height, 8);
     expect(q.palette.length).toBeLessThanOrEqual(8);
-  });
-});
-
-describe('Semantic Tileset Pipeline', () => {
-  it('blends seamless tiles, synthesizes 4 liquid frames, and packs 512x512 atlas', () => {
-    const tile = new Uint8ClampedArray(64 * 64 * 4);
-    for (let i = 0; i < 64 * 64; i++) {
-      tile[i * 4] = 50 + (i % 64);
-      tile[i * 4 + 1] = 100;
-      tile[i * 4 + 2] = 180;
-      tile[i * 4 + 3] = 255;
-    }
-    const seamless = makeSeamlessTile(tile, 64, 64, 6);
-    expect(seamless.length).toBe(tile.length);
-
-    const liquidFrames = synthesizeLiquidFrames(seamless, 64, 64, 4);
-    expect(liquidFrames).toHaveLength(4);
-
-    const packed = packSemanticTilesetAtlas({ floor: seamless, liquid: seamless });
-    expect(packed.width).toBe(512);
-    expect(packed.height).toBe(512);
-    expect(packed.tilesetJson.sheetSize).toEqual([512, 512]);
-    expect(packed.tilesetJson.semanticSlots.LIQUID_FRAME_3).toEqual({
-      col: 3,
-      row: 3,
-      role: 'liquid',
-    });
   });
 });
 

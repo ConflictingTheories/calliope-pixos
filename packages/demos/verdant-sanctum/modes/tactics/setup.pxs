@@ -135,7 +135,7 @@ function tactics_open_command(unitId)
   Tactics.substate = 'command'
   Tactics.cursorX = u.x
   Tactics.cursorY = u.y
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   tactics_paint_geo_panels()
   pixos.set_tile_overlay(3, { { x = u.x, y = u.y } }, 210)
   pixos.bind_camera(unitId)
@@ -180,7 +180,7 @@ function tactics_move_unit(u, tx, ty)
   if not last or last.x ~= tx or last.y ~= ty then
     table.insert(steps, { x = tx, y = ty })
   end
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.play_sprite_anim(u.id, 'walk')
   Tactics.moveAnim = {
@@ -231,14 +231,14 @@ function tactics_check_victory()
   Tactics.phase = 'victory'
   if pixos.unlock_trophy then pixos.unlock_trophy('verdant_bastion', 'Savior of Rosewood') end
   Tactics.enemyQueue = nil
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.clear_tile_overlay(0)
   pixos.clear_tile_overlay(3)
   pixos.hide_action_menu()
   pixos.hide_interaction_prompt()
   pixos.show_banner('BASTION LIBERATED!', '#f5c451', 2400)
   pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/bastion_victory.pxc'),
+    pixos.play_cutscene('cutscenes/bastion_victory.pxc'),
     function()
       pixos.show_battle_results({
         victory = true,
@@ -258,7 +258,7 @@ function tactics_check_victory()
 end
 
 function tactics_execute_strike(attacker, target, skillMult, particleColor, isAoE)
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   tactics_face_step(attacker.id, attacker.x, attacker.y, target.x, target.y)
   pixos.play_sprite_anim(attacker.id, skillMult > 1.2 and 'skill' or 'attack')
   pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.ogg' or 'audio/sfx/hit.ogg')
@@ -333,7 +333,7 @@ function tactics_check_defeat()
   end
   Tactics.phase = 'defeat'
   Tactics.enemyQueue = nil
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.hide_interaction_prompt()
   pixos.show_banner('PARTY FALLEN...', '#ef4444', 2400)
@@ -351,7 +351,7 @@ end
 function tactics_enemy_phase()
   Tactics.phase = 'enemy'
   pixos.hide_action_menu()
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.show_banner('ENEMY TURN', '#ef4444', 1100)
   tactics_sync_ui()
 
@@ -475,7 +475,7 @@ pixos.register_mode('tactics', {
   teardown = function(params)
     Tactics.moveAnim = nil
     Tactics.enemyQueue = nil
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.clear_tile_overlay(0)
     pixos.clear_tile_overlay(3)
     pixos.hide_action_menu()

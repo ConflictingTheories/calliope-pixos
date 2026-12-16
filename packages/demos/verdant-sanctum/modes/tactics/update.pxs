@@ -27,9 +27,9 @@ return function(time, params)
       tactics_open_command(Tactics.activeId)
       return
     end
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.hide_action_menu()
-    pixos.set_zone('sunlit_terrace')
+    pixos.load_zone('sunlit_terrace')
     pixos.set_mode('explore')
     return
   end

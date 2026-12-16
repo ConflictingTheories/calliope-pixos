@@ -91,6 +91,9 @@ function createMockGL({ fboStatus = 36053 } = {}) {
     vertexAttribPointer: vi.fn(),
     vertexAttrib3f: vi.fn(),
     vertexAttrib1f: vi.fn(),
+    createVertexArray: vi.fn(() => ({})),
+    bindVertexArray: vi.fn(),
+    deleteVertexArray: vi.fn(),
     createBuffer: vi.fn(() => ({})),
     bindBuffer: vi.fn(),
     bufferData: vi.fn(),
@@ -487,8 +490,7 @@ describe('Shadow Mapping Pipeline', () => {
       plainObj.loaded = true;
       plainObj.mesh = {
         textures: [],
-        vertexBuffer: { numItems: 3 },
-        normalBuffer: { numItems: 3 },
+        vao: {},
         indexBuffer: { numItems: 3 },
       };
       plainObj.draw();

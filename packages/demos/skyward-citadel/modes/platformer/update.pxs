@@ -90,7 +90,7 @@ return function(time, params)
         pixos.set_flag('spire_cleared', true)
         if pixos.unlock_trophy then pixos.unlock_trophy('sky_summit', 'Lord of the Sky Spire') end
         pixos.show_banner('SKYWARD CITADEL CONQUERED!', '#4ade80', 2600)
-        pixos.play_pxc_cutscene('cutscenes/victory.pxc')
+        pixos.play_cutscene('cutscenes/victory.pxc')
       end
     end
   end

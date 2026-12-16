@@ -1559,30 +1559,30 @@ function buildLanternSquare() {
       fogHeightFalloff: 0.3,
     },
     objects: [
-      { id: 'haven_windmill', type: 'windmill', pos: [2, 3, 0], useScale: [1.15, 1.15, 1.15] },
-      { id: 'haven_watermill', type: 'watermill', pos: [2, 12, 0], useScale: [1.0, 1.0, 1.0] },
+      { id: 'haven_windmill', type: 'windmill', pos: [2, 3, 0], scale: [1.15, 1.15, 1.15] },
+      { id: 'haven_watermill', type: 'watermill', pos: [2, 12, 0], scale: [1.0, 1.0, 1.0] },
       {
         id: 'plaza_fountain',
         type: 'fountain-round-detail',
         pos: [9.5, 9.5, 0],
-        useScale: [1.0, 1.0, 1.0],
+        scale: [1.0, 1.0, 1.0],
       },
-      { id: 'stall_amber', type: 'stall-red', pos: [6, 11, 0], useScale: [0.95, 0.95, 0.95] },
-      { id: 'stall_herbs', type: 'stall-green', pos: [13, 11, 0], useScale: [0.95, 0.95, 0.95] },
-      { id: 'merchant_cart', type: 'cart', pos: [15, 12, 0], useScale: [0.9, 0.9, 0.9] },
-      { id: 'lantern_west', type: 'lantern', pos: [6, 7, 0], useScale: [0.9, 0.9, 0.9] },
-      { id: 'lantern_east', type: 'lantern', pos: [13, 7, 0], useScale: [0.9, 0.9, 0.9] },
-      { id: 'banner_gate_l', type: 'banner-red', pos: [15, 2, 2], useScale: [0.9, 0.9, 0.9] },
-      { id: 'banner_gate_r', type: 'banner-green', pos: [15, 5, 2], useScale: [0.9, 0.9, 0.9] },
-      { id: 'tree_ne', type: 'tree-high', pos: [17, 13, 0], useScale: [1.0, 1.0, 1.0] },
-      { id: 'tree_sw', type: 'tree-crooked', pos: [2, 6, 0], useScale: [0.95, 0.95, 0.95] },
+      { id: 'stall_amber', type: 'stall-red', pos: [6, 11, 0], scale: [0.95, 0.95, 0.95] },
+      { id: 'stall_herbs', type: 'stall-green', pos: [13, 11, 0], scale: [0.95, 0.95, 0.95] },
+      { id: 'merchant_cart', type: 'cart', pos: [15, 12, 0], scale: [0.9, 0.9, 0.9] },
+      { id: 'lantern_west', type: 'lantern', pos: [6, 7, 0], scale: [0.9, 0.9, 0.9] },
+      { id: 'lantern_east', type: 'lantern', pos: [13, 7, 0], scale: [0.9, 0.9, 0.9] },
+      { id: 'banner_gate_l', type: 'banner-red', pos: [15, 2, 2], scale: [0.9, 0.9, 0.9] },
+      { id: 'banner_gate_r', type: 'banner-green', pos: [15, 5, 2], scale: [0.9, 0.9, 0.9] },
+      { id: 'tree_ne', type: 'tree-high', pos: [17, 13, 0], scale: [1.0, 1.0, 1.0] },
+      { id: 'tree_sw', type: 'tree-crooked', pos: [2, 6, 0], scale: [0.95, 0.95, 0.95] },
       {
         id: 'arch_north',
         type: 'wall-arch-top-detail',
         pos: [9.5, 2, 1],
-        useScale: [1.0, 1.0, 1.0],
+        scale: [1.0, 1.0, 1.0],
       },
-      { id: 'shard_square', type: 'dungeon-coin', pos: [8, 3, 1.25], useScale: [0.75, 0.75, 0.75] },
+      { id: 'shard_square', type: 'dungeon-coin', pos: [8, 3, 1.25], scale: [0.75, 0.75, 0.75] },
     ],
     portals: [
       {
@@ -1713,38 +1713,38 @@ function buildClockworkBridge() {
         id: 'bridge_arch_1',
         type: 'castle-bridge-straight',
         pos: [7, 5.5, 0.8],
-        useScale: [1.1, 1.1, 1.1],
+        scale: [1.1, 1.1, 1.1],
       },
       {
         id: 'bridge_arch_2',
         type: 'castle-bridge-straight',
         pos: [11, 5.5, 0.8],
-        useScale: [1.1, 1.1, 1.1],
+        scale: [1.1, 1.1, 1.1],
       },
       {
         id: 'spire_tower_n',
         type: 'castle-tower-hexagon-roof',
         pos: [16, 2, 2],
-        useScale: [1.1, 1.1, 1.1],
+        scale: [1.1, 1.1, 1.1],
       },
-      { id: 'spire_gate', type: 'castle-gate', pos: [17, 5.5, 2], useScale: [1.0, 1.0, 1.0] },
+      { id: 'spire_gate', type: 'castle-gate', pos: [17, 5.5, 2], scale: [1.0, 1.0, 1.0] },
       {
         id: 'banner_v1',
         type: 'castle-flag-banner-long',
         pos: [5, 7, 1],
-        useScale: [1.0, 1.0, 1.0],
+        scale: [1.0, 1.0, 1.0],
       },
       {
         id: 'banner_v2',
         type: 'castle-flag-banner-long',
         pos: [15, 8, 2],
-        useScale: [1.0, 1.0, 1.0],
+        scale: [1.0, 1.0, 1.0],
       },
       {
         id: 'shard_viaduct',
         type: 'dungeon-coin',
         pos: [10, 3.5, 2.25],
-        useScale: [0.8, 0.8, 0.8],
+        scale: [0.8, 0.8, 0.8],
       },
     ],
     portals: [
@@ -1864,22 +1864,22 @@ function buildObsidianSanctum() {
       fogHeightFalloff: 0.35,
     },
     objects: [
-      { id: 'col_nw', type: 'dungeon-column', pos: [4, 3, 0], useScale: [1.1, 1.1, 1.1] },
-      { id: 'col_ne', type: 'dungeon-column', pos: [11, 3, 0], useScale: [1.1, 1.1, 1.1] },
-      { id: 'col_sw', type: 'dungeon-column', pos: [4, 9, 0], useScale: [1.1, 1.1, 1.1] },
-      { id: 'col_se', type: 'dungeon-column', pos: [11, 9, 0], useScale: [1.1, 1.1, 1.1] },
+      { id: 'col_nw', type: 'dungeon-column', pos: [4, 3, 0], scale: [1.1, 1.1, 1.1] },
+      { id: 'col_ne', type: 'dungeon-column', pos: [11, 3, 0], scale: [1.1, 1.1, 1.1] },
+      { id: 'col_sw', type: 'dungeon-column', pos: [4, 9, 0], scale: [1.1, 1.1, 1.1] },
+      { id: 'col_se', type: 'dungeon-column', pos: [11, 9, 0], scale: [1.1, 1.1, 1.1] },
       {
         id: 'sanctum_chest_3d',
         type: 'dungeon-chest',
         pos: [2, 3, 0],
-        useScale: [0.95, 0.95, 0.95],
+        scale: [0.95, 0.95, 0.95],
       },
-      { id: 'sanctum_barrel', type: 'dungeon-barrel', pos: [2, 10, 0], useScale: [0.9, 0.9, 0.9] },
+      { id: 'sanctum_barrel', type: 'dungeon-barrel', pos: [2, 10, 0], scale: [0.9, 0.9, 0.9] },
       {
         id: 'shard_sanctum',
         type: 'dungeon-coin',
         pos: [8, 4, 1.35],
-        useScale: [0.85, 0.85, 0.85],
+        scale: [0.85, 0.85, 0.85],
       },
     ],
     portals: [
@@ -2261,7 +2261,7 @@ pixos.ui.toast(pixos.t('zone.lantern_square'), { kind = 'info', durationMs = 240
 if not pixos.get_flag('haven_intro_seen') then
   pixos.set_flag('haven_intro_seen', true)
   pixos.wait(250)
-  pixos.play_pxc_cutscene('cutscenes/haven_opening.pxc')
+  pixos.play_cutscene('cutscenes/haven_opening.pxc')
 end
 `
 );
@@ -2286,11 +2286,11 @@ pixos.add_trigger_volume({
 putTrigger(
   'zone/obsidian_sanctum_load',
   `pixos.stop_stems('haven_bgm', 0.8)
-pixos.play_music('audio/music/sanctum_boss.ogg', { fadeIn = 0.8, loop = true })
+pixos.play_bgm('audio/music/sanctum_boss.ogg', { fadeIn = 0.8, loop = true })
 pixos.ui.toast(pixos.t('zone.obsidian_sanctum'), { kind = 'warning', durationMs = 2600 })
 if not pixos.get_flag('vespera_intro_seen') then
   pixos.set_flag('vespera_intro_seen', true)
-  pixos.play_pxc_cutscene('cutscenes/vespera_awakening.pxc')
+  pixos.play_cutscene('cutscenes/vespera_awakening.pxc')
 end
 `
 );
@@ -2304,7 +2304,7 @@ local choice = pixos.show_choice(
   { 'Tell me about the Spire', 'Give me a Lantern Charm', 'On my way!' }
 )
 if choice == 0 then
-  pixos.show_message(
+  pixos.show_dialogue(
     'Warden Vespera guards the Spire Core. Gather Aether Shards along the upper terraces and calm her resonance!',
     { speaker = 'Master Orin', portrait = 'textures/portraits/orin.png' }
   )
@@ -2313,7 +2313,7 @@ elseif choice == 1 then
   pixos.play_sfx('audio/sfx/pickup.ogg')
   pixos.ui.toast('Received Brass Lantern Charm!', { kind = 'success', durationMs = 2000 })
 else
-  pixos.show_message(
+  pixos.show_dialogue(
     'May the hearth-flame steady your stride, Soraia.',
     { speaker = 'Master Orin', portrait = 'textures/portraits/orin.png' }
   )
@@ -2323,7 +2323,7 @@ end
 
 putTrigger(
   'sprite/scout_talk',
-  `pixos.show_message(
+  `pixos.show_dialogue(
   'Tip: Press [Tab] or [M] anytime to open your declarative Radial Lantern Wheel, or [Space] to leap onto elevated viaduct ledges!',
   { speaker = 'Village Scout', portrait = 'textures/portraits/scout.png' }
 )
@@ -2333,7 +2333,7 @@ putTrigger(
 putTrigger(
   'sprite/haven_chest',
   `if pixos.get_flag('haven_chest_opened') then
-  pixos.show_message('The Lantern Chest is empty.', { speaker = 'Soraia', portrait = 'textures/portraits/soraia.png' })
+  pixos.show_dialogue('The Lantern Chest is empty.', { speaker = 'Soraia', portrait = 'textures/portraits/soraia.png' })
   return
 end
 pixos.set_flag('haven_chest_opened', true)
@@ -2376,7 +2376,7 @@ pixos.transition_zone('clockwork_bridge', 'cross', 480)
 putTrigger(
   'sprite/vespera_duel',
   `if pixos.get_flag('spire_rekindled') then
-  pixos.show_message(
+  pixos.show_dialogue(
     'Warden Vespera: The Spire flame burns true once more. The Federated Portal to Verdant Sanctum stands open to you.',
     { speaker = 'Warden Vespera', portrait = 'textures/portraits/vespera.png' }
   )
@@ -2389,7 +2389,7 @@ pixos.emit_particles({ 8, 5, 1.8 }, { count = 28, life = 550, speed = 0.1, size 
 pixos.set_flag('spire_rekindled', true)
 pixos.play_sfx('audio/sfx/bell.ogg')
 pixos.show_banner('LANTERN SPIRE REKINDLED!', '#f5c451', 2600)
-pixos.show_message(
+pixos.show_dialogue(
   'Warden Vespera: Your hearth-flame resonates with the old covenant. Pass freely through the Federated Archway!',
   { speaker = 'Warden Vespera', portrait = 'textures/portraits/vespera.png' }
 )

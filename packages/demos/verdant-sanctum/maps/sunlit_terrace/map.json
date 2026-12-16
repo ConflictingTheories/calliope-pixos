@@ -20,31 +20,31 @@
       "id": "garden_tree_nw",
       "type": "tree-high",
       "pos": [3, 3, 0],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "garden_tree_ne",
       "type": "tree-crooked",
       "pos": [14, 3, 0],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "garden_gate_w",
       "type": "hedge-gate",
       "pos": [2, 8, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "garden_banner_e",
       "type": "banner-green",
       "pos": [15, 6, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "garden_lantern_sw",
       "type": "lantern",
       "pos": [6, 13, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     }
   ],
   "portals": [

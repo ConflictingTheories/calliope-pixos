@@ -25,7 +25,7 @@ cmake -S packages/core-c -B packages/core-c/build
 cmake --build packages/core-c/build
 ```
 
-For ARM cross-compilation, see `toolchain-arm.cmake` and [`docs/arm/cross-platform-parity.md`](../../docs/arm/cross-platform-parity.md).
+For ARM cross-compilation, see `toolchain-arm.cmake` and [`docs/internal/CROSS_PLATFORM_PARITY.md`](../../docs/internal/CROSS_PLATFORM_PARITY.md).
 
 ## Running C Conformance Tests
 

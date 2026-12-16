@@ -1212,11 +1212,11 @@ function buildSunlitTerrace() {
       fogHeightFalloff: 0.3,
     },
     objects: [
-      { id: 'garden_tree_nw', type: 'tree-high', pos: [3, 3, 0], useScale: [1.0, 1.0, 1.0] },
-      { id: 'garden_tree_ne', type: 'tree-crooked', pos: [14, 3, 0], useScale: [1.0, 1.0, 1.0] },
-      { id: 'garden_gate_w', type: 'hedge-gate', pos: [2, 8, 0], useScale: [0.95, 0.95, 0.95] },
-      { id: 'garden_banner_e', type: 'banner-green', pos: [15, 6, 0], useScale: [0.9, 0.9, 0.9] },
-      { id: 'garden_lantern_sw', type: 'lantern', pos: [6, 13, 0], useScale: [0.9, 0.9, 0.9] },
+      { id: 'garden_tree_nw', type: 'tree-high', pos: [3, 3, 0], scale: [1.0, 1.0, 1.0] },
+      { id: 'garden_tree_ne', type: 'tree-crooked', pos: [14, 3, 0], scale: [1.0, 1.0, 1.0] },
+      { id: 'garden_gate_w', type: 'hedge-gate', pos: [2, 8, 0], scale: [0.95, 0.95, 0.95] },
+      { id: 'garden_banner_e', type: 'banner-green', pos: [15, 6, 0], scale: [0.9, 0.9, 0.9] },
+      { id: 'garden_lantern_sw', type: 'lantern', pos: [6, 13, 0], scale: [0.9, 0.9, 0.9] },
     ],
     portals: [
       {
@@ -1475,19 +1475,19 @@ function buildRosewoodBastion() {
       fogHeightFalloff: 0.28,
     },
     objects: [
-      { id: 'bastion_pillar_w', type: 'pillar-stone', pos: [4, 2, 2], useScale: [1.0, 1.0, 1.0] },
-      { id: 'bastion_pillar_e', type: 'pillar-stone', pos: [11, 2, 2], useScale: [1.0, 1.0, 1.0] },
+      { id: 'bastion_pillar_w', type: 'pillar-stone', pos: [4, 2, 2], scale: [1.0, 1.0, 1.0] },
+      { id: 'bastion_pillar_e', type: 'pillar-stone', pos: [11, 2, 2], scale: [1.0, 1.0, 1.0] },
       {
         id: 'bastion_banner_w',
         type: 'banner-green',
         pos: [2, 5, 1],
-        useScale: [0.95, 0.95, 0.95],
+        scale: [0.95, 0.95, 0.95],
       },
       {
         id: 'bastion_banner_e',
         type: 'banner-green',
         pos: [13, 5, 1],
-        useScale: [0.95, 0.95, 0.95],
+        scale: [0.95, 0.95, 0.95],
       },
     ],
     emitters: [{ id: 'bastion_petals', preset: 'petals', pos: [8, 7, 3.0], rate: 3, radius: 6 }],
@@ -1576,7 +1576,7 @@ return function(time, params)
 
   if pixos.is_action_pressed('battle') then
     pixos.hide_interaction_prompt()
-    pixos.set_zone('rosewood_bastion')
+    pixos.load_zone('rosewood_bastion')
     pixos.set_mode('tactics')
     return
   end
@@ -1782,7 +1782,7 @@ function tactics_open_command(unitId)
   Tactics.substate = 'command'
   Tactics.cursorX = u.x
   Tactics.cursorY = u.y
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.set_tile_overlay(3, { { x = u.x, y = u.y } }, 210)
   pixos.bind_camera(unitId)
   pixos.show_interaction_prompt(u.name .. ' — Choose command · Right-drag Orbit · Wheel Zoom · Tab Switch')
@@ -1824,7 +1824,7 @@ function tactics_move_unit(u, tx, ty)
   if not last or last.x ~= tx or last.y ~= ty then
     table.insert(steps, { x = tx, y = ty })
   end
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.play_sprite_anim(u.id, 'walk')
   Tactics.moveAnim = {
@@ -1870,12 +1870,12 @@ function tactics_check_victory()
   end
   Tactics.phase = 'victory'
   Tactics.enemyQueue = nil
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.hide_interaction_prompt()
   pixos.show_banner('BASTION LIBERATED!', '#f5c451', 2400)
   pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/bastion_victory.pxc'),
+    pixos.play_cutscene('cutscenes/bastion_victory.pxc'),
     function()
       pixos.show_battle_results({
         victory = true,
@@ -1895,7 +1895,7 @@ function tactics_check_victory()
 end
 
 function tactics_execute_strike(attacker, target, skillMult, particleColor)
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   tactics_face_step(attacker.id, attacker.x, attacker.y, target.x, target.y)
   pixos.play_sprite_anim(attacker.id, skillMult > 1.2 and 'skill' or 'attack')
   pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.ogg' or 'audio/sfx/hit.ogg')
@@ -1940,7 +1940,7 @@ function tactics_check_defeat()
   end
   Tactics.phase = 'defeat'
   Tactics.enemyQueue = nil
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.hide_interaction_prompt()
   pixos.show_banner('PARTY FALLEN...', '#ef4444', 2400)
@@ -1958,7 +1958,7 @@ end
 function tactics_enemy_phase()
   Tactics.phase = 'enemy'
   pixos.hide_action_menu()
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.show_banner('ENEMY TURN', '#ef4444', 1100)
   tactics_sync_ui()
 
@@ -2053,7 +2053,7 @@ pixos.register_mode('tactics', {
   teardown = function(params)
     Tactics.moveAnim = nil
     Tactics.enemyQueue = nil
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.clear_tile_overlay(3)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
@@ -2094,9 +2094,9 @@ return function(time, params)
       tactics_open_command(Tactics.activeId)
       return
     end
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.hide_action_menu()
-    pixos.set_zone('sunlit_terrace')
+    pixos.load_zone('sunlit_terrace')
     pixos.set_mode('explore')
     return
   end
@@ -2244,11 +2244,11 @@ function putTrigger(rel, body) {
 
 putTrigger(
   'zone/terrace_load',
-  `pixos.play_music('audio/music/garden_serenade.ogg', { fadeIn = 0.8, loop = true })
+  `pixos.play_bgm('audio/music/garden_serenade.ogg', { fadeIn = 0.8, loop = true })
 if not pixos.get_flag('sanctum_intro_seen') then
   pixos.set_flag('sanctum_intro_seen', true)
   pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/sanctum_intro.pxc')
+    pixos.play_cutscene('cutscenes/sanctum_intro.pxc')
   })
 end
 `
@@ -2256,21 +2256,21 @@ end
 
 putTrigger(
   'zone/grotto_load',
-  `pixos.play_music('audio/music/grotto_whispers.ogg', { fadeIn = 0.8, loop = true })
+  `pixos.play_bgm('audio/music/grotto_whispers.ogg', { fadeIn = 0.8, loop = true })
 pixos.show_banner('WHISPERING GROTTO — SECRET SANCTUM', '#38bdf8', 1800)
 `
 );
 
 putTrigger(
   'zone/bastion_load',
-  `pixos.play_music('audio/music/bastion_tactics.ogg', { fadeIn = 0.6, loop = true })
+  `pixos.play_bgm('audio/music/bastion_tactics.ogg', { fadeIn = 0.6, loop = true })
 pixos.show_banner('ROSEWOOD BASTION — TACTICAL ENGAGEMENT', '#f5c451', 1800)
 `
 );
 
 putTrigger(
   'sprite/elder_rowan',
-  `pixos.show_message(
+  `pixos.show_dialogue(
   "Welcome to Verdant Sanctum, Aurelia. Turn the Grand Sun-Dial three times to awaken the secret Whispering Grotto to the west — or cross the eastern cedar bridge to reclaim Rosewood Bastion.",
   { speaker = 'Elder Rowan', portrait = 'textures/portraits/elder_rowan.png' }
 )
@@ -2279,7 +2279,7 @@ putTrigger(
 
 putTrigger(
   'sprite/bramble_talk',
-  `pixos.show_message(
+  `pixos.show_dialogue(
   "My shield is steady! Walk across the cedar bridge anytime — or press [B] to engage our 3D tactical formation at Rosewood Bastion.",
   { speaker = 'Bramble', portrait = 'textures/portraits/bramble.png' }
 )
@@ -2290,7 +2290,7 @@ putTrigger(
   'sprite/sundial_secret',
   `local turns = pixos.get_flag('sundial_turns') or 0
 if pixos.get_flag('grotto_unlocked') then
-  pixos.show_message("The Sun-Dial hums softly. Its emerald beam points toward the western archway.", {
+  pixos.show_dialogue("The Sun-Dial hums softly. Its emerald beam points toward the western archway.", {
     speaker = 'Grand Sun-Dial', portrait = 'textures/portraits/aurelia.png'
   })
   return
@@ -2303,11 +2303,11 @@ if turns >= 3 then
   pixos.set_flag('grotto_unlocked', true)
   pixos.play_sfx('audio/sfx/spell.ogg')
   pixos.show_banner('SECRET GROTTO UNLOCKED!', '#4ade80', 2000)
-  pixos.show_message("A hidden resonance echoes from the western hollow — the portal to Whispering Grotto is now open!", {
+  pixos.show_dialogue("A hidden resonance echoes from the western hollow — the portal to Whispering Grotto is now open!", {
     speaker = 'Grand Sun-Dial', portrait = 'textures/portraits/aurelia.png'
   })
 else
-  pixos.show_message("You rotate the gilded gnomon (" .. tostring(turns) .. "/3). Light gathers along the stone dial.", {
+  pixos.show_dialogue("You rotate the gilded gnomon (" .. tostring(turns) .. "/3). Light gathers along the stone dial.", {
     speaker = 'Grand Sun-Dial'
   })
 end
@@ -2317,14 +2317,14 @@ end
 putTrigger(
   'sprite/grotto_portal',
   `if not pixos.get_flag('grotto_unlocked') then
-  pixos.show_message("Ancient vines seal the western portal. Perhaps the Grand Sun-Dial at the northern gazebo holds the key.", {
+  pixos.show_dialogue("Ancient vines seal the western portal. Perhaps the Grand Sun-Dial at the northern gazebo holds the key.", {
     speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png'
   })
   return
 end
 pixos.play_sfx('audio/sfx/spell.ogg')
 pixos.hide_interaction_prompt()
-pixos.set_zone('whispering_grotto')
+pixos.load_zone('whispering_grotto')
 pixos.set_mode('explore')
 `
 );
@@ -2333,14 +2333,14 @@ putTrigger(
   'sprite/bastion_portal',
   `pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.hide_interaction_prompt()
-pixos.set_zone('rosewood_bastion')
+pixos.load_zone('rosewood_bastion')
 pixos.set_mode('tactics')
 `
 );
 
 putTrigger(
   'sprite/wisp_keeper',
-  `pixos.show_message(
+  `pixos.show_dialogue(
   "Few mortals solve the Sun-Dial harmony. Take the Sunblade Blessing from the northern altar — it will empower your blade against the Gilded Golem!",
   { speaker = 'Wisp Keeper', portrait = 'textures/portraits/wisp_keeper.png' }
 )
@@ -2350,14 +2350,14 @@ putTrigger(
 putTrigger(
   'sprite/relic_chest',
   `if pixos.get_flag('sunblade_blessing') then
-  pixos.show_message("The chest's radiant sigil already rests within Aurelia's sword.", { speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png' })
+  pixos.show_dialogue("The chest's radiant sigil already rests within Aurelia's sword.", { speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png' })
   return
 end
 pixos.set_flag('sunblade_blessing', true)
 pixos.play_sprite_anim('relic_chest', 'opened')
 pixos.play_sfx('audio/sfx/spell.ogg')
 pixos.emit_particles({ 6.5, 2.5, 1.5 }, { count = 42, life = 1100, speed = 0.08, size = 0.16, color = { 1.0, 0.85, 0.35 } })
-pixos.show_message("Obtained Suncrest Charm! Aurelia gains +15 ATK in Rosewood Bastion tactical battles!", {
+pixos.show_dialogue("Obtained Suncrest Charm! Aurelia gains +15 ATK in Rosewood Bastion tactical battles!", {
   speaker = 'Suncrest Relic', portrait = 'textures/portraits/aurelia.png'
 })
 `
@@ -2367,7 +2367,7 @@ putTrigger(
   'sprite/terrace_return',
   `pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.hide_interaction_prompt()
-pixos.set_zone('sunlit_terrace')
+pixos.load_zone('sunlit_terrace')
 pixos.set_mode('explore')
 `
 );

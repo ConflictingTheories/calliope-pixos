@@ -51,8 +51,7 @@
       "actions": [
         {
           "type": "animate",
-          "animate": [600, 3],
-          "callback": "portal_closed"
+          "animate": [600, 3]
         }
       ]
     },
@@ -62,8 +61,7 @@
       "actions": [
         {
           "type": "animate",
-          "animate": [600, 2],
-          "callback": "portal_opened"
+          "animate": [600, 2]
         }
       ]
     }

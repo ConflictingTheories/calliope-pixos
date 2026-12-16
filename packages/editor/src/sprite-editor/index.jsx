@@ -1131,8 +1131,8 @@ export default function SpriteEditor({
                           spriteData.animations[selectedAnimation],
                           selectedDirection
                         ).join(', ')}
-                        onChange={value => {
-                          const frames = value
+                        onChange={e => {
+                          const frames = e.target.value
                             .split(',')
                             .map(item => Number(item.trim()))
                             .filter(Number.isInteger);
@@ -1294,11 +1294,11 @@ export default function SpriteEditor({
                           <span>Name</span>
                           <Input
                             value={spriteData.states[selectedStateIndex].name || ''}
-                            onChange={value => {
+                            onChange={e => {
                               const states = [...spriteData.states];
                               states[selectedStateIndex] = {
                                 ...states[selectedStateIndex],
-                                name: value,
+                                name: e.target.value,
                               };
                               mut(current => ({ ...current, states }));
                             }}
@@ -1308,11 +1308,11 @@ export default function SpriteEditor({
                           <span>Next state</span>
                           <Input
                             value={spriteData.states[selectedStateIndex].next || ''}
-                            onChange={value => {
+                            onChange={e => {
                               const states = [...spriteData.states];
                               states[selectedStateIndex] = {
                                 ...states[selectedStateIndex],
-                                next: value,
+                                next: e.target.value,
                               };
                               mut(current => ({ ...current, states }));
                             }}
@@ -1400,7 +1400,8 @@ export default function SpriteEditor({
                                       value={
                                         typeof value === 'string' ? value : JSON.stringify(value)
                                       }
-                                      onChange={next => {
+                                      onChange={e => {
+                                        const next = e.target.value;
                                         let parsed = next;
                                         if (typeof value !== 'string') {
                                           try {
@@ -1472,14 +1473,14 @@ export default function SpriteEditor({
                     <span>Type</span>
                     <Input
                       value={spriteData.type || ''}
-                      onChange={value => updateSpriteProperty('type', value)}
+                      onChange={e => updateSpriteProperty('type', e.target.value)}
                     />
                   </label>
                   <label>
                     <span>Source sheet</span>
                     <Input
                       value={spriteData.src || ''}
-                      onChange={value => updateSpriteProperty('src', value)}
+                      onChange={e => updateSpriteProperty('src', e.target.value)}
                     />
                   </label>
                   {packageImages.length > 0 && (
@@ -1503,14 +1504,14 @@ export default function SpriteEditor({
                     <span>State</span>
                     <Input
                       value={spriteData.state || ''}
-                      onChange={value => updateSpriteProperty('state', value)}
+                      onChange={e => updateSpriteProperty('state', e.target.value)}
                     />
                   </label>
                   <label>
                     <span>Gender</span>
                     <Input
                       value={spriteData.gender || ''}
-                      onChange={value => updateSpriteProperty('gender', value)}
+                      onChange={e => updateSpriteProperty('gender', e.target.value)}
                     />
                   </label>
                   <label>
@@ -1654,7 +1655,7 @@ export default function SpriteEditor({
                     <span>Portrait source</span>
                     <Input
                       value={spriteData.portraitSrc || ''}
-                      onChange={value => updateSpriteProperty('portraitSrc', value || undefined)}
+                      onChange={e => updateSpriteProperty('portraitSrc', e.target.value || undefined)}
                       placeholder="e.g. portraits/hero.png"
                     />
                   </label>

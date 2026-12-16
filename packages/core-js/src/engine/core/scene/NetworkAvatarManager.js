@@ -310,7 +310,13 @@ export default class NetworkAvatarManager {
       }
     }
     try {
-      new ActionLoader(this.engine, action, params || {}, avatar, () => {});
+      ActionLoader.load(this.engine, action, params || {}, avatar, () => {})
+        .then(inst => {
+          if (inst && typeof avatar.addAction === 'function') {
+            avatar.addAction(inst);
+          }
+        })
+        .catch(() => {});
     } catch (err) {
       console.warn(
         `[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`,

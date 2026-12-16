@@ -69,12 +69,11 @@ export default class GLEngine {
    * @param {HTMLCanvasElement} canvas - The main WebGL canvas.
    * @param {HTMLCanvasElement} hudCanvas - The 2D canvas for HUD elements.
    * @param {HTMLCanvasElement} mipmap - The canvas for mipmap generation (or similar utility).
-   * @param {HTMLCanvasElement|null} _deprecatedCanvas - Unused legacy slot (pass null).
    * @param {HTMLInputElement} fileUpload - The file input element for resource loading.
    * @param {number} width - The desired width of the game viewport.
    * @param {number} height - The desired height of the game viewport.
    */
-  constructor(canvas, hudCanvas, mipmap, _deprecatedCanvas, fileUpload, width, height) {
+  constructor(canvas, hudCanvas, mipmap, fileUpload, width, height) {
     /** @type {HTMLCanvasElement} */
     this.canvas = canvas;
     /** @type {HTMLCanvasElement} */
@@ -1002,11 +1001,9 @@ export default class GLEngine {
       }
       this._scriptIntervals = [];
     }
-    if (typeof window !== 'undefined') {
-      if (world && window.__pixosWorld === world) {
-        window.__pixosWorld = null;
-      }
-      window.__pixosSelectedMenuAction = null;
+    if (this.context) {
+      this.context.selectedMenuAction = null;
+      this.context.dialogUIMounted = false;
     }
     if (this.lifecycle.matches('running')) {
       this.lifecycle.send({ type: 'STOP' });

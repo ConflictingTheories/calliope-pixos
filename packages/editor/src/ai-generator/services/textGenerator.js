@@ -208,9 +208,9 @@ local player = pixos.get_subject()
 
 pixos.log(pixos.as_obj({ msg = '${description}', caller = _this }))
 
--- TODO: Add your callback logic here
+-- TODO: Add your trigger logic here
 
-pixos.callback_finish(1)`,
+return nil`,
 
     npc: `-- NPC Interaction: ${description}
 local npc = pixos.get_caller()
@@ -244,7 +244,7 @@ pixos.set_mode('explore')
 -- Optional: Play intro cutscene once
 if not pixos.has_flag('zone_${spriteName}_visited') then
     pixos.set_flag('zone_${spriteName}_visited', true)
-    -- pixos.sync({ pixos.play_pxc_cutscene('cutscenes/zone-intro.pxc') })
+    -- pixos.play_cutscene('cutscenes/zone-intro.pxc')
 end
 
 return nil`,
@@ -260,12 +260,7 @@ pixos.log(pixos.as_obj({ msg = 'entering portal', target = targetZone }))
 
 pixos.remove_all_zones()
 
-local steps = {}
-table.insert(steps, { type = 'transition', effect = 'fade', direction = 'out', duration = 500 })
-table.insert(steps, { type = 'load_zone', zone = targetZone, zip = zipPath })
-table.insert(steps, { type = 'transition', effect = 'fade', direction = 'in', duration = 500 })
-
-pixos.sync({ pixos.run_cutscene(steps) })
+pixos.transition_zone(targetZone, 'fade', 500)
 
 return nil`,
 

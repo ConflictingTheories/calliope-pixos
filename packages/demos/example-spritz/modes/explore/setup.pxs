@@ -314,7 +314,7 @@ end
 function ExploreMode.enterPortal(portal)
     local state = pixos.from(portal, 'state')
     if state == 'closed' then
-        pixos.show_notification('The portal is sealed.')
+        pixos.toast('The portal is sealed.')
         return
     end
 
@@ -337,7 +337,7 @@ function ExploreMode.executeZoneTransition()
     if not transition then return end
 
     ExploreMode.state.pendingZoneTransition = nil
-    pixos.load_map(transition.zone)
+    pixos.transition_zone(transition.zone)
 end
 
 -- =============================================================================
@@ -347,7 +347,7 @@ end
 function ExploreMode.openChest(chest)
     local state = pixos.from(chest, 'state')
     if state == 'empty' or state == 'opened' then
-        pixos.show_notification('The chest is empty.')
+        pixos.toast('The chest is empty.')
         return
     end
 
@@ -357,8 +357,8 @@ function ExploreMode.openChest(chest)
     if rawInv then
         local items = pixos.as_table(rawInv)
         for _, item in ipairs(items) do
-            pixos.add_inventory(item)
-            pixos.show_notification('Found: ' .. item)
+            pixos.add_item(item)
+            pixos.toast('Found: ' .. item)
         end
     end
 
@@ -369,7 +369,7 @@ function ExploreMode.openChest(chest)
 
     local onOpen = pixos.from(chest, 'onOpen')
     if onOpen then
-        pixos.run_callback(onOpen, { target = chest })
+        pixos.run_trigger(onOpen, { target = chest })
     end
 end
 
@@ -390,8 +390,8 @@ end
 function ExploreMode.onSpriteCollision(avatar, other)
     local collectible = pixos.from(other, 'collectible')
     if collectible then
-        pixos.add_inventory(collectible)
-        pixos.show_notification('Collected: ' .. collectible)
+        pixos.add_item(collectible)
+        pixos.toast('Collected: ' .. collectible)
         pixos.destroy_sprite(other)
     end
 end

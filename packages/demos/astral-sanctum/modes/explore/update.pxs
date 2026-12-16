@@ -68,11 +68,11 @@ return function(time, params)
       elseif string.find(chosen, 'Dimension Sever', 1, true) then
         AstralState.menuOpen = false
         pixos.hide_action_menu()
-        pixos.play_pxc_cutscene('cutscenes/astral_dimension_sever.pxc')
+        pixos.play_cutscene('cutscenes/astral_dimension_sever.pxc')
       elseif string.find(chosen, 'Celestial Judgment', 1, true) then
         AstralState.menuOpen = false
         pixos.hide_action_menu()
-        pixos.play_pxc_cutscene('cutscenes/celestial_judgment.pxc')
+        pixos.play_cutscene('cutscenes/celestial_judgment.pxc')
       elseif string.find(chosen, 'Challenge Aurelion', 1, true) then
         AstralState.menuOpen = false
         pixos.hide_action_menu()

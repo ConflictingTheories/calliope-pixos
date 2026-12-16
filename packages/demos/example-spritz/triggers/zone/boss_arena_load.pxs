@@ -38,9 +38,7 @@ else
     pixos.emit_particles({8, 3, 1}, { preset = 'darkness', count = 50, life = 4000 });
     
     -- Play the final boss cutscene
-    pixos.sync({
-        pixos.play_pxc_cutscene('cutscenes/final-boss.pxc')
-    });
+    pixos.play_cutscene('cutscenes/final-boss.pxc');
     
     -- After cutscene (boss defeated), mark completion
     pixos.set_flag('boss_defeated', true);
@@ -66,9 +64,7 @@ else
     end;
     
     -- Play victory cutscene
-    pixos.sync({
-        pixos.play_pxc_cutscene('cutscenes/victory.pxc')
-    });
+    pixos.play_cutscene('cutscenes/victory.pxc');
     
     -- Switch to explore mode for post-game
     pixos.set_mode('explore');
@@ -76,7 +72,7 @@ else
 end;
 
 -- Set dramatic dark shader effect
-pixos.set_skybox_shader('cosmic');
+pixos.set_skybox('cosmic');
 
 -- Ambient effects for all four elemental corners
 pixos.emit_particles({3, 5, 0.5}, { preset = 'flame', count = 15, life = 3000 });

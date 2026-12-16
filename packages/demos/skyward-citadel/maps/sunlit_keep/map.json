@@ -20,49 +20,49 @@
       "id": "keep_tower_ne",
       "type": "castle-tower-hexagon-roof",
       "pos": [16, 2, 2],
-      "useScale": [1.05, 1.05, 1.05]
+      "scale": [1.05, 1.05, 1.05]
     },
     {
       "id": "keep_gate_spire",
       "type": "castle-gate",
       "pos": [14, 2, 2],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "keep_banner_w",
       "type": "castle-flag-banner-long",
       "pos": [5, 2, 1],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "tree_nw",
       "type": "tree",
       "pos": [2, 11, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "tree_se",
       "type": "tree",
       "pos": [15, 11, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "crate_1",
       "type": "crate",
       "pos": [5, 6, 0],
-      "useScale": [0.7, 0.7, 0.7]
+      "scale": [0.7, 0.7, 0.7]
     },
     {
       "id": "sign_start",
       "type": "sign",
       "pos": [4, 11, 0],
-      "useScale": [0.8, 0.8, 0.8]
+      "scale": [0.8, 0.8, 0.8]
     },
     {
       "id": "coin_1",
       "type": "coin-gold",
       "pos": [8, 7, 1.2],
-      "useScale": [0.65, 0.65, 0.65],
+      "scale": [0.65, 0.65, 0.65],
       "blocking": false,
       "contactMode": "none"
     },
@@ -70,7 +70,7 @@
       "id": "coin_2",
       "type": "coin-gold",
       "pos": [9, 6, 1.2],
-      "useScale": [0.65, 0.65, 0.65],
+      "scale": [0.65, 0.65, 0.65],
       "blocking": false,
       "contactMode": "none"
     },
@@ -78,7 +78,7 @@
       "id": "jewel_west",
       "type": "jewel",
       "pos": [4, 3, 1.2],
-      "useScale": [0.7, 0.7, 0.7],
+      "scale": [0.7, 0.7, 0.7],
       "blocking": false,
       "contactMode": "none"
     },
@@ -86,7 +86,7 @@
       "id": "heart_east",
       "type": "heart",
       "pos": [14, 8, 0.2],
-      "useScale": [0.65, 0.65, 0.65],
+      "scale": [0.65, 0.65, 0.65],
       "blocking": false,
       "contactMode": "none"
     },
@@ -94,7 +94,7 @@
       "id": "flag_spire",
       "type": "flag",
       "pos": [15, 3, 2],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     }
   ],
   "sprites": [

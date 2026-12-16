@@ -12,7 +12,7 @@ if choice == 0 then
   pixos.set_flag('ff8_tabby_friend', true)
   pixos.play_sfx('audio/sfx/cat_purr.wav')
   pixos.play_sprite_anim('orange_tabby_cat', 'happy')
-  pixos.show_message('Prrrrrr... ♪ Sol rumbles like a tiny sunny engine, rubbing his marmalade cheeks against your boot!', {
+  pixos.show_dialogue('Prrrrrr... ♪ Sol rumbles like a tiny sunny engine, rubbing his marmalade cheeks against your boot!', {
     speaker = 'Sol · Orange Tabby',
     portrait = 'textures/portraits/orange_tabby_cat.png'
   })
@@ -20,7 +20,7 @@ elseif choice == 1 then
   pixos.set_flag('ff8_tabby_friend', true)
   pixos.play_sfx('audio/sfx/cat_purr.wav')
   pixos.play_sprite_anim('orange_tabby_cat', 'belly_roll')
-  pixos.show_message('Mrr-mow~ ♪ Sol flops straight onto his back, flashing four cream paws and pink toe beans before doing a BIIIG stretch!', {
+  pixos.show_dialogue('Mrr-mow~ ♪ Sol flops straight onto his back, flashing four cream paws and pink toe beans before doing a BIIIG stretch!', {
     speaker = 'Sol · Orange Tabby',
     portrait = 'textures/portraits/orange_tabby_cat.png'
   })
@@ -29,7 +29,7 @@ elseif choice == 2 then
   pixos.set_flag('ff8_tabby_friend', true)
   pixos.play_sfx('audio/sfx/cat_meow_low.wav')
   pixos.play_sprite_anim('orange_tabby_cat', 'pounce')
-  pixos.show_message('MROW!! ♪ Sol pounces straight at the hot dog crumb in mid-air! Zell definitely wonders where his second lunch always goes...', {
+  pixos.show_dialogue('MROW!! ♪ Sol pounces straight at the hot dog crumb in mid-air! Zell definitely wonders where his second lunch always goes...', {
     speaker = 'Sol · Orange Tabby',
     portrait = 'textures/portraits/orange_tabby_cat.png'
   })
@@ -39,13 +39,13 @@ else
   if nextFollow then
     pixos.play_sfx('audio/sfx/cat_meow_low.wav')
     pixos.play_sprite_anim('orange_tabby_cat', 'happy')
-    pixos.show_message('Mrrr-ow! Sol adjusts his teal bandana and bounds right along beside you!', {
+    pixos.show_dialogue('Mrrr-ow! Sol adjusts his teal bandana and bounds right along beside you!', {
       speaker = 'Sol · Orange Tabby',
       portrait = 'textures/portraits/orange_tabby_cat.png'
     })
   else
     pixos.play_sprite_anim('orange_tabby_cat', 'sleep')
-    pixos.show_message('Zzz... Sol curls into a golden cinnamon bun for an afternoon catnap.', {
+    pixos.show_dialogue('Zzz... Sol curls into a golden cinnamon bun for an afternoon catnap.', {
       speaker = 'Sol · Orange Tabby',
       portrait = 'textures/portraits/orange_tabby_cat.png'
     })

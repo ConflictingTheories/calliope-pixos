@@ -25,111 +25,36 @@ if air_complete then trials_complete = trials_complete + 1 end;
 
 -- Different dialogue based on progress
 if boss_defeated then
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Hail, Champion of the Elements!",
-                    "Your victory will be remembered for ages!",
-                    "The four elemental guardians bow before you.",
-                    "You have brought honor to all warriors!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Knight Guard',
+        "Hail, Champion of the Elements!\nYour victory will be remembered for ages!\nThe four elemental guardians bow before you.\nYou have brought honor to all warriors!"
+    );
 elseif trials_complete >= 4 then
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Incredible! All four shards obtained!",
-                    "The boss chamber is now accessible!",
-                    "Remember everything you've learned:",
-                    "Passion, Adaptation, Endurance, Freedom!",
-                    "May these virtues guide your blade!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Knight Guard',
+        "Incredible! All four shards obtained!\nThe boss chamber is now accessible!\nRemember everything you've learned:\nPassion, Adaptation, Endurance, Freedom!\nMay these virtues guide your blade!"
+    );
 elseif trials_complete == 3 then
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Three shards! Only one trial remains!",
-                    "You're almost ready to face the Dark Lord!",
-                    "Complete the final trial and return victorious!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Knight Guard',
+        "Three shards! Only one trial remains!\nYou're almost ready to face the Dark Lord!\nComplete the final trial and return victorious!"
+    );
 elseif trials_complete == 2 then
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Two shards acquired! Excellent progress!",
-                    "You're halfway to unlocking the boss chamber.",
-                    "Two more trials await in the dungeon.",
-                    "Stay focused, warrior!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Knight Guard',
+        "Two shards acquired! Excellent progress!\nYou're halfway to unlocking the boss chamber.\nTwo more trials await in the dungeon.\nStay focused, warrior!"
+    );
 elseif trials_complete == 1 then
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Your first shard! A great start!",
-                    "Three more trials await you.",
-                    "Each element teaches a different lesson.",
-                    "Remember: adapt your strategy to each foe!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Knight Guard',
+        "Your first shard! A great start!\nThree more trials await you.\nEach element teaches a different lesson.\nRemember: adapt your strategy to each foe!"
+    );
 else
     -- Combat tutorial dialogue
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Greetings, aspiring hero!",
-                    "The dungeon contains four elemental chambers.",
-                    "FIRE tests your passion and willpower.",
-                    "WATER tests your adaptability.",
-                    "EARTH tests your endurance.",
-                    "AIR tests your agility and freedom.",
-                    "Enter the dungeon portal when ready!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Knight Guard',
+        "Greetings, aspiring hero!\nThe dungeon contains four elemental chambers.\nFIRE tests your passion and willpower.\nWATER tests your adaptability.\nEARTH tests your endurance.\nAIR tests your agility and freedom.\nEnter the dungeon portal when ready!"
+    );
 end;
 
 return nil;

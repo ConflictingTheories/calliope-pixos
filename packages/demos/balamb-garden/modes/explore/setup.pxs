@@ -72,8 +72,8 @@ pixos.register_mode('explore', {
     pixos.reset_hud()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
-    pixos.set_effect('bloom', true, { uThreshold = 0.9, uIntensity = 0.14, uRadius = 1.4 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.16, uSoftness = 0.72 })
+    pixos.set_post_effect('bloom', { uThreshold = 0.9, uIntensity = 0.14, uRadius = 1.4 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.16, uSoftness = 0.72 })
     pixos.hide_action_menu()
     return {}
   end,

@@ -626,7 +626,7 @@ putTrigger(
 putTrigger(
   'sprite/lyra_welcome',
   `pixos.play_sfx('audio/sfx/chime.ogg')
-pixos.show_message(
+pixos.show_dialogue(
   'Guide Lyra: Welcome to Lantern Plaza Online! Walk around with friends, press 1/2/3 to emote, and light all three lantern beacons together.',
   { speaker = 'Guide Lyra', portrait = 'textures/portraits/guide_lyra.png' }
 )\n`

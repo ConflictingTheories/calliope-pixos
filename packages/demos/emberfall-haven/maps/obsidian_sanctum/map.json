@@ -20,43 +20,43 @@
       "id": "col_nw",
       "type": "dungeon-column",
       "pos": [4, 3, 0],
-      "useScale": [1.1, 1.1, 1.1]
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "col_ne",
       "type": "dungeon-column",
       "pos": [11, 3, 0],
-      "useScale": [1.1, 1.1, 1.1]
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "col_sw",
       "type": "dungeon-column",
       "pos": [4, 9, 0],
-      "useScale": [1.1, 1.1, 1.1]
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "col_se",
       "type": "dungeon-column",
       "pos": [11, 9, 0],
-      "useScale": [1.1, 1.1, 1.1]
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "sanctum_chest_3d",
       "type": "dungeon-chest",
       "pos": [2, 3, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "sanctum_barrel",
       "type": "dungeon-barrel",
       "pos": [2, 10, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "shard_sanctum",
       "type": "dungeon-coin",
       "pos": [8, 4, 1.35],
-      "useScale": [0.85, 0.85, 0.85],
+      "scale": [0.85, 0.85, 0.85],
       "blocking": false,
       "contactMode": "none"
     }

@@ -143,7 +143,7 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
       {/* Search */}
       <div className="template-search">
         <InputGroup inside>
-          <Input placeholder="Search templates..." value={searchQuery} onChange={setSearchQuery} />
+          <Input placeholder="Search templates..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           <InputGroup.Addon>🔍</InputGroup.Addon>
         </InputGroup>
       </div>

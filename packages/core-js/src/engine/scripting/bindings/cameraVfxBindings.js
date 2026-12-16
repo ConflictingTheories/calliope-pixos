@@ -266,17 +266,6 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       zone.applyAtmosphere({ preset: String(preset || 'astral'), ...overrides });
       return true;
     },
-    play_pixel_transition: async (kind = 'bayer_fade', optsTbl) => {
-      try {
-        const opts = toPlainVal(optsTbl) || {};
-        if (typeof engine.playPixelTransition !== 'function') return false;
-        await engine.playPixelTransition(String(kind), opts);
-        return true;
-      } catch (e) {
-        console.warn('[play_pixel_transition] failed:', e);
-        return false;
-      }
-    },
     register_vfx_definition: defTbl => {
       const def = toPlainVal(defTbl);
       if (!def || typeof def !== 'object') return null;
@@ -285,16 +274,6 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         return Array.isArray(ids) ? ids[0] || null : ids || null;
       } catch (e) {
         console.warn('[register_vfx_definition] failed:', e);
-        return null;
-      }
-    },
-    play_vfx_definition: (defTbl, optsTbl) => {
-      const def = toPlainVal(defTbl);
-      if (!def || typeof def !== 'object') return null;
-      try {
-        return engine.playVfxDefinition?.(def, toPlainVal(optsTbl) || {}) || null;
-      } catch (e) {
-        console.warn('[play_vfx_definition] failed:', e);
         return null;
       }
     },

@@ -104,7 +104,7 @@ pixos.register_mode('tactics', {
     return {}
   end,
   teardown = function(params)
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.clear_tile_overlay(0)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()

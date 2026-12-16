@@ -42,11 +42,8 @@ export function createAudioBindings({ engine, toPlainVal }) {
   };
 
   return {
-    play_sound,
-    play_music,
-    stop_music,
-    play_bgm: src => play_music(src),
-    stop_bgm: () => stop_music(),
+    play_bgm: (src, opts) => play_music(src, opts),
+    stop_bgm: (fadeOut = 1.5) => stop_music(fadeOut),
     play_sfx: (src, loop = false) => play_sound(src, loop),
     stop_audio: src => {
       try {

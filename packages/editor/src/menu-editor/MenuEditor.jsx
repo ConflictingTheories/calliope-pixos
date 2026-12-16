@@ -716,14 +716,14 @@ export default function MenuEditor({
                     <span>Label</span>
                     <Input
                       value={item.label}
-                      onChange={value => updateItem(selectedItem, { label: value })}
+                      onChange={e => updateItem(selectedItem, { label: e.target.value })}
                     />
                   </label>
                   <label>
                     <span>ID</span>
                     <Input
                       value={item.id}
-                      onChange={value => updateItem(selectedItem, { id: value })}
+                      onChange={e => updateItem(selectedItem, { id: e.target.value })}
                     />
                     {SLUG(item.id) !== item.id && (
                       <small className="ps-menu-editor__warn">
@@ -739,7 +739,7 @@ export default function MenuEditor({
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       <Input
                         value={item.action}
-                        onChange={value => updateItem(selectedItem, { action: value })}
+                        onChange={e => updateItem(selectedItem, { action: e.target.value })}
                         placeholder="e.g. new_game, open_settings"
                       />
                       <select
@@ -791,7 +791,8 @@ export default function MenuEditor({
                 <span>Title</span>
                 <Input
                   value={menu?.title ?? ''}
-                  onChange={value => {
+                  onChange={e => {
+                    const value = e.target.value;
                     const patch = { title: value };
                     updateMenu(patch);
                     // A freshly-added menu keeps a placeholder key (menu-2…).
@@ -1073,7 +1074,7 @@ function MenuIdField({ value, onCommit }) {
   return (
     <Input
       value={draft}
-      onChange={setDraft}
+      onChange={e => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={event => {
         if (event.key === 'Enter') {

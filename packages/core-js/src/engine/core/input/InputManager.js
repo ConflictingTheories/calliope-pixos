@@ -21,7 +21,6 @@ import { Direction } from '../../utils/enums.js';
 const KNOWN_AVATAR_ACTIONS = new Set([
   'animate',
   'changezone',
-  'chat',
   'dialogue',
   'face',
   'greeting',
@@ -443,7 +442,7 @@ export default class InputManager {
   /**
    * Gets the appropriate action for the avatar based on current input and mode mappings.
    * @param {Avatar} avatar - The avatar to get action for.
-   * @returns {ActionLoader|null} Action to perform or null.
+   * @returns {Promise<Action|null>|null} Action to perform or null.
    */
   getAvatarAction(avatar) {
     if (this.engine?.isGameplayLocked?.()) return null;
@@ -502,25 +501,18 @@ export default class InputManager {
               ['resume', 'inventory']
             );
           }
-          case 'chat':
-            return new ActionLoader(
-              this.engine,
-              'chat',
-              ['>:', true, { autoclose: false }],
-              avatar
-            );
           case 'patrol':
           case 'run':
             return null;
           case 'interact':
-            return new ActionLoader(
+            return ActionLoader.load(
               this.engine,
               'interact',
               [avatar.pos.toArray(), avatar.facing, avatar.zone.world],
               avatar
             );
           case 'help':
-            return new ActionLoader(
+            return ActionLoader.load(
               this.engine,
               'dialogue',
               ['Welcome! You pressed help! Press Escape to close', false, { autoclose: true }],
@@ -588,7 +580,7 @@ export default class InputManager {
                   }
                   avatar.faceDir(Direction.spriteSequence(facing));
                   avatar.zone.world.addEvent(
-                    new EventLoader(
+                    EventLoader.load(
                       this.engine,
                       'camera',
                       ['pan', { from, to, duration: 1 }],
@@ -607,7 +599,7 @@ export default class InputManager {
                   }
                   avatar.faceDir(Direction.spriteSequence(facing));
                   avatar.zone.world.addEvent(
-                    new EventLoader(
+                    EventLoader.load(
                       this.engine,
                       'camera',
                       ['pan', { from, to, duration: 1 }],
@@ -645,7 +637,7 @@ export default class InputManager {
               return null; // Don't create action for camera controls
             }
             return KNOWN_AVATAR_ACTIONS.has(action)
-              ? new ActionLoader(this.engine, action, [], avatar)
+              ? ActionLoader.load(this.engine, action, [], avatar)
               : null;
         }
       }

@@ -9,7 +9,7 @@ import { test, describe, expect, beforeEach, vi } from 'vitest';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../src/utils/security.js';
 import ZoneHandler from '../src/v2/zoneHandler.js';
 import ClientManager from '../src/v2/clientManager.js';
-import { RedisStore } from '../src/utils/redisStore.js';
+import { StateStore } from '../src/utils/stateStore.js';
 
 describe('RateLimiter', () => {
   let limiter;
@@ -230,7 +230,7 @@ describe('ConnectionTracker', () => {
   });
 });
 
-describe('ZoneHandler security, cleanup, and RedisStore integration', () => {
+describe('ZoneHandler security, cleanup, and StateStore integration', () => {
   function mockSocket() {
     return {
       readyState: 1,
@@ -283,9 +283,9 @@ describe('ZoneHandler security, cleanup, and RedisStore integration', () => {
     }
   });
 
-  test('prunes _rateState and roomSnapshots on disconnect and syncs RedisStore', async () => {
+  test('prunes _rateState and roomSnapshots on disconnect and syncs StateStore', async () => {
     const cm = new ClientManager();
-    const store = new RedisStore();
+    const store = new StateStore();
     const zh = new ZoneHandler(cm, { stateStore: store });
     const wsA = mockSocket();
     cm.setClient('p1', { ws: wsA });

@@ -14,8 +14,8 @@ SPRITE_DECLARATIONS["guide_lyra"] = {
 function play_guide_lyra_action(actionName)
   local decl = SPRITE_DECLARATIONS["guide_lyra"]
   local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
-  if pixos and pixos.sprite_anim then
-    pixos.sprite_anim("guide_lyra", anim)
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("guide_lyra", anim)
   end
   return anim
 end

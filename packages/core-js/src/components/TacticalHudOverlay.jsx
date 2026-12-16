@@ -63,12 +63,7 @@ export default function TacticalHudOverlay({
   const getEngine = useCallback(() => engine || null, [engine]);
   const getWorld = useCallback(() => {
     const eng = getEngine();
-    return (
-      eng?.getContext?.()?.world ||
-      eng?.spritz?.world ||
-      eng?.world ||
-      (typeof window !== 'undefined' ? window.__pixosWorld : null)
-    );
+    return eng?.getContext?.()?.world || eng?.spritz?.world || eng?.world || null;
   }, [getEngine]);
   const isPreview = Boolean(previewState);
   const [touchOverride, setTouchOverride] = useState(null);
@@ -284,8 +279,9 @@ export default function TacticalHudOverlay({
   // Sync world state for dialogue/choices reactively via engine prop and pixos:dialog-update / pixos:world-ready events.
   useEffect(() => {
     if (!renderDialogue || isPreview) return undefined;
-    if (typeof window !== 'undefined') {
-      window.__pixosDialogUIMounted = true;
+    const ctx = getEngine()?.getContext?.();
+    if (ctx) {
+      ctx.dialogUIMounted = true;
     }
     const syncFromWorld = () => {
       try {
@@ -318,13 +314,13 @@ export default function TacticalHudOverlay({
     window.addEventListener('pixos:world-ready', onDialogUpdate);
     syncFromWorld();
     return () => {
-      if (typeof window !== 'undefined') {
-        window.__pixosDialogUIMounted = false;
+      if (ctx) {
+        ctx.dialogUIMounted = false;
       }
       window.removeEventListener('pixos:dialog-update', onDialogUpdate);
       window.removeEventListener('pixos:world-ready', onDialogUpdate);
     };
-  }, [renderDialogue, isPreview, getWorld]);
+  }, [renderDialogue, isPreview, getEngine, getWorld]);
 
   // Synchronize HUD modal overlays with the engine's centralized UiFocusManager.
   useEffect(() => {
@@ -367,8 +363,9 @@ export default function TacticalHudOverlay({
       if (world) {
         world._selectedMenuAction = item;
       }
-      if (typeof window !== 'undefined') {
-        window.__pixosSelectedMenuAction = item;
+      const ctx = getEngine()?.getContext?.();
+      if (ctx) {
+        ctx.selectedMenuAction = item;
       }
       getEngine()?.inputManager?.flushTransientInput?.();
       window.dispatchEvent(

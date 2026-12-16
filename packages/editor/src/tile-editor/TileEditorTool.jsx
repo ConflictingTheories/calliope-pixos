@@ -4,26 +4,56 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (P3-10) Tile editor migrated onto the new core.  Document
- * access via the registry, save via the command bus (undoable),
- * shell commands registered for the palette.
+ * Document access via DocumentRegistry, save via CommandBus,
+ * and shell command registration for the tile editor.
  */
 
+import PropTypes from 'prop-types';
 import TileEditor from './index.jsx';
-import { createMigratedTool } from '../shell/migrateTool.jsx';
+import { useRepositoryDocument } from '../shared/hooks/useRepositoryDocument.js';
 
-export const TileEditorTool = createMigratedTool({
-  kind: 'json',
-  View: TileEditor,
-  mapProps: ({ documentPath }) => ({ tabId: documentPath, documentPath }),
-  commands: [
-    {
-      id: 'tile-editor.add-tile',
-      title: 'Add tile',
-      group: 'tile-editor',
-      run: () => document.dispatchEvent(new CustomEvent('px:tile-add')),
-    },
-  ],
-});
+const TILE_EDITOR_COMMANDS = [
+  {
+    id: 'tile-editor.add-tile',
+    title: 'Add tile',
+    group: 'tile-editor',
+    run: () => document.dispatchEvent(new CustomEvent('px:tile-add')),
+  },
+];
+
+/**
+ * Repository-backed Tile Editor tool wrapper.
+ * @param {{ documentPath: string, core: object, bytes?: any, text?: string, initialProps?: object }} props
+ * @returns {JSX.Element}
+ */
+export function TileEditorTool({ documentPath, core, bytes, text, initialProps = {} }) {
+  const { content, resolveAsset, handleSave } = useRepositoryDocument({
+    documentPath,
+    core,
+    kind: 'json',
+    bytes,
+    text,
+    commandDefs: TILE_EDITOR_COMMANDS,
+  });
+
+  return (
+    <TileEditor
+      tabId={documentPath}
+      documentPath={documentPath}
+      {...initialProps}
+      content={content}
+      onSave={initialProps.onSave || handleSave}
+      resolveAsset={resolveAsset}
+    />
+  );
+}
+
+TileEditorTool.propTypes = {
+  documentPath: PropTypes.string,
+  core: PropTypes.object,
+  bytes: PropTypes.any,
+  text: PropTypes.string,
+  initialProps: PropTypes.object,
+};
 
 export default TileEditorTool;

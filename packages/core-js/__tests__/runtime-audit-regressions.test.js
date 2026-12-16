@@ -234,6 +234,7 @@ Guard: Only initiates may pass.
     const capturedUniforms = [];
     const glObj = {
       bindBuffer: vi.fn(),
+      bindVertexArray: vi.fn(),
       bufferData: vi.fn(),
       createBuffer: () => ({}),
       drawElements: vi.fn(),
@@ -263,9 +264,7 @@ Guard: Only initiates may pass.
     const obj = new Object3D({ gl: glObj, frameCount: 8, renderManager: fakeRm }, { id: 'ship' });
     obj.isSelected = false;
     obj.mesh = {
-      vertexBuffer: {},
-      normalBuffer: {},
-      textureBuffer: {},
+      vao: {},
       indexBuffer: { numItems: 6 },
     };
     obj.drawTexturedObj();

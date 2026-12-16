@@ -1189,6 +1189,7 @@ export default class Sprite extends Loadable {
    */
   addAction = async action => {
     action = await Promise.resolve(action);
+    if (!action) return;
     if (this.actionDict[action.id]) this.removeAction(action.id);
     this.actionDict[action.id] = action;
     this.actionList.push(action);
@@ -1426,7 +1427,7 @@ export default class Sprite extends Loadable {
    */
   faceDir = (facing, override = false) => {
     if ((!override && this.facing === facing) || facing === Direction.None) return null;
-    return new ActionLoader(this.engine, 'face', [facing], this);
+    return ActionLoader.load(this.engine, 'face', [facing], this);
   };
 
   /**
@@ -1450,7 +1451,7 @@ export default class Sprite extends Loadable {
     }
     this.speech.writeText(greeting);
     this.speech.loadImage();
-    return new ActionLoader(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+    return ActionLoader.load(this.engine, 'greeting', [greeting, { autoclose: true }], this);
   };
 
   /**

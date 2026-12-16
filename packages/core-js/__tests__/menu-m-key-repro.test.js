@@ -86,7 +86,7 @@ async function bootDemo(demoPath, demoId, engines) {
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
-  const engine = new GLEngine(canvas, hudCanvas, mipmapCanvas, gamepadCanvas, fileInput, 1280, 720);
+  const engine = new GLEngine(canvas, hudCanvas, mipmapCanvas, fileInput, 1280, 720);
   engines.push(engine);
   engine.gameFile = file;
   const player = new SpritzPlayer();

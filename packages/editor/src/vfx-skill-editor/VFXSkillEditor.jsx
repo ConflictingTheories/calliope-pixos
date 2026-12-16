@@ -17,7 +17,6 @@ import {
   BUILTIN_VFX_DEFINITIONS,
   buildVfxArgs,
 } from 'pixospritz-core/engine/core/vfx/builtinVfxDefinitions.js';
-import { normalizeVfxStepsToTracks } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import { Button } from '@pixospritz/ui';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
@@ -1334,10 +1333,6 @@ export default function VFXSkillEditor({
     if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
     if (Array.isArray(initialMetadata?.tracks) && initialMetadata.tracks.length > 0) {
       return initialMetadata.tracks;
-    }
-    if (Array.isArray(initialMetadata?.steps) && initialMetadata.steps.length > 0) {
-      const normalized = normalizeVfxStepsToTracks(initialMetadata.steps);
-      if (normalized.length > 0) return normalized;
     }
     if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
     return DEFAULT_TRACKS;

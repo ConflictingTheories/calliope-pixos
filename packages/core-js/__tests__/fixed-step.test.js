@@ -91,7 +91,7 @@ describe('GLEngine deterministic fixed-step integration', () => {
     const { default: GLEngine } = await import('../src/engine/core/index.js');
 
     const runAtHz = hz => {
-      const engine = new GLEngine(null, null, null, null, null, 640, 480);
+      const engine = new GLEngine(null, null, null, null, 640, 480);
       const bodies = makeBodies(77, 4);
       for (const b of bodies) engine.physicsManager.addBody(b, 10, 10);
       const fixedCalls = [];
@@ -119,7 +119,7 @@ describe('GLEngine deterministic fixed-step integration', () => {
 
   it('freezes simulation steps during hitStop and scales cleanly during slow-mo', async () => {
     const { default: GLEngine } = await import('../src/engine/core/index.js');
-    const engine = new GLEngine(null, null, null, null, null, 640, 480);
+    const engine = new GLEngine(null, null, null, null, 640, 480);
 
     engine.hitStop(50);
     const frozen = engine.stepSimulation(0.025, 25);

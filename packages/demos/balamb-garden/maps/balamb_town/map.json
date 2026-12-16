@@ -78,13 +78,13 @@
       "id": "town_hotel_building",
       "type": "balamb_town_ext",
       "pos": [4.2, 2.2, 0.05],
-      "useScale": [1.3, 1.3, 1.3]
+      "scale": [1.3, 1.3, 1.3]
     },
     {
       "id": "harbor_caravel",
       "type": "balamb_harbor_ship",
       "pos": [14.8, 12.8, 0.05],
-      "useScale": [1.6, 1.6, 1.6]
+      "scale": [1.6, 1.6, 1.6]
     }
   ],
   "sprites": [

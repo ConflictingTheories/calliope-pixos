@@ -195,7 +195,7 @@
       "type": "cube",
       "mtl": false,
       "pos": [7, 10, 0],
-      "useScale": [0.5, 0.5, 0.5]
+      "scale": [0.5, 0.5, 0.5]
     },
     {
       "id": "village-bench",

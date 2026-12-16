@@ -70,7 +70,7 @@ describe('PixoScript runtime integration', () => {
     interpreter.initLibrary();
 
     await expect(
-      interpreter.run("pixos.sync({ pixos.play_pxc_cutscene('cutscenes/game-intro.pxc') })")
+      interpreter.run("pixos.play_cutscene('cutscenes/game-intro.pxc')")
     ).resolves.toBeUndefined();
     expect(engine.assetLoader.load).toHaveBeenCalledWith('cutscenes/game-intro.pxc');
   });

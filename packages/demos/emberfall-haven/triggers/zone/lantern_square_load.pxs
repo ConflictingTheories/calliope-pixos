@@ -9,5 +9,5 @@ pixos.ui.toast(pixos.t('zone.lantern_square'), { kind = 'info', durationMs = 240
 if not pixos.get_flag('haven_intro_seen') then
   pixos.set_flag('haven_intro_seen', true)
   pixos.wait(250)
-  pixos.play_pxc_cutscene('cutscenes/haven_opening.pxc')
+  pixos.play_cutscene('cutscenes/haven_opening.pxc')
 end

@@ -600,7 +600,7 @@ function AIGenerator({
                 as="textarea"
                 rows={modality === 'game' ? 5 : 3}
                 value={prompt}
-                onChange={setPrompt}
+                onChange={e => setPrompt(e.target.value)}
                 placeholder={
                   modality === 'game'
                     ? 'e.g., Create a fantasy RPG where a young mage must collect 4 elemental crystals from different dungeons. Include a mentor NPC, shopkeeper, and final boss. The game should have an intro cutscene and quest dialogues...'

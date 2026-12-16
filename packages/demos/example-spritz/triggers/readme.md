@@ -133,7 +133,7 @@ play_cutscene("cutscene-name")
 ```lua
 set_flag("flag_name", true)
 get_flag("flag_name")
-add_inventory("item_id")
+add_item("item_id")
 set_mode("explore|tactics|fight")
 ```
 

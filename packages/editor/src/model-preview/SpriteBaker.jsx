@@ -893,7 +893,7 @@ export default function SpriteBaker({
               )}
               <label className="sprite-baker__field">
                 <span>Sprite ID</span>
-                <Input value={spriteId} onChange={setSpriteId} placeholder="e.g. knight_hero" />
+                <Input value={spriteId} onChange={e => setSpriteId(e.target.value)} placeholder="e.g. knight_hero" />
               </label>
               {parsedAsset && (
                 <div className="sprite-baker__modular-box">
@@ -1045,13 +1045,13 @@ export default function SpriteBaker({
               <h3>1. Blender Source (.blend / .fbx)</h3>
               <label className="sprite-baker__field">
                 <span>Sprite ID</span>
-                <Input value={spriteId} onChange={setSpriteId} placeholder="hero" />
+                <Input value={spriteId} onChange={e => setSpriteId(e.target.value)} placeholder="hero" />
               </label>
               <label className="sprite-baker__field">
                 <span>Blend file path</span>
                 <Input
                   value={blendFile}
-                  onChange={setBlendFile}
+                  onChange={e => setBlendFile(e.target.value)}
                   placeholder="characterMedium.blend"
                 />
               </label>
@@ -1059,7 +1059,7 @@ export default function SpriteBaker({
                 <span>Actions (comma-separated, blank = all)</span>
                 <Input
                   value={blenderActions}
-                  onChange={setBlenderActions}
+                  onChange={e => setBlenderActions(e.target.value)}
                   placeholder="Idle,Walk,Attack"
                 />
               </label>
@@ -1067,7 +1067,7 @@ export default function SpriteBaker({
                 <span>Output folder</span>
                 <Input
                   value={blenderOutDir}
-                  onChange={setBlenderOutDir}
+                  onChange={e => setBlenderOutDir(e.target.value)}
                   placeholder="./baked_sprites"
                 />
               </label>
@@ -1079,7 +1079,7 @@ export default function SpriteBaker({
               <h3>Import Blender / External Sprite Sheet</h3>
               <label className="sprite-baker__field">
                 <span>Sprite ID</span>
-                <Input value={spriteId} onChange={setSpriteId} placeholder="hero" />
+                <Input value={spriteId} onChange={e => setSpriteId(e.target.value)} placeholder="hero" />
               </label>
               <div className="sprite-baker__row">
                 <Button size="sm" onClick={() => importPngRef.current?.click()}>

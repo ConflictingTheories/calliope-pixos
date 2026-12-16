@@ -20,24 +20,14 @@ if pixos.has_flag(zone_flag) then
 end
 
 -- Fade out transition before cutscene
-pixos.sync({ 
-    pixos.run_cutscene({
-        { type = 'transition', effect = 'fade', direction = 'out', duration = 300 }
-    })
-});
+pixos.play_transition('bayer_fade', { duration = 300 });
 
 -- Play the zone introduction cutscene
 pixos.log('Playing zone introduction cutscene...');
-pixos.sync({
-    pixos.play_pxc_cutscene('cutscenes/elemental-gathering.pxc')
-});
+pixos.play_cutscene('cutscenes/elemental-gathering.pxc');
 
 -- Fade back in after cutscene
-pixos.sync({ 
-    pixos.run_cutscene({
-        { type = 'transition', effect = 'fade', direction = 'in', duration = 300 }
-    })
-});
+pixos.play_transition('bayer_fade', { duration = 300 });
 
 -- Mark this zone intro as seen
 pixos.set_flag(zone_flag, true);

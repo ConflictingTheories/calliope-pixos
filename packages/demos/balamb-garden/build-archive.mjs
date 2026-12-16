@@ -1300,14 +1300,14 @@ function buildBalambGardenMap() {
         id: 'garden_ring_3d',
         type: 'garden_directory_ring',
         pos: [10.5, 11.5, 0.05],
-        useScale: [1.35, 1.35, 1.35],
+        scale: [1.35, 1.35, 1.35],
       },
-      { id: 'quad_pine_w', type: 'world_pine', pos: [3.2, 2.2, 1.0], useScale: [0.85, 0.85, 0.85] },
+      { id: 'quad_pine_w', type: 'world_pine', pos: [3.2, 2.2, 1.0], scale: [0.85, 0.85, 0.85] },
       {
         id: 'quad_pine_e',
         type: 'world_pine',
         pos: [18.2, 2.2, 1.0],
-        useScale: [0.85, 0.85, 0.85],
+        scale: [0.85, 0.85, 0.85],
       },
     ],
     sprites: [
@@ -1530,23 +1530,23 @@ function buildBalambOverworldMap() {
         id: 'garden_ext_landmark',
         type: 'balamb_garden_ext',
         pos: [4.2, 3.2, 0.05],
-        useScale: [1.4, 1.4, 1.4],
+        scale: [1.4, 1.4, 1.4],
       },
       {
         id: 'balamb_town_landmark',
         type: 'balamb_town_ext',
         pos: [3.2, 9.0, 0.05],
-        useScale: [1.25, 1.25, 1.25],
+        scale: [1.25, 1.25, 1.25],
       },
       {
         id: 'fire_cavern_landmark',
         type: 'fire_cavern_arch',
         pos: [21.0, 5.2, 1.0],
-        useScale: [1.35, 1.35, 1.35],
+        scale: [1.35, 1.35, 1.35],
       },
-      { id: 'ow_pine_1', type: 'world_pine', pos: [10.0, 3.2, 0.0], useScale: [1.0, 1.0, 1.0] },
-      { id: 'ow_pine_2', type: 'world_pine', pos: [12.5, 4.4, 0.0], useScale: [1.1, 1.1, 1.1] },
-      { id: 'ow_pine_3', type: 'world_pine', pos: [14.2, 2.8, 0.0], useScale: [0.95, 0.95, 0.95] },
+      { id: 'ow_pine_1', type: 'world_pine', pos: [10.0, 3.2, 0.0], scale: [1.0, 1.0, 1.0] },
+      { id: 'ow_pine_2', type: 'world_pine', pos: [12.5, 4.4, 0.0], scale: [1.1, 1.1, 1.1] },
+      { id: 'ow_pine_3', type: 'world_pine', pos: [14.2, 2.8, 0.0], scale: [0.95, 0.95, 0.95] },
     ],
     sprites: [
       { id: 'avatar', type: 'squall', pos: [6, 5, 0], facing: 'E' },
@@ -1742,13 +1742,13 @@ function buildBalambTownMap() {
         id: 'town_hotel_building',
         type: 'balamb_town_ext',
         pos: [4.2, 2.2, 0.05],
-        useScale: [1.3, 1.3, 1.3],
+        scale: [1.3, 1.3, 1.3],
       },
       {
         id: 'harbor_caravel',
         type: 'balamb_harbor_ship',
         pos: [14.8, 12.8, 0.05],
-        useScale: [1.6, 1.6, 1.6],
+        scale: [1.6, 1.6, 1.6],
       },
     ],
     sprites: [
@@ -1952,7 +1952,7 @@ function buildFireCavernMap() {
         id: 'cavern_inner_arch',
         type: 'fire_cavern_arch',
         pos: [1.5, 7.0, 0.0],
-        useScale: [1.15, 1.15, 1.15],
+        scale: [1.15, 1.15, 1.15],
       },
     ],
     sprites: [
@@ -2376,8 +2376,8 @@ pixos.register_mode('explore', {
     pixos.reset_hud()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
-    pixos.set_effect('bloom', true, { uThreshold = 0.9, uIntensity = 0.14, uRadius = 1.4 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.16, uSoftness = 0.72 })
+    pixos.set_post_effect('bloom', { uThreshold = 0.9, uIntensity = 0.14, uRadius = 1.4 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.16, uSoftness = 0.72 })
     pixos.hide_action_menu()
     return {}
   end,
@@ -2548,7 +2548,7 @@ return function(time, params)
         FF8Local.menuOpen = false
         pixos.hide_action_menu()
         local gfStr = ff8_flag('ff8_has_ifrit', false) and 'Shiva + Ifrit' or 'Shiva'
-        pixos.show_message(
+        pixos.show_dialogue(
           'Squall HP ' .. tostring(ff8_flag('ff8_hp', 520)) .. '/' .. tostring(ff8_flag('ff8_max_hp', 520)) ..
           ' | MP ' .. tostring(ff8_flag('ff8_mp', 80)) .. '/' .. tostring(ff8_flag('ff8_max_mp', 80)) ..
           ' | Junction GFs: ' .. gfStr ..
@@ -2838,8 +2838,8 @@ pixos.register_mode('battle', {
     FF8Battle.enemyHp = FF8Battle.enemyMaxHp
     pixos.play_bgm('audio/music/bgm_battle.wav')
     pixos.camera_hd2d_preset()
-    pixos.set_effect('bloom', true, { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.2, uSoftness = 0.68 })
+    pixos.set_post_effect('bloom', { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.2, uSoftness = 0.68 })
     pixos.show_banner('BATTLE START — ' .. FF8Battle.enemyName, '#38bdf8', 1500)
     ff8_open_battle_menu()
     return {}
@@ -3057,7 +3057,7 @@ return function(time, params)
       pixos.set_flag('ff8_has_ifrit', true)
       pixos.set_flag('ifrit_subdued', true)
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
-      pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc')
+      pixos.play_cutscene('cutscenes/seed_pass.pxc')
     else
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
       pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
@@ -3126,13 +3126,13 @@ pixos.show_banner('FIRE CAVERN — Time Trial Initiated', '#f97316', 1800)
 
 putTrigger(
   'sprite/quistis_brief',
-  `pixos.play_pxc_cutscene('cutscenes/garden_morning.pxc')
+  `pixos.play_cutscene('cutscenes/garden_morning.pxc')
 `
 );
 
 putTrigger(
   'sprite/zell_banter',
-  `pixos.show_message("Yo Squall! Cafeteria ran out of hot dogs again, so let's work off the steam on those overworld Bite Bugs!", {
+  `pixos.show_dialogue("Yo Squall! Cafeteria ran out of hot dogs again, so let's work off the steam on those overworld Bite Bugs!", {
   speaker = 'Zell Dincht',
   portrait = 'textures/portraits/zell.png'
 })
@@ -3141,7 +3141,7 @@ putTrigger(
 
 putTrigger(
   'sprite/selphie_tour',
-  `pixos.show_message("The Garden Festival committee needs recruits! Come back safe from Fire Cavern with Ifrit on our side, okay?", {
+  `pixos.show_dialogue("The Garden Festival committee needs recruits! Come back safe from Fire Cavern with Ifrit on our side, okay?", {
   speaker = 'Selphie Tilmitt',
   portrait = 'textures/portraits/selphie.png'
 })
@@ -3150,7 +3150,7 @@ putTrigger(
 
 putTrigger(
   'sprite/cadet_junction',
-  `pixos.show_message("Tip from the Training Terminal: Junction Blizzard to Elem-Atk, or summon GF Shiva against Fire-elemental foes in Fire Cavern!", {
+  `pixos.show_dialogue("Tip from the Training Terminal: Junction Blizzard to Elem-Atk, or summon GF Shiva against Fire-elemental foes in Fire Cavern!", {
   speaker = 'SeeD Cadet',
   portrait = 'textures/portraits/cadet_f.png'
 })
@@ -3169,13 +3169,13 @@ if c3 == 0 then score = score + 1 end
 if score >= 2 then
   pixos.set_flag('ff8_triad_wins', (pixos.get_flag('ff8_triad_wins') or 0) + 1)
   pixos.play_sfx('audio/sfx/sfx_victory.wav')
-  pixos.show_message('Triple Triad Victory (' .. tostring(score) .. '/3)! You won a MiniMog Card (+1 Potion bonus)!', {
+  pixos.show_dialogue('Triple Triad Victory (' .. tostring(score) .. '/3)! You won a MiniMog Card (+1 Potion bonus)!', {
     speaker = 'Card Club Cadet',
     portrait = 'textures/portraits/cadet_m.png'
   })
   pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
 else
-  pixos.show_message('Tough match (' .. tostring(score) .. '/3)! Challenge me anytime for another Triple Triad duel!', {
+  pixos.show_dialogue('Tough match (' .. tostring(score) .. '/3)! Challenge me anytime for another Triple Triad duel!', {
     speaker = 'Card Club Cadet',
     portrait = 'textures/portraits/cadet_m.png'
   })
@@ -3202,12 +3202,12 @@ if round == 0 then
   pixos.set_flag('ff8_triad_wins', (pixos.get_flag('ff8_triad_wins') or 0) + 1)
   pixos.set_flag('ff8_blizzard', (pixos.get_flag('ff8_blizzard') or 4) + 2)
   pixos.play_sfx('audio/sfx/sfx_victory.wav')
-  pixos.show_message("Nice match! Ships depart for Dollet soon—take these +2 Blizzard stocks for Fire Cavern!", {
+  pixos.show_dialogue("Nice match! Ships depart for Dollet soon—take these +2 Blizzard stocks for Fire Cavern!", {
     speaker = 'Harbor Card Master',
     portrait = 'textures/portraits/cadet_m.png'
   })
 else
-  pixos.show_message('Listen to those waves off Balamb Harbor... Timber Owlets arrive by train most afternoons!', {
+  pixos.show_dialogue('Listen to those waves off Balamb Harbor... Timber Owlets arrive by train most afternoons!', {
     speaker = 'Harbor Card Master',
     portrait = 'textures/portraits/cadet_m.png'
   })
@@ -3217,7 +3217,7 @@ end
 
 putTrigger(
   'sprite/town_innkeeper',
-  `pixos.show_message("Welcome to Balamb Town Square! Zell grew up right down this cobblestone lane—and the Balamb Hotel is always open to Garden cadets.", {
+  `pixos.show_dialogue("Welcome to Balamb Town Square! Zell grew up right down this cobblestone lane—and the Balamb Hotel is always open to Garden cadets.", {
   speaker = 'Balamb Townsfolk',
   portrait = 'textures/portraits/cadet_f.png'
 })
@@ -3299,7 +3299,7 @@ pixos.set_mode('battle')
 );
 putTrigger(
   'sprite/ifrit_duel',
-  `pixos.play_pxc_cutscene('cutscenes/ifrit_challenge.pxc')
+  `pixos.play_cutscene('cutscenes/ifrit_challenge.pxc')
 pixos.set_flag('ff8_enemy_target', 'ifrit')
 pixos.set_mode('battle')
 `
@@ -3321,7 +3321,7 @@ if choice == 0 then
   pixos.set_flag('ff8_tuxedo_friend', true)
   pixos.play_sfx('audio/sfx/cat_purr.wav')
   pixos.play_sprite_anim('tuxedo_cat', 'happy')
-  pixos.show_message('Mrr-purr~ ♪ Bella leans into your gloved hand, little gold bell chiming softly as emerald eyes blink slow and happy.', {
+  pixos.show_dialogue('Mrr-purr~ ♪ Bella leans into your gloved hand, little gold bell chiming softly as emerald eyes blink slow and happy.', {
     speaker = 'Bella · Tuxedo Kitty',
     portrait = 'textures/portraits/tuxedo_cat.png'
   })
@@ -3329,7 +3329,7 @@ elseif choice == 1 then
   pixos.set_flag('ff8_tuxedo_friend', true)
   pixos.play_sfx('audio/sfx/cat_meow_high.wav')
   pixos.play_sprite_anim('tuxedo_cat', 'pounce')
-  pixos.show_message('Mew!! Bella does an adorable little wiggle-crouch, leaps up to bat a drifting Garden petal, and proudly sits to wash her white mittens!', {
+  pixos.show_dialogue('Mew!! Bella does an adorable little wiggle-crouch, leaps up to bat a drifting Garden petal, and proudly sits to wash her white mittens!', {
     speaker = 'Bella · Tuxedo Kitty',
     portrait = 'textures/portraits/tuxedo_cat.png'
   })
@@ -3337,7 +3337,7 @@ elseif choice == 2 then
   pixos.set_flag('ff8_tuxedo_friend', true)
   pixos.play_sfx('audio/sfx/cat_purr.wav')
   pixos.play_sprite_anim('tuxedo_cat', 'happy')
-  pixos.show_message('Mrrrow~ ♪ Even the dignified Main Hall tuxedo cat cannot resist sneaking a bite of Zell\\'s secret Balamb Cafeteria hot dogs!', {
+  pixos.show_dialogue('Mrrrow~ ♪ Even the dignified Main Hall tuxedo cat cannot resist sneaking a bite of Zell\\'s secret Balamb Cafeteria hot dogs!', {
     speaker = 'Bella · Tuxedo Kitty',
     portrait = 'textures/portraits/tuxedo_cat.png'
   })
@@ -3347,13 +3347,13 @@ else
   if nextFollow then
     pixos.play_sfx('audio/sfx/cat_meow_high.wav')
     pixos.play_sprite_anim('tuxedo_cat', 'happy')
-    pixos.show_message('Mew! ♪ Bella trots happily up beside Squall with her tail curled high!', {
+    pixos.show_dialogue('Mew! ♪ Bella trots happily up beside Squall with her tail curled high!', {
       speaker = 'Bella · Tuxedo Kitty',
       portrait = 'textures/portraits/tuxedo_cat.png'
     })
   else
     pixos.play_sprite_anim('tuxedo_cat', 'sleep')
-    pixos.show_message('Purrrr... Bella curls into a tidy midnight croissant on the sunlit marble.', {
+    pixos.show_dialogue('Purrrr... Bella curls into a tidy midnight croissant on the sunlit marble.', {
       speaker = 'Bella · Tuxedo Kitty',
       portrait = 'textures/portraits/tuxedo_cat.png'
     })
@@ -3389,7 +3389,7 @@ if choice == 0 then
   pixos.set_flag('ff8_tabby_friend', true)
   pixos.play_sfx('audio/sfx/cat_purr.wav')
   pixos.play_sprite_anim('orange_tabby_cat', 'happy')
-  pixos.show_message('Prrrrrr... ♪ Sol rumbles like a tiny sunny engine, rubbing his marmalade cheeks against your boot!', {
+  pixos.show_dialogue('Prrrrrr... ♪ Sol rumbles like a tiny sunny engine, rubbing his marmalade cheeks against your boot!', {
     speaker = 'Sol · Orange Tabby',
     portrait = 'textures/portraits/orange_tabby_cat.png'
   })
@@ -3397,7 +3397,7 @@ elseif choice == 1 then
   pixos.set_flag('ff8_tabby_friend', true)
   pixos.play_sfx('audio/sfx/cat_purr.wav')
   pixos.play_sprite_anim('orange_tabby_cat', 'belly_roll')
-  pixos.show_message('Mrr-mow~ ♪ Sol flops straight onto his back, flashing four cream paws and pink toe beans before doing a BIIIG stretch!', {
+  pixos.show_dialogue('Mrr-mow~ ♪ Sol flops straight onto his back, flashing four cream paws and pink toe beans before doing a BIIIG stretch!', {
     speaker = 'Sol · Orange Tabby',
     portrait = 'textures/portraits/orange_tabby_cat.png'
   })
@@ -3406,7 +3406,7 @@ elseif choice == 2 then
   pixos.set_flag('ff8_tabby_friend', true)
   pixos.play_sfx('audio/sfx/cat_meow_low.wav')
   pixos.play_sprite_anim('orange_tabby_cat', 'pounce')
-  pixos.show_message('MROW!! ♪ Sol pounces straight at the hot dog crumb in mid-air! Zell definitely wonders where his second lunch always goes...', {
+  pixos.show_dialogue('MROW!! ♪ Sol pounces straight at the hot dog crumb in mid-air! Zell definitely wonders where his second lunch always goes...', {
     speaker = 'Sol · Orange Tabby',
     portrait = 'textures/portraits/orange_tabby_cat.png'
   })
@@ -3416,13 +3416,13 @@ else
   if nextFollow then
     pixos.play_sfx('audio/sfx/cat_meow_low.wav')
     pixos.play_sprite_anim('orange_tabby_cat', 'happy')
-    pixos.show_message('Mrrr-ow! Sol adjusts his teal bandana and bounds right along beside you!', {
+    pixos.show_dialogue('Mrrr-ow! Sol adjusts his teal bandana and bounds right along beside you!', {
       speaker = 'Sol · Orange Tabby',
       portrait = 'textures/portraits/orange_tabby_cat.png'
     })
   else
     pixos.play_sprite_anim('orange_tabby_cat', 'sleep')
-    pixos.show_message('Zzz... Sol curls into a golden cinnamon bun for an afternoon catnap.', {
+    pixos.show_dialogue('Zzz... Sol curls into a golden cinnamon bun for an afternoon catnap.', {
       speaker = 'Sol · Orange Tabby',
       portrait = 'textures/portraits/orange_tabby_cat.png'
     })

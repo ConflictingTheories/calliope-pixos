@@ -215,7 +215,7 @@ describe('World Dialogue & DeclarativeHudManager Non-Blocking Menu Polling', () 
 
 describe('3D-to-Screen Projected Pixel VFX', () => {
   it('projects 3D world coordinates and dynamically tracks moving sprites', () => {
-    const engine = new GLEngine(null, null, null, null, null, 640, 360);
+    const engine = new GLEngine(null, null, null, null, 640, 360);
     // Identity view and projection matrices (NDC = world coords, w = 1)
     const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     engine.renderManager = {
@@ -377,9 +377,10 @@ describe('Keyboard, Mouse & World Lifecycle Regression Guards', () => {
   it('inherits _dialogUIActive when a World is created while TacticalHudOverlay is already mounted', () => {
     const prev = globalThis.window;
     const dispatchEvent = vi.fn();
-    globalThis.window = { __pixosDialogUIMounted: true, dispatchEvent };
+    globalThis.window = { dispatchEvent };
     try {
-      const world = new World({ engine: {} }, 'reloaded_world');
+      const mockEngine = { getContext: () => ({ dialogUIMounted: true }) };
+      const world = new World({ engine: mockEngine }, 'reloaded_world');
       expect(world._dialogUIActive).toBe(true);
       expect(dispatchEvent).toHaveBeenCalled();
     } finally {

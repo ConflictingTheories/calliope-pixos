@@ -4,49 +4,152 @@
  * (PixoSpritz Studio, Console, and web surfaces).
  */
 
-import { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 /** CSS selector matching interactive focusable elements inside modal dialogs. */
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const BTN_APPEARANCE_TO_VARIANT = {
+  primary: 'primary',
+  default: 'secondary',
+  ghost: 'ghost',
+  subtle: 'ghost',
+  link: 'ghost',
+};
+
+const BTN_SIZE_MAP = {
+  xs: 'xs',
+  sm: 'small',
+  small: 'small',
+  md: 'medium',
+  medium: 'medium',
+  lg: 'large',
+  large: 'large',
+};
+
 /**
- * Styled button primitive supporting ecosystem variants and sizes.
+ * Styled button primitive supporting ecosystem variants, studio appearances, and sizes.
  * @param {object} props
- * @param {'primary'|'secondary'|'ghost'|'danger'} [props.variant='primary'] - Visual variant.
- * @param {'small'|'medium'|'large'} [props.size='medium'] - Control size.
+ * @param {'primary'|'secondary'|'ghost'|'danger'} [props.variant] - Visual variant.
+ * @param {'default'|'primary'|'ghost'|'subtle'|'link'} [props.appearance] - Studio appearance alias.
+ * @param {string} [props.color] - Optional accent color (`red`, `green`, `blue`, etc.).
+ * @param {'xs'|'sm'|'small'|'md'|'medium'|'lg'|'large'} [props.size='medium'] - Control size.
+ * @param {boolean} [props.block=false] - Stretches to full container width when true.
+ * @param {boolean} [props.disabled=false] - Disables interaction when true.
+ * @param {boolean} [props.loading=false] - Shows loading spinner and disables click when true.
+ * @param {boolean} [props.active=false] - Active/pressed visual state.
  * @param {'button'|'submit'|'reset'} [props.type='button'] - Native button type.
  * @param {string} [props.className=''] - Additional CSS class names.
  * @param {import('react').ReactNode} [props.children] - Button label/content.
  * @returns {JSX.Element}
  */
 export function Button({
-  variant = 'primary',
+  variant,
+  appearance,
+  color,
   size = 'medium',
+  block = false,
+  disabled = false,
+  loading = false,
+  active = false,
   type = 'button',
   className = '',
   children,
   ...props
 }) {
-  const cls = `ps-btn ps-btn-${variant} ps-btn-${size}${className ? ` ${className}` : ''}`;
+  const resolvedVariant =
+    variant ||
+    (color === 'red' ? 'danger' : BTN_APPEARANCE_TO_VARIANT[appearance]) ||
+    (appearance === undefined && !color ? 'primary' : 'secondary');
+  const resolvedSize = BTN_SIZE_MAP[size] || size;
+  const cls = [
+    'ps-btn',
+    `ps-btn-${resolvedVariant}`,
+    `ps-btn-${resolvedSize}`,
+    color && `ps-btn-color-${color}`,
+    appearance === 'link' && 'ps-btn-link',
+    appearance === 'subtle' && 'ps-btn-subtle',
+    block && 'ps-btn-block',
+    loading && 'ps-btn-loading',
+    active && 'ps-btn-active',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <button type={type} className={cls} {...props}>
+    <button type={type} className={cls} disabled={disabled || loading} {...props}>
+      {loading && <span className="ps-btn-spinner" />}
       {children}
     </button>
   );
 }
 
+const INPUT_SIZE_MAP = {
+  xs: 'xs',
+  sm: 'small',
+  small: 'small',
+  md: 'medium',
+  medium: 'medium',
+  lg: 'large',
+  large: 'large',
+};
+
 /**
- * Styled text input primitive with optional validation error state.
+ * Styled text input (or textarea) primitive forwarding DOM change events.
  * @param {object} props
  * @param {boolean|string} [props.error] - Marks the input as invalid when truthy.
+ * @param {'xs'|'sm'|'small'|'md'|'medium'|'lg'|'large'} [props.size='medium'] - Control size.
+ * @param {'input'|'textarea'} [props.as='input'] - Underlying element tag or component.
+ * @param {(event: import('react').KeyboardEvent) => void} [props.onPressEnter] - Fired when Enter is pressed.
  * @param {string} [props.className=''] - Additional CSS class names.
  * @returns {JSX.Element}
  */
-export function Input({ error, className = '', ...props }) {
-  const cls = `ps-input${error ? ' ps-input-error' : ''}${className ? ` ${className}` : ''}`;
-  return <input className={cls} {...props} />;
-}
+export const Input = React.forwardRef(function Input(
+  {
+    error,
+    size = 'medium',
+    as = 'input',
+    disabled = false,
+    onPressEnter,
+    onKeyDown,
+    className = '',
+    ...props
+  },
+  ref
+) {
+  const Component = as === 'textarea' ? 'textarea' : as;
+  const resolvedSize = INPUT_SIZE_MAP[size] || size;
+  const cls = [
+    'ps-input',
+    resolvedSize !== 'medium' && `ps-input-${resolvedSize}`,
+    error && 'ps-input-error',
+    disabled && 'ps-input-disabled',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const handleKeyDown =
+    onPressEnter || onKeyDown
+      ? e => {
+          if (e.key === 'Enter' && onPressEnter) {
+            onPressEnter(e);
+          }
+          onKeyDown?.(e);
+        }
+      : undefined;
+
+  return (
+    <Component
+      ref={ref}
+      className={cls}
+      disabled={disabled}
+      onKeyDown={handleKeyDown}
+      {...props}
+    />
+  );
+});
 
 /**
  * Accessible modal dialog with focus trapping, Escape-to-close, and optional embedded tab mode.
@@ -246,10 +349,59 @@ export function EmptyState({ icon, title, message, action, className = '' }) {
  * @param {import('react').ReactNode} [props.children] - Badge text/content.
  * @returns {JSX.Element}
  */
-export function Badge({ variant = 'default', className = '', children }) {
+const BADGE_COLOR_MAP = {
+  red: 'danger',
+  orange: 'warning',
+  yellow: 'warning',
+  green: 'success',
+  cyan: 'info',
+  blue: 'info',
+  violet: 'primary',
+};
+
+/**
+ * Compact status/category pill badge or notification counter wrapper.
+ * @param {object} props
+ * @param {'default'|'primary'|'success'|'warning'|'danger'|'info'} [props.variant] - Visual variant.
+ * @param {string} [props.color] - Studio color alias (`red`, `yellow`, `green`, `blue`, etc.).
+ * @param {import('react').ReactNode} [props.content] - Optional overlay badge count/content when wrapping children.
+ * @param {number} [props.maxCount=99] - Max numeric count before rendering `<maxCount>+`.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').CSSProperties} [props.style] - Optional inline styles.
+ * @param {import('react').ReactNode} [props.children] - Badge label or wrapped anchor element.
+ * @returns {JSX.Element}
+ */
+export function Badge({
+  variant,
+  color,
+  content,
+  maxCount = 99,
+  className = '',
+  style,
+  children,
+  ...props
+}) {
+  const resolvedVariant = variant || (color && (BADGE_COLOR_MAP[color] || color)) || 'default';
+  const displayContent =
+    typeof content === 'number' && content > maxCount ? `${maxCount}+` : content;
+  const cls = `ps-badge ps-badge-${resolvedVariant}${className ? ` ${className}` : ''}`;
+
+  if (content !== undefined && children) {
+    return (
+      <span className="ps-badge-wrapper" style={style}>
+        {children}
+        {content !== null && (
+          <span className={cls} {...props}>
+            {displayContent}
+          </span>
+        )}
+      </span>
+    );
+  }
+
   return (
-    <span className={`ps-badge ps-badge-${variant}${className ? ` ${className}` : ''}`}>
-      {children}
+    <span className={cls} style={style} {...props}>
+      {content !== undefined ? displayContent : children}
     </span>
   );
 }
@@ -266,78 +418,221 @@ export function Spinner({ size = 'medium', className = '' }) {
 }
 
 /**
- * Determinate linear progress bar clamped to `[0, 1]`.
+ * Determinate linear progress bar supporting normalized `progress` (`[0, 1]`) or `percent` (`[0, 100]`).
  * @param {object} props
- * @param {number} [props.progress=0] - Normalized progress in `[0, 1]`.
+ * @param {number} [props.progress] - Normalized progress in `[0, 1]`.
+ * @param {number} [props.percent] - Percentage progress in `[0, 100]`.
+ * @param {'active'|'success'|'fail'} [props.status] - Visual status override.
+ * @param {boolean} [props.showInfo=false] - Shows percentage/status indicator beside the bar.
+ * @param {string} [props.strokeColor] - Custom fill bar CSS color.
+ * @param {number} [props.strokeWidth] - Custom track thickness in px.
+ * @param {boolean} [props.vertical=false] - Renders vertically when true.
  * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').CSSProperties} [props.style] - Optional inline styles.
  * @returns {JSX.Element}
  */
-export function ProgressBar({ progress = 0, className = '' }) {
-  const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+export function ProgressBar({
+  progress,
+  percent,
+  status,
+  showInfo = false,
+  strokeColor,
+  strokeWidth,
+  vertical = false,
+  className = '',
+  style,
+  ...props
+}) {
+  const pct =
+    percent !== undefined
+      ? Math.max(0, Math.min(100, Number(percent) || 0))
+      : Math.round(Math.max(0, Math.min(1, Number(progress) || 0)) * 100);
+  const derivedStatus = status || (pct >= 100 ? 'success' : 'active');
+  const cls = [
+    'ps-progress',
+    `ps-progress-${derivedStatus}`,
+    vertical && 'ps-progress-vertical',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const trackStyle = strokeWidth ? { [vertical ? 'width' : 'height']: `${strokeWidth}px` } : undefined;
+  const fillStyle = {
+    [vertical ? 'height' : 'width']: `${pct}%`,
+    ...(strokeColor ? { backgroundColor: strokeColor } : {}),
+  };
+
+  if (!showInfo && !status && !strokeColor && !strokeWidth && !vertical) {
+    return (
+      <div className={`ps-progress-bar${className ? ` ${className}` : ''}`} style={style} {...props}>
+        <div className="ps-progress-fill" style={{ width: `${pct}%` }} />
+      </div>
+    );
+  }
+
   return (
-    <div className={`ps-progress-bar${className ? ` ${className}` : ''}`}>
-      <div className="ps-progress-fill" style={{ width: `${Math.round(clamped * 100)}%` }} />
+    <div className={cls} style={style} {...props}>
+      <div className="ps-progress-bar" style={trackStyle}>
+        <div className="ps-progress-fill" style={fillStyle} />
+      </div>
+      {showInfo && (
+        <span className="ps-progress-info">
+          {derivedStatus === 'success' && '✓'}
+          {derivedStatus === 'fail' && '✕'}
+          {derivedStatus === 'active' && `${pct}%`}
+        </span>
+      )}
     </div>
   );
 }
 
+ProgressBar.Line = ProgressBar;
+export const Progress = ProgressBar;
+
 /**
- * Shared titled surface panel container.
+ * Shared titled surface panel container with optional border, shading, and collapsibility.
  * @param {object} props
- * @param {string} [props.title] - Optional panel header title.
+ * @param {import('react').ReactNode} [props.title] - Optional panel header title.
+ * @param {import('react').ReactNode} [props.header] - Studio alias for `title`.
  * @param {import('react').ReactNode} [props.headerActions] - Optional right-aligned header actions.
+ * @param {boolean} [props.bordered=false] - Renders a stronger border around the panel.
+ * @param {boolean} [props.shaded=false] - Adds elevated shading styling.
+ * @param {boolean} [props.collapsible=false] - Enables click-to-collapse header behavior.
+ * @param {boolean} [props.defaultExpanded=true] - Initial expanded state when `collapsible` is true.
+ * @param {boolean} [props.bodyFill=false] - Removes inner body padding so content fills edge-to-edge.
  * @param {string} [props.className=''] - Additional CSS class names.
  * @param {import('react').ReactNode} [props.children] - Panel body content.
  * @returns {JSX.Element}
  */
-export function Panel({ title, headerActions, className = '', children, ...props }) {
+export function Panel({
+  title,
+  header,
+  headerActions,
+  bordered = false,
+  shaded = false,
+  collapsible = false,
+  defaultExpanded = true,
+  bodyFill = false,
+  className = '',
+  children,
+  ...props
+}) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const heading = title ?? header;
+  const cls = [
+    'ps-panel',
+    bordered && 'ps-panel-bordered',
+    shaded && 'ps-panel-shaded',
+    bodyFill && 'ps-panel-body-fill',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <section className={`ps-panel${className ? ` ${className}` : ''}`} {...props}>
-      {(title || headerActions) && (
-        <header className="ps-panel-header">
-          {title && <h3 className="ps-panel-title">{title}</h3>}
+    <section className={cls} {...props}>
+      {(heading || headerActions) && (
+        <header
+          className="ps-panel-header"
+          onClick={collapsible ? () => setExpanded(prev => !prev) : undefined}
+          style={collapsible ? { cursor: 'pointer' } : undefined}
+        >
+          {collapsible && <span className="ps-panel-collapse-icon">{expanded ? '▼' : '▶'}</span>}
+          {heading && <h3 className="ps-panel-title">{heading}</h3>}
           {headerActions && <div className="ps-panel-actions">{headerActions}</div>}
         </header>
       )}
-      <div className="ps-panel-body">{children}</div>
+      {(!collapsible || expanded) && <div className="ps-panel-body">{children}</div>}
     </section>
   );
 }
 
+function normaliseTabItem(tab, index) {
+  if (typeof tab === 'string') return { key: tab, label: tab, index };
+  return { key: tab.key ?? tab.id ?? String(index), label: tab.label ?? tab.key, ...tab };
+}
+
 /**
- * Accessible horizontal tab strip.
+ * Accessible horizontal tab strip with keyboard navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`).
  * @param {object} props
- * @param {Array<{ key: string, label: string, icon?: import('react').ReactNode, disabled?: boolean }>} [props.items=[]] - Tab descriptors.
+ * @param {Array<string|{ key?: string, id?: string, label?: string, icon?: import('react').ReactNode, badge?: import('react').ReactNode, disabled?: boolean, title?: string }>} [props.items] - Tab descriptors.
+ * @param {Array<any>} [props.tabs] - Studio alias for `items`.
  * @param {string} [props.activeKey] - Currently selected tab key.
  * @param {(key: string) => void} [props.onChange] - Selection change handler.
- * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {'underline'|'segmented'} [props.appearance='underline'] - Visual tab bar style.
  * @param {string} [props.ariaLabel='Tabs'] - Accessible label for the tablist.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').ReactNode} [props.children] - Optional trailing extra controls.
  * @returns {JSX.Element}
  */
-export function Tabs({ items = [], activeKey, onChange, className = '', ariaLabel = 'Tabs' }) {
+export function Tabs({
+  items,
+  tabs,
+  activeKey,
+  onChange,
+  appearance = 'underline',
+  ariaLabel = 'Tabs',
+  className = '',
+  children,
+  ...props
+}) {
+  const list = (items ?? tabs ?? []).map(normaliseTabItem);
+  const listRef = useRef(null);
+
+  const focusTab = key => {
+    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(key)) : String(key);
+    listRef.current?.querySelector(`[data-tab-key="${escaped}"]`)?.focus();
+  };
+
+  const handleKeyDown = (event, index) => {
+    const navKeys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!navKeys.includes(event.key) || list.length === 0) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = list.length - 1;
+    else next = (index + (event.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+    const target = list[next];
+    if (!target) return;
+    onChange?.(target.key);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => focusTab(target.key));
+    }
+  };
+
+  const classes = ['ps-tabs', `ps-tabs--${appearance}`, className].filter(Boolean).join(' ');
+
   return (
-    <div
-      className={`ps-tabs${className ? ` ${className}` : ''}`}
-      role="tablist"
-      aria-label={ariaLabel}
-    >
-      {items.map(item => {
-        const isActive = item.key === activeKey;
-        return (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            disabled={item.disabled}
-            className={`ps-tab${isActive ? ' ps-tab-active' : ''}`}
-            onClick={() => onChange?.(item.key)}
-          >
-            {item.icon && <span className="ps-tab-icon">{item.icon}</span>}
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
+    <div className="ps-tabs__wrap">
+      <div className={classes} role="tablist" aria-label={ariaLabel} ref={listRef} {...props}>
+        {list.map((tab, index) => {
+          const isActive = tab.key === activeKey;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              data-tab-key={tab.key}
+              aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
+              disabled={tab.disabled}
+              title={tab.title || (typeof tab.label === 'string' ? tab.label : undefined)}
+              className={`ps-tab ps-tabs__tab${isActive ? ' ps-tab-active is-active' : ''}${tab.badge != null ? ' has-badge' : ''}`}
+              onClick={() => onChange?.(tab.key)}
+              onKeyDown={event => handleKeyDown(event, index)}
+            >
+              {tab.icon && (
+                <span className="ps-tab-icon ps-tabs__icon" aria-hidden="true">
+                  {tab.icon}
+                </span>
+              )}
+              <span className="ps-tabs__label">{tab.label}</span>
+              {tab.badge != null && <span className="ps-tabs__badge">{tab.badge}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {children && <div className="ps-tabs__extra">{children}</div>}
     </div>
   );
 }
@@ -361,47 +656,81 @@ export function Tooltip({ text, className = '', children }) {
 /**
  * Accessible icon-only button with `aria-label` and `title`.
  * @param {object} props
- * @param {string} props.label - Accessible button name and hover title.
- * @param {'small'|'medium'|'large'} [props.size='medium'] - Button size.
+ * @param {string} [props.label] - Accessible button name and hover title.
+ * @param {string} [props.title] - Alternate accessible title fallback when `label` is omitted.
+ * @param {import('react').ReactNode} [props.icon] - Icon element.
+ * @param {boolean} [props.circle=false] - Renders a circular icon button when true.
+ * @param {'xs'|'sm'|'small'|'md'|'medium'|'lg'|'large'} [props.size='medium'] - Button size.
  * @param {boolean} [props.active=false] - Highlights active toggle state when true.
  * @param {string} [props.className=''] - Additional CSS class names.
- * @param {import('react').ReactNode} [props.children] - Icon element.
+ * @param {import('react').ReactNode} [props.children] - Icon or label content.
  * @returns {JSX.Element}
  */
 export function IconButton({
   label,
+  title,
+  icon,
+  circle = false,
   size = 'medium',
   active = false,
   className = '',
   children,
   ...props
 }) {
+  const accessibleName = label || title;
+  const resolvedSize = BTN_SIZE_MAP[size] || size;
+  const cls = [
+    'ps-btn',
+    'ps-icon-btn',
+    `ps-icon-btn-${resolvedSize}`,
+    circle && 'ps-icon-btn-circle',
+    active && 'ps-icon-btn-active',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className={`ps-icon-btn ps-icon-btn-${size}${active ? ' ps-icon-btn-active' : ''}${className ? ` ${className}` : ''}`}
-      {...props}
-    >
+    <button type="button" aria-label={accessibleName} title={accessibleName} className={cls} {...props}>
+      {icon}
       {children}
     </button>
   );
 }
 
 /**
- * Horizontal or vertical separator line.
+ * Horizontal or vertical separator line with optional centered text.
  * @param {object} props
  * @param {boolean} [props.vertical=false] - Renders a vertical divider when true.
  * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').CSSProperties} [props.style] - Optional inline styles.
+ * @param {import('react').ReactNode} [props.children] - Optional centered label text.
  * @returns {JSX.Element}
  */
-export function Divider({ vertical = false, className = '' }) {
+export function Divider({ vertical = false, className = '', style, children, ...props }) {
+  const cls = [
+    'ps-divider',
+    vertical && 'ps-divider-vertical',
+    children && 'ps-divider-with-text',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (children) {
+    return (
+      <div role="separator" aria-orientation="horizontal" className={cls} style={style} {...props}>
+        <span className="ps-divider-text">{children}</span>
+      </div>
+    );
+  }
+
   return (
     <div
       role="separator"
       aria-orientation={vertical ? 'vertical' : 'horizontal'}
-      className={`ps-divider${vertical ? ' ps-divider-vertical' : ''}${className ? ` ${className}` : ''}`}
+      className={cls}
+      style={style}
+      {...props}
     />
   );
 }

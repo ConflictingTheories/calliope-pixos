@@ -82,7 +82,6 @@
   --text-tertiary: var(--color-text-tertiary);
   --text-inverse: var(--color-text-inverse);
   --text-muted: var(--color-text-secondary);
-  --text-dim: var(--color-text-tertiary);
 
   /* Legacy text aliases */
   --color-text: var(--color-text-primary);
@@ -99,7 +98,6 @@
   --border-subtle: var(--color-border-subtle);
   --border-default: var(--color-border-default);
   --border-strong: var(--color-border-strong);
-  --border-focus: var(--color-border-focus);
   --border-color: var(--color-border-default);
 
   /* Legacy border aliases */

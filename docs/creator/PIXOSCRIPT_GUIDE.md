@@ -27,16 +27,16 @@ Attach this script to an NPC in the **Map Editor -> Entities** inspector:
 -- scripts/elder_orin.pxs
 return function(ctx)
   if not pixos.get_flag("met_orin") then
-    pixos.sprite_dialogue("orin", "Welcome to Emberfall Haven! Take this Hearth Lantern.")
-    pixos.add_inventory("hearth_lantern")
+    pixos.show_dialogue("Orin", "Welcome to Emberfall Haven! Take this Hearth Lantern.")
+    pixos.add_item("hearth_lantern")
     pixos.set_flag("met_orin", true)
-    pixos.play_vfx("mana_sparkle", { target = "hero" })
+    pixos.play_pixel_vfx("sparkle", { target = "hero" })
   else
     local choice = pixos.show_choice("Orin: Ready to visit the Sanctum?", {
       "Take me there",
       "Not yet"
     })
-    if choice == 1 then
+    if choice == 0 then
       pixos.play_cutscene("cutscenes/sanctum_arrival.pxc")
     end
   end
@@ -55,10 +55,10 @@ pixos.set_flag("bridge_repaired", true)
 local repaired = pixos.get_flag("bridge_repaired")
 
 -- Inventory & Quest Item Flags
-pixos.add_inventory("ember_key")
+pixos.add_item("ember_key")
 pixos.set_flag("has_ember_key", true)
 if pixos.get_flag("has_ember_key") then
-  pixos.show_message("You unlocked the lantern chest!")
+  pixos.show_dialogue("System", "You unlocked the lantern chest!")
 end
 
 -- Save & Load Slots
@@ -72,15 +72,15 @@ pixos.load(1)
 
 ```lua
 -- Move & Animate Sprites
-pixos.move_sprite("hero", { 8, 5, 0 }, true)
+pixos.move_to("hero", 8, 5, { running = true })
 pixos.play_sprite_anim("hero", "cast")
 
 -- Zone & Mode Transitions
-pixos.load_map("verdant_grotto")
-pixos.switch_mode("tactics")
+pixos.transition_zone("verdant_grotto")
+pixos.set_mode("tactics")
 
 -- Audio
-pixos.play_music("audio/haven_theme.ogg", true)
+pixos.play_bgm("audio/haven_theme.ogg", { loop = true })
 pixos.crossfade_music("audio/sanctum_boss.ogg")
 pixos.play_sfx("audio/chime.ogg")
 
@@ -100,11 +100,11 @@ pixos.camera_pop_cutaway(300)
 pixos.play_cutscene("cutscenes/intro.pxc")
 
 -- Trigger a native PixoSpritz pixel-art VFX preset or .vfx.json timeline
-pixos.play_vfx("fire_burst", { x = 6, y = 5, z = 1 })
-pixos.play_vfx("vfx/crimson_flame.vfx.json", { target = "boss" })
+pixos.play_pixel_vfx("fire_burst", { x = 6, y = 5, z = 1 })
+pixos.play_vfx("vfx/crimson_flame.vfx.json")
 
 -- Screen transition wipe
-pixos.play_transition("dimension_crack", 550)
+pixos.play_transition("dimension_crack", { duration = 550 })
 
 -- Post-processing shaders, 2.5HD focal shift, skybox & screen bursts
 pixos.set_skybox("cosmic")
@@ -123,7 +123,7 @@ pixos.disable_post_effect("focalShift")
 
 ```lua
 -- modes/explore/update.pxs
-return function(dt, params)
+return function(time, params)
   if pixos.input_pressed("e") then
     pixos.log("Player pressed Interact")
   end

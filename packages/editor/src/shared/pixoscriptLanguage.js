@@ -41,12 +41,6 @@ export const PIXOS_API = {
     returns: 'World object',
     category: 'Zone',
   },
-  'pixos.set_zone': {
-    signature: 'set_zone(mapId: string)',
-    description: 'Loads and switches to a map/zone by ID (alias of load_map).',
-    params: ['mapId: Zone/map identifier'],
-    category: 'Zone',
-  },
   'pixos.build_procedural_zone': {
     signature: 'build_procedural_zone(zoneId: string, specTable: table)',
     description: 'Sandboxed procedural terrain builder for generated dungeon or zone floors.',
@@ -203,45 +197,9 @@ export const PIXOS_API = {
   // Cutscene System
   'pixos.play_cutscene': {
     signature: 'play_cutscene(name: string)',
-    description: 'Plays a registered cutscene or .pxc file.',
-    params: ['name: Cutscene name or path to .pxc file'],
-    example: 'pixos.sync({ pixos.play_cutscene("intro") })',
-    category: 'Cutscene',
-  },
-  'pixos.play_pxc_cutscene': {
-    signature: 'play_pxc_cutscene(path: string, options?: table)',
-    description: 'Loads and plays a .pxc cutscene file.',
-    params: ['path: Path to .pxc file', 'options: Optional callbacks (onDialogueShow, onEnd)'],
-    example: 'pixos.sync({ pixos.play_pxc_cutscene("cutscenes/intro.pxc") })',
-    category: 'Cutscene',
-  },
-  'pixos.play_pxc_script': {
-    signature: 'play_pxc_script(script: string, options?: table)',
-    description: 'Plays inline .pxc cutscene script.',
-    params: ['script: Raw .pxc script text', 'options: Optional callbacks'],
-    category: 'Cutscene',
-  },
-  'pixos.register_cutscene': {
-    signature: 'register_cutscene(name: string, steps: table)',
-    description: 'Registers a cutscene with step-based definitions.',
-    params: ['name: Unique cutscene identifier', 'steps: Array of step tables'],
-    category: 'Cutscene',
-  },
-  'pixos.start_cutscene': {
-    signature: 'start_cutscene(name: string)',
-    description: 'Starts a pre-registered cutscene immediately.',
-    params: ['name: Cutscene name'],
-    category: 'Cutscene',
-  },
-  'pixos.run_cutscene': {
-    signature: 'run_cutscene(steps: table)',
-    description: 'Runs an ad-hoc cutscene from a step table.',
-    params: ['steps: Array of step definitions'],
-    example: `pixos.sync({ pixos.run_cutscene({
-  { type = 'transition', effect = 'fade', direction = 'out', duration = 500 },
-  { type = 'load_zone', zone = 'cave' },
-  { type = 'transition', effect = 'fade', direction = 'in', duration = 500 }
-}) })`,
+    description: 'Plays a .pxc cutscene file, .vfx.json timeline, inline @-script, or registered cutscene.',
+    params: ['name: Path to .pxc/.vfx.json file, inline .pxc script, or cutscene name'],
+    example: 'pixos.play_cutscene("cutscenes/intro.pxc")',
     category: 'Cutscene',
   },
   'pixos.skip_cutscene': {
@@ -289,11 +247,6 @@ export const PIXOS_API = {
   },
 
   // Camera Control
-  'pixos.set_camera': {
-    signature: 'set_camera()',
-    description: 'Resets the camera to default position.',
-    category: 'Camera',
-  },
   'pixos.look_at': {
     signature: 'look_at(position: table, target: table, up: table)',
     description: 'Sets camera view matrix.',
@@ -304,44 +257,8 @@ export const PIXOS_API = {
     ],
     category: 'Camera',
   },
-  'pixos.pan_camera': {
-    signature: 'pan_camera(from: table, to: table, duration: number)',
-    description: 'Smoothly pans camera between two positions.',
-    params: ['from: Start position', 'to: End position', 'duration: Animation duration in ms'],
-    category: 'Camera',
-  },
-  'pixos.focus_camera': {
-    signature: 'focus_camera(target: table, mode: string, speed?: number)',
-    description:
-      'Focuses camera on a specific target with a mode (default, follow, topdown, isometric, fps).',
-    params: ['target: {x, y} or {x, y, z}', 'mode: Camera mode', 'speed: Lerp speed'],
-    category: 'Camera',
-  },
-  'pixos.zoom_camera': {
-    signature: 'zoom_camera(level: number, duration?: number)',
-    description: 'Zooms the camera to a specific level.',
-    params: ['level: Zoom scale (1.0 = default)', 'duration: Time in ms'],
-    category: 'Camera',
-  },
 
   // Audio
-  'pixos.play_sound': {
-    signature: 'play_sound(name: string, loop?: boolean, volume?: number)',
-    description: 'Plays a sound effect.',
-    params: ['name: Audio resource name', 'loop: Whether to loop', 'volume: 0.0 - 1.0'],
-    category: 'Audio',
-  },
-  'pixos.play_music': {
-    signature: 'play_music(name: string, loop?: boolean, volume?: number)',
-    description: 'Plays background music.',
-    params: ['name: Audio resource name', 'loop: Whether to loop', 'volume: 0.0 - 1.0'],
-    category: 'Audio',
-  },
-  'pixos.stop_music': {
-    signature: 'stop_music()',
-    description: 'Stops the background music.',
-    category: 'Audio',
-  },
   'pixos.stop_audio': {
     signature: 'stop_audio(name?: string)',
     description: 'Stops a specific audio track or all audio if name omitted.',
@@ -355,18 +272,7 @@ export const PIXOS_API = {
     category: 'Audio',
   },
 
-  // Transitions
-  'pixos.run_transition': {
-    signature: 'run_transition(effect?: string, direction?: string, duration?: number)',
-    description: 'Runs a screen transition effect.',
-    params: [
-      'effect: "fade", "blur", "cross", etc.',
-      'direction: "in" or "out"',
-      'duration: Milliseconds',
-    ],
-    example: 'pixos.sync({ pixos.run_transition("fade", "out", 500) })',
-    category: 'Effects',
-  },
+  // Transitions & Effects
   'pixos.screen_shake': {
     signature: 'screen_shake(intensity: number, duration: number)',
     description: 'Shakes the camera/screen.',
@@ -408,7 +314,6 @@ export const PIXOS_API = {
     example: `pixos.sync({
   pixos.sprite_dialogue("npc", "Hello!"),
   pixos.move_sprite("hero", {5, 5}),
-  pixos.run_transition("fade", "out", 500)
 })`,
     category: 'Utility',
   },
@@ -425,21 +330,9 @@ export const PIXOS_API = {
   },
 
   // Extended Zone, Navigation & Portals
-  'pixos.load_map': {
-    signature: 'load_map(mapId: string)',
-    description: 'Loads a map/zone by ID and switches the active zone.',
-    params: ['mapId: Zone or map identifier'],
-    category: 'Zone',
-  },
-  'pixos.get_current_zone': {
-    signature: 'get_current_zone()',
-    description: 'Returns the identifier of the currently active zone.',
-    returns: 'string',
-    category: 'Zone',
-  },
   'pixos.transition_zone': {
-    signature: 'transition_zone(zoneId: string, spawn?: table)',
-    description: 'Transitions to another zone with an optional spawn point or transition effect.',
+    signature: 'transition_zone(zoneId: string, effect?: string, duration?: number, targetPos?: table)',
+    description: 'Transitions to another zone with an optional transition effect, duration, and spawn position.',
     category: 'Zone',
   },
   'pixos.travel_portal': {
@@ -491,11 +384,6 @@ export const PIXOS_API = {
     description: 'Highlights a list of map tiles on the tactical overlay.',
     category: 'Tactics',
   },
-  'pixos.clear_highlight': {
-    signature: 'clear_highlight(x?: number, y?: number)',
-    description: 'Clears tile highlight(s) on the active map.',
-    category: 'Tactics',
-  },
   'pixos.clear_tile_highlights': {
     signature: 'clear_tile_highlights()',
     description: 'Clears all tactical tile highlights.',
@@ -543,19 +431,9 @@ export const PIXOS_API = {
     description: 'Sets the facing direction of a sprite (up, down, left, right).',
     category: 'Sprites',
   },
-  'pixos.sprite_anim': {
-    signature: 'sprite_anim(spriteId: string, animName: string, opts?: table)',
-    description: 'Plays an animation on a sprite.',
-    category: 'Sprites',
-  },
   'pixos.destroy_sprite': {
     signature: 'destroy_sprite(spriteId: string)',
     description: 'Removes a sprite from the active zone and clears its physics and light.',
-    category: 'Sprites',
-  },
-  'pixos.remove_sprite': {
-    signature: 'remove_sprite(spriteId: string)',
-    description: 'Removes a sprite from the active zone (alias of destroy_sprite).',
     category: 'Sprites',
   },
   'pixos.hide_sprite': {
@@ -566,11 +444,6 @@ export const PIXOS_API = {
   'pixos.destroy_object': {
     signature: 'destroy_object(objectId: string)',
     description: 'Removes a 3D object from the active zone and clears its physics and light.',
-    category: 'Sprites',
-  },
-  'pixos.remove_object': {
-    signature: 'remove_object(objectId: string)',
-    description: 'Removes a 3D object from the active zone (alias of destroy_object).',
     category: 'Sprites',
   },
   'pixos.hide_object': {
@@ -634,14 +507,8 @@ export const PIXOS_API = {
     category: 'Camera',
   },
   'pixos.camera_move_relative': {
-    signature: 'camera_move_relative(dx: number, dy: number, dz?: number)',
-    description: 'Moves the camera relative to its current position.',
-    category: 'Camera',
-  },
-  'pixos.get_camera_vector': {
-    signature: 'get_camera_vector()',
-    description: 'Returns the current camera forward/orientation vector.',
-    returns: 'table',
+    signature: 'camera_move_relative(dx: number, dy: number)',
+    description: 'Converts screen-relative (dx, dy) movement into camera-yaw-aligned world offsets.',
     category: 'Camera',
   },
 
@@ -695,21 +562,10 @@ export const PIXOS_API = {
       'pixos.play_pixel_vfx("crimson_flame", { x = 5, y = 5, scale = 1.4, palette = { "#fff", "#f43f5e" } })',
     category: 'Effects',
   },
-  'pixos.play_pixel_transition': {
-    signature: 'play_pixel_transition(preset: string, opts?: table)',
-    description:
-      'Plays a native pixel-art screen transition (bayer_fade, iris_wipe, scanline_wipe, battle_shatter, pixelate_dissolve, radial_flash, dimension_crack, white_out, clock_wipe, vortex_swirl, glitch_tear).',
-    category: 'Effects',
-  },
   'pixos.register_vfx_definition': {
     signature: 'register_vfx_definition(def: table)',
     description:
       'Registers a runtime VFX definition ({ id, base, label, overrides }) so it can be spawned by id.',
-    category: 'Effects',
-  },
-  'pixos.play_vfx_definition': {
-    signature: 'play_vfx_definition(def: table, opts?: table)',
-    description: 'Spawns a one-shot VFX from an inline definition table.',
     category: 'Effects',
   },
   'pixos.list_pixel_vfx': {
@@ -746,18 +602,8 @@ export const PIXOS_API = {
     category: 'Effects',
   },
   'pixos.emit_particles': {
-    signature: 'emit_particles(preset: string, pos: table, opts?: table)',
-    description: 'Emits a burst of particles at the given position.',
-    category: 'Effects',
-  },
-  'pixos.set_effect': {
-    signature: 'set_effect(effectName: string, enabled?: boolean, params?: table)',
-    description: 'Enables, disables, or configures a post-processing screen effect.',
-    category: 'Effects',
-  },
-  'pixos.set_skybox_shader': {
-    signature: 'set_skybox_shader(shaderName: string, params?: table)',
-    description: 'Sets the active skybox shader and optional uniforms.',
+    signature: 'emit_particles(pos: table, cfg?: table)',
+    description: 'Emits a burst of particles at the given {x, y, z} position.',
     category: 'Effects',
   },
   'pixos.set_skybox': {
@@ -864,19 +710,9 @@ export const PIXOS_API = {
     category: 'Dialogue',
   },
   'pixos.show_choice': {
-    signature: 'show_choice(prompt: string, choices: table, callback?: function)',
-    description: 'Presents a branching dialogue choice menu to the player.',
+    signature: 'show_choice(prompt: string, options: table)',
+    description: 'Presents a branching dialogue choice menu to the player and resolves with the 0-based choice index.',
     category: 'Dialogue',
-  },
-  'pixos.show_message': {
-    signature: 'show_message(text: string, opts?: table)',
-    description: 'Displays a modal or banner message to the player.',
-    category: 'HUD',
-  },
-  'pixos.show_notification': {
-    signature: 'show_notification(text: string, opts?: table)',
-    description: 'Displays a transient notification banner.',
-    category: 'HUD',
   },
   'pixos.toast': {
     signature: 'toast(text: string, durationMs?: number)',
@@ -988,28 +824,18 @@ export const PIXOS_API = {
     category: 'Inventory',
   },
   'pixos.add_item': {
-    signature: 'add_item(itemId: string, qty?: number)',
+    signature: 'add_item(itemId: string, action?: boolean)',
     description: 'Adds an item to the player inventory.',
     category: 'Inventory',
   },
-  'pixos.add_inventory': {
-    signature: 'add_inventory(itemId: string, qty?: number)',
-    description: 'Adds an item to the player inventory (alias of add_item).',
-    category: 'Inventory',
-  },
-  'pixos.add_to_inventory': {
-    signature: 'add_to_inventory(itemId: string, qty?: number)',
-    description: 'Adds an item to the player inventory (alias of add_item).',
-    category: 'Inventory',
-  },
   'pixos.has_item': {
-    signature: 'has_item(itemId: string, qty?: number)',
-    description: 'Checks whether the player inventory contains at least qty of an item.',
+    signature: 'has_item(charId: string, itemId: string, qty?: number)',
+    description: 'Checks whether a character inventory contains at least qty of an item.',
     returns: 'boolean',
     category: 'Inventory',
   },
   'pixos.quick_save': {
-    signature: 'quick_save(slot?: number)',
+    signature: 'quick_save(action?: boolean)',
     description: 'Saves the current game state to the quick-save slot.',
     category: 'Save',
   },
@@ -1023,23 +849,13 @@ export const PIXOS_API = {
   // Modes & Scenes
   'pixos.register_mode': {
     signature: 'register_mode(modeId: string, handlers: table)',
-    description: 'Registers a gameplay mode with enter, update, and exit lifecycle callbacks.',
+    description: 'Registers a gameplay mode with { setup, update, teardown, checkInput, onSelect, picker } handlers.',
     category: 'Mode',
   },
   'pixos.set_mode': {
     signature: 'set_mode(modeId: string, params?: table)',
     description: 'Switches to a registered gameplay mode.',
     category: 'Mode',
-  },
-  'pixos.switch_mode': {
-    signature: 'switch_mode(modeId: string, params?: table)',
-    description: 'Switches to a registered gameplay mode (alias of set_mode).',
-    category: 'Mode',
-  },
-  'pixos.run_scene': {
-    signature: 'run_scene(sceneId: string, opts?: table)',
-    description: 'Runs a registered scene or scripted sequence.',
-    category: 'Cutscene',
   },
 
   // Extended Input
@@ -1081,15 +897,10 @@ export const PIXOS_API = {
     category: 'Localization',
   },
 
-  // Timing, Events, Callbacks & Helpers
+  // Timing, Events & Helpers
   'pixos.wait': {
     signature: 'wait(ms: number)',
     description: 'Suspends an async sequence for the given number of milliseconds.',
-    category: 'Utility',
-  },
-  'pixos.delay': {
-    signature: 'delay(ms: number, fn: function)',
-    description: 'Schedules a callback to run after ms milliseconds.',
     category: 'Utility',
   },
   'pixos.set_interval': {
@@ -1101,16 +912,6 @@ export const PIXOS_API = {
   'pixos.emit': {
     signature: 'emit(eventName: string, payload?: any)',
     description: 'Emits a custom engine event.',
-    category: 'Utility',
-  },
-  'pixos.run_callback': {
-    signature: 'run_callback(fn: function)',
-    description: 'Runs a callback inside a synchronized action sequence.',
-    category: 'Utility',
-  },
-  'pixos.callback_finish': {
-    signature: 'callback_finish()',
-    description: 'Signals completion of an async callback step.',
     category: 'Utility',
   },
   'pixos.log': {
@@ -1454,8 +1255,8 @@ export const PIXOS_API = {
     category: 'Zone',
   },
   'pixos.stop_bgm': {
-    signature: 'stop_bgm()',
-    description: 'Stops the currently playing background music track (alias of stop_music).',
+    signature: 'stop_bgm(fadeOut?: number)',
+    description: 'Stops the currently playing background music track.',
     category: 'Audio',
   },
   'pixos.register_track_meta': {
@@ -1517,18 +1318,12 @@ export const PIXOS_API = {
     category: 'Utility',
   },
 
-  // Core Runtime Aliases, Events, Particles, Input & Save/Load
+  // Core Runtime Helpers, Events, Particles, Input & Save/Load
   'pixos.as_array': {
     signature: 'as_array(tbl: table)',
     description: 'Converts a Lua table into a dense JavaScript array.',
     returns: 'Array',
     category: 'Utility',
-  },
-  'pixos.get_map': {
-    signature: 'get_map()',
-    description: 'Returns the current active zone/map object (alias of get_zone).',
-    returns: 'Zone',
-    category: 'Zone',
   },
   'pixos.get_mode': {
     signature: 'get_mode()',
@@ -1540,23 +1335,6 @@ export const PIXOS_API = {
     signature: 'set_mode_mappings(modeName: string, mappings: table)',
     description: 'Sets custom input action mappings for a gameplay mode.',
     category: 'Mode',
-  },
-  'pixos.get_camera_state': {
-    signature: 'get_camera_state()',
-    description:
-      'Returns a table with current camera target, position, yaw, pitch, distance, and direction.',
-    returns: 'table',
-    category: 'Camera',
-  },
-  'pixos.pitch': {
-    signature: 'pitch(direction: string, radians?: number)',
-    description: 'Pitches the camera CW or CCW by the given angle in radians.',
-    category: 'Camera',
-  },
-  'pixos.tilt': {
-    signature: 'tilt(direction: string, radians?: number)',
-    description: 'Tilts the camera CW or CCW by the given angle in radians.',
-    category: 'Camera',
   },
   'pixos.unbind_action': {
     signature: 'unbind_action(action: string, inputType?: string)',
@@ -1586,11 +1364,6 @@ export const PIXOS_API = {
     returns: 'boolean',
     category: 'Input',
   },
-  'pixos.create_particles': {
-    signature: 'create_particles(pos: table, presetName?: string)',
-    description: 'Emits a particle burst at pos using an optional named particle preset.',
-    category: 'Effects',
-  },
   'pixos.clear_particles': {
     signature: 'clear_particles()',
     description: 'Clears all active 3D particles from the scene.',
@@ -1618,23 +1391,6 @@ export const PIXOS_API = {
     signature: 'off(eventNameOrId: string, callback?: function)',
     description: 'Unsubscribes a previously registered event listener.',
     returns: 'boolean',
-    category: 'Events',
-  },
-  'pixos.on_event': {
-    signature: 'on_event(eventName: string, callback: function, opts?: table)',
-    description: 'Subscribes to an engine or custom script event (canonical form of pixos.on).',
-    returns: 'string | nil',
-    category: 'Events',
-  },
-  'pixos.off_event': {
-    signature: 'off_event(eventNameOrId: string, callback?: function)',
-    description: 'Unsubscribes an event listener by listener ID or (eventName, callback).',
-    returns: 'boolean',
-    category: 'Events',
-  },
-  'pixos.emit_event': {
-    signature: 'emit_event(eventName: string, data?: table)',
-    description: 'Emits a custom engine event with an optional data payload.',
     category: 'Events',
   },
   'pixos.save': {

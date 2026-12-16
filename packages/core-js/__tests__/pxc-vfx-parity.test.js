@@ -1,9 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  parsePxcScript,
-  normalizeVfxStepsToTracks,
-  compileVfxToPxc,
-} from '../src/engine/core/cutscene/PxcParser.js';
+import { parsePxcScript, compileVfxToPxc } from '../src/engine/core/cutscene/PxcParser.js';
 import { doHook } from '../src/engine/core/cutscene/handlers/stageFlowHandlers.js';
 
 describe('PxcParser & VFX Engine Parity', () => {
@@ -18,40 +14,30 @@ describe('PxcParser & VFX Engine Parity', () => {
     expect(cmd.args.hook).toBe('onPhaseTwo');
   });
 
-  it('normalizes legacy steps[] VFX definitions into canonical tracks[]', () => {
-    const steps = [
-      { at: 0, type: 'camera_zoom', distance: 10, pitch: 22, duration: 300 },
-      { at: 150, type: 'pixel_vfx', effect: 'fire', x: 4, y: 6, z: 1, count: 48 },
-      { at: 260, type: 'screen_flash', duration: 160, color: '#ffffff' },
-      { at: 320, type: 'screen_shake', intensity: 7, duration: 240 },
-      { at: 500, type: 'camera_pop', duration: 280 },
-    ];
-    const tracks = normalizeVfxStepsToTracks(steps);
-    expect(tracks).toHaveLength(5);
-    expect(tracks[0]).toMatchObject({ timeMs: 0, command: '@camera' });
-    expect(tracks[0].args).toContain('zoom');
-    expect(tracks[1]).toMatchObject({ timeMs: 150, command: '@vfx' });
-    expect(tracks[1].args).toContain('fire');
-    expect(tracks[2]).toMatchObject({ timeMs: 260, command: '@effect' });
-    expect(tracks[3]).toMatchObject({ timeMs: 320, command: '@camera' });
-    expect(tracks[3].args).toContain('shake');
-    expect(tracks[4]).toMatchObject({ timeMs: 500, command: '@camera' });
-    expect(tracks[4].args).toContain('pop');
-  });
-
-  it('compiles a steps[]-only VFX JSON object to executable SpritzCut .pxc', () => {
+  it('compiles a canonical tracks[] VFX JSON object to executable SpritzCut .pxc', () => {
     const pxc = compileVfxToPxc({
       id: 'eco_surge',
       name: 'Eco Surge',
-      steps: [
-        { at: 0, type: 'camera_zoom', distance: 11, duration: 250 },
-        { at: 200, type: 'pixel_vfx', effect: 'emerald_burst', x: 5, y: 5, count: 40 },
+      tracks: [
+        { id: 't1', timeMs: 0, command: '@camera', args: 'zoom [distance=11] [duration=250]' },
+        {
+          id: 't2',
+          timeMs: 200,
+          command: '@vfx',
+          args: 'emerald_burst [x=5] [y=5] [z=1] [count=40]',
+        },
+        { id: 't3', timeMs: 360, command: '@effect', args: 'flash [color=#ffffff] [duration=160]' },
+        { id: 't4', timeMs: 420, command: '@camera', args: 'shake [intensity=7] [duration=240]' },
+        { id: 't5', timeMs: 600, command: '@camera', args: 'pop [duration=280]' },
       ],
     });
     expect(pxc).toContain('@live3d on');
     expect(pxc).toContain('@camera zoom');
     expect(pxc).toContain('@wait 200');
     expect(pxc).toContain('@vfx emerald_burst');
+    expect(pxc).toContain('@effect flash');
+    expect(pxc).toContain('@camera shake');
+    expect(pxc).toContain('@camera pop');
     expect(pxc).toContain('@live3d off');
     expect(pxc).toContain('@end');
   });

@@ -15,8 +15,7 @@ import Item from '../inventory/Item.js';
 import CharacterSheet from '../character/CharacterSheet.js';
 import { resolveCharacterSchema } from '../character/CharacterSchema.js';
 
-const LEGACY_STAT_KEYS = ['HP', 'SP', 'ATK', 'DEF', 'INT', 'RES', 'HIT', 'SPD'];
-const LEGACY_EQUIP_SLOTS = ['weapon', 'armor_1', 'armor_2', 'armor_3'];
+const DEFAULT_EQUIP_SLOTS = ['weapon', 'armor_1', 'armor_2', 'armor_3'];
 
 /**
  * Creates default unit schema.
@@ -29,7 +28,7 @@ function createDefaultUnitSchema() {
     preset: 'tactical-unit',
     label: 'Tactical Unit',
     levelScaling: 0.45,
-    equipmentSlots: LEGACY_EQUIP_SLOTS.map(id => ({ id, label: id, categories: [] })),
+    equipmentSlots: DEFAULT_EQUIP_SLOTS.map(id => ({ id, label: id, categories: [] })),
     stats: [
       { id: 'HP', label: 'HP', default: 28, min: 1 },
       { id: 'SP', label: 'SP', default: 14, min: 1 },
@@ -50,7 +49,7 @@ function createDefaultUnitSchema() {
 }
 
 /**
- * UnitDatabase - Schema-driven party roster facade backed by `CharacterSheet`.
+ * UnitDatabase - Schema-driven party roster facade backed directly by `CharacterSheet`.
  * All entity stat derivation, multipliers, equipment, statuses, and serialization
  * flow through the unified `CharacterSheet` / `CharacterSchema` pipeline.
  */
@@ -113,57 +112,6 @@ export default class UnitDatabase {
   }
 
   /**
-   * Synchronizes mutable legacy unit fields into its backing `CharacterSheet`.
-   * @param {object} unit
-   * @returns {CharacterSheet}
-   */
-  _syncUnitToSheet(unit) {
-    let sheet = unit.sheet || this.sheets.get(unit.uid);
-    if (!sheet) {
-      sheet = new CharacterSheet(
-        {
-          id: unit.uid,
-          name: unit.name,
-          classId: unit.classId,
-          level: unit.level,
-          exp: unit.exp,
-          levelScaling: unit.levelScaling ?? this.schema.levelScaling ?? 0.45,
-          sprite: unit.sprite,
-          stats: { ...unit.baseStats, MV: unit.mv ?? 4, JM: unit.jm ?? 24 },
-          statMultipliers: { ...(unit.statMultipliers || {}) },
-          skills: unit.learnedSkills || [],
-        },
-        this.schema
-      );
-      unit.sheet = sheet;
-      this.sheets.set(unit.uid, sheet);
-    }
-
-    sheet.name = unit.name;
-    sheet.classId = unit.classId;
-    sheet.level = unit.level;
-    sheet.exp = unit.exp;
-    sheet.sprite = unit.sprite;
-    sheet.baseStats = {
-      ...sheet.baseStats,
-      ...(unit.baseStats || {}),
-      MV: unit.mv ?? sheet.baseStats.MV ?? 4,
-      JM: unit.jm ?? sheet.baseStats.JM ?? 24,
-    };
-    sheet.statMultipliers = { ...(unit.statMultipliers || {}) };
-    sheet.skills = Array.isArray(unit.learnedSkills) ? [...unit.learnedSkills] : [];
-
-    // Sync legacy 4-slot equipped array into named schema equipment slots
-    for (let i = 0; i < LEGACY_EQUIP_SLOTS.length; i++) {
-      const slotId = LEGACY_EQUIP_SLOTS[i];
-      const eq = Array.isArray(unit.equipped) ? unit.equipped[i] : null;
-      sheet.equipment[slotId] = eq ? (eq instanceof Item ? eq : Item.fromSerialized(eq)) : null;
-    }
-
-    return sheet;
-  }
-
-  /**
    * Creates or recruits a unit into the party roster, backed by a unified `CharacterSheet`.
    * @param {object} spec
    * @returns {object}
@@ -199,13 +147,6 @@ export default class UnitDatabase {
       ...(spec.statMultipliers || spec.aptitudes || {}),
     };
 
-    const equipped = [null, null, null, null];
-    if (Array.isArray(spec.equipped)) {
-      for (let i = 0; i < 4; i++) {
-        equipped[i] = spec.equipped[i] ? Item.fromSerialized(spec.equipped[i]) : null;
-      }
-    }
-
     const mv = spec.mv ?? cls.mv ?? 4;
     const jm = spec.jm ?? cls.jm ?? 24;
     const learnedSkills = Array.isArray(spec.learnedSkills)
@@ -213,6 +154,13 @@ export default class UnitDatabase {
       : Array.isArray(cls.startingSkills)
         ? [...cls.startingSkills]
         : ['normal_attack'];
+
+    const equipment = {};
+    if (spec.equipment && typeof spec.equipment === 'object') {
+      for (const [slotId, eq] of Object.entries(spec.equipment)) {
+        equipment[slotId] = eq ? (eq instanceof Item ? eq : Item.fromSerialized(eq)) : null;
+      }
+    }
 
     const sheet =
       spec.sheet instanceof CharacterSheet
@@ -231,6 +179,7 @@ export default class UnitDatabase {
                 stats: { ...baseStats, MV: mv, JM: jm },
                 statMultipliers,
                 statModifiers: spec.statModifiers || [],
+                equipment,
                 skills: learnedSkills,
                 statuses: spec.statuses || [],
                 appearance: spec.appearance,
@@ -242,21 +191,19 @@ export default class UnitDatabase {
     const unit = {
       uid,
       name: sheet.name,
-      classId: spec.classId || 'fighter',
+      classId: sheet.classId,
       sprite: sheet.sprite || 'hero',
-      level,
-      exp: spec.exp ?? 0,
+      level: sheet.level,
+      exp: sheet.exp,
       levelScaling: sheet.levelScaling,
       resourcePoints: spec.resourcePoints ?? spec.mana ?? 50,
       prestigeCount: spec.prestigeCount ?? 0,
       storedLevels: spec.storedLevels ?? 0,
       expBonusPercent: spec.expBonusPercent ?? 0,
-      mv,
-      jm,
+      mv: sheet.baseStats.MV ?? mv,
+      jm: sheet.baseStats.JM ?? jm,
       counter: spec.counter ?? cls.counter ?? 1,
       throwRange: spec.throwRange ?? cls.throwRange ?? 4,
-      baseStats,
-      statMultipliers,
       weaponMastery: {
         sword: 'C',
         fist: 'C',
@@ -268,13 +215,10 @@ export default class UnitDatabase {
         ...(cls.weaponMastery || {}),
         ...(spec.weaponMastery || {}),
       },
-      equipped,
-      learnedSkills,
       sheet,
     };
 
     this.sheets.set(uid, sheet);
-    this._syncUnitToSheet(unit);
 
     if (this.characterManager) {
       this.characterManager.characters.set(uid, sheet);
@@ -293,7 +237,7 @@ export default class UnitDatabase {
   /**
    * Gets unit.
    * @param {string} uid - Uid.
-   * @returns {null}
+   * @returns {object|null}
    */
   getUnit(uid) {
     return this.party.find(u => u.uid === uid) || null;
@@ -302,7 +246,7 @@ export default class UnitDatabase {
   /**
    * Gets sheet.
    * @param {string} uid - Uid.
-   * @returns {null}
+   * @returns {CharacterSheet|null}
    */
   getSheet(uid) {
     return this.sheets.get(uid) || null;
@@ -314,11 +258,12 @@ export default class UnitDatabase {
    * @returns {object}
    */
   computeStats(unit) {
-    const sheet = this._syncUnitToSheet(unit);
+    const sheet = unit?.sheet || this.sheets.get(unit?.uid);
+    if (!sheet) return {};
     const derived = sheet.getDerivedStats();
-    for (const key of LEGACY_STAT_KEYS) {
-      if (derived[key] !== undefined) {
-        derived[key] = Math.max(1, derived[key]);
+    for (const def of this.schema.stats || []) {
+      if (derived[def.id] !== undefined && typeof def.min === 'number') {
+        derived[def.id] = Math.max(def.min, derived[def.id]);
       }
     }
     return derived;
@@ -334,7 +279,7 @@ export default class UnitDatabase {
   grantExp(uid, expGain, resourceGain = 0) {
     const unit = this.getUnit(uid);
     if (!unit) return { levelsGained: 0, newLevel: 1 };
-    const sheet = this._syncUnitToSheet(unit);
+    const sheet = unit.sheet || this.sheets.get(uid);
     unit.resourcePoints += resourceGain;
 
     const result = sheet.grantExp(expGain, {
@@ -371,24 +316,29 @@ export default class UnitDatabase {
   prestigeReset(uid, newClassId = null, bonusPoints = 10) {
     const unit = this.getUnit(uid);
     if (!unit) return false;
-    unit.storedLevels += unit.level;
+    const sheet = unit.sheet || this.sheets.get(uid);
+    unit.storedLevels += sheet.level;
     unit.prestigeCount += 1;
+    sheet.level = 1;
+    sheet.exp = 0;
     unit.level = 1;
     unit.exp = 0;
     if (newClassId && this.classes.has(newClassId)) {
       const cls = this.classes.get(newClassId);
+      sheet.classId = newClassId;
       unit.classId = newClassId;
-      unit.sprite = cls.sprite || unit.sprite;
-      unit.statMultipliers = {
-        ...unit.statMultipliers,
+      sheet.sprite = cls.sprite || sheet.sprite;
+      unit.sprite = sheet.sprite;
+      sheet.statMultipliers = {
+        ...sheet.statMultipliers,
         ...(cls.statMultipliers || cls.aptitudes || {}),
       };
     }
     const perStat = Math.max(1, Math.floor(bonusPoints / 4));
-    unit.baseStats.ATK += perStat;
-    unit.baseStats.INT += perStat;
-    unit.baseStats.DEF += perStat;
-    unit.baseStats.SPD += perStat;
+    sheet.baseStats.ATK = (sheet.baseStats.ATK || 0) + perStat;
+    sheet.baseStats.INT = (sheet.baseStats.INT || 0) + perStat;
+    sheet.baseStats.DEF = (sheet.baseStats.DEF || 0) + perStat;
+    sheet.baseStats.SPD = (sheet.baseStats.SPD || 0) + perStat;
     const derived = this.computeStats(unit);
     unit.currentHP = derived.HP;
     unit.currentSP = derived.SP;
@@ -405,14 +355,11 @@ export default class UnitDatabase {
       currency: this.currency,
       modifiers: { ...this.modifiers },
       party: this.party.map(u => {
-        const sheet = this._syncUnitToSheet(u);
-        const legacyFields = { ...u };
-        delete legacyFields.sheet;
+        const sheet = u.sheet || this.sheets.get(u.uid);
+        const unitFields = { ...u };
+        delete unitFields.sheet;
         return {
-          ...legacyFields,
-          equipped: u.equipped.map(eq =>
-            eq && typeof eq.serialize === 'function' ? eq.serialize() : eq
-          ),
+          ...unitFields,
           sheetData: sheet.serialize(),
         };
       }),

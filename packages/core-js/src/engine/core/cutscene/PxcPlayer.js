@@ -230,15 +230,6 @@ export default class PxcPlayer {
           // RemotePackage may throw on missing candidate; try next
         }
       }
-    } else if (zip && typeof zip.getEntry === 'function') {
-      for (const candidate of zipCandidates) {
-        const entry = zip.getEntry(candidate);
-        if (entry) {
-          const url = URL.createObjectURL(await entry.async('blob'));
-          this.resourceCache[path] = url;
-          return url;
-        }
-      }
     }
 
     // Manifest-hosted games use the package directory as Resources.basePath.
@@ -416,15 +407,10 @@ export default class PxcPlayer {
     try {
       let scriptText = null;
 
-      // Try loading from zip (supports both JSZip .file() and legacy .getEntry())
+      // Try loading from zip via JSZip .file()
       const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
-      if (zip) {
-        const zipEntry =
-          typeof zip.file === 'function'
-            ? zip.file(filePath)
-            : typeof zip.getEntry === 'function'
-              ? zip.getEntry(filePath)
-              : null;
+      if (zip && typeof zip.file === 'function') {
+        const zipEntry = zip.file(filePath);
         if (zipEntry) {
           scriptText = await zipEntry.async('string');
         }

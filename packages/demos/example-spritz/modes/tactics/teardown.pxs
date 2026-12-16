@@ -1,7 +1,7 @@
 -- Tactics mode teardown
 return function(params)
-  if pixos and pixos.clear_highlight then
-    pixos.clear_highlight()
+  if pixos and pixos.clear_tile_highlights then
+    pixos.clear_tile_highlights()
   end
   if pixos and pixos.hide_action_menu then
     pixos.hide_action_menu()

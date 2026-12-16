@@ -4,19 +4,19 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (P3-10) Sprite editor migrated onto the new core.  The legacy
- * `zip` / `getData` props are gone; spritesheet lookup goes
- * through the repository-backed resolveAsset.  Save routes
- * through the command bus (undoable).
+ * Repository-backed sprite editor tool. Spritesheet lookups resolve
+ * through `resolveAsset` and saves execute through `CommandBus`.
  */
 
+import { useMemo } from 'react';
+import PropTypes from 'prop-types';
 import SpriteEditor from './index.jsx';
-import { createMigratedTool } from '../shell/migrateTool.jsx';
+import { useRepositoryDocument } from '../shared/hooks/useRepositoryDocument.js';
 
 /**
- * Handles bytes to data uri.
- * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
- * @param {*} mime - Mime.
+ * Encodes binary image bytes as a base64 data URI.
+ * @param {Uint8Array|ArrayBuffer} bytes - Raw image bytes.
+ * @param {string} mime - MIME type string.
  * @returns {string}
  */
 function bytesToDataUri(bytes, mime) {
@@ -28,31 +28,62 @@ function bytesToDataUri(bytes, mime) {
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
-export const SpriteEditorTool = createMigratedTool({
-  kind: 'json',
-  View: SpriteEditor,
-  commands: [],
-  mapProps: ({ resolveAsset, documentPath }) => ({
-    tabId: documentPath,
+/**
+ * Repository-backed Sprite Editor tool wrapper.
+ * @param {{ documentPath: string, core: object, bytes?: any, text?: string, initialProps?: object }} props
+ * @returns {JSX.Element}
+ */
+export function SpriteEditorTool({ documentPath, core, bytes, text, initialProps = {} }) {
+  const { content, resolveAsset, handleSave } = useRepositoryDocument({
     documentPath,
-    toDataUri: bytesToDataUri,
-    listPackageImages: async () => {
-      const entries = await resolveAsset.list('');
-      return entries.filter(p => /\.(png|jpe?g|gif|bmp|webp)$/i.test(p)).sort();
-    },
-    resolveSpriteImage: async src => {
-      const entries = await resolveAsset.list('');
-      const clean = String(src || '').replace(/^\/+/, '');
-      const match =
-        entries.find(e => e === clean) ||
-        entries.find(e => e.endsWith('/' + clean)) ||
-        entries.find(e => e.split('/').pop() === clean.split('/').pop());
-      if (!match) throw new Error(`Spritesheet image not found: ${src}`);
-      const bytes = await resolveAsset.read(match);
-      const ext = match.split('.').pop().toLowerCase();
-      return bytesToDataUri(bytes, `image/${ext === 'jpg' ? 'jpeg' : ext}`);
-    },
-  }),
-});
+    core,
+    kind: 'json',
+    bytes,
+    text,
+  });
+
+  const assetHelpers = useMemo(
+    () => ({
+      listPackageImages: async () => {
+        const entries = await resolveAsset.list('');
+        return entries.filter(p => /\.(png|jpe?g|gif|bmp|webp)$/i.test(p)).sort();
+      },
+      resolveSpriteImage: async src => {
+        const entries = await resolveAsset.list('');
+        const clean = String(src || '').replace(/^\/+/, '');
+        const match =
+          entries.find(e => e === clean) ||
+          entries.find(e => e.endsWith('/' + clean)) ||
+          entries.find(e => e.split('/').pop() === clean.split('/').pop());
+        if (!match) throw new Error(`Spritesheet image not found: ${src}`);
+        const imgBytes = await resolveAsset.read(match);
+        const ext = match.split('.').pop().toLowerCase();
+        return bytesToDataUri(imgBytes, `image/${ext === 'jpg' ? 'jpeg' : ext}`);
+      },
+    }),
+    [resolveAsset]
+  );
+
+  return (
+    <SpriteEditor
+      tabId={documentPath}
+      documentPath={documentPath}
+      toDataUri={bytesToDataUri}
+      {...assetHelpers}
+      {...initialProps}
+      content={content}
+      onSave={initialProps.onSave || handleSave}
+      resolveAsset={resolveAsset}
+    />
+  );
+}
+
+SpriteEditorTool.propTypes = {
+  documentPath: PropTypes.string,
+  core: PropTypes.object,
+  bytes: PropTypes.any,
+  text: PropTypes.string,
+  initialProps: PropTypes.object,
+};
 
 export default SpriteEditorTool;

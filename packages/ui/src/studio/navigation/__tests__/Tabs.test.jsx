@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Tabs } from '../Tabs.jsx';
+import { Tabs } from '../../../index.jsx';
 
 const tabs = [
   { key: 'one', label: 'One' },

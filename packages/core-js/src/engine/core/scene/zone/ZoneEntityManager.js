@@ -260,7 +260,7 @@ export async function moveSprite(zone, id, location, running = false) {
   return new Promise((resolve, reject) => {
     sprite
       .addAction(
-        new ActionLoader(
+        ActionLoader.load(
           zone.engine,
           'patrol',
           [sprite.pos.toArray(), location, running ? 200 : 600, zone],
@@ -285,7 +285,7 @@ export async function spriteDialogue(zone, id, dialogue, options = { autoclose: 
   return new Promise((resolve, reject) => {
     sprite
       .addAction(
-        new ActionLoader(zone.engine, 'dialogue', [dialogue, false, options], sprite, resolve)
+        ActionLoader.load(zone.engine, 'dialogue', [dialogue, false, options], sprite, resolve)
       )
       .catch(reject);
   });
@@ -310,7 +310,7 @@ export async function runZoneActions(zone, actions) {
             const args = [...action.args];
             const options = args.pop();
             await sprite.addAction(
-              new ActionLoader(
+              ActionLoader.load(
                 zone.engine,
                 action.action,
                 [...args, { ...options }],
@@ -324,7 +324,7 @@ export async function runZoneActions(zone, actions) {
           const avatar = action.scope.getSpriteById('avatar');
           if (avatar)
             await avatar.addAction(
-              new ActionLoader(
+              ActionLoader.load(
                 zone.engine,
                 'script',
                 [action.trigger, action.scope, () => {}],

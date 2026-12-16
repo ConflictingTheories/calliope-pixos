@@ -43,7 +43,7 @@ pixos.register_mode('explore', {
     else
       pixos.disable_post_effect('focalShift')
     end
-    pixos.set_effect('vignette', true, { uIntensity = 0.22, uSoftness = 0.68 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.22, uSoftness = 0.68 })
     pixos.hide_action_menu()
     return {}
   end,

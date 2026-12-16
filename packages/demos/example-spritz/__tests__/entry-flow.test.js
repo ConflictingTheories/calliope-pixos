@@ -9,7 +9,7 @@ const readText = relativePath => fs.readFileSync(path.join(root, relativePath), 
 
 describe('Elemental Trials entry flow', () => {
   it('starts at the village hub and uses the engine default start-menu key', () => {
-    const manifest = readJson('manifest.local.json');
+    const manifest = readJson('manifest.json');
     const hub = readJson('maps/village-hub/map.json');
 
     expect(manifest.initialZones).toEqual(['village-hub']);
@@ -23,7 +23,8 @@ describe('Elemental Trials entry flow', () => {
     const startGame = readText('triggers/menu/start_game.pxs');
 
     expect(hubLoad).not.toContain('play_pxc_cutscene');
-    expect(startGame).toContain("pixos.play_pxc_cutscene('cutscenes/game-intro.pxc')");
+    expect(hubLoad).not.toContain('play_cutscene');
+    expect(startGame).toContain("pixos.play_cutscene('cutscenes/game-intro.pxc')");
     expect(startGame).toContain("pixos.set_flag('intro_played', true)");
   });
 });

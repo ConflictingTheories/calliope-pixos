@@ -1534,7 +1534,7 @@ export default function GeometryEditor3D({
             <Input
               size="xs"
               value={newShapeName}
-              onChange={setNewShapeName}
+              onChange={e => setNewShapeName(e.target.value)}
               placeholder="NEW_SHAPE"
               onKeyDown={e => e.key === 'Enter' && addShape()}
             />
@@ -1649,7 +1649,7 @@ export default function GeometryEditor3D({
                       size="xs"
                       aria-label="Shape name"
                       value={renameDraft}
-                      onChange={setRenameDraft}
+                      onChange={e => setRenameDraft(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && renameShape()}
                       style={{ width: 150 }}
                     />

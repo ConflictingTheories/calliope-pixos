@@ -327,7 +327,7 @@ export function validateScript(content) {
     warnings.push('No pixos API calls found - script may not interact with game');
   }
 
-  if (content.includes('pixos.play_pxc_cutscene') || content.includes('pixos.sprite_dialogue')) {
+  if (content.includes('pixos.play_cutscene') || content.includes('pixos.sprite_dialogue')) {
     if (!content.includes('pixos.sync')) {
       warnings.push('Async operations detected without pixos.sync() - may cause timing issues');
     }

@@ -11,9 +11,6 @@ import {
   attachSidecars,
   serializeMapDocument,
 } from '../../src/map-editor/model/mapDocument.js';
-import { MapViewport } from '../../src/map-editor/viewport/mapViewport.js';
-import { pickCell } from '../../src/map-editor/picking/pick.js';
-import { ChunkManager } from '../../src/map-editor/render/chunks/chunkManager.js';
 import { expectWithinBudget } from './budgets.js';
 
 const W = 128;
@@ -37,30 +34,6 @@ describe('map performance', () => {
     expectWithinBudget('map.document.roundTrip', () => {
       const doc = attachSidecars(parseMapDocument(mapJson), { cellsJson, heightsJson });
       serializeMapDocument(doc);
-    });
-  });
-
-  it('performs 10k O(1) picks within budget', () => {
-    const viewport = new MapViewport({ width: 800, height: 600 });
-    viewport.setZoom(2);
-    expectWithinBudget('map.pick.10k', () => {
-      for (let i = 0; i < 10000; i++) {
-        pickCell(viewport, 100 + (i % 700), 100 + (i % 500), { width: W, height: H });
-      }
-    });
-  });
-
-  it('applies 10k dirty-cell chunk updates within budget', () => {
-    const cm = new ChunkManager({
-      buildMesh: () => ({ verts: 0 }),
-      uploadMesh: () => {},
-      releaseMesh: () => {},
-    });
-    expectWithinBudget('map.chunks.10kDirty', () => {
-      for (let i = 0; i < 10000; i++) {
-        cm.dirtyCell(i % W, (i * 7) % H);
-      }
-      cm.update({ x0: 0, y0: 0, x1: W * 16, y1: H * 16 }, 16);
     });
   });
 });

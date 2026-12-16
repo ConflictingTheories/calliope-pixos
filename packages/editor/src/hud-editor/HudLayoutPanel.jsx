@@ -86,8 +86,10 @@ export default function HudLayoutPanel({
               size="sm"
               type="number"
               value={String(resolved.safeAreaPadding)}
-              onChange={v =>
-                patchRoot({ safeAreaPadding: Math.min(64, Math.max(0, Number(v) || 0)) })
+              onChange={e =>
+                patchRoot({
+                  safeAreaPadding: Math.min(64, Math.max(0, Number(e.target.value) || 0)),
+                })
               }
             />
           </label>
@@ -128,7 +130,7 @@ export default function HudLayoutPanel({
                 <Input
                   size="sm"
                   value={resolved.actionMenu.defaultTitle || 'MENU'}
-                  onChange={v => patchWidget('actionMenu', { defaultTitle: v })}
+                  onChange={e => patchWidget('actionMenu', { defaultTitle: e.target.value })}
                 />
               </label>
             </div>
@@ -165,7 +167,7 @@ export default function HudLayoutPanel({
                 <Input
                   size="sm"
                   value={resolved.unitCards.hpLabel || 'HP'}
-                  onChange={v => patchWidget('unitCards', { hpLabel: v })}
+                  onChange={e => patchWidget('unitCards', { hpLabel: e.target.value })}
                 />
               </label>
               <label className="ps-hud-field">
@@ -173,7 +175,7 @@ export default function HudLayoutPanel({
                 <Input
                   size="sm"
                   value={resolved.unitCards.spLabel || 'SP'}
-                  onChange={v => patchWidget('unitCards', { spLabel: v })}
+                  onChange={e => patchWidget('unitCards', { spLabel: e.target.value })}
                 />
               </label>
               <label className="ps-hud-field">
@@ -181,7 +183,7 @@ export default function HudLayoutPanel({
                 <Input
                   size="sm"
                   value={resolved.unitCards.staminaLabel || 'ST'}
-                  onChange={v => patchWidget('unitCards', { staminaLabel: v })}
+                  onChange={e => patchWidget('unitCards', { staminaLabel: e.target.value })}
                 />
               </label>
             </div>
@@ -245,9 +247,9 @@ export default function HudLayoutPanel({
                   size="sm"
                   type="number"
                   value={String(resolved.dialogue.maxWidth)}
-                  onChange={v =>
+                  onChange={e =>
                     patchWidget('dialogue', {
-                      maxWidth: Math.min(1100, Math.max(360, Number(v) || 700)),
+                      maxWidth: Math.min(1100, Math.max(360, Number(e.target.value) || 700)),
                     })
                   }
                 />
@@ -311,7 +313,7 @@ export default function HudLayoutPanel({
                 <Input
                   size="sm"
                   value={resolved.turnOrder.label || 'ORDER'}
-                  onChange={v => patchWidget('turnOrder', { label: v })}
+                  onChange={e => patchWidget('turnOrder', { label: e.target.value })}
                 />
               </label>
             </div>
@@ -460,7 +462,7 @@ export default function HudLayoutPanel({
             size="sm"
             placeholder="Custom zone id (e.g. zone_01)"
             value={newZoneId}
-            onChange={setNewZoneId}
+            onChange={e => setNewZoneId(e.target.value)}
           />
           <Button size="sm" appearance="subtle" onClick={addCustomZone}>
             + Add Zone

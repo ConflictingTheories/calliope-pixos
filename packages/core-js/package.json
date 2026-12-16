@@ -39,8 +39,7 @@
     "pixoscript": "*",
     "pixospritz-math": "*",
     "pixospritz-specs": "*",
-    "prop-types": "^15.7.2",
-    "realtime-bpm-analyzer": "^2.1.6"
+    "prop-types": "^15.7.2"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",

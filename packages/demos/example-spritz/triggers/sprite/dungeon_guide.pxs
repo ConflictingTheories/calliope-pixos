@@ -36,16 +36,6 @@ else
     table.insert(status_lines, string.format("%d of 4 trials complete.", trials_complete));
 end;
 
-pixos.run_scene({
-    {
-        sprite = npc,
-        action = 'dialogue',
-        args = {
-            status_lines,
-            false,
-            { autoclose = true }
-        }
-    }
-});
+pixos.show_dialogue('Dungeon Guide', table.concat(status_lines, '\n'));
 
 return nil;

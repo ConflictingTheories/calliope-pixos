@@ -25,30 +25,10 @@ pixos.emit_particles(npc_pos, {
 -- Quest logic based on state
 if quest_state == 'not_started' then
     -- Start quest dialogue
-    local steps = {
-        {
-            type = 'dialogue',
-            speaker = 'Mystic Sage',
-            text = 'Greetings, traveler. I am the keeper of this ancient chamber.'
-        },
-        {
-            type = 'dialogue',
-            speaker = 'Mystic Sage',
-            text = 'Four crystals guard the passage ahead. They must be activated in the correct order.'
-        },
-        {
-            type = 'dialogue',
-            speaker = 'Mystic Sage',
-            text = 'Begin with Blue in the north, then Red, Green, and finally Golden Yellow.'
-        },
-        {
-            type = 'dialogue',
-            speaker = 'Mystic Sage',
-            text = 'The fountain at the center holds restorative waters. The orb controls the weather itself!'
-        }
-    };
-    
-    pixos.run_cutscene(steps);
+    pixos.show_dialogue(
+        'Mystic Sage',
+        'Greetings, traveler. I am the keeper of this ancient chamber.\nFour crystals guard the passage ahead. They must be activated in the correct order.\nBegin with Blue in the north, then Red, Green, and finally Golden Yellow.\nThe fountain at the center holds restorative waters. The orb controls the weather itself!'
+    );
     pixos.set(npc, 'questState', 'in_progress');
     
 elseif quest_state == 'in_progress' then
@@ -110,45 +90,30 @@ elseif quest_state == 'in_progress' then
         pixos.set_state(state);
         
         -- Celebration particles
+        local colors = {
+            { 1.0, 0.3, 0.3 },
+            { 0.3, 1.0, 0.3 },
+            { 0.3, 0.3, 1.0 },
+            { 1.0, 1.0, 0.3 },
+            { 1.0, 0.3, 1.0 }
+        };
         for i = 1, 5 do
-            pixos.delay(i * 200, function()
-                local colors = {
-                    { 1.0, 0.3, 0.3 },
-                    { 0.3, 1.0, 0.3 },
-                    { 0.3, 0.3, 1.0 },
-                    { 1.0, 1.0, 0.3 },
-                    { 1.0, 0.3, 1.0 }
-                };
-                pixos.emit_particles(npc_pos, {
-                    count = 25,
-                    life = 2000,
-                    speed = 0.05,
-                    spread = 2.0,
-                    size = 0.15,
-                    color = colors[i],
-                    gravity = { 0, 0, 0.002 }
-                });
-            end);
+            pixos.wait(200);
+            pixos.emit_particles(npc_pos, {
+                count = 25,
+                life = 2000,
+                speed = 0.05,
+                spread = 2.0,
+                size = 0.15,
+                color = colors[i],
+                gravity = { 0, 0, 0.002 }
+            });
         end;
         
-        local complete_steps = {
-            {
-                type = 'dialogue',
-                speaker = 'Mystic Sage',
-                text = 'MAGNIFICENT! All four crystals shine with their true power!'
-            },
-            {
-                type = 'dialogue',
-                speaker = 'Mystic Sage',
-                text = 'The ancient seal is broken. The path to the inner sanctum is open!'
-            },
-            {
-                type = 'dialogue',
-                speaker = 'Mystic Sage',
-                text = 'Take this blessing with you on your journey ahead.'
-            }
-        };
-        pixos.run_cutscene(complete_steps);
+        pixos.show_dialogue(
+            'Mystic Sage',
+            'MAGNIFICENT! All four crystals shine with their true power!\nThe ancient seal is broken. The path to the inner sanctum is open!\nTake this blessing with you on your journey ahead.'
+        );
         
         -- Reward particles on player
         local player_pos = pixos.from(player, 'pos');

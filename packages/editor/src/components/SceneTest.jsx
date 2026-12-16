@@ -156,7 +156,7 @@ export default function SceneTest({
           const w =
             engineRef.current?.getContext?.()?.world ||
             engineRef.current?.spritz?.world ||
-            (typeof window !== 'undefined' ? window.__pixosWorld : null);
+            null;
           if (
             engineRef.current?.isGameplayLocked?.() ||
             w?._pendingMessage ||
@@ -310,7 +310,6 @@ export default function SceneTest({
           canvas,
           hudCanvas,
           mipmapRef.current,
-          null,
           fileInput,
           width,
           height

@@ -87,7 +87,6 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
           });
         });
     },
-    show_message,
     show_dialogue: (textOrSpeaker, optsOrText, maybeOpts) => {
       const opts =
         maybeOpts && typeof maybeOpts === 'object'
@@ -125,7 +124,6 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
         }
       }
     },
-    show_notification: msg => show_message(String(msg || '')),
     show_choice: (prompt, options) => {
       return new Promise(resolve => {
         try {
@@ -178,21 +176,6 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
           resolve(0);
         }
       });
-    },
-    run_scene: sceneActions => {
-      const raw = toPlainVal(sceneActions);
-      const list = Array.isArray(raw) ? raw : Object.values(raw || {});
-      for (const act of list) {
-        const a = toPlainVal(act);
-        if (!a) continue;
-        if (a.action === 'dialogue' && Array.isArray(a.args)) {
-          const lines = a.args[0];
-          const text = Array.isArray(lines)
-            ? lines.join('\n')
-            : Object.values(lines || {}).join('\n');
-          if (text) show_message(text);
-        }
-      }
     },
     t: (key, params) => {
       return engine.localization?.t?.(key, toPlainVal(params) || {}) ?? String(key ?? '');

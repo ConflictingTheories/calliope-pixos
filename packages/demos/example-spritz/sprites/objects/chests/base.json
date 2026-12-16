@@ -25,8 +25,7 @@
       "actions": [
         {
           "type": "animate",
-          "animate": [600, 3],
-          "callback": "chest_add_inventory"
+          "animate": [600, 3]
         },
         {
           "type": "dialogue",
@@ -40,8 +39,7 @@
       "actions": [
         {
           "type": "animate",
-          "animate": [600, 0],
-          "callback": ""
+          "animate": [600, 0]
         },
         {
           "type": "dialogue",

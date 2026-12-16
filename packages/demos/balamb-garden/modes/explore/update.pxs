@@ -126,7 +126,7 @@ return function(time, params)
         FF8Local.menuOpen = false
         pixos.hide_action_menu()
         local gfStr = ff8_flag('ff8_has_ifrit', false) and 'Shiva + Ifrit' or 'Shiva'
-        pixos.show_message(
+        pixos.show_dialogue(
           'Squall HP ' .. tostring(ff8_flag('ff8_hp', 520)) .. '/' .. tostring(ff8_flag('ff8_max_hp', 520)) ..
           ' | MP ' .. tostring(ff8_flag('ff8_mp', 80)) .. '/' .. tostring(ff8_flag('ff8_max_mp', 80)) ..
           ' | Junction GFs: ' .. gfStr ..

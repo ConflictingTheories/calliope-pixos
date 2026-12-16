@@ -149,15 +149,11 @@ export class ObjectLoader {
     // Load textures from zip
     await this.engine.resourceManager.objHelper.loadTextures(meshes, { zip, root: 'textures' });
 
-    // Convert parseOBJ format to legacy format for compatibility
-    // parseOBJ uses: positions, normals, uvs
-    // legacy expects: vertices, vertexNormals, textures, indices
     meshes.forEach(mesh => {
       if (mesh.positions) {
-        mesh.vertices = mesh.positions;
-        mesh.vertexNormals = mesh.normals || [];
-        mesh.textures = mesh.uvs || [];
-        mesh.indices = mesh.indices || new Array(mesh.vertices.length / 3).fill(0).map((_, i) => i);
+        mesh.normals = mesh.normals || [];
+        mesh.uvs = mesh.uvs || [];
+        mesh.indices = mesh.indices || new Array(mesh.positions.length / 3).fill(0).map((_, i) => i);
       }
     });
 
@@ -166,37 +162,37 @@ export class ObjectLoader {
     if (meshes.length > 1) {
       // Combine multiple meshes into one
       let totalVertices = 0;
-      let allVertices = [];
+      let allPositions = [];
       let allNormals = [];
-      let allTextures = [];
+      let allUvs = [];
       let allIndices = [];
 
       meshes.forEach(mesh => {
-        if (mesh.vertices) {
+        if (mesh.positions) {
           const vertexOffset = totalVertices;
-          allVertices.push(...mesh.vertices);
-          allNormals.push(...(mesh.vertexNormals || []));
-          allTextures.push(...(mesh.textures || []));
+          allPositions.push(...mesh.positions);
+          allNormals.push(...(mesh.normals || []));
+          allUvs.push(...(mesh.uvs || []));
 
           // Add indices with offset
           const meshIndices =
-            mesh.indices || new Array(mesh.vertices.length / 3).fill(0).map((_, i) => i);
+            mesh.indices || new Array(mesh.positions.length / 3).fill(0).map((_, i) => i);
           allIndices.push(...meshIndices.map(i => i + vertexOffset));
 
-          totalVertices += mesh.vertices.length / 3;
+          totalVertices += mesh.positions.length / 3;
         }
       });
 
       compositeMesh = {
-        vertices: allVertices,
-        vertexNormals: allNormals,
-        textures: allTextures,
+        positions: allPositions,
+        normals: allNormals,
+        uvs: allUvs,
         indices: allIndices,
         materials: materials,
       };
     }
 
-    // Set materialsByIndex for compatibility with drawTexturedObj
+    // Set materialsByIndex for drawTexturedObj
     compositeMesh.materialsByIndex = {};
     const matKeys = Object.keys(materials);
     if (matKeys.length > 0) {
@@ -221,8 +217,8 @@ export class ObjectLoader {
     }
     compositeMesh.indicesPerMaterial = [compositeMesh.indices];
 
-    // Initialize WebGL buffers
-    this.engine.resourceManager.objHelper.initLegacyBuffers(compositeMesh);
+    // Initialize unified VAO WebGL buffers
+    this.engine.resourceManager.objHelper.initBuffers([compositeMesh]);
 
     // Set the mesh on the instance
     instance.mesh = compositeMesh;

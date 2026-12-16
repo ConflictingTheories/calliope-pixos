@@ -7,21 +7,10 @@ pixos.log('Menu trigger: Retreat from Boss selected');
 pixos.close_menu();
 
 -- Show retreat dialogue
-pixos.run_scene({
-    {
-        sprite = nil,
-        action = 'dialogue',
-        args = {
-            {
-                "You decide to retreat...",
-                "The Dark Lord's laughter echoes behind you.",
-                "Return when you're ready to face your destiny!"
-            },
-            false,
-            { autoclose = true }
-        }
-    }
-});
+pixos.show_dialogue(
+    'Retreat',
+    "You decide to retreat...\nThe Dark Lord's laughter echoes behind you.\nReturn when you're ready to face your destiny!"
+);
 
 -- Teleport back to dungeon entrance
 pixos.remove_all_zones();

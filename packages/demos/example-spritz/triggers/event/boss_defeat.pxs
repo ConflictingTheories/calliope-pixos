@@ -1,7 +1,7 @@
 -- Boss Defeat Trigger
 pixos.log('Event: Boss Defeat')
-pixos.show_message('You have fallen in the Dark Lord arena... Awakening back in the Village Hub.', {
+pixos.show_dialogue('You have fallen in the Dark Lord arena... Awakening back in the Village Hub.', {
   speaker = 'System',
 })
-pixos.set_zone('village-hub')
+pixos.load_zone('village-hub')
 pixos.set_mode('explore')

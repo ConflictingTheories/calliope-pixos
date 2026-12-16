@@ -27,95 +27,36 @@ if air_complete then trials_complete = trials_complete + 1 end;
 -- Different dialogue based on progress
 if boss_defeated then
     -- Post-game dialogue
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "You did it, hero!",
-                    "The Dark Lord is sealed for another thousand years!",
-                    "The kingdom will forever sing of your bravery!",
-                    "Thank you... thank you for everything."
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Village Elder',
+        "You did it, hero!\nThe Dark Lord is sealed for another thousand years!\nThe kingdom will forever sing of your bravery!\nThank you... thank you for everything."
+    );
 elseif trials_complete >= 4 then
     -- All trials complete, boss awaits
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "You've collected all four Elemental Shards!",
-                    "The path to the Dark Lord is now open!",
-                    "Go forth, hero! Save our world!",
-                    "May the spirits of the elements guide you!"
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Village Elder',
+        "You've collected all four Elemental Shards!\nThe path to the Dark Lord is now open!\nGo forth, hero! Save our world!\nMay the spirits of the elements guide you!"
+    );
 elseif trials_complete > 0 then
     -- Some trials complete
     local remaining = 4 - trials_complete;
     local shards_msg = string.format("You have %d shard(s). %d more to go!", trials_complete, remaining);
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Welcome back, hero!",
-                    shards_msg,
-                    "Keep pushing forward!",
-                    "The fate of the kingdom rests on your shoulders."
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Village Elder',
+        "Welcome back, hero!\n" .. shards_msg .. "\nKeep pushing forward!\nThe fate of the kingdom rests on your shoulders."
+    );
 elseif intro_played then
     -- After intro, before any trials
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "The dungeon portal awaits you to the north.",
-                    "Inside, four elemental chambers test your worth.",
-                    "Fire, Water, Earth, Air - master them all!",
-                    "Speak to the Knight Guard for combat advice."
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Village Elder',
+        "The dungeon portal awaits you to the north.\nInside, four elemental chambers test your worth.\nFire, Water, Earth, Air - master them all!\nSpeak to the Knight Guard for combat advice."
+    );
 else
     -- First meeting (shouldn't happen if intro plays correctly)
-    pixos.run_scene({
-        {
-            sprite = npc,
-            action = 'dialogue',
-            args = {
-                {
-                    "Greetings, young one.",
-                    "Dark times are upon us...",
-                    "Seek out the dungeon portal when you're ready."
-                },
-                false,
-                { autoclose = true }
-            }
-        }
-    });
+    pixos.show_dialogue(
+        'Village Elder',
+        "Greetings, young one.\nDark times are upon us...\nSeek out the dungeon portal when you're ready."
+    );
 end;
 
 return nil;

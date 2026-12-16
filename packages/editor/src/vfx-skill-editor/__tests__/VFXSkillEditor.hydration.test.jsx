@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import VFXSkillEditor from '../VFXSkillEditor.jsx';
 
-describe('VFXSkillEditor steps[] hydration & engine lane parity', () => {
+describe('VFXSkillEditor tracks[] hydration & engine lane parity', () => {
   beforeEach(() => {
     // Minimal canvas 2D mock for JSDOM
     HTMLCanvasElement.prototype.getContext = () => ({
@@ -27,13 +27,13 @@ describe('VFXSkillEditor steps[] hydration & engine lane parity', () => {
     });
   });
 
-  it('hydrates tracks from initialMetadata.steps without falling back to DEFAULT_TRACKS', () => {
+  it('hydrates tracks from initialMetadata.tracks without falling back to DEFAULT_TRACKS', () => {
     const metadata = {
       id: 'eco_surge',
       name: 'Eco Surge',
-      steps: [
-        { at: 0, type: 'camera_zoom', distance: 10, duration: 250 },
-        { at: 180, type: 'pixel_vfx', effect: 'fire', x: 4, y: 4, count: 40 },
+      tracks: [
+        { id: 't1', timeMs: 0, command: '@camera', args: 'zoom [distance=10] [duration=250]' },
+        { id: 't2', timeMs: 180, command: '@vfx', args: 'fire [x=4] [y=4] [count=40]' },
       ],
     };
 

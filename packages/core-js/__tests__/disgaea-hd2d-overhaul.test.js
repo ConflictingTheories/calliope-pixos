@@ -91,7 +91,7 @@ describe('2.5HD Tactical Engine & Core Systems', () => {
       stats: { ATK: 40, MV: 1 },
       sockets: [{ name: 'Power Gem', stat: 'ATK', value: 20 }],
     });
-    const unit = db.addUnit({ uid: 'u1', classId: 'vanguard', level: 5, equipped: [weapon] });
+    const unit = db.addUnit({ uid: 'u1', classId: 'vanguard', level: 5, equipment: { weapon } });
     const stats = db.computeStats(unit);
     expect(stats.MV).toBe(6);
     expect(stats.ATK).toBeGreaterThan(100);

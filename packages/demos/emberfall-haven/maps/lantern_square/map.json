@@ -20,85 +20,85 @@
       "id": "haven_windmill",
       "type": "windmill",
       "pos": [2, 3, 0],
-      "useScale": [1.15, 1.15, 1.15]
+      "scale": [1.15, 1.15, 1.15]
     },
     {
       "id": "haven_watermill",
       "type": "watermill",
       "pos": [2, 12, 0],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "plaza_fountain",
       "type": "fountain-round-detail",
       "pos": [9.5, 9.5, 0],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "stall_amber",
       "type": "stall-red",
       "pos": [6, 11, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "stall_herbs",
       "type": "stall-green",
       "pos": [13, 11, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "merchant_cart",
       "type": "cart",
       "pos": [15, 12, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "lantern_west",
       "type": "lantern",
       "pos": [6, 7, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "lantern_east",
       "type": "lantern",
       "pos": [13, 7, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "banner_gate_l",
       "type": "banner-red",
       "pos": [15, 2, 2],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "banner_gate_r",
       "type": "banner-green",
       "pos": [15, 5, 2],
-      "useScale": [0.9, 0.9, 0.9]
+      "scale": [0.9, 0.9, 0.9]
     },
     {
       "id": "tree_ne",
       "type": "tree-high",
       "pos": [17, 13, 0],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "tree_sw",
       "type": "tree-crooked",
       "pos": [2, 6, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "arch_north",
       "type": "wall-arch-top-detail",
       "pos": [9.5, 2, 1],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "shard_square",
       "type": "dungeon-coin",
       "pos": [8, 3, 1.25],
-      "useScale": [0.75, 0.75, 0.75],
+      "scale": [0.75, 0.75, 0.75],
       "blocking": false,
       "contactMode": "none"
     }

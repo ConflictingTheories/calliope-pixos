@@ -22,8 +22,8 @@ SPRITE_DECLARATIONS["iron_sentinel"] = {
 function play_iron_sentinel_action(actionName)
   local decl = SPRITE_DECLARATIONS["iron_sentinel"]
   local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
-  if pixos and pixos.sprite_anim then
-    pixos.sprite_anim("iron_sentinel", anim)
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("iron_sentinel", anim)
   end
   return anim
 end

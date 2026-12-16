@@ -44,8 +44,7 @@
       "actions": [
         {
           "type": "animate",
-          "animate": [600, 3],
-          "callback": "door_closed"
+          "animate": [600, 3]
         }
       ]
     },
@@ -55,8 +54,7 @@
       "actions": [
         {
           "type": "animate",
-          "animate": [600, 2],
-          "callback": "door_opened"
+          "animate": [600, 2]
         }
       ]
     }

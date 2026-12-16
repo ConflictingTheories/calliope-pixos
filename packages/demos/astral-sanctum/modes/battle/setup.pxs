@@ -133,7 +133,7 @@ function astral_resolve_boss_turn()
 
   if isApoc then
     pixos.play_sfx('audio/sfx/sfx_supernova.wav')
-    pixos.play_pxc_cutscene('cutscenes/eclipse_apocalypse.pxc')
+    pixos.play_cutscene('cutscenes/eclipse_apocalypse.pxc')
   else
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.play_pixel_vfx('void', { targetId = 'avatar' })

@@ -17,21 +17,21 @@ PixoSpritz runs PixoScript (`.pxs`) hooks automatically at three scopes:
 ```lua
 -- triggers/sprite/shrine_activate.pxs
 if pixos.get_flag("shrine_lit") then
-  pixos.show_message("The Aether Shrine hums with restored light.")
+  pixos.show_dialogue("Shrine", "The Aether Shrine hums with restored light.")
   return
 end
 
 pixos.set_flag("shrine_lit", true)
 pixos.play_sfx("audio/sfx/chime.ogg")
-pixos.play_pixel_vfx("vfx/eco_surge.vfx.json")
+pixos.play_vfx("vfx/eco_surge.vfx.json")
 pixos.ui.toast("Shrine Activated — Spire Gate Unlocked!", { kind = "success" })
-pixos.play_pxc_cutscene("cutscenes/shrine_awakening.pxc")
+pixos.play_cutscene("cutscenes/shrine_awakening.pxc")
 ```
 
 ## Step 2 — Attach Declarative VFX & Menus
 
 1. Author a custom timeline in **Story → VFX** (`vfx-skill-editor`, e.g. `vfx/eco_surge.vfx.json`).
-2. Invoke it from any trigger with `pixos.play_pixel_vfx("vfx/eco_surge.vfx.json")` or inside a `.pxc` cutscene with `@vfx vfx/eco_surge.vfx.json`.
+2. Invoke it from any trigger with `pixos.play_vfx("vfx/eco_surge.vfx.json")` or inside a `.pxc` cutscene with `@vfx vfx/eco_surge.vfx.json`.
 3. Build a Start Menu or Pause Menu with `pixos.ui.menu`:
 
 ```lua

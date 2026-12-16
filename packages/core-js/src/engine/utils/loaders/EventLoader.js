@@ -13,66 +13,28 @@
 
 import Event from '@Engine/core/queue/Event.js';
 
-// Helps Loads New Event Instance
+/**
+ * Loads and configures built-in Event instances.
+ */
 export class EventLoader {
   /**
-   * Creates a new EventLoader instance.
-   * @param {GLEngine} engine - Engine.
-   * @param {string} type - Type.
-   * @param {Array} args - Args.
-   * @param {World} world - World.
-   * @param {Function} callback - Callback.
-   */
-  constructor(engine, type, args, world, callback) {
-    this.engine = engine;
-    this.type = type;
-    this.args = args;
-    this.world = world;
-    this.callback = callback;
-    this.instances = {};
-    this.definitions = [];
-    this.assets = {};
-
-    let time = new Date().getTime();
-    let id = world.id + '-' + type + '-' + time;
-    return this.load(
-      type,
-      function (event) {
-        event.onLoad(args);
-      },
-      function (event) {
-        event.configure(type, world, id, time, args);
-      }
-    );
-  }
-  /**
-   * Load Internal Action.
-   * @param {string} type - Type.
+   * Loads and configures a new Event instance.
+   * @param {import('@Engine/core/index.js').default} engine - Engine.
+   * @param {string} type - Event type name.
+   * @param {Array} args - Event arguments.
+   * @param {import('@Engine/core/scene/World.js').default} world - World instance.
+   * @param {Function} [callback] - Completion callback.
    * @returns {Promise<Event>}
    */
-  async load(type) {
-    let afterLoad = arguments[1];
-    let runConfigure = arguments[2];
-    if (!this.instances[type]) {
-      this.instances[type] = [];
-    }
-    // New Instance (assigns properties loaded by type)
-    let instance = new Event(this.type, this.world, this.callback);
+  static async load(engine, type, args, world, callback) {
+    const time = Date.now();
+    const id = `${world.id}-${type}-${time}`;
+    const instance = new Event(type, world, callback);
     const eventModule = await import('../../events/' + type + '.js');
     Object.assign(instance, eventModule.default);
     instance.templateLoaded = true;
-    // Notify existing
-    this.instances[type].forEach(function (instance) {
-      if (instance.afterLoad) instance.afterLoad(instance.instance);
-    });
-    // construct
-    if (runConfigure) runConfigure(instance);
-    // load
-    if (afterLoad) {
-      if (instance.templateLoaded) await afterLoad(instance);
-      else this.instances[type].push({ instance, afterLoad });
-    }
-
+    instance.configure(type, world, id, time, args);
+    await instance.onLoad(args);
     return instance;
   }
 }

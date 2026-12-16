@@ -1277,7 +1277,7 @@ pixos.register_mode('explore', {
     else
       pixos.disable_post_effect('focalShift')
     end
-    pixos.set_effect('vignette', true, { uIntensity = 0.22, uSoftness = 0.68 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.22, uSoftness = 0.68 })
     pixos.hide_action_menu()
     return {}
   end,
@@ -1387,11 +1387,11 @@ return function(time, params)
       elseif string.find(chosen, 'Dimension Sever', 1, true) then
         AstralState.menuOpen = false
         pixos.hide_action_menu()
-        pixos.play_pxc_cutscene('cutscenes/astral_dimension_sever.pxc')
+        pixos.play_cutscene('cutscenes/astral_dimension_sever.pxc')
       elseif string.find(chosen, 'Celestial Judgment', 1, true) then
         AstralState.menuOpen = false
         pixos.hide_action_menu()
-        pixos.play_pxc_cutscene('cutscenes/celestial_judgment.pxc')
+        pixos.play_cutscene('cutscenes/celestial_judgment.pxc')
       elseif string.find(chosen, 'Challenge Aurelion', 1, true) then
         AstralState.menuOpen = false
         pixos.hide_action_menu()
@@ -1556,7 +1556,7 @@ function astral_boss_counter()
   pixos.hide_action_menu()
   if AstralBattle.turn % 2 == 0 then
     pixos.play_sfx('audio/sfx/sfx_supernova.wav')
-    pixos.play_pxc_cutscene('cutscenes/eclipse_apocalypse.pxc')
+    pixos.play_cutscene('cutscenes/eclipse_apocalypse.pxc')
     local nextHp = math.max(1, (pixos.get_flag('astral_hp') or 9999) - 4444)
     pixos.set_flag('astral_hp', nextHp)
     pixos.show_banner('AURELION — ECLIPSE APOCALYPSE! -4,444 HP', '#f43f5e', 1600)
@@ -1620,13 +1620,13 @@ return function(time, params)
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.pulse_radial_blur(0.5, 420)
     pixos.pulse_chromatic(0.02, 360)
-    pixos.play_pxc_cutscene('cutscenes/astral_dimension_sever.pxc')
+    pixos.play_cutscene('cutscenes/astral_dimension_sever.pxc')
     pixos.play_sfx('audio/sfx/sfx_supernova.wav')
     AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 999999)
     pixos.show_banner('CRITICAL OVERLOAD!! 999,999 DMG!!', '#38bdf8', 1600)
   elseif string.find(chosen, 'Bahamut Astralis', 1, true) then
     pixos.play_sfx('audio/sfx/sfx_summon.wav')
-    pixos.play_pxc_cutscene('cutscenes/celestial_judgment.pxc')
+    pixos.play_cutscene('cutscenes/celestial_judgment.pxc')
     pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
     pixos.flash_screen(1, 0.96, 0.85, 380)
     AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 888888)
@@ -1709,7 +1709,7 @@ pixos.show_banner('Sanctum Throne — Eclipse Altar (Approach Aurelion to Challe
 
 putTrigger(
   'sprite/orion_brief',
-  `pixos.show_message("Press [F] anytime to toggle 2.5HD Tilt-Shift Focal Blur, or press [M] to cycle Skybox Shaders and preview our Disgaea-intensity Overdrive VFX!", {
+  `pixos.show_dialogue("Press [F] anytime to toggle 2.5HD Tilt-Shift Focal Blur, or press [M] to cycle Skybox Shaders and preview our Disgaea-intensity Overdrive VFX!", {
   speaker = 'Orion, Chronomage',
   portrait = 'textures/portraits/orion_chronomage.png'
 })
@@ -1718,7 +1718,7 @@ putTrigger(
 
 putTrigger(
   'sprite/sera_summon_preview',
-  `pixos.show_message("Inspect the Summoning Pedestal across the Starlight Bridge to channel Bahamut Astralis, or step through the Dimensional Rift to face Aurelion!", {
+  `pixos.show_dialogue("Inspect the Summoning Pedestal across the Starlight Bridge to channel Bahamut Astralis, or step through the Dimensional Rift to face Aurelion!", {
   speaker = 'Sera, Eidolon Summoner',
   portrait = 'textures/portraits/sera_summoner.png'
 })
@@ -1728,7 +1728,7 @@ putTrigger(
 putTrigger(
   'sprite/preview_celestial_judgment',
   `pixos.play_sfx('audio/sfx/sfx_summon.wav')
-pixos.play_pxc_cutscene('cutscenes/celestial_judgment.pxc')
+pixos.play_cutscene('cutscenes/celestial_judgment.pxc')
 `
 );
 
@@ -1748,7 +1748,7 @@ pixos.transition_zone('astral_bridge', 'iris_wipe', 600)
 
 putTrigger(
   'sprite/challenge_aurelion',
-  `pixos.play_pxc_cutscene('cutscenes/sanctum_arrival.pxc')
+  `pixos.play_cutscene('cutscenes/sanctum_arrival.pxc')
 pixos.set_mode('battle')
 `
 );

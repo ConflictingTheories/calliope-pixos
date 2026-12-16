@@ -42,13 +42,16 @@ Think of your spritz as a **live stage**:
 
 ---
 
-## 4. The Four Studio Perspectives
+## 4. The Seven Studio Workspaces
 
-PixoSpritz Studio organizes its tools into four focused perspectives in the top bar:
+PixoSpritz Studio organizes its tools into seven always-visible workspaces in the left icon rail across three semantic bands (**Spatial**, **Narrative**, **Logic**):
 
-- **World**: World Overview portal graph, 2.5D/3D Map Editor, Portals, Lights, and Skyboxes.
-- **Story**: SpritzCut 2.0 Cutscene Director, State & World Database, Game Modes, Menus, and HUD Studio.
-- **Tiles & Chars**: Tileset Atlas, Tile Composer, 3D Block Geometry, Sprite Editor, Character Designer, and `.pxa` Avatar Viewer.
-- **Code**: PixoScript Editor (`.pxs`), PXSL Shaders (`.pxsl`), and Trigger References.
+- **World**: World Overview portal graph, 2.5D Map Editor (tiles, heights, portals, lights, entities), and Skybox & Atmosphere.
+- **Tiles**: Tileset Atlas, Tile Composer, and 3D Block Geometry.
+- **Chars**: Sprite & Animation Editor, Character Designer (`48×64` modular rigs), `.pxa` Avatar Viewer, 3D-to-2.5HD Sprite Baker, and 3D Model Previewer.
+- **Story**: SpritzCut 2.0 Cutscene Director and VFX & Skill Timeline Editor.
+- **Systems**: State & World Database and Game Mode Editor.
+- **UI**: HUD & UI Theme Studio and Menu Editor.
+- **Code**: PixoScript Editor (`.pxs`) & Visual Events, PXSL Shaders, Multiplayer Settings, and Project Update History.
 
 Whenever you want to test an idea, press **`Ctrl+T`** to playtest the current zone immediately — your pending edits save automatically before the live preview boots.

@@ -99,7 +99,7 @@ export default {
           ) {
             this.currentAction = this.sprite.faceDir(facing);
           } else {
-            this.currentAction = new ActionLoader(
+            this.currentAction = ActionLoader.load(
               this.sprite.engine,
               'changezone',
               [this.sprite.zone.id, this.sprite.pos.toArray(), zone.id, move, this.moveLength],
@@ -108,7 +108,7 @@ export default {
           }
         } else {
           // Load Next move
-          this.currentAction = new ActionLoader(
+          this.currentAction = ActionLoader.load(
             this.sprite.engine,
             'move',
             [last, move, this.moveLength, this.zone],
@@ -121,8 +121,11 @@ export default {
         }
 
         if (this.currentAction) {
-          this.currentAction.facing = facing;
-          this.sprite.addAction(Promise.resolve(this.currentAction)).then(() => {});
+          Promise.resolve(this.currentAction).then(action => {
+            if (!action) return;
+            action.facing = facing;
+            this.sprite.addAction(action);
+          });
         }
       }
       // stop when done

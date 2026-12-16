@@ -20,25 +20,25 @@
       "id": "bastion_pillar_w",
       "type": "pillar-stone",
       "pos": [4, 2, 2],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "bastion_pillar_e",
       "type": "pillar-stone",
       "pos": [11, 2, 2],
-      "useScale": [1, 1, 1]
+      "scale": [1, 1, 1]
     },
     {
       "id": "bastion_banner_w",
       "type": "banner-green",
       "pos": [2, 5, 1],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "bastion_banner_e",
       "type": "banner-green",
       "pos": [13, 5, 1],
-      "useScale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95]
     }
   ],
   "emitters": [

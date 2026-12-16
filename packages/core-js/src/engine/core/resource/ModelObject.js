@@ -30,13 +30,12 @@ const MIN_BOUND_EXTENT = 0.001;
 
 /**
  * Resolves the normalized engine scale vector and logical user scale tuple
- * from optional `scale` or legacy `useScale` instance properties.
+ * from optional `scale` instance properties.
  * @param {number} norm - Base normalization factor derived from mesh bounds.
  * @param {number|number[]|{x:number,y:number,z:number}|undefined} reqScale - Requested scale.
- * @param {number[]|{x:number,y:number,z:number}|undefined} useScale - Legacy override scale.
  * @returns {{ scale: Vector, userScale: [number, number, number] }}
  */
-function resolveModelScale(norm, reqScale, useScale) {
+function resolveModelScale(norm, reqScale) {
   let ux = 1;
   let uy = 1;
   let uz = 1;
@@ -48,15 +47,10 @@ function resolveModelScale(norm, reqScale, useScale) {
     ux = reqScale;
     uy = reqScale;
     uz = reqScale;
-  } else if (reqScale && typeof reqScale.x === 'number' && !useScale) {
+  } else if (reqScale && typeof reqScale.x === 'number') {
     ux = Number(reqScale.x ?? 1);
     uy = Number(reqScale.y ?? 1);
     uz = Number(reqScale.z ?? 1);
-  } else if (useScale) {
-    const us = Array.isArray(useScale) ? new Vector(...useScale) : useScale;
-    ux = Number(us.x ?? 1);
-    uy = Number(us.y ?? 1);
-    uz = Number(us.z ?? 1);
   }
   return {
     scale: new Vector(norm * ux, norm * uy, norm * uz),
@@ -149,8 +143,9 @@ export default class ModelObject extends Loadable {
     let maxZ,
       minZ = null;
 
-    for (let i = 0; i < mesh.vertices.length; i = i + 3) {
-      let v = mesh.vertices.slice(i, i + 3);
+    const meshVerts = mesh?.positions || mesh?.vertices || [];
+    for (let i = 0; i < meshVerts.length; i = i + 3) {
+      let v = meshVerts.slice(i, i + 3);
       // calculate size
       if (maxX == null || v[0] > maxX) maxX = v[0];
       if (minX == null || v[0] < minX) minX = v[0];
@@ -167,13 +162,14 @@ export default class ModelObject extends Loadable {
     const size = new Vector(sx, sz, sy);
     this.size = size;
     const norm = 1 / Math.max(size.x, size.y, 0.001);
-    this.scale = new Vector(norm, norm, norm);
-    if (instanceData.useScale) this.scale = instanceData.useScale;
+    const resolved = resolveModelScale(norm, instanceData.scale);
+    this.scale = resolved.scale;
+    this.userScale = resolved.userScale;
     this.drawOffset = new Vector(0.5, 0.5, 0);
 
-    // mesh buffers - using modern ObjHelper
+    // Unified VAO mesh buffers via ObjHelper
     this.mesh = mesh;
-    this.engine.resourceManager.objHelper.initLegacyBuffers(this.mesh);
+    this.engine.resourceManager.objHelper.initBuffers([this.mesh]);
 
     // Speech bubble
     if (this.enableSpeech) {
@@ -286,7 +282,7 @@ export default class ModelObject extends Loadable {
       const sz = Math.max(MIN_BOUND_EXTENT, (maxZ ?? 1) - (minZ ?? 0));
       this.size = new Vector(sx, sz, sy);
       const norm = 1 / Math.max(sx, sz, MIN_BOUND_EXTENT);
-      const resolved = resolveModelScale(norm, instanceData.scale, instanceData.useScale);
+      const resolved = resolveModelScale(norm, instanceData.scale);
       this.scale = resolved.scale;
       this.userScale = resolved.userScale;
       this.drawOffset = new Vector(0.5, 0.5, 0);
@@ -298,7 +294,8 @@ export default class ModelObject extends Loadable {
       }
     } else {
       const mesh = instanceData.mesh;
-      if (!mesh || !mesh.vertices) {
+      const meshVerts = mesh?.positions || mesh?.vertices;
+      if (!mesh || !meshVerts) {
         console.warn(`ModelObject.onLoadFromZip: No valid mesh data for object ${this.id}`);
         return;
       }
@@ -309,10 +306,10 @@ export default class ModelObject extends Loadable {
       let minY = null;
       let maxZ = null;
       let minZ = null;
-      for (let i = 0; i < mesh.vertices.length; i += 3) {
-        const vx = mesh.vertices[i];
-        const vy = mesh.vertices[i + 1];
-        const vz = mesh.vertices[i + 2];
+      for (let i = 0; i < meshVerts.length; i += 3) {
+        const vx = meshVerts[i];
+        const vy = meshVerts[i + 1];
+        const vz = meshVerts[i + 2];
         if (maxX == null || vx > maxX) maxX = vx;
         if (minX == null || vx < minX) minX = vx;
         if (maxY == null || vy > maxY) maxY = vy;
@@ -328,12 +325,12 @@ export default class ModelObject extends Loadable {
       );
       this.size = size;
       const norm = 1 / Math.max(size.x, size.y, size.z, MIN_BOUND_EXTENT);
-      const resolved = resolveModelScale(norm, instanceData.scale, instanceData.useScale);
+      const resolved = resolveModelScale(norm, instanceData.scale);
       this.scale = resolved.scale;
       this.userScale = resolved.userScale;
       this.drawOffset = new Vector(0.5, 0.5, 0);
       this.mesh = mesh;
-      this.engine.resourceManager.objHelper.initLegacyBuffers(this.mesh);
+      this.engine.resourceManager.objHelper.initBuffers([this.mesh]);
     }
 
     // Speech bubble
@@ -619,6 +616,8 @@ export default class ModelObject extends Loadable {
     const isShadowPass = Boolean(rm.isShadowPass);
     const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
 
+    if (mesh?.vao) engine.gl.bindVertexArray(mesh.vao);
+
     // draw each piece of the object (per material)
     if (
       mesh &&
@@ -628,16 +627,6 @@ export default class ModelObject extends Loadable {
       Object.keys(mesh.materialsByIndex).length > 0
     ) {
       mesh.indicesPerMaterial.forEach((x, i) => {
-        const posAttr =
-          shadowProg && shadowProg.aVertexPosition >= 0
-            ? shadowProg.aVertexPosition
-            : rm.shaderProgram.aVertexPosition;
-        rm.bindBuffer(mesh.vertexBuffer, posAttr);
-        if (!isShadowPass) {
-          rm.bindBuffer(mesh.textureBuffer, rm.shaderProgram.aTextureCoord);
-          rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
-        }
-
         if (!isPickerPass && !isShadowPass) {
           // Only set material properties during normal render
           // Diffuse material properties
@@ -704,16 +693,9 @@ export default class ModelObject extends Loadable {
       });
     } else {
       // no materials
-      const posAttr =
-        shadowProg && shadowProg.aVertexPosition >= 0
-          ? shadowProg.aVertexPosition
-          : rm.shaderProgram.aVertexPosition;
-      rm.bindBuffer(mesh.vertexBuffer, posAttr);
-      if (!isShadowPass) {
-        rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
-        rm.bindBuffer(mesh.textureBuffer, rm.shaderProgram.aTextureCoord);
+      if (mesh?.indexBuffer) {
+        engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
       }
-      engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
 
       if (!isPickerPass && !isShadowPass) {
         // Only set material properties during normal render
@@ -747,13 +729,19 @@ export default class ModelObject extends Loadable {
           sampler: 0.0,
         });
       }
-      engine.gl.drawElements(
-        engine.gl.TRIANGLES,
-        mesh.indexBuffer.numItems,
-        engine.gl.UNSIGNED_SHORT,
-        0
-      );
+      if (mesh?.indexBuffer) {
+        engine.gl.drawElements(
+          engine.gl.TRIANGLES,
+          mesh.indexBuffer.numItems,
+          engine.gl.UNSIGNED_SHORT,
+          0
+        );
+      } else if (mesh?.count) {
+        engine.gl.drawArrays(engine.gl.TRIANGLES, 0, mesh.count);
+      }
     }
+
+    if (mesh?.vao) engine.gl.bindVertexArray(null);
   };
 
   /**
@@ -791,27 +779,33 @@ export default class ModelObject extends Loadable {
     const isShadowPass = Boolean(rm.isShadowPass);
     const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
 
+    if (mesh?.vao) engine.gl.bindVertexArray(mesh.vao);
+
     if (isShadowPass && shadowProg) {
-      const posAttr =
-        shadowProg.aVertexPosition >= 0
-          ? shadowProg.aVertexPosition
-          : rm.shaderProgram.aVertexPosition;
-      rm.bindBuffer(mesh.vertexBuffer, posAttr);
-      engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+      if (mesh?.indexBuffer) {
+        engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+      }
       shadowProg.setMatrixUniforms({ scale: this.scale, sampler: 0.0 });
-      engine.gl.drawElements(
-        engine.gl.TRIANGLES,
-        mesh.indexBuffer.numItems,
-        engine.gl.UNSIGNED_SHORT,
-        0
-      );
+      if (mesh?.indexBuffer) {
+        engine.gl.drawElements(
+          engine.gl.TRIANGLES,
+          mesh.indexBuffer.numItems,
+          engine.gl.UNSIGNED_SHORT,
+          0
+        );
+      } else if (mesh?.count) {
+        engine.gl.drawArrays(engine.gl.TRIANGLES, 0, mesh.count);
+      }
+      if (mesh?.vao) engine.gl.bindVertexArray(null);
       return;
     }
 
-    engine.gl.disableVertexAttribArray(rm.shaderProgram.aTextureCoord);
-    rm.bindBuffer(mesh.vertexBuffer, rm.shaderProgram.aVertexPosition);
-    rm.bindBuffer(mesh.normalBuffer, rm.shaderProgram.aVertexNormal);
-    engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+    if (rm.shaderProgram.aTextureCoord >= 0) {
+      engine.gl.disableVertexAttribArray(rm.shaderProgram.aTextureCoord);
+    }
+    if (mesh?.indexBuffer) {
+      engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, mesh.indexBuffer);
+    }
 
     if (!isPickerPass) {
       // Set material properties for non-textured objects
@@ -837,12 +831,17 @@ export default class ModelObject extends Loadable {
         sampler: 1.0,
       });
     }
-    engine.gl.drawElements(
-      engine.gl.TRIANGLES,
-      mesh.indexBuffer.numItems,
-      engine.gl.UNSIGNED_SHORT,
-      0
-    );
+    if (mesh?.indexBuffer) {
+      engine.gl.drawElements(
+        engine.gl.TRIANGLES,
+        mesh.indexBuffer.numItems,
+        engine.gl.UNSIGNED_SHORT,
+        0
+      );
+    } else if (mesh?.count) {
+      engine.gl.drawArrays(engine.gl.TRIANGLES, 0, mesh.count);
+    }
+    if (mesh?.vao) engine.gl.bindVertexArray(null);
   };
 
   /**
@@ -903,13 +902,14 @@ export default class ModelObject extends Loadable {
     }
 
     // Draw Object
+    const uvs = mesh?.uvs || mesh?.textures;
     if (this.isGLTF) {
       this.drawGLTF();
-    } else if (!mesh || !mesh.textures) {
+    } else if (!mesh || !uvs) {
       console.warn(`ModelObject.draw: No valid mesh data`);
       engine.renderManager.mvPopMatrix();
       return;
-    } else if (!mesh.textures.length) {
+    } else if (!uvs.length) {
       this.drawObj();
     } else {
       this.drawTexturedObj();
@@ -1101,7 +1101,7 @@ export default class ModelObject extends Loadable {
    */
   faceDir = facing => {
     if (this.facing === facing || facing === Direction.None) return null;
-    return new ActionLoader(this.engine, 'face', [facing], this);
+    return ActionLoader.load(this.engine, 'face', [facing], this);
   };
 
   /**
@@ -1113,7 +1113,7 @@ export default class ModelObject extends Loadable {
     }
     this.speech.writeText(greeting);
     this.speech.loadImage();
-    return new ActionLoader(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+    return ActionLoader.load(this.engine, 'greeting', [greeting, { autoclose: true }], this);
   };
 
   /**
@@ -1146,22 +1146,19 @@ export default class ModelObject extends Loadable {
         }
         this.mesh._materialIndexBuffers = null;
       }
-      if (this.mesh.vertexBuffer) {
-        if (this.mesh.vertexBuffer.buffer) gl.deleteBuffer(this.mesh.vertexBuffer.buffer);
-        else gl.deleteBuffer(this.mesh.vertexBuffer);
-        this.mesh.vertexBuffer = null;
+      if (this.mesh.vao) {
+        gl.deleteVertexArray?.(this.mesh.vao);
+        this.mesh.vao = null;
+      }
+      if (Array.isArray(this.mesh._vaoBuffers)) {
+        for (const buf of this.mesh._vaoBuffers) {
+          if (buf) gl.deleteBuffer(buf);
+        }
+        this.mesh._vaoBuffers = null;
       }
       if (this.mesh.indexBuffer) {
         gl.deleteBuffer(this.mesh.indexBuffer);
         this.mesh.indexBuffer = null;
-      }
-      if (this.mesh.normalBuffer) {
-        gl.deleteBuffer(this.mesh.normalBuffer);
-        this.mesh.normalBuffer = null;
-      }
-      if (this.mesh.textureBuffer) {
-        gl.deleteBuffer(this.mesh.textureBuffer);
-        this.mesh.textureBuffer = null;
       }
       if (Array.isArray(this.mesh.materialsByIndex)) {
         for (const mat of this.mesh.materialsByIndex) {

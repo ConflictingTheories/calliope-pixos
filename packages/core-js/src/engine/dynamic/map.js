@@ -116,12 +116,6 @@ export async function loadMap(json, cells, zip, heights = null) {
   ).filter(Boolean);
 
   let $objects = (json.objects ?? []).map(object => {
-    const rawUseScale = object.useScale;
-    const useScaleVec = Array.isArray(rawUseScale)
-      ? new Vector(...rawUseScale)
-      : typeof rawUseScale === 'number'
-        ? new Vector(rawUseScale, rawUseScale, rawUseScale)
-        : null;
     const rawScale = object.scale;
     const scaleArr = Array.isArray(rawScale)
       ? [Number(rawScale[0] ?? 1), Number(rawScale[1] ?? 1), Number(rawScale[2] ?? 1)]
@@ -134,7 +128,6 @@ export async function loadMap(json, cells, zip, heights = null) {
       type: object.type,
       mtl: object.mtl,
       ...(scaleArr ? { scale: scaleArr } : {}),
-      ...(useScaleVec ? { useScale: useScaleVec } : {}),
       pos: object.pos ? new Vector(...object.pos) : null,
       rotation: object.rotation ? new Vector(...object.rotation) : null,
     };

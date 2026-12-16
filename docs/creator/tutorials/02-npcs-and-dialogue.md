@@ -16,11 +16,11 @@ Return to `maps/main/map.json`, place an NPC sprite (`keeper`), and attach `trig
 ```lua
 -- triggers/sprite/keeper_talk.pxs
 if pixos.get_flag("has_sanctum_key") then
-  pixos.show_message("The Sanctum Gate to the north is unlocked. Safe travels!")
+  pixos.show_dialogue("Keeper", "The Sanctum Gate to the north is unlocked. Safe travels!")
 else
   pixos.set_flag("has_sanctum_key", true)
   pixos.play_sfx("audio/sfx/chime.ogg")
-  pixos.show_message("Take this Lantern Key — it opens the northern Sanctum Gate.")
+  pixos.show_dialogue("Keeper", "Take this Lantern Key — it opens the northern Sanctum Gate.")
 end
 ```
 
@@ -34,10 +34,10 @@ end
 
 ```lua
 if pixos.get_flag("has_sanctum_key") then
-  pixos.play_transition("diamond_wipe", 400)
-  pixos.load_map("sanctum")
+  pixos.play_transition("diamond_wipe", { duration = 400 })
+  pixos.transition_zone("sanctum")
 else
-  pixos.show_message("The Sanctum Gate is sealed. Speak to the Keeper first.")
+  pixos.show_dialogue("System", "The Sanctum Gate is sealed. Speak to the Keeper first.")
 end
 ```
 

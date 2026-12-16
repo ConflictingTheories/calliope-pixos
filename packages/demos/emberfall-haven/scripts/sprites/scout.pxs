@@ -21,8 +21,8 @@ SPRITE_DECLARATIONS["scout"] = {
 function play_scout_action(actionName)
   local decl = SPRITE_DECLARATIONS["scout"]
   local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
-  if pixos and pixos.sprite_anim then
-    pixos.sprite_anim("scout", anim)
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("scout", anim)
   end
   return anim
 end

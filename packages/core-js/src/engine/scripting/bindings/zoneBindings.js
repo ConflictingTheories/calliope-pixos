@@ -8,44 +8,6 @@ import Pathfinder from '@Engine/core/scene/Pathfinder.js';
  * @returns {Record<string, any>}
  */
 export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, toLuaVal, lib }) {
-  const load_map = mapId => {
-    try {
-      const requested = toPlainVal(mapId);
-      const zoneId = Array.isArray(requested) ? requested[0] : requested;
-      if (typeof zoneId !== 'string' || !zoneId) {
-        console.warn('load_map: invalid mapId', mapId);
-        return;
-      }
-      const world = engine.world || engine.spritz?.world;
-      if (!world) {
-        console.warn('load_map: no world');
-        return;
-      }
-      const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
-      if (zip && world.loadZoneFromZip) {
-        const p = world
-          .loadZoneFromZip(zoneId, zip, false, null)
-          .catch(e => console.warn('load_map failed', e))
-          .finally(() => {
-            if (world._pendingZoneLoad === p) world._pendingZoneLoad = null;
-          });
-        world._pendingZoneLoad = p;
-      } else if (world.loadZone) {
-        const p = world
-          .loadZone(zoneId)
-          .catch(e => console.warn('load_map failed', e))
-          .finally(() => {
-            if (world._pendingZoneLoad === p) world._pendingZoneLoad = null;
-          });
-        world._pendingZoneLoad = p;
-      } else {
-        console.warn('load_map: no zone loader available');
-      }
-    } catch (e) {
-      console.warn('load_map failed', e);
-    }
-  };
-
   const highlight_tiles = (tiles, style) => {
     try {
       const world = engine.world || engine.spritz?.world;
@@ -168,11 +130,11 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       }
       return dest;
     },
-    load_map,
-    set_zone: mapId => load_map(mapId),
     transition_zone: (zoneId, effect = 'fade', duration = 450, targetPos = null) => {
       const world = engine.world || engine.spritz?.world;
-      if (!world || !zoneId) return;
+      const requested = toPlainVal(zoneId);
+      const resolvedZone = Array.isArray(requested) ? requested[0] : requested;
+      if (!world || typeof resolvedZone !== 'string' || !resolvedZone) return;
       const rm = engine.renderManager;
       const dur = Math.max(0, Number(duration) || 450);
       const run = async () => {
@@ -182,9 +144,9 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
           }
           const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
           if (zip && world.loadZoneFromZip) {
-            await world.loadZoneFromZip(zoneId, zip, false, null);
+            await world.loadZoneFromZip(resolvedZone, zip, false, null);
           } else if (world.loadZone) {
-            await world.loadZone(zoneId);
+            await world.loadZone(resolvedZone);
           }
           const pos = toPlainVal(targetPos);
           if (pos && (pos.x !== undefined || Array.isArray(pos))) {
@@ -253,7 +215,6 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
     },
     highlight_tiles,
     highlight_tile: (x, y, color) => highlight_tiles([{ x, y }], color),
-    clear_highlight,
     clear_tile_highlights: () => clear_highlight(),
     set_tile_overlay: (layer, tiles, value = 255) => {
       const zone = engine.spritz?.world?.currentZone;

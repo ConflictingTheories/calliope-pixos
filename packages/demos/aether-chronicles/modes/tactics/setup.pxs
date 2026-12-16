@@ -124,7 +124,7 @@ function tactics_open_menu(unitId)
   TacticsState.pendingSkill = nil
   TacticsState.cursorX = u.x
   TacticsState.cursorY = u.y
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   tactics_paint_geo_panels()
   pixos.set_tile_overlay(3, { { x = u.x, y = u.y } }, 220)
   pixos.bind_camera(unitId)
@@ -172,7 +172,7 @@ function tactics_check_victory()
   TacticsState.phase = 'victory'
   if pixos.destroy_sprite then pixos.destroy_sprite('sentinel') end
   if pixos.unlock_trophy then pixos.unlock_trophy('aether_spire', 'Geo Chain Tactician') end
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.clear_tile_overlay(0)
   pixos.clear_tile_overlay(3)
   pixos.hide_action_menu()
@@ -207,7 +207,7 @@ function tactics_check_defeat()
   end
   TacticsState.substate = 'done'
   TacticsState.phase = 'defeat'
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.show_banner('PARTY OVERWHELMED...', '#ef4444', 2200)
   pixos.show_battle_results({
@@ -358,7 +358,7 @@ function tactics_enemy_turn()
   if sentinel.hp <= 0 then return end
   TacticsState.phase = 'enemy'
   TacticsState.enemyTimer = 750
-  pixos.clear_highlight()
+  pixos.clear_tile_highlights()
   pixos.hide_action_menu()
   pixos.bind_camera('sentinel')
   pixos.show_banner('ENEMY TURN — PRECURSOR SENTINEL', '#ef4444', 1000)
@@ -467,7 +467,7 @@ pixos.register_mode('tactics', {
     return {}
   end,
   teardown = function(params)
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.clear_tile_overlay(0)
     pixos.clear_tile_overlay(3)
     pixos.hide_action_menu()

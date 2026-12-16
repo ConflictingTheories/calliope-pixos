@@ -92,15 +92,10 @@ export class Camera {
     /** @type {Vector} Computed world-space eye position */
     this.eyePosition = new Vector(8, 19, 11);
 
-    // Unified orientation & distance (radians mirror degrees cleanly)
-    /** @type {number} Yaw in radians around world Z */
-    this.yaw = 0;
-    /** @type {number} Pitch in radians from top-down (clamped to [5°, 82°]) */
-    this.pitch = degToRad(DEFAULT_PITCH_DEG);
+    // Canonical degree orientation & distance (radian yaw/pitch accessors delegate to these)
     /** @type {number} Positive camera distance from target */
     this.cameraDistance = DEFAULT_DISTANCE;
 
-    // Degree mirrors kept in sync for smooth tweening
     this._yawDeg = 0;
     this._yawTargetDeg = undefined;
     this._pitchDeg = DEFAULT_PITCH_DEG;
@@ -133,24 +128,43 @@ export class Camera {
   }
 
   /**
+   * Yaw in radians around world Z (backed by `_yawDeg`).
+   * @returns {number}
+   */
+  get yaw() {
+    return degToRad(this._yawDeg);
+  }
+  set yaw(rad) {
+    this._yawDeg = finiteOr((rad * 180) / Math.PI, this._yawDeg);
+  }
+
+  /**
+   * Pitch in radians from top-down (backed by `_pitchDeg`, clamped to [5°, 82°]).
+   * @returns {number}
+   */
+  get pitch() {
+    return degToRad(this._pitchDeg);
+  }
+  set pitch(rad) {
+    this._pitchDeg = clamp(
+      (rad * 180) / Math.PI,
+      MIN_PITCH_DEG,
+      MAX_PITCH_DEG,
+      DEFAULT_PITCH_DEG
+    );
+  }
+
+  /**
    * Returns current yaw in degrees.
    * @returns {number}
    */
-  getYawDeg = () => {
-    if (Number.isFinite(this._yawDeg)) return this._yawDeg;
-    return finiteOr((this.yaw * 180) / Math.PI, 0);
-  };
+  getYawDeg = () => finiteOr(this._yawDeg, 0);
 
   /**
    * Returns current pitch in degrees (clamped to safe bounds [5, 82]).
    * @returns {number}
    */
-  getPitchDeg = () => {
-    if (Number.isFinite(this._pitchDeg)) {
-      return clamp(this._pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
-    }
-    return clamp((this.pitch * 180) / Math.PI, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
-  };
+  getPitchDeg = () => clamp(this._pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
 
   /**
    * Returns the computed world-space eye position of the camera.
@@ -182,14 +196,10 @@ export class Camera {
    */
   _setOrientationDeg = (yawDeg, pitchDeg, distance, fov) => {
     if (yawDeg !== undefined) {
-      const y = finiteOr(yawDeg, this.getYawDeg());
-      this._yawDeg = y;
-      this.yaw = degToRad(y);
+      this._yawDeg = finiteOr(yawDeg, this.getYawDeg());
     }
     if (pitchDeg !== undefined) {
-      const p = clamp(pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
-      this._pitchDeg = p;
-      this.pitch = degToRad(p);
+      this._pitchDeg = clamp(pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
     }
     if (distance !== undefined) {
       const d = clamp(distance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
@@ -210,7 +220,7 @@ export class Camera {
     const pitchDeg = clamp(
       typeof this._pitchDeg === 'number'
         ? this._pitchDeg
-        : finiteOr((this.pitch * 180) / Math.PI, this.cameraAngle * (this.cameraVector?.x || 1)),
+        : this.cameraAngle * (this.cameraVector?.x || 1),
       MIN_PITCH_DEG,
       MAX_PITCH_DEG,
       DEFAULT_PITCH_DEG
@@ -218,16 +228,13 @@ export class Camera {
     const yawDeg = finiteOr(
       typeof this._yawDeg === 'number'
         ? this._yawDeg
-        : finiteOr((this.yaw * 180) / Math.PI, this.cameraAngle * (this.cameraVector?.z || 0)),
+        : this.cameraAngle * (this.cameraVector?.z || 0),
       0
     );
     const rollDeg = finiteOr(this.cameraAngle * (this.cameraVector?.y || 0), 0);
 
-    // Keep radian/degree/distance mirrors coherent
     this._pitchDeg = pitchDeg;
-    this.pitch = degToRad(pitchDeg);
     this._yawDeg = yawDeg;
-    this.yaw = degToRad(yawDeg);
 
     const baseDist = clamp(
       Number.isFinite(this.cameraDistance) ? this.cameraDistance : DEFAULT_DISTANCE,
@@ -1078,19 +1085,7 @@ export class Camera {
     ) {
       this._setFocusPoint(this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z);
     }
-    if (Number.isFinite(this.yaw)) {
-      this._yawDeg = (this.yaw * 180) / Math.PI;
-    }
-    if (Number.isFinite(this.pitch)) {
-      const pitchDeg = clamp(
-        (this.pitch * 180) / Math.PI,
-        MIN_PITCH_DEG,
-        MAX_PITCH_DEG,
-        DEFAULT_PITCH_DEG
-      );
-      this._pitchDeg = pitchDeg;
-      this.pitch = degToRad(pitchDeg);
-    }
+    this._pitchDeg = clamp(this._pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
     if (Number.isFinite(this.cameraDistance)) {
       this.cameraDistance = clamp(this.cameraDistance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
     }

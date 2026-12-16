@@ -18,9 +18,7 @@ else
     pixos.play_bgm('audio/icy-passage.mp3');
     
     -- Play the air trial cutscene intro
-    pixos.sync({
-        pixos.play_pxc_cutscene('cutscenes/air-trial.pxc')
-    });
+    pixos.play_cutscene('cutscenes/air-trial.pxc');
     
     -- After cutscene, mark trial complete
     pixos.set_flag('air_trial_complete', true);
@@ -57,6 +55,6 @@ pixos.emit_particles({10, 3, 1}, { preset = 'air', count = 12, life = 3000 });
 pixos.emit_particles({6, 6, 1.5}, { preset = 'air', count = 15, life = 3500 });
 
 -- Set sky/air shader effect for the chamber
-pixos.set_skybox_shader('clouds');
+pixos.set_skybox('clouds');
 
 return nil;

@@ -135,7 +135,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
                   value={/^#[0-9a-fA-F]{6}$/.test(draft[key] || '') ? draft[key] : '#38bdf8'}
                   onChange={e => patch({ [key]: e.target.value })}
                 />
-                <Input size="sm" value={draft[key] || ''} onChange={v => patch({ [key]: v })} />
+                <Input size="sm" value={draft[key] || ''} onChange={e => patch({ [key]: e.target.value })} />
               </div>
             </label>
           ))}
@@ -162,7 +162,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
             <Input
               size="sm"
               value={draft.fontFamily || ''}
-              onChange={v => patch({ fontFamily: v })}
+              onChange={e => patch({ fontFamily: e.target.value })}
             />
           </label>
           <label className="ps-hud-field">
@@ -170,7 +170,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
             <Input
               size="sm"
               value={draft.titleFontFamily || ''}
-              onChange={v => patch({ titleFontFamily: v })}
+              onChange={e => patch({ titleFontFamily: e.target.value })}
             />
           </label>
         </div>
@@ -181,7 +181,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(parseFloat(draft.fontSize ?? 13) || 13)}
-              onChange={v => patch({ fontSize: Number(v) || 13 })}
+              onChange={e => patch({ fontSize: Number(e.target.value) || 13 })}
             />
           </label>
           <label className="ps-hud-field">
@@ -190,7 +190,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(parseFloat(draft.titleFontSize ?? 11) || 11)}
-              onChange={v => patch({ titleFontSize: Number(v) || 11 })}
+              onChange={e => patch({ titleFontSize: Number(e.target.value) || 11 })}
             />
           </label>
           <label className="ps-hud-field">
@@ -198,7 +198,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
             <Input
               size="sm"
               value={draft.letterSpacing || '0.06em'}
-              onChange={v => patch({ letterSpacing: v })}
+              onChange={e => patch({ letterSpacing: e.target.value })}
             />
           </label>
         </div>
@@ -213,7 +213,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(parseFloat(draft.panelPadding ?? 10) || 10)}
-              onChange={v => patch({ panelPadding: Math.max(2, Number(v) || 0) })}
+              onChange={e => patch({ panelPadding: Math.max(2, Number(e.target.value) || 0) })}
             />
           </label>
           <label className="ps-hud-field">
@@ -221,7 +221,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
             <Input
               size="sm"
               value={String(draft.itemPadding || '7px 11px')}
-              onChange={v => patch({ itemPadding: v })}
+              onChange={e => patch({ itemPadding: e.target.value })}
             />
           </label>
           <label className="ps-hud-field">
@@ -230,7 +230,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(parseFloat(draft.itemGap ?? 3) || 0)}
-              onChange={v => patch({ itemGap: Math.max(0, Number(v) || 0) })}
+              onChange={e => patch({ itemGap: Math.max(0, Number(e.target.value) || 0) })}
             />
           </label>
           <label className="ps-hud-field">
@@ -239,7 +239,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(parseFloat(draft.borderWidth ?? 2) || 0)}
-              onChange={v => patch({ borderWidth: Math.max(0, Number(v) || 0) })}
+              onChange={e => patch({ borderWidth: Math.max(0, Number(e.target.value) || 0) })}
             />
           </label>
           <label className="ps-hud-field">
@@ -248,7 +248,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(draft.borderRadius ?? 8)}
-              onChange={v => patch({ borderRadius: Math.max(0, Number(v) || 0) })}
+              onChange={e => patch({ borderRadius: Math.max(0, Number(e.target.value) || 0) })}
             />
           </label>
           <label className="ps-hud-field">
@@ -257,7 +257,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(draft.backdropBlur ?? 8)}
-              onChange={v => patch({ backdropBlur: Math.max(0, Number(v) || 0) })}
+              onChange={e => patch({ backdropBlur: Math.max(0, Number(e.target.value) || 0) })}
             />
           </label>
         </div>
@@ -274,7 +274,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               placeholder="ui/frames/window_9slice.png"
               value={draft.borderImage || ''}
-              onChange={v => patch({ borderImage: v })}
+              onChange={e => patch({ borderImage: e.target.value })}
             />
           </label>
           <label className="ps-hud-field">
@@ -283,8 +283,8 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               type="number"
               value={String(draft.nineSlice?.top ?? 12)}
-              onChange={v => {
-                const n = Math.max(0, Number(v) || 0);
+              onChange={e => {
+                const n = Math.max(0, Number(e.target.value) || 0);
                 patch({ nineSlice: { top: n, right: n, bottom: n, left: n } });
               }}
             />
@@ -295,7 +295,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               placeholder="ui/cursor.png"
               value={draft.cursorSprite || ''}
-              onChange={v => patch({ cursorSprite: v })}
+              onChange={e => patch({ cursorSprite: e.target.value })}
             />
           </label>
           <label className="ps-hud-field">
@@ -304,7 +304,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               placeholder="audio/sfx/ui_move.ogg"
               value={draft.sfx?.move || ''}
-              onChange={v => patch({ sfx: { ...(draft.sfx || {}), move: v } })}
+              onChange={e => patch({ sfx: { ...(draft.sfx || {}), move: e.target.value } })}
             />
           </label>
           <label className="ps-hud-field">
@@ -313,7 +313,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               placeholder="audio/sfx/ui_confirm.ogg"
               value={draft.sfx?.confirm || ''}
-              onChange={v => patch({ sfx: { ...(draft.sfx || {}), confirm: v } })}
+              onChange={e => patch({ sfx: { ...(draft.sfx || {}), confirm: e.target.value } })}
             />
           </label>
           <label className="ps-hud-field">
@@ -322,7 +322,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
               size="sm"
               placeholder="audio/sfx/ui_cancel.ogg"
               value={draft.sfx?.cancel || ''}
-              onChange={v => patch({ sfx: { ...(draft.sfx || {}), cancel: v } })}
+              onChange={e => patch({ sfx: { ...(draft.sfx || {}), cancel: e.target.value } })}
             />
           </label>
         </div>

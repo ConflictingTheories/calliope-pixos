@@ -47,7 +47,7 @@ describe('Core-JS Launch Audit Fixes', () => {
   it('GLEngine.close disposes all loaded zones and clears pixel VFX buffers', () => {
     const z1 = { dispose: vi.fn() };
     const z2 = { dispose: vi.fn() };
-    const engine = new GLEngine(null, null, null, null, null, 640, 360);
+    const engine = new GLEngine(null, null, null, null, 640, 360);
     engine.spritz = { world: { zoneList: [z1, z2], currentZone: z1 } };
     engine._activePixelEffects = [{ fx: {}, kind: 'spark', type: 'vfx' }];
     engine._pixelVfxFrame = { width: 320, height: 180 };
@@ -61,7 +61,7 @@ describe('Core-JS Launch Audit Fixes', () => {
   });
 
   it('GLEngine.speechSynthesis does not throw when Web Speech API is unavailable', () => {
-    const engine = new GLEngine(null, null, null, null, null, 640, 360);
+    const engine = new GLEngine(null, null, null, null, 640, 360);
     engine.voice = null;
     expect(() => engine.speechSynthesis('Hello world')).not.toThrow();
   });

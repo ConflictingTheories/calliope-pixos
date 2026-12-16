@@ -219,35 +219,35 @@
       "type": "chair",
       "mtl": true,
       "pos": [8, 1, 0],
-      "useScale": [1.5, 1.5, 1.5]
+      "scale": [1.5, 1.5, 1.5]
     },
     {
       "id": "pillar-1",
       "type": "cube",
       "mtl": false,
       "pos": [2, 2, 0],
-      "useScale": [0.5, 0.5, 3]
+      "scale": [0.5, 0.5, 3]
     },
     {
       "id": "pillar-2",
       "type": "cube",
       "mtl": false,
       "pos": [14, 2, 0],
-      "useScale": [0.5, 0.5, 3]
+      "scale": [0.5, 0.5, 3]
     },
     {
       "id": "pillar-3",
       "type": "cube",
       "mtl": false,
       "pos": [2, 14, 0],
-      "useScale": [0.5, 0.5, 3]
+      "scale": [0.5, 0.5, 3]
     },
     {
       "id": "pillar-4",
       "type": "cube",
       "mtl": false,
       "pos": [14, 14, 0],
-      "useScale": [0.5, 0.5, 3]
+      "scale": [0.5, 0.5, 3]
     },
     {
       "id": "altar",

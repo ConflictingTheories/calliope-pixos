@@ -22,7 +22,7 @@ pixos.log(pixos.as_obj({ msg = 'Zone state initialized', state = state }));
 -- Set initial skybox based on time or visits
 local skyboxes = { 'cosmic', 'sunset', 'morning', 'neon', 'sky' };
 local skyboxIndex = (state.visitCount % #skyboxes) + 1;
-pixos.set_skybox_shader(skyboxes[skyboxIndex]);
+pixos.set_skybox(skyboxes[skyboxIndex]);
 pixos.log(pixos.as_obj({ msg = 'Skybox set', shader = skyboxes[skyboxIndex] }));
 
 -- Welcome particles at player position
@@ -100,36 +100,21 @@ end;
 create_ambient_particles();
 
 -- Display welcome dialogue based on state
-local dialogue_steps = {};
-
 if state.visitCount == 1 then
-    -- First visit
-    table.insert(dialogue_steps, {
-        type = 'dialogue',
-        speaker = 'System',
-        text = 'Welcome to the Particle Demo Zone! Explore and activate the four crystals to unlock the secret door.'
-    });
-    table.insert(dialogue_steps, {
-        type = 'dialogue',
-        speaker = 'System',
-        text = 'Walk near the fountain to see water particles. Touch torches for fire effects. Click on crystals to activate them!'
-    });
+    pixos.show_dialogue(
+        'System',
+        'Welcome to the Particle Demo Zone! Explore and activate the four crystals to unlock the secret door.\nWalk near the fountain to see water particles. Touch torches for fire effects. Click on crystals to activate them!'
+    );
 elseif state.doorUnlocked then
-    table.insert(dialogue_steps, {
-        type = 'dialogue',
-        speaker = 'System',
-        text = 'All crystals activated! The secret door is open. Great work!'
-    });
+    pixos.show_dialogue(
+        'System',
+        'All crystals activated! The secret door is open. Great work!'
+    );
 elseif state.crystalsActivated > 0 then
-    table.insert(dialogue_steps, {
-        type = 'dialogue',
-        speaker = 'System',
-        text = 'Progress: ' .. state.crystalsActivated .. '/4 crystals activated. Keep going!'
-    });
-end;
-
-if #dialogue_steps > 0 then
-    pixos.run_cutscene(dialogue_steps);
+    pixos.show_dialogue(
+        'System',
+        'Progress: ' .. state.crystalsActivated .. '/4 crystals activated. Keep going!'
+    );
 end;
 
 -- Set up recurring particle timer for ambient effects

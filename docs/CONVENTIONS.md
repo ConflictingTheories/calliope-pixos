@@ -9,9 +9,9 @@ This document defines the canonical file naming, module structure, dependency in
 | **Directories** | `kebab-case` | `map-editor/`, `ai-generator/`, `core-js/` | `MapEditor/`, `ai_generator/` |
 | **Class & Subsystem Modules (`.js`)** | `PascalCase` matching the exported class | `RenderManager.js`, `PhysicsManager.js`, `CutsceneManager.js`, `Zone.js`, `World.js` | `manager.js`, `zone.js`, `camera.js` |
 | **Managers** | `<Domain>Manager.js` (never bare `manager.js`) | `InputManager.js`, `ModeManager.js`, `NetworkManager.js`, `ResourceManager.js` | `input/manager.js`, `net/manager.js` |
-| **Utility, Service & Helper Modules (`.js`)** | `camelCase` | `debugLogger.js`, `extendsUtils.js`, `aiService.js`, `redisStore.js` | `debug-logger.js`, `ai-service.js` |
+| **Utility, Service & Helper Modules (`.js`)** | `camelCase` | `debugLogger.js`, `extendsUtils.js`, `aiService.js`, `stateStore.js` | `debug-logger.js`, `ai-service.js` |
 | **React Components (`.jsx` default export)** | `PascalCase` matching the component | `UnifiedMapEditor.jsx`, `TilesetEditor.jsx`, `ExportDialog.jsx` | `shader-preview.jsx`, `tileEditor.jsx` |
-| **React Hooks & JSX Factories (`.js` / `.jsx`)** | `camelCase` (`use*` for hooks, named exports only for JSX factories) | `useToolOpeners.jsx`, `migrateTool.jsx`, `mapOpener.jsx` | `UseHistory.js`, `undo-hook.js` |
+| **React Hooks & JSX Factories (`.js` / `.jsx`)** | `camelCase` (`use*` for hooks, named exports only for JSX factories) | `useToolOpeners.jsx`, `useRepositoryDocument.js`, `mapOpener.jsx` | `UseHistory.js`, `undo-hook.js` |
 | **Barrel Entry Points** | `index.js` or `index.jsx` | `map-editor/index.jsx`, `engine/core/index.js` | Importing internal paths across tool boundaries |
 | **Tests** | `*.test.{js,jsx,ts,tsx}` or `*.spec.{js,jsx,ts,tsx}` inside `__tests__/` | `packages/core-js/__tests__/fixed-step.test.js` | Ad-hoc scripts in `src/` |
 | **C / Header Files (`core-c`)** | `snake_case` prefixed with `px_` | `px_engine.c`, `px_physics.h` | Mixed camelCase in C |
@@ -25,7 +25,7 @@ This document defines the canonical file naming, module structure, dependency in
 Every tool directory under `packages/editor/src/<tool-name>/` exposes a uniform `index.jsx` barrel entry point:
 - Re-exports the primary tool component as `default` (plus named exports for subcomponents or helpers where applicable).
 - Keeps internal implementation files (`model/`, `panels/`, `render/`, `hooks/`, `__tests__/`) encapsulated behind the barrel.
-- Shell registration (`packages/editor/src/shell/toolRegistry.js`) and `createMigratedTool` wrappers keep document lifecycle, undo/redo, and save coordination uniform across tools.
+- Shell registration (`packages/editor/src/shell/toolRegistry.js`) and `useRepositoryDocument` (`packages/editor/src/shared/hooks/useRepositoryDocument.js`) keep document lifecycle, undo/redo, and save coordination uniform across tools.
 
 ## 3. Core Engine Composition & Dependency Injection (`EngineContext`)
 

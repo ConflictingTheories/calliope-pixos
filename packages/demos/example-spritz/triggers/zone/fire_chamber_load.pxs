@@ -18,9 +18,7 @@ else
     pixos.play_bgm('audio/brass-loop.mp3');
     
     -- Play the fire trial cutscene intro
-    pixos.sync({
-        pixos.play_pxc_cutscene('cutscenes/fire-trial.pxc')
-    });
+    pixos.play_cutscene('cutscenes/fire-trial.pxc');
     
     -- After cutscene, mark trial complete
     pixos.set_flag('fire_trial_complete', true);
@@ -44,6 +42,6 @@ pixos.emit_particles({1, 5, -0.5}, { preset = 'flame', count = 20, life = 2500 }
 pixos.emit_particles({11, 5, -0.5}, { preset = 'flame', count = 20, life = 2500 });
 
 -- Set fire shader effect for the chamber
-pixos.set_skybox_shader('inferno');
+pixos.set_skybox('inferno');
 
 return nil;

@@ -68,12 +68,16 @@ describe('workspace tab bar', () => {
 });
 
 describe('shared Input contract', () => {
-  it('reports the string value instead of a React event', () => {
-    const onChange = vi.fn();
+  it('forwards standard DOM change events', () => {
+    let observed = null;
+    const onChange = vi.fn(e => {
+      observed = e.target.value;
+    });
     render(<Input value="hello" onChange={onChange} aria-label="name" />);
 
     fireEvent.change(screen.getByLabelText('name'), { target: { value: 'world' } });
-    expect(onChange).toHaveBeenCalledWith('world', expect.anything());
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(observed).toBe('world');
   });
 });
 

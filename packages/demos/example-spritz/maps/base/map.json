@@ -161,7 +161,7 @@
       "id": "test-obj",
       "type": "person",
       "mtl": false,
-      "useScale": [0.1, 0.1, 0.1],
+      "scale": [0.1, 0.1, 0.1],
       "pos": [10, 15, 0]
     },
     {

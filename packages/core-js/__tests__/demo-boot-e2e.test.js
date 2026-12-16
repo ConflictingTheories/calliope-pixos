@@ -256,7 +256,6 @@ describe('Console Demo Boot E2E (GLEngine.init + SpritzPlayer.loadValidatedZip)'
         canvas,
         hudCanvas,
         mipmapCanvas,
-        gamepadCanvas,
         fileInput,
         1280,
         720
@@ -291,7 +290,7 @@ describe('Console Demo Boot E2E (GLEngine.init + SpritzPlayer.loadValidatedZip)'
   it('resolves TransitionManager.start immediately if engine render loop is not running', async () => {
     const canvas = document.createElement('canvas');
     const hudCanvas = document.createElement('canvas');
-    const engine = new GLEngine(canvas, hudCanvas, null, null, null, 640, 360);
+    const engine = new GLEngine(canvas, hudCanvas, null, null, 640, 360);
     engines.push(engine);
     const { default: TransitionManager } =
       await import('../src/engine/core/render/TransitionManager.js');

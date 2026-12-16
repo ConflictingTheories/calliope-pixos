@@ -156,14 +156,14 @@
       "type": "cube",
       "mtl": false,
       "pos": [3, 5, 1],
-      "useScale": [0.8, 0.8, 0.2]
+      "scale": [0.8, 0.8, 0.2]
     },
     {
       "id": "cloud-platform-2",
       "type": "cube",
       "mtl": false,
       "pos": [9, 5, 1],
-      "useScale": [0.8, 0.8, 0.2]
+      "scale": [0.8, 0.8, 0.2]
     },
     {
       "id": "flying-die",

@@ -11,7 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { EventLoader } from '@Engine/utils/loaders/index.js';
 import { debug } from '@Engine/utils/debugLogger.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
 import { createCharacterBindings } from '@Engine/scripting/bindings/characterBindings.js';
@@ -128,7 +127,6 @@ export default class PixoScriptLibrary {
       // core functions
       get_caller: () => envScope._this,
       get_subject: () => envScope.subject,
-      get_map: () => envScope.map || envScope.zone,
       get_zone: () => envScope.map || envScope.zone,
       get_world: () => engine.spritz.world,
 
@@ -280,123 +278,11 @@ export default class PixoScriptLibrary {
       },
 
       // camera functions
-      set_camera: () => {
-        engine.renderManager.camera.setCamera();
-      },
-      get_camera_vector: () => engine.renderManager.camera.cameraTarget,
       look_at: (pos, trgt, up) => {
         const position = this.pixoscript.utils.ensureArray(pos.toObject());
         const target = this.pixoscript.utils.ensureArray(trgt.toObject());
         const upDir = this.pixoscript.utils.ensureArray(up.toObject());
         engine.renderManager.camera.lookAt(position, target, upDir);
-      },
-      pan_camera: (from, to, duration) => {
-        debug('PixoScript', 'panning camera via lua', { from, to, duration });
-        return () =>
-          new Promise(resolve => {
-            engine.spritz.world.addEvent(
-              new EventLoader(
-                engine,
-                'camera',
-                ['pan', { from, to, duration }],
-                engine.spritz.world,
-                async () => resolve()
-              )
-            );
-          });
-      },
-      _pan: (direction, radians = Math.PI / 4) => {
-        if (direction === 'CCW') {
-          engine.renderManager.camera.panCCW(this.pixoscript.utils.coerceToNumber(radians));
-        } else {
-          engine.renderManager.camera.panCW(this.pixoscript.utils.coerceToNumber(radians));
-        }
-      },
-      pitch: (direction, radians = Math.PI / 4) => {
-        if (direction === 'CCW') {
-          engine.renderManager.camera.pitchCCW(this.pixoscript.utils.coerceToNumber(radians));
-        } else {
-          engine.renderManager.camera.pitchCW(this.pixoscript.utils.coerceToNumber(radians));
-        }
-      },
-      tilt: (direction, radians = Math.PI / 4) => {
-        if (direction === 'CCW') {
-          engine.renderManager.camera.tiltCCW(this.pixoscript.utils.coerceToNumber(radians));
-        } else {
-          engine.renderManager.camera.tiltCW(this.pixoscript.utils.coerceToNumber(radians));
-        }
-      },
-      focus_camera: (target, options = {}) => {
-        const targetObj = toPlainVal(target) || { x: 0, y: 0, z: 0 };
-        const opts = toPlainVal(options) || {};
-        if (opts.instant) {
-          const camera = engine.renderManager.camera;
-          const Vector = engine.utils.Vector;
-          camera.cameraTarget = new Vector(targetObj.x || 0, targetObj.y || 0, targetObj.z || 0);
-          if (opts.distance !== undefined) camera.cameraDistance = opts.distance;
-          if (opts.yaw !== undefined) camera.yaw = opts.yaw;
-          if (opts.pitch !== undefined) camera.pitch = opts.pitch;
-          if (opts.mode === 'top-down') {
-            camera.pitch = Math.PI / 2 - 0.01;
-          } else if (opts.mode === 'isometric') {
-            camera.yaw = opts.yaw !== undefined ? opts.yaw : Math.PI / 4;
-            camera.pitch = opts.pitch !== undefined ? opts.pitch : Math.PI / 6;
-          } else if (opts.mode === 'fps') {
-            camera.cameraDistance = 0.1;
-          }
-          camera.updateViewFromAngles();
-          return () => Promise.resolve();
-        }
-        return () =>
-          new Promise(resolve => {
-            debug('PixoScript', 'focusing camera via lua', { target: targetObj, options: opts });
-            engine.spritz.world.addEvent(
-              new EventLoader(
-                engine,
-                'camera',
-                [
-                  'focus',
-                  {
-                    target: targetObj,
-                    mode: opts.mode || 'orbital',
-                    distance: opts.distance,
-                    yaw: opts.yaw,
-                    pitch: opts.pitch,
-                    bind: opts.bind,
-                    instant: opts.instant,
-                    duration: opts.duration || 1.0,
-                  },
-                ],
-                engine.spritz.world,
-                async () => resolve()
-              )
-            );
-          });
-      },
-      zoom_camera: (value, isDelta = false) => {
-        const camera = engine.renderManager.camera;
-        const numValue = this.pixoscript.utils.coerceToNumber(value);
-        if (isDelta) {
-          camera.zoom(numValue);
-        } else {
-          camera.cameraDistance = Math.max(0.1, numValue);
-          camera.updateViewFromAngles();
-        }
-      },
-      get_camera_state: () => {
-        const camera = engine.renderManager.camera;
-        return new this.pixoscript.Table({
-          target: { x: camera.cameraTarget.x, y: camera.cameraTarget.y, z: camera.cameraTarget.z },
-          position: {
-            x: camera.cameraPosition.x,
-            y: camera.cameraPosition.y,
-            z: camera.cameraPosition.z,
-          },
-          yaw: camera.yaw,
-          pitch: camera.pitch,
-          distance: camera.cameraDistance,
-          direction: camera.cameraDir,
-        });
       },
       bind_camera: (target, opts) => {
         try {
@@ -521,32 +407,7 @@ export default class PixoScriptLibrary {
         }
       },
 
-      // effect & particle functions
-      set_effect: (name, active, params) => {
-        try {
-          const em = engine.renderManager && engine.renderManager.effectManager;
-          if (em && typeof em.enableEffect === 'function') {
-            if (active) {
-              const pObj = toPlainVal(params);
-              if (pObj && typeof em.setEffectParams === 'function') {
-                em.setEffectParams(name, pObj);
-              }
-              em.enableEffect(name);
-            } else if (typeof em.disableEffect === 'function') {
-              em.disableEffect(name);
-            }
-          } else {
-            debug('PixoScript', 'set_effect: EffectManager not available', name, active);
-          }
-        } catch (e) {
-          console.warn('pixos.set_effect failed', e);
-        }
-      },
-      set_skybox_shader: async shaderName => {
-        if (engine.renderManager?.skyboxManager?.setSkyboxShader) {
-          await engine.renderManager.skyboxManager.setSkyboxShader(shaderName);
-        }
-      },
+      // particle functions
       emit_particles: (posTbl, cfgTbl) => {
         try {
           const pos = this.pixoscript.utils.ensureArray(toPlainVal(posTbl) || [0, 0, 0]);
@@ -564,18 +425,6 @@ export default class PixoScriptLibrary {
           }
         } catch (e) {
           console.warn('emit_particles failed', e);
-        }
-      },
-      create_particles: (posTbl, presetName) => {
-        try {
-          const pos = this.pixoscript.utils.ensureArray(toPlainVal(posTbl) || [0, 0, 0]);
-          const preset = presetName || null;
-          if (engine.renderManager?.particleManager) {
-            const cfg = preset ? engine.renderManager.particleManager.preset(preset) : {};
-            engine.renderManager.particleManager.emit(pos, cfg || {});
-          }
-        } catch (e) {
-          console.warn('create_particles failed', e);
         }
       },
       clear_particles: () => {
@@ -644,10 +493,6 @@ export default class PixoScriptLibrary {
         }
         return typeof tbl === 'object' ? Object.keys(tbl).length : 0;
       },
-      callback_finish: success => {
-        debug('PixoScript', 'callback finish', { success });
-        if (envScope.finish) envScope.finish(success > 0);
-      },
 
       // Mode API
       set_mode: (name, params) => {
@@ -680,22 +525,6 @@ export default class PixoScriptLibrary {
           return mm ? mm.getMode() : null;
         } catch {
           return null;
-        }
-      },
-      switch_mode: modeName => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          const mm = engine.modeManager || world?.modeManager;
-          if (!mm) return;
-          if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
-            world._pendingZoneLoad.then(() => {
-              if (mm.getMode?.() !== modeName) mm.set(modeName);
-            });
-          } else {
-            mm.set(modeName);
-          }
-        } catch (e) {
-          console.warn('switch_mode failed', e);
         }
       },
       set_mode_mappings: (name, params) => {
@@ -733,7 +562,7 @@ export default class PixoScriptLibrary {
       },
 
       // Event system
-      on_event: (eventName, callback, opts = {}) => {
+      on: (eventName, callback, opts = {}) => {
         try {
           if (!engine._callbackManager) {
             engine._callbackManager = new CallbackManager(engine);
@@ -764,11 +593,11 @@ export default class PixoScriptLibrary {
           engine._scriptEventListeners.get(key).set(callback, id);
           return id;
         } catch (e) {
-          console.warn('on_event failed', e);
+          console.warn('on failed', e);
           return null;
         }
       },
-      off_event: (eventNameOrId, maybeCallback) => {
+      off: (eventNameOrId, maybeCallback) => {
         try {
           if (!engine._callbackManager) return false;
           if (maybeCallback !== undefined) {
@@ -782,11 +611,11 @@ export default class PixoScriptLibrary {
           }
           return engine._callbackManager.off(eventNameOrId);
         } catch (e) {
-          console.warn('off_event failed', e);
+          console.warn('off failed', e);
           return false;
         }
       },
-      emit_event: (eventName, data) => {
+      emit: (eventName, data) => {
         try {
           if (!engine._callbackManager) {
             engine._callbackManager = new CallbackManager(engine);
@@ -794,7 +623,7 @@ export default class PixoScriptLibrary {
           const jsData = toPlainVal(data) || {};
           return engine._callbackManager.emit(eventName, jsData);
         } catch (e) {
-          console.warn('emit_event failed', e);
+          console.warn('emit failed', e);
           return null;
         }
       },
@@ -834,8 +663,7 @@ export default class PixoScriptLibrary {
       createRenderBindings({ engine, toPlainVal, toLuaVal })
     );
 
-    // Aliases and sprite/script helpers
-    lib.get_current_zone = () => lib.get_zone();
+    // Sprite & script helpers
     lib.get_avatar = () => {
       const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
       return zone?.avatar || zone?.spriteList?.find(s => s.id === 'avatar' || s.bindCamera) || null;
@@ -845,7 +673,6 @@ export default class PixoScriptLibrary {
       return zone?.spriteList?.find(s => s.id === id) || null;
     };
     lib.wait = ms => new Promise(resolve => setTimeout(resolve, Number(ms) || 0));
-    lib.delay = ms => lib.wait(ms);
     lib.set_interval = (fn, ms) => {
       const id = setInterval(fn, Number(ms) || 1000);
       engine._scriptIntervals = engine._scriptIntervals || [];
@@ -868,10 +695,7 @@ export default class PixoScriptLibrary {
       lib.set_sprite_pos(spriteId, Number(x) || 0, Number(y) || 0, o.z);
       return Promise.resolve(true);
     };
-    lib.on = (eventName, callback, opts) => lib.on_event(eventName, callback, opts);
-    lib.once = (eventName, callback) => lib.on_event(eventName, callback, { once: true });
-    lib.off = (eventNameOrId, maybeCallback) => lib.off_event(eventNameOrId, maybeCallback);
-    lib.emit = (eventName, data) => lib.emit_event(eventName, data);
+    lib.once = (eventName, callback) => lib.on(eventName, callback, { once: true });
     lib.is_input_locked = () => Boolean(engine.isGameplayLocked?.());
     lib.hide_hud = () => engine.hud?.clearHud?.();
     lib.set_sprite_facing = (spriteId, facing) => {
@@ -892,7 +716,6 @@ export default class PixoScriptLibrary {
         else if (zone?.removeSprite && spr.id) zone.removeSprite(spr.id);
       }
     };
-    lib.remove_sprite = spriteOrId => lib.destroy_sprite(spriteOrId);
     lib.hide_sprite = spriteOrId => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
@@ -920,7 +743,6 @@ export default class PixoScriptLibrary {
         zone.removeObject(objOrId);
       }
     };
-    lib.remove_object = objOrId => lib.destroy_object(objOrId);
     lib.hide_object = objOrId => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
@@ -948,7 +770,6 @@ export default class PixoScriptLibrary {
         spr.playAnimation(animName, o);
       }
     };
-    lib.sprite_anim = (spriteId, animName, opts) => lib.play_sprite_anim(spriteId, animName, opts);
     lib.lift_unit = (carrierId, targetId) => {
       const zone = engine.spritz?.world?.currentZone;
       const carrier = zone?.getSpriteById?.(carrierId);
@@ -1003,14 +824,6 @@ export default class PixoScriptLibrary {
           return null;
         }
       );
-    };
-    lib.run_callback = (cbName, paramsArg) => {
-      if (!cbName || typeof cbName !== 'string') return null;
-      const normalized = cbName.replace(/^callbacks\//, '').replace(/\.pxs$/, '');
-      return executePackageScript([`callbacks/${normalized}.pxs`, cbName], paramsArg).catch(e => {
-        console.warn('pixos.run_callback failed:', cbName, e);
-        return null;
-      });
     };
 
     Object.assign(lib, createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }));

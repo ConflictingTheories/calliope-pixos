@@ -19,9 +19,9 @@ import { debug } from '@Engine/utils/debugLogger.js';
 import Resources from '@Engine/utils/resources.js';
 
 /**
- * ExampleDynamicSpritz - A dynamic Spritz implementation for loading games from zip files.
+ * DynamicSpritz - A dynamic Spritz implementation for loading games from zip files.
  */
-export default class ExampleDynamicSpritz extends Spritz {
+export default class DynamicSpritz extends Spritz {
   /**
    * Initializes the dynamic Spritz instance.
    * @param {GLEngine} engine - The game engine instance.

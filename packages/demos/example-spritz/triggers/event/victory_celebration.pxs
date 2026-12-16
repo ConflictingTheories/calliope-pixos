@@ -22,7 +22,7 @@ pixos.play_bgm('audio/dawns-peak.mp3');
 pixos.set_mode('explore');
 
 -- Set bright, peaceful skybox
-pixos.set_skybox_shader('sunset');
+pixos.set_skybox('sunset');
 
 -- Open victory portal
 local victory_portal = pixos.get_sprite('victory-portal');

@@ -906,25 +906,22 @@ export default class NetworkManager {
       // Fallback: use ActionLoader to construct action if factory missing
       if (!Action) {
         if (!NetworkManager._ActionLoader) NetworkManager._ActionLoader = ActionLoader;
-        const loader = new NetworkManager._ActionLoader(
+        const loader = NetworkManager._ActionLoader.load(
           this.engine,
           payload.action,
           payload.params || {},
           player,
           () => {}
         );
-        // loader.load returns an instance of Action (synchronously in our loader implementation)
-        const instance = loader;
-        // Some path: ActionLoader returns an Action instance via its load helper
-        if (instance && instance.instances == null) {
-          // unlikely shape; log and skip
-          console.warn(
-            'ActionLoader returned unexpected instance for action',
-            payload.action,
-            instance
-          );
-        }
-        // ActionLoader already enqueued the action on the sprite via its callbacks;
+        Promise.resolve(loader)
+          .then(instance => {
+            if (instance && typeof player.addAction === 'function') {
+              player.addAction(instance);
+            }
+          })
+          .catch(err => {
+            console.warn('ActionLoader failed for action', payload.action, err);
+          });
       } else {
         const action = new Action(player, ...Object.values(payload.params || {}));
         player.addAction(action);

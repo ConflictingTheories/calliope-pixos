@@ -14,8 +14,8 @@ SPRITE_DECLARATIONS["traveler"] = {
 function play_traveler_action(actionName)
   local decl = SPRITE_DECLARATIONS["traveler"]
   local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
-  if pixos and pixos.sprite_anim then
-    pixos.sprite_anim("traveler", anim)
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("traveler", anim)
   end
   return anim
 end

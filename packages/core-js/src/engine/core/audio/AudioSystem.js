@@ -842,7 +842,9 @@ export default class AudioSystem {
     panner.maxDistance = this.spatialConfig.maxDistance;
     panner.refDistance = this.spatialConfig.refDistance;
     panner.rolloffFactor = this.spatialConfig.rolloffFactor;
-    panner.setPosition(position[0], position[1], position[2]);
+    panner.positionX.value = position[0];
+    panner.positionY.value = position[1];
+    panner.positionZ.value = position[2];
   }
 
   /**
@@ -857,15 +859,9 @@ export default class AudioSystem {
     this.listenerPosition = { x, y, z };
     const listener = this.context.listener;
 
-    if (listener.positionX) {
-      // Modern API
-      listener.positionX.value = x;
-      listener.positionY.value = y;
-      listener.positionZ.value = z;
-    } else {
-      // Legacy API
-      listener.setPosition(x, y, z);
-    }
+    listener.positionX.value = x;
+    listener.positionY.value = y;
+    listener.positionZ.value = z;
   }
 
   /**
@@ -882,16 +878,12 @@ export default class AudioSystem {
 
     const listener = this.context.listener;
 
-    if (listener.forwardX) {
-      listener.forwardX.value = fx;
-      listener.forwardY.value = fy;
-      listener.forwardZ.value = fz;
-      listener.upX.value = ux;
-      listener.upY.value = uy;
-      listener.upZ.value = uz;
-    } else {
-      listener.setOrientation(fx, fy, fz, ux, uy, uz);
-    }
+    listener.forwardX.value = fx;
+    listener.forwardY.value = fy;
+    listener.forwardZ.value = fz;
+    listener.upX.value = ux;
+    listener.upY.value = uy;
+    listener.upZ.value = uz;
   }
 
   /**

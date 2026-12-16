@@ -29,9 +29,9 @@ return function(time, params)
       tactics_open_menu(TacticsState.activeUnit)
       return
     end
-    pixos.clear_highlight()
+    pixos.clear_tile_highlights()
     pixos.hide_action_menu()
-    pixos.set_zone('eco_sanctuary')
+    pixos.load_zone('eco_sanctuary')
     pixos.set_mode('explore')
     return
   end

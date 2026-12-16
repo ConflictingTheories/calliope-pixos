@@ -158,7 +158,7 @@ export default class Avatar extends Sprite {
    * @returns {ActionLoader} The action loader for the menu.
    */
   openMenu = (menuConfig = {}, defaultMenus = []) => {
-    return new ActionLoader(
+    return ActionLoader.load(
       this.engine,
       'prompt',
       [menuConfig, defaultMenus, false, { autoclose: false }],
@@ -228,7 +228,7 @@ export default class Avatar extends Sprite {
       if (!z || !z.loaded || !z.isWalkable(to.x, to.y, Direction.reverse(facing))) {
         return this.faceDir(facing);
       }
-      return new ActionLoader(
+      return ActionLoader.load(
         this.engine,
         'changezone',
         [this.zone.id, this.pos.toArray(), z.id, to.toArray(), moveTime],
@@ -238,7 +238,7 @@ export default class Avatar extends Sprite {
     if (!this.zone.isWalkable(to.x, to.y, Direction.reverse(facing))) {
       return this.faceDir(facing);
     }
-    return new ActionLoader(
+    return ActionLoader.load(
       this.engine,
       'move',
       [this.pos.toArray(), to.toArray(), moveTime, this.zone],

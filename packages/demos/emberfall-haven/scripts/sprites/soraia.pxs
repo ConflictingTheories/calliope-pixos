@@ -21,8 +21,8 @@ SPRITE_DECLARATIONS["soraia"] = {
 function play_soraia_action(actionName)
   local decl = SPRITE_DECLARATIONS["soraia"]
   local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
-  if pixos and pixos.sprite_anim then
-    pixos.sprite_anim("soraia", anim)
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("soraia", anim)
   end
   return anim
 end

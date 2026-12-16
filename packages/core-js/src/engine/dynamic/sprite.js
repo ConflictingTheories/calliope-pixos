@@ -12,7 +12,7 @@
 \*                                                 */
 
 import { Vector } from '@Engine/utils/math/vector.js';
-import { ActionLoader } from '@Engine/utils/loaders/index.js';
+import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import Sprite from '@Engine/core/scene/Sprite.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import { debug } from '@Engine/utils/debugLogger.js';
@@ -170,10 +170,14 @@ export default class DynamicSprite extends Sprite {
       // load actions based on state
       state.actions.map(async action => {
         debug('DynamicSprite', 'preping actions', action);
-        let luaCallback =
-          action.callback && action.callback !== ''
-            ? await this.zip.file('callbacks/' + action.callback + '.pxs').async('string')
-            : 'print("no callback")';
+        let luaCallback = 'print("no callback")';
+        if (action.trigger && action.trigger !== '') {
+          const trigFile = this.zip?.file?.('triggers/' + action.trigger + '.pxs');
+          if (trigFile) luaCallback = await trigFile.async('string');
+        } else if (action.callback && action.callback !== '') {
+          const cbFile = this.zip?.file?.('callbacks/' + action.callback + '.pxs');
+          if (cbFile) luaCallback = await cbFile.async('string');
+        }
 
         // lua script callback is injected via function wrapper
         let callback = () => {
@@ -191,7 +195,7 @@ export default class DynamicSprite extends Sprite {
             debug('DynamicSprite', 'preparing dialogue action');
             return async (_this, sprite, finish) => {
               debug('DynamicSprite', 'executing dialogue');
-              let actionToLoad = new _this.ActionLoader(
+              let actionToLoad = _this.ActionLoader.load(
                 _this.engine,
                 'dialogue',
                 [
@@ -209,7 +213,7 @@ export default class DynamicSprite extends Sprite {
             debug('DynamicSprite', 'preparing animate action');
             return async (_this, sprite, finish) => {
               debug('DynamicSprite', 'executing animate', { action });
-              let actionToLoad = new _this.ActionLoader(
+              let actionToLoad = _this.ActionLoader.load(
                 _this.engine,
                 'animate',
                 [...action.animate, () => finish(true)],

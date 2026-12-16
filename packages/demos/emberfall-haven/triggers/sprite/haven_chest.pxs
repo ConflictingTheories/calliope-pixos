@@ -1,5 +1,5 @@
 if pixos.get_flag('haven_chest_opened') then
-  pixos.show_message('The Lantern Chest is empty.', { speaker = 'Soraia', portrait = 'textures/portraits/soraia.png' })
+  pixos.show_dialogue('The Lantern Chest is empty.', { speaker = 'Soraia', portrait = 'textures/portraits/soraia.png' })
   return
 end
 pixos.set_flag('haven_chest_opened', true)

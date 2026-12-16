@@ -192,8 +192,8 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
   );
 
   const setModel = useCallback(
-    kind => value => {
-      update({ models: { ...aiService.getConfig().models, [kind]: value } });
+    kind => e => {
+      update({ models: { ...aiService.getConfig().models, [kind]: e.target.value } });
     },
     [update]
   );
@@ -225,7 +225,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
             <Input
               value={config.localEndpoint || ''}
               placeholder={meta.defaultEndpoint}
-              onChange={value => update({ localEndpoint: value })}
+              onChange={e => update({ localEndpoint: e.target.value })}
             />
             <div className="ai-setup-row">
               <Button size="sm" onClick={checkHealth} loading={checking}>
@@ -250,19 +250,19 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
             <Input
               value={config.localSidecarEndpoint || ''}
               placeholder={DEFAULT_SIDECAR_URL}
-              onChange={value => update({ localSidecarEndpoint: value })}
+              onChange={e => update({ localSidecarEndpoint: e.target.value })}
             />
             <label>Local image endpoint (SD-compatible, optional)</label>
             <Input
               value={config.localImageEndpoint || ''}
               placeholder="http://localhost:7860/…"
-              onChange={value => update({ localImageEndpoint: value })}
+              onChange={e => update({ localImageEndpoint: e.target.value })}
             />
             <label>Local TTS endpoint (optional)</label>
             <Input
               value={config.localAudioEndpoint || ''}
               placeholder="http://localhost:8000/…"
-              onChange={value => update({ localAudioEndpoint: value })}
+              onChange={e => update({ localAudioEndpoint: e.target.value })}
             />
           </>
         )}
@@ -274,7 +274,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
               type="password"
               value={config.apiKey || ''}
               placeholder="Your own key — billed by the provider, no PixoSpritz subscription"
-              onChange={value => update({ apiKey: value })}
+              onChange={e => update({ apiKey: e.target.value })}
             />
           </>
         )}
@@ -285,7 +285,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
             <Input
               value={config.customEndpoint || ''}
               placeholder="https://your-proxy/v1/chat/completions"
-              onChange={value => update({ customEndpoint: value })}
+              onChange={e => update({ customEndpoint: e.target.value })}
             />
           </>
         )}
@@ -458,7 +458,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
                 <Input
                   value={config.taskModels?.[domain.id] || ''}
                   placeholder={suite?.byTask?.[domain.id]?.id || 'auto'}
-                  onChange={val => setTaskModel(domain.id, val)}
+                  onChange={e => setTaskModel(domain.id, e.target.value)}
                 />
               </label>
             ))}

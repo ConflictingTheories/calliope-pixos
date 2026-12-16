@@ -30,16 +30,6 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
     return flag;
   };
 
-  const add_inventory = item => {
-    const world = engine.world || engine.spritz?.world;
-    if (world?.inventory?.add) return world.inventory.add(item);
-    if (engine.store) {
-      const cur = get_flag('inventory') || [];
-      return set_flag('inventory', [...(Array.isArray(cur) ? cur : []), item]);
-    }
-    return true;
-  };
-
   return {
     all_flags: (action = false) => {
       const flags = engine.store.all();
@@ -103,8 +93,6 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
       return set_flag(key, val);
     },
     set: (key, val) => set_flag(key, val),
-    add_inventory,
-    add_to_inventory: item => add_inventory(item),
     save: async (slotId, name, action = false) => {
       try {
         const slot =

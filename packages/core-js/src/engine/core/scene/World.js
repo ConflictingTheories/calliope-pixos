@@ -82,8 +82,8 @@ export default class World {
     this.lastZoneTransitionTime = 0;
     /** @type {boolean} */
     this.isPaused = true;
+    this._dialogUIActive = Boolean(this.engine?.getContext?.()?.dialogUIMounted);
     if (typeof window !== 'undefined') {
-      this._dialogUIActive = Boolean(window.__pixosDialogUIMounted);
       if (typeof CustomEvent !== 'undefined' && typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new CustomEvent('pixos:world-ready', { detail: { world: this } }));
       }
@@ -942,7 +942,7 @@ export default class World {
    * @param {string[]} [defaultMenus=['start']] - Default menus.
    */
   startMenu = (menuConfig, defaultMenus = ['start']) => {
-    return new EventLoader(
+    return EventLoader.load(
       this.engine,
       'menu',
       [
@@ -964,7 +964,9 @@ export default class World {
    * Adds an event to the queue.
    * @param {object} event - The event to add.
    */
-  addEvent = event => {
+  addEvent = async event => {
+    event = await Promise.resolve(event);
+    if (!event) return;
     if (this.eventDict[event.id]) this.removeAction(event.id);
     this.eventDict[event.id] = event;
     this.eventList.push(event);
