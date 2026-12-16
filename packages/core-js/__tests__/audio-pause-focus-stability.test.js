@@ -147,7 +147,6 @@ describe('AudioSystem & UiFocusManager stability fixes', () => {
 
 describe('InputManager held-key suppression across flushTransientInput', () => {
   it('does not re-fire a held key on the next frame after flushTransientInput until released', () => {
-    InputManager._instance = null;
     const engine = {
       isGameplayLocked: () => false,
       modeManager: { getMode: () => 'battle' },
@@ -182,7 +181,6 @@ describe('InputManager held-key suppression across flushTransientInput', () => {
     expect(im.isActionActive('explore')).toBe(true);
 
     im.clearHooks();
-    InputManager._instance = null;
   });
 });
 

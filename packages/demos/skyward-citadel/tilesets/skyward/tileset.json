@@ -52,7 +52,7 @@
   "tileLights": {
     "LANTERN_1": {
       "color": [1, 0.82, 0.42],
-      "radius": 4.5,
+      "range": 4.5,
       "intensity": 1.2
     }
   },

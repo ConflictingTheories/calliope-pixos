@@ -27,9 +27,6 @@ import Zone from '../src/engine/core/scene/Zone.js';
 import PixoScriptLibrary from '../src/engine/scripting/PixoScriptLibrary.js';
 import GLEngine from '../src/engine/core/index.js';
 import ResourceManager from '../src/engine/core/resource/ResourceManager.js';
-import Hud from '../src/engine/core/hud/index.js';
-import InputManager from '../src/engine/core/input/InputManager.js';
-import Keyboard from '../src/engine/core/input/Keyboard.js';
 
 function createTestZone(width = 6, height = 6) {
   const mockEngine = {
@@ -228,11 +225,6 @@ describe('Overpass, Stairs & 3D Bridge Traversal', () => {
 
 describe('GLEngine Teardown & Playtest Reset Isolation', () => {
   it('resets Store, Hud, ModeManager, InputManager, Keyboard, PhysicsManager, and globals on destroy()', () => {
-    // Reset singletons before test
-    ResourceManager._instance = null;
-    Hud._instance = null;
-    InputManager._instance = null;
-    Keyboard._instance = null;
 
     const canvas = document.createElement('canvas');
     const hudCanvas = document.createElement('canvas');
@@ -287,18 +279,14 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
     expect(engine.getContext().selectedMenuAction).toBeNull();
   });
 
-  it('prevents a stale cancelled engine from wiping a newer active engine ResourceManager and Hud', () => {
-    ResourceManager._instance = null;
-    InputManager._instance = null;
-    Keyboard._instance = null;
-
+  it('prevents a stale cancelled engine from wiping a newer active engine ResourceManager, InputManager, Store, and Hud', () => {
     const canvas1 = document.createElement('canvas');
     const hudCanvas1 = document.createElement('canvas');
     const engine1 = new GLEngine(canvas1, hudCanvas1, null, null, 640, 480);
     engine1.gl = { deleteTexture: vi.fn() };
     engine1.resourceManager = new ResourceManager(engine1);
 
-    // Engine 2 takes ownership of the singletons (simulating a fast restart / remount)
+    // Engine 2 is created independently (simulating a fast restart / remount or side-by-side preview)
     const canvas2 = document.createElement('canvas');
     const hudCanvas2 = document.createElement('canvas');
     const engine2 = new GLEngine(canvas2, hudCanvas2, null, null, 640, 480);
@@ -312,12 +300,14 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
     // Stale engine1 finishes cancelling and calls destroy()
     engine1.destroy();
 
-    // Engine2's textures, Store, and HUD elements must remain intact!
+    // Engine2's subsystems and resources must remain completely isolated and intact!
     expect(engine1.store).not.toBe(engine2.store);
+    expect(engine1.inputManager).not.toBe(engine2.inputManager);
+    expect(engine1.inputManager.keyboard).not.toBe(engine2.inputManager.keyboard);
+    expect(engine2.resourceManager).not.toBeNull();
     expect(activeTex.dispose).not.toHaveBeenCalled();
     expect(engine2.resourceManager.textures['tiles.png']).toBe(activeTex);
     expect(engine2.hud.activeElements.has('active-hud')).toBe(true);
-    expect(ResourceManager._instance).toBe(engine2.resourceManager);
 
     engine2.destroy();
   });

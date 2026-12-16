@@ -25,45 +25,25 @@ import Resources from '../../utils/resources.js';
  */
 export default class ResourceManager {
   /**
-   * Creates an instance of ResourceManager.
+   * Creates an instance of ResourceManager bound to a specific engine.
    * @param {GLEngine} engine - The game engine instance.
-   * @returns {ResourceManager} The singleton instance.
    */
   constructor(engine) {
-    if (!ResourceManager._instance) {
-      /** @type {GLEngine} */
-      this.engine = engine;
-      /** @type {WebGL2RenderingContext|WebGLRenderingContext|null} */
-      this._gl = engine?.gl || null;
+    /** @type {GLEngine} */
+    this.engine = engine;
+    /** @type {WebGL2RenderingContext|WebGLRenderingContext|null} */
+    this._gl = engine?.gl || null;
 
-      /** @type {ObjHelper} */
-      this.objHelper = new ObjHelper(engine.gl);
+    /** @type {ObjHelper} */
+    this.objHelper = new ObjHelper(engine?.gl);
 
-      // ASSETS
-      /** @type {Object.<string, Texture>} */
-      this.textures = {};
-      /** @type {Object.<string, ColorTexture>} */
-      this.colors = {};
-      /** @type {Object.<string, Speech>} */
-      this.speeches = {};
-
-      ResourceManager._instance = this;
-    } else if (engine) {
-      // Singleton reuse: rebind to the live engine and clear GL-bound caches
-      // whenever the WebGL context changes so stale textures aren't bound.
-      const inst = ResourceManager._instance;
-      const glChanged = Boolean(engine.gl && inst._gl && engine.gl !== inst._gl);
-      inst.engine = engine;
-      if (glChanged) {
-        inst.resetGlCaches();
-      }
-      if (engine.gl) {
-        inst._gl = engine.gl;
-        inst.objHelper = new ObjHelper(engine.gl);
-      }
-    }
-
-    return ResourceManager._instance;
+    // ASSETS
+    /** @type {Object.<string, Texture>} */
+    this.textures = {};
+    /** @type {Object.<string, ColorTexture>} */
+    this.colors = {};
+    /** @type {Object.<string, Speech>} */
+    this.speeches = {};
   }
 
   /**

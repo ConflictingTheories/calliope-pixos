@@ -24,38 +24,29 @@
  */
 export default class Keyboard {
   /**
-   * Creates an instance of Keyboard.
+   * Creates an instance of Keyboard bound to a specific engine.
    * @param {GLEngine} engine - The main game engine instance.
-   * @returns {Keyboard} The singleton instance of the Keyboard manager.
    */
   constructor(engine) {
-    // Ensure singleton instance
-    if (!Keyboard._instance) {
-      /** @type {string[]} */
-      this.activeKeys = []; // Stores lowercase character codes of currently pressed keys
-      /** @type {string[]} */
-      this.activeCodes = []; // Stores `event.key` values of currently pressed keys
-      /** @type {string[]} */
-      this.justPressedKeys = []; // Keys that went down since the last per-frame snapshot
-      /** @type {string[]} */
-      this.justPressedCodes = []; // `event.key` values that went down since the last snapshot
-      /** @type {KeyboardHookCallback[]} */
-      this.hooks = []; // Registered callbacks for raw key events
-      /** @type {boolean} */
-      this.shift = false; // True if Shift key is currently pressed
-      /** @type {GLEngine} */
-      this.engine = engine;
-      this._active = false;
-      this._bound = false;
-      this._handleKeyDown = this.onKeyDown.bind(this);
-      this._handleKeyUp = this.onKeyUp.bind(this);
-      this._handleBlur = this.resetKeys.bind(this);
-      Keyboard._instance = this;
-    } else if (engine) {
-      // Singleton reuse: track the live engine (StrictMode remounts, players).
-      Keyboard._instance.engine = engine;
-    }
-    return Keyboard._instance;
+    /** @type {string[]} */
+    this.activeKeys = []; // Stores lowercase character codes of currently pressed keys
+    /** @type {string[]} */
+    this.activeCodes = []; // Stores `event.key` values of currently pressed keys
+    /** @type {string[]} */
+    this.justPressedKeys = []; // Keys that went down since the last per-frame snapshot
+    /** @type {string[]} */
+    this.justPressedCodes = []; // `event.key` values that went down since the last snapshot
+    /** @type {KeyboardHookCallback[]} */
+    this.hooks = []; // Registered callbacks for raw key events
+    /** @type {boolean} */
+    this.shift = false; // True if Shift key is currently pressed
+    /** @type {GLEngine} */
+    this.engine = engine;
+    this._active = false;
+    this._bound = false;
+    this._handleKeyDown = this.onKeyDown.bind(this);
+    this._handleKeyUp = this.onKeyUp.bind(this);
+    this._handleBlur = this.resetKeys.bind(this);
   }
 
   /**
@@ -121,8 +112,7 @@ export default class Keyboard {
    * @param {KeyboardEvent} e - The keyboard event.
    */
   onKeyDown(e) {
-    const inst = Keyboard._instance;
-    if (!inst || !inst._active || inst._isEditableTarget(e.target)) return;
+    if (!this._active || this._isEditableTarget(e.target)) return;
 
     // Prevent browser scrolling only for gameplay navigation keys while game session is active
     if (
@@ -136,28 +126,28 @@ export default class Keyboard {
       e.preventDefault();
     }
 
-    inst.shift = e.shiftKey;
-    if (inst.engine?.isGameplayLocked?.()) return;
+    this.shift = e.shiftKey;
+    if (this.engine?.isGameplayLocked?.()) return;
 
     const c = String.fromCharCode(e.keyCode).toLowerCase();
-    if (inst.activeKeys.indexOf(c) < 0) {
-      inst.activeKeys.push(c);
+    if (this.activeKeys.indexOf(c) < 0) {
+      this.activeKeys.push(c);
     }
-    if (inst.activeCodes.indexOf(e.key) < 0) {
-      inst.activeCodes.push(e.key);
+    if (this.activeCodes.indexOf(e.key) < 0) {
+      this.activeCodes.push(e.key);
     }
-    if (!inst.justPressedKeys) inst.justPressedKeys = [];
-    if (!inst.justPressedCodes) inst.justPressedCodes = [];
+    if (!this.justPressedKeys) this.justPressedKeys = [];
+    if (!this.justPressedCodes) this.justPressedCodes = [];
     if (!e.repeat) {
-      if (inst.justPressedKeys.indexOf(c) < 0) {
-        inst.justPressedKeys.push(c);
+      if (this.justPressedKeys.indexOf(c) < 0) {
+        this.justPressedKeys.push(c);
       }
-      if (inst.justPressedCodes.indexOf(e.key) < 0) {
-        inst.justPressedCodes.push(e.key);
+      if (this.justPressedCodes.indexOf(e.key) < 0) {
+        this.justPressedCodes.push(e.key);
       }
     }
     try {
-      (inst.hooks || []).forEach(h => h(e, 'down'));
+      (this.hooks || []).forEach(h => h(e, 'down'));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
         console.warn('Error in keyboard hook (keydown):', err);
@@ -170,12 +160,10 @@ export default class Keyboard {
    * @param {KeyboardEvent} e - The keyboard event.
    */
   onKeyUp(e) {
-    const inst = Keyboard._instance;
-    if (!inst) return;
     const c = String.fromCharCode(e.keyCode).toLowerCase();
-    let index = inst.activeKeys.indexOf(c);
+    let index = this.activeKeys.indexOf(c);
     if (index > -1) {
-      inst.activeKeys.splice(index, 1);
+      this.activeKeys.splice(index, 1);
     }
     // Remove from activeCodes (also clear opposite case so Shift+release never leaves a stuck key)
     const codesToClear =
@@ -183,14 +171,14 @@ export default class Keyboard {
         ? [e.key, e.key.toLowerCase(), e.key.toUpperCase()]
         : [e.key];
     for (const code of codesToClear) {
-      index = inst.activeCodes.indexOf(code);
+      index = this.activeCodes.indexOf(code);
       if (index > -1) {
-        inst.activeCodes.splice(index, 1);
+        this.activeCodes.splice(index, 1);
       }
     }
-    inst.shift = e.shiftKey;
+    this.shift = e.shiftKey;
     try {
-      (inst.hooks || []).forEach(h => h(e, 'up'));
+      (this.hooks || []).forEach(h => h(e, 'up'));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
         console.warn('Error in keyboard hook (keyup):', err);
@@ -267,7 +255,7 @@ export default class Keyboard {
     let maxI = -1;
     for (let i = 0; i < lower.length; i++) {
       const k = lower[i];
-      const index = Keyboard._instance.activeKeys.indexOf(k);
+      const index = this.activeKeys.indexOf(k);
       if (index > maxI) {
         max = k;
         maxI = index;
@@ -285,15 +273,15 @@ export default class Keyboard {
   lastPressedCode(ignore = '') {
     const lowerIgnore = ignore.toLowerCase();
     // Prefer single-press queue so held keys are not corrupted and taps are never dropped
-    while (Keyboard._instance.justPressedCodes?.length > 0) {
-      const next = Keyboard._instance.justPressedCodes.pop();
+    while (this.justPressedCodes?.length > 0) {
+      const next = this.justPressedCodes.pop();
       if (lowerIgnore.indexOf(next.toLowerCase()) === -1) {
         return next;
       }
     }
     let last = null;
-    while (Keyboard._instance.activeCodes.length > 0) {
-      last = Keyboard._instance.activeCodes.pop();
+    while (this.activeCodes.length > 0) {
+      last = this.activeCodes.pop();
       if (lowerIgnore.indexOf(last.toLowerCase()) === -1) {
         return last;
       }
@@ -306,6 +294,6 @@ export default class Keyboard {
    * @returns {string|null} The last pressed key, or null if no keys are active.
    */
   lastPressedKey() {
-    return Keyboard._instance.activeKeys[Keyboard._instance.activeKeys.length - 1] || null;
+    return this.activeKeys[this.activeKeys.length - 1] || null;
   }
 }

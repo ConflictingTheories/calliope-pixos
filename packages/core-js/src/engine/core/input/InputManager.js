@@ -49,48 +49,36 @@ const KNOWN_AVATAR_ACTIONS = new Set([
  */
 export default class InputManager {
   /**
-   * Creates an instance of InputManager.
+   * Creates an instance of InputManager bound to a specific engine.
    * @param {import('../index.js').default} engine - The main game engine instance.
-   * @returns {InputManager} The singleton instance.
    */
   constructor(engine) {
-    if (!InputManager._instance) {
-      /** @type {import('../index.js').default} */
-      this.engine = engine;
-      /** @type {Keyboard} */
-      this.keyboard = new Keyboard(engine);
-      /** @type {Mouse} */
-      this.mouse = new Mouse(engine);
-      this.touch = new Touch(engine);
-      /** @type {Object.<string, ModeMappings>} */
-      this.mappings = {}; // Mode-specific mappings
-      /** @type {Object.<string, function[]>} */
-      this.hooks = {}; // Action hooks for scripting
-      /** @type {string} */
-      this.currentMode = 'default';
-      /** @type {Object.<string, boolean>} */
-      this.actionStates = {}; // Current state of actions
-      /** @type {Object.<string, number>} */
-      this.lastActionTime = {}; // Timestamp of last action trigger
-      /** @type {Object.<string, boolean>} */
-      this.actionPressed = {}; // True on the frame the action was first pressed
-      /** @type {Object.<string, boolean>} Virtual HUD overlay button/keypad states */
-      this.virtualActions = {};
-      /** @type {Set<string>} Keys held during flushTransientInput that must be released before re-triggering */
-      this._suppressedKeys = new Set();
-      /** @type {Set<string>} Codes held during flushTransientInput that must be released before re-triggering */
-      this._suppressedCodes = new Set();
-      InputManager._instance = this;
-    } else if (engine) {
-      // Singleton reuse: a new engine (e.g. React StrictMode remount or a
-      // fresh isolated player) must not inherit stale canvas/context refs.
-      // Re-point this manager and its sub-handlers at the live engine.
-      InputManager._instance.engine = engine;
-      if (InputManager._instance.keyboard) InputManager._instance.keyboard.engine = engine;
-      if (InputManager._instance.mouse) InputManager._instance.mouse.engine = engine;
-      if (InputManager._instance.touch) InputManager._instance.touch.engine = engine;
-    }
-    return InputManager._instance;
+    /** @type {import('../index.js').default} */
+    this.engine = engine;
+    /** @type {Keyboard} */
+    this.keyboard = new Keyboard(engine);
+    /** @type {Mouse} */
+    this.mouse = new Mouse(engine);
+    /** @type {Touch} */
+    this.touch = new Touch(engine);
+    /** @type {Object.<string, ModeMappings>} */
+    this.mappings = {}; // Mode-specific mappings
+    /** @type {Object.<string, function[]>} */
+    this.hooks = {}; // Action hooks for scripting
+    /** @type {string} */
+    this.currentMode = 'default';
+    /** @type {Object.<string, boolean>} */
+    this.actionStates = {}; // Current state of actions
+    /** @type {Object.<string, number>} */
+    this.lastActionTime = {}; // Timestamp of last action trigger
+    /** @type {Object.<string, boolean>} */
+    this.actionPressed = {}; // True on the frame the action was first pressed
+    /** @type {Object.<string, boolean>} Virtual HUD overlay button/keypad states */
+    this.virtualActions = {};
+    /** @type {Set<string>} Keys held during flushTransientInput that must be released before re-triggering */
+    this._suppressedKeys = new Set();
+    /** @type {Set<string>} Codes held during flushTransientInput that must be released before re-triggering */
+    this._suppressedCodes = new Set();
   }
 
   /**
@@ -192,10 +180,7 @@ export default class InputManager {
    * @param {function} hook - The hook function to call when action is triggered.
    */
   registerActionHook(action, hook) {
-    if (!this.hooks[action]) {
-      this.hooks[action] = [];
-    }
-    this.hooks[action].push(hook);
+    this.addActionHook(action, hook);
   }
 
   /**
@@ -212,10 +197,6 @@ export default class InputManager {
     }
   }
 
-  /**
-   * Updates the input state and triggers actions.
-   * Call this in the game loop.
-   */
   /**
    * Sets a virtual HUD keypad or overlay button state (e.g. 'move_up', 'interact', 'menu').
    * @param {string} action
@@ -564,75 +545,28 @@ export default class InputManager {
             // For custom actions, try to create ActionLoader with action name
             // Skip actions that don't have corresponding action files
             if (action.startsWith('camera_')) {
-              // Handle camera actions directly using legacy camera logic
-              const from = this.engine.renderManager.camera.cameraVector;
-              let to = this.engine.renderManager.camera.cameraVector;
-              let facing = Direction.adjustCameraDirection(to);
-              switch (action) {
-                case 'camera_rotate_left':
-                  to = from.sub(new Vector(0, 0, 1));
-                  to.z = Math.round(to.z % 9);
-                  if (to.z === 0 && from.z === 8) {
-                    from.z = 0;
-                  }
-                  if (to.z === 0 && from.z === 7) {
-                    to.z = 8;
-                  }
-                  avatar.faceDir(Direction.spriteSequence(facing));
-                  avatar.zone.world.addEvent(
-                    EventLoader.load(
-                      this.engine,
-                      'camera',
-                      ['pan', { from, to, duration: 1 }],
-                      avatar.zone.world
-                    )
-                  );
-                  break;
-                case 'camera_rotate_right':
-                  to = from.add(new Vector(0, 0, 1));
-                  to.z = Math.round(to.z % 9);
-                  if (to.z === 0 && from.z === 8) {
-                    from.z = 0;
-                  }
-                  if (to.z === 0 && from.z === 7) {
-                    to.z = 8;
-                  }
-                  avatar.faceDir(Direction.spriteSequence(facing));
-                  avatar.zone.world.addEvent(
-                    EventLoader.load(
-                      this.engine,
-                      'camera',
-                      ['pan', { from, to, duration: 1 }],
-                      avatar.zone.world
-                    )
-                  );
-                  break;
-                case 'camera_zoom_in':
-                  // Camera zoom in logic
-                  break;
-                case 'camera_zoom_out':
-                  // Camera zoom out logic
-                  break;
-                case 'camera_pan_left':
-                  // Camera pan left logic
-                  break;
-                case 'camera_pan_right':
-                  // Camera pan right logic
-                  break;
-                case 'camera_pan_up':
-                  // Camera pan up logic
-                  break;
-                case 'camera_pan_down':
-                  // Camera pan down logic
-                  break;
-                case 'camera_bind':
-                  // Camera binds to avatar
-                  avatar.bindCamera = true;
-                  break;
-                case 'camera_unbind':
-                  // Camera unbinds from avatar
-                  avatar.bindCamera = false;
-                  break;
+              const camera = this.engine.renderManager.camera;
+              if (action === 'camera_rotate_left' || action === 'camera_rotate_right') {
+                const delta = action === 'camera_rotate_left' ? -1 : 1;
+                const from = camera.cameraVector;
+                const to = from.add(new Vector(0, 0, delta));
+                to.z = Math.round(to.z % 9);
+                if (to.z === 0 && from.z === 8) from.z = 0;
+                if (to.z === 0 && from.z === 7) to.z = 8;
+                const facing = Direction.adjustCameraDirection(from);
+                avatar.faceDir(Direction.spriteSequence(facing));
+                avatar.zone.world.addEvent(
+                  EventLoader.load(
+                    this.engine,
+                    'camera',
+                    ['pan', { from, to, duration: 1 }],
+                    avatar.zone.world
+                  )
+                );
+              } else if (action === 'camera_bind') {
+                avatar.bindCamera = true;
+              } else if (action === 'camera_unbind') {
+                avatar.bindCamera = false;
               }
               return null; // Don't create action for camera controls
             }

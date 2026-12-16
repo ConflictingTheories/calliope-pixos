@@ -23,30 +23,22 @@
  */
 export default class Touch {
   /**
-   * Creates an instance of Touch.
+   * Creates an instance of Touch bound to a specific engine.
    * @param {GLEngine} engine - The main game engine instance.
-   * @returns {Touch} The singleton instance of the Touch manager.
    */
   constructor(engine) {
-    if (!Touch._instance) {
-      /** @type {GLEngine} */
-      this.engine = engine;
-      /** @type {Touch[]} */
-      this.touches = [];
-      /** @type {Object.<string, boolean>} */
-      this.gestures = {}; // Active gestures
-      /** @type {TouchHookCallback[]} */
-      this.hooks = [];
-      /** @type {number} */
-      this.startTime = 0;
-      /** @type {{x: number, y: number}} */
-      this.startPos = { x: 0, y: 0 };
-      Touch._instance = this;
-    } else if (engine) {
-      // Singleton reuse: track the live engine (StrictMode remounts, players).
-      Touch._instance.engine = engine;
-    }
-    return Touch._instance;
+    /** @type {GLEngine} */
+    this.engine = engine;
+    /** @type {Touch[]} */
+    this.touches = [];
+    /** @type {Object.<string, boolean>} */
+    this.gestures = {}; // Active gestures
+    /** @type {TouchHookCallback[]} */
+    this.hooks = [];
+    /** @type {number} */
+    this.startTime = 0;
+    /** @type {{x: number, y: number}} */
+    this.startPos = { x: 0, y: 0 };
   }
 
   /**

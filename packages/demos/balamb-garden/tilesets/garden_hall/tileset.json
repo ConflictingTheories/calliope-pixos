@@ -54,7 +54,7 @@
   "tileLights": {
     "GARDEN_GLOW_PAD": {
       "color": [0.28, 0.68, 0.82],
-      "radius": 3.5,
+      "range": 3.5,
       "intensity": 0.5,
       "flicker": {
         "speed": 2,

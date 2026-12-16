@@ -35,7 +35,6 @@ import { frustum, perspective } from '../src/engine/utils/math/matrix4.js';
 import InputManager from '../src/engine/core/input/InputManager.js';
 
 afterAll(() => {
-  ResourceManager._instance = null;
   vi.unstubAllGlobals();
 });
 
@@ -177,15 +176,16 @@ Guard: Only initiates may pass.
     ctx.init('rotate', { duration: 1, yawDelta: 90, pitchDelta: 10 });
     expect(() => ctx.tick(ctx.startTime + 500)).not.toThrow();
 
-    ResourceManager._instance = null;
     const gl1 = { id: 'gl1' };
     const gl2 = { id: 'gl2' };
     const rm1 = new ResourceManager({ gl: gl1 });
     rm1.textures['cached'] = { tex: 1 };
     const rm2 = new ResourceManager({ gl: gl2 });
-    expect(rm2).toBe(rm1);
+    expect(rm2).not.toBe(rm1);
     expect(rm2.textures).toEqual({});
-    ResourceManager._instance = null;
+    expect(rm1.textures['cached']).toEqual({ tex: 1 });
+    rm1.resetGlCaches();
+    expect(rm1.textures).toEqual({});
   });
 
   it('normalizes scalar PointLight attenuation, stores EffectManager params, resets HUD, and prevents unselected Object3D flash', async () => {
@@ -274,7 +274,6 @@ Guard: Only initiates may pass.
     const avatar = new Avatar({});
     expect(avatar.isSelected).toBe(false);
 
-    Mouse._instance = null;
     const mouse = new Mouse({});
     mouse.onMouseDown({
       preventDefault: vi.fn(),
@@ -301,7 +300,6 @@ Guard: Only initiates may pass.
     expect(mouse.isButtonPressed('left')).toBe(false);
     expect(mouse.consumeClick('left')).toBe(true);
     expect(mouse.consumeClick('left')).toBe(false);
-    Mouse._instance = null;
 
     const loadModeMock = vi.fn(async () => {});
     const mm = { registered: {}, set: vi.fn() };
@@ -336,7 +334,6 @@ Guard: Only initiates may pass.
     expect(asym[6]).toBe(0);
 
     const disableCalls = [];
-    RenderManager._instance = null;
     const rm = new RenderManager({
       gl: {
         canvas: { width: 1000, height: 500, clientWidth: 1000, clientHeight: 500 },
@@ -356,7 +353,6 @@ Guard: Only initiates may pass.
     expect(rm.uProjMat[5]).toBeLessThan(0);
     expect(rm.uProjMat[8]).toBeGreaterThan(0);
     expect(rm.uProjMat[9]).toBeGreaterThan(0);
-    RenderManager._instance = null;
 
     const mm = new ModeManager({});
     mm.register('explore', {

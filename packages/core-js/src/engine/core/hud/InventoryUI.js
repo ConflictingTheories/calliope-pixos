@@ -69,6 +69,16 @@ export default class InventoryUI {
   }
 
   /**
+   * Resolves the active avatar's inventory across both Spritz and legacy world layouts.
+   * @returns {import('../inventory/Inventory.js').default|null}
+   */
+  _getInventory() {
+    const world = this.engine?.spritz?.world || this.engine?.world;
+    const avatar = world?.getAvatar?.() || world?.avatarManager?.avatar || world?.avatar;
+    return avatar?.inventory || null;
+  }
+
+  /**
    * Renders the inventory UI.
    */
   render() {
@@ -78,9 +88,7 @@ export default class InventoryUI {
     const ctx = this.engine.ctx;
     if (!ctx || !hud) return;
 
-    const world = this.engine.spritz?.world || this.engine.world;
-    const avatar = world?.getAvatar?.() || world?.avatarManager?.avatar || world?.avatar;
-    const inventory = avatar?.inventory;
+    const inventory = this._getInventory();
     if (!inventory) return;
 
     const canvas = ctx.canvas;
@@ -276,7 +284,7 @@ export default class InventoryUI {
   handleClick(x, y) {
     if (!this.visible) return false;
 
-    const inventory = this.engine.world?.avatar?.inventory;
+    const inventory = this._getInventory();
     if (!inventory) return false;
 
     const canvas = this.engine.ctx?.canvas;

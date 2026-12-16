@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
 import InputManager from '../src/engine/core/input/InputManager.js';
@@ -8,7 +8,6 @@ describe('Mobile HUD touch controls & InputManager virtual actions', () => {
   let inputManager;
 
   beforeEach(() => {
-    InputManager._instance = null;
     mockEngine = {
       canvas: null,
       hudCanvas: null,
@@ -17,10 +16,6 @@ describe('Mobile HUD touch controls & InputManager virtual actions', () => {
     inputManager = new InputManager(mockEngine);
     inputManager.init();
     mockEngine.inputManager = inputManager;
-  });
-
-  afterEach(() => {
-    InputManager._instance = null;
   });
 
   it('renders HUD directional keypad and A/B/X/Y buttons when showTouchControls is true', () => {

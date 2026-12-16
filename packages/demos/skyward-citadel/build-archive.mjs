@@ -355,7 +355,7 @@ putJson('tilesets/skyward/tileset.json', {
   },
   emissive: { LANTERN_1: 1.0, JUMP_PAD: 0.65, GOAL_PAD: 0.55 },
   tileLights: {
-    LANTERN_1: { color: [1.0, 0.82, 0.42], radius: 4.5, intensity: 1.2 },
+    LANTERN_1: { color: [1.0, 0.82, 0.42], range: 4.5, intensity: 1.2 },
   },
   tileMetadata: {
     GRASS: { flags: { solid: false } },
@@ -1230,8 +1230,8 @@ Ranger Lyra: Incredible footwork! Every leap, strike, and relic recovery - textb
 putJson('manifest.json', {
   title: 'Skyward Citadel',
   version: '1.0.0',
-  format: 'pixozine',
-  formatVersion: '1.1.0',
+  format: 'spritz',
+  formatVersion: '1.2.0',
   description:
     'Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.',
   author: 'PixoSpritz',

@@ -36,42 +36,34 @@
  */
 export default class Mouse {
   /**
-   * Creates an instance of Mouse.
+   * Creates an instance of Mouse bound to a specific engine.
    * @param {import('../index.js').default} engine - The main game engine instance.
-   * @returns {Mouse} The singleton instance of the Mouse manager.
    */
   constructor(engine) {
-    if (!Mouse._instance) {
-      /** @type {import('../index.js').default} */
-      this.engine = engine;
-      /** @type {boolean[]} */
-      this.buttons = [false, false, false]; // Left, Middle, Right
-      /** @type {boolean[]} */
-      this.justClicked = [false, false, false]; // Latched clicks so fast taps aren't lost before update()
-      /** @type {MousePosition} */
-      this.position = { x: 0, y: 0 };
-      /** @type {MouseMovement} */
-      this.movement = { x: 0, y: 0 };
-      /** @type {MouseHookCallback[]} */
-      this._hooks = []; // raw mouse event hooks
-      /** @type {{x:number,y:number,z:number}|null} */
-      this.hoveredTile = null;
-      /** @type {{x:number,y:number,z:number}|null} */
-      this.clickedTile = null;
-      this._listenersBound = null;
-      this._windowBound = false;
-      this._onDown = this.onMouseDown.bind(this);
-      this._onUp = this.onMouseUp.bind(this);
-      this._onMove = this.onMouseMove.bind(this);
-      this._onWheel = this.onWheel.bind(this);
-      this._onBlur = this._resetButtons.bind(this);
-      this._onContext = e => e.preventDefault();
-      Mouse._instance = this;
-    } else if (engine) {
-      // Singleton reuse: track the live engine (StrictMode remounts, players).
-      Mouse._instance.engine = engine;
-    }
-    return Mouse._instance;
+    /** @type {import('../index.js').default} */
+    this.engine = engine;
+    /** @type {boolean[]} */
+    this.buttons = [false, false, false]; // Left, Middle, Right
+    /** @type {boolean[]} */
+    this.justClicked = [false, false, false]; // Latched clicks so fast taps aren't lost before update()
+    /** @type {MousePosition} */
+    this.position = { x: 0, y: 0 };
+    /** @type {MouseMovement} */
+    this.movement = { x: 0, y: 0 };
+    /** @type {MouseHookCallback[]} */
+    this._hooks = []; // raw mouse event hooks
+    /** @type {{x:number,y:number,z:number}|null} */
+    this.hoveredTile = null;
+    /** @type {{x:number,y:number,z:number}|null} */
+    this.clickedTile = null;
+    this._listenersBound = null;
+    this._windowBound = false;
+    this._onDown = this.onMouseDown.bind(this);
+    this._onUp = this.onMouseUp.bind(this);
+    this._onMove = this.onMouseMove.bind(this);
+    this._onWheel = this.onWheel.bind(this);
+    this._onBlur = this._resetButtons.bind(this);
+    this._onContext = e => e.preventDefault();
   }
 
   /**

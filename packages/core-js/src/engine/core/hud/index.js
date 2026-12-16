@@ -292,6 +292,43 @@ export default class Hud {
   };
 
   /**
+   * Projects a 3D world-space coordinate into 2D HUD canvas pixel space using
+   * the active renderManager model/view/projection matrices.
+   * @param {number} worldX
+   * @param {number} worldY
+   * @param {number} worldZ
+   * @returns {{ x: number, y: number, behind: boolean }|null}
+   */
+  projectWorldToScreen = (worldX, worldY, worldZ) => {
+    const gl = this.engine?.gl;
+    const rm = this.engine?.renderManager;
+    const camera = rm?.camera;
+    if (!gl?.canvas || !rm || !camera) return null;
+    const modelMat = rm.uModelMat;
+    const viewMat = camera.uViewMat;
+    const projMat = rm.uProjMat;
+    if (!modelMat || !viewMat || !projMat) return null;
+
+    const x = modelMat[0] * worldX + modelMat[4] * worldY + modelMat[8] * worldZ + modelMat[12];
+    const y = modelMat[1] * worldX + modelMat[5] * worldY + modelMat[9] * worldZ + modelMat[13];
+    const z = modelMat[2] * worldX + modelMat[6] * worldY + modelMat[10] * worldZ + modelMat[14];
+    const w = modelMat[3] * worldX + modelMat[7] * worldY + modelMat[11] * worldZ + modelMat[15];
+    const vx = viewMat[0] * x + viewMat[4] * y + viewMat[8] * z + viewMat[12] * w;
+    const vy = viewMat[1] * x + viewMat[5] * y + viewMat[9] * z + viewMat[13] * w;
+    const vz = viewMat[2] * x + viewMat[6] * y + viewMat[10] * z + viewMat[14] * w;
+    const vw = viewMat[3] * x + viewMat[7] * y + viewMat[11] * z + viewMat[15] * w;
+    const px = projMat[0] * vx + projMat[4] * vy + projMat[8] * vz + projMat[12] * vw;
+    const py = projMat[1] * vx + projMat[5] * vy + projMat[9] * vz + projMat[13] * vw;
+    const pw = projMat[3] * vx + projMat[7] * vy + projMat[11] * vz + projMat[15] * vw;
+    if (Math.abs(pw) < 0.0001) return null;
+    return {
+      x: ((px / pw) * 0.5 + 0.5) * gl.canvas.width,
+      y: (1.0 - ((py / pw) * 0.5 + 0.5)) * gl.canvas.height,
+      behind: pw < 0,
+    };
+  };
+
+  /**
    * Draws height debug overlay showing tile and sprite heights.
    * Call this after rendering the 3D scene to overlay debug info.
    */
@@ -301,46 +338,7 @@ export default class Hud {
       const world = this.engine?.spritz?.world;
       if (!world) return;
       const { ctx } = this;
-      const camera = this.engine?.renderManager?.camera;
-      if (!camera) return;
-
-      // Helper to project world position to screen
-      const projectToScreen = (worldX, worldY, worldZ) => {
-        const gl = this.engine.gl;
-        const rm = this.engine.renderManager;
-        const modelMat = rm.uModelMat;
-        const viewMat = camera.uViewMat;
-        const projMat = rm.uProjMat;
-
-        // Transform: world -> clip -> NDC -> screen
-        const vec4 = [worldX, worldY, worldZ, 1.0];
-        // model * vec
-        let x =
-          modelMat[0] * vec4[0] + modelMat[4] * vec4[1] + modelMat[8] * vec4[2] + modelMat[12];
-        let y =
-          modelMat[1] * vec4[0] + modelMat[5] * vec4[1] + modelMat[9] * vec4[2] + modelMat[13];
-        let z =
-          modelMat[2] * vec4[0] + modelMat[6] * vec4[1] + modelMat[10] * vec4[2] + modelMat[14];
-        let w =
-          modelMat[3] * vec4[0] + modelMat[7] * vec4[1] + modelMat[11] * vec4[2] + modelMat[15];
-        // view * (model * vec)
-        const vx = viewMat[0] * x + viewMat[4] * y + viewMat[8] * z + viewMat[12] * w;
-        const vy = viewMat[1] * x + viewMat[5] * y + viewMat[9] * z + viewMat[13] * w;
-        const vz = viewMat[2] * x + viewMat[6] * y + viewMat[10] * z + viewMat[14] * w;
-        const vw = viewMat[3] * x + viewMat[7] * y + viewMat[11] * z + viewMat[15] * w;
-        // proj * (view * model * vec)
-        const px = projMat[0] * vx + projMat[4] * vy + projMat[8] * vz + projMat[12] * vw;
-        const py = projMat[1] * vx + projMat[5] * vy + projMat[9] * vz + projMat[13] * vw;
-        const pw = projMat[3] * vx + projMat[7] * vy + projMat[11] * vz + projMat[15] * vw;
-        // NDC
-        if (Math.abs(pw) < 0.0001) return null; // behind camera or at infinity
-        const ndcX = px / pw;
-        const ndcY = py / pw;
-        // screen
-        const screenX = (ndcX * 0.5 + 0.5) * gl.canvas.width;
-        const screenY = (1.0 - (ndcY * 0.5 + 0.5)) * gl.canvas.height;
-        return { x: screenX, y: screenY, behind: pw < 0 };
-      };
+      if (!this.engine?.renderManager?.camera) return;
 
       this.applyStyle({
         font: '12px monospace',
@@ -357,7 +355,7 @@ export default class Hud {
           for (let col = 0; col < cells[row].length; col++) {
             try {
               const tileHeight = zone.getHeight(col + 0.5, row + 0.5);
-              const screenPos = projectToScreen(col + 0.5, row + 0.5, tileHeight);
+              const screenPos = this.projectWorldToScreen(col + 0.5, row + 0.5, tileHeight);
               if (screenPos && !screenPos.behind) {
                 ctx.fillStyle = '#0ff';
                 ctx.fillText(`${tileHeight.toFixed(2)}`, screenPos.x, screenPos.y);
@@ -379,7 +377,7 @@ export default class Hud {
       world.spriteList.forEach(sprite => {
         if (!sprite.pos) return;
         try {
-          const screenPos = projectToScreen(sprite.pos.x, sprite.pos.y, sprite.pos.z + 0.5);
+          const screenPos = this.projectWorldToScreen(sprite.pos.x, sprite.pos.y, sprite.pos.z + 0.5);
           if (screenPos && !screenPos.behind) {
             ctx.fillStyle = '#ff0';
             ctx.fillText(`${sprite.id}: z=${sprite.pos.z.toFixed(2)}`, screenPos.x, screenPos.y);
@@ -399,7 +397,7 @@ export default class Hud {
       world.objectList.forEach(obj => {
         if (!obj.pos) return;
         try {
-          const screenPos = projectToScreen(obj.pos.x, obj.pos.y, obj.pos.z + 0.5);
+          const screenPos = this.projectWorldToScreen(obj.pos.x, obj.pos.y, obj.pos.z + 0.5);
           if (screenPos && !screenPos.behind) {
             ctx.fillStyle = '#f0f';
             ctx.fillText(`${obj.id}: z=${obj.pos.z.toFixed(2)}`, screenPos.x, screenPos.y);
@@ -421,32 +419,11 @@ export default class Hud {
     try {
       const world = this.engine?.spritz?.world;
       const pm = this.engine?.physicsManager;
-      const rm = this.engine?.renderManager;
-      const camera = rm?.camera;
-      const gl = this.engine?.gl;
-      if (!world || !camera || !gl) return;
+      if (!world || !this.engine?.renderManager?.camera || !this.engine?.gl) return;
       const { ctx } = this;
-      const modelMat = rm.uModelMat;
-      const viewMat = camera.uViewMat;
-      const projMat = rm.uProjMat;
-
       const project = (wx, wy, wz) => {
-        const x = modelMat[0] * wx + modelMat[4] * wy + modelMat[8] * wz + modelMat[12];
-        const y = modelMat[1] * wx + modelMat[5] * wy + modelMat[9] * wz + modelMat[13];
-        const z = modelMat[2] * wx + modelMat[6] * wy + modelMat[10] * wz + modelMat[14];
-        const w = modelMat[3] * wx + modelMat[7] * wy + modelMat[11] * wz + modelMat[15];
-        const vx = viewMat[0] * x + viewMat[4] * y + viewMat[8] * z + viewMat[12] * w;
-        const vy = viewMat[1] * x + viewMat[5] * y + viewMat[9] * z + viewMat[13] * w;
-        const vz = viewMat[2] * x + viewMat[6] * y + viewMat[10] * z + viewMat[14] * w;
-        const vw = viewMat[3] * x + viewMat[7] * y + viewMat[11] * z + viewMat[15] * w;
-        const px = projMat[0] * vx + projMat[4] * vy + projMat[8] * vz + projMat[12] * vw;
-        const py = projMat[1] * vx + projMat[5] * vy + projMat[9] * vz + projMat[13] * vw;
-        const pw = projMat[3] * vx + projMat[7] * vy + projMat[11] * vz + projMat[15] * vw;
-        if (Math.abs(pw) < 0.0001 || pw < 0) return null;
-        return {
-          x: ((px / pw) * 0.5 + 0.5) * gl.canvas.width,
-          y: (1.0 - ((py / pw) * 0.5 + 0.5)) * gl.canvas.height,
-        };
+        const p = this.projectWorldToScreen(wx, wy, wz);
+        return p && !p.behind ? p : null;
       };
 
       const drawFootprint = (x, y, z, hw, hd, color, label) => {
@@ -631,16 +608,13 @@ export default class Hud {
   };
 
   /**
-   * Sets a greeting text.
+   * Sets a greeting text in the engine store.
    * @param {string} text - The greeting text to set.
    */
   setGreeting(text) {
     debug('Hud', 'Setting GREETING:', text);
-    // Store greeting in globalStore if available
-    if (this.engine.globalStore) {
-      this.engine.globalStore.greeting = text;
-    } else {
-      console.warn('globalStore is not available to set greeting.');
+    if (this.engine?.store?.set) {
+      this.engine.store.set('greeting', text);
     }
   }
 }

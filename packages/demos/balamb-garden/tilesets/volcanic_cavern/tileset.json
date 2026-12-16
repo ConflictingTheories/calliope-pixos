@@ -50,7 +50,7 @@
   "tileLights": {
     "FC_LAVA_1": {
       "color": [0.65, 0.26, 0.08],
-      "radius": 3.6,
+      "range": 3.6,
       "intensity": 0.45,
       "flicker": {
         "speed": 4,
@@ -59,7 +59,7 @@
     },
     "FC_VENT_1": {
       "color": [0.65, 0.36, 0.12],
-      "radius": 3.2,
+      "range": 3.2,
       "intensity": 0.4,
       "flicker": {
         "speed": 5,

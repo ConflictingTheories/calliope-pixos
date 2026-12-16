@@ -27,7 +27,7 @@ describe('Verdant Sanctum Flagship Showcase', () => {
     expect(tileset.sideTextures.MARBLE_PLAZA).toBe('ROSEWOOD_WALL');
     expect(tileset.animations.KOI_WATER_1.frames.length).toBe(4);
     expect(tileset.emissive.LANTERN_1).toBe(1);
-    expect(tileset.tileLights.LANTERN_1.radius).toBeGreaterThan(0);
+    expect(tileset.tileLights.LANTERN_1.range).toBeGreaterThan(0);
     expect(tileset.tileEmitters.FOUNTAIN_1.preset).toBe('fountain');
 
     const aurelia = JSON.parse(await zip.file('sprites/aurelia.json').async('string'));

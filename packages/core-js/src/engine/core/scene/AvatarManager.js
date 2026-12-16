@@ -331,7 +331,7 @@ export default class AvatarManager {
 
     if (x === undefined) {
       // Check for an explicit player_avatar spawn sprite in the map before falling back
-      const map = this.world.getMap(mapId);
+      const map = this.world?.getMap?.(mapId) || this._resolveZone(mapId);
       const avatarSpawn = Array.isArray(map?.sprites)
         ? map.sprites.find(
             s => s?.actorBinding === 'player_avatar' || s?.isAvatarSpawn || s?.id === 'avatar'
@@ -356,7 +356,7 @@ export default class AvatarManager {
     avatar.characterId = this.getActiveCharacterId();
 
     // Inject into the zone's sprite list
-    const zone = this.world.getZone(mapId);
+    const zone = this._resolveZone(mapId);
     if (zone && !zone.spriteList.find(s => s.id === 'avatar')) {
       zone.spriteList.push(avatar);
       zone.spriteDict['avatar'] = avatar;
@@ -366,11 +366,25 @@ export default class AvatarManager {
   }
 
   /**
+   * Resolves a zone by ID against canonical `World.getZoneById` (with fallback for legacy mocks).
+   * @param {string} mapId - Zone or map ID.
+   * @returns {object|null}
+   */
+  _resolveZone(mapId) {
+    return (
+      this.world?.getZoneById?.(mapId) ||
+      this.world?.getZone?.(mapId) ||
+      this.world?.zoneDict?.[mapId] ||
+      null
+    );
+  }
+
+  /**
    * Remove avatar from current map (before loading new one).
    * @param {string} mapId - Map ID.
    */
   removeFromMap(mapId) {
-    const zone = this.world.getZone(mapId);
+    const zone = this._resolveZone(mapId);
     if (zone) {
       zone.spriteList = zone.spriteList.filter(s => s.id !== 'avatar');
       delete zone.spriteDict['avatar'];

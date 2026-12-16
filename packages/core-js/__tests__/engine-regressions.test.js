@@ -71,7 +71,6 @@ describe('Engine Overhaul Regressions', () => {
   });
 
   it('InputManager normalizes array key bindings in setModeMappings and reads active mode actions', () => {
-    InputManager._instance = null;
     const mockEngine = {
       modeManager: { getMode: () => 'battle' },
     };

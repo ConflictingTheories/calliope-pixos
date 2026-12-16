@@ -51,7 +51,7 @@
   "tileLights": {
     "ASTRAL_RUNE_RING": {
       "color": [0.35, 0.85, 1],
-      "radius": 3.8,
+      "range": 3.8,
       "intensity": 0.6,
       "flicker": {
         "speed": 2.2,
@@ -60,7 +60,7 @@
     },
     "ASTRAL_PORTAL_PAD": {
       "color": [0.68, 0.36, 1],
-      "radius": 4,
+      "range": 4,
       "intensity": 0.65,
       "flicker": {
         "speed": 3,

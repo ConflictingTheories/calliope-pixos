@@ -341,14 +341,6 @@ export function EmptyState({ icon, title, message, action, className = '' }) {
   );
 }
 
-/**
- * Compact status/category pill badge.
- * @param {object} props
- * @param {'default'|'primary'|'success'|'warning'|'danger'} [props.variant='default'] - Visual variant.
- * @param {string} [props.className=''] - Additional CSS class names.
- * @param {import('react').ReactNode} [props.children] - Badge text/content.
- * @returns {JSX.Element}
- */
 const BADGE_COLOR_MAP = {
   red: 'danger',
   orange: 'warning',

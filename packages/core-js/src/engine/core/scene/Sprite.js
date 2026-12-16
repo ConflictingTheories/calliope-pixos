@@ -1431,18 +1431,11 @@ export default class Sprite extends Loadable {
   };
 
   /**
-   * set message (for chat bubble above objects/sprites)
-   * @param {string} greeting
-   * @returns
-   */
-  /**
-   * Sets a greeting text for this sprite.
-   * Also stores the greeting in the engine's globalStore via hud.setGreeting().
+   * Sets a greeting text for this sprite and records it in the engine store via hud.setGreeting().
    * @param {string} greeting - The greeting text.
-   * @returns {ActionLoader} A greeting action loader.
+   * @returns {Promise<import('../queue/Action.js').default|null>} A greeting action promise.
    */
   setGreeting = greeting => {
-    // Store greeting in globalStore via hud
     this.engine.hud.setGreeting(greeting);
 
     // Original sprite greeting behavior

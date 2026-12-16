@@ -125,4 +125,27 @@ describe('CharacterSheet role, playability & customization + AvatarManager party
     expect(avatarMgr.getActiveCharacterId()).toBe('soraia');
     expect(avatarMgr.party[0]).toBe('soraia');
   });
+
+  it('places and removes the avatar using canonical World.getZoneById', () => {
+    const zone = {
+      spriteList: [],
+      spriteDict: {},
+      sprites: [{ id: 'player_spawn', actorBinding: 'player_avatar', pos: [2, 3, 0], facing: 'E' }],
+    };
+    const world = {
+      getZoneById: id => (id === 'start_map' ? zone : null),
+    };
+    const avatarMgr = new AvatarManager(world);
+    const avatar = avatarMgr.createAvatar('sprites/soraia.json');
+
+    expect(avatarMgr.placeInMap('start_map')).toBe(avatar);
+    expect(zone.spriteList).toEqual([avatar]);
+    expect(zone.spriteDict.avatar).toBe(avatar);
+    expect(avatar.pos).toEqual([2, 3, 0]);
+    expect(avatar.facing).toBe('E');
+
+    avatarMgr.removeFromMap('start_map');
+    expect(zone.spriteList).toEqual([]);
+    expect(zone.spriteDict.avatar).toBeUndefined();
+  });
 });

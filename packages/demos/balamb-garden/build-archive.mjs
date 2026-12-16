@@ -510,7 +510,7 @@ putJson('tilesets/garden_hall/tileset.json', {
   tileLights: {
     GARDEN_GLOW_PAD: {
       color: [0.28, 0.68, 0.82],
-      radius: 3.5,
+      range: 3.5,
       intensity: 0.5,
       flicker: { speed: 2.0, amount: 0.06 },
     },
@@ -689,13 +689,13 @@ putJson('tilesets/volcanic_cavern/tileset.json', {
   tileLights: {
     FC_LAVA_1: {
       color: [0.65, 0.26, 0.08],
-      radius: 3.6,
+      range: 3.6,
       intensity: 0.45,
       flicker: { speed: 4, amount: 0.12 },
     },
     FC_VENT_1: {
       color: [0.65, 0.36, 0.12],
-      radius: 3.2,
+      range: 3.2,
       intensity: 0.4,
       flicker: { speed: 5, amount: 0.14 },
     },
@@ -1240,7 +1240,7 @@ function buildBalambGardenMap() {
         pos: [10.5, 11.5, 1.9],
         color: [0.24, 0.54, 0.62],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.03, 0.04],
       },
       {
@@ -1248,7 +1248,7 @@ function buildBalambGardenMap() {
         pos: [8.5, 8.5, 1.5],
         color: [0.55, 0.42, 0.22],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1256,7 +1256,7 @@ function buildBalambGardenMap() {
         pos: [13.5, 8.5, 1.5],
         color: [0.55, 0.42, 0.22],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1264,7 +1264,7 @@ function buildBalambGardenMap() {
         pos: [8.5, 16.5, 1.5],
         color: [0.55, 0.42, 0.22],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1272,7 +1272,7 @@ function buildBalambGardenMap() {
         pos: [13.5, 16.5, 1.5],
         color: [0.55, 0.42, 0.22],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1280,7 +1280,7 @@ function buildBalambGardenMap() {
         pos: [10.5, 2.5, 2.2],
         color: [0.24, 0.54, 0.62],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.03, 0.04],
       },
     ],
@@ -1505,7 +1505,7 @@ function buildBalambOverworldMap() {
         pos: [4.2, 3.2, 1.8],
         color: [0.26, 0.56, 0.65],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.03, 0.04],
       },
       {
@@ -1513,7 +1513,7 @@ function buildBalambOverworldMap() {
         pos: [3.4, 9.5, 1.5],
         color: [0.58, 0.46, 0.24],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1521,7 +1521,7 @@ function buildBalambOverworldMap() {
         pos: [21.0, 5.4, 1.8],
         color: [0.62, 0.28, 0.1],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.03, 0.02, 0.01],
       },
     ],
@@ -1697,7 +1697,7 @@ function buildBalambTownMap() {
         pos: [5.5, 4.5, 1.8],
         color: [0.6, 0.46, 0.24],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1705,7 +1705,7 @@ function buildBalambTownMap() {
         pos: [14.5, 4.5, 1.8],
         color: [0.6, 0.46, 0.24],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1713,7 +1713,7 @@ function buildBalambTownMap() {
         pos: [6.5, 9.5, 1.8],
         color: [0.6, 0.46, 0.24],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1721,7 +1721,7 @@ function buildBalambTownMap() {
         pos: [12.5, 9.5, 1.8],
         color: [0.6, 0.46, 0.24],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
       {
@@ -1729,7 +1729,7 @@ function buildBalambTownMap() {
         pos: [14.8, 12.6, 1.6],
         color: [0.62, 0.46, 0.24],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.85,
+        intensity: 0.85,
         scatteringCoefficients: [0.03, 0.02, 0.02],
       },
     ],
@@ -1902,7 +1902,7 @@ function buildFireCavernMap() {
         pos: [3.5, 5.5, 1.4],
         color: [0.65, 0.34, 0.1],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.04, 0.02, 0.01],
         flicker: { speed: 0.16, amount: 0.14 },
       },
@@ -1911,7 +1911,7 @@ function buildFireCavernMap() {
         pos: [3.5, 10.5, 1.4],
         color: [0.65, 0.34, 0.1],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.04, 0.02, 0.01],
         flicker: { speed: 0.16, amount: 0.14 },
       },
@@ -1920,7 +1920,7 @@ function buildFireCavernMap() {
         pos: [9.0, 7.5, 1.2],
         color: [0.65, 0.26, 0.08],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.04, 0.02, 0.01],
         flicker: { speed: 0.12, amount: 0.12 },
       },
@@ -1929,7 +1929,7 @@ function buildFireCavernMap() {
         pos: [14.5, 4.5, 2.2],
         color: [0.65, 0.36, 0.12],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.04, 0.02, 0.01],
         flicker: { speed: 0.15, amount: 0.13 },
       },
@@ -1938,7 +1938,7 @@ function buildFireCavernMap() {
         pos: [16.5, 7.5, 2.4],
         color: [0.65, 0.28, 0.08],
         attenuation: [0.85, 0.55, 0.35],
-        density: 0.9,
+        intensity: 0.9,
         scatteringCoefficients: [0.04, 0.02, 0.01],
         flicker: { speed: 0.18, amount: 0.16 },
       },
@@ -2862,79 +2862,6 @@ local function ff8_flag(key, defVal)
   return v
 end
 
-local function ff8_update_cats(dt, avatarPos)
-  if not FF8Local.cats then return end
-  for cid, cat in pairs(FF8Local.cats) do
-    local cpos = pixos.get_sprite_pos(cid)
-    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
-      local follow = ff8_flag(cat.followFlag, false)
-      if follow and avatarPos then
-        local fx = avatarPos[1] - cpos[1]
-        local fy = avatarPos[2] - cpos[2]
-        local fdist = math.sqrt(fx * fx + fy * fy)
-        if fdist > 1.45 then
-          local spd = fdist > 3.0 and 0.085 or 0.055
-          local sx = (fx / fdist) * spd
-          local sy = (fy / fdist) * spd
-          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
-            pixos.move_sprite(cid, sx, sy)
-            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
-          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
-            pixos.move_sprite(cid, sx, 0)
-          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
-            pixos.move_sprite(cid, 0, sy)
-          end
-        else
-          cat.timer = (cat.timer or 0) - dt
-          if cat.timer <= 0 then
-            cat.idx = (cat.idx % #cat.poses) + 1
-            local nextPose = cat.poses[cat.idx]
-            pixos.play_sprite_anim(cid, nextPose)
-            cat.timer = 2400
-          end
-        end
-      else
-        cat.timer = (cat.timer or 0) - dt
-        if cat.state == 'wander' then
-          local wx = cat.tx - cpos[1]
-          local wy = cat.ty - cpos[2]
-          local wdist = math.sqrt(wx * wx + wy * wy)
-          if wdist < 0.22 or cat.timer <= 0 then
-            cat.idx = (cat.idx % #cat.poses) + 1
-            cat.state = cat.poses[cat.idx]
-            pixos.play_sprite_anim(cid, cat.state)
-            cat.timer = 2600 + (cat.idx % 3) * 700
-          else
-            local sx = (wx / wdist) * 0.042
-            local sy = (wy / wdist) * 0.042
-            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
-              pixos.move_sprite(cid, sx, sy)
-            else
-              cat.state = 'idle'
-              pixos.play_sprite_anim(cid, 'idle')
-              cat.timer = 2000
-            end
-          end
-        elseif cat.timer <= 0 then
-          cat.idx = (cat.idx % #cat.poses) + 1
-          if (cat.idx % 2) == 1 then
-            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
-            local wp = cat.home[wpIdx]
-            cat.tx = wp[1]
-            cat.ty = wp[2]
-            cat.state = 'wander'
-            cat.timer = 3200
-          else
-            cat.state = cat.poses[cat.idx]
-            pixos.play_sprite_anim(cid, cat.state)
-            cat.timer = 2400 + (cat.idx % 2) * 800
-          end
-        end
-      end
-    end
-  end
-end
-
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
@@ -3448,8 +3375,8 @@ end
 putJson('manifest.json', {
   title: 'Balamb Garden — SeeD Exam',
   version: '1.0.0',
-  format: 'pixozine',
-  formatVersion: '1.1.0',
+  format: 'spritz',
+  formatVersion: '1.2.0',
   description:
     'Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.',
   author: 'PixoSpritz',

@@ -1024,9 +1024,6 @@ export default class GLEngine {
    */
   destroy() {
     this.close();
-    if (ResourceManager._instance?.engine === this) {
-      ResourceManager._instance = null;
-    }
     this.resourceManager = null;
     this.renderManager = null;
     this.gl = null;

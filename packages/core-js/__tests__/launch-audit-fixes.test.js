@@ -5,7 +5,7 @@ import NetworkManager from '../src/engine/core/net/NetworkManager.js';
 import NetworkAvatarManager from '../src/engine/core/scene/NetworkAvatarManager.js';
 
 describe('Core-JS Launch Audit Fixes', () => {
-  it('RenderManager.dispose cleans up framebuffer, context listeners, and resets singleton', () => {
+  it('RenderManager.dispose cleans up framebuffer and context listeners', () => {
     const removed = [];
     const deleted = { fb: 0, tex: 0, rb: 0 };
     const canvas = {
@@ -24,8 +24,6 @@ describe('Core-JS Launch Audit Fixes', () => {
     };
     const engine = { gl, fullscreen: false, spritz: { loaded: false } };
 
-    // Ensure fresh singleton
-    RenderManager._instance = null;
     const rm = new RenderManager(engine);
     rm._contextCanvas = canvas;
     rm._onContextLost = () => {};
@@ -41,7 +39,7 @@ describe('Core-JS Launch Audit Fixes', () => {
     expect(removed.map(r => r.ev)).toEqual(['webglcontextlost', 'webglcontextrestored']);
     expect(deleted).toEqual({ fb: 2, tex: 1, rb: 1 });
     expect(rm.initializedWebGl).toBe(false);
-    expect(RenderManager._instance).toBeNull();
+    expect(RenderManager._instance).toBeUndefined();
   });
 
   it('GLEngine.close disposes all loaded zones and clears pixel VFX buffers', () => {

@@ -334,15 +334,7 @@ npm run pack
 This writes `elemental-trials.pxz` with a root-level `manifest.json` and the
 maps, tilesets, sprites, models, textures, audio, modes, triggers, callbacks,
 shaders, and cutscenes. Validate it with
-`node ../../specs/bin/pixozine.cjs inspect elemental-trials.pxz`.
-
-```javascript
-// Example: Load a sprite
-const sprite = await engine.loadSprite('/assets/sprites/hero.json');
-
-// Example: Load a map
-const map = await engine.loadMap('/assets/maps/town.json');
-```
+`node ../../specs/bin/spritz.cjs inspect elemental-trials.pxz`.
 
 ## License
 

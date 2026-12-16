@@ -388,13 +388,13 @@ putJson('tilesets/astral_temple/tileset.json', {
   tileLights: {
     ASTRAL_RUNE_RING: {
       color: [0.35, 0.85, 1.0],
-      radius: 3.8,
+      range: 3.8,
       intensity: 0.6,
       flicker: { speed: 2.2, amount: 0.08 },
     },
     ASTRAL_PORTAL_PAD: {
       color: [0.68, 0.36, 1.0],
-      radius: 4.0,
+      range: 4.0,
       intensity: 0.65,
       flicker: { speed: 3.0, amount: 0.12 },
     },
@@ -744,7 +744,7 @@ function buildAstralBridgeMap() {
         pos: [6.5, 11.5, 1.6],
         color: [0.35, 0.82, 1.0],
         attenuation: [0.85, 0.5, 0.32],
-        density: 0.9,
+        intensity: 0.9,
         flicker: { speed: 0.15, amount: 0.12 },
       },
       {
@@ -752,7 +752,7 @@ function buildAstralBridgeMap() {
         pos: [11.5, 11.5, 1.6],
         color: [0.35, 0.82, 1.0],
         attenuation: [0.85, 0.5, 0.32],
-        density: 0.9,
+        intensity: 0.9,
         flicker: { speed: 0.16, amount: 0.12 },
       },
       {
@@ -760,7 +760,7 @@ function buildAstralBridgeMap() {
         pos: [8.5, 2.5, 2.4],
         color: [0.72, 0.42, 1.0],
         attenuation: [0.8, 0.45, 0.28],
-        density: 0.95,
+        intensity: 0.95,
         flicker: { speed: 0.18, amount: 0.14 },
       },
     ],
@@ -902,7 +902,7 @@ function buildSanctumThroneMap() {
         pos: [9.5, 3.5, 2.8],
         color: [0.98, 0.78, 0.34],
         attenuation: [0.8, 0.42, 0.25],
-        density: 0.95,
+        intensity: 0.95,
         flicker: { speed: 0.14, amount: 0.12 },
       },
       {
@@ -910,7 +910,7 @@ function buildSanctumThroneMap() {
         pos: [6.5, 8.5, 1.8],
         color: [0.32, 0.85, 1.0],
         attenuation: [0.85, 0.5, 0.32],
-        density: 0.9,
+        intensity: 0.9,
         flicker: { speed: 0.16, amount: 0.1 },
       },
       {
@@ -918,7 +918,7 @@ function buildSanctumThroneMap() {
         pos: [13.5, 8.5, 1.8],
         color: [0.32, 0.85, 1.0],
         attenuation: [0.85, 0.5, 0.32],
-        density: 0.9,
+        intensity: 0.9,
         flicker: { speed: 0.16, amount: 0.1 },
       },
     ],
@@ -1759,8 +1759,8 @@ pixos.set_mode('battle')
 putJson('manifest.json', {
   title: 'Astral Sanctum — Sovereign of the Eclipse',
   version: '1.0.0',
-  format: 'pixozine',
-  formatVersion: '1.1.0',
+  format: 'spritz',
+  formatVersion: '1.2.0',
   description:
     'Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.',
   author: 'PixoSpritz',
