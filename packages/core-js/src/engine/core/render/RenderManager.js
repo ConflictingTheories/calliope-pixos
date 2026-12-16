@@ -29,10 +29,7 @@ import ShadowManager from './ShadowManager.js';
 import SkyboxManager from './SkyboxManager.js';
 import ParticleManager from './ParticleManager.js';
 import CameraEffects from './CameraEffects.js';
-import LODManager from './LODManager.js';
 import FrustumCuller from './FrustumCuller.js';
-import InstancedRenderer from './InstancedRenderer.js';
-import TextureAtlas from './TextureAtlas.js';
 import { RenderStats } from './RenderStats.js';
 import EffectManager from './EffectManager.js';
 import TransitionManager from './TransitionManager.js';
@@ -203,21 +200,9 @@ export default class RenderManager {
     /** @type {ParticleManager} */
     this.particleManager = new ParticleManager(this);
 
-    // Level of Detail manager for performance optimization
-    /** @type {LODManager} */
-    this.lodManager = new LODManager(this);
-
     // Frustum culling for performance optimization
     /** @type {FrustumCuller} */
     this.frustumCuller = new FrustumCuller(this);
-
-    // Instanced rendering for sprite batching (reduces draw calls)
-    /** @type {InstancedRenderer} */
-    this.instancedRenderer = new InstancedRenderer(this);
-
-    // Texture atlas for batched rendering
-    /** @type {TextureAtlas} */
-    this.textureAtlas = new TextureAtlas(this);
 
     // Camera effects already initialized above (line 142)
 
@@ -322,7 +307,7 @@ export default class RenderManager {
     // Initialize skybox
     this.skyboxManager.init();
 
-    // Initialize shadow map depth FBO (textureAtlas initializes lazily when used)
+    // Initialize shadow map depth FBO
     this.shadowManager.init();
 
     // Initialize effect manager
@@ -671,25 +656,10 @@ export default class RenderManager {
     const width = Math.abs(right - left);
     const height = Math.abs(top - bottom);
 
-    // Prefer canvas mouse position (already scaled to gl.canvas buffer pixels);
-    // fall back to virtual gamepad cursor scaled to canvas pixels when absent.
+    // Use canvas mouse position (already scaled to gl.canvas buffer pixels).
     const mousePos = this.engine.inputManager?.mouse?.position;
-    let rawPixelX;
-    let rawPixelY;
-    if (
-      mousePos &&
-      Number.isFinite(mousePos.x) &&
-      Number.isFinite(mousePos.y) &&
-      (this.engine.inputManager?.mouse?.canvas || mousePos.x !== 0 || mousePos.y !== 0)
-    ) {
-      rawPixelX = mousePos.x;
-      rawPixelY = mousePos.y;
-    } else {
-      const gpX = this.engine.inputManager?.gamepad?.x || 0;
-      const gpY = this.engine.inputManager?.gamepad?.y || 0;
-      rawPixelX = (gpX * canvasW) / clientW;
-      rawPixelY = (gpY * canvasH) / clientH;
-    }
+    const rawPixelX = mousePos && Number.isFinite(mousePos.x) ? mousePos.x : 0;
+    const rawPixelY = mousePos && Number.isFinite(mousePos.y) ? mousePos.y : 0;
     const pixelX = Math.max(0, Math.min(canvasW - 1, rawPixelX));
     const pixelY = Math.max(0, Math.min(canvasH - 1, rawPixelY));
 
@@ -722,8 +692,7 @@ export default class RenderManager {
   toggleFullscreen = () => {
     if (!this.fullscreen) {
       try {
-        const target =
-          this.engine.canvas?.parentElement || this.engine.gamepadCanvas?.parentElement;
+        const target = this.engine.canvas?.parentElement;
         target?.requestFullscreen?.();
         this.fullscreen = Boolean(target);
       } catch (e) {
@@ -1002,12 +971,10 @@ export default class RenderManager {
     this.effectManager?.dispose?.();
     this.skyboxManager?.dispose?.();
     this.cameraManager?.dispose?.();
-    this.instancedRenderer?.dispose?.();
     this.shaderManager?.cleanup?.();
     this.transitionManager?.dispose?.();
     this.lightManager?.dispose?.();
     this.shadowManager?.dispose?.();
-    this.textureAtlas?.dispose?.();
     if (gl) {
       if (this.framebuffer) gl.deleteFramebuffer(this.framebuffer);
       if (this.pickerFBO) gl.deleteFramebuffer(this.pickerFBO);

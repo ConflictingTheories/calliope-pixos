@@ -1228,30 +1228,6 @@ export function MapLayerInspector({
                   + Add
                 </Button>
               </div>
-              {Array.isArray(map?.contactZones) && map.contactZones.length > 0 && (
-                <div className="map-editor__info-banner" style={{ marginTop: 6 }}>
-                  <span>
-                    {map.contactZones.length} legacy <code>contactZones</code> entry(ies) detected.
-                  </span>
-                  <Button
-                    size="xs"
-                    appearance="ghost"
-                    onClick={() => {
-                      setMap(prev => ({
-                        ...(prev || {}),
-                        triggerVolumes: [
-                          ...(prev?.triggerVolumes || []),
-                          ...(prev?.contactZones || []),
-                        ],
-                        contactZones: undefined,
-                      }));
-                      setDirty(true);
-                    }}
-                  >
-                    Migrate to triggerVolumes
-                  </Button>
-                </div>
-              )}
               <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
                 {(map?.triggerVolumes || []).map((vol, idx) => {
                   const shape = vol.shape === 'cylinder' ? 'cylinder' : 'aabb';

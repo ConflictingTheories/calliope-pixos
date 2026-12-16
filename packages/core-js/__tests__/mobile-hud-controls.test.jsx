@@ -16,16 +16,15 @@ describe('Mobile HUD touch controls & InputManager virtual actions', () => {
     };
     inputManager = new InputManager(mockEngine);
     inputManager.init();
-    window.__pixosEngine = { inputManager };
+    mockEngine.inputManager = inputManager;
   });
 
   afterEach(() => {
-    delete window.__pixosEngine;
     InputManager._instance = null;
   });
 
   it('renders HUD directional keypad and A/B/X/Y buttons when showTouchControls is true', () => {
-    render(<TacticalHudOverlay showTouchControls />);
+    render(<TacticalHudOverlay engine={mockEngine} showTouchControls />);
     expect(screen.getByRole('group', { name: 'Virtual gamepad controls' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Move up' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Move down' })).toBeTruthy();
@@ -38,7 +37,7 @@ describe('Mobile HUD touch controls & InputManager virtual actions', () => {
   });
 
   it('dispatches virtual keypad & action button presses into InputManager', () => {
-    render(<TacticalHudOverlay showTouchControls />);
+    render(<TacticalHudOverlay engine={mockEngine} showTouchControls />);
     const upBtn = screen.getByRole('button', { name: 'Move up' });
     const aBtn = screen.getByRole('button', { name: 'Interact or confirm' });
 
@@ -61,7 +60,7 @@ describe('Mobile HUD touch controls & InputManager virtual actions', () => {
   });
 
   it('supports runtime HUD event toggling of touchControls', () => {
-    render(<TacticalHudOverlay showTouchControls={false} />);
+    render(<TacticalHudOverlay engine={mockEngine} showTouchControls={false} />);
     expect(screen.queryByRole('group', { name: 'Virtual gamepad controls' })).toBeNull();
 
     fireEvent(

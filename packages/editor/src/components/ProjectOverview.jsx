@@ -1054,7 +1054,7 @@ export default function ProjectOverview({
             Package & Linkage Diagnostics
           </strong>
           <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-            Spec v1.1.0 validation
+            Spec v1.2.0 validation
           </span>
         </div>
         <ul className="project-overview__diagnostics-list">

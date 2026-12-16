@@ -11,8 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-// Absolute imports
-import { AudioLoader } from '../../utils/loaders/AudioLoader.js';
 
 // Relative imports
 import { Texture } from './Texture.js';
@@ -40,8 +38,6 @@ export default class ResourceManager {
 
       /** @type {ObjHelper} */
       this.objHelper = new ObjHelper(engine.gl);
-      /** @type {AudioLoader} */
-      this.audioLoader = new AudioLoader(this);
 
       // ASSETS
       /** @type {Object.<string, Texture>} */

@@ -338,13 +338,6 @@ void render_manager_destroy(RenderManager* render_manager) {
     shader_destroy(&render_manager->tile_shader);
     shader_destroy(&render_manager->picker_shader);
     
-    if (render_manager->vao) {
-        glDeleteVertexArrays(1, &render_manager->vao);
-    }
-    if (render_manager->vbo) {
-        glDeleteBuffers(1, &render_manager->vbo);
-    }
-    
     light_manager_clear(&render_manager->light_manager);
     
     printf("RenderManager destroyed\n");

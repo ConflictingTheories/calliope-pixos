@@ -670,7 +670,7 @@ export function useToolOpeners({
           return;
         }
         if (
-          /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+          /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
             fullLower
           )
         ) {
@@ -963,7 +963,7 @@ export function useToolOpeners({
         modals.setProjectSettingsOpen(true);
         return;
       }
-      if (toolId === 'world-overview' || toolId === 'project-overview') {
+      if (toolId === 'world-overview') {
         openOverviewTab();
         return;
       }
@@ -1209,7 +1209,7 @@ export function useToolOpeners({
         return;
       }
 
-      const resolvedToolId = toolId === 'geometry-editor-3d' ? 'geometry-editor' : toolId;
+      const resolvedToolId = toolId;
       if (
         resolvedToolId === 'tileset-editor' ||
         resolvedToolId === 'tile-editor' ||
@@ -1356,7 +1356,7 @@ export function useToolOpeners({
       if (toolId === 'rpg-database-editor') {
         const firstDbPath = Array.from(assetCatalog.byPath.keys())
           .filter(p =>
-            /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+            /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
               p
             )
           )

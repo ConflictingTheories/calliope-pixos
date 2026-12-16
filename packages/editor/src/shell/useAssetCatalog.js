@@ -203,7 +203,7 @@ function categorizePath(path, manifestCategories) {
     return 'characters';
   }
   if (
-    /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+    /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
       lower
     )
   ) {

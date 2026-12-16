@@ -9,9 +9,13 @@ afterAll(() => vi.unstubAllGlobals());
 
 describe('World start menu', () => {
   it('tracks the loaded menu event and unregisters it after completion', async () => {
+    const mockCanvas = {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
     const engine = {
+      hudCanvas: mockCanvas,
       inputManager: {
-        gamepad: { attachListener: vi.fn(() => 'menu-listener'), removeListener: vi.fn() },
         keyboard: { lastPressedCode: vi.fn(() => null) },
       },
       hud: {
@@ -37,12 +41,13 @@ describe('World start menu', () => {
     });
 
     expect(world.eventList).toHaveLength(1);
+    expect(mockCanvas.addEventListener).toHaveBeenCalled();
     const menu = world.eventList[0];
     menu.completed = true;
     world.tickOuter(Date.now() + 1000);
 
     expect(world.eventList).toHaveLength(0);
-    expect(engine.inputManager.gamepad.removeListener).toHaveBeenCalledWith('menu-listener');
+    expect(mockCanvas.removeEventListener).toHaveBeenCalled();
     expect(engine.hud.unregisterElement).toHaveBeenCalledWith(menu.hudElementId);
   });
 });

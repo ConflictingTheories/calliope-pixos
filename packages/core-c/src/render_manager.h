@@ -66,10 +66,6 @@ typedef struct RenderManager {
     ParticleManager particle_manager;
     LodManager lod_manager;
     
-    // Legacy - for backward compatibility
-    GLuint vao;
-    GLuint vbo;
-    
     // State
     bool is_picker_pass;
     bool initialized;

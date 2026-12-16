@@ -132,7 +132,7 @@ export const TOOLS = [
     load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
     matches: n =>
       n.endsWith('.json') &&
-      /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+      /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
         n
       ),
     chunk: 'tool-rpg-db',
@@ -275,19 +275,13 @@ export const TOOLS = [
 /** JSON files fall back to the script editor when no specialist matches. */
 export const FALLBACK_TOOL_ID = 'script-editor';
 
-const TOOL_ID_ALIASES = {
-  'project-overview': 'world-overview',
-  'geometry-editor-3d': 'geometry-editor',
-};
-
 /**
  * Gets tool.
  * @param {string} id - ID.
  * @returns {null}
  */
 export function getTool(id) {
-  const canonical = TOOL_ID_ALIASES[id] || id;
-  return TOOLS.find(t => t.id === canonical) || null;
+  return TOOLS.find(t => t.id === id) || null;
 }
 
 /**

@@ -333,10 +333,10 @@ export function openOverviewTabEntry({
   ProjectOverview,
 }) {
   openTab(
-    'project-overview',
+    'world-overview',
     'World Overview',
     <ProjectOverview
-      key="project-overview"
+      key="world-overview"
       zip={zip}
       onOpenMap={entryOrPath => {
         if (typeof entryOrPath === 'string') {

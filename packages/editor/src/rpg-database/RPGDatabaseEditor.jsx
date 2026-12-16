@@ -170,11 +170,6 @@ const TABLE_SCHEMAS = {
   },
 };
 
-const LEGACY_TABLE_ALIASES = {
-  bills: 'flags',
-  senators: 'factions',
-};
-
 /**
  * Handles detect table key.
  * @param {string} filePath - File path.
@@ -188,9 +183,6 @@ function detectTableKey(filePath, initialData) {
     if (lower.includes(`/${key}.json`) || lower === `${key}.json` || lower.includes(key)) {
       return key;
     }
-  }
-  for (const [legacy, mapped] of Object.entries(LEGACY_TABLE_ALIASES)) {
-    if (lower.includes(legacy)) return mapped;
   }
   if (initialData && typeof initialData === 'object' && !Array.isArray(initialData)) {
     for (const key of Object.keys(TABLE_SCHEMAS)) {

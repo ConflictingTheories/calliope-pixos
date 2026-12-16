@@ -60,10 +60,7 @@ export default function TacticalHudOverlay({
   engine = null,
   containerRef = null,
 }) {
-  const getEngine = useCallback(
-    () => engine || (typeof window !== 'undefined' ? window.__pixosEngine : null),
-    [engine]
-  );
+  const getEngine = useCallback(() => engine || null, [engine]);
   const getWorld = useCallback(() => {
     const eng = getEngine();
     return (

@@ -69,18 +69,16 @@ export default class GLEngine {
    * @param {HTMLCanvasElement} canvas - The main WebGL canvas.
    * @param {HTMLCanvasElement} hudCanvas - The 2D canvas for HUD elements.
    * @param {HTMLCanvasElement} mipmap - The canvas for mipmap generation (or similar utility).
-   * @param {HTMLCanvasElement} gamepadCanvas - The 2D canvas for mobile gamepad controls.
+   * @param {HTMLCanvasElement|null} _deprecatedCanvas - Unused legacy slot (pass null).
    * @param {HTMLInputElement} fileUpload - The file input element for resource loading.
    * @param {number} width - The desired width of the game viewport.
    * @param {number} height - The desired height of the game viewport.
    */
-  constructor(canvas, hudCanvas, mipmap, gamepadCanvas, fileUpload, width, height) {
+  constructor(canvas, hudCanvas, mipmap, _deprecatedCanvas, fileUpload, width, height) {
     /** @type {HTMLCanvasElement} */
     this.canvas = canvas;
     /** @type {HTMLCanvasElement} */
     this.hudCanvas = hudCanvas;
-    /** @type {HTMLCanvasElement} */
-    this.gamepadCanvas = gamepadCanvas;
     /** @type {HTMLCanvasElement} */
     this.mipmap = mipmap;
 
@@ -205,8 +203,6 @@ export default class GLEngine {
     this.gl = null;
     /** @type {CanvasRenderingContext2D|null} */
     this.ctx = null;
-    /** @type {CanvasRenderingContext2D|null} */
-    this.gp = null;
     /** @type {number} */
     this.frameCount = 0;
     /** @type {SpritzGame|null} */
@@ -573,7 +569,7 @@ export default class GLEngine {
    * Initializes the game engine and the Spritz game instance.
    * @param {SpritzGame} spritz - The Spritz game object to initialize.
    * @returns {Promise<void>} A promise that resolves when initialization is complete.
-   * @throws {Error} If WebGL, HUD canvas, or Gamepad canvas cannot be initialized.
+   * @throws {Error} If WebGL or HUD canvas cannot be initialized.
    */
   async init(spritz) {
     if (!this.lifecycle.matches('constructed') && !this.lifecycle.matches('stopped')) {
@@ -591,17 +587,12 @@ export default class GLEngine {
         depth: true,
         preserveDrawingBuffer: false,
       });
-      /** @type {CanvasRenderingContext2D|null} */
-      const gp = this.gamepadCanvas ? this.gamepadCanvas.getContext('2d') : null;
 
       if (!gl) {
         throw new Error('WebGL: unable to initialize');
       }
       if (!ctx) {
         throw new Error('Canvas: unable to initialize HUD');
-      }
-      if (this.gamepadCanvas && !gp) {
-        throw new Error('Gamepad: unable to initialize Mobile Canvas');
       }
 
       // Make HUD same size as canvas (fall back to configured dimensions if hidden)
@@ -610,14 +601,8 @@ export default class GLEngine {
 
       /** @type {WebGL2RenderingContext} */
       this.gl = gl;
-      /** @deprecated Use `engine.getContext()` instead of `window.__pixosEngine` */
-      if (this.debug === true && typeof window !== 'undefined') {
-        window.__pixosEngine = this;
-      }
       /** @type {CanvasRenderingContext2D} */
       this.ctx = ctx;
-      /** @type {CanvasRenderingContext2D} */
-      this.gp = gp;
       this.frameCount = 0;
 
       this.spritz = spritz;
@@ -803,7 +788,6 @@ export default class GLEngine {
 
     this.cutsceneManager.update(rawDelta * 1000); // Update cutscene with real elapsed ms
     this.renderManager.updateTransition(); // Update transitions
-    this.inputManager?.gamepad?.render?.(); // Render legacy canvas gamepad if attached
 
     // Draw height debug overlay if enabled (shows tile/sprite/object z values on screen)
     if (this.debugHeightOverlay && this.hud.drawHeightDebugOverlay) {
@@ -850,16 +834,6 @@ export default class GLEngine {
     updateDebugInformation(this);
 
     this.requestId = requestAnimationFrame(this.render);
-  }
-
-  /**
-   * Returns a deterministic monotonic object ID for WebGL picking (1..16777214).
-   * @returns {number}
-   */
-  nextObjectId() {
-    // Legacy alias: all entity IDs now flow through the tagged allocator so
-    // there is exactly one deterministic source of truth.
-    return this.allocateObjId('object');
   }
 
   /**
@@ -982,7 +956,6 @@ export default class GLEngine {
     this.inputManager?.keyboard?.dispose?.();
     this.inputManager?.mouse?.dispose?.();
     this.inputManager?.touch?.dispose?.();
-    this.inputManager?.gamepad?.dispose?.();
     this.inputManager?.clearHooks?.();
     this.audioSystem?.dispose?.();
     this.uiManager?.clear?.();
@@ -1030,9 +1003,6 @@ export default class GLEngine {
       this._scriptIntervals = [];
     }
     if (typeof window !== 'undefined') {
-      if (window.__pixosEngine === this) {
-        window.__pixosEngine = null;
-      }
       if (world && window.__pixosWorld === world) {
         window.__pixosWorld = null;
       }
@@ -1064,7 +1034,6 @@ export default class GLEngine {
     this.renderManager = null;
     this.gl = null;
     this.ctx = null;
-    this.gp = null;
     this.spritz = null;
     if (
       this.lifecycle.matches('constructed') ||
@@ -1160,11 +1129,6 @@ export default class GLEngine {
       // Update render manager if available
       if (this.renderManager && this.renderManager.handleResize) {
         this.renderManager.handleResize(displayWidth, displayHeight);
-      }
-
-      // Update gamepad/input manager if available
-      if (this.inputManager && this.inputManager.gamepad) {
-        this.inputManager.gamepad.resize();
       }
 
       // Update HUD

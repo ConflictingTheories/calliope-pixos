@@ -702,7 +702,6 @@ export default class SpritzPlayer extends DynamicSpritz {
     hudCanvas.style.pointerEvents = 'auto';
 
     const mipmapCanvas = document.createElement('canvas');
-    const gamepadCanvas = document.createElement('canvas');
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.style.display = 'none';
@@ -721,7 +720,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       canvas,
       hudCanvas,
       mipmapCanvas,
-      gamepadCanvas,
+      null,
       fileInput,
       width,
       height

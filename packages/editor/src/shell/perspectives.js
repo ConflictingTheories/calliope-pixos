@@ -303,15 +303,12 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set([
 ]);
 
 /**
- * Canonical tool ID resolution (normalizes known legacy aliases).
+ * Canonical tool ID resolution.
  * @param {string} toolId - Tool ID.
  * @returns {string}
  */
 export function normalizeToolId(toolId) {
-  if (!toolId) return 'world-overview';
-  if (toolId === 'project-overview') return 'world-overview';
-  if (toolId === 'geometry-editor-3d') return 'geometry-editor';
-  return toolId;
+  return toolId || 'world-overview';
 }
 
 /**

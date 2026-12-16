@@ -32,7 +32,6 @@ const WebGLView = ({
   height,
   SpritzProvider,
   className: classNameProp,
-  class: legacyClass,
   zipData,
   preValidatedArchive,
   manifest,
@@ -42,11 +41,10 @@ const WebGLView = ({
   onEngineReady,
   onErrorDismiss,
 }) => {
-  const canvasClass = classNameProp || legacyClass || 'pixos';
+  const canvasClass = classNameProp || 'pixos';
   // Canvas
   const ref = useRef();
   const hudRef = useRef();
-  const gamepadRef = useRef();
   const fileRef = useRef();
   const mmRef = useRef();
   const containerRef = useRef(null);
@@ -145,13 +143,12 @@ const WebGLView = ({
         const canvas = ref.current;
         const hud = hudRef.current;
         const mipmap = mmRef.current;
-        const gamepad = gamepadRef.current;
         const fileUpload = fileRef.current;
 
         if (!canvas || !hud) return;
 
         // Webgl Engine
-        engine = new glEngine(canvas, hud, mipmap, gamepad, fileUpload, width, height);
+        engine = new glEngine(canvas, hud, mipmap, null, fileUpload, width, height);
         engineRef.current = engine;
 
         // Pass manifest / archive inputs
@@ -390,8 +387,6 @@ const WebGLView = ({
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
-          {/* Hidden legacy gamepad canvas kept for InputManager.gamepad compatibility */}
-          <canvas style={{ display: 'none' }} ref={gamepadRef} width={320} height={180} />
           <TacticalHudOverlay
             engine={engineInstance}
             containerRef={containerRef}
@@ -415,7 +410,6 @@ WebGLView.propTypes = {
   height: PropTypes.number.isRequired,
   SpritzProvider: PropTypes.object.isRequired,
   className: PropTypes.string,
-  class: PropTypes.string,
   zipData: PropTypes.any,
   preValidatedArchive: PropTypes.shape({
     zip: PropTypes.object,

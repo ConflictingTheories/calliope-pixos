@@ -503,8 +503,6 @@ export default class PixoScriptLibrary {
             if (kb.wasKeyPressed(key)) return true;
             if (kb.wasCodePressed(normalizeKeyName(key))) return true;
           }
-          const gp = engine.inputManager?.gamepad;
-          if (gp) return gp.keyPressed(key);
           return false;
         } catch {
           return false;
@@ -517,8 +515,6 @@ export default class PixoScriptLibrary {
             if (kb.isKeyPressed(key)) return true;
             if (kb.isCodePressed(normalizeKeyName(key))) return true;
           }
-          const gp = engine.inputManager?.gamepad;
-          if (gp) return gp.keyDown(key);
           return false;
         } catch {
           return false;

@@ -90,7 +90,7 @@ export default class Spritz {
 
   /**
    * Load a spritz manifest from a remote URL.
-   * Validates and migrates the manifest via pixospritz-specs (v1.1.0),
+   * Validates and migrates the manifest via pixospritz-specs (v1.2.0),
    * then loads canonical `initialZones` (or `maps` entries).
    * @param {string} src - URL to the manifest JSON
    * @returns {Promise<object>} The validated & migrated manifest

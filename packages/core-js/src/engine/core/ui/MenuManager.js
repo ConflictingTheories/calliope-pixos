@@ -109,14 +109,6 @@ export class MenuManager {
   }
 
   /**
-   * Alias for `show(id)` for backwards compatibility with callers expecting `openMenu`.
-   * @param {string} id - Menu ID
-   */
-  openMenu(id) {
-    this.show(id);
-  }
-
-  /**
    * Hide the active menu.
    */
   hide() {

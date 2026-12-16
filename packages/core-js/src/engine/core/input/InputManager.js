@@ -13,7 +13,6 @@
 
 import Keyboard from './Keyboard.js';
 import Mouse from './Mouse.js';
-import { GamePad } from './gamepad/index.js';
 import Touch from './Touch.js';
 import { ActionLoader, EventLoader } from '../../utils/loaders/index.js';
 import { Vector } from '../../utils/math/vector.js';
@@ -36,7 +35,6 @@ const KNOWN_AVATAR_ACTIONS = new Set([
 /**
  * @typedef {object} ActionMapping
  * @property {string} [keyboard] - Keyboard key for the action.
- * @property {string} [gamepad] - Gamepad button for the action.
  * @property {string} [mouse] - Mouse button for the action.
  * @property {string} [touch] - Touch gesture for the action.
  */
@@ -47,7 +45,7 @@ const KNOWN_AVATAR_ACTIONS = new Set([
  */
 
 /**
- * InputManager - Centralized input handling for keyboard, mouse, touch, and gamepad.
+ * InputManager - Centralized input handling for keyboard, mouse, touch, and virtual HUD controls.
  * Supports mode-specific action mappings and hooks for scripting.
  */
 export default class InputManager {
@@ -64,8 +62,6 @@ export default class InputManager {
       this.keyboard = new Keyboard(engine);
       /** @type {Mouse} */
       this.mouse = new Mouse(engine);
-      /** @type {GamePad} */
-      this.gamepad = new GamePad(engine);
       this.touch = new Touch(engine);
       /** @type {Object.<string, ModeMappings>} */
       this.mappings = {}; // Mode-specific mappings
@@ -93,7 +89,6 @@ export default class InputManager {
       InputManager._instance.engine = engine;
       if (InputManager._instance.keyboard) InputManager._instance.keyboard.engine = engine;
       if (InputManager._instance.mouse) InputManager._instance.mouse.engine = engine;
-      if (InputManager._instance.gamepad) InputManager._instance.gamepad.engine = engine;
       if (InputManager._instance.touch) InputManager._instance.touch.engine = engine;
     }
     return InputManager._instance;
@@ -110,16 +105,15 @@ export default class InputManager {
     this._suppressedCodes = new Set();
     this.keyboard.init();
     this.mouse.init();
-    this.gamepad.init();
     this.touch.init();
     // Set default mappings
     this.setModeMappings('default', {
       actions: {
-        move_up: { keyboard: 'w', gamepad: 'up', touch: 'swipe_up' },
-        move_down: { keyboard: 's', gamepad: 'down', touch: 'swipe_down' },
-        move_left: { keyboard: 'a', gamepad: 'left', touch: 'swipe_left' },
-        move_right: { keyboard: 'd', gamepad: 'right', touch: 'swipe_right' },
-        interact: { keyboard: 'k', gamepad: 'a', touch: 'tap' },
+        move_up: { keyboard: 'w', touch: 'swipe_up' },
+        move_down: { keyboard: 's', touch: 'swipe_down' },
+        move_left: { keyboard: 'a', touch: 'swipe_left' },
+        move_right: { keyboard: 'd', touch: 'swipe_right' },
+        interact: { keyboard: 'k', touch: 'tap' },
         select: { mouse: 'left', touch: 'tap' },
         select_right: { mouse: 'right' },
         camera_pan_left: { keyboard: 'ArrowLeft' },
@@ -130,8 +124,8 @@ export default class InputManager {
         camera_zoom_out: { keyboard: 'e' },
         camera_rotate_left: { keyboard: 'z' },
         camera_rotate_right: { keyboard: 'x' },
-        menu: { keyboard: 'm', gamepad: 'start' },
-        run: { keyboard: 'r', gamepad: 'y' },
+        menu: { keyboard: 'm' },
+        run: { keyboard: 'r' },
         bind_camera: { keyboard: 'b' },
         fixed_camera: { keyboard: 'c' },
         help: { keyboard: 'h' },
@@ -336,22 +330,6 @@ export default class InputManager {
       if (mapping.keyboard && checkKeyboard(mapping.keyboard)) {
         active = true;
       }
-      if (mapping.gamepad) {
-        // Check for button presses
-        if (this.gamepad.keyPressed(mapping.gamepad)) {
-          active = true;
-        }
-        // Check for joystick axis with threshold for directions
-        else if (mapping.gamepad === 'up' && this.gamepad.map['y-axis'] < -0.5) {
-          active = true;
-        } else if (mapping.gamepad === 'down' && this.gamepad.map['y-axis'] > 0.5) {
-          active = true;
-        } else if (mapping.gamepad === 'left' && this.gamepad.map['x-axis'] < -0.5) {
-          active = true;
-        } else if (mapping.gamepad === 'right' && this.gamepad.map['x-axis'] > 0.5) {
-          active = true;
-        }
-      }
       if (
         mapping.mouse &&
         (this.mouse.isButtonPressed(mapping.mouse) || this.mouse.consumeClick?.(mapping.mouse))
@@ -445,21 +423,6 @@ export default class InputManager {
     if (mapping.keyboard && this.keyboard.isKeyPressed(mapping.keyboard)) {
       return 'keyboard:' + mapping.keyboard;
     }
-    if (mapping.gamepad) {
-      if (this.gamepad.keyPressed(mapping.gamepad)) {
-        return 'gamepad:' + mapping.gamepad;
-      }
-      // Check for joystick axis with threshold for directions
-      if (mapping.gamepad === 'up' && this.gamepad.map['y-axis'] < -0.5) {
-        return 'gamepad:up';
-      } else if (mapping.gamepad === 'down' && this.gamepad.map['y-axis'] > 0.5) {
-        return 'gamepad:down';
-      } else if (mapping.gamepad === 'left' && this.gamepad.map['x-axis'] < -0.5) {
-        return 'gamepad:left';
-      } else if (mapping.gamepad === 'right' && this.gamepad.map['x-axis'] > 0.5) {
-        return 'gamepad:right';
-      }
-    }
     if (mapping.mouse && this.mouse.isButtonPressed(mapping.mouse)) {
       return 'mouse:' + mapping.mouse;
     }
@@ -499,8 +462,7 @@ export default class InputManager {
             const hasMenu =
               mm?.menus instanceof Map ? mm.menus.has(menuId) : Boolean(mm?.menus?.[menuId]);
             if (mm && hasMenu) {
-              if (typeof mm.show === 'function') mm.show(menuId);
-              else mm.openMenu?.(menuId);
+              mm.show(menuId);
               return null;
             }
             if (this.engine?.hud?.inventoryUI?.toggle && actions.menu?.openInventory) {

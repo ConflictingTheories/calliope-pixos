@@ -36,7 +36,7 @@ describe('resolveUnifiedHistoryState (ED-03)', () => {
       do: () => {},
       undo: () => {},
     });
-    bus.setUndoHandler({
+    bus.registerUndoHandler('tab-map', {
       canUndo: () => true,
       canRedo: () => false,
       getUndoLabel: () => 'Paint tiles',
@@ -44,6 +44,7 @@ describe('resolveUnifiedHistoryState (ED-03)', () => {
       undo: () => true,
       redo: () => false,
     });
+    bus.setActiveUndoScope('tab-map');
 
     const state = resolveUnifiedHistoryState({ bus, intentTx });
     expect(state.canUndo).toBe(true);
@@ -109,12 +110,13 @@ describe('resolveUnifiedHistoryState (ED-03)', () => {
       },
     });
 
-    bus.setUndoHandler({
+    bus.registerUndoHandler('tab-map', {
       canUndo: () => false,
       canRedo: () => false,
       undo: () => false,
       redo: () => false,
     });
+    bus.setActiveUndoScope('tab-map');
 
     const state = resolveUnifiedHistoryState({ bus, intentTx });
     expect(state.canUndo).toBe(true);

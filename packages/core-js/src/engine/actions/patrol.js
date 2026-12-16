@@ -43,15 +43,9 @@ export default {
             { channel: 'ambient', loop: true }
           );
         } catch {
-          // Fallback to legacy AudioLoader
+          // AudioSystem playback optional when audio buffer cannot decode
         }
       }
-    } else {
-      this.audio = await this.zone.engine.resourceManager.audioLoader.loadFromZip(
-        this.sprite.zip,
-        this.sprite.patrolSound ?? 'sewer-beat.mp3',
-        true
-      );
     }
     // Determine Path to Walk
     [this.hasMoves, this.moveList] = this.sprite.zone.world.pathFind(from, to);
@@ -60,9 +54,6 @@ export default {
     }
     this.moveIndex = 1; // holds index position
     this.moveLength = moveLength; // length of time per move
-
-    if (this.zone.audio) this.zone.audio.pauseAudio();
-    if (this.audio) this.audio.playAudio();
   },
   /**
    * Stops patrol audio.

@@ -89,7 +89,6 @@ export default function SceneTest({
   const hudRef = useRef(null);
   const stageRef = useRef(null);
   const mipmapRef = useRef(null);
-  const gamepadRef = useRef(null);
   const fileRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
@@ -305,14 +304,13 @@ export default function SceneTest({
           hudCanvas.width = width;
           hudCanvas.height = height;
         }
-        const gamepadCanvas = gamepadRef.current;
         const fileInput = fileRef.current;
 
         const engine = new GLEngine(
           canvas,
           hudCanvas,
           mipmapRef.current,
-          gamepadCanvas,
+          null,
           fileInput,
           width,
           height
@@ -772,7 +770,6 @@ export default function SceneTest({
               }}
             />
             <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
-            <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
             <input ref={fileRef} type="file" hidden />
             <TacticalHudOverlay
               key={`overlay:${stageCanvasKey}`}

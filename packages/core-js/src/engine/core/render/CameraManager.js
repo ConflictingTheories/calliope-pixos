@@ -100,12 +100,11 @@ export class Camera {
     /** @type {number} Positive camera distance from target */
     this.cameraDistance = DEFAULT_DISTANCE;
 
-    // Legacy degree mirrors kept in sync for smooth tweening & backward compatibility
-    this._legacyYawDeg = 0;
-    this._legacyYawTarget = undefined;
-    this._legacyPitchDeg = DEFAULT_PITCH_DEG;
-    this._legacyPitchTarget = undefined;
-    this._legacyZoomDist = -DEFAULT_DISTANCE;
+    // Degree mirrors kept in sync for smooth tweening
+    this._yawDeg = 0;
+    this._yawTargetDeg = undefined;
+    this._pitchDeg = DEFAULT_PITCH_DEG;
+    this._pitchTargetDeg = undefined;
 
     // Rig / cutaway / orbit state
     this._rigManaged = false;
@@ -138,7 +137,7 @@ export class Camera {
    * @returns {number}
    */
   getYawDeg = () => {
-    if (Number.isFinite(this._legacyYawDeg)) return this._legacyYawDeg;
+    if (Number.isFinite(this._yawDeg)) return this._yawDeg;
     return finiteOr((this.yaw * 180) / Math.PI, 0);
   };
 
@@ -147,8 +146,8 @@ export class Camera {
    * @returns {number}
    */
   getPitchDeg = () => {
-    if (Number.isFinite(this._legacyPitchDeg)) {
-      return clamp(this._legacyPitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
+    if (Number.isFinite(this._pitchDeg)) {
+      return clamp(this._pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
     }
     return clamp((this.pitch * 180) / Math.PI, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
   };
@@ -178,24 +177,23 @@ export class Camera {
   };
 
   /**
-   * Synchronizes radian & legacy degree orientation fields safely.
+   * Synchronizes radian and degree orientation fields safely.
    * @private
    */
   _setOrientationDeg = (yawDeg, pitchDeg, distance, fov) => {
     if (yawDeg !== undefined) {
       const y = finiteOr(yawDeg, this.getYawDeg());
-      this._legacyYawDeg = y;
+      this._yawDeg = y;
       this.yaw = degToRad(y);
     }
     if (pitchDeg !== undefined) {
       const p = clamp(pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
-      this._legacyPitchDeg = p;
+      this._pitchDeg = p;
       this.pitch = degToRad(p);
     }
     if (distance !== undefined) {
       const d = clamp(distance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
       this.cameraDistance = d;
-      this._legacyZoomDist = -d;
     }
     if (fov !== undefined) {
       this.fov = clamp(fov, MIN_FOV, MAX_FOV, 45);
@@ -210,39 +208,34 @@ export class Camera {
    */
   _rebuildViewMatrix = () => {
     const pitchDeg = clamp(
-      typeof this._legacyPitchDeg === 'number'
-        ? this._legacyPitchDeg
+      typeof this._pitchDeg === 'number'
+        ? this._pitchDeg
         : finiteOr((this.pitch * 180) / Math.PI, this.cameraAngle * (this.cameraVector?.x || 1)),
       MIN_PITCH_DEG,
       MAX_PITCH_DEG,
       DEFAULT_PITCH_DEG
     );
     const yawDeg = finiteOr(
-      typeof this._legacyYawDeg === 'number'
-        ? this._legacyYawDeg
+      typeof this._yawDeg === 'number'
+        ? this._yawDeg
         : finiteOr((this.yaw * 180) / Math.PI, this.cameraAngle * (this.cameraVector?.z || 0)),
       0
     );
     const rollDeg = finiteOr(this.cameraAngle * (this.cameraVector?.y || 0), 0);
 
     // Keep radian/degree/distance mirrors coherent
-    this._legacyPitchDeg = pitchDeg;
+    this._pitchDeg = pitchDeg;
     this.pitch = degToRad(pitchDeg);
-    this._legacyYawDeg = yawDeg;
+    this._yawDeg = yawDeg;
     this.yaw = degToRad(yawDeg);
 
     const baseDist = clamp(
-      Number.isFinite(this.cameraDistance)
-        ? this.cameraDistance
-        : Number.isFinite(this._legacyZoomDist)
-          ? Math.abs(this._legacyZoomDist)
-          : DEFAULT_DISTANCE,
+      Number.isFinite(this.cameraDistance) ? this.cameraDistance : DEFAULT_DISTANCE,
       MIN_DISTANCE,
       MAX_DISTANCE,
       DEFAULT_DISTANCE
     );
     this.cameraDistance = baseDist;
-    this._legacyZoomDist = -baseDist;
     this.fov = clamp(this.fov, MIN_FOV, MAX_FOV, 45);
 
     // Non-destructive camera effects (shake, punch, zoom multiplier)
@@ -469,8 +462,8 @@ export class Camera {
     const dur = opts.instant ? 0 : finiteOr(opts.durationMs ?? opts.duration, 320);
     if (dur <= 0) {
       this._rigTween = null;
-      this._legacyYawTarget = undefined;
-      this._legacyPitchTarget = undefined;
+      this._yawTargetDeg = undefined;
+      this._pitchTargetDeg = undefined;
       this._setFocusPoint(coords[0], coords[1], coords[2]);
       this._setOrientationDeg(opts.yaw, opts.pitch, opts.distance, opts.fov);
       this._rebuildViewMatrix();
@@ -506,8 +499,8 @@ export class Camera {
     const dur = Math.max(0, finiteOr(durationMs, 0));
     if (dur <= 0) {
       this._rigTween = null;
-      this._legacyYawTarget = undefined;
-      this._legacyPitchTarget = undefined;
+      this._yawTargetDeg = undefined;
+      this._pitchTargetDeg = undefined;
       this._setOrientationDeg(yawDeg, clampedPitch, clampedDist);
       this._rebuildViewMatrix();
       return;
@@ -542,9 +535,9 @@ export class Camera {
     }
     return {
       target: [this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z],
-      yawDeg: this._legacyYawTarget ?? this.getYawDeg(),
+      yawDeg: this._yawTargetDeg ?? this.getYawDeg(),
       pitchDeg: clamp(
-        this._legacyPitchTarget ?? this.getPitchDeg(),
+        this._pitchTargetDeg ?? this.getPitchDeg(),
         MIN_PITCH_DEG,
         MAX_PITCH_DEG,
         DEFAULT_PITCH_DEG
@@ -574,8 +567,8 @@ export class Camera {
     this._cutawayStack = [];
     this._orbitMode = null;
     this._rigTween = null;
-    this._legacyYawTarget = undefined;
-    this._legacyPitchTarget = undefined;
+    this._yawTargetDeg = undefined;
+    this._pitchTargetDeg = undefined;
 
     if (clearEffects) {
       this.renderingManager?.cameraEffects?.stopShake?.();
@@ -638,8 +631,8 @@ export class Camera {
     this._cutawayStack = [];
     this._orbitMode = null;
     this._rigTween = null;
-    this._legacyYawTarget = undefined;
-    this._legacyPitchTarget = undefined;
+    this._yawTargetDeg = undefined;
+    this._pitchTargetDeg = undefined;
     this._rigManaged = false;
     this.renderingManager?.cameraEffects?.stopShake?.();
     this.renderingManager?.cameraEffects?.resetZoom?.();
@@ -829,17 +822,17 @@ export class Camera {
     this._stepFollow();
 
     // Smoothly tween legacy yaw/pitch targets when snapYaw / cyclePitchPreset are invoked
-    if (typeof this._legacyYawTarget === 'number') {
+    if (typeof this._yawTargetDeg === 'number') {
       const curr = this.getYawDeg();
-      const next = curr + (this._legacyYawTarget - curr) * 0.18;
+      const next = curr + (this._yawTargetDeg - curr) * 0.18;
       this._setOrientationDeg(next);
-      if (Math.abs(this._legacyYawTarget - next) < 0.05) {
-        this._setOrientationDeg(this._legacyYawTarget);
+      if (Math.abs(this._yawTargetDeg - next) < 0.05) {
+        this._setOrientationDeg(this._yawTargetDeg);
       }
     }
-    if (typeof this._legacyPitchTarget === 'number') {
+    if (typeof this._pitchTargetDeg === 'number') {
       const targetP = clamp(
-        this._legacyPitchTarget,
+        this._pitchTargetDeg,
         MIN_PITCH_DEG,
         MAX_PITCH_DEG,
         DEFAULT_PITCH_DEG
@@ -875,8 +868,8 @@ export class Camera {
    * Strictly clamped so pitch can never invert or mirror the scene.
    */
   orbitBy = (dYawDeg = 0, dPitchDeg = 0) => {
-    const baseYaw = this._legacyYawTarget ?? this.getYawDeg();
-    const basePitch = this._legacyPitchTarget ?? this.getPitchDeg();
+    const baseYaw = this._yawTargetDeg ?? this.getYawDeg();
+    const basePitch = this._pitchTargetDeg ?? this.getPitchDeg();
     const nextYaw = baseYaw + finiteOr(dYawDeg, 0);
     const nextPitch = clamp(
       basePitch + finiteOr(dPitchDeg, 0),
@@ -884,8 +877,8 @@ export class Camera {
       MAX_PITCH_DEG - 4,
       DEFAULT_PITCH_DEG
     );
-    this._legacyYawTarget = nextYaw;
-    this._legacyPitchTarget = nextPitch;
+    this._yawTargetDeg = nextYaw;
+    this._pitchTargetDeg = nextPitch;
     this._setOrientationDeg(nextYaw, nextPitch);
     this._rebuildViewMatrix();
   };
@@ -1086,7 +1079,7 @@ export class Camera {
       this._setFocusPoint(this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z);
     }
     if (Number.isFinite(this.yaw)) {
-      this._legacyYawDeg = (this.yaw * 180) / Math.PI;
+      this._yawDeg = (this.yaw * 180) / Math.PI;
     }
     if (Number.isFinite(this.pitch)) {
       const pitchDeg = clamp(
@@ -1095,13 +1088,11 @@ export class Camera {
         MAX_PITCH_DEG,
         DEFAULT_PITCH_DEG
       );
-      this._legacyPitchDeg = pitchDeg;
+      this._pitchDeg = pitchDeg;
       this.pitch = degToRad(pitchDeg);
     }
     if (Number.isFinite(this.cameraDistance)) {
-      const dist = clamp(this.cameraDistance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
-      this.cameraDistance = dist;
-      this._legacyZoomDist = -dist;
+      this.cameraDistance = clamp(this.cameraDistance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
     }
     this._rebuildViewMatrix();
   };
@@ -1221,9 +1212,9 @@ export class Camera {
   snapYaw = (deltaDeg = 90, durationMs = 220) => {
     const base = this._rigTween
       ? this._rigTween.targetYawDeg
-      : (this._legacyYawTarget ?? this.getYawDeg());
+      : (this._yawTargetDeg ?? this.getYawDeg());
     const snapped = Math.round((base + finiteOr(deltaDeg, 90)) / 90) * 90;
-    this._legacyYawTarget = snapped;
+    this._yawTargetDeg = snapped;
     if (this._rigManaged) {
       this._startRigTween({
         targetYawDeg: snapped,
@@ -1240,7 +1231,7 @@ export class Camera {
     const presets = [42, 64, 22];
     this._pitchPresetIdx = ((this._pitchPresetIdx ?? 0) + 1) % presets.length;
     const nextPitch = presets[this._pitchPresetIdx];
-    this._legacyPitchTarget = nextPitch;
+    this._pitchTargetDeg = nextPitch;
     if (this._rigManaged) {
       this._startRigTween({
         targetPitchDeg: nextPitch,
@@ -1258,9 +1249,9 @@ export class Camera {
     this._cutawayStack = this._cutawayStack || [];
     this._cutawayStack.push({
       target: [this.cameraPosition.x, this.cameraPosition.y, this.cameraPosition.z],
-      yawDeg: this._legacyYawTarget ?? this.getYawDeg(),
+      yawDeg: this._yawTargetDeg ?? this.getYawDeg(),
       pitchDeg: clamp(
-        this._legacyPitchTarget ?? this.getPitchDeg(),
+        this._pitchTargetDeg ?? this.getPitchDeg(),
         MIN_PITCH_DEG,
         MAX_PITCH_DEG,
         DEFAULT_PITCH_DEG
@@ -1273,8 +1264,8 @@ export class Camera {
       rigManaged: Boolean(this._rigManaged),
     });
     this._rigManaged = true;
-    this._legacyYawTarget = undefined;
-    this._legacyPitchTarget = undefined;
+    this._yawTargetDeg = undefined;
+    this._pitchTargetDeg = undefined;
     this._startRigTween({
       targetPos: opts.target || null,
       targetYawDeg: opts.yaw !== undefined ? finiteOr(opts.yaw, this.getYawDeg()) : undefined,
@@ -1314,8 +1305,8 @@ export class Camera {
       durationMs,
       onDone: () => {
         this._rigManaged = Boolean(prev.rigManaged);
-        this._legacyYawTarget = undefined;
-        this._legacyPitchTarget = undefined;
+        this._yawTargetDeg = undefined;
+        this._pitchTargetDeg = undefined;
       },
     });
   };
@@ -1370,8 +1361,8 @@ export class Camera {
     this._rigTween = null;
     this._cutawayStack = [];
     this._hd2dActive = true;
-    this._legacyYawTarget = undefined;
-    this._legacyPitchTarget = DEFAULT_PITCH_DEG;
+    this._yawTargetDeg = undefined;
+    this._pitchTargetDeg = DEFAULT_PITCH_DEG;
     this._setOrientationDeg(undefined, DEFAULT_PITCH_DEG, DEFAULT_DISTANCE, 34);
     this.zNear = 1.0;
     this.zFar = 160.0;

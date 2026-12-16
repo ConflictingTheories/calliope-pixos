@@ -400,9 +400,8 @@ describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressi
     expect(cam.getCameraDirFromYaw(270)).toBe('E');
     expect(cam.getCameraDirFromYaw(-90)).toBe('E');
 
-    // Legacy setCamera with +90 yaw must report 'W' (matching Direction.adjustCameraDirection)
-    cam._legacyYawTarget = 90;
-    cam._legacyYawDeg = 90;
+    // setCamera with +90 yaw must report 'W' (matching Direction.adjustCameraDirection)
+    cam.setAngles(90);
     cam.setCamera();
     expect(cam.cameraDir).toBe('W');
 

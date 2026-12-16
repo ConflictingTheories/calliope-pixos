@@ -31,7 +31,6 @@ export const AI_PROVIDERS = {
   OPENAI: 'openai',
   ANTHROPIC: 'anthropic',
   GOOGLE: 'google',
-  LOCAL: 'local',
   CUSTOM: 'custom',
 };
 
@@ -92,12 +91,6 @@ export const PROVIDER_META = {
     group: 'advanced',
     requiresKey: false,
     description: 'Any OpenAI-compatible endpoint (e.g. a proxy server).',
-  },
-  [AI_PROVIDERS.LOCAL]: {
-    label: 'Legacy local',
-    group: 'advanced',
-    requiresKey: false,
-    description: 'Legacy alias — prefer Ollama / llama.cpp / LM Studio.',
   },
 };
 

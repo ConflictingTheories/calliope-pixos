@@ -57,8 +57,6 @@ export class CommandBus {
     this.undoStack = [];
     /** @type {Array<{command: EditorCommand, doResult: *, timestamp: number}>} */
     this.redoStack = [];
-    /** @type {UndoHandler|null} legacy single-slot undo handler (backwards-compatible) */
-    this.undoHandler = null;
     /** @type {Map<string, { handler: UndoHandler, unsub: Function|null }>} tab-scoped handlers (ED-03) */
     this.undoHandlers = new Map();
     /** @type {string|null} currently active document/tab undo scope */
@@ -77,16 +75,14 @@ export class CommandBus {
   }
 
   /**
-   * Resolve the currently active tool undo handler.
-   * Prefers the handler registered for `activeUndoScope` (active tab),
-   * falling back to the legacy `setUndoHandler` slot when no scoped handler matches.
+   * Resolve the currently active tool undo handler for `activeUndoScope` (active tab).
    * @returns {UndoHandler|null}
    */
   getActiveUndoHandler() {
     if (this.activeUndoScope !== null && this.undoHandlers.has(this.activeUndoScope)) {
       return this.undoHandlers.get(this.activeUndoScope).handler;
     }
-    return this.undoHandler;
+    return null;
   }
 
   /**
@@ -97,10 +93,7 @@ export class CommandBus {
    * @param {UndoHandler|null} handler
    */
   registerUndoHandler(scopeId, handler) {
-    if (!scopeId) {
-      this.setUndoHandler(handler);
-      return;
-    }
+    if (!scopeId) return;
     const prev = this.undoHandlers.get(scopeId);
     if (prev?.unsub) {
       try {
@@ -138,15 +131,6 @@ export class CommandBus {
     this.notifyUndoStateChanged();
   }
 
-  /**
-   * Register (or replace) the legacy single-slot active undo handler.
-   * Passing null clears the handler so the shell command stack resumes.
-   * @param {UndoHandler|null} handler
-   */
-  setUndoHandler(handler) {
-    this.undoHandler = handler ?? null;
-    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
-  }
 
   /**
    * Human label for the next undoable action, or null when nothing can undo.
@@ -502,7 +486,6 @@ export class CommandBus {
   clear() {
     this.undoStack.length = 0;
     this.redoStack.length = 0;
-    this.undoHandler = null;
     for (const entry of this.undoHandlers.values()) {
       try {
         entry.unsub?.();

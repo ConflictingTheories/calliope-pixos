@@ -134,9 +134,7 @@ export default class Zone extends Loadable {
     this.world = world;
     /** @type {number} */
     // Tile picking encodes the zone id in a single red channel byte.
-    this.objId = world?.engine?.allocateZoneObjId
-      ? world.engine.allocateZoneObjId()
-      : (world?.engine?.nextObjectId?.() ?? 1);
+    this.objId = world?.engine?.allocateZoneObjId ? world.engine.allocateZoneObjId() : 1;
     /** @type {object} */
     this.data = {};
     /** @type {Object.<string, object>} */
@@ -280,15 +278,11 @@ export default class Zone extends Loadable {
 
       // dynamic cells (such as randomly generated)
       if (typeof this.cells === 'function') this.cells = this.cells(this.bounds, this);
-      // Background audio (prefer WebAudio AudioSystem)
-      if (this.audioSrc) {
-        if (this.engine?.audioSystem && typeof this.engine.audioSystem.playMusic === 'function') {
-          this.engine.audioSystem
-            .playMusic(this.audioSrc, { fadeIn: 0.5, loop: true })
-            .catch(() => {});
-        } else {
-          this.audio = this.engine.resourceManager.audioLoader.load(this.audioSrc, true);
-        }
+      // Background audio via AudioSystem
+      if (this.audioSrc && this.engine?.audioSystem && typeof this.engine.audioSystem.playMusic === 'function') {
+        this.engine.audioSystem
+          .playMusic(this.audioSrc, { fadeIn: 0.5, loop: true })
+          .catch(() => {});
       }
 
       // Load in tileset assets
@@ -650,12 +644,6 @@ export default class Zone extends Loadable {
                 loop: true,
               });
             }
-          } else {
-            this.audio = await this.engine.resourceManager.audioLoader.loadFromZip(
-              zip,
-              bgmSrc,
-              true
-            );
           }
         } catch (e) {
           console.error('audio load', e);
@@ -740,11 +728,8 @@ export default class Zone extends Loadable {
         Promise.all(this.objects.map(o => this.loadObjectFromZip(o, zip))),
       ]);
 
-      // Contact zones / trigger volumes declared on map.json
-      const triggerSpecs = [
-        ...(Array.isArray(zoneJson.triggerVolumes) ? zoneJson.triggerVolumes : []),
-        ...(Array.isArray(zoneJson.contactZones) ? zoneJson.contactZones : []),
-      ];
+      // Trigger volumes declared on map.json
+      const triggerSpecs = Array.isArray(zoneJson.triggerVolumes) ? zoneJson.triggerVolumes : [];
       if (triggerSpecs.length > 0 && this.engine?.physicsManager?.addTriggerVolume) {
         this.engine.physicsManager.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
         for (let idx = 0; idx < triggerSpecs.length; idx++) {
@@ -1123,17 +1108,12 @@ export default class Zone extends Loadable {
   };
 
   /**
-   * Polls gamepad and active-mode input hooks with configurable throttle.
+   * Throttled zone input tick hook.
    * @param {number} time - The current frame timestamp.
    */
   checkInput = async time => {
     const throttleMs = this.inputThrottleMs ?? 16;
     if (time <= this.lastKey + throttleMs) return;
-    const gp = this.engine.inputManager?.gamepad;
-    if (gp && gp._lastPollTime !== time) {
-      gp._lastPollTime = time;
-      gp.checkInput?.();
-    }
     this.lastKey = time;
   };
 

@@ -12,11 +12,6 @@ export function createAudioBindings({ engine, toPlainVal }) {
       if (engine.audioSystem && typeof engine.audioSystem.play === 'function') {
         return engine.audioSystem.play(src, { channel: 'sfx', loop: Boolean(loop) });
       }
-      const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-      if (loader) {
-        const instance = loader.load(src, loop);
-        instance.playAudio();
-      }
     } catch (e) {
       console.warn('pixos.play_sound failed', e);
     }
@@ -29,11 +24,6 @@ export function createAudioBindings({ engine, toPlainVal }) {
       if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
         return engine.audioSystem.playMusic(src, o);
       }
-      const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-      if (loader) {
-        const instance = loader.load(src, true);
-        instance.playAudio();
-      }
     } catch (e) {
       console.warn('pixos.play_music failed', e);
     }
@@ -44,12 +34,6 @@ export function createAudioBindings({ engine, toPlainVal }) {
     try {
       if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
         return engine.audioSystem.stopMusic(fadeOut);
-      }
-      const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-      if (loader && loader.instances) {
-        Object.values(loader.instances).forEach(track => {
-          track.pauseAudio();
-        });
       }
     } catch (e) {
       console.warn('pixos.stop_music failed', e);
@@ -72,10 +56,6 @@ export function createAudioBindings({ engine, toPlainVal }) {
           } else if (typeof engine.audioSystem.stopChannel === 'function') {
             engine.audioSystem.stopChannel('sfx');
           }
-        }
-        const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-        if (loader && loader.instances && loader.instances[src]) {
-          loader.instances[src].pauseAudio();
         }
       } catch (e) {
         console.warn('pixos.stop_audio failed', e);

@@ -48,7 +48,13 @@ export default {
     this.isTouched = false;
     this.speechOutput = false;
     this.quittable = true;
-    this.listenerId = this.engine.inputManager.gamepad.attachListener(this.hookListener());
+    this._domListeners = this.hookListener();
+    this._listenerTarget = this.engine.hudCanvas || this.engine.canvas || null;
+    if (this._listenerTarget && typeof this._listenerTarget.addEventListener === 'function') {
+      for (const [evt, handler] of Object.entries(this._domListeners)) {
+        this._listenerTarget.addEventListener(evt, handler);
+      }
+    }
     this.speechOutput = true;
     // load voices and then play
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -134,9 +140,17 @@ export default {
    * Unhook from the Touch & mouse handler.
    */
   unhookListener: function () {
-    // remove listener
-    this.engine.inputManager.gamepad.removeListener(this.listenerId);
-    this.listenerId = null;
+    if (
+      this._listenerTarget &&
+      this._domListeners &&
+      typeof this._listenerTarget.removeEventListener === 'function'
+    ) {
+      for (const [evt, handler] of Object.entries(this._domListeners)) {
+        this._listenerTarget.removeEventListener(evt, handler);
+      }
+    }
+    this._domListeners = null;
+    this._listenerTarget = null;
     // Unregister from HUD to stop rendering
     if (this.hudElementId) {
       this.engine.hud.unregisterElement(this.hudElementId);

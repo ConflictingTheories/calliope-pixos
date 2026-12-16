@@ -30,9 +30,7 @@ export default class Sprite extends Loadable {
   constructor(engine) {
     super();
     this.engine = engine;
-    this.objId = engine?.allocateObjId
-      ? engine.allocateObjId('sprite')
-      : (engine?.nextObjectId?.() ?? 1);
+    this.objId = engine?.allocateObjId ? engine.allocateObjId('sprite') : 1;
     this.templateLoaded = false;
     this.drawOffset = new Vector(0, 0, 0);
     this.hotspotOffset = new Vector(0, 0, 0);

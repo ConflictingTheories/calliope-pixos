@@ -72,9 +72,7 @@ export default class ModelObject extends Loadable {
   constructor(engine) {
     super();
     this.engine = engine;
-    this.objId = engine?.allocateObjId
-      ? engine.allocateObjId('object')
-      : (engine?.nextObjectId?.() ?? 1);
+    this.objId = engine?.allocateObjId ? engine.allocateObjId('object') : 1;
     this.templateLoaded = false;
     this.drawOffset = new Vector(0, 0, 0);
     this.hotspotOffset = new Vector(0, 0, 0);

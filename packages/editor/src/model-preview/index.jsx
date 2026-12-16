@@ -5,9 +5,9 @@
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
  * This component previews 3D models packaged within a PixoSpritz
- * zip archive. It uses ObjModelViewer for OBJ files and our
- * self-contained offline WebGL2 GLB/GLTF 2.0 renderer for GLTF/GLB
- * files, with skeletal animation playback controls and a GLTF
+ * zip archive using our self-contained offline WebGL2 renderer for
+ * OBJ, GLTF, and GLB files, with skeletal animation playback
+ * controls and a GLTF
  * rigging/skeleton & scene inspector.
  */
 

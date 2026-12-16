@@ -34,8 +34,8 @@
  * ## Canonical guidance
  * - Per-frame hot-path code: `vec3` with explicit `out` (zero allocation).
  * - Gameplay / one-off code: `Vector` class (readable, immutable).
- * - `packages/math` is the canonical source; the `core-js/utils/math` copies
- *   are legacy duplicates kept for import stability until F.26 is decided.
+ * - `packages/math` is the canonical source; `core-js/src/engine/utils/math/`
+ *   provides thin re-export shims for internal import stability.
  */
 
 export const VECTOR_CONTRACT = {

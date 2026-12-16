@@ -81,7 +81,6 @@ describe('Engine Overhaul Regressions', () => {
       isKeyPressed: vi.fn(key => key === 'w' || key === ' '),
       isCodePressed: vi.fn(() => false),
     };
-    manager.gamepad = { keyPressed: () => false, map: { 'x-axis': 0, 'y-axis': 0 } };
     manager.mouse = { isButtonPressed: () => false };
     manager.touch = { isGestureActive: () => false };
 
@@ -129,20 +128,21 @@ describe('Engine Overhaul Regressions', () => {
   it('MenuEvent unhooks listeners, clears textbox cache, and unpauses world on completion', () => {
     const clearTextboxCache = vi.fn();
     const unregisterElement = vi.fn();
-    const removeListener = vi.fn();
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
     const mockWorld = {
       isPaused: true,
       engine: {
+        hudCanvas: {
+          addEventListener,
+          removeEventListener,
+        },
         hud: {
           registerElement: vi.fn(),
           unregisterElement,
           clearTextboxCache,
         },
         inputManager: {
-          gamepad: {
-            attachListener: vi.fn(() => 'gp-1'),
-            removeListener,
-          },
           keyboard: {
             lastPressedCode: vi.fn(() => null),
           },
@@ -161,6 +161,7 @@ describe('Engine Overhaul Regressions', () => {
     expect(mockWorld.isPaused).toBe(false);
     expect(clearTextboxCache).toHaveBeenCalledTimes(1);
     expect(unregisterElement).toHaveBeenCalledWith(menuEvent.hudElementId);
-    expect(removeListener).toHaveBeenCalledWith('gp-1');
+    expect(addEventListener).toHaveBeenCalled();
+    expect(removeEventListener).toHaveBeenCalled();
   });
 });

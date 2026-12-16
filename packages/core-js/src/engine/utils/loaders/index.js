@@ -16,6 +16,5 @@ import { SpriteLoader } from './SpriteLoader.js';
 import { ObjectLoader } from './ObjectLoader.js';
 import { ActionLoader } from './ActionLoader.js';
 import { EventLoader } from './EventLoader.js';
-import { AudioLoader } from './AudioLoader.js';
 // Helps Loads New Tileset Instance
-export { TilesetLoader, SpriteLoader, ObjectLoader, ActionLoader, EventLoader, AudioLoader };
+export { TilesetLoader, SpriteLoader, ObjectLoader, ActionLoader, EventLoader };

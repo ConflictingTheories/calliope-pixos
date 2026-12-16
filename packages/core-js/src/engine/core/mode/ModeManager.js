@@ -46,48 +46,6 @@ export default class ModeManager {
     this._isUpdating = false;
     /** @type {Promise<void>} Serializes mode transitions so teardown/setup never interleave */
     this._setQueue = Promise.resolve();
-    /** @type {Set<string>} Deduplicates legacy mode-contract deprecation warnings */
-    this._warnedLegacyModes = new Set();
-  }
-
-  /**
-   * Normalizes legacy PixoScript mode shapes (`onStart`/`onUpdate`/`onTeardown` or bare function)
-   * to the canonical `{ setup, update, teardown }` Mode Contract and logs a one-time deprecation warning.
-   * @private
-   * @param {string} name - Name.
-   * @param {Function} handlers - Handlers.
-   * @returns {{ update: any }|Record<string, any>|{ setup: any, update: any, teardown: any }}
-   */
-  _normalizeHandlers(name, handlers) {
-    if (typeof handlers === 'function') {
-      if (!this._warnedLegacyModes.has(name)) {
-        this._warnedLegacyModes.add(name);
-        console.warn(
-          `[ModeManager] Deprecated mode contract for "${name}": returning a bare update function is deprecated. Return { setup, update, teardown } instead.`
-        );
-      }
-      return { update: handlers };
-    }
-    if (!handlers || typeof handlers !== 'object') return {};
-    const usesLegacyHooks =
-      (typeof handlers.onStart === 'function' && typeof handlers.setup !== 'function') ||
-      (typeof handlers.onUpdate === 'function' && typeof handlers.update !== 'function') ||
-      (typeof handlers.onTeardown === 'function' && typeof handlers.teardown !== 'function');
-    if (usesLegacyHooks) {
-      if (!this._warnedLegacyModes.has(name)) {
-        this._warnedLegacyModes.add(name);
-        console.warn(
-          `[ModeManager] Deprecated mode contract for "${name}": onStart/onUpdate/onTeardown are deprecated; migrate to canonical { setup, update, teardown }.`
-        );
-      }
-      return {
-        ...handlers,
-        setup: handlers.setup || handlers.onStart,
-        update: handlers.update || handlers.onUpdate,
-        teardown: handlers.teardown || handlers.onTeardown,
-      };
-    }
-    return handlers;
   }
 
   /**
@@ -98,7 +56,7 @@ export default class ModeManager {
    * @param {ModeHandlers} handlers - An object containing setup, teardown, update, and input handlers for the mode.
    */
   register(name, handlers) {
-    const normalized = this._normalizeHandlers(name, handlers);
+    const normalized = handlers && typeof handlers === 'object' ? handlers : {};
     debug(
       'ModeManager',
       'register ->',

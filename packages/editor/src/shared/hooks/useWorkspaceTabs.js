@@ -59,10 +59,6 @@ export function useWorkspaceTabs({
   }, [hasZip]);
 
   useEffect(() => {
-    if (activeTabId === 'project-overview') {
-      setActiveTool('world-overview');
-      return;
-    }
     if (!activeTabId) return;
     const tool = resolveToolForFile(activeTabId);
     if (tool) {

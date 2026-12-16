@@ -53,7 +53,7 @@ export default class World {
     /** @type {import('../index.js').default} */
     this.engine = spritz.engine;
     /** @type {number} */
-    this.objId = this.engine?.nextObjectId ? this.engine.nextObjectId() : 1;
+    this.objId = this.engine?.allocateObjId ? this.engine.allocateObjId('object') : 1;
     /** @type {Object.<string, Zone>} */
     this.zoneDict = {};
     /** @type {Zone[]} */
@@ -1073,16 +1073,10 @@ export default class World {
    * @param {Object} options - Pathfinding options.
    * @param {boolean} options.allowDiagonal - Allow diagonal movement (default: true).
    * @param {boolean} options.smoothPath - Apply path smoothing (default: true).
-   * @param {boolean} options.useLegacy - Use legacy pathfinding algorithm (default: false).
    * @returns {Array<Array<number>>|null} The path as array of [x, y, z] coordinates, or null if no path found.
    */
   pathFind = (from, to, options = {}) => {
-    const { allowDiagonal = true, smoothPath = true, useLegacy = false } = options;
-
-    // Use legacy algorithm if requested (for backward compatibility)
-    if (useLegacy) {
-      return this.pathFindLegacy(from, to);
-    }
+    const { allowDiagonal = true, smoothPath = true } = options;
 
     // Find the zone containing the start point
     const zone = this.zoneContaining(from[0], from[1]);
@@ -1105,78 +1099,13 @@ export default class World {
     }
 
     // Ensure path includes timing information for compatibility with action system
-    // Legacy format: [x, y, z, time]
-    return path.map((point, index) => {
+    // Format: [x, y, z, time]
+    return path.map(point => {
       if (point.length === 3) {
         return [...point, 600]; // Add default timing
       }
       return point;
     });
-  };
-
-  /**
-   * Legacy pathfinding implementation (kept for backward compatibility).
-   * @private
-   * @param {Array<number>} from - The starting point.
-   * @param {Array<number>} to - The ending point.
-   * @returns {Array} The path.
-   */
-  pathFindLegacy = (from, to) => {
-    // memory
-    let steps = [],
-      visited = [],
-      found = false,
-      world = this,
-      x = from[0],
-      y = from[1];
-    /**
-     * loop through tiles.
-     * @param {*} neighbour - Neighbour.
-     * @param {string} path - Path.
-     * @returns {boolean|Array}
-     */
-    function buildPath(neighbour, path) {
-      let jsonNeighbour = JSON.stringify([neighbour[0], neighbour[1]]);
-      if (found) return false; // ignore anything further
-      if (neighbour[0] === to[0] && neighbour[1] === to[1]) {
-        // found it
-        found = true;
-        // if final location is blocked, stop in front
-        if (!world.canWalk(neighbour, jsonNeighbour, visited)) {
-          return [found, [...path]];
-        }
-        // otherwise return whole path
-        return [found, [...path, to]];
-      }
-      // Check walkability
-      if (!world.canWalk(neighbour, jsonNeighbour, visited)) return false;
-      // Visit Node & continue Search
-      visited.push(jsonNeighbour);
-      return world
-        .getNeighbours(...neighbour)
-        .sort((a, b) =>
-          Math.min(
-            Math.abs(to[0] - a[0]) - Math.abs(to[0] - b[0]),
-            Math.abs(to[1] - a[1]) - Math.abs(to[1] - b[1])
-          )
-        )
-        .map(neigh => buildPath(neigh, [...path, [neighbour[0], neighbour[1], 600]]))
-        .filter(x => x)
-        .flat();
-    }
-    // Fetch Steps
-    steps = world
-      .getNeighbours(x, y)
-      .sort((a, b) =>
-        Math.min(
-          Math.abs(to[0] - a[0]) - Math.abs(to[0] - b[0]),
-          Math.abs(to[1] - a[1]) - Math.abs(to[1] - b[1])
-        )
-      )
-      .map(neighbour => buildPath(neighbour, [[from[0], from[1], 600]]))
-      .filter(x => x[0]);
-    // Flatten Path from Segments
-    return steps.flat();
   };
 
   /**
