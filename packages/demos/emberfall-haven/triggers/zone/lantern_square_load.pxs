@@ -3,6 +3,35 @@ pixos.play_stems('haven_bgm', {
   base = 'audio/music/haven_base.ogg',
   tension = 'audio/music/haven_tension.ogg'
 }, { loop = true, weights = { base = 1.0, tension = 0.0 } })
+if pixos.set_reverb then pixos.set_reverb('outdoor', 0.12) end
+if pixos.add_reverb_zone then
+  pixos.add_reverb_zone('plaza_fountain_echo', {
+    pos = { 8, 8, 0 },
+    radius = 6.0,
+    preset = 'hall',
+    wet = 0.25,
+  })
+end
+
+-- Decal Lifecycle Showcase: reset zone decals and place rain puddles + plaza glyph
+if pixos.clear_decals then pixos.clear_decals() end
+if pixos.spawn_decal then
+  pixos.spawn_decal({
+    id = 'haven_plaza_rune',
+    pos = { 8, 8, 0.02 },
+    shape = 'rune',
+    size = 2.0,
+    color = { 0.96, 0.72, 0.3 },
+    opacity = 0.78,
+  })
+  pixos.spawn_decal({
+    id = 'haven_rain_puddle',
+    pos = { 5.5, 6.5, 0.01 },
+    shape = 'puddle',
+    size = { 2.4, 1.6 },
+    opacity = 0.75,
+  })
+end
 
 pixos.ui.toast(pixos.t('zone.lantern_square'), { kind = 'info', durationMs = 2400 })
 

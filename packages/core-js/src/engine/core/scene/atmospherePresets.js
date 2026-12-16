@@ -75,6 +75,7 @@ export const ATMOSPHERE_PRESETS = {
     focalY: 0.5,
     focalBlur: 1.9,
     wetness: 0.55,
+    windStrength: 0.85,
   },
   mist: {
     fogEnabled: true,
@@ -86,6 +87,7 @@ export const ATMOSPHERE_PRESETS = {
     focalY: 0.55,
     focalBlur: 2.2,
     wetness: 0.22,
+    windStrength: 0.25,
   },
 };
 

@@ -1,4 +1,41 @@
 pixos.play_bgm('audio/music/skyward_theme.ogg', { fadeIn = 0.6, loop = true })
+-- Phase 5 Spatial Reverb: subtle outdoor ambiance + echoing keep gate zone
+if pixos.set_reverb then pixos.set_reverb('outdoor', 0.14) end
+if pixos.add_reverb_zone then
+  pixos.add_reverb_zone('keep_gate_echo', {
+    pos = { 14, 3, 2 },
+    radius = 4.5,
+    preset = 'hall',
+    wet = 0.35,
+  })
+end
+-- Decal Lifecycle Showcase: clear previous zone decals, then place persistent
+-- glowing portal rune & weathered courtyard puddles with glossy PBR wetness.
+if pixos.clear_decals then pixos.clear_decals() end
+if pixos.spawn_decal then
+  pixos.spawn_decal({
+    id = 'keep_spire_portal_rune',
+    pos = { 14, 3, 0.02 },
+    shape = 'rune',
+    size = 1.9,
+    color = { 0.38, 0.85, 1.0 },
+    opacity = 0.9,
+  })
+  pixos.spawn_decal({
+    id = 'keep_courtyard_puddle_1',
+    pos = { 6.5, 8.5, 0.01 },
+    shape = 'puddle',
+    size = { 2.2, 1.5 },
+    opacity = 0.72,
+  })
+  pixos.spawn_decal({
+    id = 'keep_courtyard_puddle_2',
+    pos = { 10.5, 6.0, 0.01 },
+    shape = 'puddle',
+    size = { 1.7, 1.2 },
+    opacity = 0.68,
+  })
+end
 if pixos.get_flag('sentinel_defeated') then
   if pixos.destroy_sprite then pixos.destroy_sprite('iron_sentinel') end
 end

@@ -312,5 +312,16 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       return engine.physicsManager.addTriggerVolume(toPlainVal(spec) || {});
     },
     remove_trigger_volume: id => engine.physicsManager?.removeTriggerVolume?.(id) ?? false,
+    set_layer_visible: (layerName, visible = true) => {
+      const zone = engine.spritz?.world?.currentZone || envScope?.zone;
+      if (!zone || typeof zone.setLayerVisible !== 'function') return false;
+      zone.setLayerVisible(String(layerName), Boolean(visible));
+      return true;
+    },
+    is_layer_visible: layerName => {
+      const zone = engine.spritz?.world?.currentZone || envScope?.zone;
+      if (!zone || typeof zone.isLayerVisible !== 'function') return true;
+      return zone.isLayerVisible(String(layerName));
+    },
   };
 }

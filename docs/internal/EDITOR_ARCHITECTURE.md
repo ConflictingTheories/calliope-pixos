@@ -74,7 +74,7 @@ Tools should not call `writeFile` directly; they route through `useShellSave(tab
 
 ## Map Editor & SpritzCut Authoring Models
 
-- **Map Editor (`src/map-editor/`)**: `useMapHistory.js` (`MapHistoryStore` + `useSyncExternalStore`) provides a single history source driving both React UI and synchronous CommandBus/keymap queries without mirrored refs. Pure grid/brush/autotile/height operations live in `src/map-editor/model/mapBrushOps.js`.
+- **Map Editor (`src/map-editor/`)**: `useMapHistory.js` (`MapHistoryStore` + `useSyncExternalStore`) provides a single history source driving both React UI and synchronous CommandBus/keymap queries without mirrored refs. Pure grid/brush/autotile/height operations live in `src/map-editor/model/mapBrushOps.js`. The 3D viewport delegates directly to `pixospritz-core`'s `UnifiedViewportRenderer` (zero duplicate shader/lighting/post-processing code), and `AtmosphereAndLensPanel.jsx` exposes live controls for HDR tone mapping, Dual-Kawase bloom, SSAO, surface wetness, wind sway strength/direction, shadows, and fog with real-time `.pxz`-safe persistence.
 - **SpritzCut (`src/cutscene-tool/`)**: `src/cutscene-tool/model/pxcAdapter.js` parses `.pxc` scripts through the canonical `pixospritz-core` `PxcParser`, preserving lossless round-trip serialization and feeding `FlowView.jsx` from canonical AST nodes. Preview renders through `CutscenePlayer.jsx`, which shares the same parser as the runtime `PxcPlayer` but implements a subset of directives (dialogue/blocking preview; camera/VFX/hitstop show as stage banners in preview, full execution in playtest).
 
 ## Validation (`src/core/validation/preflightValidator.js`)

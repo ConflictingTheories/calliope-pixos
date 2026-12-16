@@ -542,6 +542,34 @@ export const PIXOS_API = {
     description: 'Stops all active adaptive music stems.',
     category: 'Audio',
   },
+  'pixos.play_spatial_sfx': {
+    signature: 'play_spatial_sfx(src: string, pos: table, opts?: table)',
+    description: 'Plays a 3D positioned spatial sound effect at the given world position.',
+    category: 'Audio',
+  },
+  'pixos.set_reverb': {
+    signature: 'set_reverb(presetOrAmount: string|number, wet?: number)',
+    description: 'Applies a named environmental reverb preset (none, outdoor, room, hall, cavern, cathedral) or numeric wet mix.',
+    returns: 'boolean',
+    category: 'Audio',
+  },
+  'pixos.add_reverb_zone': {
+    signature: 'add_reverb_zone(id: string, cfg: table)',
+    description: 'Registers a 3D spatial reverb zone ({ pos, radius, preset, wet, priority }).',
+    returns: 'boolean',
+    category: 'Audio',
+  },
+  'pixos.clear_reverb_zones': {
+    signature: 'clear_reverb_zones()',
+    description: 'Clears all registered spatial reverb zones.',
+    returns: 'boolean',
+    category: 'Audio',
+  },
+  'pixos.play_footstep': {
+    signature: 'play_footstep(surface?: string, opts?: table)',
+    description: 'Plays a randomized surface-aware footstep SFX with subtle pitch jitter.',
+    category: 'Audio',
+  },
 
   // Extended Effects & VFX
   'pixos.play_transition': {
@@ -663,12 +691,38 @@ export const PIXOS_API = {
   'pixos.spawn_decal': {
     signature: 'spawn_decal(opts: table)',
     description:
-      'Spawns a ground/surface decal ({ pos, shape, size, color, opacity, ttl, zBias, wetness }).',
+      'Spawns a ground/surface decal ({ pos, x, y, z, shape, size, color, opacity, ttl, fadeOutMs, zBias, wetness }) and returns its decal ID.',
+    returns: 'string',
+    category: 'Effects',
+  },
+  'pixos.remove_decal': {
+    signature: 'remove_decal(id: string)',
+    description: 'Removes a specific ground/surface decal by ID.',
+    returns: 'boolean',
+    category: 'Effects',
+  },
+  'pixos.get_decal_count': {
+    signature: 'get_decal_count()',
+    description: 'Returns the number of currently active ground/surface decals.',
+    returns: 'number',
     category: 'Effects',
   },
   'pixos.clear_decals': {
     signature: 'clear_decals()',
     description: 'Clears all active ground/surface decals from the scene.',
+    category: 'Effects',
+  },
+  'pixos.trigger_haptics': {
+    signature: 'trigger_haptics(intensityOrOpts?: number|table, durationMs?: number)',
+    description:
+      'Triggers tactile haptic rumble on connected gamepads or mobile devices (safe no-op when unsupported).',
+    returns: 'boolean',
+    category: 'Effects',
+  },
+  'pixos.squash_sprite': {
+    signature: 'squash_sprite(spriteId: string, scaleX?: number, scaleY?: number, durationMs?: number)',
+    description: 'Triggers a foot-anchored squash & stretch elastic impulse on a sprite.',
+    returns: 'boolean',
     category: 'Effects',
   },
   'pixos.flash_screen': {
@@ -885,6 +939,18 @@ export const PIXOS_API = {
   'pixos.is_action_pressed': {
     signature: 'is_action_pressed(action: string)',
     description: 'Returns true on the frame the named input action was pressed.',
+    returns: 'boolean',
+    category: 'Input',
+  },
+  'pixos.is_action_buffered': {
+    signature: 'is_action_buffered(action: string, windowMs?: number)',
+    description: 'Returns true if the named action was pressed within the input buffer window (without consuming it).',
+    returns: 'boolean',
+    category: 'Input',
+  },
+  'pixos.consume_buffered_action': {
+    signature: 'consume_buffered_action(action: string, windowMs?: number)',
+    description: 'Consumes and returns true once if the named action was pressed within the input buffer window.',
     returns: 'boolean',
     category: 'Input',
   },
@@ -1275,6 +1341,18 @@ export const PIXOS_API = {
   'pixos.remove_trigger_volume': {
     signature: 'remove_trigger_volume(id: string)',
     description: 'Removes a spatial trigger volume from the active zone by ID.',
+    returns: 'boolean',
+    category: 'Zone',
+  },
+  'pixos.set_layer_visible': {
+    signature: 'set_layer_visible(layerName: string, visible?: boolean)',
+    description: 'Shows or hides all sprites and 3D props tagged with the given named biome/state layer.',
+    returns: 'boolean',
+    category: 'Zone',
+  },
+  'pixos.is_layer_visible': {
+    signature: 'is_layer_visible(layerName: string)',
+    description: 'Returns whether the given named biome/state layer is currently visible.',
     returns: 'boolean',
     category: 'Zone',
   },

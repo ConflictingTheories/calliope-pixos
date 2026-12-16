@@ -612,6 +612,14 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
             step={0.02}
             onChange={wetness => patchAtmosphere({ wetness })}
           />
+          <SliderField
+            label="Wind Strength"
+            value={atmo.windStrength ?? 0}
+            min={0}
+            max={1.5}
+            step={0.05}
+            onChange={windStrength => patchAtmosphere({ windStrength })}
+          />
 
           <div className="map-editor__field">
             <span className="map-editor__label">Sun Direction (X / Y / Z)</span>

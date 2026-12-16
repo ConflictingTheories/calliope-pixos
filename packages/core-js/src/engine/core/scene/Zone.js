@@ -173,6 +173,28 @@ export default class Zone extends Loadable {
     this._selectedSet = null;
     /** @type {number[]|null} */
     this._highlight = null;
+    /** @type {Record<string, boolean>} Named entity/prop layer visibility toggles (Phase 5) */
+    this.layerVisibility = Object.create(null);
+    /** @type {number} Optional terrain chunk streaming/culling radius in tiles (Infinity = render all) */
+    this.chunkStreamRadius = Infinity;
+    /**
+     * Toggles visibility of a named biome/state layer (sprites and 3D objects tagged with `layer` or `biomeLayer`).
+     * @param {string} layerName
+     * @param {boolean} visible
+     */
+    this.setLayerVisible = (layerName, visible = true) => {
+      if (!layerName) return;
+      this.layerVisibility[String(layerName)] = Boolean(visible);
+    };
+    /**
+     * Returns whether a named layer is currently visible (defaults to true unless explicitly hidden).
+     * @param {string|null|undefined} layerName
+     * @returns {boolean}
+     */
+    this.isLayerVisible = layerName => {
+      if (!layerName) return true;
+      return this.layerVisibility[String(layerName)] !== false;
+    };
   }
 
   /**

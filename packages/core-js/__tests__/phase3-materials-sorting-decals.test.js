@@ -215,22 +215,40 @@ describe('Phase 3: Hybrid PBR Materials, Unified Depth/Sort Layers, Decals & Pix
   });
 
   describe('PixoScript decal bindings', () => {
-    it('exposes spawn_decal and clear_decals delegating to DecalManager', () => {
-      const addDecal = vi.fn(() => ({ id: 'decal_1' }));
-      const clear = vi.fn();
+    it('exposes spawn_decal, remove_decal, get_decal_count, and clear_decals delegating to DecalManager', () => {
+      const decals = [];
+      const addDecal = vi.fn(opts => {
+        const d = { id: 'decal_1', ...opts };
+        decals.push(d);
+        return d;
+      });
+      const removeDecal = vi.fn(id => {
+        const idx = decals.findIndex(d => d.id === id);
+        if (idx >= 0) {
+          decals.splice(idx, 1);
+          return true;
+        }
+        return false;
+      });
+      const clear = vi.fn(() => {
+        decals.length = 0;
+      });
       const bindings = createRenderBindings({
         engine: {
           renderManager: {
-            decalManager: { addDecal, clear },
+            decalManager: { decals, addDecal, removeDecal, clear },
           },
         },
         toPlainVal: v => v,
         toLuaVal: v => v,
       });
 
-      const decal = bindings.spawn_decal({ pos: [5, 6, 0], shape: 'scorch', size: 1.2 });
-      expect(decal).toEqual({ id: 'decal_1' });
+      const id = bindings.spawn_decal({ pos: [5, 6, 0], shape: 'scorch', size: 1.2 });
+      expect(id).toBe('decal_1');
       expect(addDecal).toHaveBeenCalledWith({ pos: [5, 6, 0], shape: 'scorch', size: 1.2 });
+      expect(bindings.get_decal_count()).toBe(1);
+      expect(bindings.remove_decal(id)).toBe(true);
+      expect(bindings.get_decal_count()).toBe(0);
 
       expect(bindings.clear_decals()).toBe(true);
       expect(clear).toHaveBeenCalledTimes(1);

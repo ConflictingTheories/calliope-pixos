@@ -69,6 +69,10 @@ export default class PhysicsBody {
     // State
     this.isAsleep = false;
     this.sleepThreshold = 0.01;
+    // Platforming game-feel: grounded state & coyote time grace window
+    this.grounded = false;
+    this.coyoteTimeMs = Math.max(0, Number(options.coyoteTimeMs ?? 120));
+    this._coyoteTimerMs = 0;
 
     // Collision events
     this.onCollisionEnter = null;
@@ -228,6 +232,46 @@ export default class PhysicsBody {
    */
   wake() {
     this.isAsleep = false;
+  }
+
+  /**
+   * Updates grounded status and refreshes the coyote-time grace window while grounded.
+   * @param {boolean} isGrounded
+   */
+  setGrounded(isGrounded) {
+    this.grounded = Boolean(isGrounded);
+    if (this.grounded) {
+      this._coyoteTimerMs = this.coyoteTimeMs;
+    }
+  }
+
+  /**
+   * Advances the coyote-time timer while airborne.
+   * @param {number} dtMs - Elapsed frame time in milliseconds.
+   */
+  updateCoyoteTimer(dtMs) {
+    if (!this.grounded && this._coyoteTimerMs > 0) {
+      this._coyoteTimerMs = Math.max(0, this._coyoteTimerMs - Math.max(0, Number(dtMs) || 0));
+    }
+  }
+
+  /**
+   * Returns true if the body is grounded or still within its coyote-time grace window.
+   * @returns {boolean}
+   */
+  canCoyoteJump() {
+    return this.grounded || this._coyoteTimerMs > 0;
+  }
+
+  /**
+   * Consumes the coyote jump window so a single ledge departure cannot double-jump.
+   * @returns {boolean} True if a jump was permitted and consumed.
+   */
+  consumeCoyoteJump() {
+    if (!this.canCoyoteJump()) return false;
+    this.grounded = false;
+    this._coyoteTimerMs = 0;
+    return true;
   }
 
   /**

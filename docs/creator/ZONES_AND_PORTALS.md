@@ -23,10 +23,12 @@ Every starting zone should define a `defaultSpawn` in its Map Inspector (or `map
 
 ---
 
-## 2. Atmosphere: Lighting & Skyboxes
+## 2. Atmosphere: Lighting, Weather, Post-Processing & Spatial Audio
 
 - **Lights (`L`)**: Switch to **Entities Mode** or open the **Light Editor** to place warm lanterns, crystal glows, or ambient directional light. Adjust color, radius, and intensity while watching the 3D viewport update live.
+- **Atmosphere & Lens Panel**: Configure HDR tone mapping (ACES / AgX), Dual-Kawase bloom, SSAO, depth-of-field, directional & contact shadows, fog, **Surface Wetness** (`wetness`, glossy rain-slick PBR sheen), and **Wind Sway** (`windStrength`, `windDirection`) directly in the Map Editor with 1:1 runtime parity.
 - **Skyboxes**: Open **Skybox Presets** from the **World** rail to assign dawn, dusk, starlight, or custom PXSL (`.pxsl`) skyboxes to each zone independently.
+- **Decals, Biome Layers & Spatial Reverb (PixoScript)**: Zone load and combat scripts can spawn/remove ground decals (`pixos.spawn_decal`, `pixos.remove_decal`, `pixos.clear_decals`), toggle named biome/state entity layers (`pixos.set_layer_visible`), configure chunk streaming distance (`pixos.set_chunk_stream_radius`), and define atmospheric reverb presets or 3D reverb zones (`pixos.set_reverb`, `pixos.add_reverb_zone`).
 
 ---
 

@@ -379,12 +379,47 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
     spawn_decal: (optsTbl = {}) => {
       const dm = engine.renderManager?.decalManager;
       if (!dm || typeof dm.addDecal !== 'function') return null;
-      return dm.addDecal(toPlainVal(optsTbl) || {});
+      const decal = dm.addDecal(toPlainVal(optsTbl) || {});
+      return decal?.id ?? null;
+    },
+    remove_decal: idOrDecal => {
+      const dm = engine.renderManager?.decalManager;
+      if (!dm || typeof dm.removeDecal !== 'function') return false;
+      const id =
+        idOrDecal && typeof idOrDecal === 'object' ? idOrDecal.id : String(idOrDecal ?? '');
+      return id ? dm.removeDecal(id) : false;
+    },
+    get_decal_count: () => {
+      const dm = engine.renderManager?.decalManager;
+      return Array.isArray(dm?.decals) ? dm.decals.length : 0;
     },
     clear_decals: () => {
       const dm = engine.renderManager?.decalManager;
       if (!dm || typeof dm.clear !== 'function') return false;
       dm.clear();
+      return true;
+    },
+    trigger_haptics: (intensityOrOpts = 0.5, durationMs = 80) => {
+      const im = engine.inputManager;
+      if (!im || typeof im.triggerHaptics !== 'function') return false;
+      const arg =
+        typeof intensityOrOpts === 'object' && intensityOrOpts !== null
+          ? toPlainVal(intensityOrOpts) || {}
+          : Number(intensityOrOpts);
+      return im.triggerHaptics(arg, Number(durationMs) || 80);
+    },
+    squash_sprite: (spriteId, scaleX = 1.22, scaleY = 0.78, durationMs = 160) => {
+      const zone = engine.spritz?.world?.currentZone;
+      if (!zone) return false;
+      const targetId = String(spriteId || 'avatar');
+      let sprite = null;
+      if (targetId === 'avatar' && engine.spritz?.world?.avatar) {
+        sprite = engine.spritz.world.avatar;
+      } else if (Array.isArray(zone.spriteList)) {
+        sprite = zone.spriteList.find(s => s?.id === targetId || s?.name === targetId) || null;
+      }
+      if (!sprite || typeof sprite.triggerSquashStretch !== 'function') return false;
+      sprite.triggerSquashStretch(Number(scaleX) || 1.22, Number(scaleY) || 0.78, Number(durationMs) || 160);
       return true;
     },
   };

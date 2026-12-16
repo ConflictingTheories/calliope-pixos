@@ -1,5 +1,6 @@
 pixos.stop_stems('haven_bgm', 0.8)
 pixos.play_bgm('audio/music/sanctum_boss.ogg', { fadeIn = 0.8, loop = true })
+if pixos.set_reverb then pixos.set_reverb('cathedral', 0.52) end
 pixos.ui.toast(pixos.t('zone.obsidian_sanctum'), { kind = 'warning', durationMs = 2600 })
 if not pixos.get_flag('vespera_intro_seen') then
   pixos.set_flag('vespera_intro_seen', true)

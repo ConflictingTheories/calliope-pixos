@@ -79,6 +79,10 @@ export default class InputManager {
     this._suppressedKeys = new Set();
     /** @type {Set<string>} Codes held during flushTransientInput that must be released before re-triggering */
     this._suppressedCodes = new Set();
+    /** @type {Map<string, number>} Action -> timestamp (ms) of most recent rising edge for input buffering */
+    this._actionBuffers = new Map();
+    /** @type {number} Default input buffer window in milliseconds */
+    this.defaultBufferMs = 150;
   }
 
   /**
@@ -223,6 +227,7 @@ export default class InputManager {
     this.actionStates = {};
     this.actionPressed = {};
     this.virtualActions = {};
+    this._actionBuffers?.clear?.();
     if (!this._suppressedKeys) this._suppressedKeys = new Set();
     if (!this._suppressedCodes) this._suppressedCodes = new Set();
     if (this.keyboard) {
@@ -327,9 +332,11 @@ export default class InputManager {
       this.actionStates[action] = active;
       this.actionPressed[action] = active && !wasActive;
 
-      // Trigger hooks for single-press events (rising edge)
+      // Trigger hooks for single-press events (rising edge) & record input buffer timestamp
       if (active && !wasActive) {
-        this.lastActionTime[action] = performance.now();
+        const now = performance.now();
+        this.lastActionTime[action] = now;
+        this._actionBuffers.set(action, now);
         if (this.hooks[action]) {
           this.hooks[action].forEach(hook => hook(action, this.currentMode));
         }
@@ -353,6 +360,97 @@ export default class InputManager {
    */
   isActionPressed(action) {
     return !!this.actionPressed[action];
+  }
+
+  /**
+   * Manually records an action press into the input buffer.
+   * @param {string} action - Action name.
+   * @param {number} [nowMs] - Optional timestamp override (ms).
+   */
+  bufferAction(action, nowMs = performance.now()) {
+    if (!action) return;
+    this._actionBuffers.set(action, nowMs);
+  }
+
+  /**
+   * Checks whether an action was pressed within the given buffer window (without consuming it).
+   * @param {string} action - Action name.
+   * @param {number} [windowMs] - Buffer window in ms (default: 150).
+   * @param {number} [nowMs] - Optional timestamp override (ms).
+   * @returns {boolean}
+   */
+  isActionBuffered(action, windowMs = this.defaultBufferMs, nowMs = performance.now()) {
+    if (this.actionPressed[action]) return true;
+    const ts = this._actionBuffers.get(action);
+    if (ts === undefined) return false;
+    if (nowMs - ts <= Math.max(0, Number(windowMs) || 0)) return true;
+    this._actionBuffers.delete(action);
+    return false;
+  }
+
+  /**
+   * Consumes a buffered action if pressed within `windowMs`, returning true once.
+   * @param {string} action - Action name.
+   * @param {number} [windowMs] - Buffer window in ms (default: 150).
+   * @param {number} [nowMs] - Optional timestamp override (ms).
+   * @returns {boolean}
+   */
+  consumeBufferedAction(action, windowMs = this.defaultBufferMs, nowMs = performance.now()) {
+    if (!this.isActionBuffered(action, windowMs, nowMs)) return false;
+    this._actionBuffers.delete(action);
+    this.actionPressed[action] = false;
+    return true;
+  }
+
+  /**
+   * Clears all pending buffered actions.
+   */
+  clearBufferedActions() {
+    this._actionBuffers.clear();
+  }
+
+  /**
+   * Triggers tactile haptic feedback on connected gamepads (dual-rumble) or mobile devices.
+   * Safe no-op in headless/unsupported environments.
+   * @param {number|object} [intensityOrOpts=0.5] - Intensity (0..1) or options object.
+   * @param {number} [durationMs=80] - Duration in milliseconds.
+   * @returns {boolean} True if a haptic actuator or vibration API was invoked.
+   */
+  triggerHaptics(intensityOrOpts = 0.5, durationMs = 80) {
+    const opts =
+      typeof intensityOrOpts === 'object' && intensityOrOpts !== null
+        ? intensityOrOpts
+        : { intensity: intensityOrOpts, durationMs };
+    const clamp01 = v => Math.max(0, Math.min(1, Number(v)));
+    const base = Number.isFinite(Number(opts.intensity)) ? clamp01(opts.intensity) : 0.5;
+    const weak = Number.isFinite(Number(opts.weakMagnitude)) ? clamp01(opts.weakMagnitude) : base * 0.65;
+    const strong = Number.isFinite(Number(opts.strongMagnitude)) ? clamp01(opts.strongMagnitude) : base;
+    const dur = Math.max(10, Math.min(2000, Math.round(Number(opts.durationMs ?? durationMs) || 80)));
+    let triggered = false;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+        const pads = navigator.getGamepads() || [];
+        for (const pad of pads) {
+          const act = pad?.vibrationActuator;
+          if (act && typeof act.playEffect === 'function') {
+            act.playEffect('dual-rumble', {
+              startDelay: 0,
+              duration: dur,
+              weakMagnitude: weak,
+              strongMagnitude: strong,
+            });
+            triggered = true;
+          }
+        }
+      }
+      if (!triggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(dur);
+        triggered = true;
+      }
+    } catch {
+      return false;
+    }
+    return triggered;
   }
 
   /**
@@ -620,6 +718,7 @@ export default class InputManager {
     this.virtualActions = {};
     this._suppressedKeys?.clear?.();
     this._suppressedCodes?.clear?.();
+    this._actionBuffers?.clear?.();
     if (this.mouse) {
       this.mouse.clickedTile = null;
     }

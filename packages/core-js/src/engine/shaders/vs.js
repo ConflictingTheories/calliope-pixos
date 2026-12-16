@@ -45,6 +45,10 @@ export default function vs() {
 
   uniform vec3 u_scale;
   uniform float uDepthBias;
+  uniform float uWindTime;
+  uniform float uWindStrength;
+  uniform vec2 uWindDirection;
+  uniform float uSwayWeight;
 
   void main(void) {
     vec3 safeScale = vec3(
@@ -56,6 +60,15 @@ export default function vs() {
     vec3 invScaledNormal = aVertexNormal / safeScale;
 
     vPosition = uModelMatrix * vec4(scaledPosition, 1.0);
+    // GPU Secondary Motion: foliage, banners, grass, and cloth wind sway anchored at base (z == 0)
+    if (uSwayWeight > 0.001 && uWindStrength > 0.001) {
+      float heightFactor = clamp(scaledPosition.z, 0.0, 2.5);
+      float phase = uWindTime * 2.4 + vPosition.x * 0.75 + vPosition.y * 0.55;
+      float gust = sin(phase) * 0.7 + sin(phase * 2.13 + 1.1) * 0.3;
+      float swayAmp = gust * uWindStrength * uSwayWeight * heightFactor * 0.14;
+      vec2 windDir = length(uWindDirection) > 0.001 ? normalize(uWindDirection) : vec2(1.0, 0.35);
+      vPosition.xy += windDir * swayAmp;
+    }
     vWorldVertex = vPosition;
     vTextureCoord = aTextureCoord;
     vTransformedNormal = uNormalMatrix * invScaledNormal;
@@ -64,7 +77,7 @@ export default function vs() {
     vVertexEmissive = aVertexEmissive;
 
     // Pass fragment position to fragment shader
-    vFragPos = vec3(uModelMatrix * vec4(scaledPosition, 1.0));
+    vFragPos = vec3(vPosition);
 
     // Calculate view direction and world-space camera distance safely
     vec3 toCam = uCameraPosition - vFragPos;

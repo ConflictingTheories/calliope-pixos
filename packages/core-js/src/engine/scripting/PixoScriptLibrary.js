@@ -374,6 +374,26 @@ export default class PixoScriptLibrary {
           return false;
         }
       },
+      is_action_buffered: (action, windowMs = 150) => {
+        try {
+          return typeof engine.inputManager?.isActionBuffered === 'function'
+            ? engine.inputManager.isActionBuffered(action, Number(windowMs) || 150)
+            : false;
+        } catch (e) {
+          console.warn('is_action_buffered failed', e);
+          return false;
+        }
+      },
+      consume_buffered_action: (action, windowMs = 150) => {
+        try {
+          return typeof engine.inputManager?.consumeBufferedAction === 'function'
+            ? engine.inputManager.consumeBufferedAction(action, Number(windowMs) || 150)
+            : false;
+        } catch (e) {
+          console.warn('consume_buffered_action failed', e);
+          return false;
+        }
+      },
       get_action_input: action => {
         try {
           return engine.inputManager ? engine.inputManager.getActionInput(action) : null;

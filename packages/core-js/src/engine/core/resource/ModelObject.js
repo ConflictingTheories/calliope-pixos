@@ -98,6 +98,10 @@ export default class ModelObject extends Loadable {
     this.animationTime = 0;
     this._lastAnimTickMs = null;
     this._gltfPose = null;
+    this.swayWeight = 0;
+    this.sortLayer = 'default';
+    this.layer = null;
+    this.biomeLayer = null;
   }
 
   /**
@@ -133,6 +137,10 @@ export default class ModelObject extends Loadable {
     if (instanceData.rotation) this.rotation = instanceData.rotation;
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
+    if (instanceData.layer !== undefined) this.layer = instanceData.layer;
+    if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
     let mesh = instanceData.mesh;
 
     // Mesh bounds
@@ -255,6 +263,10 @@ export default class ModelObject extends Loadable {
       this.contactFootprint = instanceData.contactFootprint;
     if (instanceData.underpassWalkable !== undefined)
       this.underpassWalkable = instanceData.underpassWalkable;
+    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
+    if (instanceData.layer !== undefined) this.layer = instanceData.layer;
+    if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
 
     if (this.isGLTF && Array.isArray(this.gltfMeshes) && this.gltfMeshes.length > 0) {
       let maxX = null,
@@ -592,6 +604,7 @@ export default class ModelObject extends Loadable {
           isSelected: this.isSelected,
           receiveShadow: this.receiveShadow !== false,
           scale: effScale,
+          swayWeight: this.swayWeight || 0,
           sampler: 0.0,
         });
       }
@@ -680,6 +693,7 @@ export default class ModelObject extends Loadable {
           rm.shaderProgram.setMatrixUniforms({
             isSelected: this.isSelected,
             receiveShadow: this.receiveShadow !== false,
+            swayWeight: this.swayWeight || 0,
             colorMultiplier: this.isSelected
               ? this.engine.frameCount & 0x8
                 ? [1, 0, 0, 1]
@@ -720,6 +734,7 @@ export default class ModelObject extends Loadable {
         rm.shaderProgram.setMatrixUniforms({
           isSelected: this.isSelected,
           receiveShadow: this.receiveShadow !== false,
+          swayWeight: this.swayWeight || 0,
           colorMultiplier: this.isSelected
             ? this.engine.frameCount & 0x8
               ? [1, 0, 0, 1]
@@ -828,6 +843,7 @@ export default class ModelObject extends Loadable {
         receiveShadow: this.receiveShadow !== false,
         colorMultiplier: [1, 1, 1, 1],
         scale: this.scale,
+        swayWeight: this.swayWeight || 0,
         sampler: 1.0,
       });
     }

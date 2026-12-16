@@ -1053,6 +1053,46 @@ export default class RenderManager {
   };
 
   /**
+   * Records a frame duration (ms) into the rolling frame-budget profiler.
+   * @param {number} frameTimeMs
+   */
+  recordFrameTime = frameTimeMs => {
+    this.stats.recordFrame(frameTimeMs);
+  };
+
+  /**
+   * Returns combined render counters and rolling 60-frame budget profiler metrics.
+   * @returns {object}
+   */
+  getPerformanceReport = () => ({
+    ...this.getStats(),
+    frameBudget: this.stats.getFrameBudgetReport(),
+  });
+
+  /**
+   * Eagerly compiles/warms named post-processing effect shaders during load screens
+   * to prevent first-frame shader-compilation hitches.
+   * @param {string[]} [effectNames=['bloom', 'vignette', 'colorGrade', 'focalShift']]
+   * @returns {string[]} List of precached effect names.
+   */
+  precacheShaders = (effectNames = ['bloom', 'vignette', 'colorGrade', 'focalShift']) => {
+    const em = this.effectManager;
+    if (!em || typeof em.getEffectProgram !== 'function') return [];
+    const warmed = [];
+    for (const name of effectNames) {
+      if (!name) continue;
+      try {
+        if (em.getEffectProgram(String(name))) {
+          warmed.push(String(name));
+        }
+      } catch {
+        // Ignore unavailable effect shader in headless/partial contexts
+      }
+    }
+    return warmed;
+  };
+
+  /**
    * Effect-program cache lookup with hit/miss instrumentation (P4-05).
    * @param {string} id - program id
    * @returns {WebGLProgram|undefined}

@@ -19,6 +19,18 @@
 import { createMachine } from '../stateMachine.js';
 
 /**
+ * Built-in procedural reverb presets for 2.5D HD environments.
+ */
+export const REVERB_PRESETS = {
+  none: { duration: 0, decay: 1, wet: 0 },
+  outdoor: { duration: 0.45, decay: 4.5, wet: 0.1 },
+  room: { duration: 0.85, decay: 3.2, wet: 0.22 },
+  hall: { duration: 1.8, decay: 2.2, wet: 0.38 },
+  cavern: { duration: 3.2, decay: 1.5, wet: 0.58 },
+  cathedral: { duration: 4.0, decay: 1.4, wet: 0.65 },
+};
+
+/**
  * @typedef {object} AudioChannel
  * @property {string} name - Channel name
  * @property {GainNode} gainNode - Volume control node
@@ -149,6 +161,14 @@ export default class AudioSystem {
     this._trackIdSeq = 0;
     /** @type {string|null} Currently playing music track key for deduplication */
     this._currentMusicKey = null;
+    /** @type {Map<string, AudioBuffer>} Cached impulse responses by preset name */
+    this._impulseCache = new Map();
+    /** @type {string} Currently active reverb preset */
+    this.activeReverbPreset = 'none';
+    /** @type {Map<string, { id: string, x: number, y: number, z: number, radius: number, preset: string, wet?: number, priority: number }>} */
+    this.reverbZones = new Map();
+    /** @type {Map<string, string[]>} Surface name -> list of footstep audio URLs */
+    this.footstepMap = new Map();
   }
 
   /**
@@ -903,10 +923,10 @@ export default class AudioSystem {
    * @returns {AudioBuffer}
    */
   createImpulseResponse(duration = 2, decay = 2) {
-    if (!this.context) return null;
+    if (!this.context || typeof this.context.createBuffer !== 'function') return null;
 
-    const sampleRate = this.context.sampleRate;
-    const length = sampleRate * duration;
+    const sampleRate = this.context.sampleRate || 44100;
+    const length = Math.max(1, Math.floor(sampleRate * duration));
     const impulse = this.context.createBuffer(2, length, sampleRate);
 
     for (let channel = 0; channel < 2; channel++) {
@@ -924,7 +944,7 @@ export default class AudioSystem {
    * @param {AudioBuffer} [impulse] - Custom impulse response
    */
   enableReverb(impulse = null) {
-    if (!this.context) return;
+    if (!this.context || typeof this.context.createConvolver !== 'function') return;
 
     if (this.reverb) {
       try {
@@ -958,9 +978,148 @@ export default class AudioSystem {
    * Disables reverb.
    */
   disableReverb() {
+    this.activeReverbPreset = 'none';
     if (this.reverbGain) {
       this.reverbGain.gain.value = 0;
     }
+  }
+
+  /**
+   * Applies a named environmental reverb preset (`none`, `outdoor`, `room`, `hall`, `cavern`, `cathedral`).
+   * Lazily caches the procedural impulse response per preset.
+   * @param {string} presetName
+   * @param {number} [wetOverride]
+   * @returns {boolean}
+   */
+  setReverbPreset(presetName, wetOverride) {
+    const key = String(presetName || 'none').toLowerCase();
+    const spec = REVERB_PRESETS[key];
+    if (!spec) return false;
+    this.activeReverbPreset = key;
+    if (key === 'none' || (wetOverride !== undefined && Number(wetOverride) <= 0)) {
+      this.disableReverb();
+      return true;
+    }
+    const wet = Math.max(0, Math.min(1, wetOverride !== undefined ? Number(wetOverride) : spec.wet));
+    if (this.context) {
+      let ir = this._impulseCache.get(key);
+      if (!ir) {
+        ir = this.createImpulseResponse(spec.duration, spec.decay);
+        if (ir) this._impulseCache.set(key, ir);
+      }
+      if (ir) {
+        this.enableReverb(ir);
+        this.setReverbAmount(wet);
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Registers a spatial 3D reverb zone (sphere) that automatically blends reverb when the listener enters.
+   * @param {string} id
+   * @param {{ pos?: number[], x?: number, y?: number, z?: number, radius?: number, preset?: string, wet?: number, priority?: number }} cfg
+   * @returns {object|null}
+   */
+  addReverbZone(id, cfg = {}) {
+    if (!id) return null;
+    const rawPos = cfg.pos || [cfg.x ?? 0, cfg.y ?? 0, cfg.z ?? 0];
+    const zone = {
+      id: String(id),
+      x: Number(rawPos[0]) || 0,
+      y: Number(rawPos[1]) || 0,
+      z: Number(rawPos[2]) || 0,
+      radius: Math.max(0.5, Number(cfg.radius) || 6),
+      preset: String(cfg.preset || 'hall').toLowerCase(),
+      wet: cfg.wet !== undefined ? Number(cfg.wet) : undefined,
+      priority: Number(cfg.priority) || 0,
+    };
+    this.reverbZones.set(zone.id, zone);
+    return zone;
+  }
+
+  /**
+   * Removes a registered reverb zone by ID.
+   * @param {string} id
+   * @returns {boolean}
+   */
+  removeReverbZone(id) {
+    return this.reverbZones.delete(String(id));
+  }
+
+  /**
+   * Clears all registered spatial reverb zones.
+   */
+  clearReverbZones() {
+    this.reverbZones.clear();
+  }
+
+  /**
+   * Evaluates registered reverb zones against a listener position and applies the highest-priority match.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} [z=0]
+   * @returns {string} Active reverb preset name.
+   */
+  updateReverbZones(x, y, z = 0) {
+    let best = null;
+    let bestDistSq = Infinity;
+    for (const zone of this.reverbZones.values()) {
+      const dx = x - zone.x;
+      const dy = y - zone.y;
+      const dz = z - zone.z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 <= zone.radius * zone.radius) {
+        if (
+          !best ||
+          zone.priority > best.priority ||
+          (zone.priority === best.priority && d2 < bestDistSq)
+        ) {
+          best = zone;
+          bestDistSq = d2;
+        }
+      }
+    }
+    const targetPreset = best ? best.preset : 'none';
+    if (targetPreset !== this.activeReverbPreset) {
+      this.setReverbPreset(targetPreset, best?.wet);
+    }
+    return this.activeReverbPreset;
+  }
+
+  /**
+   * Registers surface-aware footstep SFX variants (e.g. `{ stone: [...], grass: [...], water: [...] }`).
+   * @param {Record<string, string|string[]>} surfaceMap
+   */
+  registerFootstepMap(surfaceMap = {}) {
+    if (!surfaceMap || typeof surfaceMap !== 'object') return;
+    for (const [surface, sounds] of Object.entries(surfaceMap)) {
+      const list = Array.isArray(sounds) ? sounds.filter(Boolean) : sounds ? [sounds] : [];
+      if (list.length > 0) {
+        this.footstepMap.set(String(surface).toLowerCase(), list);
+      }
+    }
+  }
+
+  /**
+   * Plays a randomized surface-aware footstep sound with subtle pitch variation.
+   * @param {string} [surface='default']
+   * @param {{ volume?: number, position?: number[], pitchJitter?: number }} [opts={}]
+   * @returns {Promise<string|null>}
+   */
+  async playFootstep(surface = 'default', opts = {}) {
+    const key = String(surface || 'default').toLowerCase();
+    const list = this.footstepMap.get(key) || this.footstepMap.get('default');
+    if (!list || list.length === 0) return null;
+    const src = list[Math.floor(Math.random() * list.length)];
+    const jitter = Math.max(0, Math.min(0.3, Number(opts.pitchJitter ?? 0.08)));
+    const pitch = 1.0 + (Math.random() * 2 - 1) * jitter;
+    return this.play(src, {
+      channel: 'sfx',
+      volume: opts.volume ?? 0.55,
+      pitch,
+      position: opts.position || null,
+    });
   }
 
   /**

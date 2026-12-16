@@ -85,6 +85,7 @@ function createMockGL() {
     deleteTexture: vi.fn(),
     uniform1f: vi.fn((loc, val) => loc && uniformValues.set(loc.name, val)),
     uniform1i: vi.fn((loc, val) => loc && uniformValues.set(loc.name, val)),
+    uniform2f: vi.fn((loc, a, b) => loc && uniformValues.set(loc.name, [a, b])),
     uniform3f: vi.fn((loc, a, b, c) => loc && uniformValues.set(loc.name, [a, b, c])),
     uniform3fv: vi.fn((loc, arr) => loc && uniformValues.set(loc.name, Array.from(arr))),
     uniform4f: vi.fn((loc, a, b, c, d) => loc && uniformValues.set(loc.name, [a, b, c, d])),

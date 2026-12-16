@@ -94,5 +94,38 @@ export function createAudioBindings({ engine, toPlainVal }) {
     stop_stems: (groupId, fadeOut = 1.0) => {
       engine.audioSystem?.stopStems?.(groupId, fadeOut);
     },
+    play_spatial_sfx: (src, posTbl, optsTbl = {}) => {
+      const audio = engine.audioSystem;
+      if (!audio || typeof audio.play !== 'function') return null;
+      const rawPos = toPlainVal(posTbl) || [0, 0, 0];
+      const position = Array.isArray(rawPos)
+        ? [Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0]
+        : [Number(rawPos.x) || 0, Number(rawPos.y) || 0, Number(rawPos.z) || 0];
+      const opts = toPlainVal(optsTbl) || {};
+      return audio.play(String(src), { channel: 'sfx', ...opts, position });
+    },
+    set_reverb: (presetOrAmount = 'none', wetOverride) => {
+      const audio = engine.audioSystem;
+      if (!audio) return false;
+      if (typeof presetOrAmount === 'number') {
+        audio.setReverbAmount?.(presetOrAmount);
+        return true;
+      }
+      return audio.setReverbPreset?.(String(presetOrAmount), wetOverride) ?? false;
+    },
+    add_reverb_zone: (id, cfgTbl = {}) => {
+      const audio = engine.audioSystem;
+      if (!audio || typeof audio.addReverbZone !== 'function') return false;
+      return Boolean(audio.addReverbZone(String(id), toPlainVal(cfgTbl) || {}));
+    },
+    clear_reverb_zones: () => {
+      engine.audioSystem?.clearReverbZones?.();
+      return true;
+    },
+    play_footstep: (surface = 'default', optsTbl = {}) => {
+      const audio = engine.audioSystem;
+      if (!audio || typeof audio.playFootstep !== 'function') return null;
+      return audio.playFootstep(String(surface || 'default'), toPlainVal(optsTbl) || {});
+    },
   };
 }

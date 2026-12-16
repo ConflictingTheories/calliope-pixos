@@ -13,20 +13,23 @@
     "groundAmbient": [0.28, 0.36, 0.24],
     "fogColor": [0.85, 0.9, 0.82],
     "fogDensity": 0.22,
-    "fogHeightFalloff": 0.3
+    "fogHeightFalloff": 0.3,
+    "windStrength": 0.42
   },
   "objects": [
     {
       "id": "garden_tree_nw",
       "type": "tree-high",
       "pos": [3, 3, 0],
-      "scale": [1, 1, 1]
+      "scale": [1, 1, 1],
+      "swayWeight": 0.35
     },
     {
       "id": "garden_tree_ne",
       "type": "tree-crooked",
       "pos": [14, 3, 0],
-      "scale": [1, 1, 1]
+      "scale": [1, 1, 1],
+      "swayWeight": 0.35
     },
     {
       "id": "garden_gate_w",

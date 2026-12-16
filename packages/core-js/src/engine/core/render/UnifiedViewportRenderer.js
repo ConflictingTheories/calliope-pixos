@@ -412,6 +412,10 @@ function getCanonicalProgramInfo(state, gl, program) {
     uMetallic: gl.getUniformLocation(program, 'uMetallic'),
     uRoughness: gl.getUniformLocation(program, 'uRoughness'),
     uWetness: gl.getUniformLocation(program, 'uWetness'),
+    uWindTime: gl.getUniformLocation(program, 'uWindTime'),
+    uWindStrength: gl.getUniformLocation(program, 'uWindStrength'),
+    uWindDirection: gl.getUniformLocation(program, 'uWindDirection'),
+    uSwayWeight: gl.getUniformLocation(program, 'uSwayWeight'),
     uDiffuse: gl.getUniformLocation(program, 'uDiffuse'),
     uSpecular: gl.getUniformLocation(program, 'uSpecular'),
     uSpecularExponent: gl.getUniformLocation(program, 'uSpecularExponent'),
@@ -860,6 +864,13 @@ export function renderViewportFrame(
   if (info.uMetallic) gl.uniform1f(info.uMetallic, 0.0);
   if (info.uRoughness) gl.uniform1f(info.uRoughness, 0.55);
   if (info.uWetness) gl.uniform1f(info.uWetness, resolvedAtmo.wetness ?? 0.0);
+  if (info.uWindTime) gl.uniform1f(info.uWindTime, (performance.now?.() || 0) * 0.001);
+  if (info.uWindStrength) gl.uniform1f(info.uWindStrength, resolvedAtmo.windStrength ?? 0.0);
+  if (info.uWindDirection && gl.uniform2f) {
+    const wd = resolvedAtmo.windDirection || [1.0, 0.35];
+    gl.uniform2f(info.uWindDirection, wd[0] ?? 1.0, wd[1] ?? 0.35);
+  }
+  if (info.uSwayWeight) gl.uniform1f(info.uSwayWeight, 0.0);
   if (info.uHdrOutput) {
     const hdrActive = Boolean(postActive && state.effectManager?.isHdrActive?.());
     gl.uniform1f(info.uHdrOutput, hdrActive ? 1.0 : 0.0);

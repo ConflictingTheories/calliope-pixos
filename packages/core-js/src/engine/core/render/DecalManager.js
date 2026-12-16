@@ -61,7 +61,10 @@ export default class DecalManager {
    * @returns {Record<string, any>}
    */
   addDecal(opts = {}) {
-    const rawPos = opts.pos || opts.position || [0, 0, 0];
+    const rawPos =
+      opts.pos ||
+      opts.position ||
+      (opts.x !== undefined || opts.y !== undefined ? [opts.x ?? 0, opts.y ?? 0, opts.z ?? 0] : [0, 0, 0]);
     const pos = Array.isArray(rawPos)
       ? [Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0]
       : [Number(rawPos.x) || 0, Number(rawPos.y) || 0, Number(rawPos.z) || 0];

@@ -705,6 +705,23 @@ export default class GLEngine {
     this.timer.deltaTime = timestamp - this.time;
     this.time = timestamp;
 
+    // Record rolling frame budget sample (skip frame 1 bootstrap spike)
+    if (this.frameCount > 1 && this.timer.deltaTime > 0) {
+      this.renderManager?.recordFrameTime?.(this.timer.deltaTime);
+    }
+
+    // Update spatial audio reverb zones based on active avatar position
+    if (this.audioSystem?.reverbZones?.size > 0) {
+      const avPos =
+        this.spritz?.world?.avatar?.pos || this.spritz?.world?.currentZone?.avatar?.pos || null;
+      if (avPos) {
+        const ax = Array.isArray(avPos) ? avPos[0] : (avPos.x ?? 0);
+        const ay = Array.isArray(avPos) ? avPos[1] : (avPos.y ?? 0);
+        const az = Array.isArray(avPos) ? (avPos[2] ?? 0) : (avPos.z ?? 0);
+        this.audioSystem.updateReverbZones(ax, ay, az);
+      }
+    }
+
     // Update Input Manager
     this.inputManager.update();
 

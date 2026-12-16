@@ -13,7 +13,8 @@
     "groundAmbient": [0.26, 0.34, 0.24],
     "fogColor": [0.76, 0.86, 0.96],
     "fogDensity": 0.16,
-    "fogHeightFalloff": 0.28
+    "fogHeightFalloff": 0.28,
+    "windStrength": 0.35
   },
   "objects": [
     {
@@ -32,7 +33,8 @@
       "id": "keep_banner_w",
       "type": "castle-flag-banner-long",
       "pos": [5, 2, 1],
-      "scale": [0.95, 0.95, 0.95]
+      "scale": [0.95, 0.95, 0.95],
+      "swayWeight": 0.45
     },
     {
       "id": "tree_nw",

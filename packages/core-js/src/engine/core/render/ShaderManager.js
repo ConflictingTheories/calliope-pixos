@@ -272,6 +272,11 @@ export default class ShaderManager {
     shaderProgram.uMetallic = gl.getUniformLocation(shaderProgram, 'uMetallic');
     shaderProgram.uRoughness = gl.getUniformLocation(shaderProgram, 'uRoughness');
     shaderProgram.uWetness = gl.getUniformLocation(shaderProgram, 'uWetness');
+    // Phase 4: GPU secondary motion (foliage/banner wind sway)
+    shaderProgram.uWindTime = gl.getUniformLocation(shaderProgram, 'uWindTime');
+    shaderProgram.uWindStrength = gl.getUniformLocation(shaderProgram, 'uWindStrength');
+    shaderProgram.uWindDirection = gl.getUniformLocation(shaderProgram, 'uWindDirection');
+    shaderProgram.uSwayWeight = gl.getUniformLocation(shaderProgram, 'uSwayWeight');
 
     // Shadow mapping uniforms
     shaderProgram.uShadowsEnabled = gl.getUniformLocation(shaderProgram, 'uShadowsEnabled');
@@ -358,6 +363,7 @@ export default class ShaderManager {
       metallic = 0.0,
       roughness = 0.55,
       wetness = null,
+      swayWeight = 0.0,
     }) {
       // Ensure this program is active before setting uniforms
       gl.useProgram(shaderProgram);
@@ -491,6 +497,13 @@ export default class ShaderManager {
       if (this.uMetallic) gl.uniform1f(this.uMetallic, Number(metallic) || 0.0);
       if (this.uRoughness) gl.uniform1f(this.uRoughness, Number(roughness ?? 0.55));
       if (this.uWetness) gl.uniform1f(this.uWetness, Number(wetness ?? atm.wetness ?? 0.0));
+      if (this.uWindTime) gl.uniform1f(this.uWindTime, (performance.now?.() || 0) * 0.001);
+      if (this.uWindStrength) gl.uniform1f(this.uWindStrength, Number(atm.windStrength ?? 0.0));
+      if (this.uWindDirection && gl.uniform2f) {
+        const wd = atm.windDirection || [1.0, 0.35];
+        gl.uniform2f(this.uWindDirection, Number(wd[0] ?? 1.0), Number(wd[1] ?? 0.35));
+      }
+      if (this.uSwayWeight) gl.uniform1f(this.uSwayWeight, Number(swayWeight) || 0.0);
 
       // Upload point lights & shadow map uniforms once per engine frame
       const frame = self.engine?.frameCount ?? -1;

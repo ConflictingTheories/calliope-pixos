@@ -79,6 +79,44 @@ export default class Sprite extends Loadable {
     this._zip = null;
     this.sortLayer = 'character';
     this.zBias = 0;
+    this.swayWeight = 0;
+    this.layer = null;
+    this.biomeLayer = null;
+    this._squash = null;
+  }
+
+  /**
+   * Triggers a foot-anchored squash & stretch elastic impulse that eases back to (1, 1).
+   * @param {number} [scaleX=1.22] - Initial horizontal scale multiplier.
+   * @param {number} [scaleY=0.78] - Initial vertical scale multiplier.
+   * @param {number} [durationMs=160] - Recovery duration in milliseconds.
+   * @param {number} [nowMs] - Optional timestamp override (ms).
+   */
+  triggerSquashStretch(scaleX = 1.22, scaleY = 0.78, durationMs = 160, nowMs = performance.now()) {
+    this._squash = {
+      startX: Math.max(0.25, Math.min(3.0, Number(scaleX) || 1)),
+      startY: Math.max(0.25, Math.min(3.0, Number(scaleY) || 1)),
+      startMs: nowMs,
+      durationMs: Math.max(16, Number(durationMs) || 160),
+    };
+  }
+
+  /**
+   * Evaluates the current squash & stretch scale pair `[scaleX, scaleY]`.
+   * @param {number} [nowMs] - Optional timestamp override (ms).
+   * @returns {[number, number]}
+   */
+  getSquashScale(nowMs = performance.now()) {
+    const sq = this._squash;
+    if (!sq) return [1, 1];
+    const t = (nowMs - sq.startMs) / sq.durationMs;
+    if (t >= 1) {
+      this._squash = null;
+      return [1, 1];
+    }
+    const clamped = Math.max(0, t);
+    const decay = (1 - clamped) * (1 - clamped);
+    return [1 + (sq.startX - 1) * decay, 1 + (sq.startY - 1) * decay];
   }
 
   /**
@@ -122,6 +160,9 @@ export default class Sprite extends Loadable {
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
+    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.layer !== undefined) this.layer = instanceData.layer;
+    if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
     // Step Handler
     if (instanceData.onStep && typeof instanceData.onStep == 'function') {
       let stepParent = this.onStep;
@@ -236,6 +277,9 @@ export default class Sprite extends Loadable {
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
+    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.layer !== undefined) this.layer = instanceData.layer;
+    if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
     if (instanceData.onStep && typeof instanceData.onStep == 'function') {
       let stepParent = this.onStep;
       this.onStep = async () => {
@@ -942,6 +986,8 @@ export default class Sprite extends Loadable {
         }
       };
 
+      const [sqX, sqY] = this.getSquashScale();
+      const spriteScale = sqX !== 1 || sqY !== 1 ? [sqX, 1.0, sqY] : undefined;
       if (!hasLayers) {
         this.texture.attach();
         rm.shaderProgram.setMatrixUniforms({
@@ -952,6 +998,8 @@ export default class Sprite extends Loadable {
           rimLightStrength: spriteRimStrength,
           rimLightColor: spriteRimColor,
           depthBias: this.zBias || 0,
+          swayWeight: this.swayWeight || 0,
+          ...(spriteScale ? { scale: spriteScale } : {}),
           sampler: 1.0,
           ...(baseMultiplier ? { colorMultiplier: baseMultiplier } : {}),
         });
@@ -985,6 +1033,8 @@ export default class Sprite extends Loadable {
             rimLightStrength: spriteRimStrength,
             rimLightColor: spriteRimColor,
             depthBias: this.zBias || 0,
+            swayWeight: this.swayWeight || 0,
+            ...(spriteScale ? { scale: spriteScale } : {}),
             sampler: 1.0,
             ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: [1, 1, 1, 1] }),
           });

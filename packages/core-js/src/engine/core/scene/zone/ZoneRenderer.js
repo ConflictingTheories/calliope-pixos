@@ -50,6 +50,8 @@ export function applyAtmosphere(zone, atmOverride = null) {
     rimLightColor: atm.rimLightColor || [0.85, 0.9, 1.0],
     bounceStrength: atm.bounceStrength ?? 0.18,
     wetness: atm.wetness ?? 0.0,
+    windStrength: atm.windStrength ?? 0.0,
+    windDirection: atm.windDirection || [1.0, 0.35],
     fogHeightFalloff: atm.fogHeightFalloff ?? 0.0,
   };
   rm.ambientColor = rm.atmosphere.skyAmbient;
@@ -441,7 +443,28 @@ export function drawZone(zone) {
         ? performance.now() * 0.001
         : (zone.engine.time || 0) * 0.001;
     updateAnimatedChunks(zone.chunks, zone.tileset, timeSec, gl);
+    const streamRadius = Number.isFinite(zone.chunkStreamRadius) ? zone.chunkStreamRadius : Infinity;
+    const focusPos =
+      streamRadius < Infinity
+        ? zone.avatar?.pos ||
+          zone.world?.avatar?.pos ||
+          rm.camera?.target ||
+          null
+        : null;
+    const focusX = focusPos ? (Array.isArray(focusPos) ? focusPos[0] : focusPos.x ?? 0) : 0;
+    const focusY = focusPos ? (Array.isArray(focusPos) ? focusPos[1] : focusPos.y ?? 0) : 0;
+
     for (const chunk of zone.chunks) {
+      if (focusPos && chunk.center) {
+        const dx = chunk.center[0] - focusX;
+        const dy = chunk.center[1] - focusY;
+        const r = streamRadius + (chunk.radius || 0);
+        if (dx * dx + dy * dy > r * r) {
+          rm.stats?.trackChunk?.(true);
+          continue;
+        }
+      }
+      rm.stats?.trackChunk?.(false);
       rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
       rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
       if (
@@ -471,6 +494,7 @@ export function drawZone(zone) {
         gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
       }
       gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
+      rm.stats?.trackDrawCall?.(1);
       if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
     }
     if (shaderProgram.aVertexNormal !== -1 && shaderProgram.aVertexNormal !== undefined) {
@@ -489,11 +513,19 @@ export function drawZone(zone) {
       gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
     }
     rm.decalManager?.render?.();
+    const isLayerVisible =
+      typeof zone.isLayerVisible === 'function' ? name => zone.isLayerVisible(name) : () => true;
     for (let i = 0; i < zone.objectList.length; i++) {
-      zone.objectList[i].draw();
+      const obj = zone.objectList[i];
+      if (!isLayerVisible(obj?.layer || obj?.biomeLayer)) continue;
+      obj.draw();
+      rm.stats?.trackDrawCall?.(1);
     }
     for (let i = 0; i < zone.spriteList.length; i++) {
-      zone.spriteList[i].draw(zone.engine);
+      const sp = zone.spriteList[i];
+      if (!isLayerVisible(sp?.layer || sp?.biomeLayer)) continue;
+      sp.draw(zone.engine);
+      rm.stats?.trackDrawCall?.(1);
     }
 
     rm.mvPopMatrix();

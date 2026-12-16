@@ -890,9 +890,13 @@ export function buildZoneChunks(zone) {
         const vNorm = rm.createBuffer(new Float32Array(chunkNorms), gl.STATIC_DRAW, 3);
         const vAO = rm.createBuffer(new Float32Array(chunkAO), gl.STATIC_DRAW, 1);
         const vEmissive = rm.createBuffer(new Float32Array(chunkEmissive), gl.STATIC_DRAW, 1);
+        const bx = zone.bounds?.[0] || 0;
+        const by = zone.bounds?.[1] || 0;
         chunks.push({
           cx,
           cy,
+          center: [bx + (startX + endX) * 0.5, by + (startY + endY) * 0.5],
+          radius: Math.hypot((endX - startX) * 0.5, (endY - startY) * 0.5),
           vPos,
           vTex,
           texData,
