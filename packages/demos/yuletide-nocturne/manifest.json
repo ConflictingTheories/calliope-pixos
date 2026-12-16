@@ -1,0 +1,302 @@
+{
+  "title": "Yuletide Nocturne: The Stolen Solstice",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.2.0",
+  "description": "A festive JRPG winter mystery reminiscent of Disgaea 2, Sword of Mana, and The Nightmare Before Christmas. Investigate clues across North Pole Square and Santa’s Workshop, fly Santa’s Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch’s Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
+  "author": "PixoSpritz",
+  "initialZones": [
+    "north_pole_square"
+  ],
+  "maps": [
+    "north_pole_square",
+    "santas_workshop",
+    "frostfang_approach",
+    "sasquatch_lair"
+  ],
+  "modes": [
+    "adventure"
+  ],
+  "tilesets": [
+    "yuletide"
+  ],
+  "sprites": [
+    "hero_base",
+    "noel",
+    "jingle",
+    "pip",
+    "nutcracker_guard",
+    "santa_claus",
+    "sasquatch",
+    "clue_footprints",
+    "clue_ribbon",
+    "clue_ledger",
+    "santas_sleigh",
+    "wardrobe_mirror",
+    "candy_cage",
+    "first_gift_box",
+    "portal_arch"
+  ],
+  "models": [
+    "models/tree-decorated-snow.obj",
+    "models/tree-snow-a.obj",
+    "models/tree-snow-b.obj",
+    "models/cabin-wall-wreath.obj",
+    "models/cabin-doorway.obj",
+    "models/cabin-roof-snow-chimney.obj",
+    "models/present-a-cube.obj",
+    "models/present-a-rectangle.obj",
+    "models/present-b-round.obj",
+    "models/candy-cane-red.obj",
+    "models/candy-cane-green.obj",
+    "models/reindeer.obj",
+    "models/sled-long.obj",
+    "models/snowman-hat.obj",
+    "models/nutcracker.obj",
+    "models/gingerbread-man.obj",
+    "models/lantern.obj",
+    "models/lights-colored.obj",
+    "models/wreath-decorated.obj",
+    "models/rocks-large.obj",
+    "models/rocks-medium.obj",
+    "models/snow-pile.obj",
+    "models/train-locomotive.obj",
+    "models/train-wagon.obj"
+  ],
+  "textures": [
+    "textures/yuletide_tiles.png",
+    "textures/ui/panel_border.png",
+    "textures/sprites/hero_base.png",
+    "textures/sprites/noel.png",
+    "textures/sprites/jingle.png",
+    "textures/sprites/pip.png",
+    "textures/sprites/nutcracker_guard.png",
+    "textures/sprites/santa_claus.png",
+    "textures/sprites/sasquatch.png",
+    "textures/sprites/clue_footprints.png",
+    "textures/sprites/clue_ribbon.png",
+    "textures/sprites/clue_ledger.png",
+    "textures/sprites/santas_sleigh.png",
+    "textures/sprites/wardrobe_mirror.png",
+    "textures/sprites/candy_cage.png",
+    "textures/sprites/first_gift_box.png",
+    "textures/sprites/portal_arch.png",
+    "textures/portraits/noel.png",
+    "textures/portraits/jingle.png",
+    "textures/portraits/pip.png",
+    "textures/portraits/nutcracker_guard.png",
+    "textures/portraits/santa_claus.png",
+    "textures/portraits/sasquatch.png",
+    "textures/sprites/overlays/outfit/outfit_elf.png",
+    "textures/sprites/overlays/hat/hat_elf.png",
+    "textures/sprites/overlays/weapon/weapon_christmas_wish.png",
+    "textures/sprites/overlays/aura/aura_christmas_wish.png",
+    "textures/sprites/overlays/outfit/outfit_winter_coat.png",
+    "textures/sprites/overlays/hat/hat_winter_beanie.png",
+    "textures/sprites/overlays/back/back_holly_cape.png",
+    "textures/sprites/overlays/hair/hair_frost_crest.png",
+    "textures/sprites/overlays/eyes/eyes_starlight.png"
+  ],
+  "audio": [
+    "audio/music/north_pole_theme.ogg",
+    "audio/music/workshop_cozy.ogg",
+    "audio/music/frostfang_lair.ogg",
+    "audio/sfx/footstep.ogg",
+    "audio/sfx/jump.ogg",
+    "audio/sfx/slash.ogg",
+    "audio/sfx/impact.ogg",
+    "audio/sfx/pickup.ogg",
+    "audio/sfx/door.ogg",
+    "audio/sfx/chime.ogg",
+    "audio/sfx/select.ogg",
+    "audio/sfx/sleigh_bells.ogg"
+  ],
+  "cutscenes": [
+    "cutscenes/yuletide_opening.pxc",
+    "cutscenes/clue_deduction.pxc",
+    "cutscenes/sleigh_flight.pxc",
+    "cutscenes/sasquatch_confrontation.pxc",
+    "cutscenes/first_gift_ceremony.pxc"
+  ],
+  "vfx": [
+    "vfx/starlight_wish.vfx.json",
+    "vfx/frost_roar.vfx.json"
+  ],
+  "characters": [
+    "characters/noel.json",
+    "characters/santa_claus.json",
+    "characters/sasquatch.json"
+  ],
+  "data": {
+    "items": "data/items.json",
+    "skills": "data/skills.json"
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "unrestricted",
+    "allowedRigProfiles": [
+      "rig_96x128_4dir",
+      "hd2d_96x128_8dir"
+    ],
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": true,
+    "allowCrossWorldSkills": true,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": false
+  },
+  "scripts": [
+    "scripts/sprites/hero_base.pxs",
+    "scripts/sprites/noel.pxs",
+    "scripts/sprites/jingle.pxs",
+    "scripts/sprites/pip.pxs",
+    "scripts/sprites/nutcracker_guard.pxs",
+    "scripts/sprites/santa_claus.pxs",
+    "scripts/sprites/sasquatch.pxs",
+    "scripts/zone/north_pole_square_load.pxs",
+    "scripts/zone/santas_workshop_load.pxs",
+    "scripts/zone/frostfang_approach_load.pxs",
+    "scripts/zone/sasquatch_lair_load.pxs",
+    "scripts/sprite/jingle_talk.pxs",
+    "scripts/sprite/nutcracker_talk.pxs",
+    "scripts/sprite/pip_talk.pxs",
+    "scripts/sprite/clue_footprints.pxs",
+    "scripts/sprite/clue_ribbon.pxs",
+    "scripts/sprite/clue_ledger.pxs",
+    "scripts/sprite/sleigh_board.pxs",
+    "scripts/sprite/sleigh_return.pxs",
+    "scripts/sprite/workshop_enter.pxs",
+    "scripts/sprite/workshop_exit.pxs",
+    "scripts/sprite/lair_enter.pxs",
+    "scripts/sprite/ridge_return.pxs",
+    "scripts/sprite/santa_cage.pxs",
+    "scripts/sprite/sasquatch_encounter.pxs",
+    "scripts/sprite/santa_workshop_talk.pxs",
+    "scripts/sprite/wardrobe_mirror.pxs"
+  ],
+  "triggers": [
+    "triggers/zone/north_pole_square_load.pxs",
+    "triggers/zone/santas_workshop_load.pxs",
+    "triggers/zone/frostfang_approach_load.pxs",
+    "triggers/zone/sasquatch_lair_load.pxs",
+    "triggers/sprite/jingle_talk.pxs",
+    "triggers/sprite/nutcracker_talk.pxs",
+    "triggers/sprite/pip_talk.pxs",
+    "triggers/sprite/clue_footprints.pxs",
+    "triggers/sprite/clue_ribbon.pxs",
+    "triggers/sprite/clue_ledger.pxs",
+    "triggers/sprite/sleigh_board.pxs",
+    "triggers/sprite/sleigh_return.pxs",
+    "triggers/sprite/workshop_enter.pxs",
+    "triggers/sprite/workshop_exit.pxs",
+    "triggers/sprite/lair_enter.pxs",
+    "triggers/sprite/ridge_return.pxs",
+    "triggers/sprite/santa_cage.pxs",
+    "triggers/sprite/sasquatch_encounter.pxs",
+    "triggers/sprite/santa_workshop_talk.pxs",
+    "triggers/sprite/wardrobe_mirror.pxs"
+  ],
+  "theme": {
+    "preset": "royal-velvet",
+    "panelBg": "rgba(14, 12, 29, 0.93)",
+    "panelBorder": "#e11d48",
+    "accentColor": "#fbbf24",
+    "textColor": "#f8fafc",
+    "mutedTextColor": "#cbd5e1",
+    "successColor": "#34d399"
+  },
+  "settings": {
+    "resolution": [
+      1280,
+      720
+    ],
+    "fullscreen": false,
+    "musicVolume": 0.78,
+    "sfxVolume": 0.9,
+    "language": "en"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": true,
+    "showMinimap": true
+  },
+  "locales": [
+    "en",
+    "fr"
+  ],
+  "defaultLocale": "en",
+  "genre": "Festive JRPG Mystery",
+  "menus": {
+    "start": {
+      "title": "YULETIDE NOCTURNE: THE STOLEN SOLSTICE",
+      "items": [
+        {
+          "label": "Begin Winter Investigation",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "BYOC .pxa Prizes & Lore",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "SOLSTICE CASEBOOK",
+      "items": [
+        "Resume",
+        "Clue Log",
+        "Elf Costume & .pxa Export",
+        "Controls"
+      ]
+    }
+  },
+  "trophies": [
+    {
+      "id": "yuletide_sleuth",
+      "title": "North Pole Sleuth",
+      "description": "Solve all 3 clues across North Pole Square and Santa’s Workshop."
+    },
+    {
+      "id": "yuletide_sleigh",
+      "title": "Aurora Sleigh Rider",
+      "description": "Ride Santa’s Enchanted Sleigh to Frostfang Glacier."
+    },
+    {
+      "id": "yuletide_first_gift",
+      "title": "Keeper of the First Gift",
+      "description": "Rescue Santa from Bramblefrost Sasquatch and earn the Christmas Wish & Elf Costume."
+    }
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Strike": "J / F",
+    "Interact": "Space / E",
+    "FestiveWheel": "Tab / M"
+  },
+  "aestheticLineage": "Disgaea 2 · Sword of Mana · The Nightmare Before Christmas"
+}

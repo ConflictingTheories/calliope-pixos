@@ -1,0 +1,102 @@
+{
+  "SNOW_DRIFT": [
+    "FLAT",
+    "SNOW_DRIFT",
+    0
+  ],
+  "SNOW_HOLLY": [
+    "FLAT",
+    "SNOW_HOLLY",
+    0
+  ],
+  "CANDY_COBBLE": [
+    "FLAT",
+    "CANDY_COBBLE",
+    0
+  ],
+  "WORKSHOP_PARQUET": [
+    "FLAT",
+    "WORKSHOP_PARQUET",
+    0
+  ],
+  "TOY_GEAR_FLOOR": [
+    "FLAT",
+    "TOY_GEAR_FLOOR",
+    0
+  ],
+  "FESTIVE_RUG": [
+    "FLAT",
+    "FESTIVE_RUG",
+    0
+  ],
+  "SLEIGH_PAD": [
+    "FLAT",
+    "SLEIGH_PAD",
+    0
+  ],
+  "ICE_CAVERN_FLOOR": [
+    "FLAT",
+    "ICE_CAVERN_FLOOR",
+    0
+  ],
+  "CANDY_LANTERN": [
+    "FLAT",
+    "CANDY_LANTERN_1",
+    0
+  ],
+  "HEARTH_FIRE": [
+    "FLAT_BLOCKED",
+    "HEARTH_FIRE_1",
+    0
+  ],
+  "ICE_CRYSTAL": [
+    "FLAT",
+    "ICE_CRYSTAL_1",
+    0
+  ],
+  "WOOD_BRIDGE": [
+    "BRIDGE_3D",
+    "WOOD_BRIDGE",
+    0
+  ],
+  "STAIR_N": [
+    "STAIR_N_3D",
+    "STAIR_N",
+    0
+  ],
+  "STAIR_S": [
+    "STAIR_S_3D",
+    "STAIR_S",
+    0
+  ],
+  "STAIR_E": [
+    "STAIR_E_3D",
+    "STAIR_E",
+    0
+  ],
+  "STAIR_W": [
+    "STAIR_W_3D",
+    "STAIR_W",
+    0
+  ],
+  "AURORA_WATER": [
+    "FLAT_BLOCKED",
+    "AURORA_WATER_1",
+    -0.25
+  ],
+  "FROST_WALL": [
+    "WALL_3D",
+    "FROST_CLIFF",
+    0
+  ],
+  "TIMBER_WALL": [
+    "WALL_3D",
+    "TIMBER_WALL",
+    0
+  ],
+  "ICE_WALL": [
+    "WALL_3D",
+    "ICE_CAVERN_WALL",
+    0
+  ]
+}

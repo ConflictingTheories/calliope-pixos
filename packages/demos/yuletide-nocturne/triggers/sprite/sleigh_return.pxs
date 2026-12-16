@@ -1,0 +1,7 @@
+pixos.play_sfx('audio/sfx/sleigh_bells.ogg')
+if pixos.get_flag('santa_rescued') then
+  pixos.show_banner('RETURNING TO SANTA’S WORKSHOP!', '#fbbf24', 2200)
+  pixos.transition_zone('santas_workshop', 'swirl', 560)
+else
+  pixos.transition_zone('north_pole_square', 'swirl', 520)
+end

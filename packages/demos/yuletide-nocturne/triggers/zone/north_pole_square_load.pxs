@@ -1,0 +1,7 @@
+pixos.play_bgm('audio/music/north_pole_theme.ogg', { fadeIn = 0.8, loop = true })
+pixos.ui.toast(pixos.t('zone.north_pole_square'), { kind = 'info', durationMs = 2400 })
+if not pixos.get_flag('yuletide_intro_seen') then
+  pixos.set_flag('yuletide_intro_seen', true)
+  pixos.wait(250)
+  pixos.play_cutscene('cutscenes/yuletide_opening.pxc')
+end

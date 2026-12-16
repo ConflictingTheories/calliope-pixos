@@ -1,0 +1,9 @@
+if not pixos.get_flag('sleigh_unlocked') then
+  local c = yule_clue_count()
+  pixos.play_sfx('audio/sfx/select.ogg')
+  pixos.show_dialogue('Santa’s Enchanted Sleigh needs a destination! Solve all 3 clues in North Pole Square and Santa’s Workshop first (' .. c .. '/3 found).', { speaker = 'Enchanted Sleigh', portrait = 'textures/portraits/jingle.png' })
+  return
+end
+pixos.play_sfx('audio/sfx/sleigh_bells.ogg')
+pixos.play_cutscene('cutscenes/sleigh_flight.pxc')
+pixos.transition_zone('frostfang_approach', 'swirl', 600)

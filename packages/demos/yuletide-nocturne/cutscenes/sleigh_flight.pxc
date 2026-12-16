@@ -1,0 +1,9 @@
+# Sleigh Ride Across the Aurora Sky
+@mode live
+@camera zoom 11.2 [duration=650]
+@audio sfx audio/sfx/sleigh_bells.ogg
+@vfx sparkle
+Jingle: Hold onto your scarf! The Starlight Reindeer have locked onto Frostfang Glacier!
+Noel: Up into the midnight aurora—we're coming for you, Santa!
+@camera reset 300
+@end

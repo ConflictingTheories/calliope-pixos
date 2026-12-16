@@ -1,0 +1,27 @@
+-- Auto-generated PixoScript sprite declaration for "noel"
+-- Linked from 3D Sprite Baker (10 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["noel"] = {
+  id = "noel",
+  config = "sprites/noel.json",
+  texture = "textures/sprites/noel.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup"
+  }
+}
+
+function play_noel_action(actionName)
+  local decl = SPRITE_DECLARATIONS["noel"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("noel", anim)
+  end
+  return anim
+end

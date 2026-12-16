@@ -88,7 +88,13 @@
     "zones": 3,
     "uncompressedMB": 2.97,
     "armReady": true,
-    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Mythic Lantern Action-RPG",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "example-spritz",
@@ -153,7 +159,13 @@
     "zones": 2,
     "uncompressedMB": 1.56,
     "armReady": true,
-    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "2.5HD Action-Platformer",
+      "platformer",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "verdant-sanctum",
@@ -170,6 +182,36 @@
     "zones": 3,
     "uncompressedMB": 1.37,
     "armReady": true,
-    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Botanical Tactical RPG",
+      "explore",
+      "tactics",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
+  },
+  {
+    "id": "yuletide-nocturne",
+    "packageKind": "spritz",
+    "title": "Yuletide Nocturne: The Stolen Solstice",
+    "label": "Yuletide Nocturne: The Stolen Solstice (Festive JRPG Mystery)",
+    "author": "PixoSpritz",
+    "version": "1.0.0",
+    "genre": "Festive JRPG Mystery",
+    "featured": true,
+    "description": "A festive JRPG winter mystery reminiscent of Disgaea 2, Sword of Mana, and The Nightmare Before Christmas. Investigate clues across North Pole Square and Santa’s Workshop, fly Santa’s Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch’s Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
+    "manifest": "../demos/yuletide-nocturne/manifest.json",
+    "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
+    "zones": 4,
+    "uncompressedMB": 2.42,
+    "armReady": true,
+    "tags": [
+      "Festive JRPG Mystery",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   }
 ]

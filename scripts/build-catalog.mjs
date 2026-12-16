@@ -34,6 +34,7 @@ const GENRE_BY_DEMO = {
   'aether-chronicles': 'Sci-Fantasy',
   'balamb-garden': 'JRPG',
   'example-spritz': 'Adventure',
+  'yuletide-nocturne': 'Festive JRPG Mystery',
 };
 
 const FEATURED_DEMOS = new Set([
@@ -44,6 +45,7 @@ const FEATURED_DEMOS = new Set([
   'verdant-sanctum',
   'aether-chronicles',
   'balamb-garden',
+  'yuletide-nocturne',
 ]);
 
 function sha256File(filePath) {

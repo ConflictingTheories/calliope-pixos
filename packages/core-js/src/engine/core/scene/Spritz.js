@@ -171,7 +171,7 @@ export default class Spritz {
    * via `engine.avatarBundleManager` (CJ-02).
    * @returns {Promise<Uint8Array>} The exported `.pxa` archive bytes
    */
-  exportAvatar = async () => {
+  exportAvatar = async (filename = 'avatar.pxa') => {
     const world = this.world;
     if (!world) {
       throw new Error('exportAvatar: world not initialized. Call init() first.');
@@ -179,7 +179,7 @@ export default class Spritz {
 
     let bytes = null;
     const bundleMgr = this.engine?.avatarBundleManager;
-    if (bundleMgr && typeof bundleMgr.exportToBytes === 'function') {
+    if (bundleMgr && bundleMgr.avatarDoc && typeof bundleMgr.exportToBytes === 'function') {
       bytes = await bundleMgr.exportToBytes();
     } else {
       const avatar =
@@ -215,7 +215,7 @@ export default class Spritz {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'avatar.pxa';
+      a.download = filename || 'avatar.pxa';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

@@ -1,0 +1,264 @@
+{
+  "name": "Sasquatch’s Lair — The Frostfang Cavern",
+  "mode": "adventure",
+  "tileset": "yuletide",
+  "bounds": [
+    0,
+    0,
+    16,
+    14
+  ],
+  "skyboxShader": "night",
+  "audioSrc": "audio/music/frostfang_lair.ogg",
+  "atmosphere": {
+    "sunDirection": [
+      0.18,
+      -0.25,
+      0.95
+    ],
+    "sunColor": [
+      0.58,
+      0.72,
+      1
+    ],
+    "sunIntensity": 0.82,
+    "skyAmbient": [
+      0.22,
+      0.18,
+      0.46
+    ],
+    "groundAmbient": [
+      0.12,
+      0.12,
+      0.24
+    ],
+    "fogColor": [
+      0.1,
+      0.08,
+      0.24
+    ],
+    "fogDensity": 0.24,
+    "fogHeightFalloff": 0.36
+  },
+  "objects": [
+    {
+      "id": "stolen_tree",
+      "type": "tree-decorated-snow",
+      "pos": [
+        2.6,
+        3,
+        0
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "id": "stolen_present_1",
+      "type": "present-a-cube",
+      "pos": [
+        12.5,
+        3,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "stolen_present_2",
+      "type": "present-b-round",
+      "pos": [
+        13,
+        4.4,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "lair_rock_l",
+      "type": "rocks-large",
+      "pos": [
+        2.4,
+        8,
+        0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    {
+      "id": "lair_rock_r",
+      "type": "rocks-large",
+      "pos": [
+        13.2,
+        8.5,
+        0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    {
+      "id": "lair_cane_1",
+      "type": "candy-cane-red",
+      "pos": [
+        5.5,
+        2.5,
+        1
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "lair_cane_2",
+      "type": "candy-cane-green",
+      "pos": [
+        10.5,
+        2.5,
+        1
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_ridge",
+      "pos": [
+        7,
+        12,
+        0
+      ],
+      "targetMap": "frostfang_approach",
+      "targetPortal": "to_lair",
+      "transition": "cross"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "noel",
+      "pos": [
+        7,
+        11,
+        0
+      ],
+      "facing": "N",
+      "bindCamera": true
+    },
+    {
+      "id": "boss_sasquatch",
+      "type": "sasquatch",
+      "pos": [
+        8,
+        5,
+        1
+      ],
+      "facing": "S",
+      "faction": "enemy",
+      "scripts": {
+        "onInteract": "sprite/sasquatch_encounter"
+      }
+    },
+    {
+      "id": "santa_cage",
+      "type": "candy_cage",
+      "pos": [
+        8,
+        3,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/santa_cage"
+      }
+    },
+    {
+      "id": "santa_captive",
+      "type": "santa_claus",
+      "pos": [
+        8,
+        2.8,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/santa_cage"
+      }
+    },
+    {
+      "id": "ridge_return",
+      "type": "portal_arch",
+      "pos": [
+        7,
+        12,
+        0
+      ],
+      "facing": "N",
+      "blocking": false,
+      "zones": [
+        "frostfang_approach"
+      ],
+      "scripts": {
+        "onInteract": "sprite/ridge_return"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "lair_init",
+      "trigger": "zone/sasquatch_lair_load"
+    }
+  ],
+  "lights": [
+    {
+      "id": "cavern_camp",
+      "pos": [
+        8,
+        8,
+        3
+      ],
+      "color": [
+        1,
+        0.58,
+        0.24
+      ],
+      "range": 11,
+      "intensity": 1.25
+    },
+    {
+      "id": "dais_crystal",
+      "pos": [
+        8,
+        3.5,
+        4.5
+      ],
+      "color": [
+        0.46,
+        0.86,
+        1
+      ],
+      "range": 13,
+      "intensity": 1.2
+    }
+  ]
+}

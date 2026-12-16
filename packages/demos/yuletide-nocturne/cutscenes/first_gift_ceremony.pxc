@@ -1,0 +1,11 @@
+# The First Gift of Christmas — .pxa Reward Ceremony
+@mode live
+@camera zoom 9.6 [duration=650]
+@audio sfx audio/sfx/sleigh_bells.ogg
+@vfx sparkle
+Santa Claus: Ho ho ho! You solved every clue, braved the Frostfang Glacier, and even brought Bramblefrost a seat by the hearth!
+Santa Claus: For your courage and kindness, I present to you the First Gift of Christmas—the **Christmas Wish**—together with an official **North Pole Elf Costume**!
+Santa Claus: Both are woven with Starlight Thread directly into your portable .pxa Avatar. Change into your Elf Costume anytime, export your .pxa, and carry the spirit of Christmas to every world you visit!
+@bubble avatar "The First Gift of Christmas!" [duration=2200]
+@camera reset 350
+@end

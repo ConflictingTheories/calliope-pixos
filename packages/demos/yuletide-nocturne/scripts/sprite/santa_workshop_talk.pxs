@@ -1,0 +1,29 @@
+if not pixos.get_flag('santa_rescued') then
+  pixos.show_dialogue('Santa’s hearth chair is empty! Find all 3 clues and ride the Sleigh to Frostfang Lair to rescue him.', { speaker = 'Empty Chair', portrait = 'textures/portraits/pip.png' })
+  return
+end
+if not pixos.get_flag('first_gift_received') then
+  pixos.set_flag('first_gift_received', true)
+  pixos.play_vfx('vfx/starlight_wish.vfx.json')
+  pixos.play_cutscene('cutscenes/first_gift_ceremony.pxc')
+  yule_apply_elf_costume(true)
+  yule_commit_pxa_prizes()
+  pixos.play_sfx('audio/sfx/sleigh_bells.ogg')
+  pixos.show_banner('EARNED: CHRISTMAS WISH + ELF COSTUME!', '#fbbf24', 3200)
+  yule_refresh_hud()
+end
+local choice = pixos.show_choice(
+  'Santa Claus: Your .pxa Avatar now holds the Christmas Wish and the North Pole Elf Costume! What would you like to do?',
+  { 'Export & Save .pxa Avatar Now', 'Toggle Elf Costume On/Off', 'Keep Celebrating in the Workshop' }
+)
+if choice == 0 then
+  yule_commit_pxa_prizes()
+  pixos.export_byoc_avatar('yuletide-avatar.pxa')
+  pixos.play_sfx('audio/sfx/chime.ogg')
+  pixos.ui.toast('Exported yuletide-avatar.pxa! Bring your Christmas Wish & Elf Costume to any compatible game!', { kind = 'success', durationMs = 3000 })
+elseif choice == 1 then
+  local nextWear = not pixos.get_flag('wearing_elf_costume')
+  yule_apply_elf_costume(nextWear)
+  pixos.play_sfx('audio/sfx/sleigh_bells.ogg')
+  yule_refresh_hud()
+end

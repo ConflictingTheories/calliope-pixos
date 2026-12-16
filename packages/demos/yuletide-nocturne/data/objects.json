@@ -1,0 +1,62 @@
+[
+  {
+    "id": "clue_footprints",
+    "name": "Giant Frost Footprints",
+    "kind": "clue",
+    "spriteId": "clue_footprints",
+    "mapId": "north_pole_square",
+    "persistInSave": true,
+    "defaultState": {
+      "inspected": false
+    },
+    "script": "scripts/sprite/clue_footprints.pxs"
+  },
+  {
+    "id": "clue_ribbon",
+    "name": "Torn Velvet & Yeti Fur",
+    "kind": "clue",
+    "spriteId": "clue_ribbon",
+    "mapId": "north_pole_square",
+    "persistInSave": true,
+    "defaultState": {
+      "inspected": false
+    },
+    "script": "scripts/sprite/clue_ribbon.pxs"
+  },
+  {
+    "id": "clue_ledger",
+    "name": "Naughty-or-Nice Ledger",
+    "kind": "clue",
+    "spriteId": "clue_ledger",
+    "mapId": "santas_workshop",
+    "persistInSave": true,
+    "defaultState": {
+      "inspected": false
+    },
+    "script": "scripts/sprite/clue_ledger.pxs"
+  },
+  {
+    "id": "santas_sleigh",
+    "name": "Santa’s Enchanted Sleigh",
+    "kind": "vehicle",
+    "spriteId": "santas_sleigh",
+    "mapId": "north_pole_square",
+    "persistInSave": true,
+    "defaultState": {
+      "unlocked": false
+    },
+    "script": "scripts/sprite/sleigh_board.pxs"
+  },
+  {
+    "id": "wardrobe_mirror",
+    "name": "Festive Wardrobe Mirror",
+    "kind": "station",
+    "spriteId": "wardrobe_mirror",
+    "mapId": "santas_workshop",
+    "persistInSave": true,
+    "defaultState": {
+      "active": true
+    },
+    "script": "scripts/sprite/wardrobe_mirror.pxs"
+  }
+]

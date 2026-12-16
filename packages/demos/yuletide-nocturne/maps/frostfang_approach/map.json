@@ -1,0 +1,260 @@
+{
+  "name": "Frostfang Glacier — Sleigh Landing Ridge",
+  "mode": "adventure",
+  "tileset": "yuletide",
+  "bounds": [
+    0,
+    0,
+    20,
+    12
+  ],
+  "skyboxShader": "night",
+  "audioSrc": "audio/music/frostfang_lair.ogg",
+  "atmosphere": {
+    "sunDirection": [
+      0.22,
+      -0.32,
+      0.92
+    ],
+    "sunColor": [
+      0.64,
+      0.78,
+      1
+    ],
+    "sunIntensity": 0.9,
+    "skyAmbient": [
+      0.22,
+      0.2,
+      0.48
+    ],
+    "groundAmbient": [
+      0.12,
+      0.14,
+      0.28
+    ],
+    "fogColor": [
+      0.12,
+      0.12,
+      0.28
+    ],
+    "fogDensity": 0.2,
+    "fogHeightFalloff": 0.34
+  },
+  "emitters": [
+    {
+      "preset": "snow",
+      "pos": [
+        10,
+        6,
+        7
+      ],
+      "rate": 36,
+      "spread": 14
+    }
+  ],
+  "objects": [
+    {
+      "id": "ridge_sleigh_3d",
+      "type": "sled-long",
+      "pos": [
+        2.5,
+        4.5,
+        1
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ]
+    },
+    {
+      "id": "ridge_reindeer",
+      "type": "reindeer",
+      "pos": [
+        2.2,
+        6.2,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "crag_nw",
+      "type": "rocks-large",
+      "pos": [
+        4,
+        2.2,
+        1
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ]
+    },
+    {
+      "id": "crag_ne",
+      "type": "rocks-large",
+      "pos": [
+        16,
+        2.4,
+        2
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ]
+    },
+    {
+      "id": "crag_se",
+      "type": "rocks-medium",
+      "pos": [
+        16,
+        8.2,
+        2
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ]
+    },
+    {
+      "id": "drift_1",
+      "type": "snow-pile",
+      "pos": [
+        4.5,
+        7.6,
+        1
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "crooked_pine",
+      "type": "tree-snow-b",
+      "pos": [
+        15,
+        3.2,
+        2
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ]
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_north_pole",
+      "pos": [
+        3,
+        5,
+        1
+      ],
+      "targetMap": "north_pole_square",
+      "targetPortal": "to_frostfang",
+      "transition": "swirl"
+    },
+    {
+      "id": "to_lair",
+      "pos": [
+        17,
+        5,
+        2
+      ],
+      "targetMap": "sasquatch_lair",
+      "targetPortal": "from_ridge",
+      "transition": "cross"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "noel",
+      "pos": [
+        4,
+        5,
+        1
+      ],
+      "facing": "E",
+      "bindCamera": true
+    },
+    {
+      "id": "sleigh_return",
+      "type": "santas_sleigh",
+      "pos": [
+        3,
+        5,
+        1
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/sleigh_return"
+      }
+    },
+    {
+      "id": "lair_entrance",
+      "type": "portal_arch",
+      "pos": [
+        17,
+        5,
+        2
+      ],
+      "facing": "W",
+      "blocking": false,
+      "zones": [
+        "sasquatch_lair"
+      ],
+      "scripts": {
+        "onInteract": "sprite/lair_enter"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "ridge_init",
+      "trigger": "zone/frostfang_approach_load"
+    }
+  ],
+  "lights": [
+    {
+      "id": "ridge_aurora",
+      "pos": [
+        10,
+        5.5,
+        5
+      ],
+      "color": [
+        0.38,
+        0.92,
+        0.84
+      ],
+      "range": 16,
+      "intensity": 0.95
+    },
+    {
+      "id": "lair_mouth_glow",
+      "pos": [
+        17,
+        5,
+        4
+      ],
+      "color": [
+        0.58,
+        0.46,
+        1
+      ],
+      "range": 11,
+      "intensity": 1.1
+    }
+  ]
+}

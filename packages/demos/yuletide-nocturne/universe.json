@@ -1,0 +1,30 @@
+{
+  "universeId": "pixospritz-festival",
+  "name": "PixoSpritz Federated Realms",
+  "version": "1.0.0",
+  "worldId": "yuletide-nocturne",
+  "saveNamespace": "universe:pixospritz-festival/world:yuletide-nocturne",
+  "portals": {
+    "allowOutbound": true,
+    "allowInbound": true,
+    "transferableKeys": [
+      "first_gift_received",
+      "wearing_elf_costume",
+      "santa_rescued"
+    ]
+  },
+  "linkedWorlds": [
+    {
+      "worldId": "emberfall-haven",
+      "uri": "pxz://pixospritz-festival/emberfall-haven#lantern_square",
+      "packageUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
+      "label": "Emberfall Haven — Lantern Square"
+    },
+    {
+      "worldId": "verdant-sanctum",
+      "uri": "pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace",
+      "packageUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
+      "label": "Verdant Sanctum — Sunlit Terrace"
+    }
+  ]
+}

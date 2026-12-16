@@ -1,0 +1,143 @@
+-- Yuletide Nocturne Adventure Mode Setup (Mystery, Sleigh Ride, Elf Costume & .pxa Export)
+Yule = Yule or {
+  walkSpeed = 0.09,
+  runSpeed = 0.15,
+  z = 0,
+  vz = 0,
+  gravity = 0.018,
+  jumpForce = 0.27,
+  grounded = true,
+  hp = 120,
+  maxHp = 120,
+  sp = 80,
+  maxSp = 80,
+  attackTimer = 0,
+  interactCool = 0,
+  radialCool = 0,
+  anim = 'idle',
+  lastPrompt = nil,
+}
+
+function yule_set_anim(name)
+  if Yule.anim ~= name then
+    Yule.anim = name
+    pixos.play_sprite_anim('avatar', name)
+  end
+end
+
+function yule_clue_count()
+  local c = 0
+  if pixos.get_flag('clue_footprints_found') then c = c + 1 end
+  if pixos.get_flag('clue_ribbon_found') then c = c + 1 end
+  if pixos.get_flag('clue_ledger_found') then c = c + 1 end
+  return c
+end
+
+function yule_apply_elf_costume(enable)
+  pixos.set_flag('wearing_elf_costume', enable)
+  if enable then
+    pixos.set_sprite_layer('avatar', 'outfit', 'sprites/overlays/outfit/outfit_elf.png')
+    pixos.set_sprite_layer('avatar', 'hat', 'sprites/overlays/hat/hat_elf.png')
+    if pixos.get_flag('first_gift_received') then
+      pixos.set_sprite_layer('avatar', 'weapon', 'sprites/overlays/weapon/weapon_christmas_wish.png')
+      pixos.set_sprite_layer('avatar', 'aura', 'sprites/overlays/aura/aura_christmas_wish.png')
+    end
+  else
+    pixos.set_sprite_layer('avatar', 'outfit', 'sprites/overlays/outfit/outfit_winter_coat.png')
+    pixos.set_sprite_layer('avatar', 'hat', 'sprites/overlays/hat/hat_winter_beanie.png')
+  end
+end
+
+function yule_commit_pxa_prizes()
+  pixos.commit_byoc_save({
+    level = 6,
+    expGained = 500,
+    flags = {
+      santa_rescued = true,
+      first_gift_received = true,
+      wearing_elf_costume = pixos.get_flag('wearing_elf_costume') or false
+    },
+    earnedItems = {
+      {
+        id = 'christmas_wish',
+        name = 'Christmas Wish',
+        category = 'key_item',
+        quantity = 1,
+        shareable = true,
+        stats = { lck = 25, sp = 30 },
+        visualLayer = { slot = 'weapon', src = 'sprites/overlays/weapon/weapon_christmas_wish.png' },
+        tags = { 'christmas', 'first-gift', 'wish', 'holiday' }
+      }
+    },
+    earnedWardrobe = {
+      {
+        id = 'elf_tunic',
+        name = 'North Pole Elf Tunic',
+        slot = 'outfit',
+        src = 'sprites/overlays/outfit/outfit_elf.png',
+        shareable = true,
+        tags = { 'christmas', 'elf', 'costume', 'cosmetic' }
+      },
+      {
+        id = 'elf_hat',
+        name = 'North Pole Elf Jingle Cap',
+        slot = 'hat',
+        src = 'sprites/overlays/hat/hat_elf.png',
+        shareable = true,
+        tags = { 'christmas', 'elf', 'costume', 'cosmetic' }
+      },
+      {
+        id = 'christmas_wish_aura',
+        name = 'Christmas Wish Starlight Aura',
+        slot = 'aura',
+        src = 'sprites/overlays/aura/aura_christmas_wish.png',
+        shareable = true,
+        tags = { 'christmas', 'first-gift', 'wish', 'cosmetic' }
+      }
+    },
+    earnedSkills = {
+      { id = 'starlight_wish', name = 'Starlight Wish', level = 1, cost = 16, shareable = true, tags = { 'christmas', 'light' } }
+    }
+  }, { universeId = 'pixospritz-festival', worldId = 'yuletide-nocturne' })
+end
+
+function yule_refresh_hud()
+  local clues = yule_clue_count()
+  pixos.ui.meter('hp', { label = 'Holiday Cheer', value = Yule.hp, max = Yule.maxHp, color = '#22c55e' })
+  pixos.ui.meter('sp', { label = 'Starlight', value = Yule.sp, max = Yule.maxSp, color = '#fbbf24' })
+  pixos.ui.counter('clues', { label = 'Clues Solved', value = clues .. '/3', icon = '❄' })
+
+  local step = 'Investigate North Pole Square & Santa’s Workshop (0/3 Clues)'
+  if pixos.get_flag('first_gift_received') then
+    step = 'First Gift Earned! Press [Tab] to wear Elf Costume or Export .pxa'
+  elseif pixos.get_flag('santa_rescued') then
+    step = 'Return to Santa’s Workshop for the First Gift of Christmas!'
+  elseif pixos.get_flag('mystery_solved') then
+    step = 'Board Santa’s Sleigh on the East Terrace -> Frostfang Lair!'
+  elseif clues > 0 then
+    step = 'Find the remaining clues around the North Pole & Workshop (' .. clues .. '/3)'
+  end
+
+  local costumeTag = pixos.get_flag('wearing_elf_costume') and 'Outfit: North Pole Elf Costume' or 'Outfit: Midnight Courier Coat'
+  pixos.ui.panel('quest', {
+    title = pixos.t('quest.title'),
+    lines = { step, costumeTag }
+  })
+end
+
+pixos.register_mode('adventure', {
+  picker = true,
+  setup = function(params)
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    if pixos.get_flag('wearing_elf_costume') then
+      yule_apply_elf_costume(true)
+    end
+    yule_refresh_hud()
+    pixos.show_interaction_prompt(pixos.t('hud.controls'))
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end
+})

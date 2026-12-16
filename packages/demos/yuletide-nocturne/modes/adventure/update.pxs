@@ -1,0 +1,204 @@
+-- Yuletide Nocturne Adventure Update Loop
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  if Yule.attackTimer > 0 then Yule.attackTimer = math.max(0, Yule.attackTimer - 16.67) end
+  if Yule.interactCool > 0 then Yule.interactCool = math.max(0, Yule.interactCool - 16.67) end
+  if Yule.radialCool > 0 then Yule.radialCool = math.max(0, Yule.radialCool - 16.67) end
+
+  -- Consume Festive Radial Wheel choices (Elf Costume Toggle, Export .pxa, Clues, Quick Save)
+  local radialChoice = pixos.ui.consume_menu('festive_wheel')
+  if radialChoice then
+    if radialChoice == 'Toggle Elf Costume' then
+      if not pixos.get_flag('first_gift_received') then
+        pixos.ui.toast('Rescue Santa first to unlock the North Pole Elf Costume!', { kind = 'info', durationMs = 2200 })
+      else
+        local nextWear = not pixos.get_flag('wearing_elf_costume')
+        yule_apply_elf_costume(nextWear)
+        pixos.play_sfx('audio/sfx/sleigh_bells.ogg')
+        pixos.emit_particles(pixos.get_sprite_pos('avatar') or { 8, 8, 1 }, { count = 24, life = 500, speed = 0.08, size = 0.14, color = { 0.25, 0.95, 0.55 } })
+        pixos.ui.toast(nextWear and 'Changed into the North Pole Elf Costume!' or 'Changed back into Winter Courier Coat.', { kind = 'success', durationMs = 2200 })
+        yule_refresh_hud()
+      end
+    elseif radialChoice == 'Export .pxa Avatar' then
+      if pixos.get_flag('first_gift_received') then
+        yule_commit_pxa_prizes()
+      end
+      pixos.export_byoc_avatar('yuletide-avatar.pxa')
+      pixos.play_sfx('audio/sfx/chime.ogg')
+      pixos.ui.toast('Exported yuleti­de-avatar.pxa with your Christmas Wish & Elf Costume!', { kind = 'success', durationMs = 2600 })
+    elseif radialChoice == 'Inspect Clue Log' then
+      local c = yule_clue_count()
+      pixos.show_dialogue(
+        'Clues Discovered: ' .. c .. '/3. ' ..
+        (pixos.get_flag('clue_footprints_found') and '[✓] Frost Footprints  ' or '[ ] Footprints near Sleigh  ') ..
+        (pixos.get_flag('clue_ribbon_found') and '[✓] Velvet & Yeti Fur  ' or '[ ] Torn Ribbon by Pond  ') ..
+        (pixos.get_flag('clue_ledger_found') and '[✓] Clawed Workshop Ledger' or '[ ] Santa’s Ledger in Workshop'),
+        { speaker = 'Case Notebook', portrait = 'textures/portraits/noel.png' }
+      )
+    elseif radialChoice == 'Quick Save' then
+      pixos.quick_save()
+      pixos.play_sfx('audio/sfx/chime.ogg')
+      pixos.ui.toast('Saved Yuletide progress!', { kind = 'success', durationMs = 1800 })
+    end
+  end
+
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local zone = (world and pixos.from(world, 'currentZoneId')) or 'north_pole_square'
+
+  if Yule.radialCool <= 0 and not pixos.ui.has_open_menu() and pixos.is_action_pressed('radial') then
+    Yule.radialCool = 420
+    pixos.play_sfx('audio/sfx/select.ogg')
+    pixos.ui.menu('festive_wheel', {
+      layout = 'radial',
+      title = 'Festive Wheel',
+      items = { 'Toggle Elf Costume', 'Export .pxa Avatar', 'Inspect Clue Log', 'Quick Save', 'Close' }
+    })
+    return
+  end
+
+  -- Locomotion
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  local sprinting = pixos.is_action_held('sprint')
+  local speed = sprinting and Yule.runSpeed or Yule.walkSpeed
+  local moving = (dx ~= 0 or dy ~= 0)
+
+  if moving then
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * speed
+      local sy = (rfy / mag) * speed
+      local nx, ny = px + sx, py + sy
+      local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
+      if pixos.can_walk(nx, ny, 'avatar') or (not Yule.grounded and Yule.z >= nextFloor - 0.15) then
+        if Yule.grounded then
+          pixos.move_sprite('avatar', sx, sy)
+        else
+          if math.abs(sx) >= math.abs(sy) then
+            pixos.set_sprite_facing('avatar', sx > 0 and 'E' or 'W')
+          else
+            pixos.set_sprite_facing('avatar', sy > 0 and 'S' or 'N')
+          end
+        end
+        px, py = nx, ny
+      end
+    end
+  end
+
+  local floorZ = pixos.get_cell_height(math.floor(px), math.floor(py)) or 0
+  if Yule.grounded and pixos.is_action_pressed('jump') then
+    Yule.vz = Yule.jumpForce
+    Yule.grounded = false
+    pixos.play_sfx('audio/sfx/jump.ogg')
+    yule_set_anim('jump')
+  end
+
+  if not Yule.grounded or Yule.z > floorZ then
+    Yule.z = Yule.z + Yule.vz
+    Yule.vz = Yule.vz - Yule.gravity
+    if Yule.z <= floorZ then
+      Yule.z = floorZ
+      Yule.vz = 0
+      Yule.grounded = true
+      pixos.play_sfx('audio/sfx/footstep.ogg')
+    end
+    pixos.set_sprite_pos('avatar', px, py, Yule.z)
+  else
+    Yule.z = floorZ
+  end
+
+  -- Festive Starlight Strike [J / F]
+  if Yule.attackTimer <= 0 and pixos.is_action_pressed('attack') then
+    Yule.attackTimer = 280
+    yule_set_anim('attack')
+    pixos.play_sfx('audio/sfx/slash.ogg')
+    pixos.emit_particles({ px, py, Yule.z + 0.8 }, {
+      count = 20, life = 400, speed = 0.09, size = 0.14, color = { 1.0, 0.86, 0.35 }
+    })
+  end
+
+  -- Zone Proximity Interactions
+  local nearPrompt = nil
+  local nearAction = nil
+  local targets = {}
+
+  if zone == 'north_pole_square' then
+    targets = {
+      { x = 11, y = 10, prompt = '[E] Speak with Jingle (Head Elf)', trigger = 'sprite/jingle_talk' },
+      { x = 6, y = 8, prompt = '[E] Ask Nutcracker Sentinel', trigger = 'sprite/nutcracker_talk' },
+      { x = 14, y = 9, prompt = '[E] Inspect Giant Frost Footprints', trigger = 'sprite/clue_footprints' },
+      { x = 4, y = 7, prompt = '[E] Inspect Torn Velvet & Fur', trigger = 'sprite/clue_ribbon' },
+      { x = 16, y = 6, prompt = '[E] Board Santa’s Enchanted Sleigh', trigger = 'sprite/sleigh_board' },
+      { x = 9, y = 2, prompt = '[E] Enter Santa’s Workshop', trigger = 'sprite/workshop_enter' },
+    }
+  elseif zone == 'santas_workshop' then
+    targets = {
+      { x = 6, y = 7, prompt = '[E] Speak with Pip (Toymaker Elf)', trigger = 'sprite/pip_talk' },
+      { x = 11, y = 7, prompt = '[E] Inspect Naughty-or-Nice Ledger', trigger = 'sprite/clue_ledger' },
+      { x = 3, y = 9, prompt = '[E] Festive Wardrobe Mirror (Elf Costume & .pxa)', trigger = 'sprite/wardrobe_mirror' },
+      { x = 8.5, y = 3, prompt = '[E] Speak with Santa Claus', trigger = 'sprite/santa_workshop_talk' },
+      { x = 8, y = 12, prompt = '[E] Exit to North Pole Square', trigger = 'sprite/workshop_exit' },
+    }
+  elseif zone == 'frostfang_approach' then
+    targets = {
+      { x = 3, y = 5, prompt = '[E] Fly Sleigh Back to North Pole', trigger = 'sprite/sleigh_return' },
+      { x = 17, y = 5, prompt = '[E] Enter Sasquatch’s Lair', trigger = 'sprite/lair_enter' },
+    }
+  elseif zone == 'sasquatch_lair' then
+    targets = {
+      { x = 8, y = 5, prompt = '[E] Confront Bramblefrost Sasquatch', trigger = 'sprite/sasquatch_encounter' },
+      { x = 8, y = 3, prompt = '[E] Inspect Candy-Cane Cage', trigger = 'sprite/santa_cage' },
+      { x = 7, y = 12, prompt = '[E] Return to Frostfang Ridge', trigger = 'sprite/ridge_return' },
+    }
+  end
+
+  for _, t in ipairs(targets) do
+    if math.sqrt((px - t.x) ^ 2 + (py - t.y) ^ 2) < 1.95 then
+      nearPrompt = t.prompt
+      nearAction = function()
+        yule_set_anim('interact')
+        pixos.run_trigger(t.trigger)
+      end
+      break
+    end
+  end
+
+  if nearPrompt then
+    if Yule.lastPrompt ~= nearPrompt then
+      pixos.show_interaction_prompt(nearPrompt)
+      Yule.lastPrompt = nearPrompt
+    end
+    if Yule.interactCool <= 0 and pixos.is_action_pressed('interact') then
+      Yule.interactCool = 320
+      nearAction()
+    end
+  elseif Yule.lastPrompt then
+    pixos.show_interaction_prompt(pixos.t('hud.controls'))
+    Yule.lastPrompt = nil
+  end
+
+  if Yule.attackTimer <= 0 then
+    if not Yule.grounded then yule_set_anim('jump')
+    elseif moving then yule_set_anim(sprinting and 'run' or 'walk')
+    else yule_set_anim('idle') end
+  end
+end

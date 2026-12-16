@@ -211,11 +211,92 @@ export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
       return world?.avatarManager?.clearByocAvatar?.() ?? false;
     },
     commit_byoc_save: (saveStateTbl, ctxTbl) => {
-      if (!engine.avatarBundleManager?.avatarDoc) return false;
+      const mgr = engine.avatarBundleManager;
+      if (!mgr) return false;
       const manifest = engine.spritz?.manifest || {};
       const state = toPlainVal(saveStateTbl) || {};
       const ctx = toPlainVal(ctxTbl) || {};
-      engine.avatarBundleManager.commitSave(manifest, state, ctx);
+
+      // Bootstrap a canonical specVersion 1.0.0 .pxa document if none was pre-loaded
+      // so players can earn and export shareable rewards in any session.
+      if (!mgr.avatarDoc) {
+        const world = engine.world || engine.spritz?.world;
+        const activeId = world?.avatarManager?.getActiveCharacterId?.() || 'avatar';
+        const sheet = world?.characters?.getCharacter?.(activeId) || null;
+        mgr.avatarDoc = {
+          specVersion: '1.0.0',
+          id: String(sheet?.id || activeId || 'player-avatar').replace(/[^a-zA-Z0-9._-]/g, '-'),
+          name: String(sheet?.name || manifest.title || 'Adventurer'),
+          persona: sheet?.title || 'PixoSpritz Traveler',
+          rigProfile: { id: 'rig_96x128_4dir', cellSize: [96, 128] },
+          ...(sheet?.portraitSrc
+            ? { portrait: `assets/${String(sheet.portraitSrc).replace(/^textures\//, '')}` }
+            : {}),
+          progression: {
+            level: Number(state.level) || Number(sheet?.level) || 1,
+            exp: 0,
+            titles: [],
+            worldsVisited: [],
+          },
+          appearance: {
+            bodyType: 'standard',
+            layers: [{ slot: 'body', src: 'assets/layers/body.png', visible: true, opacity: 1 }],
+          },
+          wardrobe: [],
+          items: [],
+          skills: [],
+          saves: {},
+        };
+      }
+
+      // Automatically harvest referenced earned PNG assets from the running .pxz zip if available
+      const zip = engine.spritz?.zip;
+      if (zip && typeof zip.file === 'function') {
+        const assetPaths = new Set();
+        for (const w of state.earnedWardrobe || []) {
+          if (w?.src) assetPaths.add(w.src);
+        }
+        for (const it of state.earnedItems || []) {
+          if (it?.visualLayer?.src) assetPaths.add(it.visualLayer.src);
+        }
+        if (mgr.avatarDoc?.portrait && !mgr.assets.has(mgr.avatarDoc.portrait)) {
+          assetPaths.add(mgr.avatarDoc.portrait);
+        }
+        for (const layer of mgr.avatarDoc?.appearance?.layers || []) {
+          if (layer?.src && !mgr.assets.has(layer.src)) assetPaths.add(layer.src);
+        }
+        const pendingReads = [];
+        for (const relPath of assetPaths) {
+          const entry =
+            zip.file(relPath) ||
+            zip.file(`textures/${relPath}`) ||
+            zip.file(relPath.replace(/^assets\//, 'textures/')) ||
+            (relPath === 'assets/layers/body.png' ? zip.file('textures/sprites/hero_base.png') : null);
+          if (entry) {
+            pendingReads.push(
+              entry.async('uint8array').then(bytes => {
+                mgr.assets.set(relPath, bytes);
+              })
+            );
+          }
+        }
+        if (pendingReads.length > 0) {
+          Promise.all(pendingReads).catch(() => {});
+        }
+      }
+
+      mgr.commitSave(manifest, state, ctx);
+      return true;
+    },
+    export_byoc_avatar: filename => {
+      if (!engine.spritz || typeof engine.spritz.exportAvatar !== 'function') return false;
+      const safeName =
+        typeof filename === 'string' && filename.trim()
+          ? filename.trim().endsWith('.pxa')
+            ? filename.trim()
+            : `${filename.trim()}.pxa`
+          : 'avatar.pxa';
+      engine.spritz.exportAvatar(safeName).catch(() => {});
       return true;
     },
   };

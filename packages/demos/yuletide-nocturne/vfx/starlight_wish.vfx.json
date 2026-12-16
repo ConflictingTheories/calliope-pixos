@@ -1,0 +1,35 @@
+{
+  "id": "starlight_wish",
+  "name": "Starlight Wish",
+  "sprite": "sprites/santa_claus.json",
+  "cutawayScript": "cutscenes/first_gift_ceremony.pxc",
+  "color": "#fbbf24",
+  "particles": 64,
+  "durationMs": 1200,
+  "tracks": [
+    {
+      "id": "sw1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=9.5] [pitch=24] [duration=350]"
+    },
+    {
+      "id": "sw2",
+      "timeMs": 200,
+      "command": "@audio",
+      "args": "sfx audio/sfx/sleigh_bells.ogg"
+    },
+    {
+      "id": "sw3",
+      "timeMs": 320,
+      "command": "@vfx",
+      "args": "sparkle [x=8] [y=5] [z=1.4] [count=64]"
+    },
+    {
+      "id": "sw4",
+      "timeMs": 560,
+      "command": "@effect",
+      "args": "flash 200"
+    }
+  ]
+}

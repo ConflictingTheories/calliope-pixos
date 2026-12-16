@@ -1,0 +1,27 @@
+-- Auto-generated PixoScript sprite declaration for "santa_claus"
+-- Linked from 3D Sprite Baker (10 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["santa_claus"] = {
+  id = "santa_claus",
+  config = "sprites/santa_claus.json",
+  texture = "textures/sprites/santa_claus.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup"
+  }
+}
+
+function play_santa_claus_action(actionName)
+  local decl = SPRITE_DECLARATIONS["santa_claus"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.play_sprite_anim then
+    pixos.play_sprite_anim("santa_claus", anim)
+  end
+  return anim
+end

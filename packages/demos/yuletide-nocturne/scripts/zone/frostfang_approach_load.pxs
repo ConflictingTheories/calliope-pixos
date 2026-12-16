@@ -1,0 +1,2 @@
+pixos.play_bgm('audio/music/frostfang_lair.ogg', { fadeIn = 0.8, loop = true })
+pixos.ui.toast(pixos.t('zone.frostfang_approach'), { kind = 'warning', durationMs = 2500 })

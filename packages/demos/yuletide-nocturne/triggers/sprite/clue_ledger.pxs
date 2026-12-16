@@ -1,0 +1,12 @@
+if not pixos.get_flag('clue_ledger_found') then
+  pixos.set_flag('clue_ledger_found', true)
+  pixos.play_sfx('audio/sfx/pickup.ogg')
+  pixos.ui.toast('Clue Discovered: Clawed Naughty-or-Nice Ledger!', { kind = 'success', durationMs = 2400 })
+end
+pixos.show_dialogue('The gilded ledger is slashed open to "Bramblefrost Sasquatch — Frostfang Glacier Cavern" with gingerbread crumbs and a scribbled note: "NOBODY EVER BRINGS PRESENTS TO THE SASQUATCH!"', { speaker = 'Clue Examined', portrait = 'textures/portraits/noel.png' })
+if yule_clue_count() >= 3 and not pixos.get_flag('mystery_solved') then
+  pixos.set_flag('mystery_solved', true)
+  pixos.set_flag('sleigh_unlocked', true)
+  pixos.play_cutscene('cutscenes/clue_deduction.pxc')
+end
+yule_refresh_hud()

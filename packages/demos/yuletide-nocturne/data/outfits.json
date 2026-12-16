@@ -1,0 +1,138 @@
+[
+  {
+    "id": "outfit_elf",
+    "name": "North Pole Elf Costume (Tunic)",
+    "slot": "outfit",
+    "src": "sprites/overlays/outfit/outfit_elf.png",
+    "spriteConfig": "sprites/overlays/outfit/outfit_elf.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "holiday",
+      "elf",
+      "costume",
+      "cosmetic"
+    ]
+  },
+  {
+    "id": "hat_elf",
+    "name": "North Pole Elf Costume (Jingle Cap)",
+    "slot": "hat",
+    "src": "sprites/overlays/hat/hat_elf.png",
+    "spriteConfig": "sprites/overlays/hat/hat_elf.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "holiday",
+      "elf",
+      "costume",
+      "cosmetic"
+    ]
+  },
+  {
+    "id": "weapon_christmas_wish",
+    "name": "The Christmas Wish (Starlight Charm)",
+    "slot": "weapon",
+    "src": "sprites/overlays/weapon/weapon_christmas_wish.png",
+    "spriteConfig": "sprites/overlays/weapon/weapon_christmas_wish.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "holiday",
+      "first-gift",
+      "wish"
+    ]
+  },
+  {
+    "id": "aura_christmas_wish",
+    "name": "Christmas Wish Starlight Aura",
+    "slot": "aura",
+    "src": "sprites/overlays/aura/aura_christmas_wish.png",
+    "spriteConfig": "sprites/overlays/aura/aura_christmas_wish.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "holiday",
+      "first-gift",
+      "wish"
+    ]
+  },
+  {
+    "id": "outfit_winter_coat",
+    "name": "Midnight Courier Coat",
+    "slot": "outfit",
+    "src": "sprites/overlays/outfit/outfit_winter_coat.png",
+    "spriteConfig": "sprites/overlays/outfit/outfit_winter_coat.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "winter"
+    ]
+  },
+  {
+    "id": "hat_winter_beanie",
+    "name": "Starlight Winter Cap",
+    "slot": "hat",
+    "src": "sprites/overlays/hat/hat_winter_beanie.png",
+    "spriteConfig": "sprites/overlays/hat/hat_winter_beanie.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "winter"
+    ]
+  },
+  {
+    "id": "back_holly_cape",
+    "name": "Yuletide Holly Mantle",
+    "slot": "back",
+    "src": "sprites/overlays/back/back_holly_cape.png",
+    "spriteConfig": "sprites/overlays/back/back_holly_cape.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "holiday"
+    ]
+  },
+  {
+    "id": "hair_frost_crest",
+    "name": "Frost-Crest Hair",
+    "slot": "hair",
+    "src": "sprites/overlays/hair/hair_frost_crest.png",
+    "spriteConfig": "sprites/overlays/hair/hair_frost_crest.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "hair"
+    ]
+  },
+  {
+    "id": "eyes_starlight",
+    "name": "Starlight Gold Eyes",
+    "slot": "eyes",
+    "src": "sprites/overlays/eyes/eyes_starlight.png",
+    "spriteConfig": "sprites/overlays/eyes/eyes_starlight.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "shareable": true,
+    "tags": [
+      "christmas",
+      "eyes"
+    ]
+  }
+]

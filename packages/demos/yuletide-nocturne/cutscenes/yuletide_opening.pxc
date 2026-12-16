@@ -1,0 +1,10 @@
+# Yuletide Nocturne — Opening: The Stolen Solstice
+@mode live
+@transition bayer_fade [duration=600]
+@camera zoom 10.4 [duration=700]
+@bubble elf_jingle "Santa is missing!! Christmas Eve is in hours!" [duration=2200]
+Jingle: Thank the stars you're here, Courier! Someone snatched Santa right out of the Workshop under the midnight aurora!
+Noel: Don't panic, Jingle. I'll search North Pole Square and Santa's Workshop for clues—whoever took him left a trail in the snow.
+@bubble avatar "Time to solve this winter mystery!" [duration=1800]
+@camera reset 350
+@end

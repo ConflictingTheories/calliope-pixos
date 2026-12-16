@@ -1,0 +1,34 @@
+[
+  {
+    "id": "bind_mystery",
+    "name": "Mystery Solved",
+    "bindType": "flag",
+    "targetRef": "mystery_solved",
+    "defaultValue": false,
+    "requiredForCheckpoint": true
+  },
+  {
+    "id": "bind_rescued",
+    "name": "Santa Rescued",
+    "bindType": "flag",
+    "targetRef": "santa_rescued",
+    "defaultValue": false,
+    "requiredForCheckpoint": true
+  },
+  {
+    "id": "bind_gift",
+    "name": "First Gift Earned",
+    "bindType": "flag",
+    "targetRef": "first_gift_received",
+    "defaultValue": false,
+    "requiredForCheckpoint": true
+  },
+  {
+    "id": "bind_elf",
+    "name": "Elf Costume Active",
+    "bindType": "flag",
+    "targetRef": "wearing_elf_costume",
+    "defaultValue": false,
+    "requiredForCheckpoint": false
+  }
+]
