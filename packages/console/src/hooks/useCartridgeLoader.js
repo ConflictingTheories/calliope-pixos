@@ -8,7 +8,7 @@ import {
   DEFAULT_VIEWPORT,
   resolveViewportDimensions as resolveSharedViewport,
 } from 'pixospritz-specs/viewport';
-import { resolvePackageAssetUrl } from '../manifest-url.js';
+import { resolvePackageAssetUrl } from '../manifestUrl.js';
 
 const PLAYABLE_CARTRIDGE_RE = /\.(pxz|zip)(\?.*|#.*)?$/i;
 const PIXOPACK_EXT_RE = /\.pxpack$/i;

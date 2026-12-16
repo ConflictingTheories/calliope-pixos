@@ -11,9 +11,9 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import Avatar from './avatar.js';
+import Avatar from './Avatar.js';
 import { Vector } from '@Engine/utils/math/vector.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 
 /**
@@ -21,7 +21,7 @@ import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
  */
 export default class NetworkAvatarManager {
   /**
-   * @param {import('./world.js').default} world - Reference to the world.
+   * @param {import('./World.js').default} world - Reference to the world.
    */
   constructor(world) {
     this.world = world;

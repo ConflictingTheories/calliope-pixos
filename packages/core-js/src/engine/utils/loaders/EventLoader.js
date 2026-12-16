@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import Event from '@Engine/core/queue/event.js';
+import Event from '@Engine/core/queue/Event.js';
 
 // Helps Loads New Event Instance
 export class EventLoader {

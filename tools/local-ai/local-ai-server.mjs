@@ -18,7 +18,7 @@ import {
   MODEL_CATALOG,
   getModelById,
   recommendSpecialistSuite,
-} from '../../packages/editor/src/ai-generator/services/model-catalog.js';
+} from '../../packages/editor/src/ai-generator/services/modelCatalog.js';
 
 const DEFAULT_PORT = 11435;
 const DEFAULT_OLLAMA_URL = process.env.OLLAMA_HOST || 'http://localhost:11434';

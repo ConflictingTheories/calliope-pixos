@@ -15,7 +15,7 @@ import {
   resolvePxzUrl,
   resolveEmbedMode,
   resolvePackageAssetUrl,
-} from './manifest-url.js';
+} from './manifestUrl.js';
 import pkg from '../package.json';
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };

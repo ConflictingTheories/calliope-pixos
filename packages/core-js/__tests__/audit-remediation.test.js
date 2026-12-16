@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import PixoScriptInterpreter from '../src/engine/scripting/PixoScriptInterpreter.js';
-import RenderManager from '../src/engine/core/render/manager.js';
-import NetworkManager from '../src/engine/core/net/manager.js';
+import RenderManager from '../src/engine/core/render/RenderManager.js';
+import NetworkManager from '../src/engine/core/net/NetworkManager.js';
 import PortalManager from '../src/engine/core/scene/PortalManager.js';
 import BehaviorManager, { BUILT_IN_BEHAVIORS } from '../src/engine/core/scene/BehaviorManager.js';
 import SaveManager from '../src/engine/core/persistence/SaveManager.js';

@@ -1,6 +1,6 @@
 import { Vector } from '@Engine/utils/math/vector.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
 /**

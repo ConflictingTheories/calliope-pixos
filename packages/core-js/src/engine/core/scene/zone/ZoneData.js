@@ -1,5 +1,5 @@
 import { Direction } from '@Engine/utils/enums.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 /**
  * Computes triangle barycentric UV.

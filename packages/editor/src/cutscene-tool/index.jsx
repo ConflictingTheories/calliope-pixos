@@ -14,13 +14,13 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { debug } from '../shared/debug-logger.js';
+import { debug } from '../shared/debugLogger.js';
 import { Button, Message, Nav } from '@pixospritz/ui/studio';
 import Editor, { loader } from '@monaco-editor/react';
 
 // Import Monaco with pre-configured web workers
-import { monaco } from '../monaco-setup.js';
-import { getMonacoTheme, registerAllEditorLanguages } from '../shared/monaco-languages.js';
+import { monaco } from '../monacoSetup.js';
+import { getMonacoTheme, registerAllEditorLanguages } from '../shared/monacoLanguages.js';
 import CutscenePlayer from './CutscenePlayer';
 import FlowView from './FlowView.jsx';
 import { keymap } from '../shell/commands/keymap.js';

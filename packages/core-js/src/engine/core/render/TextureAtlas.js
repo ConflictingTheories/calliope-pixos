@@ -51,10 +51,10 @@
 export default class TextureAtlas {
   /**
    * Creates an instance of TextureAtlas.
-   * @param {import('./manager.js').default} renderManager - The render manager instance.
+   * @param {import('./RenderManager.js').default} renderManager - The render manager instance.
    */
   constructor(renderManager) {
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     this.renderManager = renderManager;
 
     /** @type {Map<string, WebGLTexture>} Atlas name -> GL texture */

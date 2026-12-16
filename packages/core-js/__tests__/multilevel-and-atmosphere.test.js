@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import Zone from '../src/engine/core/scene/zone.js';
+import Zone from '../src/engine/core/scene/Zone.js';
 
 function createMockZone(heights, attributes, renderManager = null) {
   const mockWorld = {

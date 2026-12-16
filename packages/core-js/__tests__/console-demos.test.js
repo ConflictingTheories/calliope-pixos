@@ -7,9 +7,9 @@ vi.stubGlobal('CanvasRenderingContext2D', class CanvasRenderingContext2D {});
 vi.stubGlobal('SpeechSynthesisUtterance', class SpeechSynthesisUtterance {});
 
 import SpritzPlayer from '../src/spritz/player.js';
-import ModeManager from '../src/engine/core/mode/manager.js';
-import Zone from '../src/engine/core/scene/zone.js';
-import Sprite from '../src/engine/core/scene/sprite.js';
+import ModeManager from '../src/engine/core/mode/ModeManager.js';
+import Zone from '../src/engine/core/scene/Zone.js';
+import Sprite from '../src/engine/core/scene/Sprite.js';
 
 afterAll(() => vi.unstubAllGlobals());
 

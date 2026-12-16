@@ -20,7 +20,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { createMachine } from '../shared/state-machine.js';
+import { createMachine } from '../shared/stateMachine.js';
 
 const SAVE_PROGRESS = 'SAVE_PROGRESS';
 const SAVE_OK = 'SAVE_OK';

@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { debug } from '../utils/debug-logger.js';
+import { debug } from '../utils/debugLogger.js';
 
 /**
  * @typedef {object} CallbackRegistration

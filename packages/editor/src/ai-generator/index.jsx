@@ -10,7 +10,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { debug } from '../shared/debug-logger.js';
+import { debug } from '../shared/debugLogger.js';
 import {
   Button,
   Input,

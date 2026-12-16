@@ -8,7 +8,7 @@ import React from 'react';
 import { act, render, cleanup } from '@testing-library/react';
 import AudioSystem from '../src/engine/core/audio/AudioSystem.js';
 import UiFocusManager from '../src/engine/core/ui/UiFocusManager.js';
-import InputManager from '../src/engine/core/input/manager.js';
+import InputManager from '../src/engine/core/input/InputManager.js';
 import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
 
 const __filename = fileURLToPath(import.meta.url);

@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const { validateManifest, validateSave } = await import('../src/validator.js');
 const { migrateManifest } = await import('../src/migrations/index.js');
 const { scanScriptForForbidden, SCRIPT_API_VERSION } =
-  await import('../../core-js/src/engine/scripting/script-api.js');
+  await import('../../core-js/src/engine/scripting/scriptApi.js');
 const FixedStep = await import('../../core-js/src/engine/core/physics/FixedStep.js');
 const { default: PhysicsManager } =
   await import('../../core-js/src/engine/core/physics/PhysicsManager.js');

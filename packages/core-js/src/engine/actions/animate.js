@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 // Animate a sprite without moving them
 export default {

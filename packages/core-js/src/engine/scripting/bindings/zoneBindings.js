@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 
 /**

@@ -11,8 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { debug } from '../debug-logger.js';
-import Tileset from '@Engine/core/resource/tileset.js';
+import { debug } from '../debugLogger.js';
+import Tileset from '@Engine/core/resource/Tileset.js';
 import Resources from '../resources.js';
 import RemotePackage from '../RemotePackage.js';
 

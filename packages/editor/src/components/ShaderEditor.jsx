@@ -4,13 +4,13 @@ import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { SelectPicker } from '@pixospritz/ui/studio';
-import { monaco } from '../monaco-setup.js';
+import { monaco } from '../monacoSetup.js';
 import {
   getMonacoTheme,
   registerAllEditorLanguages,
   resolveMonacoLanguage,
-} from '../shared/monaco-languages.js';
-import { createPxslPreview } from './shader-preview.js';
+} from '../shared/monacoLanguages.js';
+import { createPxslPreview } from './shaderPreview.js';
 import './ShaderEditor.css';
 
 loader.config({ monaco });

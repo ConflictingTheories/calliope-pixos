@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
 
 /**

@@ -17,7 +17,7 @@ import {
   perspective,
   ortho,
   lookAt,
-} from '../shared/webgl-utils.js';
+} from './webglUtils.js';
 
 const MIN_DISTANCE = 3;
 const MAX_DISTANCE = 160;

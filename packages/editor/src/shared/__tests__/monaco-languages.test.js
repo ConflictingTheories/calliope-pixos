@@ -5,7 +5,7 @@ import {
   getMonacoTheme,
   registerAllEditorLanguages,
   resolveMonacoLanguage,
-} from '../monaco-languages.js';
+} from '../monacoLanguages.js';
 import { resolveScriptAssetPath } from '../scriptPaths.js';
 
 describe('monaco-languages', () => {

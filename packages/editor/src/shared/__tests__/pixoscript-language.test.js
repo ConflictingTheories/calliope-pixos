@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PIXOS_API } from '../pixoscript-language.js';
+import { PIXOS_API } from '../pixoscriptLanguage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEMOS_DIR = path.resolve(__dirname, '../../../../demos');

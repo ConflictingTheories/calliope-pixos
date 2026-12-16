@@ -9,7 +9,7 @@ import { test, describe, expect, beforeEach, vi } from 'vitest';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../src/utils/security.js';
 import ZoneHandler from '../src/v2/zoneHandler.js';
 import ClientManager from '../src/v2/clientManager.js';
-import { RedisStore } from '../src/utils/redis-store.js';
+import { RedisStore } from '../src/utils/redisStore.js';
 
 describe('RateLimiter', () => {
   let limiter;

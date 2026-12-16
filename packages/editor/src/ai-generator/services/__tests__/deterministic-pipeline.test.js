@@ -5,18 +5,18 @@ import {
   normalizeAndPinFrames,
   quantizePalette,
   postProcessSpritesheetBuffer,
-} from '../image-postprocessor.js';
+} from '../imagePostprocessor.js';
 import {
   makeSeamlessTile,
   synthesizeLiquidFrames,
   packSemanticTilesetAtlas,
-} from '../tileset-pipeline.js';
-import { synthesizeScoreToWav, synthesizeSfxToWav } from '../audio-generator.js';
+} from '../tilesetPipeline.js';
+import { synthesizeScoreToWav, synthesizeSfxToWav } from '../audioGenerator.js';
 import {
   validateSpritesheetPixels,
   validateCutscene,
   validateScript,
-} from '../asset-validation.js';
+} from '../assetValidation.js';
 import { compileTracksToPxc } from '../../../vfx-skill-editor/VFXSkillEditor.jsx';
 
 function createSyntheticSpritesheet(cols, rows, fw, fh, bgRgb = [255, 0, 255]) {

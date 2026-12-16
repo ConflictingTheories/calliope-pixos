@@ -17,7 +17,7 @@ import PropTypes from 'prop-types';
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
 import { normalizePointerEvent } from '@Engine/core/input/normalizePointerEvent.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import TacticalHudOverlay, { themeToCssVars } from './TacticalHudOverlay.jsx';
 
 const NARROW_VIEWPORT_QUERY = '(max-width: 900px)';

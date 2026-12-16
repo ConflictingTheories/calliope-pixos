@@ -8,8 +8,8 @@ import { buildAssetCatalog } from '../src/shell/useAssetCatalog.js';
 import VFXSkillEditor from '../src/vfx-skill-editor/VFXSkillEditor.jsx';
 import RPGDatabaseEditor from '../src/rpg-database/RPGDatabaseEditor.jsx';
 import ModeEditor from '../src/components/ModeEditor.jsx';
-import { generateProceduralMap } from '../src/ai-generator/services/procedural-generators.js';
-import { resolveExtends } from '../src/shared/extends-utils.js';
+import { generateProceduralMap } from '../src/ai-generator/services/proceduralGenerators.js';
+import { resolveExtends } from '../src/shared/extendsUtils.js';
 
 describe('Editor audit regression suite', () => {
   it('renders Toggle children label alongside switch control', () => {

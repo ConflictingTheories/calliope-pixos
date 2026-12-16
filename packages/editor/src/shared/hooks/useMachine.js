@@ -8,7 +8,7 @@
  * Forces a re-render on every transition so the UI always reflects
  * the current state and context.
  *
- * @param {import('../state-machine.js').ReturnType<typeof createMachine>} machine
+ * @param {import('../stateMachine.js').ReturnType<typeof createMachine>} machine
  * @returns {{state:string, context:Object, send:Function, canSend:Function,
  *            matches:Function, setContext:Function, toJSON:Function}}
  */

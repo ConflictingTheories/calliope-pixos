@@ -1,5 +1,125 @@
+import path from 'path';
 import js from '@eslint/js';
 import react from 'eslint-plugin-react';
+
+/**
+ * Local ESLint plugin enforcing Calliope / PixoSpritz file naming conventions.
+ * See docs/CONVENTIONS.md for the full specification.
+ */
+const pixosConventionsPlugin = {
+  rules: {
+    'no-generic-manager-filename': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description: 'Disallow generic manager.js filenames in favor of explicit <Domain>Manager.js.',
+        },
+        schema: [],
+      },
+      create(context) {
+        const filename = context.filename || context.getFilename();
+        const normalized = filename.replace(/\\/g, '/');
+        if (!/\/packages\/[^/]+\/src\//.test(normalized)) return {};
+        const base = path.basename(normalized);
+        if (/^manager\.(js|jsx)$/i.test(base)) {
+          return {
+            Program(node) {
+              context.report({
+                node,
+                message:
+                  'Avoid generic "{{base}}" filenames; use an explicit PascalCase <Domain>Manager.js name (see docs/CONVENTIONS.md).',
+                data: { base },
+              });
+            },
+          };
+        }
+        return {};
+      },
+    },
+    'consistent-filename': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description:
+            'Enforce camelCase/PascalCase source filenames (no kebab-case), PascalCase.jsx for React components, and PascalCase.js for core engine class modules.',
+        },
+        schema: [],
+      },
+      create(context) {
+        const filename = context.filename || context.getFilename();
+        const normalized = filename.replace(/\\/g, '/');
+        if (!/\/packages\/[^/]+\/src\//.test(normalized)) return {};
+        if (/\/__tests__\/|\.(test|spec)\.(js|jsx)$/.test(normalized)) return {};
+
+        const base = path.basename(normalized);
+        const ext = path.extname(base);
+        const stem = base.slice(0, -ext.length);
+
+        return {
+          Program(node) {
+            if (stem.includes('-')) {
+              context.report({
+                node,
+                message:
+                  'Source module "{{base}}" uses kebab-case; use PascalCase for class/component modules or camelCase for utility/service modules (see docs/CONVENTIONS.md).',
+                data: { base },
+              });
+              return;
+            }
+
+            if (
+              ext === '.jsx' &&
+              stem !== 'index' &&
+              stem !== 'app' &&
+              stem !== 'main' &&
+              !/^use[A-Z]/.test(stem)
+            ) {
+              const defaultDecl = node.body.find(
+                stmt => stmt.type === 'ExportDefaultDeclaration'
+              )?.declaration;
+              const defaultName =
+                defaultDecl?.id?.name ||
+                (defaultDecl?.type === 'Identifier' ? defaultDecl.name : null);
+              const isComponentDefault =
+                Boolean(defaultDecl) && (!defaultName || /^[A-Z]/.test(defaultName));
+              if (isComponentDefault && !/^[A-Z][A-Za-z0-9]*$/.test(stem)) {
+                context.report({
+                  node,
+                  message:
+                    'React component file "{{base}}" must use PascalCase (or use*.jsx for hooks; see docs/CONVENTIONS.md).',
+                  data: { base },
+                });
+                return;
+              }
+            }
+
+            if (
+              ext === '.js' &&
+              stem !== 'index' &&
+              /\/packages\/core-js\/src\/engine\/core\//.test(normalized)
+            ) {
+              const hasDefaultClassExport = node.body.some(
+                stmt =>
+                  stmt.type === 'ExportDefaultDeclaration' &&
+                  stmt.declaration &&
+                  (stmt.declaration.type === 'ClassDeclaration' ||
+                    stmt.declaration.type === 'ClassExpression')
+              );
+              if (hasDefaultClassExport && !/^[A-Z][A-Za-z0-9]*$/.test(stem)) {
+                context.report({
+                  node,
+                  message:
+                    'Core engine class module "{{base}}" must use PascalCase matching its exported class (see docs/CONVENTIONS.md).',
+                  data: { base },
+                });
+              }
+            }
+          },
+        };
+      },
+    },
+  },
+};
 
 export default [
   {
@@ -248,6 +368,16 @@ export default [
     },
     rules: {
       'react-hooks/exhaustive-deps': 'off',
+    },
+  },
+  {
+    files: ['packages/*/src/**/*.{js,jsx}'],
+    plugins: {
+      'pixos-conventions': pixosConventionsPlugin,
+    },
+    rules: {
+      'pixos-conventions/no-generic-manager-filename': 'error',
+      'pixos-conventions/consistent-filename': 'error',
     },
   },
   {

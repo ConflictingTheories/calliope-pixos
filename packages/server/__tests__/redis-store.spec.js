@@ -6,7 +6,7 @@
  */
 
 import { test, describe, expect, beforeEach, afterEach } from 'vitest';
-import { RedisStore } from '../src/utils/redis-store.js';
+import { RedisStore } from '../src/utils/redisStore.js';
 
 describe('RedisStore (in-memory fallback)', () => {
   let store;

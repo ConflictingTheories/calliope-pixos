@@ -17,7 +17,7 @@ import {
   COMPLEXITY,
   getStarterTemplates,
   getFeaturedTemplates,
-} from './services/game-templates.js';
+} from './services/gameTemplates.js';
 
 import './styles/template-selector.css';
 

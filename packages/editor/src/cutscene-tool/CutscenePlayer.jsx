@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import PropTypes from 'prop-types';
-import { debug } from '../shared/debug-logger.js';
+import { debug } from '../shared/debugLogger.js';
 import { Button } from '@pixospritz/ui';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import {

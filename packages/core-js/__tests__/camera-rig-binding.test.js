@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Camera } from '../src/engine/core/render/camera.js';
+import { Camera } from '../src/engine/core/render/CameraManager.js';
 import CameraEffects from '../src/engine/core/render/CameraEffects.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import { createRenderBindings } from '../src/engine/scripting/bindings/cameraVfxBindings.js';

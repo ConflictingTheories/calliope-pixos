@@ -29,7 +29,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
+import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debugLogger.js';
 import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normalizePointerEvent.js';
 import PlaytestDevTools from './PlaytestDevTools.jsx';

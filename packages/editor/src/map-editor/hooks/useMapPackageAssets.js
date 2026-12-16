@@ -9,8 +9,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { debug } from '../../shared/debug-logger.js';
-import { loadTilesetWithExtends } from '../../shared/extends-utils.js';
+import { debug } from '../../shared/debugLogger.js';
+import { loadTilesetWithExtends } from '../../shared/extendsUtils.js';
 import { readZipEntryData } from '../../shell/zipEntryData.js';
 import { resolveAssetPath } from '../model/mapDocument.js';
 import {

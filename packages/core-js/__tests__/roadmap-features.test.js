@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import JSZip from 'jszip';
-import NetworkManager from '../src/engine/core/net/manager.js';
+import NetworkManager from '../src/engine/core/net/NetworkManager.js';
 import SpritzPlayer from '../src/spritz/player.js';
 import {
   parsePortalUri,

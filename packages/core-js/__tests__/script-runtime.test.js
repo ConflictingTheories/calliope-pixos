@@ -12,11 +12,11 @@ const [
   { default: PixoScriptInterpreter },
   { Camera },
 ] = await Promise.all([
-  import('../src/engine/core/input/manager.js'),
-  import('../src/engine/core/mode/manager.js'),
-  import('../src/engine/core/scene/zone.js'),
+  import('../src/engine/core/input/InputManager.js'),
+  import('../src/engine/core/mode/ModeManager.js'),
+  import('../src/engine/core/scene/Zone.js'),
   import('../src/engine/scripting/PixoScriptInterpreter.js'),
-  import('../src/engine/core/render/camera.js'),
+  import('../src/engine/core/render/CameraManager.js'),
 ]);
 
 afterAll(() => vi.unstubAllGlobals());

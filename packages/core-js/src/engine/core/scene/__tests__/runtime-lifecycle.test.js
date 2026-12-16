@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import World from '../world.js';
-import Zone from '../zone.js';
+import World from '../World.js';
+import Zone from '../Zone.js';
 import PhysicsManager from '../../physics/PhysicsManager.js';
-import { Camera } from '../../render/camera.js';
+import { Camera } from '../../render/CameraManager.js';
 import { isWalkable } from '../zone/ZoneData.js';
 import { drawZone } from '../zone/ZoneRenderer.js';
 import { createStateSaveBindings } from '../../../scripting/bindings/stateSaveBindings.js';

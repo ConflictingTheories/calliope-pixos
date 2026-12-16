@@ -5,7 +5,7 @@ import {
   createDefaultAction,
   compileEventSheetToPxs,
 } from '../visualEventCompiler.js';
-import { lintPixoScript } from '../pixoscript-lint.js';
+import { lintPixoScript } from '../pixoscriptLint.js';
 
 describe('visualEventCompiler API & lint parity', () => {
   it('compiles all 9 condition types and 24 action types with zero lint errors or warnings', () => {

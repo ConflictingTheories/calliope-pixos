@@ -12,9 +12,9 @@
 \*                                                 */
 
 import { Vector } from '@Engine/utils/math/vector.js';
-import Avatar from '@Engine/core/scene/avatar.js';
+import Avatar from '@Engine/core/scene/Avatar.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 /**
  * DynamicAvatar - A dynamic avatar with JSON loading and Lua scripting support.

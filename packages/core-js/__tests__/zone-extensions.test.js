@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { resolveZoneExtensions } from '../src/engine/core/scene/zone.js';
+import { resolveZoneExtensions } from '../src/engine/core/scene/Zone.js';
 
 describe('resolveZoneExtensions', () => {
   it('preserves declared map and cell extension order when reads finish out of order', async () => {

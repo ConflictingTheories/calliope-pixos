@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { debug } from '../debug-logger.js';
+import { debug } from '../debugLogger.js';
 import Resources from '../resources.js';
 import { RealTimeBPMAnalyzer } from 'realtime-bpm-analyzer';
 

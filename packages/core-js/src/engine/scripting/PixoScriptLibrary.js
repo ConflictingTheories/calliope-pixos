@@ -12,7 +12,7 @@
 \*                                                 */
 
 import { EventLoader } from '@Engine/utils/loaders/index.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
 import { createCharacterBindings } from '@Engine/scripting/bindings/characterBindings.js';
 import { createHudBindings } from '@Engine/scripting/bindings/hudBindings.js';

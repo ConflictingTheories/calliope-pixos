@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { debug } from '../debug-logger.js';
+import { debug } from '../debugLogger.js';
 import DynamicAvatar from '@Engine/dynamic/avatar.js';
 import DynamicSprite from '@Engine/dynamic/sprite.js';
 import DynamicAnimatedSprite from '@Engine/dynamic/animatedSprite.js';

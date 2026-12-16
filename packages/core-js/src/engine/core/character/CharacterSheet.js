@@ -642,7 +642,7 @@ export default class CharacterSheet {
 
   /**
    * Pushes resolved appearance + equipment + status overlays onto a live Sprite.
-   * @param {import('../scene/sprite.js').default} sprite
+   * @param {import('../scene/Sprite.js').default} sprite
    * @returns {Promise<void>}
    */
   async syncToSprite(sprite) {

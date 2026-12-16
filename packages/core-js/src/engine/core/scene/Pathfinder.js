@@ -21,10 +21,10 @@ import BinaryHeap from './BinaryHeap.js';
 export default class Pathfinder {
   /**
    * Creates an instance of Pathfinder.
-   * @param {import('./zone.js').default} zone - The zone to pathfind in.
+   * @param {import('./Zone.js').default} zone - The zone to pathfind in.
    */
   constructor(zone) {
-    /** @type {import('./zone.js').default} */
+    /** @type {import('./Zone.js').default} */
     this.zone = zone;
     /** @type {number} */
     this.maxIterations = 10000;

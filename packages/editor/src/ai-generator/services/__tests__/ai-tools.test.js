@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { AI_TOOLS, getTool, listTools, runTool, validateToolArgs } from '../ai-tools.js';
+import { AI_TOOLS, getTool, listTools, runTool, validateToolArgs } from '../aiTools.js';
 
 describe('validateToolArgs', () => {
   const schema = {

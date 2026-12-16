@@ -12,7 +12,7 @@
 \*                                                 */
 
 import Item from './Item.js';
-import { debug } from '../../utils/debug-logger.js';
+import { debug } from '../../utils/debugLogger.js';
 import ScriptBoundary from '../../scripting/ScriptBoundary.js';
 
 /**
@@ -227,7 +227,7 @@ export default class Inventory {
       try {
         const boundary = new ScriptBoundary({
           createWorker: () =>
-            new Worker(new URL('../../scripting/script-worker.js', import.meta.url), {
+            new Worker(new URL('../../scripting/scriptWorker.js', import.meta.url), {
               type: 'module',
             }),
           timeoutMs: 2000,

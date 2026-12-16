@@ -14,16 +14,16 @@
 // Shaders
 import DynamicSpritz from '@Engine/dynamic/spritz.js';
 import GLEngine from '@Engine/core/index.js';
-import World from '@Engine/core/scene/world.js';
-import Zone from '@Engine/core/scene/zone.js';
+import World from '@Engine/core/scene/World.js';
+import Zone from '@Engine/core/scene/Zone.js';
 import JSZip from 'jszip';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import Resources from '@Engine/utils/resources.js';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { migrateManifest } from 'pixospritz-specs/migrations';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import { buildAssetGraph, fnv1a } from 'pixospritz-specs/asset-graph';
-import { resolvePolicy } from '@Engine/scripting/script-policy.js';
+import { resolvePolicy } from '@Engine/scripting/scriptPolicy.js';
 import { resolveViewportDimensions } from 'pixospritz-specs/viewport';
 import RemotePackage from '../engine/utils/RemotePackage.js';
 

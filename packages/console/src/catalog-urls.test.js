@@ -3,7 +3,7 @@ import {
   resolvePackageAssetUrl,
   normalizeDemoAssetUrl,
   buildStudioRemixUrl,
-} from './manifest-url.js';
+} from './manifestUrl.js';
 import { DEMO_CATALOG_URLS } from './App.jsx';
 
 // ECO-03: The console must prefer its own catalog and never silently load

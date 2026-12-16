@@ -23,14 +23,14 @@ vi.hoisted(() => {
   }
 });
 
-import Zone from '../src/engine/core/scene/zone.js';
+import Zone from '../src/engine/core/scene/Zone.js';
 import PixoScriptLibrary from '../src/engine/scripting/PixoScriptLibrary.js';
 import GLEngine from '../src/engine/core/index.js';
-import ResourceManager from '../src/engine/core/resource/manager.js';
+import ResourceManager from '../src/engine/core/resource/ResourceManager.js';
 import Hud from '../src/engine/core/hud/index.js';
 import Store from '../src/engine/core/store/index.js';
-import InputManager from '../src/engine/core/input/manager.js';
-import Keyboard from '../src/engine/core/input/keyboard.js';
+import InputManager from '../src/engine/core/input/InputManager.js';
+import Keyboard from '../src/engine/core/input/Keyboard.js';
 
 function createTestZone(width = 6, height = 6) {
   const mockEngine = {

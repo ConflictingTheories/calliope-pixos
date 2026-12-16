@@ -21,10 +21,10 @@
 export default class InstancedRenderer {
   /**
    * Creates an instance of InstancedRenderer.
-   * @param {import('./manager.js').default} renderManager - The render manager instance.
+   * @param {import('./RenderManager.js').default} renderManager - The render manager instance.
    */
   constructor(renderManager) {
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     this.renderManager = renderManager;
     /** @type {import('../index.js').default} */
     this.engine = renderManager.engine;

@@ -19,7 +19,7 @@
  *
  * Usage:
  *   const boundary = new ScriptBoundary({
- *     createWorker: () => new Worker(new URL('./script-worker.js', import.meta.url), { type: 'module' }),
+ *     createWorker: () => new Worker(new URL('./scriptWorker.js', import.meta.url), { type: 'module' }),
  *     timeoutMs: 2000,
  *     hostHandlers: { 'host:kv': async (op, key, value) => kvStore(op, key, value) },
  *   });
@@ -27,8 +27,8 @@
  *   await boundary.dispose();
  */
 
-import { scanScriptForForbidden } from './script-api.js';
-import { resolvePolicy, SANDBOX_BUDGETS, isUrlAllowedByGrant } from './script-policy.js';
+import { scanScriptForForbidden } from './scriptApi.js';
+import { resolvePolicy, SANDBOX_BUDGETS, isUrlAllowedByGrant } from './scriptPolicy.js';
 
 export { resolvePolicy, SANDBOX_BUDGETS, isUrlAllowedByGrant };
 

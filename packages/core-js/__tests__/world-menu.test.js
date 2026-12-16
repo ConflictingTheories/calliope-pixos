@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('window', { speechSynthesis: { cancel: vi.fn() } });
 
-const { default: World } = await import('../src/engine/core/scene/world.js');
+const { default: World } = await import('../src/engine/core/scene/World.js');
 
 afterAll(() => vi.unstubAllGlobals());
 

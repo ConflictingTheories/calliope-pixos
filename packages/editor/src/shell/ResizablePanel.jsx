@@ -11,7 +11,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { createBooleanMachine } from '../shared/state-machine.js';
+import { createBooleanMachine } from '../shared/stateMachine.js';
 import { useMachine } from '../shared/hooks/useMachine.js';
 import './ResizablePanel.css';
 

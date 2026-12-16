@@ -45,10 +45,10 @@ import { Vector } from '../../utils/math/vector.js';
 export default class ParticleManager {
   /**
    * Creates an instance of ParticleManager.
-   * @param {import('./manager.js').default} renderManager - The render manager instance.
+   * @param {import('./RenderManager.js').default} renderManager - The render manager instance.
    */
   constructor(renderManager) {
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     this.renderManager = renderManager;
     /** @type {import('../index.js').default} */
     this.engine = renderManager.engine;
@@ -536,7 +536,7 @@ export default class ParticleManager {
     if (!this.initialized) return;
     if (!this.particles.length) return;
 
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     const rm = this.renderManager;
     /** @type {WebGL2RenderingContext} */
     const gl = this.engine.gl;

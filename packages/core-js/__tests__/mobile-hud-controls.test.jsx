@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
-import InputManager from '../src/engine/core/input/manager.js';
+import InputManager from '../src/engine/core/input/InputManager.js';
 
 describe('Mobile HUD touch controls & InputManager virtual actions', () => {
   let mockEngine;

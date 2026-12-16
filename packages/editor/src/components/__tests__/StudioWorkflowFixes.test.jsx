@@ -12,7 +12,7 @@ vi.mock('@monaco-editor/react', () => ({
   loader: { config: vi.fn() },
 }));
 
-vi.mock('../../monaco-setup.js', () => ({
+vi.mock('../../monacoSetup.js', () => ({
   monaco: {
     languages: {
       register: vi.fn(),

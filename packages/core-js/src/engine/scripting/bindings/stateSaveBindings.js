@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 /**
  * PixoScript bindings for flags, state store, inventory shortcuts, and Save/Load slots.

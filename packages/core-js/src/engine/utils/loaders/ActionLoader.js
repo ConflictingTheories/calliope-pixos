@@ -11,8 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { debug } from '../debug-logger.js';
-import Action from '@Engine/core/queue/action.js';
+import { debug } from '../debugLogger.js';
+import Action from '@Engine/core/queue/Action.js';
 
 // Helps Loads New Action Instance
 export class ActionLoader {

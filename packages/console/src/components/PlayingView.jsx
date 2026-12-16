@@ -5,7 +5,7 @@ import ErrorBoundary from './ErrorBoundary.jsx';
 import SaveAvatarDrawer from './SaveAvatarDrawer.jsx';
 import StartMenuOverlay from './StartMenuOverlay.jsx';
 import TrophiesDrawer from './TrophiesDrawer.jsx';
-import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifest-url.js';
+import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
 
 const DEFAULT_CONTROLS = [
   { action: 'Move', binding: 'WASD / Arrow Keys / Gamepad D-Pad' },

@@ -3,7 +3,7 @@
  * RenderStats is standalone (no GL needed); RenderManager owns an instance.
  */
 import { describe, it, expect } from 'vitest';
-import { RenderStats } from '../src/engine/core/render/stats.js';
+import { RenderStats } from '../src/engine/core/render/RenderStats.js';
 
 describe('RenderStats', () => {
   it('starts at zero and snapshots cleanly', () => {

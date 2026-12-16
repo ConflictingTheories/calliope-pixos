@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 import EmbedModal from './EmbedModal.jsx';
 import AccountModal from './AccountModal.jsx';
-import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifest-url.js';
+import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
 import {
   isPlayableCartridgeUrl,
   isPixoPackFile,

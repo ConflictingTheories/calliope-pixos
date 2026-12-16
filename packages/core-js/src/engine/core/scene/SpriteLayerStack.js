@@ -87,7 +87,7 @@ export function multiplyColors(a, b) {
  */
 export default class SpriteLayerStack {
   /**
-   * @param {import('./sprite.js').default|null} [sprite=null]
+   * @param {import('./Sprite.js').default|null} [sprite=null]
    */
   constructor(sprite = null) {
     this.sprite = sprite;

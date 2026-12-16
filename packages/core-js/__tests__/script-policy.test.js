@@ -20,7 +20,7 @@ import {
   resolvePolicy,
   wouldGrant,
   describePolicy,
-} from '../src/engine/scripting/script-policy.js';
+} from '../src/engine/scripting/scriptPolicy.js';
 
 // Minimal fake worker: never responds (for timeout), or auto-responds.
 function fakeWorker({ autoRespond = null } = {}) {

@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { Button, Field, Modal } from '@pixospritz/ui';
 import { SelectPicker } from '@pixospritz/ui/studio';
 import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
-import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skybox-preview.js';
+import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skyboxPreview.js';
 import './SkyboxEditor.css';
 
 const PRESETS = SKYBOX_PRESETS.map(p => ({

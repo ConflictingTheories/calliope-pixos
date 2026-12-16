@@ -9,7 +9,7 @@
 
 // Core AI service (local-first: Ollama / llama.cpp / LM Studio default,
 // cloud providers opt-in)
-export { AIService, aiService, AI_PROVIDERS, PROVIDER_META } from './ai-service.js';
+export { AIService, aiService, AI_PROVIDERS, PROVIDER_META } from './aiService.js';
 
 // Hardware profiler + local model catalog
 export {
@@ -17,7 +17,7 @@ export {
   tierForHardware,
   HARDWARE_TIERS,
   TIER_LABELS,
-} from './hardware-profiler.js';
+} from './hardwareProfiler.js';
 export {
   MODEL_CATALOG,
   TASK_DOMAINS,
@@ -26,29 +26,29 @@ export {
   recommendModels,
   recommendSpecialistSuite,
   getModelById,
-} from './model-catalog.js';
+} from './modelCatalog.js';
 export {
   LocalModelManager,
   localModelManager,
   DEFAULT_OLLAMA_URL,
   DEFAULT_SIDECAR_URL,
-} from './local-model-manager.js';
+} from './localModelManager.js';
 export {
   generateProceduralGlb,
   generateProceduralMap,
   generateProceduralOverlaySheet,
   generateNetworkConfig,
   generateCharacterBuildOffline,
-} from './procedural-generators.js';
+} from './proceduralGenerators.js';
 
 // MCP-style tool layer
-export { AI_TOOLS, getTool, listTools, runTool, validateToolArgs } from './ai-tools.js';
+export { AI_TOOLS, getTool, listTools, runTool, validateToolArgs } from './aiTools.js';
 
 // Context assembler (user-controlled project context)
-export { assembleContext, describeInclusion, CONTEXT_BUDGETS } from './context-assembler.js';
+export { assembleContext, describeInclusion, CONTEXT_BUDGETS } from './contextAssembler.js';
 
 // Prompt analysis
-export { analyzePrompt, ASSET_TYPES, DIRECTIONS, SPRITE_PRESETS } from './prompt-analyzer.js';
+export { analyzePrompt, ASSET_TYPES, DIRECTIONS, SPRITE_PRESETS } from './promptAnalyzer.js';
 
 // Image generation
 export {
@@ -62,7 +62,7 @@ export {
   resizeImage,
   extractRegion,
   composeSpritesheet,
-} from './image-generator.js';
+} from './imageGenerator.js';
 
 // Audio generation
 export {
@@ -77,7 +77,7 @@ export {
   createAudioDataUri,
   estimateSpeechDuration,
   generateSilentAudio,
-} from './audio-generator.js';
+} from './audioGenerator.js';
 
 // Text generation
 export {
@@ -88,7 +88,7 @@ export {
   generateDialogueLines,
   generateMapConfig,
   generateManifest,
-} from './text-generator.js';
+} from './textGenerator.js';
 
 // DSL Specifications
 export {
@@ -103,7 +103,7 @@ export {
   SPRITESHEET_LAYOUTS,
   calculateFrameCoordinates,
   generateSpriteConfigFromLayout,
-} from './dsl-specifications.js';
+} from './dslSpecifications.js';
 
 // Asset Validation
 export {
@@ -114,17 +114,17 @@ export {
   processPortraitImage,
   processSpritesheetImage,
   analyzeSpritesheet,
-} from './asset-validation.js';
+} from './assetValidation.js';
 
 // Game Package Orchestrator (Full Game Generation)
 export {
   GamePackageOrchestrator,
   GameConcept,
   createGamePackageOrchestrator,
-} from './game-package-orchestrator.js';
+} from './gamePackageOrchestrator.js';
 
 // Asset orchestration
-export { AssetOrchestrator, createOrchestrator, GenerationStatus } from './asset-orchestrator.js';
+export { AssetOrchestrator, createOrchestrator, GenerationStatus } from './assetOrchestrator.js';
 
 // Schemas
 export {
@@ -151,4 +151,4 @@ export {
   getStarterTemplates,
   searchTemplatesByTag,
   getAllTags,
-} from './game-templates.js';
+} from './gameTemplates.js';

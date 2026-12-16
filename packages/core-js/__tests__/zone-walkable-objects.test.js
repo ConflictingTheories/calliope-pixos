@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import Zone from '../src/engine/core/scene/zone.js';
+import Zone from '../src/engine/core/scene/Zone.js';
 
 function makeTestZone({
   tileWalkable = false,

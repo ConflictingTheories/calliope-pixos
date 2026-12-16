@@ -30,7 +30,7 @@ import { usePackageLoadOrientation } from './shell/usePackageLoadOrientation.js'
 import { useConfirm } from './shared/hooks/useConfirm.jsx';
 import { useToast } from './shared/components/Toast.jsx';
 import { useConsole } from './script-editor/ConsolePanel.jsx';
-import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
+import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debugLogger.js';
 import { readCreatorSession, isDemoQueryMode } from './components/CreatorAccountGate.jsx';
 import { advanceQuest, emptyQuest, loadQuest, QUEST_KEY, saveQuest } from './onboarding/quest.js';
 import EditorShell from './shell/EditorShell.jsx';

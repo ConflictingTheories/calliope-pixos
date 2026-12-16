@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createMachine, createBooleanMachine } from '../state-machine.js';
+import { createMachine, createBooleanMachine } from '../stateMachine.js';
 
 describe('createMachine', () => {
   it('starts in the initial state', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
-import SkyboxManager, { SKYBOX_PRESETS, applyZoneSkybox } from '@Engine/core/render/skybox.js';
+import SkyboxManager, { SKYBOX_PRESETS, applyZoneSkybox } from '@Engine/core/render/SkyboxManager.js';
 import { applyAtmosphere } from '@Engine/core/scene/zone/ZoneRenderer.js';
 import PatrolAction from '@Engine/actions/patrol.js';
 import { PXSLTranspiler } from '@Engine/shaders/pxsl/index.js';

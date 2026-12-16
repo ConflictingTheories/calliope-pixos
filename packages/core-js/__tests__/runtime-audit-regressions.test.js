@@ -22,17 +22,17 @@ import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import PixoScriptInterpreter from '../src/engine/scripting/PixoScriptInterpreter.js';
 import cameraEvent from '../src/engine/events/camera.js';
 import DynamicSprite from '../src/engine/dynamic/sprite.js';
-import ResourceManager from '../src/engine/core/resource/manager.js';
-import { PointLight } from '../src/engine/core/render/light.js';
+import ResourceManager from '../src/engine/core/resource/ResourceManager.js';
+import { PointLight } from '../src/engine/core/render/LightManager.js';
 import EffectManager from '../src/engine/core/render/EffectManager.js';
-import Object3D from '../src/engine/core/resource/object.js';
-import Avatar from '../src/engine/core/scene/avatar.js';
-import Mouse from '../src/engine/core/input/mouse.js';
-import RenderManager from '../src/engine/core/render/manager.js';
-import ModeManager from '../src/engine/core/mode/manager.js';
+import Object3D from '../src/engine/core/resource/ModelObject.js';
+import Avatar from '../src/engine/core/scene/Avatar.js';
+import Mouse from '../src/engine/core/input/Mouse.js';
+import RenderManager from '../src/engine/core/render/RenderManager.js';
+import ModeManager from '../src/engine/core/mode/ModeManager.js';
 import PhysicsManager from '../src/engine/core/physics/PhysicsManager.js';
 import { frustum, perspective } from '../src/engine/utils/math/matrix4.js';
-import InputManager from '../src/engine/core/input/manager.js';
+import InputManager from '../src/engine/core/input/InputManager.js';
 
 afterAll(() => {
   ResourceManager._instance = null;

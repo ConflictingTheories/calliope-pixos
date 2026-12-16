@@ -13,9 +13,9 @@
 
 import { Vector } from '@Engine/utils/math/vector.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
-import Sprite from '@Engine/core/scene/sprite.js';
+import Sprite from '@Engine/core/scene/Sprite.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 /**
  * DynamicSprite - A dynamic sprite with JSON loading, state machines, and Lua scripting support.

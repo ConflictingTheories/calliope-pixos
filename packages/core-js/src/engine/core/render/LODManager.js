@@ -12,7 +12,7 @@
 \*                                                 */
 
 import { Vector } from '../../utils/math/vector.js';
-import { debug } from '../../utils/debug-logger.js';
+import { debug } from '../../utils/debugLogger.js';
 
 /**
  * @typedef {object} LODLevel
@@ -36,10 +36,10 @@ import { debug } from '../../utils/debug-logger.js';
 export default class LODManager {
   /**
    * Creates an instance of LODManager.
-   * @param {import('./manager.js').default} renderManager - The render manager instance.
+   * @param {import('./RenderManager.js').default} renderManager - The render manager instance.
    */
   constructor(renderManager) {
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     this.renderManager = renderManager;
 
     /** @type {Map<string, LODConfig>} Entity ID -> LOD config */

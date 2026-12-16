@@ -7,7 +7,7 @@ import {
   getWorkspaceForTool,
 } from './perspectives.js';
 import { reportSaveOk } from './saveStatus.js';
-import { resolveMonacoLanguage } from '../shared/monaco-languages.js';
+import { resolveMonacoLanguage } from '../shared/monacoLanguages.js';
 import { SIDECARS } from './useAssetCatalog.js';
 import { getZipEntries } from './zipHelpers.js';
 import { openModelPreviewEntry } from './openers/modelPreviewOpener.jsx';

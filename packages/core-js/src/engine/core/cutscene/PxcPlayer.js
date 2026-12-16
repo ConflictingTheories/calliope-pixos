@@ -13,7 +13,7 @@
 
 import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
-import { debug } from '../../utils/debug-logger.js';
+import { debug } from '../../utils/debugLogger.js';
 import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
 // Re-exported so hosts that already depend on `PxcPlayer` can reach the pure
 // evaluator (projection/camera/state maths) without a second import path.

@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { assembleContext, describeInclusion } from '../context-assembler.js';
+import { assembleContext, describeInclusion } from '../contextAssembler.js';
 
 describe('assembleContext', () => {
   it('includes the current file when toggled on', async () => {

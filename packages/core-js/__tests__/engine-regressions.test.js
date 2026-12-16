@@ -24,12 +24,12 @@ vi.hoisted(() => {
 });
 
 import MenuEvent from '../src/engine/events/menu.js';
-import InputManager from '../src/engine/core/input/manager.js';
+import InputManager from '../src/engine/core/input/InputManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 
 describe('Engine Overhaul Regressions', () => {
   it('Sprite.playAnimation does not reset frame when called with the already-active animation', async () => {
-    const { default: Sprite } = await import('../src/engine/core/scene/sprite.js');
+    const { default: Sprite } = await import('../src/engine/core/scene/Sprite.js');
     const sprite = new Sprite({ allocateObjId: () => 1 });
     sprite.animations = {
       idle: {

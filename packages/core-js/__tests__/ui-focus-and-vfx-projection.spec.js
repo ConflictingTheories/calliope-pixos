@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import UiFocusManager from '../src/engine/core/ui/UiFocusManager.js';
 import DeclarativeHudManager from '../src/engine/core/ui/DeclarativeHudManager.js';
-import ModeManager from '../src/engine/core/mode/manager.js';
-import InputManager from '../src/engine/core/input/manager.js';
-import Keyboard from '../src/engine/core/input/keyboard.js';
-import Mouse from '../src/engine/core/input/mouse.js';
-import World from '../src/engine/core/scene/world.js';
+import ModeManager from '../src/engine/core/mode/ModeManager.js';
+import InputManager from '../src/engine/core/input/InputManager.js';
+import Keyboard from '../src/engine/core/input/Keyboard.js';
+import Mouse from '../src/engine/core/input/Mouse.js';
+import World from '../src/engine/core/scene/World.js';
 import GLEngine from '../src/engine/core/index.js';
 import { createPixelVfx } from '../src/engine/core/vfx/PixelVfxLibrary.js';
 import { createPixelFrame } from '../src/engine/core/vfx/PixelVfxBuffer.js';
@@ -391,7 +391,7 @@ describe('Keyboard, Mouse & World Lifecycle Regression Guards', () => {
 
 describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressions', () => {
   it('computes consistent CCW cameraDir, inverse panBy, and clears rig state on zone reset', async () => {
-    const { Camera } = await import('../src/engine/core/render/camera.js');
+    const { Camera } = await import('../src/engine/core/render/CameraManager.js');
     const cam = new Camera({ engine: {} });
 
     expect(cam.getCameraDirFromYaw(0)).toBe('N');
@@ -425,7 +425,7 @@ describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressi
   });
 
   it('computes billboarded sprite visual center across camera yaws and mirrors missing horizontal directions', async () => {
-    const { default: Sprite } = await import('../src/engine/core/scene/sprite.js');
+    const { default: Sprite } = await import('../src/engine/core/scene/Sprite.js');
     const { Direction } = await import('../src/engine/utils/enums.js');
     const { Vector } = await import('../src/engine/utils/math/vector.js');
 

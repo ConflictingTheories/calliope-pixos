@@ -130,7 +130,7 @@ export default class CharacterManager {
    * Binds a CharacterSheet to a live Sprite so every equipment, appearance,
    * or status mutation automatically updates the sprite's visual overlay stack.
    * @param {string} charId
-   * @param {import('../scene/sprite.js').default} sprite
+   * @param {import('../scene/Sprite.js').default} sprite
    * @returns {Promise<boolean>}
    */
   async bindSprite(charId, sprite) {

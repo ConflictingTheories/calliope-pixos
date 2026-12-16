@@ -21,7 +21,7 @@ import { keymap } from '../shell/commands/keymap.js';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import { CommandHistory } from '../core/commands/history.js';
-import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undo-precedence.js';
+import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undoPrecedence.js';
 import {
   buildTileTriangles,
   trianglesBounds,

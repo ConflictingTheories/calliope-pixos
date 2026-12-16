@@ -14,7 +14,7 @@
 // Absolute imports
 import { create3, normalFromMat4 } from '../../utils/math/matrix4.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
-import { debug } from '../../utils/debug-logger.js';
+import { debug } from '../../utils/debugLogger.js';
 
 /**
  * Compile a single WebGL shader stage with line-numbered error diagnostics.
@@ -138,18 +138,18 @@ export function linkGlProgram(
 export default class ShaderManager {
   /**
    * Creates an instance of ShaderManager.
-   * @param {import('./manager.js').default|WebGLRenderingContext|WebGL2RenderingContext} renderManagerOrGl
+   * @param {import('./RenderManager.js').default|WebGLRenderingContext|WebGL2RenderingContext} renderManagerOrGl
    */
   constructor(renderManagerOrGl) {
     if (renderManagerOrGl && typeof renderManagerOrGl.createProgram === 'function') {
-      /** @type {import('./manager.js').default|null} */
+      /** @type {import('./RenderManager.js').default|null} */
       this.renderManager = null;
       /** @type {import('../index.js').default|null} */
       this.engine = null;
       /** @type {WebGLRenderingContext|WebGL2RenderingContext} */
       this._gl = renderManagerOrGl;
     } else {
-      /** @type {import('./manager.js').default|null} */
+      /** @type {import('./RenderManager.js').default|null} */
       this.renderManager = renderManagerOrGl || null;
       /** @type {import('../index.js').default|null} */
       this.engine = renderManagerOrGl?.engine || null;

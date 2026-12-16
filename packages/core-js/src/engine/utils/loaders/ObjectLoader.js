@@ -11,10 +11,10 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import ModelObject from '@Engine/core/resource/object.js';
+import ModelObject from '@Engine/core/resource/ModelObject.js';
 import { loadGLTFFromZip } from './gltf.js';
 import RemotePackage from '../RemotePackage.js';
-import { debug } from '../debug-logger.js';
+import { debug } from '../debugLogger.js';
 
 //helps load models
 export class ObjectLoader {

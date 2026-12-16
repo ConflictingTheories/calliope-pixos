@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { debug } from '../debug-logger.js';
+import { debug } from '../debugLogger.js';
 import { readZipEntryData } from '../../shell/zipEntryData.js';
 import { buildAssetCatalog } from '../../shell/useAssetCatalog.js';
 import { useProjectArchitecture } from '../../shell/useProjectArchitecture.js';

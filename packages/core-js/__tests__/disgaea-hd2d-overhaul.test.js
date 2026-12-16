@@ -8,11 +8,11 @@ import Item from '../src/engine/core/inventory/Item.js';
 import { TileOverlayBuffer, buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
 import DamagePopupManager from '../src/engine/core/hud/DamagePopupManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
-import Sprite from '../src/engine/core/scene/sprite.js';
-import Zone from '../src/engine/core/scene/zone.js';
-import Mouse from '../src/engine/core/input/mouse.js';
-import Touch from '../src/engine/core/input/touch.js';
-import Tileset from '../src/engine/core/resource/tileset.js';
+import Sprite from '../src/engine/core/scene/Sprite.js';
+import Zone from '../src/engine/core/scene/Zone.js';
+import Mouse from '../src/engine/core/input/Mouse.js';
+import Touch from '../src/engine/core/input/Touch.js';
+import Tileset from '../src/engine/core/resource/Tileset.js';
 import SpritzPlayer from '../src/spritz/player.js';
 
 describe('2.5HD Tactical Engine & Core Systems', () => {

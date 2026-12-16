@@ -12,13 +12,13 @@ import {
   createTextureFromImage,
   defaultVertexShader,
   defaultFragmentShader,
-} from '../../shared/webgl-utils.js';
-import { debug } from '../../shared/debug-logger.js';
+} from '../../shared/webglUtils.js';
+import { debug } from '../../shared/debugLogger.js';
 import { textureCellUV, inBounds, extractCellTile } from '../model/mapDocument.js';
 import { evaluateGLTFAnimation } from '../model/mapModels.js';
 
-import { SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/skybox.js';
-import { normalizeZoneLight, lightTypeToCode } from 'pixospritz-core/engine/core/render/light.js';
+import { SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/SkyboxManager.js';
+import { normalizeZoneLight, lightTypeToCode } from 'pixospritz-core/engine/core/render/LightManager.js';
 
 export const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 

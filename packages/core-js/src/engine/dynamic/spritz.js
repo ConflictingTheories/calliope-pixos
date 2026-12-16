@@ -12,10 +12,10 @@
 \*                                                 */
 
 // Shaders
-import Spritz from '@Engine/core/scene/spritz.js';
-import World from '@Engine/core/scene/world.js';
+import Spritz from '@Engine/core/scene/Spritz.js';
+import World from '@Engine/core/scene/World.js';
 import JSZip from 'jszip';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 import Resources from '@Engine/utils/resources.js';
 
 /**

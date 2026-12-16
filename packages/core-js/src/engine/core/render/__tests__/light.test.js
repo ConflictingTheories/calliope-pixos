@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { normalizeAttenuation, normalizeZoneLight } from '../light.js';
+import { normalizeAttenuation, normalizeZoneLight } from '../LightManager.js';
 import { activateZone } from '../../scene/zone/ZoneLifecycle.js';
 
 describe('light normalization & zone reactivation parity', () => {
@@ -94,7 +94,7 @@ describe('light normalization & zone reactivation parity', () => {
   });
 
   it('supports all four schema light types (point, directional, spot, ambient) and spot cone angle', async () => {
-    const { default: LightManager, lightTypeToCode } = await import('../light.js');
+    const { default: LightManager, lightTypeToCode } = await import('../LightManager.js');
     expect(lightTypeToCode('point')).toBe(0);
     expect(lightTypeToCode('directional')).toBe(1);
     expect(lightTypeToCode('spot')).toBe(2);

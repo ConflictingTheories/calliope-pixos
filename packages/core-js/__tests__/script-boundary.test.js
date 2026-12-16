@@ -14,7 +14,7 @@ import {
   validateCapabilities,
   createApiAdapter,
   scanScriptForForbidden,
-} from '../src/engine/scripting/script-api.js';
+} from '../src/engine/scripting/scriptApi.js';
 
 // Fixtures ---------------------------------------------------------------
 const MALICIOUS_LOOP = 'while true do end'; // infinite loop: contained by time termination

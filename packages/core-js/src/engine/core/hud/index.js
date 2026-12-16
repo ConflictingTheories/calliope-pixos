@@ -13,7 +13,7 @@
 
 import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 export const minecraftia =
   typeof FontFace !== 'undefined'

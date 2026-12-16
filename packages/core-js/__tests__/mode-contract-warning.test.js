@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import ModeManager from '../src/engine/core/mode/manager.js';
+import ModeManager from '../src/engine/core/mode/ModeManager.js';
 
 describe('ModeManager Canonical Contract & Deprecation Warnings (Audit 2.2)', () => {
   it('warns once for legacy onStart/onUpdate hooks while normalizing to setup/update', async () => {

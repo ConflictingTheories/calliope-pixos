@@ -20,7 +20,7 @@ export default class ZoneHandler {
     this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
     this.maxStepDistance = opts.maxStepDistance ?? 12;
     this.maxStatePayloadBytes = opts.maxStatePayloadBytes ?? 64 * 1024;
-    /** @type {import('../utils/redis-store.js').RedisStore | null} */
+    /** @type {import('../utils/redisStore.js').RedisStore | null} */
     this.stateStore = opts.stateStore || null;
 
     /** @type {import('./clientManager.js').default} */

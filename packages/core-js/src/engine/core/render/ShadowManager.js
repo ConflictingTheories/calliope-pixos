@@ -52,10 +52,10 @@ export function createOrthoMatrix(left, right, bottom, top, near, far) {
  */
 export default class ShadowManager {
   /**
-   * @param {import('./manager.js').default} renderManager
+   * @param {import('./RenderManager.js').default} renderManager
    */
   constructor(renderManager) {
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     this.renderManager = renderManager;
     /** @type {import('../index.js').default} */
     this.engine = renderManager.engine;
@@ -298,7 +298,7 @@ export default class ShadowManager {
 
   /**
    * Renders a pixel-art VFX ground shadow for a sprite when 'pixel-vfx' mode is active.
-   * @param {import('../scene/sprite.js').default} sprite
+   * @param {import('../scene/Sprite.js').default} sprite
    * @returns {boolean}
    */
   drawPixelVfxSpriteShadow(sprite) {

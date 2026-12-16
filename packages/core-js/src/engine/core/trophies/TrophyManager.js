@@ -40,7 +40,7 @@
  */
 
 import { LocalTrophySyncProvider } from './sync.js';
-import { debug } from '../../utils/debug-logger.js';
+import { debug } from '../../utils/debugLogger.js';
 
 /** localStorage key prefix for per-game trophy state. */
 export const TROPHY_STORAGE_PREFIX = 'pixos_trophies::';

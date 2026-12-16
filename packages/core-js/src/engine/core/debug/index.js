@@ -17,7 +17,7 @@
  */
 import { create, set } from '../../utils/math/matrix4.js';
 import { Vector } from '../../utils/math/vector.js';
-import { debug as debugLog } from '../../utils/debug-logger.js';
+import { debug as debugLog } from '../../utils/debugLogger.js';
 
 /**
  * Updates debug information.

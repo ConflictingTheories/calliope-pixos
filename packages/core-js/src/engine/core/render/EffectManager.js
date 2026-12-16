@@ -22,7 +22,7 @@ import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
  */
 export default class EffectManager {
   /**
-   * @param {import('./manager.js').default} renderManager - Reference to the RenderManager.
+   * @param {import('./RenderManager.js').default} renderManager - Reference to the RenderManager.
    */
   constructor(renderManager) {
     this.renderManager = renderManager;

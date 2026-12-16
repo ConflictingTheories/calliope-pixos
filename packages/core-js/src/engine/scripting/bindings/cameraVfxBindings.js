@@ -1,4 +1,4 @@
-import { normalizeZoneLight } from '../../core/render/light.js';
+import { normalizeZoneLight } from '../../core/render/LightManager.js';
 
 /**
  * PixoScript bindings for camera controls, lighting, atmosphere, fog,

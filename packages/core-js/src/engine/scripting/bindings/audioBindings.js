@@ -1,4 +1,4 @@
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 /**
  * PixoScript bindings for music, sound effects, crossfading, and layered stems.

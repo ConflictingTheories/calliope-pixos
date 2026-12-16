@@ -4,7 +4,7 @@ import {
   resolveEmbedMode,
   buildEmbedUrl,
   buildEmbedSnippet,
-} from './manifest-url.js';
+} from './manifestUrl.js';
 
 describe('PixoSpritz Hub embed and cartridge URLs', () => {
   it('resolves pxz cartridge URLs and embed chromeless mode', () => {

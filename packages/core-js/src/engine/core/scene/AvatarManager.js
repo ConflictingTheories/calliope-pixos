@@ -21,7 +21,7 @@
  * - Persists position, facing, active character, party, inventory, stats, and flags across maps
  */
 
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 export default class AvatarManager {
   /**

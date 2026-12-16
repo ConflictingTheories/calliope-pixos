@@ -16,7 +16,7 @@ import ScriptBoundary, {
   resolvePolicy,
   SANDBOX_BUDGETS,
 } from '@Engine/scripting/ScriptBoundary.js';
-import { createApiAdapter, FORBIDDEN_PATTERNS } from '@Engine/scripting/script-api.js';
+import { createApiAdapter, FORBIDDEN_PATTERNS } from '@Engine/scripting/scriptApi.js';
 import * as pixoscript from 'pixoscript';
 
 // Host-escape patterns that must never execute even in in-process virtual-FS mode
@@ -196,7 +196,7 @@ export default class PixoScriptInterpreter {
     if (!boundary && typeof Worker !== 'undefined') {
       boundary = new ScriptBoundary({
         createWorker: () =>
-          new Worker(new URL('./script-worker.js', import.meta.url), { type: 'module' }),
+          new Worker(new URL('./scriptWorker.js', import.meta.url), { type: 'module' }),
         timeoutMs: opts.timeoutMs ?? this.timeoutMs,
         hostHandlers: this.hostHandlers,
       });

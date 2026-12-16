@@ -13,7 +13,7 @@
 
 import { Vector, set } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
-import { debug } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debugLogger.js';
 
 export default {
   /**

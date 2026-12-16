@@ -17,7 +17,7 @@ import {
   mergeBounds,
   findBoneByHint,
 } from '../gltfWebGLRenderer.js';
-import { generateProceduralGlb } from '../../ai-generator/services/procedural-generators.js';
+import { generateProceduralGlb } from '../../ai-generator/services/proceduralGenerators.js';
 
 /** Builds a minimal valid GLB v2 binary with 1 triangle + 1 translation animation clip. */
 function makeMinimalAnimatedGlb() {

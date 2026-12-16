@@ -18,7 +18,7 @@
  * can each own independent state.
  */
 
-import { createMachine } from '../shared/state-machine.js';
+import { createMachine } from '../shared/stateMachine.js';
 
 // ------------------------------------------------------------------
 // Editor mode machine
@@ -64,7 +64,7 @@ export function createEditorModeMachine() {
 
 /**
  * Convenience: send a mode-change event.
- * @param {import('../shared/state-machine.js').ReturnType<typeof createMachine>} machine
+ * @param {import('../shared/stateMachine.js').ReturnType<typeof createMachine>} machine
  * @param {string} mode
  * @returns {{ handled: boolean }}
  */

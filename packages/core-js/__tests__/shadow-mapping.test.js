@@ -4,7 +4,7 @@ import ShadowManager, {
   createOrthoMatrix,
 } from '../src/engine/core/render/ShadowManager.js';
 import PixelVfxShadowRenderer from '../src/engine/core/render/PixelVfxShadowRenderer.js';
-import LightManager from '../src/engine/core/render/light.js';
+import LightManager from '../src/engine/core/render/LightManager.js';
 import vsSource from '../src/engine/shaders/vs.js';
 import fsSource from '../src/engine/shaders/fs.js';
 import shadowVsSource from '../src/engine/shaders/shadow/vs.js';
@@ -12,9 +12,9 @@ import shadowFsSource from '../src/engine/shaders/shadow/fs.js';
 import shadowInit from '../src/engine/shaders/shadow/init.js';
 import { computeTriangleNormals } from '../src/engine/core/scene/ZoneMeshBuilder.js';
 import { applyAtmosphere, drawZone } from '../src/engine/core/scene/zone/ZoneRenderer.js';
-import Sprite from '../src/engine/core/scene/sprite.js';
-import ModelObject from '../src/engine/core/resource/object.js';
-import World from '../src/engine/core/scene/world.js';
+import Sprite from '../src/engine/core/scene/Sprite.js';
+import ModelObject from '../src/engine/core/resource/ModelObject.js';
+import World from '../src/engine/core/scene/World.js';
 import { create as createMat4 } from '../src/engine/utils/math/matrix4.js';
 import { Vector } from '../src/engine/utils/math/vector.js';
 

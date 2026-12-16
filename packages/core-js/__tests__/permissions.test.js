@@ -5,7 +5,7 @@
  * legacy manifests without permissions block default to open.
  */
 import { describe, it, expect } from 'vitest';
-import PermissionEvaluator from '../src/engine/core/permissions/evaluator.js';
+import PermissionEvaluator from '../src/engine/core/permissions/PermissionEvaluator.js';
 
 const ownerIdentity = { id: 'svrn:alice', displayName: 'Alice' };
 const otherIdentity = { id: 'svrn:bob', displayName: 'Bob' };

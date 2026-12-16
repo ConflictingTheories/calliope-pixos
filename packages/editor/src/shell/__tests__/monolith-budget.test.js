@@ -68,7 +68,7 @@ describe('Editor monolith size & state-count regression budgets (ED-01 & ED-02)'
         read: () => readEditorFile('tileset-editor/TilesetEditor.jsx'),
         max: 2460,
       },
-      { label: 'zone.js', read: () => readCoreJsFile('engine/core/scene/zone.js'), max: 1200 },
+      { label: 'zone.js', read: () => readCoreJsFile('engine/core/scene/Zone.js'), max: 1200 },
       {
         label: 'PxcPlayer.js',
         read: () => readCoreJsFile('engine/core/cutscene/PxcPlayer.js'),

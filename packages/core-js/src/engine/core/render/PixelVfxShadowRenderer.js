@@ -39,7 +39,7 @@ export default class PixelVfxShadowRenderer {
   constructor(shadowManager) {
     /** @type {import('./ShadowManager.js').default} */
     this.shadowManager = shadowManager;
-    /** @type {import('./manager.js').default} */
+    /** @type {import('./RenderManager.js').default} */
     this.renderManager = shadowManager.renderManager;
     /** @type {import('../index.js').default} */
     this.engine = shadowManager.engine;
@@ -212,7 +212,7 @@ export default class PixelVfxShadowRenderer {
 
   /**
    * Renders a lively ground-projected Pixel VFX shadow underneath a sprite.
-   * @param {import('../scene/sprite.js').default} sprite
+   * @param {import('../scene/Sprite.js').default} sprite
    * @returns {boolean} True if a shadow was drawn
    */
   drawSpriteShadow(sprite) {

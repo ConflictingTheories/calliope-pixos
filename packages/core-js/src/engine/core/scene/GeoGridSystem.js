@@ -36,7 +36,7 @@ export const GEO_COLORS = {
  */
 export default class GeoGridSystem {
   /**
-   * @param {import('./zone.js').default} zone
+   * @param {import('./Zone.js').default} zone
    */
   constructor(zone) {
     this.zone = zone;

@@ -18,15 +18,15 @@ import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button } from '@pixospritz/ui/studio';
 
 // Import Monaco with pre-configured web workers
-import { monaco } from '../monaco-setup.js';
+import { monaco } from '../monacoSetup.js';
 import {
   getMonacoTheme,
   registerAllEditorLanguages,
   resolveMonacoLanguage,
-} from '../shared/monaco-languages.js';
+} from '../shared/monacoLanguages.js';
 // (UX Phase 2) Live pixoscript diagnostics (finding A5.1) — errors
 // surface in the editor, not only at play time.
-import { lintPixoScript, toMonacoMarkers } from './pixoscript-lint.js';
+import { lintPixoScript, toMonacoMarkers } from './pixoscriptLint.js';
 import VisualEventBuilder from './VisualEventBuilder.jsx';
 import { VISUAL_EVENT_MARKER } from './visualEventCompiler.js';
 

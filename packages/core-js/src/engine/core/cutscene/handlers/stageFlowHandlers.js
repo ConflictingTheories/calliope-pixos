@@ -1,4 +1,4 @@
-import { debug } from '../../../utils/debug-logger.js';
+import { debug } from '../../../utils/debugLogger.js';
 import { resolveTransition } from '../../render/TransitionManager.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 

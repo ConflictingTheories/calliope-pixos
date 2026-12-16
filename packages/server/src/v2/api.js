@@ -6,7 +6,7 @@ import ZoneHandler from './zoneHandler.js';
 import SessionHandler from './sessionHandler.js';
 import SharedDataStore from './sharedStore.js';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../utils/security.js';
-import { RedisStore } from '../utils/redis-store.js';
+import { RedisStore } from '../utils/redisStore.js';
 import { Authenticator } from '../auth/index.js';
 import { EcosystemStore } from '../ecosystem/ecosystemStore.js';
 import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';

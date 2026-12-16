@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import GLEngine from '../src/engine/core/index.js';
-import RenderManager from '../src/engine/core/render/manager.js';
-import NetworkManager from '../src/engine/core/net/manager.js';
+import RenderManager from '../src/engine/core/render/RenderManager.js';
+import NetworkManager from '../src/engine/core/net/NetworkManager.js';
 import NetworkAvatarManager from '../src/engine/core/scene/NetworkAvatarManager.js';
 
 describe('Core-JS Launch Audit Fixes', () => {

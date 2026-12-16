@@ -19,14 +19,14 @@ import StateRegistry from './store/StateRegistry.js';
 import PixelVfxOverlayRenderer from './render/PixelVfxOverlayRenderer.js';
 import ScenePicker from './render/ScenePicker.js';
 import Hud from './hud/index.js';
-import RenderManager from './render/manager.js';
+import RenderManager from './render/RenderManager.js';
 import PhysicsManager from './physics/PhysicsManager.js';
 import FixedStepper, { DEFAULT_STEP_HZ } from './physics/FixedStep.js';
-import ResourceManager from './resource/manager.js';
-import CutsceneManager from './cutscene/manager.js';
-import ModeManager from './mode/manager.js'; // Import ModeManager
-import InputManager from './input/manager.js'; // Import InputManager
-import NetworkManager from './net/manager.js';
+import ResourceManager from './resource/ResourceManager.js';
+import CutsceneManager from './cutscene/CutsceneManager.js';
+import ModeManager from './mode/ModeManager.js'; // Import ModeManager
+import InputManager from './input/InputManager.js'; // Import InputManager
+import NetworkManager from './net/NetworkManager.js';
 import SaveManager from './persistence/SaveManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
@@ -36,8 +36,8 @@ import UiFocusManager from './ui/UiFocusManager.js';
 import CallbackManager from '../scripting/CallbackManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
 import AvatarBundleManager from './character/AvatarBundleManager.js';
-import IdentityContext from './identity/context.js';
-import WorldMerger from './scene/worldMerger.js';
+import IdentityContext from './identity/IdentityContext.js';
+import WorldMerger from './scene/WorldMerger.js';
 import EngineContext from './EngineContext.js';
 import { createMachine } from './stateMachine.js';
 import {
@@ -52,7 +52,7 @@ import {
  * @property {function(GLEngine): Promise<void>} init - Initializes the game.
  * @property {function(GLEngine, number): void} render - Renders the game scene.
  * @property {function(number): void} update - Updates the game state.
- * @property {import('./scene/world.js').default} world - The game world instance.
+ * @property {import('./scene/World.js').default} world - The game world instance.
  * @property {object} shaders - Shader programs for the game.
  * @property {object} effects - Visual effects for the game.
  * @property {boolean} loaded - Indicates if the game resources are loaded.
@@ -95,10 +95,13 @@ export default class GLEngine {
     /** @type {object} */
     this.utils = Utils;
 
+    /** @type {EngineContext} Explicit service container initialized first for subsystem DI */
+    this.context = new EngineContext(this);
+
     /** @type {NetworkManager} */
-    this.networkManager = new NetworkManager(this);
+    this.networkManager = this.context.registerService('network', new NetworkManager(this));
     // ResourceManager and RenderManager depend on a valid WebGL context
-    // and are initialized in `init()` after `this.gl` is created.
+    // and are initialized and registered in `init()` after `this.gl` is created.
     /** @type {ResourceManager|null} */
     this.resourceManager = null;
 
@@ -106,46 +109,46 @@ export default class GLEngine {
     this.renderManager = null;
 
     /** @type {Hud} */
-    this.hud = new Hud(this);
+    this.hud = this.context.registerService('hud', new Hud(this));
 
     /** @type {InputManager} */
-    this.inputManager = new InputManager(this); // Initialize InputManager
+    this.inputManager = this.context.registerService('input', new InputManager(this));
 
     /** @type {SpeechSynthesisUtterance|null} */
     this.voice =
       typeof SpeechSynthesisUtterance !== 'undefined' ? new SpeechSynthesisUtterance() : null;
 
     /** @type {Database} */
-    this.database = new Database();
+    this.database = this.context.registerService('database', new Database());
 
     /** @type {UnitDatabase} */
-    this.unitDatabase = new UnitDatabase();
+    this.unitDatabase = this.context.registerService('unitDatabase', new UnitDatabase());
 
     /** @type {Store} */
-    this.store = new Store();
+    this.store = this.context.registerService('store', new Store());
 
     /** @type {StateRegistry} Universal state database (flags, object IDs, items, save links) */
-    this.stateRegistry = new StateRegistry(this);
+    this.stateRegistry = this.context.registerService('flags', new StateRegistry(this));
 
     /** @type {CutsceneManager} */
-    this.cutsceneManager = new CutsceneManager(this);
+    this.cutsceneManager = this.context.registerService('cutscenes', new CutsceneManager(this));
 
     /** @type {ModeManager} */
-    this.modeManager = new ModeManager(this); // Initialize ModeManager
+    this.modeManager = this.context.registerService('modes', new ModeManager(this));
 
     /** @type {CallbackManager} Unified engine event bus shared with scripting & networking */
-    this._callbackManager = new CallbackManager(this);
+    this._callbackManager = this.context.registerService('events', new CallbackManager(this));
     this.eventSystem = this._callbackManager;
 
     /** @type {ScenePicker} Deterministic picking ID allocator and WebGL 1x1 FBO picker */
-    this.scenePicker = new ScenePicker(this);
+    this.scenePicker = this.context.registerService('scenePicker', new ScenePicker(this));
     /** @type {number} Time dilation scale for hit-stop / slow-mo */
     this.timeScale = 1.0;
     this._hitStopRemaining = 0;
     this._timeScaleTimer = 0;
 
     /** @type {PhysicsManager} */
-    this.physicsManager = new PhysicsManager(this);
+    this.physicsManager = this.context.registerService('physics', new PhysicsManager(this));
 
     /** @type {FixedStepper} Deterministic fixed-timestep simulation clock */
     this.fixedStepper = new FixedStepper({ stepHz: DEFAULT_STEP_HZ, maxSteps: 5 });
@@ -157,41 +160,38 @@ export default class GLEngine {
     this.simTime = 0;
 
     /** @type {SaveManager} */
-    this.saveManager = new SaveManager(this);
+    this.saveManager = this.context.registerService('saves', new SaveManager(this));
 
     /** @type {TrophyManager} */
-    this.trophyManager = new TrophyManager(this);
+    this.trophyManager = this.context.registerService('trophies', new TrophyManager(this));
 
     /** @type {AudioSystem} */
-    this.audioSystem = new AudioSystem(this);
+    this.audioSystem = this.context.registerService('audio', new AudioSystem(this));
 
     /** @type {UiFocusManager} Centralized modal/overlay input focus stack */
-    this.uiFocus = new UiFocusManager(this);
+    this.uiFocus = this.context.registerService('uiFocus', new UiFocusManager(this));
 
     /** @type {DeclarativeHudManager} Scriptable data-driven HUD layer (`pixos.ui`) */
-    this.uiManager = new DeclarativeHudManager(this);
+    this.uiManager = this.context.registerService('ui', new DeclarativeHudManager(this));
 
     /** @type {MenuManager} Data-driven overlay menu manager (`MenuManager.show(id)`) */
-    this.menuManager = new MenuManager(this);
+    this.menuManager = this.context.registerService('menus', new MenuManager(this));
 
     /** @type {LocalizationManager} Standard `locales/<lang>.json` string tables */
-    this.localization = new LocalizationManager(this);
+    this.localization = this.context.registerService('localization', new LocalizationManager(this));
 
     /** @type {AvatarBundleManager} Portable `.pxa` Universal Avatar (BYOC) manager */
-    this.avatarBundleManager = new AvatarBundleManager(this);
+    this.avatarBundleManager = this.context.registerService('avatars', new AvatarBundleManager(this));
 
     /** @type {PixelVfxOverlayRenderer} Dual-buffer pixel-art VFX & transition overlay renderer */
-    this.pixelVfxRenderer = new PixelVfxOverlayRenderer(this);
+    this.pixelVfxRenderer = this.context.registerService('pixelVfx', new PixelVfxOverlayRenderer(this));
 
     /** @type {IdentityContext} - creator/consumer duality */
-    this.identityContext = new IdentityContext(null);
+    this.identityContext = this.context.registerService('identity', new IdentityContext(null));
     /** @type {PermissionEvaluator} - package access control */
-    this.permissionEvaluator = this.identityContext.permissions;
+    this.permissionEvaluator = this.context.registerService('permissions', this.identityContext.permissions);
     /** @type {WorldMerger|null} - lazy, built once spritz.world exists */
     this._worldMerger = null;
-
-    /** @type {EngineContext} Explicit service container for subsystems & bindings */
-    this.context = new EngineContext(this);
 
     // Debug flags
     /** @type {boolean} */
@@ -646,13 +646,13 @@ export default class GLEngine {
       // Initialize HUD
       this.hud.init();
 
-      // Initialize render manager and resource manager now that `this.gl` exists
+      // Initialize and register render manager and resource manager now that `this.gl` exists
       if (!this.resourceManager) {
-        this.resourceManager = new ResourceManager(this);
+        this.resourceManager = this.context.registerService('resources', new ResourceManager(this));
       }
 
       if (!this.renderManager) {
-        this.renderManager = new RenderManager(this);
+        this.renderManager = this.context.registerService('renderer', new RenderManager(this));
       }
 
       this.renderManager.init();

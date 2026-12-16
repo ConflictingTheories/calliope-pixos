@@ -5,7 +5,7 @@
  * mode+permission combined gates, anonymous handling.
  */
 import { describe, it, expect } from 'vitest';
-import IdentityContext, { IdentityModes } from '../src/engine/core/identity/context.js';
+import IdentityContext, { IdentityModes } from '../src/engine/core/identity/IdentityContext.js';
 
 const alice = { id: 'svrn:alice', displayName: 'Alice' };
 

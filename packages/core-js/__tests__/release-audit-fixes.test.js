@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import AudioSystem from '../src/engine/core/audio/AudioSystem.js';
 import MenuManager from '../src/engine/core/ui/MenuManager.js';
-import World from '../src/engine/core/scene/world.js';
+import World from '../src/engine/core/scene/World.js';
 import {
   debug,
   debugGroup,
@@ -12,7 +12,7 @@ import {
   debugTable,
   addLogListener,
   removeLogListener,
-} from '../src/engine/utils/debug-logger.js';
+} from '../src/engine/utils/debugLogger.js';
 
 describe('Release Audit Fixes (core-js)', () => {
   it('handles @speaker events in PxcPlayer without unknown-event warnings', async () => {

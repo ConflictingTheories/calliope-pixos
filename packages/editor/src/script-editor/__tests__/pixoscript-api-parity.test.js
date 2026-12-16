@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import PixoScriptLibrary from '../../../../core-js/src/engine/scripting/PixoScriptLibrary.js';
-import { PIXOS_API } from '../../shared/pixoscript-language.js';
-import { lintPixoScript } from '../pixoscript-lint.js';
+import { PIXOS_API } from '../../shared/pixoscriptLanguage.js';
+import { lintPixoScript } from '../pixoscriptLint.js';
 
 function getRuntimeFunctionNames() {
   const fakeScript = {

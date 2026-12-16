@@ -5,10 +5,10 @@ import {
   TASK_DOMAINS,
   getModelsForTask,
   recommendSpecialistSuite,
-} from '../model-catalog.js';
-import { LocalModelManager } from '../local-model-manager.js';
-import { runTool } from '../ai-tools.js';
-import { AssetOrchestrator } from '../asset-orchestrator.js';
+} from '../modelCatalog.js';
+import { LocalModelManager } from '../localModelManager.js';
+import { runTool } from '../aiTools.js';
+import { AssetOrchestrator } from '../assetOrchestrator.js';
 import {
   LocalRamGuard,
   createLocalAiServer,
