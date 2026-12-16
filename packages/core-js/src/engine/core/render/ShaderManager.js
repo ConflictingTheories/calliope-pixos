@@ -102,7 +102,7 @@ export function linkGlProgram(
   gl.attachShader(program, vertexShader);
   gl.attachShader(program, fragmentShader);
 
-  if (Array.isArray(bindAttribs)) {
+  if (Array.isArray(bindAttribs) && typeof gl.bindAttribLocation === 'function') {
     for (const [index, name] of bindAttribs) {
       gl.bindAttribLocation(program, index, name);
     }
@@ -253,6 +253,25 @@ export default class ShaderManager {
     shaderProgram.uZoneSize = gl.getUniformLocation(shaderProgram, 'uZoneSize');
     shaderProgram.uZoneBounds = gl.getUniformLocation(shaderProgram, 'uZoneBounds');
     shaderProgram.uTime = gl.getUniformLocation(shaderProgram, 'uTime');
+    shaderProgram.uHdrOutput = gl.getUniformLocation(shaderProgram, 'uHdrOutput');
+    shaderProgram.uShowGrid = gl.getUniformLocation(shaderProgram, 'uShowGrid');
+    shaderProgram.uHeightHeatmap = gl.getUniformLocation(shaderProgram, 'uHeightHeatmap');
+
+    // Phase 2B: Indirect bounce + sprite/tile normal & emissive map uniforms
+    shaderProgram.uBounceStrength = gl.getUniformLocation(shaderProgram, 'uBounceStrength');
+    shaderProgram.uUseNormalMap = gl.getUniformLocation(shaderProgram, 'uUseNormalMap');
+    shaderProgram.uNormalMap = gl.getUniformLocation(shaderProgram, 'uNormalMap');
+    shaderProgram.uNormalStrength = gl.getUniformLocation(shaderProgram, 'uNormalStrength');
+    shaderProgram.uUseEmissiveMap = gl.getUniformLocation(shaderProgram, 'uUseEmissiveMap');
+    shaderProgram.uEmissiveMap = gl.getUniformLocation(shaderProgram, 'uEmissiveMap');
+    shaderProgram.uEmissiveStrength = gl.getUniformLocation(shaderProgram, 'uEmissiveStrength');
+
+    // Phase 3: Clip-space Z-bias + stylized/hybrid PBR + surface wetness uniforms
+    shaderProgram.uDepthBias = gl.getUniformLocation(shaderProgram, 'uDepthBias');
+    shaderProgram.uUsePbr = gl.getUniformLocation(shaderProgram, 'uUsePbr');
+    shaderProgram.uMetallic = gl.getUniformLocation(shaderProgram, 'uMetallic');
+    shaderProgram.uRoughness = gl.getUniformLocation(shaderProgram, 'uRoughness');
+    shaderProgram.uWetness = gl.getUniformLocation(shaderProgram, 'uWetness');
 
     // Shadow mapping uniforms
     shaderProgram.uShadowsEnabled = gl.getUniformLocation(shaderProgram, 'uShadowsEnabled');
@@ -294,6 +313,15 @@ export default class ShaderManager {
       };
     }
 
+    // Assign distinct default texture sampler units so samplers never alias unit 0
+    gl.useProgram(shaderProgram);
+    if (shaderProgram.samplerUniform) gl.uniform1i(shaderProgram.samplerUniform, 0);
+    if (shaderProgram.diffuseMapUniform) gl.uniform1i(shaderProgram.diffuseMapUniform, 0);
+    if (shaderProgram.uTileOverlayMap) gl.uniform1i(shaderProgram.uTileOverlayMap, 1);
+    if (shaderProgram.uShadowMap) gl.uniform1i(shaderProgram.uShadowMap, 2);
+    if (shaderProgram.uNormalMap) gl.uniform1i(shaderProgram.uNormalMap, 3);
+    if (shaderProgram.uEmissiveMap) gl.uniform1i(shaderProgram.uEmissiveMap, 4);
+
     // Add setMatrixUniforms method
     const self = this.renderManager || {};
     self.ambientColor = self.ambientColor || [0.68, 0.72, 0.82];
@@ -325,6 +353,11 @@ export default class ShaderManager {
       rimLightStrength = null,
       rimLightColor = null,
       colorMultiplier = null,
+      depthBias = 0.0,
+      usePbr = false,
+      metallic = 0.0,
+      roughness = 0.55,
+      wetness = null,
     }) {
       // Ensure this program is active before setting uniforms
       gl.useProgram(shaderProgram);
@@ -434,6 +467,30 @@ export default class ShaderManager {
           typeof performance !== 'undefined' ? (performance.now() * 0.001) % 10000 : 0.0;
         gl.uniform1f(this.uTime, nowSec);
       }
+      if (this.uHdrOutput) {
+        const hdrActive = Boolean(self.effectManager?.isHdrActive?.());
+        gl.uniform1f(this.uHdrOutput, hdrActive ? 1.0 : 0.0);
+      }
+      if (this.uShowGrid) {
+        const showGrid = Boolean(self.debugOverlay?.options?.showGrid);
+        gl.uniform1f(this.uShowGrid, showGrid ? 1.0 : 0.0);
+      }
+      if (this.uHeightHeatmap) {
+        const showHeat = Boolean(self.debugOverlay?.options?.heightHeatmap);
+        gl.uniform1f(this.uHeightHeatmap, showHeat ? 1.0 : 0.0);
+      }
+      if (this.uBounceStrength) {
+        gl.uniform1f(this.uBounceStrength, atm.bounceStrength ?? 0.18);
+      }
+      if (this.uUseNormalMap) gl.uniform1f(this.uUseNormalMap, 0.0);
+      if (this.uNormalStrength) gl.uniform1f(this.uNormalStrength, 1.0);
+      if (this.uUseEmissiveMap) gl.uniform1f(this.uUseEmissiveMap, 0.0);
+      if (this.uEmissiveStrength) gl.uniform1f(this.uEmissiveStrength, 1.0);
+      if (this.uDepthBias) gl.uniform1f(this.uDepthBias, Number(depthBias) || 0.0);
+      if (this.uUsePbr) gl.uniform1f(this.uUsePbr, usePbr ? 1.0 : 0.0);
+      if (this.uMetallic) gl.uniform1f(this.uMetallic, Number(metallic) || 0.0);
+      if (this.uRoughness) gl.uniform1f(this.uRoughness, Number(roughness ?? 0.55));
+      if (this.uWetness) gl.uniform1f(this.uWetness, Number(wetness ?? atm.wetness ?? 0.0));
 
       // Upload point lights & shadow map uniforms once per engine frame
       const frame = self.engine?.frameCount ?? -1;

@@ -16,6 +16,7 @@ import {
   validateMapDocument,
   serializeMapDocument,
   buildMapSaveDocument,
+  mergeMapPortalsIntoSprites,
   normalizeLight,
   rgbToHex,
 } from '../mapDocument.js';
@@ -130,5 +131,56 @@ describe('mapDocument', () => {
     ];
     const saved = buildMapSaveDocument({ tileset: 'dungeon', triggerVolumes }, { cells: [[1]] });
     expect(saved.triggerVolumes).toEqual(triggerVolumes);
+  });
+
+  it('round-trips map.portals[] + atmosphere + postProcessing without injecting fake portal sprites', () => {
+    const mapJson = {
+      tileset: 'yuletide',
+      bounds: [12, 12],
+      sprites: [{ id: 'santa', type: 'npc_santa', pos: [4, 4, 0] }],
+      portals: [
+        {
+          id: 'to_workshop',
+          pos: [9, 2, 1],
+          targetMap: 'santas_workshop',
+          targetPortal: 'from_square',
+          label: 'Workshop',
+        },
+      ],
+      atmosphere: { preset: 'dusk', sunIntensity: 0.7 },
+      postProcessing: { bloom: { enabled: true, intensity: 0.35 } },
+    };
+
+    const editorSprites = mergeMapPortalsIntoSprites(mapJson);
+    expect(editorSprites).toHaveLength(2);
+    expect(editorSprites[1]._fromMapPortals).toBe(true);
+    expect(editorSprites[1].targetMap).toBe('santas_workshop');
+
+    // Simulate editing atmosphere & postProcessing and saving
+    const editedMeta = {
+      ...mapJson,
+      atmosphere: { preset: 'night', fogDensity: 0.4, sunIntensity: 0.2 },
+      postProcessing: {
+        bloom: { enabled: true, intensity: 0.5 },
+        ssao: { enabled: true, intensity: 0.4 },
+      },
+    };
+    const saved = buildMapSaveDocument(editedMeta, {
+      cells: [['FLOOR']],
+      sprites: editorSprites,
+    });
+
+    // No nonexistent `type: "portal"` sprite leaked into sprites[]
+    expect(saved.sprites).toHaveLength(1);
+    expect(saved.sprites[0].id).toBe('santa');
+    expect(saved.sprites.some(s => s.type === 'portal')).toBe(false);
+    // Original portal metadata preserved intact
+    expect(saved.portals).toHaveLength(1);
+    expect(saved.portals[0].id).toBe('to_workshop');
+    expect(saved.portals[0].targetMap).toBe('santas_workshop');
+    expect(saved.portals[0].targetPortal).toBe('from_square');
+    // Atmosphere and postProcessing edits survived
+    expect(saved.atmosphere).toEqual(editedMeta.atmosphere);
+    expect(saved.postProcessing).toEqual(editedMeta.postProcessing);
   });
 });

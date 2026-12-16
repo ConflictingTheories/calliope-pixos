@@ -8,13 +8,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "holiday",
-      "elf",
-      "costume",
-      "cosmetic"
-    ]
+    "tags": ["christmas", "holiday", "elf", "costume", "cosmetic"]
   },
   {
     "id": "hat_elf",
@@ -25,13 +19,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "holiday",
-      "elf",
-      "costume",
-      "cosmetic"
-    ]
+    "tags": ["christmas", "holiday", "elf", "costume", "cosmetic"]
   },
   {
     "id": "weapon_christmas_wish",
@@ -42,12 +30,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "holiday",
-      "first-gift",
-      "wish"
-    ]
+    "tags": ["christmas", "holiday", "first-gift", "wish"]
   },
   {
     "id": "aura_christmas_wish",
@@ -58,12 +41,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "holiday",
-      "first-gift",
-      "wish"
-    ]
+    "tags": ["christmas", "holiday", "first-gift", "wish"]
   },
   {
     "id": "outfit_winter_coat",
@@ -74,10 +52,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "winter"
-    ]
+    "tags": ["christmas", "winter"]
   },
   {
     "id": "hat_winter_beanie",
@@ -88,10 +63,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "winter"
-    ]
+    "tags": ["christmas", "winter"]
   },
   {
     "id": "back_holly_cape",
@@ -102,10 +74,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "holiday"
-    ]
+    "tags": ["christmas", "holiday"]
   },
   {
     "id": "hair_frost_crest",
@@ -116,10 +85,7 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "hair"
-    ]
+    "tags": ["christmas", "hair"]
   },
   {
     "id": "eyes_starlight",
@@ -130,9 +96,6 @@
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
     "shareable": true,
-    "tags": [
-      "christmas",
-      "eyes"
-    ]
+    "tags": ["christmas", "eyes"]
   }
 ]

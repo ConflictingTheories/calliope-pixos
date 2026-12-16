@@ -63,9 +63,19 @@ return function(time, params)
     fight_sync_hud()
     if FightMode.bossHp <= 0 then
       FightMode.active = false
+      pixos.set_flag('boss_defeated', true)
+      if pixos.destroy_sprite then pixos.destroy_sprite('boss') end
+      local victory_portal = pixos.get_sprite('victory-portal')
+      if victory_portal then pixos.set_state(victory_portal, 'open') end
+      local boss_chest = pixos.get_sprite('boss-chest')
+      if boss_chest then pixos.set_state(boss_chest, 'open') end
       pixos.show_banner('VICTORY! ELEMENTAL SOVEREIGN VANQUISHED!', '#facc15', 2200)
-      pixos.run_trigger('event/boss_victory')
-      pixos.set_mode('explore')
+      pixos.play_cutscene('cutscenes/victory.pxc', {
+        onEnd = function()
+          pixos.play_bgm('audio/dawns-peak.mp3')
+          pixos.set_mode('explore')
+        end
+      })
     end
   end
 

@@ -77,6 +77,8 @@ export default class Sprite extends Loadable {
     this.layerOrder = null;
     this._statusTint = null;
     this._zip = null;
+    this.sortLayer = 'character';
+    this.zBias = 0;
   }
 
   /**
@@ -118,6 +120,8 @@ export default class Sprite extends Loadable {
     if (instanceData.rotation) this.rotation = instanceData.rotation;
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
+    if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
     // Step Handler
     if (instanceData.onStep && typeof instanceData.onStep == 'function') {
       let stepParent = this.onStep;
@@ -157,6 +161,13 @@ export default class Sprite extends Loadable {
     if (this.portraitSrc) {
       this.portrait = this.engine.resourceManager.loadTexture(this.portraitSrc);
       this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    }
+    // Phase 2B: Optional sprite normal & emissive maps
+    if (this.normalMapSrc) {
+      this.normalMap = this.engine.resourceManager.loadTexture(this.normalMapSrc);
+    }
+    if (this.emissiveMapSrc) {
+      this.emissiveMap = this.engine.resourceManager.loadTexture(this.emissiveMapSrc);
     }
     if (this.isLit) {
       const [ax, ay, az] = this.getGroundAnchorWorldPos();
@@ -223,6 +234,8 @@ export default class Sprite extends Loadable {
     }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
+    if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
     if (instanceData.onStep && typeof instanceData.onStep == 'function') {
       let stepParent = this.onStep;
       this.onStep = async () => {
@@ -256,6 +269,16 @@ export default class Sprite extends Loadable {
     if (this.portraitSrc) {
       this.portrait = await this.engine.resourceManager.loadTextureFromZip(this.portraitSrc, zip);
       this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    }
+    // Phase 2B: Optional sprite normal & emissive maps
+    if (this.normalMapSrc) {
+      this.normalMap = await this.engine.resourceManager.loadTextureFromZip(this.normalMapSrc, zip);
+    }
+    if (this.emissiveMapSrc) {
+      this.emissiveMap = await this.engine.resourceManager.loadTextureFromZip(
+        this.emissiveMapSrc,
+        zip
+      );
     }
 
     // lighting
@@ -756,14 +779,13 @@ export default class Sprite extends Loadable {
       ]);
     }
 
-    // Render pixel-art VFX ground shadow before drawing the sprite itself
-    if (
-      !isPickerPass &&
-      !isShadowPass &&
-      this.castShadow !== false &&
-      rm.shadowManager?.isPixelVfxSpriteShadowActive?.()
-    ) {
-      rm.shadowManager.drawPixelVfxSpriteShadow(this);
+    // Render pixel-art VFX ground shadow or grounded contact shadow before drawing the sprite
+    if (!isPickerPass && !isShadowPass && this.castShadow !== false) {
+      if (rm.shadowManager?.isPixelVfxSpriteShadowActive?.()) {
+        rm.shadowManager.drawPixelVfxSpriteShadow(this);
+      } else if (rm.shadowManager?.isContactShadowActive?.()) {
+        rm.shadowManager.drawSpriteContactShadow(this);
+      }
     }
 
     rm.mvPushMatrix();
@@ -886,6 +908,39 @@ export default class Sprite extends Loadable {
 
       const spriteRimStrength = this.rimLightStrength ?? 0.25;
       const spriteRimColor = this.rimLightColor || [0.65, 0.8, 1.0];
+      const hasNormalMap = Boolean(this.normalMap?.loaded && this.normalMap?.texture);
+      const hasEmissiveMap = Boolean(this.emissiveMap?.loaded && this.emissiveMap?.texture);
+      const bindSpriteSurfaceMaps = () => {
+        if (hasNormalMap && rm.shaderProgram?.uUseNormalMap) {
+          gl.activeTexture((gl.TEXTURE0 ?? 33984) + 3);
+          gl.bindTexture(gl.TEXTURE_2D, this.normalMap.texture);
+          if (rm.shaderProgram.uNormalMap) gl.uniform1i(rm.shaderProgram.uNormalMap, 3);
+          gl.uniform1f(rm.shaderProgram.uUseNormalMap, 1.0);
+          if (rm.shaderProgram.uNormalStrength) {
+            gl.uniform1f(rm.shaderProgram.uNormalStrength, this.normalStrength ?? 1.0);
+          }
+        }
+        if (hasEmissiveMap && rm.shaderProgram?.uUseEmissiveMap) {
+          gl.activeTexture((gl.TEXTURE0 ?? 33984) + 4);
+          gl.bindTexture(gl.TEXTURE_2D, this.emissiveMap.texture);
+          if (rm.shaderProgram.uEmissiveMap) gl.uniform1i(rm.shaderProgram.uEmissiveMap, 4);
+          gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 1.0);
+          if (rm.shaderProgram.uEmissiveStrength) {
+            gl.uniform1f(rm.shaderProgram.uEmissiveStrength, this.emissiveStrength ?? 1.0);
+          }
+        }
+        if (hasNormalMap || hasEmissiveMap) {
+          gl.activeTexture(gl.TEXTURE0 ?? 33984);
+        }
+      };
+      const resetSpriteSurfaceMaps = () => {
+        if (hasNormalMap && rm.shaderProgram?.uUseNormalMap) {
+          gl.uniform1f(rm.shaderProgram.uUseNormalMap, 0.0);
+        }
+        if (hasEmissiveMap && rm.shaderProgram?.uUseEmissiveMap) {
+          gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 0.0);
+        }
+      };
 
       if (!hasLayers) {
         this.texture.attach();
@@ -896,12 +951,15 @@ export default class Sprite extends Loadable {
           receiveShadow: this.receiveShadow !== false,
           rimLightStrength: spriteRimStrength,
           rimLightColor: spriteRimColor,
+          depthBias: this.zBias || 0,
           sampler: 1.0,
           ...(baseMultiplier ? { colorMultiplier: baseMultiplier } : {}),
         });
+        bindSpriteSurfaceMaps();
         gl.depthFunc(gl.LEQUAL);
         gl.depthMask(true);
         gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+        resetSpriteSurfaceMaps();
       } else {
         const relDir = Direction.spriteSequence(this.facing, rm.camera?.cameraDir || 'N');
         const drawList = this.layerStack.getSortedDrawList(relDir);
@@ -926,6 +984,7 @@ export default class Sprite extends Loadable {
             receiveShadow: this.receiveShadow !== false,
             rimLightStrength: spriteRimStrength,
             rimLightColor: spriteRimColor,
+            depthBias: this.zBias || 0,
             sampler: 1.0,
             ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: [1, 1, 1, 1] }),
           });
@@ -1466,6 +1525,8 @@ export default class Sprite extends Loadable {
     }
     this.texture = null;
     this.portrait = null;
+    this.normalMap = null;
+    this.emissiveMap = null;
     this.vertexPosBuf = null;
     this.vertexTexBuf = null;
     this.speechVerBuf = null;

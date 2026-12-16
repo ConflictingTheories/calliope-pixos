@@ -154,6 +154,10 @@ export async function loadMap(json, cells, zip, heights = null) {
     lights: json.lights,
     // atmosphere (sun, sky/ground ambient, fog, rimLight)
     atmosphere: json.atmosphere ?? null,
+    // post-processing pipeline settings (bloom, ssao, dof, colorGrade, vignette, crt, etc.)
+    postProcessing: json.postProcessing ?? null,
+    // vfx hooks
+    vfxHooks: json.vfxHooks ?? null,
     // persistent zone particle emitters
     emitters: json.emitters ?? null,
     // zone portals metadata

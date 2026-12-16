@@ -88,13 +88,7 @@
     "zones": 3,
     "uncompressedMB": 2.97,
     "armReady": true,
-    "tags": [
-      "Mythic Lantern Action-RPG",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "example-spritz",
@@ -159,13 +153,7 @@
     "zones": 2,
     "uncompressedMB": 1.56,
     "armReady": true,
-    "tags": [
-      "2.5HD Action-Platformer",
-      "platformer",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "verdant-sanctum",
@@ -182,14 +170,7 @@
     "zones": 3,
     "uncompressedMB": 1.37,
     "armReady": true,
-    "tags": [
-      "Botanical Tactical RPG",
-      "explore",
-      "tactics",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "yuletide-nocturne",
@@ -204,14 +185,8 @@
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 2.42,
+    "uncompressedMB": 2.35,
     "armReady": true,
-    "tags": [
-      "Festive JRPG Mystery",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   }
 ]

@@ -2,6 +2,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import { parsePxcBracket, parsePxcCommand } from '../src/engine/core/cutscene/PxcParser.js';
+import CutsceneManager from '../src/engine/core/cutscene/CutsceneManager.js';
+import { createCutsceneBindings } from '../src/engine/scripting/bindings/cutsceneBindings.js';
+import PixelVfxOverlayRenderer from '../src/engine/core/render/PixelVfxOverlayRenderer.js';
+import World from '../src/engine/core/scene/World.js';
 
 describe('PxcParser & PxcPlayer', () => {
   it('parses speaker metadata followed by a standalone multiline delimiter', () => {
@@ -152,5 +156,176 @@ wait 800`);
       'B',
     ]);
     warnSpy.mockRestore();
+  });
+
+  it('parses @vfx without forced origin, supports targetId in @vfx and @damage, and runs inline .vfx.json timelines', async () => {
+    const vfxNoCoords = parsePxcCommand('@vfx storm_fury');
+    expect(vfxNoCoords.preset).toBe('storm_fury');
+    expect(vfxNoCoords.x).toBeUndefined();
+    expect(vfxNoCoords.y).toBeUndefined();
+
+    const vfxTarget = parsePxcCommand('@vfx slash ifrit');
+    expect(vfxTarget.preset).toBe('slash');
+    expect(vfxTarget.targetId).toBe('ifrit');
+
+    const dmgTarget = parsePxcCommand('@damage aurelion_boss 999999 [crit=true]');
+    expect(dmgTarget).toMatchObject({
+      type: 'damage',
+      targetId: 'aurelion_boss',
+      amount: '999999',
+      kind: 'crit',
+    });
+
+    const playPixelVfx = vi.fn();
+    const spawnPopup = vi.fn();
+    const spr = { id: 'aurelion_boss', pos: { x: 9, y: 3, z: 0 } };
+    const zone = { getSpriteById: id => (id === 'aurelion_boss' ? spr : null) };
+    const engine = {
+      playPixelVfx,
+      hud: {
+        damagePopups: { spawn: spawnPopup },
+        setBackdrop: vi.fn(),
+        setCutouts: vi.fn(),
+      },
+      spritz: { world: { currentZone: zone, spriteDict: { aurelion_boss: spr } } },
+    };
+    const player = new PxcPlayer(engine, {
+      assetLoader: async p =>
+        p === 'vfx/hellfire.vfx.json'
+          ? JSON.stringify({
+              id: 'hellfire',
+              tracks: [
+                { id: 't1', timeMs: 0, command: '@vfx', args: 'fire [x=5] [y=5]' },
+                { id: 't2', timeMs: 0, command: '@damage', args: 'aurelion_boss 4850 [crit=true]' },
+              ],
+            })
+          : null,
+    });
+    await player.playCutscene(`@vfx storm_fury
+@vfx vfx/hellfire.vfx.json
+@damage aurelion_boss 999999 [crit=true]`);
+
+    expect(playPixelVfx).toHaveBeenCalledWith('storm_fury', { space: 'screen' });
+    expect(playPixelVfx).toHaveBeenCalledWith('fire', { x: 5, y: 5, targetId: undefined });
+    expect(spawnPopup).toHaveBeenCalledWith(9, 3, '999999', { type: 'crit' });
+  });
+
+  it('invokes play_cutscene opts.onEnd only after CutsceneManager.active becomes false', async () => {
+    const engine = { uiFocus: { push: vi.fn(), pop: vi.fn() } };
+    engine.cutsceneManager = new CutsceneManager(engine);
+    const bindings = createCutsceneBindings({
+      engine,
+      envScope: {},
+      toPlainVal: v => v,
+      loadPackageText: async () => '@wait 5\n@end',
+    });
+
+    let activeInsideOnEnd = true;
+    const onEnd = vi.fn(() => {
+      activeInsideOnEnd = engine.cutsceneManager.isRunning();
+    });
+    await bindings.play_cutscene('cutscenes/test.pxc', { onEnd });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(activeInsideOnEnd).toBe(false);
+
+    // Table-like options wrapper (mimics PixoScript Table passed from Lua)
+    const tableLike = {
+      get: k => (k === 'onEnd' ? onEnd : undefined),
+    };
+    const bindingsWithTable = createCutsceneBindings({
+      engine,
+      envScope: {},
+      toPlainVal: v => v,
+      loadPackageText: async () => '@wait 5\n@end',
+    });
+    await bindingsWithTable.play_cutscene('cutscenes/test.pxc', tableLike);
+    expect(onEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it('caches last-known world pos on killing blows and centers screen/missing-target VFX in PixelVfxOverlayRenderer', () => {
+    const boss = { id: 'ifrit', pos: { x: 16, y: 7, z: 0 } };
+    const zone = {
+      getSpriteById: id => zone._sprites[id] || null,
+      _sprites: { ifrit: boss },
+    };
+    const world = { currentZone: zone, spriteDict: { ifrit: boss } };
+    const engine = {
+      spritz: { world },
+      projectWorldToScreen: vi.fn((wx, wy, wz, fw, fh) => ({
+        x: wx * 10,
+        y: wy * 10,
+        visible: true,
+        fw,
+        fh,
+      })),
+    };
+    const renderer = new PixelVfxOverlayRenderer(engine);
+
+    const screenFx = renderer.playPixelVfx('slash', { space: 'screen' });
+    const screenEntry = renderer.activeEffects[0];
+    expect(screenFx).toBeDefined();
+    const screenResolved = renderer.resolveAnchor(screenEntry, 320, 180);
+    expect(screenResolved).toMatchObject({ x: 160, visible: true, projected: true });
+    expect(screenResolved.y).toBeCloseTo(86.4, 4);
+
+    renderer.playPixelVfx('ice', { targetId: 'ifrit' });
+    const bossEntry = renderer.activeEffects[1];
+    expect(renderer.resolveAnchor(bossEntry, 320, 180)).toMatchObject({
+      x: 160,
+      y: 70,
+      projected: true,
+    });
+
+    // Simulate destroy_sprite('ifrit') mid-VFX; cached world position still resolves cleanly
+    delete zone._sprites.ifrit;
+    delete world.spriteDict.ifrit;
+    expect(renderer.resolveAnchor(bossEntry, 320, 180)).toMatchObject({
+      x: 160,
+      y: 70,
+      projected: true,
+    });
+
+    // Completely missing target falls back to centered screen coordinates
+    renderer.playPixelVfx('fire', { targetId: 'nonexistent' });
+    const missingResolved = renderer.resolveAnchor(renderer.activeEffects[2], 320, 180);
+    expect(missingResolved).toMatchObject({ x: 160, visible: true, projected: true });
+    expect(missingResolved.y).toBeCloseTo(86.4, 4);
+  });
+
+  it('skips removed and invisible sprites during World proximity onInteract checks', () => {
+    const triggerHook = vi.fn().mockResolvedValue(undefined);
+    const engine = {
+      isGameplayLocked: () => false,
+      inputManager: { gamepad: { keyPressed: k => k === 'interact' } },
+      _callbackManager: { emit: vi.fn() },
+    };
+    const fakeWorld = new World({ engine }, 'test-world');
+    fakeWorld.avatarManager = {
+      avatar: { id: 'avatar', currentMap: 'cavern', pos: { x: 15, y: 7 } },
+    };
+    fakeWorld.zoneDict = {
+      cavern: {
+        spriteList: [
+          {
+            id: 'ifrit',
+            pos: { x: 16, y: 7 },
+            removed: true,
+            visible: false,
+            scripts: { onInteract: 'sprite/ifrit_duel' },
+          },
+          {
+            id: 'save_point',
+            pos: { x: 14, y: 7 },
+            visible: false,
+            behaviors: { talk: true },
+          },
+        ],
+      },
+    };
+    fakeWorld.portalManager = { getPortalAt: () => null };
+    fakeWorld.behaviorManager = { triggerHook };
+
+    fakeWorld.processBehaviorHooks(16.67);
+    expect(triggerHook).not.toHaveBeenCalled();
   });
 });

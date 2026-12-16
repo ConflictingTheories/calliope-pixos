@@ -88,6 +88,24 @@ export default function fs() {
   uniform vec2 uZoneSize;
   uniform vec2 uZoneBounds;
   uniform float uTime;
+  uniform float uHdrOutput;
+  uniform float uShowGrid;
+  uniform float uHeightHeatmap;
+
+  // Phase 2B: Indirect bounce + sprite/tile normal & emissive maps
+  uniform float uBounceStrength;
+  uniform float uUseNormalMap;
+  uniform sampler2D uNormalMap;
+  uniform float uNormalStrength;
+  uniform float uUseEmissiveMap;
+  uniform sampler2D uEmissiveMap;
+  uniform float uEmissiveStrength;
+
+  // Phase 3: Stylized/Hybrid Cook-Torrance GGX PBR + surface wetness
+  uniform float uUsePbr;
+  uniform float uMetallic;
+  uniform float uRoughness;
+  uniform float uWetness;
 
   // Shadow mapping uniforms
   uniform float uShadowsEnabled;
@@ -104,13 +122,36 @@ export default function fs() {
 
   varying vec3 vFragPos;
   varying vec3 vViewDir;
+  varying float vCameraDist;
 
-  vec3 getSafeNormal() {
+  vec3 getSafeViewDir() {
+    float vlen = length(vViewDir);
+    return vlen > 0.001 ? vViewDir / vlen : vec3(0.0, -1.0, 0.5);
+  }
+
+  vec3 getBaseNormal() {
     float len = length(vTransformedNormal);
     if (len > 0.001) return vTransformedNormal / len;
     float wlen = length(vWorldNormal);
     if (wlen > 0.001) return vWorldNormal / wlen;
     return vec3(0.0, 0.0, 1.0);
+  }
+
+  vec3 getSafeNormal() {
+    vec3 baseN = getBaseNormal();
+    if (uUseNormalMap < 0.5) return baseN;
+    vec3 mapN = texture2D(uNormalMap, vTextureCoord).rgb * 2.0 - 1.0;
+    float strength = clamp(uNormalStrength, 0.0, 2.0);
+    mapN.xy *= strength;
+    float mlen = length(mapN);
+    if (mlen <= 0.001) return baseN;
+    mapN /= mlen;
+    vec3 upRef = abs(baseN.z) < 0.99 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec3 tangent = normalize(cross(upRef, baseN));
+    vec3 bitangent = cross(baseN, tangent);
+    vec3 perturbed = tangent * mapN.x + bitangent * mapN.y + baseN * mapN.z;
+    float plen = length(perturbed);
+    return plen > 0.001 ? perturbed / plen : baseN;
   }
 
   float getAttenuation(PointLight light) {
@@ -199,10 +240,50 @@ export default function fs() {
     return scatteredTotal * 0.28;
   }
 
+  // Cook-Torrance GGX specular BRDF for stylized/hybrid PBR materials & wet surfaces
+  vec3 evalGgxSpecular(vec3 N, vec3 V, vec3 L, vec3 F0, float roughness) {
+    vec3 Hraw = L + V;
+    float hLen = length(Hraw);
+    if (hLen <= 0.001) return vec3(0.0);
+    vec3 H = Hraw / hLen;
+    float NdotV = max(dot(N, V), 0.001);
+    float NdotL = max(dot(N, L), 0.0);
+    if (NdotL <= 0.0001) return vec3(0.0);
+    float NdotH = max(dot(N, H), 0.0);
+    float HdotV = max(dot(H, V), 0.0);
+
+    float a = roughness * roughness;
+    float a2 = max(a * a, 0.0004);
+    float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    float D = a2 / max(3.14159265 * denom * denom, 0.0001);
+
+    float k = ((roughness + 1.0) * (roughness + 1.0)) * 0.125;
+    float Gv = NdotV / (NdotV * (1.0 - k) + k);
+    float Gl = NdotL / (NdotL * (1.0 - k) + k);
+    float G = Gv * Gl;
+
+    float fresPow = pow(clamp(1.0 - HdotV, 0.0, 1.0), 5.0);
+    vec3 F = F0 + (vec3(1.0) - F0) * fresPow;
+    return (D * G * F) / max(4.0 * NdotV * NdotL, 0.001);
+  }
+
   vec3 getReflectedLightColor(vec3 color, out float outShadowFactor) {
     vec3 reflectedLightColor = vec3(0.0);
-    vec3 to_camera = length(vViewDir) > 0.001 ? normalize(vViewDir) : vec3(0.0, -1.0, 0.5);
+    vec3 directSpecTotal = vec3(0.0);
+    vec3 to_camera = getSafeViewDir();
     vec3 normal = getSafeNormal();
+
+    float wetness = clamp(uWetness, 0.0, 1.0);
+    // Porous wet surfaces darken slightly while becoming smoother and more reflective
+    float wetTopMask = uIsBillboard > 0.5 ? 0.25 : smoothstep(-0.1, 0.75, normal.z);
+    float effWet = wetness * wetTopMask;
+    vec3 albedo = color * mix(1.0, 0.72, effWet);
+    bool pbrMode = (uUsePbr > 0.5 || effWet > 0.01) && uIsBillboard < 0.5;
+    float metallic = clamp(uMetallic, 0.0, 1.0);
+    float baseRough = uRoughness > 0.01 ? clamp(uRoughness, 0.05, 1.0) : 0.55;
+    float roughness = mix(baseRough, min(baseRough, 0.14), effWet);
+    vec3 F0 = mix(vec3(0.04 + 0.04 * effWet), albedo, metallic);
+    float diffuseEnergy = pbrMode ? (1.0 - metallic * 0.85) : 1.0;
 
     // Directional key light (sun / moon) modulated by directional shadow map
     vec3 sunDir = length(uSunDirection) > 0.001 ? normalize(uSunDirection) : normalize(vec3(0.45, -0.55, 0.72));
@@ -214,7 +295,10 @@ export default function fs() {
       : max(0.0, dot(normal, sunDir));
     float shadowFactor = sunStrength > 0.001 ? calculateShadow(normal, sunDir) : 1.0;
     outShadowFactor = shadowFactor;
-    reflectedLightColor += sunCol * (sunCos * sunStrength * shadowFactor);
+    reflectedLightColor += sunCol * (sunCos * sunStrength * shadowFactor * diffuseEnergy);
+    if (pbrMode && sunCos > 0.0 && sunStrength > 0.001) {
+      directSpecTotal += evalGgxSpecular(normal, to_camera, sunDir, F0, roughness) * sunCol * (sunCos * sunStrength * shadowFactor);
+    }
 
     float specPow = uSpecularExponent > 1.0 ? uSpecularExponent : 24.0;
     vec3 specTint = length(uSpecular) > 0.001 ? uSpecular : vec3(0.18);
@@ -237,7 +321,11 @@ export default function fs() {
         vec3 to_light = normalize(dirRaw);
         float ndotl = dot(normal, to_light);
         float cos_angle = uIsBillboard > 0.5 ? 0.5 + 0.5 * max(0.0, ndotl) : max(0.0, ndotl);
-        reflectedLightColor += uLights[i].color * cos_angle * max(0.0, uLights[i].density);
+        float lDens = max(0.0, uLights[i].density);
+        reflectedLightColor += uLights[i].color * (cos_angle * lDens * diffuseEnergy);
+        if (pbrMode && ndotl > 0.0) {
+          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * uLights[i].color * (ndotl * lDens);
+        }
         continue;
       }
 
@@ -261,34 +349,61 @@ export default function fs() {
         ? 0.5 + 0.5 * max(0.0, ndotl)
         : max(0.0, ndotl);
 
-      vec3 diffuse_color = uLights[i].color * cos_angle;
+      float attenuation = getAttenuation(uLights[i]);
+      vec3 diffuse_color = uLights[i].color * (cos_angle * diffuseEnergy);
       vec3 specular_color = vec3(0.0);
-      // Gate Blinn-Phong specular strictly to front-facing surfaces (ndotl > 0)
       if (ndotl > 0.0 && uIsBillboard < 0.5) {
-        vec3 halfVec = normalize(to_light + to_camera);
-        float specAngle = max(0.0, dot(normal, halfVec));
-        specular_color = uLights[i].color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
+        if (pbrMode) {
+          directSpecTotal += evalGgxSpecular(normal, to_camera, to_light, F0, roughness) * uLights[i].color * (ndotl * attenuation * spotFactor);
+        } else {
+          // Gate Blinn-Phong specular strictly to front-facing surfaces (guard pow/normalize against NaN on Metal/ANGLE)
+          vec3 halfRaw = to_light + to_camera;
+          float halfLen = length(halfRaw);
+          if (halfLen > 0.001) {
+            vec3 halfVec = halfRaw / halfLen;
+            float specAngle = max(0.0, dot(normal, halfVec));
+            if (specAngle > 0.001) {
+              specular_color = uLights[i].color * specTint * pow(specAngle, specPow) * smoothstep(0.0, 0.2, ndotl);
+            }
+          }
+        }
       }
 
-      float attenuation = getAttenuation(uLights[i]);
       reflectedLightColor += attenuation * spotFactor * (diffuse_color + specular_color);
     }
 
-    // Hemisphere sky/ground ambient modulated by vertex AO & subtle shadow occlusion
+    // Hemisphere sky/ground ambient + scoped indirect sun/ground bounce modulated by vertex AO & shadow occlusion
     vec3 skyCol = max(vec3(0.0), uSkyAmbient);
     vec3 groundCol = max(vec3(0.0), uGroundAmbient);
     float hemiMix = uIsBillboard > 0.5 ? 0.72 : clamp(normal.z * 0.5 + 0.5, 0.0, 1.0);
     float shadowAo = mix(1.0 - clamp(uShadowAmbientOcclusion, 0.0, 0.85), 1.0, shadowFactor);
-    vec3 ambient = mix(groundCol, skyCol, hemiMix) * vVertexAO * shadowAo;
+    float bounceAmt = clamp(uBounceStrength, 0.0, 1.5);
+    vec3 indirectBounce = (sunCol * sunStrength * max(0.0, sunDir.z) * 0.25 + groundCol * 0.35) * bounceAmt * (0.45 + 0.55 * (1.0 - hemiMix)) * vVertexAO;
+    vec3 ambient = mix(groundCol, skyCol, hemiMix) * vVertexAO * shadowAo * diffuseEnergy + indirectBounce;
 
-    // Emissive channel ignores darkness & adds vibrant self-illumination
-    vec3 emissiveGlow = color * max(0.0, vVertexEmissive) * 1.15;
+    // Stylized hemisphere IBL reflection for metallic PBR & wet surfaces
+    vec3 envSpec = vec3(0.0);
+    if (pbrMode) {
+      vec3 reflDir = reflect(-to_camera, normal);
+      float reflSky = clamp(reflDir.z * 0.5 + 0.5, 0.0, 1.0);
+      vec3 envColor = mix(groundCol, skyCol * 1.15 + sunCol * (sunStrength * 0.2), reflSky);
+      float ndotv = clamp(dot(normal, to_camera), 0.0, 1.0);
+      vec3 fresnelEnv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(1.0 - ndotv, 5.0);
+      envSpec = envColor * fresnelEnv * (1.0 - roughness * 0.72) * vVertexAO * (0.4 + 0.6 * shadowFactor);
+    }
+
+    // Emissive channel (vertex emissive + optional emissive map) ignores darkness & adds self-illumination
+    vec3 emissiveTex = uUseEmissiveMap > 0.5 ? texture2D(uEmissiveMap, vTextureCoord).rgb * max(0.0, uEmissiveStrength) : vec3(0.0);
+    vec3 emissiveGlow = albedo * max(0.0, vVertexEmissive) * 1.15 + emissiveTex;
 
     // Atmospheric point-light scatter in HDR space before tone mapping
     vec3 scatter = computeVolumetricScatter(to_camera);
 
     // Soft filmic rolloff prevents harsh channel clipping on sunlit marble & glowing lanterns
-    vec3 hdr = max(vec3(0.0), color * (ambient + reflectedLightColor) + emissiveGlow + scatter);
+    vec3 hdr = max(vec3(0.0), albedo * (ambient + reflectedLightColor) + directSpecTotal + envSpec + emissiveGlow + scatter);
+    if (uHdrOutput > 0.5) {
+      return hdr;
+    }
     vec3 toneMapped = hdr / (vec3(1.0) + hdr * 0.22);
     return clamp(toneMapped, 0.0, 1.0);
   }
@@ -317,12 +432,12 @@ export default function fs() {
     return (2.0 * nearP * farP) / (farP + nearP - z * (farP - nearP));
   }
 
-  // Fog effect based on linearized depth and optional height attenuation
+  // Fog effect based on projection-independent camera distance and optional height attenuation
   vec4 fogEffect(vec4 color4) {
     if (uFogEnabled < 0.5) return color4;
     float fogNear = max(0.0, uFogNear);
     float fogFar = uFogFar > fogNear + 0.01 ? uFogFar : fogNear + 65.0;
-    float linearDepth = LinearizeDepth(gl_FragCoord.z);
+    float linearDepth = vCameraDist > 0.0001 ? vCameraDist : LinearizeDepth(gl_FragCoord.z);
     float fogFactor = clamp((linearDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
     if (uFogHeightFalloff > 0.001) {
       fogFactor *= clamp(1.0 - max(0.0, vFragPos.z) * uFogHeightFalloff, 0.25, 1.0);
@@ -438,8 +553,8 @@ export default function fs() {
       float shadowFactor = 1.0;
       vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), texelColors.a);
       if (uRimLightStrength > 0.01) {
-        float rim = 1.0 - max(0.0, abs(dot(getSafeNormal(), normalize(vViewDir))));
-        litColor.rgb += uRimLightColor * pow(rim, 3.0) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
+        float rim = clamp(1.0 - abs(dot(getSafeNormal(), getSafeViewDir())), 0.0, 1.0);
+        litColor.rgb += uRimLightColor * (rim * rim * rim) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
       }
       finalColor = fogEffect(volumetricCalculation(litColor));
       finalColor = applyTileOverlay(finalColor);
@@ -448,10 +563,23 @@ export default function fs() {
       float shadowFactor = 1.0;
       vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), 1.0);
       if (uRimLightStrength > 0.01) {
-        float rim = 1.0 - max(0.0, abs(dot(getSafeNormal(), normalize(vViewDir))));
-        litColor.rgb += uRimLightColor * pow(rim, 3.0) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
+        float rim = clamp(1.0 - abs(dot(getSafeNormal(), getSafeViewDir())), 0.0, 1.0);
+        litColor.rgb += uRimLightColor * (rim * rim * rim) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);
       }
       finalColor = fogEffect(volumetricCalculation(litColor));
+    }
+
+    if (uHeightHeatmap > 0.5 && abs(getSafeNormal().z) > 0.5) {
+      float hNorm = clamp((vFragPos.z + 2.0) / 8.0, 0.0, 1.0);
+      vec3 heatCol = mix(vec3(0.18, 0.52, 0.92), vec3(0.96, 0.42, 0.2), hNorm);
+      finalColor.rgb = mix(finalColor.rgb, heatCol, 0.28);
+    }
+
+    if (uShowGrid > 0.5 && abs(getSafeNormal().z) > 0.5) {
+      vec2 grid = fract(vFragPos.xy);
+      if (grid.x < 0.02 || grid.x > 0.98 || grid.y < 0.02 || grid.y > 0.98) {
+        finalColor.rgb = mix(finalColor.rgb, vec3(0.16, 0.18, 0.24), 0.42);
+      }
     }
 
     if (isSelected == 1.0) {

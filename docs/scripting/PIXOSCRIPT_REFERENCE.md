@@ -169,13 +169,14 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### BYOC
 
-| Function                                                       | Description                                                                   |
-| :------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `pixos.apply_byoc_avatar()`                                    | Applies the loaded BYOC avatar appearance and stats to the configured target. |
-| `pixos.clear_byoc_avatar()`                                    | Clears the active BYOC avatar override and restores the default protagonist.  |
-| `pixos.commit_byoc_save(saveStateTbl?: table, ctxTbl?: table)` | Commits world progression back into the player local .pxa BYOC avatar.        |
-| `pixos.get_byoc_avatar()`                                      | Returns the active Bring-Your-Own-Character (.pxa) avatar projection, or nil. |
-| `pixos.is_byoc_active()`                                       | Returns true when a local .pxa BYOC avatar is currently active in the world.  |
+| Function                                                       | Description                                                                       |
+| :------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `pixos.apply_byoc_avatar()`                                    | Applies the loaded BYOC avatar appearance and stats to the configured target.     |
+| `pixos.clear_byoc_avatar()`                                    | Clears the active BYOC avatar override and restores the default protagonist.      |
+| `pixos.commit_byoc_save(saveStateTbl?: table, ctxTbl?: table)` | Commits world progression back into the player local .pxa BYOC avatar.            |
+| `pixos.export_byoc_avatar(filename?: string)`                  | Exports the active BYOC avatar and earned rewards as a downloadable .pxa archive. |
+| `pixos.get_byoc_avatar()`                                      | Returns the active Bring-Your-Own-Character (.pxa) avatar projection, or nil.     |
+| `pixos.is_byoc_active()`                                       | Returns true when a local .pxa BYOC avatar is currently active in the world.      |
 
 ### Camera
 
@@ -240,11 +241,13 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | `pixos.add_emitter(id: string, cfg: table)`                                                              | Adds a persistent 3D particle emitter to the active scene.                                                                       |
 | `pixos.add_light(id: string, cfg: table)`                                                                | Adds a dynamic point/directional light ({ pos, color, intensity, attenuation, flicker }).                                        |
+| `pixos.clear_decals()`                                                                                   | Clears all active ground/surface decals from the scene.                                                                          |
 | `pixos.clear_particles()`                                                                                | Clears all active 3D particles from the scene.                                                                                   |
 | `pixos.clear_pixel_vfx(kind?: string)`                                                                   | Clears all active pixel VFX or only the effects of a specific kind.                                                              |
 | `pixos.clear_post_effects()`                                                                             | Clears all active post-processing shader effects.                                                                                |
 | `pixos.disable_post_effect(name: string)`                                                                | Disables a single active post-processing shader effect.                                                                          |
 | `pixos.emit_particles(pos: table, cfg?: table)`                                                          | Emits a burst of particles at the given `{x, y, z}` position.                                                                    |
+| `pixos.spawn_decal(opts: table)`                                                                         | Spawns a ground/surface decal (`{ pos, shape, size, color, opacity, ttl, zBias, wetness }`).                                     |
 | `pixos.flash_screen(color?: table, durationMs?: number, intensity?: number)`                             | Triggers a dramatic screen impact flash that fades smoothly.                                                                     |
 | `pixos.get_particle_count()`                                                                             | Returns the number of currently active 3D particles.                                                                             |
 | `pixos.hit_stop(ms: number)`                                                                             | Freezes gameplay simulation for impact freeze-frames while camera shake continues.                                               |

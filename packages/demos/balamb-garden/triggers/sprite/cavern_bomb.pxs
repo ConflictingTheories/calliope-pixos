@@ -1,2 +1,5 @@
+if pixos.get_flag('cavern_bomb_defeated') then
+  return
+end
 pixos.set_flag('ff8_enemy_target', 'bomb')
 pixos.set_mode('battle')

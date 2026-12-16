@@ -38,7 +38,7 @@
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 494040,
-      "archiveSha256": "ee72004ddd9571376f788c4e52b67a66b8ad76045a3d5014719c9dbbbb57ba7c",
+      "archiveSha256": "c759656bc0b13d0c99c8ffcf55169ee3a2d8facf6e5eb3684f83a533ab37ef51",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -77,8 +77,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
-      "archiveBytes": 550930,
-      "archiveSha256": "f33d83894f796bd0701d37cfcd6502810183b794bc8f0627a61a82b048e5649a",
+      "archiveBytes": 551263,
+      "archiveSha256": "1a0d1b17bdd445eb4d8431b719c5c600524e46c4bb416c280e252bc2b322a2b3",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -115,8 +115,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
-      "archiveBytes": 2034828,
-      "archiveSha256": "dff0b5309ec31f966f5ec91d14360f3aebea0ac97b525ca8eb46a574bd6a143d",
+      "archiveBytes": 2035502,
+      "archiveSha256": "fece8ae6c8896d29d9a832cad8f8fe1ec66345a43a7514a21e043d91840bd0c6",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
@@ -128,13 +128,7 @@
       "description": "Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
       "genre": "Mythic Lantern Action-RPG",
-      "tags": [
-        "Mythic Lantern Action-RPG",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -152,8 +146,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 1405249,
-      "archiveSha256": "080f8ebdc40a8e5c251042805452c60b2002449951df0f424a59a757e13a2e2f",
+      "archiveBytes": 1405282,
+      "archiveSha256": "ed117caf2f41679d6336a04b42f77c41654a2709a0568af8120ad0f1839df157",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -190,8 +184,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
-      "archiveBytes": 12175182,
-      "archiveSha256": "42da3466f9fbf20532e119a89d5cf8045231c9c6f8a3a889eb4c9b10624da138",
+      "archiveBytes": 12175117,
+      "archiveSha256": "1cb6c11e4382daf874c83ec34f54de6a127361b2ba95d56efa145f92fa2dd43c",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -229,7 +223,7 @@
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 626560,
-      "archiveSha256": "cb753e0f0574a6d96951b0b865ecc765025e0254ad2f6c936e8f517af92cfb2f",
+      "archiveSha256": "af1c2903d5c2dedd3995cba5fe81defbae683b4406050367ed207178abbbc435",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -241,13 +235,7 @@
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
       "genre": "2.5HD Action-Platformer",
-      "tags": [
-        "2.5HD Action-Platformer",
-        "platformer",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -265,8 +253,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 915683,
-      "archiveSha256": "76c3ff74ff48a6c5dc232c2071fd20e72dc1e4a4f16d1dee1ced5cbc4476dd86",
+      "archiveBytes": 915729,
+      "archiveSha256": "bd9ee6fb12b29c3c03f30d6502294e2fa3c2302d0ff2a43cbb44d4b0001e6974",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
@@ -304,7 +292,7 @@
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "archiveBytes": 860397,
-      "archiveSha256": "5900c50c0c15183c610af1fff52b387fc1607aac6a53a72e1f74588ba82088ab",
+      "archiveSha256": "105df3ca88f60f52a82de1a10521fd6a3149813a9d57ce31ac99afa38c11fe6f",
       "sourcePath": "packages/demos/verdant-sanctum"
     },
     {
@@ -316,13 +304,7 @@
       "description": "A festive JRPG winter mystery reminiscent of Disgaea 2, Sword of Mana, and The Nightmare Before Christmas. Investigate clues across North Pole Square and Santa’s Workshop, fly Santa’s Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch’s Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
       "author": "PixoSpritz",
       "genre": "Festive JRPG Mystery",
-      "tags": [
-        "Festive JRPG Mystery",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -335,13 +317,13 @@
       "zones": 4,
       "modes": ["adventure"],
       "manifestUrl": "/packages/demos/yuletide-nocturne/manifest.json",
-      "manifestSha256": "e0540a8dab1723a720bacf91fd529be22efd4eab6fb7dc0ba4dde0f196dd2f53",
-      "uncompressedMB": 2.42,
+      "manifestSha256": "ad5a832425ca7533a51c8df0d5f57a0c36dde7f5c596613a64a913b94206b4cf",
+      "uncompressedMB": 2.35,
       "armReady": true,
       "archiveUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "pxzUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "archiveBytes": 1227359,
-      "archiveSha256": "5d619e7cb58abd679830fa11b4e7ceecb8e05a5b3ea49e215456cc169064c04c",
+      "archiveBytes": 1225551,
+      "archiveSha256": "2d796f502a6bbca0b58351cf2cabf77605caa27893e47cd0173a7b5fed89f24b",
       "sourcePath": "packages/demos/yuletide-nocturne"
     }
   ],

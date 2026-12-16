@@ -7,11 +7,7 @@
   "portals": {
     "allowOutbound": true,
     "allowInbound": true,
-    "transferableKeys": [
-      "first_gift_received",
-      "wearing_elf_costume",
-      "santa_rescued"
-    ]
+    "transferableKeys": ["first_gift_received", "wearing_elf_costume", "santa_rescued"]
   },
   "linkedWorlds": [
     {

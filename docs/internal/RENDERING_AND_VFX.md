@@ -70,13 +70,25 @@ Lights created by `@light` commands in cutscenes are registered with id `cutscen
 - `setSkyboxShader(shaderName)` — e.g. `'cosmic'`
 - Skybox falls back to a clean sky gradient when no cubemap texture is supplied.
 
-## Fog / Bloom / Focal Shift
+## HDR Post-Processing, Fog, Bloom, Tone Mapping & Depth-of-Field
 
-Managed through `RenderManager` and `EffectManager`:
+Managed through `RenderManager` and `EffectManager` (`src/engine/core/render/EffectManager.js`):
 
-- `fogEnabled`, `fogColor`, `fogNear`, `fogFar` — `@fog` / `@atmosphere`
-- Bloom (`uThreshold`, `uIntensity`, `uRadius`) — `@bloom` / `@atmosphere`
-- Focal shift (`uFocusY`, `uFocusRange`, `uBlurAmount`, `uBokehBoost`, `uTiltAngle`) — `@focal` / `@atmosphere`
+- **WebGL2 HDR & MSAA Pipeline:** When running on WebGL2 with `EXT_color_buffer_float` (or `EXT_color_buffer_half_float`), `EffectManager` allocates `RGBA16F` half-float FBOs, a sampleable `DEPTH_COMPONENT24` depth texture, and an optional 4× MSAA renderbuffer FBO resolved via `gl.blitFramebuffer` (color + depth). The main fragment shader (`src/engine/shaders/fs.js`) bypasses early LDR clamping when `uHdrOutput > 0.5`, passing unclamped linear radiance into the HDR FBO; on WebGL1 or headless contexts it degrades cleanly to 8-bit `RGBA` + `DEPTH_COMPONENT16` renderbuffers.
+- **Dual-Kawase Multi-Mip Bloom (`bloom`):** Replaces single-pass 9×9 blur with a 4-level half-resolution mip pyramid (soft-knee bright prefilter → Kawase downsample → additive Kawase upsample → composite), configurable via `renderManager.configurePostPipeline({ dualKawaseBloom, bloomMipLevels })`.
+- **Filmic Tone Mapping (`toneMap`):** Supports ACES Filmic (`uMode: 0`), AgX (`uMode: 1`), and Reinhard (`uMode: 2`) with exposure, gamma, contrast, saturation, and tint. Automatically appended at the end of `endScene()` whenever HDR rendering is active and no explicit `toneMap` pass is queued.
+- **Depth-Aware Depth-of-Field (`focalShift`):** Supports both classic 2.5HD tilt-shift (`uUseDepth: 0.0`) and true depth-buffer Circle-of-Confusion DoF (`uUseDepth: 1.0`, `uFocusDistance`, `uFocusDepthRange`) reading `uDepthTexture`.
+- **Anti-Aliasing (`fxaa`), Depth-Buffer SSAO (`ssao`) & Volumetric Light Shafts (`lightShafts`):** Built-in FXAA 3.11-style luma edge smoothing, 8-tap rotated depth-buffer Screen-Space Ambient Occlusion (`uDepthTexture`), and depth-masked radial screen-space god-rays.
+- **2.5D HD Surface Maps, Indirect Bounce & Contact Shadows (Phase 2B):** `fs.js` supports tangent-space normal maps (`uUseNormalMap`/`uNormalMap`/`uNormalStrength` on `TEXTURE3`), emissive maps (`uUseEmissiveMap`/`uEmissiveMap`/`uEmissiveStrength` on `TEXTURE4`), and hemisphere/sun-ground indirect bounce (`uBounceStrength`). `Sprite.js` loads optional `normalMapSrc`/`emissiveMapSrc` textures, and `ShadowManager` renders always-grounded sprite contact shadows (`contactShadow`) alongside directional PCF shadows.
+- **Fog:** `fogEnabled`, `fogColor`, `fogNear`, `fogFar`, `fogHeightFalloff` — evaluated with projection-independent `vCameraDist` from `vs.js` so both 3D perspective and 2D ortho views stay clean.
+
+## Single-Renderer Unification & Shared Debug Overlays
+
+Both the runtime engine and the Studio Map Editor viewport now share a single WebGL rendering pipeline in `packages/core-js`:
+
+- **`UnifiedViewportRenderer.js` (`src/engine/core/render/UnifiedViewportRenderer.js`):** Runs the exact same `core-js` rendering pipeline as the live runtime: canonical `vs.js`/`fs.js` shaders, `resolveAtmosphereConfig`, `LightManager` light normalization (zeroed inactive slots, unscaled color + density), real `ShadowManager` directional depth shadow pass, real `EffectManager` HDR/MSAA/Dual-Kawase/ToneMap/SSAO/DoF post-processing via `ZonePostEffects.applyPostEffects`, and optional `uShowGrid` / `uHeightHeatmap` debug uniforms gated to `0.0` at runtime. `packages/editor/src/map-editor/render/mapWebGLRenderer.js` is a thin facade delegating directly to `UnifiedViewportRenderer`.
+- **`ViewportMeshBuilder.js` (`src/engine/core/render/ViewportMeshBuilder.js`):** Shared static terrain, cliff-skirt, multi-level structure (`emitMultiLevelStructure`), effective-elevation, and 2D/3D ray-box picking (`screenToCell`) implementation.
+- **`DebugOverlayRenderer.js` (`src/engine/core/debug/DebugOverlayRenderer.js`):** Canonical 3D WebGL debug & editor overlay renderer wired into both `UnifiedViewportRenderer` (editor halos, cell attributes, ground contact shadows, entity/light/emitter markers, trigger volumes) and `RenderManager.debugOverlay` (runtime grid/heatmap toggles via `setDebugOverlayOptions`, immediate-mode `drawBox` / `drawMarker` / `drawTriggerVolume`, and `renderDebugOverlays(zone)`).
 
 ## Known Divergences
 

@@ -341,8 +341,11 @@ return function(time, params)
         { x = 17, y = 5, prompt = '[E] Enter Obsidian Sanctum', trigger = 'sprite/sanctum_portal' },
       }
     elseif zone == 'obsidian_sanctum' then
+      local vesperaPrompt = pixos.get_flag('spire_rekindled')
+        and '[E] Speak with Warden Vespera'
+        or '[E] Confront Warden Vespera (or strike with J/F!)'
       targets = {
-        { x = 8, y = 5, prompt = '[E] Confront Warden Vespera (or strike with J/F!)', trigger = 'sprite/vespera_duel' },
+        { x = 8, y = 5, prompt = vesperaPrompt, trigger = 'sprite/vespera_duel' },
         { x = 7, y = 12, prompt = '[E] Return to Skyward Viaduct', trigger = 'sprite/viaduct_return' },
         { x = 13, y = 3, prompt = '[E] Step into Federated Portal (Verdant Sanctum)', trigger = 'sprite/federated_portal' },
       }

@@ -1,3 +1,6 @@
+if pixos.get_flag('aurelion_defeated') then
+  return
+end
 pixos.play_cutscene('cutscenes/sanctum_arrival.pxc', {
   onEnd = function()
     pixos.set_mode('battle')

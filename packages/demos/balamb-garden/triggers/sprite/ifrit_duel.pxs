@@ -1,3 +1,10 @@
+if pixos.get_flag('ifrit_subdued') or pixos.get_flag('ff8_has_ifrit') then
+  pixos.show_dialogue(
+    'Guardian Force Ifrit already answered your call and is junctioned to your party.',
+    { speaker = 'GF Ifrit', portrait = 'textures/portraits/ifrit.png' }
+  )
+  return
+end
 pixos.set_flag('ff8_enemy_target', 'ifrit')
 pixos.play_cutscene('cutscenes/ifrit_challenge.pxc', {
   onEnd = function()

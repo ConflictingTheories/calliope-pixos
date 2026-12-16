@@ -581,25 +581,117 @@ export default class PxcPlayer {
         this.engine?.setTimeScale?.(event.scale ?? 1.0, event.durationMs ?? 0);
         break;
 
-      case 'vfx':
+      case 'vfx': {
+        if (typeof event.preset === 'string' && event.preset.toLowerCase().endsWith('.vfx.json')) {
+          let vfxText = null;
+          if (typeof this.callbacks.assetLoader === 'function') {
+            try {
+              const loaded = await this.callbacks.assetLoader(event.preset, false);
+              if (typeof loaded === 'string') vfxText = loaded;
+            } catch {
+              // Fall through to zip/fetch
+            }
+          }
+          if (!vfxText) {
+            const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
+            if (zip && typeof zip.file === 'function') {
+              const zipEntry = zip.file(event.preset);
+              if (zipEntry) vfxText = await zipEntry.async('string');
+            }
+          }
+          if (!vfxText && typeof fetch === 'function') {
+            try {
+              const resp = await fetch(event.preset);
+              if (resp.ok) vfxText = await resp.text();
+            } catch {
+              // Ignore fetch failure in headless mode
+            }
+          }
+          if (vfxText) {
+            const vfxDef = JSON.parse(vfxText);
+            const subPxc = PxcPlayer.compileVfxToPxc(vfxDef);
+            for (const subEv of this.parseScript(subPxc)) {
+              if (subEv.type === 'end') break;
+              if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+              if (
+                subEv.type === 'vfx' &&
+                String(subEv.preset || '')
+                  .toLowerCase()
+                  .endsWith('.vfx.json')
+              ) {
+                continue;
+              }
+              await this.handleEvent(subEv);
+            }
+          }
+          break;
+        }
+
+        const world = this.engine?.getContext?.()?.world || this.engine?.spritz?.world;
+        const zone = world?.currentZone;
+        const targetId = event.targetId || event.args?.targetId || null;
+        const hasCoords = Number.isFinite(event.x) && Number.isFinite(event.y);
+        let wx = hasCoords ? event.x : undefined;
+        let wy = hasCoords ? event.y : undefined;
+        let wz = Number.isFinite(event.z) ? event.z : undefined;
+
+        if (!hasCoords && targetId) {
+          const spr = zone?.getSpriteById?.(targetId) || world?.spriteDict?.[targetId];
+          if (spr?.pos) {
+            wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
+            wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
+            wz = (Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z) ?? 1;
+          }
+        }
+        let particlePos;
+        if (Number.isFinite(wx) && Number.isFinite(wy)) {
+          particlePos = [wx, wy, Number.isFinite(wz) ? wz : 1];
+        } else {
+          const av = zone?.avatar || zone?.getSpriteById?.('avatar') || world?.spriteDict?.avatar;
+          const avPos = av?.pos;
+          particlePos = avPos
+            ? Array.isArray(avPos)
+              ? [avPos[0], avPos[1], (avPos[2] ?? 0) + 1]
+              : [avPos.x ?? 0, avPos.y ?? 0, (avPos.z ?? 0) + 1]
+            : [0, 0, 1];
+        }
         this.engine?.renderManager?.emitParticles?.({
           preset: event.preset,
-          position: [event.x || 0, event.y || 0, event.z || 1],
+          position: particlePos,
           ...event.args,
         });
-        this.engine?.playPixelVfx?.(event.preset, {
-          x: event.x,
-          y: event.y,
-          z: event.z,
-          ...event.args,
-        });
-        break;
 
-      case 'damage':
-        this.engine?.hud?.damagePopups?.spawn?.(event.x || 0, event.y || 0, event.amount ?? 0, {
+        const vfxOpts = { ...event.args };
+        if (targetId) {
+          vfxOpts.targetId = targetId;
+        } else if (hasCoords) {
+          vfxOpts.x = wx;
+          vfxOpts.y = wy;
+          if (Number.isFinite(wz)) vfxOpts.z = wz;
+        } else {
+          vfxOpts.space = 'screen';
+        }
+        this.engine?.playPixelVfx?.(event.preset, vfxOpts);
+        break;
+      }
+
+      case 'damage': {
+        const world = this.engine?.getContext?.()?.world || this.engine?.spritz?.world;
+        const zone = world?.currentZone;
+        let dx = event.x ?? 0;
+        let dy = event.y ?? 0;
+        if (event.targetId) {
+          const spr = zone?.getSpriteById?.(event.targetId) || world?.spriteDict?.[event.targetId];
+          if (spr?.pos) {
+            dx = Array.isArray(spr.pos) ? spr.pos[0] : (spr.pos.x ?? dx);
+            dy = Array.isArray(spr.pos) ? spr.pos[1] : (spr.pos.y ?? dy);
+          }
+        }
+        this.engine?.hud?.damagePopups?.spawn?.(dx, dy, event.amount ?? 0, {
           type: event.kind || 'damage',
         });
         break;
+      }
 
       case 'stagemode':
         // Live 3D Stage Mode: camera zooms to unit, shows stats overlay

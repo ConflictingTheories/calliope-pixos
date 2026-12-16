@@ -1,11 +1,34 @@
 import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
+import { applyPostEffects } from './ZonePostEffects.js';
 
-/** Handles ensure sorted by y. @param {Array} arr - Arr. */
-function ensureSortedByY(arr) {
+/** Canonical explicit sort layers for 2.5D HD depth ordering. */
+export const SORT_LAYERS = {
+  background: 0,
+  ground: 1,
+  default: 2,
+  character: 3,
+  foreground: 4,
+  overlay: 5,
+};
+
+/** Resolves a named or numeric sort layer to a deterministic rank. @param {string|number|undefined} layer @returns {number} */
+export function resolveSortLayer(layer) {
+  if (typeof layer === 'number' && Number.isFinite(layer)) return layer;
+  if (typeof layer === 'string' && layer in SORT_LAYERS) return SORT_LAYERS[layer];
+  return SORT_LAYERS.default;
+}
+
+/** Ensures entities are sorted by (sortLayer, pos.y) for deterministic 2.5D layering. @param {Array} arr - Arr. */
+function ensureSortedByLayerAndY(arr) {
   for (let i = 1; i < arr.length; i++) {
-    if (arr[i - 1].pos.y > arr[i].pos.y) {
-      arr.sort((a, b) => a.pos.y - b.pos.y);
+    const prevL = resolveSortLayer(arr[i - 1].sortLayer);
+    const currL = resolveSortLayer(arr[i].sortLayer);
+    if (prevL > currL || (prevL === currL && arr[i - 1].pos.y > arr[i].pos.y)) {
+      arr.sort((a, b) => {
+        const dl = resolveSortLayer(a.sortLayer) - resolveSortLayer(b.sortLayer);
+        return dl !== 0 ? dl : a.pos.y - b.pos.y;
+      });
       break;
     }
   }
@@ -25,6 +48,8 @@ export function applyAtmosphere(zone, atmOverride = null) {
     groundAmbient: atm.groundAmbient || [0.36, 0.34, 0.42],
     rimLightStrength: atm.rimLightStrength ?? 0.24,
     rimLightColor: atm.rimLightColor || [0.85, 0.9, 1.0],
+    bounceStrength: atm.bounceStrength ?? 0.18,
+    wetness: atm.wetness ?? 0.0,
     fogHeightFalloff: atm.fogHeightFalloff ?? 0.0,
   };
   rm.ambientColor = rm.atmosphere.skyAmbient;
@@ -85,97 +110,6 @@ export function applyAtmosphere(zone, atmOverride = null) {
       atm.focalY !== undefined ||
       atm.focalBlur !== undefined);
   applyPostEffects(rm.effectManager, pp, atm, hasOverride);
-}
-
-const POST_EFFECT_MAPPERS = [
-  [
-    'focalShift',
-    c => ({
-      uFocusY: c.focusY ?? 0.5,
-      uFocusRange: c.focusRange ?? 0.22,
-      uBlurAmount: c.blurAmount ?? 1.6,
-      uBokehBoost: c.bokehBoost ?? 0.45,
-      uTiltAngle: c.tiltAngle ?? 0.0,
-    }),
-  ],
-  [
-    'colorGrade',
-    c => ({
-      uTint: Array.isArray(c.tint) ? c.tint : [1.0, 1.0, 1.0],
-      uExposure: c.exposure ?? 1.0,
-      uContrast: c.contrast ?? 1.0,
-      uSaturation: c.saturation ?? 1.0,
-      uFlash: c.flash ?? 0.0,
-    }),
-  ],
-  ['chromaticAberration', c => ({ uAmount: c.amount ?? c.intensity ?? 0.004 })],
-  ['filmGrain', c => ({ uIntensity: c.intensity ?? 0.25 })],
-  [
-    'crt',
-    c => ({
-      uCurvature: c.curvature ?? 0.12,
-      uScanlines: c.scanlines ?? c.scanlineIntensity ?? 0.35,
-      uVignette: c.vignette ?? 0.25,
-    }),
-  ],
-  [
-    'scanlines',
-    c => ({ uIntensity: c.intensity ?? 0.25, uCount: c.count ?? 240.0, uSpeed: c.speed ?? 0.05 }),
-  ],
-  ['pixelate', c => ({ uPixelSize: c.pixelSize ?? c.size ?? 4.0 })],
-  ['posterize', c => ({ uLevels: c.levels ?? 6.0 })],
-  ['grayscale', c => ({ uIntensity: c.intensity ?? c.amount ?? 0.8 })],
-  ['sepia', c => ({ uIntensity: c.intensity ?? c.amount ?? 0.8 })],
-  ['thermal', c => ({ uIntensity: c.intensity ?? 0.8 })],
-  [
-    'radialBlur',
-    c => ({
-      uCenter: Array.isArray(c.center) ? c.center : [0.5, 0.5],
-      uStrength: c.strength ?? 0.06,
-      uEdgeDarken: c.edgeDarken ?? 0.35,
-    }),
-  ],
-];
-
-/** Applies post effects. @param {*} em - Em. @param {*} pp - Pp. @param {*} atm - Atm. @param {boolean} hasOverride - Has override. */
-function applyPostEffects(em, pp, atm, hasOverride) {
-  if (!em || typeof em.clearEffects !== 'function' || typeof em.applyEffect !== 'function') return;
-  const applyBloom = b => {
-    if (b && typeof b === 'object') {
-      em.applyEffect('bloom', {
-        uThreshold: b.threshold ?? 0.78,
-        uIntensity: b.intensity ?? 0.55,
-        uRadius: b.radius ?? 1.8,
-      });
-    } else if (Number(b) > 0) em.applyEffect('bloom', { uIntensity: Number(b) });
-  };
-  const applyVig = v => {
-    if (v && typeof v === 'object') {
-      em.applyEffect('vignette', {
-        uIntensity: v.intensity ?? 0.35,
-        uSoftness: v.softness ?? v.radius ?? 0.65,
-      });
-    } else if (Number(v) > 0) em.applyEffect('vignette', { uIntensity: Number(v) });
-  };
-  if (hasOverride) {
-    if (atm.bloom !== undefined) applyBloom(atm.bloom);
-    if (atm.vignette !== undefined) applyVig(atm.vignette);
-    if (atm.focalY !== undefined || atm.focalBlur !== undefined) {
-      em.applyEffect('focalShift', {
-        uFocusY: atm.focalY ?? 0.5,
-        uBlurAmount: atm.focalBlur ?? 1.6,
-      });
-    }
-    return;
-  }
-
-  em.clearEffects();
-  if (!pp || typeof pp !== 'object') return;
-  if (pp.bloom?.enabled) applyBloom(pp.bloom);
-  if (pp.vignette?.enabled) applyVig(pp.vignette);
-  for (const [key, mapUniforms] of POST_EFFECT_MAPPERS) {
-    if (pp[key]?.enabled) em.applyEffect(key, mapUniforms(pp[key]));
-  }
 }
 
 /** Handles trigger VFX hook. @param {Zone} zone - Zone. @param {*} entity - Entity. @param {string} hookName - Hook name. @param {*} [fallbackPos] - Fallback pos. */
@@ -440,8 +374,8 @@ export function drawZone(zone) {
     zone._highlight = zone.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
   }
 
-  ensureSortedByY(zone.spriteList);
-  ensureSortedByY(zone.objectList);
+  ensureSortedByLayerAndY(zone.spriteList);
+  ensureSortedByLayerAndY(zone.objectList);
 
   // Update the live camera view matrix BEFORE pushing the matrix stack so
   // mvPopMatrix() does not revert camera.uViewMat to a stale matrix before
@@ -554,6 +488,7 @@ export function drawZone(zone) {
     if (shaderProgram.uUseTileOverlay) {
       gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
     }
+    rm.decalManager?.render?.();
     for (let i = 0; i < zone.objectList.length; i++) {
       zone.objectList[i].draw();
     }

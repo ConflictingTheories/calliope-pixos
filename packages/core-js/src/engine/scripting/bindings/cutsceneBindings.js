@@ -110,21 +110,29 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
         return false;
       }
     },
-    play_cutscene: async cutscene => {
+    play_cutscene: async (cutscene, opts) => {
       try {
+        const plainOpts = opts && typeof opts === 'object' ? toPlainVal(opts) : null;
+        const onEnd =
+          typeof opts === 'function'
+            ? opts
+            : typeof plainOpts?.onEnd === 'function'
+              ? plainOpts.onEnd
+              : typeof opts?.get === 'function' && typeof opts.get('onEnd') === 'function'
+                ? opts.get('onEnd')
+                : null;
+
         if (
           typeof cutscene === 'string' &&
           (cutscene.endsWith('.pxc') || cutscene.endsWith('.vfx.json'))
         ) {
           const scriptText = await loadPackageText(cutscene);
           if (scriptText) {
-            await new Promise(resolve => {
-              if (cutscene.endsWith('.vfx.json')) {
-                engine.cutsceneManager.playVfxTimeline(JSON.parse(scriptText)).then(resolve);
-              } else {
-                engine.cutsceneManager.playPxc(scriptText, { onEnd: resolve }).then(resolve);
-              }
-            }).catch(() => {});
+            if (cutscene.endsWith('.vfx.json')) {
+              await engine.cutsceneManager.playVfxTimeline(JSON.parse(scriptText));
+            } else {
+              await engine.cutsceneManager.playPxc(scriptText);
+            }
           } else {
             console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
           }
@@ -134,6 +142,14 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
           await envScope.zone.playCutscene(cutscene);
         } else {
           console.warn('[play_cutscene] Cutscene not found:', cutscene);
+        }
+
+        if (typeof onEnd === 'function') {
+          try {
+            await onEnd();
+          } catch (cbErr) {
+            console.error('[play_cutscene] onEnd callback failed:', cbErr);
+          }
         }
       } catch (e) {
         console.error('[play_cutscene] Error playing cutscene:', e);

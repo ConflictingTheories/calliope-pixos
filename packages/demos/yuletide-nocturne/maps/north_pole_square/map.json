@@ -2,52 +2,23 @@
   "name": "North Pole Square — Starlight Spire Plaza",
   "mode": "adventure",
   "tileset": "yuletide",
-  "bounds": [
-    0,
-    0,
-    20,
-    16
-  ],
+  "bounds": [0, 0, 20, 16],
   "skyboxShader": "night",
   "audioSrc": "audio/music/north_pole_theme.ogg",
   "atmosphere": {
-    "sunDirection": [
-      0.35,
-      -0.4,
-      0.85
-    ],
-    "sunColor": [
-      0.78,
-      0.86,
-      1
-    ],
+    "sunDirection": [0.35, -0.4, 0.85],
+    "sunColor": [0.78, 0.86, 1],
     "sunIntensity": 1.05,
-    "skyAmbient": [
-      0.24,
-      0.28,
-      0.56
-    ],
-    "groundAmbient": [
-      0.18,
-      0.16,
-      0.3
-    ],
-    "fogColor": [
-      0.14,
-      0.16,
-      0.34
-    ],
+    "skyAmbient": [0.24, 0.28, 0.56],
+    "groundAmbient": [0.18, 0.16, 0.3],
+    "fogColor": [0.14, 0.16, 0.34],
     "fogDensity": 0.14,
     "fogHeightFalloff": 0.28
   },
   "emitters": [
     {
       "preset": "snow",
-      "pos": [
-        10,
-        8,
-        8
-      ],
+      "pos": [10, 8, 8],
       "rate": 28,
       "spread": 14
     }
@@ -56,261 +27,117 @@
     {
       "id": "grand_tree_center",
       "type": "tree-decorated-snow",
-      "pos": [
-        9.5,
-        9,
-        0
-      ],
-      "scale": [
-        1.35,
-        1.35,
-        1.35
-      ]
+      "pos": [9.5, 9, 0],
+      "scale": [1.35, 1.35, 1.35]
     },
     {
       "id": "workshop_facade_l",
       "type": "cabin-wall-wreath",
-      "pos": [
-        7,
-        1.8,
-        1
-      ],
-      "scale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [7, 1.8, 1],
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "workshop_door_3d",
       "type": "cabin-doorway",
-      "pos": [
-        9.5,
-        1.8,
-        1
-      ],
-      "scale": [
-        1.15,
-        1.15,
-        1.15
-      ]
+      "pos": [9.5, 1.8, 1],
+      "scale": [1.15, 1.15, 1.15]
     },
     {
       "id": "workshop_facade_r",
       "type": "cabin-wall-wreath",
-      "pos": [
-        12,
-        1.8,
-        1
-      ],
-      "scale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [12, 1.8, 1],
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "workshop_roof",
       "type": "cabin-roof-snow-chimney",
-      "pos": [
-        9.5,
-        1.4,
-        2.2
-      ],
-      "scale": [
-        1.3,
-        1.3,
-        1.3
-      ]
+      "pos": [9.5, 1.4, 2.2],
+      "scale": [1.3, 1.3, 1.3]
     },
     {
       "id": "sleigh_3d",
       "type": "sled-long",
-      "pos": [
-        16.8,
-        6.2,
-        1
-      ],
-      "scale": [
-        1.25,
-        1.25,
-        1.25
-      ]
+      "pos": [16.8, 6.2, 1],
+      "scale": [1.25, 1.25, 1.25]
     },
     {
       "id": "reindeer_lead",
       "type": "reindeer",
-      "pos": [
-        17.8,
-        5.2,
-        1
-      ],
-      "scale": [
-        1.05,
-        1.05,
-        1.05
-      ]
+      "pos": [17.8, 5.2, 1],
+      "scale": [1.05, 1.05, 1.05]
     },
     {
       "id": "reindeer_wing",
       "type": "reindeer",
-      "pos": [
-        17.8,
-        7.2,
-        1
-      ],
-      "scale": [
-        1.05,
-        1.05,
-        1.05
-      ]
+      "pos": [17.8, 7.2, 1],
+      "scale": [1.05, 1.05, 1.05]
     },
     {
       "id": "snowman_west",
       "type": "snowman-hat",
-      "pos": [
-        5,
-        12.5,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "pos": [5, 12.5, 0],
+      "scale": [1, 1, 1]
     },
     {
       "id": "cane_l",
       "type": "candy-cane-red",
-      "pos": [
-        7.5,
-        5.2,
-        0
-      ],
-      "scale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [7.5, 5.2, 0],
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "cane_r",
       "type": "candy-cane-green",
-      "pos": [
-        11.5,
-        5.2,
-        0
-      ],
-      "scale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [11.5, 5.2, 0],
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "pine_nw",
       "type": "tree-snow-a",
-      "pos": [
-        2,
-        3,
-        0
-      ],
-      "scale": [
-        1.15,
-        1.15,
-        1.15
-      ]
+      "pos": [2, 3, 0],
+      "scale": [1.15, 1.15, 1.15]
     },
     {
       "id": "pine_se",
       "type": "tree-snow-b",
-      "pos": [
-        17,
-        13,
-        0
-      ],
-      "scale": [
-        1.15,
-        1.15,
-        1.15
-      ]
+      "pos": [17, 13, 0],
+      "scale": [1.15, 1.15, 1.15]
     },
     {
       "id": "present_plaza_1",
       "type": "present-a-cube",
-      "pos": [
-        8.5,
-        9.8,
-        0
-      ],
-      "scale": [
-        0.85,
-        0.85,
-        0.85
-      ]
+      "pos": [8.5, 9.8, 0],
+      "scale": [0.85, 0.85, 0.85]
     },
     {
       "id": "present_plaza_2",
       "type": "present-b-round",
-      "pos": [
-        10.5,
-        9.8,
-        0
-      ],
-      "scale": [
-        0.85,
-        0.85,
-        0.85
-      ]
+      "pos": [10.5, 9.8, 0],
+      "scale": [0.85, 0.85, 0.85]
     },
     {
       "id": "lantern_n",
       "type": "lantern",
-      "pos": [
-        6,
-        6,
-        0
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [6, 6, 0],
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "lantern_e",
       "type": "lantern",
-      "pos": [
-        12,
-        6,
-        0
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [12, 6, 0],
+      "scale": [0.95, 0.95, 0.95]
     }
   ],
   "portals": [
     {
       "id": "to_workshop",
-      "pos": [
-        9,
-        2,
-        1
-      ],
+      "pos": [9, 2, 1],
       "targetMap": "santas_workshop",
       "targetPortal": "from_square",
       "transition": "fade"
     },
     {
       "id": "to_frostfang",
-      "pos": [
-        16,
-        6,
-        1
-      ],
+      "pos": [16, 6, 1],
       "targetMap": "frostfang_approach",
       "targetPortal": "from_north_pole",
       "transition": "swirl"
@@ -320,22 +147,14 @@
     {
       "id": "avatar",
       "type": "noel",
-      "pos": [
-        9,
-        12,
-        0
-      ],
+      "pos": [9, 12, 0],
       "facing": "N",
       "bindCamera": true
     },
     {
       "id": "elf_jingle",
       "type": "jingle",
-      "pos": [
-        11,
-        10,
-        0
-      ],
+      "pos": [11, 10, 0],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/jingle_talk"
@@ -344,11 +163,7 @@
     {
       "id": "nutcracker_sentry",
       "type": "nutcracker_guard",
-      "pos": [
-        6,
-        8,
-        0
-      ],
+      "pos": [6, 8, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/nutcracker_talk"
@@ -357,11 +172,7 @@
     {
       "id": "clue_footprints",
       "type": "clue_footprints",
-      "pos": [
-        14,
-        9,
-        0
-      ],
+      "pos": [14, 9, 0],
       "facing": "S",
       "blocking": false,
       "scripts": {
@@ -371,11 +182,7 @@
     {
       "id": "clue_ribbon",
       "type": "clue_ribbon",
-      "pos": [
-        4,
-        7,
-        0
-      ],
+      "pos": [4, 7, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/clue_ribbon"
@@ -384,11 +191,7 @@
     {
       "id": "santas_sleigh",
       "type": "santas_sleigh",
-      "pos": [
-        16,
-        6,
-        1
-      ],
+      "pos": [16, 6, 1],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/sleigh_board"
@@ -397,16 +200,10 @@
     {
       "id": "workshop_portal",
       "type": "portal_arch",
-      "pos": [
-        9,
-        2,
-        1
-      ],
+      "pos": [9, 2, 1],
       "facing": "S",
       "blocking": false,
-      "zones": [
-        "santas_workshop"
-      ],
+      "zones": ["santas_workshop"],
       "scripts": {
         "onInteract": "sprite/workshop_enter"
       }
@@ -421,46 +218,22 @@
   "lights": [
     {
       "id": "tree_star_glow",
-      "pos": [
-        9.5,
-        9,
-        4
-      ],
-      "color": [
-        1,
-        0.84,
-        0.36
-      ],
+      "pos": [9.5, 9, 4],
+      "color": [1, 0.84, 0.36],
       "range": 14,
       "intensity": 1.25
     },
     {
       "id": "aurora_rim",
-      "pos": [
-        3,
-        8,
-        6
-      ],
-      "color": [
-        0.36,
-        0.94,
-        0.78
-      ],
+      "pos": [3, 8, 6],
+      "color": [0.36, 0.94, 0.78],
       "range": 16,
       "intensity": 0.78
     },
     {
       "id": "sleigh_beacon",
-      "pos": [
-        16.5,
-        6,
-        4
-      ],
-      "color": [
-        1,
-        0.72,
-        0.32
-      ],
+      "pos": [16.5, 6, 4],
+      "color": [1, 0.72, 0.32],
       "range": 12,
       "intensity": 1.05
     }

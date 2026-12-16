@@ -33,6 +33,7 @@ export default function vs() {
   uniform vec3 uCameraPosition;
   varying vec3 vFragPos;
   varying vec3 vViewDir;
+  varying float vCameraDist;
 
   varying vec4 vWorldVertex;
   varying vec3 vWorldNormal;
@@ -43,6 +44,7 @@ export default function vs() {
   varying float vVertexEmissive;
 
   uniform vec3 u_scale;
+  uniform float uDepthBias;
 
   void main(void) {
     vec3 safeScale = vec3(
@@ -64,10 +66,17 @@ export default function vs() {
     // Pass fragment position to fragment shader
     vFragPos = vec3(uModelMatrix * vec4(scaledPosition, 1.0));
 
-    // Calculate view direction and pass to fragment shader
-    vViewDir = normalize(uCameraPosition - vFragPos);
+    // Calculate view direction and world-space camera distance safely
+    vec3 toCam = uCameraPosition - vFragPos;
+    float camDist = length(toCam);
+    vCameraDist = camDist;
+    vViewDir = camDist > 0.0001 ? toCam / camDist : vec3(0.0, -1.0, 0.5);
 
-    gl_Position = uProjectionMatrix * uViewMatrix * vPosition;
+    vec4 clipPos = uProjectionMatrix * uViewMatrix * vPosition;
+    if (abs(uDepthBias) > 0.000001) {
+      clipPos.z -= uDepthBias * clipPos.w;
+    }
+    gl_Position = clipPos;
   }
 `;
 }

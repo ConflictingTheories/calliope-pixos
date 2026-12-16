@@ -18,12 +18,7 @@
       "spriteConfig": "sprites/overlays/weapon/weapon_christmas_wish.json",
       "tint": "#ffffff"
     },
-    "tags": [
-      "christmas",
-      "first-gift",
-      "wish",
-      "portable-pxa"
-    ],
+    "tags": ["christmas", "first-gift", "wish", "portable-pxa"],
     "description": "The First Gift of Christmas, presented by Santa Claus himself. Radiates warm starlight and travels inside your .pxa avatar across worlds."
   },
   {
@@ -45,13 +40,7 @@
       "spriteConfig": "sprites/overlays/outfit/outfit_elf.json",
       "tint": "#ffffff"
     },
-    "tags": [
-      "christmas",
-      "elf",
-      "costume",
-      "cosmetic",
-      "portable-pxa"
-    ],
+    "tags": ["christmas", "elf", "costume", "cosmetic", "portable-pxa"],
     "description": "Hand-stitched emerald velvet North Pole Elf tunic with a jester-bell collar. Wearable here and in any other .pxa-compatible game."
   },
   {
@@ -73,13 +62,7 @@
       "spriteConfig": "sprites/overlays/hat/hat_elf.json",
       "tint": "#ffffff"
     },
-    "tags": [
-      "christmas",
-      "elf",
-      "costume",
-      "cosmetic",
-      "portable-pxa"
-    ],
+    "tags": ["christmas", "elf", "costume", "cosmetic", "portable-pxa"],
     "description": "Curved Disgaea-style North Pole Elf cap topped with a golden jingle bell. Carries over in your .pxa wardrobe."
   }
 ]

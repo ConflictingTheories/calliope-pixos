@@ -35,7 +35,7 @@ return function(time, params)
     return
   end
 
-  if AstralBattle.phase ~= 'player' then return end
+  if AstralBattle.phase == 'cutscene' or AstralBattle.phase ~= 'player' then return end
 
   local function cycle_member()
     local order = { 'lyra', 'sera', 'orion' }
@@ -65,6 +65,28 @@ return function(time, params)
   local member = AstralBattle.party[AstralBattle.activeId]
   if not member then return end
 
+  local function finish_player_action()
+    member.acted = true
+    astral_sync_hud()
+
+    if AstralBattle.bossHp <= 0 then
+      AstralBattle.phase = 'victory'
+      pixos.hide_action_menu()
+      pixos.hide_interaction_prompt()
+      if pixos.destroy_sprite then pixos.destroy_sprite('aurelion_boss') end
+      pixos.play_sfx('audio/sfx/sfx_victory.wav')
+      pixos.flash_screen(1, 1, 1, 500)
+      pixos.set_flag('aurelion_defeated', true)
+      if pixos.unlock_trophy then pixos.unlock_trophy('astral_eclipse', 'Eclipse Breaker') end
+      pixos.show_banner('ECLIPSE SHATTERED! AURELION DEFEATED!', '#facc15', 2400)
+      pixos.reset_hud()
+      pixos.set_mode('explore')
+      return
+    end
+
+    astral_next_ally_or_boss()
+  end
+
   if string.find(chosen, 'Swap Party', 1, true) then
     cycle_member()
     return
@@ -82,13 +104,20 @@ return function(time, params)
       return
     end
     member.mp = member.mp - 120
+    AstralBattle.phase = 'cutscene'
+    pixos.hide_action_menu()
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.pulse_radial_blur(0.5, 420)
     pixos.pulse_chromatic(0.02, 360)
-    pixos.play_cutscene('cutscenes/astral_dimension_sever.pxc')
-    pixos.play_sfx('audio/sfx/sfx_supernova.wav')
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 780000)
-    pixos.show_banner('LYRA — ASTRAL DIMENSION SEVER!! 780,000 DMG!!', '#38bdf8', 1500)
+    pixos.play_cutscene('cutscenes/astral_dimension_sever.pxc', {
+      onEnd = function()
+        pixos.play_sfx('audio/sfx/sfx_supernova.wav')
+        AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 780000)
+        pixos.show_banner('LYRA — ASTRAL DIMENSION SEVER!! 780,000 DMG!!', '#38bdf8', 1500)
+        finish_player_action()
+      end
+    })
+    return
   elseif string.find(chosen, 'Starlight Slash', 1, true) then
     member.mp = math.min(member.maxMp, member.mp + 40)
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
@@ -103,17 +132,24 @@ return function(time, params)
       return
     end
     member.mp = member.mp - 180
+    AstralBattle.phase = 'cutscene'
+    pixos.hide_action_menu()
     pixos.play_sfx('audio/sfx/sfx_summon.wav')
-    pixos.play_cutscene('cutscenes/celestial_judgment.pxc')
-    pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
-    pixos.flash_screen(1, 0.96, 0.85, 380)
-    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 680000)
-    if AstralBattle.shardsHp > 0 then
-      AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - 450000)
-      pixos.show_banner('BAHAMUT AoE! 680,000 DMG + ECLIPSE SHARDS SHATTERED!', '#facc15', 1600)
-    else
-      pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! 680,000 DMG!', '#facc15', 1600)
-    end
+    pixos.play_cutscene('cutscenes/celestial_judgment.pxc', {
+      onEnd = function()
+        pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
+        pixos.flash_screen(1, 0.96, 0.85, 380)
+        AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 680000)
+        if AstralBattle.shardsHp > 0 then
+          AstralBattle.shardsHp = math.max(0, AstralBattle.shardsHp - 450000)
+          pixos.show_banner('BAHAMUT AoE! 680,000 DMG + ECLIPSE SHARDS SHATTERED!', '#facc15', 1600)
+        else
+          pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! 680,000 DMG!', '#facc15', 1600)
+        end
+        finish_player_action()
+      end
+    })
+    return
   elseif string.find(chosen, 'Astral Elixir', 1, true) then
     if member.mp < 100 then
       pixos.show_banner('Sera needs 100 MP for Astral Elixir!', '#ef4444', 1200)
@@ -172,23 +208,5 @@ return function(time, params)
     pixos.show_banner(member.name .. ' raises Astral Guard! (-50% DMG, +75 MP)', '#4ade80', 1100)
   end
 
-  member.acted = true
-  astral_sync_hud()
-
-  if AstralBattle.bossHp <= 0 then
-    AstralBattle.phase = 'victory'
-    pixos.hide_action_menu()
-    pixos.hide_interaction_prompt()
-    if pixos.destroy_sprite then pixos.destroy_sprite('aurelion_boss') end
-    pixos.play_sfx('audio/sfx/sfx_victory.wav')
-    pixos.flash_screen(1, 1, 1, 500)
-    pixos.set_flag('aurelion_defeated', true)
-    if pixos.unlock_trophy then pixos.unlock_trophy('astral_eclipse', 'Eclipse Breaker') end
-    pixos.show_banner('ECLIPSE SHATTERED! AURELION DEFEATED!', '#facc15', 2400)
-    pixos.reset_hud()
-    pixos.set_mode('explore')
-    return
-  end
-
-  astral_next_ally_or_boss()
+  finish_player_action()
 end

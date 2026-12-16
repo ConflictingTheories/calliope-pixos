@@ -478,6 +478,7 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
   const spriteShadowMode = shadows.spriteShadowMode === 'pixel-vfx' ? 'pixel-vfx' : 'directional';
   const pixelVfx = shadows.pixelVfx || {};
   const bloom = pp.bloom || {};
+  const ssao = pp.ssao || {};
   const focal = pp.focalShift || {};
   const grade = pp.colorGrade || {};
   const vignette = pp.vignette || {};
@@ -594,6 +595,22 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
             max={1.5}
             step={0.05}
             onChange={rimLightStrength => patchAtmosphere({ rimLightStrength })}
+          />
+          <SliderField
+            label="Indirect Bounce"
+            value={atmo.bounceStrength ?? 0.18}
+            min={0}
+            max={1.0}
+            step={0.02}
+            onChange={bounceStrength => patchAtmosphere({ bounceStrength })}
+          />
+          <SliderField
+            label="Surface Wetness"
+            value={atmo.wetness ?? 0}
+            min={0}
+            max={1.0}
+            step={0.02}
+            onChange={wetness => patchAtmosphere({ wetness })}
           />
 
           <div className="map-editor__field">
@@ -867,6 +884,47 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
           />
         </div>
       </details>
+
+      {/* SSAO (Screen-Space Ambient Occlusion) */}
+      <section className="map-atmo-card">
+        <div className="map-atmo-card__head">
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(ssao.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'ssao',
+                  { enabled: e.target.checked },
+                  { intensity: 0.45, radius: 2.8, bias: 0.08, maxDistance: 4.5 }
+                )
+              }
+            />
+            <span>SSAO (Ambient Occlusion)</span>
+          </label>
+        </div>
+        {ssao.enabled && (
+          <div className="map-atmo-card__body">
+            <SliderField
+              label="AO Intensity"
+              value={ssao.intensity ?? 0.45}
+              min={0}
+              max={1}
+              step={0.05}
+              onChange={intensity => patchPostEffect('ssao', { intensity })}
+            />
+            <SliderField
+              label="Sample Radius"
+              value={ssao.radius ?? 2.8}
+              min={1}
+              max={6}
+              step={0.2}
+              suffix=" px"
+              onChange={radius => patchPostEffect('ssao', { radius })}
+            />
+          </div>
+        )}
+      </section>
 
       {/* Bloom */}
       <section className="map-atmo-card">

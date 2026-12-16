@@ -13,8 +13,5 @@
     "def": 50,
     "lck": 99
   },
-  "tags": [
-    "santa",
-    "npc"
-  ]
+  "tags": ["santa", "npc"]
 }

@@ -331,18 +331,56 @@ export function parsePxcCommand(line) {
 
     case 'vfx': {
       const vfxParts = remaining.split(/\s+/).filter(Boolean);
+      const preset = vfxParts[0] || args.preset || 'spark';
+      let targetId = args.targetId || args.target || null;
+      let coordStart = 1;
+      if (vfxParts[1] !== undefined && Number.isNaN(Number(vfxParts[1]))) {
+        targetId = vfxParts[1];
+        coordStart = 2;
+      }
+      const rawX =
+        vfxParts[coordStart] !== undefined
+          ? Number(vfxParts[coordStart])
+          : args.x !== undefined
+            ? Number(args.x)
+            : undefined;
+      const rawY =
+        vfxParts[coordStart + 1] !== undefined
+          ? Number(vfxParts[coordStart + 1])
+          : args.y !== undefined
+            ? Number(args.y)
+            : undefined;
+      const rawZ =
+        vfxParts[coordStart + 2] !== undefined
+          ? Number(vfxParts[coordStart + 2])
+          : args.z !== undefined
+            ? Number(args.z)
+            : undefined;
       return {
         type: 'vfx',
-        preset: vfxParts[0] || args.preset || 'spark',
-        x: vfxParts[1] !== undefined ? Number(vfxParts[1]) : Number(args.x ?? 0),
-        y: vfxParts[2] !== undefined ? Number(vfxParts[2]) : Number(args.y ?? 0),
-        z: vfxParts[3] !== undefined ? Number(vfxParts[3]) : Number(args.z ?? 1),
+        preset,
+        ...(targetId ? { targetId } : {}),
+        ...(Number.isFinite(rawX) ? { x: rawX } : {}),
+        ...(Number.isFinite(rawY) ? { y: rawY } : {}),
+        ...(Number.isFinite(rawZ) ? { z: rawZ } : {}),
         args,
       };
     }
 
     case 'damage': {
       const dmgParts = remaining.split(/\s+/).filter(Boolean);
+      const isTargetForm = dmgParts.length >= 2 && Number.isNaN(Number(dmgParts[0]));
+      if (isTargetForm) {
+        return {
+          type: 'damage',
+          targetId: dmgParts[0],
+          x: args.x !== undefined ? Number(args.x) : undefined,
+          y: args.y !== undefined ? Number(args.y) : undefined,
+          amount: dmgParts[1] ?? args.amount ?? 0,
+          kind: args.crit ? 'crit' : args.kind || args.type || dmgParts[2] || 'damage',
+          args,
+        };
+      }
       const isSingleAmountForm =
         dmgParts.length === 1 ||
         (dmgParts.length <= 2 &&
@@ -356,8 +394,9 @@ export function parsePxcCommand(line) {
           : dmgParts[2] !== undefined
             ? dmgParts[2]
             : (args.amount ?? 0),
-        kind:
-          args.kind || args.type || (isSingleAmountForm ? dmgParts[1] : dmgParts[3]) || 'damage',
+        kind: args.crit
+          ? 'crit'
+          : args.kind || args.type || (isSingleAmountForm ? dmgParts[1] : dmgParts[3]) || 'damage',
         args,
       };
     }

@@ -48,6 +48,8 @@ export async function openMapEditorEntry({
 
   let heightsData = null;
   let attributesData = null;
+  let hadHeightsFile = Array.isArray(mapData?.heights);
+  let hadAttributesFile = Array.isArray(mapData?.attributes);
   if (allEntries.length > 0) {
     try {
       const mapDir = entryFullPath.substring(0, entryFullPath.lastIndexOf('/') + 1);
@@ -89,6 +91,7 @@ export async function openMapEditorEntry({
 
       const heightsFile = allEntries.find(e => (e.fullName || e.name) === `${mapDir}heights.json`);
       if (heightsFile) {
+        hadHeightsFile = true;
         const heightsContent = await getData(heightsFile, true);
         if (heightsContent) heightsData = JSON.parse(heightsContent);
       }
@@ -97,6 +100,7 @@ export async function openMapEditorEntry({
         e => (e.fullName || e.name) === `${mapDir}attributes.json`
       );
       if (attributesFile) {
+        hadAttributesFile = true;
         const attrContent = await getData(attributesFile, true);
         if (attrContent) {
           const parsedAttr = JSON.parse(attrContent);
@@ -296,10 +300,36 @@ export async function openMapEditorEntry({
           if (Array.isArray(cells)) {
             await writeFile(siblingPath('cells.json'), JSON.stringify(cells));
           }
-          if (Array.isArray(heights) && heights.length > 0) {
+          const hasNonZeroHeights =
+            Array.isArray(heights) &&
+            heights.some(r => Array.isArray(r) && r.some(v => Number(v) !== 0));
+          if (
+            Array.isArray(heights) &&
+            heights.length > 0 &&
+            (hadHeightsFile || hasNonZeroHeights)
+          ) {
+            hadHeightsFile = true;
             await writeFile(siblingPath('heights.json'), JSON.stringify(heights));
           }
-          if (Array.isArray(attributes) && attributes.length > 0) {
+          const hasNonEmptyAttributes =
+            Array.isArray(attributes) &&
+            attributes.some(
+              r =>
+                Array.isArray(r) &&
+                r.some(
+                  c =>
+                    c &&
+                    ((c.geoColor && c.geoColor !== 'none') ||
+                      (c.geoSymbol && c.geoSymbol !== 'none') ||
+                      c.basePanel)
+                )
+            );
+          if (
+            Array.isArray(attributes) &&
+            attributes.length > 0 &&
+            (hadAttributesFile || hasNonEmptyAttributes)
+          ) {
+            hadAttributesFile = true;
             const colorToId = {
               none: 0,
               red: 1,

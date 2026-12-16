@@ -131,55 +131,62 @@ function astral_resolve_boss_turn()
   local weakMult = AstralBattle.bossWeakened and 0.6 or 1.0
   local isApoc = (AstralBattle.turn % 2 == 0)
 
+  local function finish_boss_turn()
+    local baseDmg = isApoc and 3600 or 1950
+    local totalLiving = 0
+    for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
+      local m = AstralBattle.party[id]
+      if m and m.hp > 0 then
+        local guardMult = m.guarded and 0.5 or 1.0
+        local dmg = math.floor(baseDmg * shardBonus * weakMult * guardMult)
+        m.hp = math.max(0, m.hp - dmg)
+        if m.hp > 0 then totalLiving = totalLiving + 1 end
+      end
+    end
+
+    local tag = isApoc and 'AURELION — ECLIPSE APOCALYPSE!' or 'Aurelion casts Eclipse Flare!'
+    if AstralBattle.shardsHp > 0 then tag = tag .. ' (Empowered by Shards!)' end
+    pixos.show_banner(tag, isApoc and '#f43f5e' or '#c084fc', 1500)
+
+    -- Respawn Eclipse Shards every 3rd turn if destroyed
+    if AstralBattle.shardsHp <= 0 and AstralBattle.turn % 3 == 0 then
+      AstralBattle.shardsHp = AstralBattle.shardsMaxHp
+      pixos.show_banner('ECLIPSE SHARDS REFORMED! Use AoE to shatter them!', '#a855f7', 1300)
+    end
+
+    AstralBattle.bossWeakened = false
+    astral_sync_hud()
+
+    if totalLiving <= 0 then
+      AstralBattle.phase = 'defeat'
+      pixos.hide_action_menu()
+      pixos.hide_interaction_prompt()
+      pixos.show_banner('PARTY ECLIPSED! REGROUPING AT SANCTUM...', '#ef4444', 2200)
+      pixos.set_flag('astral_hp', pixos.get_flag('astral_max_hp') or 9999)
+      pixos.reset_hud()
+      pixos.set_mode('explore')
+      return
+    end
+
+    AstralBattle.phase = 'post_enemy'
+    AstralBattle.phaseTimer = 1150
+    astral_sync_hud()
+  end
+
   if isApoc then
+    AstralBattle.phase = 'cutscene'
+    pixos.hide_action_menu()
     pixos.play_sfx('audio/sfx/sfx_supernova.wav')
-    pixos.play_cutscene('cutscenes/eclipse_apocalypse.pxc')
+    pixos.play_cutscene('cutscenes/eclipse_apocalypse.pxc', {
+      onEnd = finish_boss_turn
+    })
   else
     pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
     pixos.play_pixel_vfx('void', { targetId = 'avatar' })
     pixos.pulse_chromatic(0.015, 280)
     pixos.screen_shake(0.4, 240)
+    finish_boss_turn()
   end
-
-  local baseDmg = isApoc and 3600 or 1950
-  local totalLiving = 0
-  for _, id in ipairs({ 'lyra', 'sera', 'orion' }) do
-    local m = AstralBattle.party[id]
-    if m and m.hp > 0 then
-      local guardMult = m.guarded and 0.5 or 1.0
-      local dmg = math.floor(baseDmg * shardBonus * weakMult * guardMult)
-      m.hp = math.max(0, m.hp - dmg)
-      if m.hp > 0 then totalLiving = totalLiving + 1 end
-    end
-  end
-
-  local tag = isApoc and 'AURELION — ECLIPSE APOCALYPSE!' or 'Aurelion casts Eclipse Flare!'
-  if AstralBattle.shardsHp > 0 then tag = tag .. ' (Empowered by Shards!)' end
-  pixos.show_banner(tag, isApoc and '#f43f5e' or '#c084fc', 1500)
-
-  -- Respawn Eclipse Shards every 3rd turn if destroyed
-  if AstralBattle.shardsHp <= 0 and AstralBattle.turn % 3 == 0 then
-    AstralBattle.shardsHp = AstralBattle.shardsMaxHp
-    pixos.show_banner('ECLIPSE SHARDS REFORMED! Use AoE to shatter them!', '#a855f7', 1300)
-  end
-
-  AstralBattle.bossWeakened = false
-  astral_sync_hud()
-
-  if totalLiving <= 0 then
-    AstralBattle.phase = 'defeat'
-    pixos.hide_action_menu()
-    pixos.hide_interaction_prompt()
-    pixos.show_banner('PARTY ECLIPSED! REGROUPING AT SANCTUM...', '#ef4444', 2200)
-    pixos.set_flag('astral_hp', pixos.get_flag('astral_max_hp') or 9999)
-    pixos.reset_hud()
-    pixos.set_mode('explore')
-    return
-  end
-
-  AstralBattle.phase = 'post_enemy'
-  AstralBattle.phaseTimer = 1150
-  astral_sync_hud()
 end
 
 pixos.register_mode('battle', {

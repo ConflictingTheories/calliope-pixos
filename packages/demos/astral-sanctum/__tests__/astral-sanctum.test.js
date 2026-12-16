@@ -3,10 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { validateManifest, validateMap, validateSprite } from 'pixospritz-specs';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import { hasPixelVfx, hasTransition } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
+import PixoScriptInterpreter from 'pixospritz-core/engine/scripting/PixoScriptInterpreter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const demoDir = path.resolve(__dirname, '..');
@@ -106,5 +107,51 @@ describe('Astral Sanctum Flagship Tech Demo', () => {
     ]) {
       expect(seenTypes.has(expected), `Expected SpritzCut command @${expected}`).toBe(true);
     }
+  });
+
+  it('guards Aurelion challenge trigger once aurelion_defeated flag is set', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(pxzPath));
+    const flags = { aurelion_defeated: false };
+    const loadedCutscenes = [];
+    const playCutsceneMock = vi.fn().mockResolvedValue(undefined);
+    const setModeMock = vi.fn();
+    const worldObj = {
+      currentZoneId: 'sanctum_throne',
+      modeManager: { set: setModeMock, register: vi.fn() },
+    };
+    const engine = {
+      store: { all: () => flags, get: k => flags[k], set: (k, v) => (flags[k] = v) },
+      world: worldObj,
+      renderManager: { camera: {}, effectManager: {} },
+      assetLoader: {
+        load: async p => {
+          loadedCutscenes.push(p);
+          const f = zip.file(p);
+          return f ? await f.async('string') : null;
+        },
+      },
+      cutsceneManager: {
+        playPxc: playCutsceneMock,
+        playVfxTimeline: vi.fn().mockResolvedValue(undefined),
+      },
+      spritz: { world: worldObj, zip },
+    };
+    const interp = new PixoScriptInterpreter(engine);
+    interp.initLibrary();
+
+    const challengeCode = await zip.file('triggers/sprite/challenge_aurelion.pxs').async('string');
+    await interp.run(challengeCode);
+    expect(loadedCutscenes).toContain('cutscenes/sanctum_arrival.pxc');
+    expect(playCutsceneMock).toHaveBeenCalledTimes(1);
+    expect(setModeMock).toHaveBeenCalledWith('battle', undefined);
+
+    loadedCutscenes.length = 0;
+    playCutsceneMock.mockClear();
+    setModeMock.mockClear();
+    flags.aurelion_defeated = true;
+    await interp.run(challengeCode);
+    expect(loadedCutscenes).toEqual([]);
+    expect(playCutsceneMock).not.toHaveBeenCalled();
+    expect(setModeMock).not.toHaveBeenCalled();
   });
 });

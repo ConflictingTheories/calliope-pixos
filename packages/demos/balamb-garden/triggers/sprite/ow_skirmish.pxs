@@ -1,2 +1,5 @@
+if pixos.get_flag('ow_bite_bug_defeated') then
+  return
+end
 pixos.set_flag('ff8_enemy_target', 'bite_bug')
 pixos.set_mode('battle')

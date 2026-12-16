@@ -262,11 +262,13 @@ return function(time, params)
     targets = {
       { x = 7, y = 6, prompt = '[E] Briefing with Quistis', script = 'sprite/quistis_brief' },
       { x = 12, y = 5, prompt = '[E] Draw Point (Thunder)', script = 'sprite/draw_thunder' },
-      { x = 13, y = 9, prompt = '[E] Fight Bite Bug Pack', script = 'sprite/ow_skirmish' },
       { x = 5, y = 5, prompt = '[E] Enter Balamb Garden', script = 'sprite/to_garden' },
       { x = 4, y = 10, prompt = '[E] Visit Balamb Town Harbor', script = 'sprite/to_balamb_town' },
       { x = 20, y = 6, prompt = '[E] Enter Fire Cavern (SeeD Exam)', script = 'sprite/to_fire_cavern' },
     }
+    if not ff8_flag('ow_bite_bug_defeated', false) and pixos.get_sprite_pos('bite_bug_patrol') then
+      table.insert(targets, { x = 13, y = 9, prompt = '[E] Fight Bite Bug Pack', script = 'sprite/ow_skirmish' })
+    end
   elseif zone == 'balamb_town' then
     targets = {
       { x = 9, y = 11, prompt = '[E] Harbor Triple Triad Master', script = 'sprite/harbor_triad' },
@@ -279,10 +281,14 @@ return function(time, params)
     targets = {
       { x = 4, y = 3, prompt = '[E] Draw Point (Blizzard)', script = 'sprite/draw_blizzard' },
       { x = 4, y = 11, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_heal' },
-      { x = 9, y = 7, prompt = '[E] Engage Cavern Bomb', script = 'sprite/cavern_bomb' },
-      { x = 16, y = 7, prompt = '[E] Challenge Guardian Force Ifrit!', script = 'sprite/ifrit_duel' },
       { x = 1, y = 7, prompt = '[E] Return to Balamb Overworld', script = 'sprite/to_overworld' },
     }
+    if not ff8_flag('cavern_bomb_defeated', false) and pixos.get_sprite_pos('bomb_guard') then
+      table.insert(targets, { x = 9, y = 7, prompt = '[E] Engage Cavern Bomb', script = 'sprite/cavern_bomb' })
+    end
+    if not ff8_flag('ifrit_subdued', false) and not ff8_flag('ff8_has_ifrit', false) and pixos.get_sprite_pos('ifrit') then
+      table.insert(targets, { x = 16, y = 7, prompt = '[E] Challenge Guardian Force Ifrit!', script = 'sprite/ifrit_duel' })
+    end
   end
 
   local near = nil

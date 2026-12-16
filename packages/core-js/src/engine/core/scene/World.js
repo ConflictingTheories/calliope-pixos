@@ -820,6 +820,7 @@ export default class World {
     };
 
     for (const obj of zone.spriteList || []) {
+      if (!obj || obj.removed || obj.visible === false) continue;
       if (!obj.behaviors || Object.keys(obj.behaviors).length === 0) continue;
       if (!obj.scripts || Object.keys(obj.scripts).length === 0) {
         // Still process declarative behaviors
@@ -879,6 +880,7 @@ export default class World {
         let nearest = null;
         let nearestDist = 999;
         for (const obj of zone.spriteList || []) {
+          if (!obj || obj.removed || obj.visible === false) continue;
           if (!obj.behaviors && !obj.scripts) continue;
           const ox = Math.round(obj.pos?.[0] || obj.pos?.x || 0);
           const oy = Math.round(obj.pos?.[1] || obj.pos?.y || 0);

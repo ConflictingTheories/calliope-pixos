@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/asset-spec.schema.json",
+  "title": "PixoSpritz Universal 2.5D HD Asset Spec Sheet",
+  "description": "Per-asset or asset-family contract for Fantasy, Sci-Fi, Urban, and Shared PixoSpritz assets.",
+  "type": "object",
+  "required": ["asset_id", "asset_type", "genre_tag", "layer_role"],
+  "properties": {
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "Unique identifier (e.g., char_hero_vanguard_01, tile_urban_asphalt_01)"
+    },
+    "asset_type": {
+      "type": "string",
+      "enum": [
+        "sprite_char",
+        "sprite_prop",
+        "tile_set",
+        "mesh_3d",
+        "vfx_system",
+        "ui_icon",
+        "ui_frame"
+      ],
+      "description": "Asset classification"
+    },
+    "genre_tag": {
+      "type": "string",
+      "enum": ["fantasy", "sci_fi", "urban", "shared"],
+      "description": "Primary genre setting"
+    },
+    "layer_role": {
+      "type": "string",
+      "enum": [
+        "playable_plane",
+        "background_3d",
+        "foreground_occluder",
+        "interactive_entity",
+        "vfx_overlay",
+        "ui_overlay"
+      ],
+      "description": "Scene depth & interaction role"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "art_approved", "engine_integrated", "qa_locked"],
+      "default": "draft"
+    },
+    "canonical_tile_px": {
+      "type": "integer",
+      "minimum": 8,
+      "default": 32
+    },
+    "world_units_per_tile": {
+      "type": "number",
+      "minimum": 0.1,
+      "default": 1.0
+    },
+    "target_texel_density": {
+      "type": "string"
+    },
+    "dimensions_world_units": {
+      "type": "string"
+    },
+    "dimensions_px": {
+      "type": "string"
+    },
+    "pivot_anchor": {
+      "type": "string"
+    },
+    "socket_anchors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "collision_shape": {
+      "type": "string",
+      "enum": ["capsule_2d", "box_3d", "cylinder", "polygon_walkable", "circle_2d", "none"]
+    },
+    "collision_offset_rules": {
+      "type": "string"
+    },
+    "shading_model": {
+      "type": "string",
+      "enum": ["pixel_lit_2d", "unlit_emissive_2d", "hybrid_pbr_3d", "stylized_toon_pbr"]
+    },
+    "key_light_rule": {
+      "type": "string"
+    },
+    "palette_group": {
+      "type": "string"
+    },
+    "maps_included": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "tiling_mode": {
+      "type": "string",
+      "enum": ["non_tileable", "tile_xy", "trim_sheet", "atlas_cell_padded_2px", "nine_slice"]
+    },
+    "readability_tier": {
+      "type": "string",
+      "enum": ["hero_high_contrast", "interactive_clear", "mid_ground_soft", "bg_low_contrast"]
+    },
+    "anim_fps": {
+      "type": "number",
+      "minimum": 0,
+      "default": 12
+    },
+    "frame_grid_px": {
+      "type": "string"
+    },
+    "states_and_loops": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "gameplay_frame_events": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "vfx_hooks": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "audio_hooks": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "lod_or_scale_tiers": {
+      "type": "string"
+    },
+    "max_draw_calls_or_batches": {
+      "type": "string"
+    },
+    "vram_target_kb": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0
+    },
+    "source_files": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

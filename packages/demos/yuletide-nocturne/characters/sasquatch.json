@@ -13,11 +13,6 @@
     "def": 22,
     "lck": 12
   },
-  "skills": [
-    "frost_roar"
-  ],
-  "tags": [
-    "boss",
-    "sasquatch"
-  ]
+  "skills": ["frost_roar"],
+  "tags": ["boss", "sasquatch"]
 }

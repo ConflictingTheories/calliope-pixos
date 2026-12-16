@@ -19,6 +19,19 @@ import { create, set } from '../../utils/math/matrix4.js';
 import { Vector } from '../../utils/math/vector.js';
 import { debug as debugLog } from '../../utils/debugLogger.js';
 
+export {
+  default as DebugOverlayRenderer,
+  GEO_COLOR_RGB,
+  MARKER_CUBE,
+  buildUnitCube,
+  faceNormal,
+  isPortalSprite,
+  renderDebugBox,
+  renderDebugMarker,
+  renderTriggerVolume,
+  renderEditorOverlays,
+} from './DebugOverlayRenderer.js';
+
 /**
  * Updates debug information.
  * @param {*} self - Self.

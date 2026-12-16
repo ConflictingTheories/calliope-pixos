@@ -166,6 +166,16 @@ export const RIG_PROFILES = {
     anchor: [0.5, 0.92],
     cameraPitch: 25,
   },
+  rig_96x128_4dir: {
+    id: 'rig_96x128_4dir',
+    label: '2.5HD Formalized 4-Dir (96x128 · 2x Crisp 48x64)',
+    cellSize: [96, 128],
+    directions: ['S', 'W', 'E', 'N'],
+    actions: ['idle', 'walk', 'sprint', 'jump', 'attack', 'interact', 'pickup', 'hit'],
+    framesPerClip: 4,
+    anchor: [0.5, 0.92],
+    cameraPitch: 25,
+  },
   hires_128x128_8dir: {
     id: 'hires_128x128_8dir',
     label: 'Hi-Res Character (128x128 · 8-Dir)',

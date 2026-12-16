@@ -240,6 +240,11 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         uBlurAmount: Number(cfg.blurAmount ?? cfg.blur ?? 1.8),
         uBokehBoost: Number(cfg.bokehBoost ?? cfg.bokeh ?? 0.5),
         uTiltAngle: Number(cfg.tiltAngle ?? cfg.tilt ?? 0.0),
+        ...(cfg.useDepth !== undefined ? { uUseDepth: cfg.useDepth ? 1.0 : 0.0 } : {}),
+        ...(cfg.focusDistance !== undefined ? { uFocusDistance: Number(cfg.focusDistance) } : {}),
+        ...(cfg.focusDepthRange !== undefined
+          ? { uFocusDepthRange: Number(cfg.focusDepthRange) }
+          : {}),
       };
       const dur = Number(cfg.duration ?? 0);
       if (dur > 0 && em.tweenEffectParams) {
@@ -369,6 +374,17 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       const em = engine.renderManager?.effectManager;
       if (!em || typeof em.clearEffects !== 'function') return false;
       em.clearEffects();
+      return true;
+    },
+    spawn_decal: (optsTbl = {}) => {
+      const dm = engine.renderManager?.decalManager;
+      if (!dm || typeof dm.addDecal !== 'function') return null;
+      return dm.addDecal(toPlainVal(optsTbl) || {});
+    },
+    clear_decals: () => {
+      const dm = engine.renderManager?.decalManager;
+      if (!dm || typeof dm.clear !== 'function') return false;
+      dm.clear();
       return true;
     },
   };

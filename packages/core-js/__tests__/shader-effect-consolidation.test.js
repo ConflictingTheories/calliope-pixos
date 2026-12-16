@@ -221,8 +221,8 @@ describe('Effect Registry & Consolidated EffectManager', () => {
     effectManager = new EffectManager({ engine: { gl } });
   });
 
-  it('exposes co-located defaults for all 15 built-in effects', () => {
-    expect(EFFECT_NAMES.length).toBe(15);
+  it('exposes co-located defaults for all 19 built-in effects', () => {
+    expect(EFFECT_NAMES.length).toBe(19);
     for (const id of EFFECT_NAMES) {
       expect(effects[id]).toBeDefined();
       expect(typeof effects[id].fs).toBe('string');

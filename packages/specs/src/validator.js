@@ -31,6 +31,7 @@ import spriteSchema from '../formats/sprite.schema.json' with { type: 'json' };
 import characterSchema from '../formats/character.schema.json' with { type: 'json' };
 import characterSchemaDef from '../formats/character-schema.schema.json' with { type: 'json' };
 import uiThemeSchema from '../formats/ui-theme.schema.json' with { type: 'json' };
+import assetSpecSchema from '../formats/asset-spec.schema.json' with { type: 'json' };
 import { DEFAULT_COMPAT_POLICY } from './compat.js';
 
 /** Stable, machine-readable issue codes. */
@@ -396,6 +397,9 @@ export const validateCharacterSchema = compile(characterSchemaDef, 'characterSch
 export const validateUiTheme = compile(uiThemeSchema, 'uiTheme', {
   checkFormatVersion: false,
 });
+export const validateAssetSpec = compile(assetSpecSchema, 'assetSpec', {
+  checkFormatVersion: false,
+});
 
 export const schemas = {
   manifest: manifestSchema,
@@ -405,6 +409,7 @@ export const schemas = {
   character: characterSchema,
   characterSchema: characterSchemaDef,
   uiTheme: uiThemeSchema,
+  assetSpec: assetSpecSchema,
 };
 
 export default {
@@ -415,6 +420,7 @@ export default {
   validateCharacter,
   validateCharacterSchema,
   validateUiTheme,
+  validateAssetSpec,
   schemas,
   ISSUE_CODES,
 };

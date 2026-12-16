@@ -101,14 +101,6 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-function shadeColor(c, factor) {
-  // Hue-shifted shadows toward twilight violet, highlights toward starlight gold
-  const r = factor < 1 ? c[0] * factor * 0.94 : c[0] + (255 - c[0]) * (factor - 1) * 0.92;
-  const g = factor < 1 ? c[1] * factor * 0.93 : c[1] + (255 - c[1]) * (factor - 1) * 0.88;
-  const b =
-    factor < 1 ? c[2] * Math.min(1.08, factor * 1.12) : c[2] + (255 - c[2]) * (factor - 1) * 0.78;
-  return [clamp255(r), clamp255(g), clamp255(b), c[3] ?? 255];
-}
 
 export function makeRamp(rgb) {
   const [r, g, b] = rgb;
@@ -562,7 +554,6 @@ export function generateYuletideTilesetAtlas() {
   // [6,0] TIMBER_WALL — cozy Santa's Workshop red-timber cabin wall with holly garland
   paintTile(6, 0, (x, y, ax, ay) => {
     const frieze = y >= 5 && y <= 13;
-    const log = Math.floor(y / 12);
     const ly = y % 12;
     const grain = fbm2(x / 10, y / 4, 89, 2) * 16;
     if (frieze) {

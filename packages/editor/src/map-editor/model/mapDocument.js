@@ -252,16 +252,66 @@ export function buildMapSaveDocument(meta, state = {}) {
     triggers = {},
   } = state;
 
+  // Keep synthesized map.portals[] editor proxies out of sprites[] so saving never
+  // injects nonexistent `type: "portal"` sprite references into map.json.
+  const realSprites = [];
+  const portalProxies = [];
+  for (const sp of Array.isArray(sprites) ? sprites : []) {
+    if (!sp) continue;
+    if (sp._fromMapPortals) {
+      portalProxies.push(sp);
+    } else {
+      const cleaned = { ...sp };
+      delete cleaned._fromMapPortals;
+      delete cleaned._originalPortal;
+      realSprites.push(cleaned);
+    }
+  }
+
   const doc = {
     ...(meta && typeof meta === 'object' ? meta : {}),
     cells,
     heights,
     attributes,
-    sprites,
+    sprites: realSprites,
     objects,
     lights,
     animatedTiles,
   };
+
+  // If the map originally declared top-level portals[], sync any editor edits/deletions
+  // made to the synthesized portal proxies back into doc.portals.
+  if (Array.isArray(meta?.portals)) {
+    if (portalProxies.length > 0) {
+      doc.portals = portalProxies.map(proxy => {
+        const orig =
+          proxy._originalPortal && typeof proxy._originalPortal === 'object'
+            ? proxy._originalPortal
+            : {};
+        const firstZone = Array.isArray(proxy.zones) ? proxy.zones[0] : null;
+        const targetMap =
+          proxy.targetMap ||
+          (typeof firstZone === 'string' ? firstZone : firstZone?.target) ||
+          orig.targetMap ||
+          orig.targetZone;
+        const out = {
+          ...orig,
+          id: proxy.id || orig.id,
+          pos: Array.isArray(proxy.pos) ? proxy.pos : orig.pos,
+        };
+        if (targetMap) out.targetMap = targetMap;
+        if (proxy.targetPortal !== undefined) out.targetPortal = proxy.targetPortal;
+        if (proxy.transition !== undefined) out.transition = proxy.transition;
+        if (proxy.targetUri !== undefined) out.targetUri = proxy.targetUri;
+        if (proxy.label !== undefined) out.label = proxy.label;
+        return out;
+      });
+    } else if (Array.isArray(sprites) && sprites.length > 0) {
+      // Preserve meta.portals when sprites were passed without running mergeMapPortalsIntoSprites
+      // (e.g. direct programmatic callers or unit tests); clear only if proxies were explicitly removed.
+      doc.portals = meta.portals;
+    }
+  }
 
   const selectTrigger = triggers.selectTrigger || undefined;
   const scripts = Array.isArray(triggers.scripts) ? triggers.scripts : [];
@@ -534,19 +584,28 @@ export function mergeMapPortalsIntoSprites(parsedMap) {
   const seenIds = new Set(baseSprites.map(s => s?.id).filter(Boolean));
   const synthesized = rawPortals
     .filter(p => p && !seenIds.has(p.id))
-    .map(p => ({
-      id: p.id || `portal_${p.targetZone || 'dest'}`,
-      type: p.type || 'portal',
-      pos: Array.isArray(p.pos) ? p.pos : [Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0],
-      zones: Array.isArray(p.zones)
-        ? p.zones
-        : [
-            {
-              target: p.targetZone || 'main',
-              spawn: [Number(p.targetX) || 0, Number(p.targetY) || 0],
-            },
-          ],
-      ...(p.label ? { label: p.label } : {}),
-    }));
+    .map(p => {
+      const target = p.targetMap || p.targetZone || 'main';
+      return {
+        id: p.id || `portal_${target}`,
+        type: p.type || 'portal',
+        pos: Array.isArray(p.pos) ? p.pos : [Number(p.x) || 0, Number(p.y) || 0, Number(p.z) || 0],
+        zones: Array.isArray(p.zones)
+          ? p.zones
+          : [
+              {
+                target,
+                spawn: [Number(p.targetX) || 0, Number(p.targetY) || 0],
+              },
+            ],
+        ...(p.targetMap ? { targetMap: p.targetMap } : {}),
+        ...(p.targetPortal ? { targetPortal: p.targetPortal } : {}),
+        ...(p.transition ? { transition: p.transition } : {}),
+        ...(p.targetUri ? { targetUri: p.targetUri } : {}),
+        ...(p.label ? { label: p.label } : {}),
+        _fromMapPortals: true,
+        _originalPortal: p,
+      };
+    });
   return [...baseSprites, ...synthesized];
 }

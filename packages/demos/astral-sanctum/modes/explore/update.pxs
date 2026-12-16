@@ -3,16 +3,19 @@ function astral_open_showcase_menu()
   AstralState.menuOpen = true
   AstralState.walkTarget = nil
   local dofLabel = AstralState.dofEnabled and 'Disable 2.5HD Focal Shift' or 'Enable 2.5HD Focal Shift'
+  local items = {
+    dofLabel,
+    'Cycle Skybox Shader (' .. ASTRAL_SKYBOXES[AstralState.skyIdx] .. ')',
+    'Preview: Astral Dimension Sever',
+    'Preview: Bahamut Celestial Judgment',
+  }
+  if not pixos.get_flag('aurelion_defeated') then
+    table.insert(items, 'Challenge Aurelion (Boss Battle)')
+  end
+  table.insert(items, 'Resume')
   pixos.show_action_menu({
     unit = 'Astral Visual Showcase',
-    items = {
-      dofLabel,
-      'Cycle Skybox Shader (' .. ASTRAL_SKYBOXES[AstralState.skyIdx] .. ')',
-      'Preview: Astral Dimension Sever',
-      'Preview: Bahamut Celestial Judgment',
-      'Challenge Aurelion (Boss Battle)',
-      'Resume'
-    }
+    items = items
   })
 end
 
@@ -86,6 +89,10 @@ return function(time, params)
   end
 
   if pixos.is_action_pressed('battle') then
+    if pixos.get_flag('aurelion_defeated') then
+      pixos.show_banner('Aurelion has already been vanquished!', '#4ade80', 1400)
+      return
+    end
     pixos.hide_interaction_prompt()
     pixos.set_mode('battle')
     return
@@ -145,9 +152,11 @@ return function(time, params)
     }
   else
     targets = {
-      { x = 9, y = 3, prompt = '[E] Challenge Aurelion, Sovereign of the Eclipse!', script = 'sprite/challenge_aurelion' },
       { x = 9, y = 16, prompt = '[E] Return to Astral Bridge', script = 'sprite/to_bridge' },
     }
+    if not pixos.get_flag('aurelion_defeated') and pixos.get_sprite_pos('aurelion_boss') then
+      table.insert(targets, { x = 9, y = 3, prompt = '[E] Challenge Aurelion, Sovereign of the Eclipse!', script = 'sprite/challenge_aurelion' })
+    end
   end
 
   local near = nil

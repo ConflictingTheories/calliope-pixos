@@ -5,6 +5,13 @@ local function ff8_flag(key, defVal)
   return v
 end
 
+local function ff8_vfx_target()
+  if FF8Battle.enemySpriteId and pixos.get_sprite_pos(FF8Battle.enemySpriteId) then
+    return { targetId = FF8Battle.enemySpriteId }
+  end
+  return { space = 'screen' }
+end
+
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
@@ -82,7 +89,7 @@ return function(time, params)
   if FF8Battle.activeMember == 'squall' then
     if chosen == 'Gunblade Trigger (Attack)' then
       pixos.play_sfx('audio/sfx/sfx_gunblade.wav')
-      pixos.play_pixel_vfx('slash', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('slash', ff8_vfx_target())
       pixos.hit_stop(75)
       pixos.screen_shake(0.3, 180)
       local critBonus = ff8_flag('ff8_has_ifrit', false) and 45 or 0
@@ -98,7 +105,7 @@ return function(time, params)
       end
       pixos.set_flag('ff8_blizzard', blizzardStock - 1)
       pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
-      pixos.play_pixel_vfx('ice', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('ice', ff8_vfx_target())
       dmg = FF8Battle.weakness == 'ice' and 260 or 150
       FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
       pixos.show_banner('BLIZZARD (WEAKNESS!) ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
@@ -111,7 +118,7 @@ return function(time, params)
       end
       pixos.set_flag('ff8_thunder', thunderStock - 1)
       pixos.play_sfx('audio/sfx/sfx_thunder.wav')
-      pixos.play_pixel_vfx('lightning', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('lightning', ff8_vfx_target())
       dmg = 175
       FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
       pixos.show_banner('THUNDER! ' .. tostring(dmg) .. ' DMG', '#facc15', 1100)
@@ -124,7 +131,7 @@ return function(time, params)
       end
       pixos.set_flag('ff8_mp', mp - 18)
       pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
-      pixos.play_pixel_vfx('ice', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('ice', ff8_vfx_target())
       pixos.screen_shake(0.4, 300)
       dmg = FF8Battle.weakness == 'ice' and 420 or 260
       FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
@@ -154,7 +161,7 @@ return function(time, params)
     -- Quistis (Blue Mage / Instructor)
     if string.find(chosen, 'Chain Whip', 1, true) then
       pixos.play_sfx('audio/sfx/sfx_gunblade.wav')
-      pixos.play_pixel_vfx('slash', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('slash', ff8_vfx_target())
       pixos.screen_shake(0.22, 160)
       dmg = 135
       FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
@@ -167,7 +174,7 @@ return function(time, params)
       end
       FF8Battle.quistisMp = FF8Battle.quistisMp - 22
       pixos.play_sfx('audio/sfx/sfx_thunder.wav')
-      pixos.play_pixel_vfx('lightning', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('lightning', ff8_vfx_target())
       pixos.screen_shake(0.42, 260)
       dmg = 310
       FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
@@ -197,7 +204,7 @@ return function(time, params)
       dmg = 170
       FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
       pixos.play_sfx('audio/sfx/sfx_thunder.wav')
-      pixos.play_pixel_vfx('fire', { targetId = FF8Battle.enemyId })
+      pixos.play_pixel_vfx('fire', ff8_vfx_target())
       pixos.show_banner('QUISTIS — LASER EYE! ' .. tostring(dmg) .. ' DMG & ATK BROKEN!', '#facc15', 1300)
     elseif string.find(chosen, 'Potion', 1, true) then
       local potions = ff8_flag('ff8_potions', 3)
@@ -225,9 +232,24 @@ return function(time, params)
     if FF8Battle.enemyId == 'ifrit' then
       pixos.set_flag('ff8_has_ifrit', true)
       pixos.set_flag('ifrit_subdued', true)
+      if pixos.destroy_sprite then pixos.destroy_sprite('ifrit') end
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
-      pixos.play_cutscene('cutscenes/seed_pass.pxc')
+      pixos.play_cutscene('cutscenes/seed_pass.pxc', {
+        onEnd = function()
+          pixos.reset_hud()
+          pixos.set_mode('explore')
+        end
+      })
+      return
     else
+      if FF8Battle.enemySpriteId and pixos.get_sprite_pos(FF8Battle.enemySpriteId) then
+        if FF8Battle.enemyId == 'bomb' then
+          pixos.set_flag('cavern_bomb_defeated', true)
+        elseif FF8Battle.enemyId == 'bite_bug' then
+          pixos.set_flag('ow_bite_bug_defeated', true)
+        end
+        if pixos.destroy_sprite then pixos.destroy_sprite(FF8Battle.enemySpriteId) end
+      end
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
       pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
     end

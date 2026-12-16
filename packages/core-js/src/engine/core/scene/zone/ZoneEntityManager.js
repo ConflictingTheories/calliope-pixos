@@ -52,6 +52,7 @@ export async function loadSprite(zone, data) {
   data.zone = zone;
   if (!zone.spriteDict[data.id]) {
     const spr = await zone.spriteLoader.load(data.type, zone.spritzName, s => s.onLoad(data));
+    if (!spr) return;
     zone.spriteDict[data.id] = spr;
     zone.world.spriteDict[data.id] = spr;
     zone.spriteList.push(spr);
@@ -73,6 +74,7 @@ export async function loadSpriteFromZip(zone, data, zip, skipCache = false) {
     const spr = await zone.spriteLoader.loadFromZip(zip, data.type, zone.spritzName, async s =>
       s.onLoadFromZip(data, zip)
     );
+    if (!spr) return;
     zone.spriteDict[data.id] = spr;
     zone.world.spriteDict[data.id] = spr;
     zone.spriteList.push(spr);

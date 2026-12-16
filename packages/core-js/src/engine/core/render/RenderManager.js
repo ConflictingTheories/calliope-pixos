@@ -32,6 +32,8 @@ import CameraEffects from './CameraEffects.js';
 import FrustumCuller from './FrustumCuller.js';
 import { RenderStats } from './RenderStats.js';
 import EffectManager from './EffectManager.js';
+import DecalManager from './DecalManager.js';
+import DebugOverlayRenderer from '../debug/DebugOverlayRenderer.js';
 import TransitionManager from './TransitionManager.js';
 import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
@@ -216,6 +218,24 @@ export default class RenderManager {
     // Effect Manager for post-processing
     /** @type {EffectManager} */
     this.effectManager = new EffectManager(this);
+
+    // Ground / Surface Decal Manager (Phase 3)
+    /** @type {DecalManager} */
+    this.decalManager = new DecalManager(this);
+
+    // Pixel-art crisp / integer scaling configuration (Phase 3)
+    /** @type {{ integerScale: boolean, crispSampling: boolean, baseWidth: number, baseHeight: number, activeScale: number }} */
+    this.pixelArtScaling = {
+      integerScale: false,
+      crispSampling: true,
+      baseWidth: 640,
+      baseHeight: 360,
+      activeScale: 1,
+    };
+
+    // Shared 3D Debug & Editor Overlay Renderer
+    /** @type {DebugOverlayRenderer} */
+    this.debugOverlay = new DebugOverlayRenderer(this);
   }
 
   /**
@@ -424,6 +444,9 @@ export default class RenderManager {
   updateParticles = timestamp => {
     if (this.particleManager && typeof this.particleManager.update === 'function') {
       this.particleManager.update(timestamp);
+    }
+    if (this.decalManager && typeof this.decalManager.update === 'function') {
+      this.decalManager.update(timestamp);
     }
   };
 
@@ -891,6 +914,98 @@ export default class RenderManager {
   };
 
   /**
+   * Configures the WebGL2 HDR / MSAA / Dual-Kawase post-processing pipeline.
+   * @param {object} [opts={}] - Pipeline configuration overrides.
+   * @returns {object|null}
+   */
+  configurePostPipeline = (opts = {}) => {
+    return this.effectManager?.configurePipeline?.(opts) || null;
+  };
+
+  /**
+   * Returns a diagnostic snapshot of the post-processing pipeline capabilities.
+   * @returns {object|null}
+   */
+  getPostPipelineStatus = () => {
+    return this.effectManager?.getPipelineStatus?.() || null;
+  };
+
+  /**
+   * Configures crisp pixel-art integer scaling and canvas sampling behavior.
+   * @param {{ integerScale?: boolean, crispSampling?: boolean, baseWidth?: number, baseHeight?: number }} [opts={}]
+   * @returns {{ integerScale: boolean, crispSampling: boolean, baseWidth: number, baseHeight: number, activeScale: number }}
+   */
+  setPixelArtScaling = (opts = {}) => {
+    if (typeof opts.integerScale === 'boolean') {
+      this.pixelArtScaling.integerScale = opts.integerScale;
+    }
+    if (typeof opts.crispSampling === 'boolean') {
+      this.pixelArtScaling.crispSampling = opts.crispSampling;
+    }
+    if (Number.isFinite(Number(opts.baseWidth)) && Number(opts.baseWidth) > 0) {
+      this.pixelArtScaling.baseWidth = Math.trunc(Number(opts.baseWidth));
+    }
+    if (Number.isFinite(Number(opts.baseHeight)) && Number(opts.baseHeight) > 0) {
+      this.pixelArtScaling.baseHeight = Math.trunc(Number(opts.baseHeight));
+    }
+    const canvas = this.engine?.gl?.canvas;
+    if (canvas) {
+      if (canvas.style) {
+        canvas.style.imageRendering = this.pixelArtScaling.crispSampling ? 'pixelated' : 'auto';
+      }
+      if (this.pixelArtScaling.integerScale) {
+        const availW =
+          canvas.parentElement?.clientWidth ||
+          canvas.clientWidth ||
+          canvas.width ||
+          this.pixelArtScaling.baseWidth;
+        const availH =
+          canvas.parentElement?.clientHeight ||
+          canvas.clientHeight ||
+          canvas.height ||
+          this.pixelArtScaling.baseHeight;
+        const scale = Math.max(
+          1,
+          Math.floor(
+            Math.min(
+              availW / this.pixelArtScaling.baseWidth,
+              availH / this.pixelArtScaling.baseHeight
+            )
+          )
+        );
+        this.pixelArtScaling.activeScale = scale;
+      } else {
+        this.pixelArtScaling.activeScale = 1;
+      }
+    }
+    return { ...this.pixelArtScaling };
+  };
+
+  /**
+   * Returns the current pixel-art scaling configuration snapshot.
+   * @returns {{ integerScale: boolean, crispSampling: boolean, baseWidth: number, baseHeight: number, activeScale: number }}
+   */
+  getPixelArtScaling = () => ({ ...this.pixelArtScaling });
+
+  /**
+   * Configures runtime 3D debug overlays (grid, height heatmap, triggers, lights).
+   * @param {object} [opts={}]
+   * @returns {object|null}
+   */
+  setDebugOverlayOptions = (opts = {}) => {
+    return this.debugOverlay?.configure?.(opts) || null;
+  };
+
+  /**
+   * Renders queued runtime 3D debug primitives and optional zone gizmos.
+   * @param {object|null} [zone=null]
+   * @returns {number}
+   */
+  renderDebugOverlays = (zone = null) => {
+    return this.debugOverlay?.render?.(zone) || 0;
+  };
+
+  /**
    * Internal pass for beginning a scene render (for post-processing).
    */
   beginScene = () => {
@@ -968,7 +1083,9 @@ export default class RenderManager {
     this._onContextRestored = null;
 
     this.particleManager?.dispose?.();
+    this.decalManager?.dispose?.();
     this.effectManager?.dispose?.();
+    this.debugOverlay?.dispose?.();
     this.skyboxManager?.dispose?.();
     this.cameraManager?.dispose?.();
     this.shaderManager?.cleanup?.();

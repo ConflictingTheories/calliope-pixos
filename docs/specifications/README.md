@@ -5,7 +5,8 @@ The normative format specifications and JSON Schemas live in [`packages/specs`](
 ## Normative References
 
 - [Spritz Package Format v1.2.0 (`SPRITZ_FORMAT.md`)](../../packages/specs/SPRITZ_FORMAT.md) — `.pxz` archive layout, `manifest.json`, compatibility/migration rules, semantic validation rules, sandbox trust policy, portals, behaviors, and GLTF models.
-- [Shared Specs Package (`packages/specs/README.md`)](../../packages/specs/README.md) — JSON Schemas (`manifest.schema.json`, `map.schema.json`, `sprite.schema.json`, `save.schema.json`), math/camera specifications, constants, and C header code generation.
+- [2.5D HD Visual Style & Universal Asset Spec (`ASSET_STYLE_AND_SPEC.md`)](ASSET_STYLE_AND_SPEC.md) — Per-asset contract, Fantasy/Sci-Fi/Urban reference cards, brand palette groups, and modern RPG guardrails.
+- [Shared Specs Package (`packages/specs/README.md`)](../../packages/specs/README.md) — JSON Schemas (`manifest.schema.json`, `map.schema.json`, `sprite.schema.json`, `save.schema.json`, `asset-spec.schema.json`), math/camera specifications, constants, and C header code generation.
 
 ## Subsystem DSL References
 

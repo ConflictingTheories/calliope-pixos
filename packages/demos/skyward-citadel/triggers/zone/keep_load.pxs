@@ -1,4 +1,7 @@
 pixos.play_bgm('audio/music/skyward_theme.ogg', { fadeIn = 0.6, loop = true })
+if pixos.get_flag('sentinel_defeated') then
+  if pixos.destroy_sprite then pixos.destroy_sprite('iron_sentinel') end
+end
 if not pixos.get_flag('skyward_intro_seen') then
   pixos.set_flag('skyward_intro_seen', true)
   pixos.sync({

@@ -42,45 +42,31 @@
     {
       "id": "weapon",
       "label": "Festive Charm",
-      "categories": [
-        "weapon",
-        "key_item"
-      ],
+      "categories": ["weapon", "key_item"],
       "visualSlot": "weapon"
     },
     {
       "id": "body",
       "label": "Costume / Coat",
-      "categories": [
-        "outfit",
-        "costume"
-      ],
+      "categories": ["outfit", "costume"],
       "visualSlot": "outfit"
     },
     {
       "id": "head",
       "label": "Festive Hat",
-      "categories": [
-        "hat",
-        "costume"
-      ],
+      "categories": ["hat", "costume"],
       "visualSlot": "hat"
     },
     {
       "id": "back",
       "label": "Winter Mantle",
-      "categories": [
-        "back"
-      ],
+      "categories": ["back"],
       "visualSlot": "back"
     },
     {
       "id": "aura",
       "label": "Holiday Aura",
-      "categories": [
-        "aura",
-        "key_item"
-      ],
+      "categories": ["aura", "key_item"],
       "visualSlot": "aura"
     }
   ]

@@ -271,7 +271,9 @@ export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
             zip.file(relPath) ||
             zip.file(`textures/${relPath}`) ||
             zip.file(relPath.replace(/^assets\//, 'textures/')) ||
-            (relPath === 'assets/layers/body.png' ? zip.file('textures/sprites/hero_base.png') : null);
+            (relPath === 'assets/layers/body.png'
+              ? zip.file('textures/sprites/hero_base.png')
+              : null);
           if (entry) {
             pendingReads.push(
               entry.async('uint8array').then(bytes => {

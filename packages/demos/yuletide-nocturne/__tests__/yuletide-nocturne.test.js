@@ -63,7 +63,14 @@ describe('Yuletide Nocturne: The Stolen Solstice Showcase Demo', () => {
     }
 
     // Characters (4-dir sprites & gothic holly portraits)
-    for (const charId of ['noel', 'jingle', 'pip', 'nutcracker_guard', 'santa_claus', 'sasquatch']) {
+    for (const charId of [
+      'noel',
+      'jingle',
+      'pip',
+      'nutcracker_guard',
+      'santa_claus',
+      'sasquatch',
+    ]) {
       const spriteCfg = JSON.parse(await zip.file(`sprites/${charId}.json`).async('string'));
       expect(Object.keys(spriteCfg.directions)).toEqual(['S', 'W', 'E', 'N']);
       expect(zip.file(`textures/sprites/${charId}.png`)).not.toBeNull();
@@ -87,20 +94,26 @@ describe('Yuletide Nocturne: The Stolen Solstice Showcase Demo', () => {
       expect(zip.file(pxc)).not.toBeNull();
     }
 
+    // Adventure mode setup defines the Elf costume layer equipper & .pxa prize committer
+    const setupScript = await zip.file('modes/adventure/setup.pxs').async('string');
+    expect(setupScript).toContain('christmas_wish');
+    expect(setupScript).toContain('elf_tunic');
+    expect(setupScript).toContain('elf_hat');
+    expect(setupScript).toContain('outfit_elf.png');
+    expect(setupScript).toContain('hat_elf.png');
+    expect(setupScript).toContain('commit_byoc_save');
+
     // First Gift ceremony awards Christmas Wish + Elf Costume and commits + exports .pxa
     const santaWorkshopScript = await zip
       .file('triggers/sprite/santa_workshop_talk.pxs')
       .async('string');
-    expect(santaWorkshopScript).toContain('christmas_wish');
-    expect(santaWorkshopScript).toContain('elf_tunic');
-    expect(santaWorkshopScript).toContain('elf_hat');
-    expect(santaWorkshopScript).toContain('commit_byoc_save');
+    expect(santaWorkshopScript).toContain('yule_apply_elf_costume');
+    expect(santaWorkshopScript).toContain('yule_commit_pxa_prizes');
     expect(santaWorkshopScript).toContain('export_byoc_avatar');
 
     // Wardrobe mirror allows switching into and out of the Elf Costume in-game
     const wardrobeScript = await zip.file('triggers/sprite/wardrobe_mirror.pxs').async('string');
-    expect(wardrobeScript).toContain('outfit_elf.png');
-    expect(wardrobeScript).toContain('hat_elf.png');
+    expect(wardrobeScript).toContain('yule_apply_elf_costume');
     expect(wardrobeScript).toContain('export_byoc_avatar');
   });
 
@@ -110,7 +123,13 @@ describe('Yuletide Nocturne: The Stolen Solstice Showcase Demo', () => {
     const yuleManifest = JSON.parse(await yuleZip.file('manifest.json').async('string'));
 
     // Load an existing .pxa avatar (Lyra Dawnstrider)
-    const samplePxaPath = path.join(repoRoot, 'packages', 'demos', 'avatars', 'lyra-dawnstrider.pxa');
+    const samplePxaPath = path.join(
+      repoRoot,
+      'packages',
+      'demos',
+      'avatars',
+      'lyra-dawnstrider.pxa'
+    );
     expect(fs.existsSync(samplePxaPath)).toBe(true);
 
     const mgr = new AvatarBundleManager();

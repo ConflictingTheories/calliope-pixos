@@ -1,3 +1,11 @@
 pixos.set_hud_theme('obsidian-forge')
 pixos.play_bgm('audio/music/bgm_fire_cavern.wav')
-pixos.show_banner('FIRE CAVERN — Time Trial Initiated', '#f97316', 1800)
+if pixos.get_flag('ifrit_subdued') or pixos.get_flag('ff8_has_ifrit') then
+  if pixos.destroy_sprite then pixos.destroy_sprite('ifrit') end
+  pixos.show_banner('FIRE CAVERN — Trial Complete', '#4ade80', 1800)
+else
+  pixos.show_banner('FIRE CAVERN — Time Trial Initiated', '#f97316', 1800)
+end
+if pixos.get_flag('cavern_bomb_defeated') then
+  if pixos.destroy_sprite then pixos.destroy_sprite('bomb_guard') end
+end

@@ -1,3 +1,6 @@
 pixos.set_hud_theme('storybook-walnut')
 pixos.play_bgm('audio/music/bgm_overworld.wav')
+if pixos.get_flag('ow_bite_bug_defeated') then
+  if pixos.destroy_sprite then pixos.destroy_sprite('bite_bug_patrol') end
+end
 pixos.show_banner('Balamb Peninsula — Sea Breeze Overworld', '#38bdf8', 1800)

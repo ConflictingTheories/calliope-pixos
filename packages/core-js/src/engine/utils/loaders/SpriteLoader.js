@@ -86,11 +86,17 @@ export class SpriteLoader {
       this.instances[type] = [];
     }
     // New Instance
-    let json = '';
+    let json = null;
     try {
-      json = JSON.parse(await zip.file(`sprites/${type}.json`).async('string'));
+      const spriteFile = zip.file(`sprites/${type}.json`);
+      if (!spriteFile) {
+        console.warn(`[SpriteLoader] Missing sprite definition in archive: sprites/${type}.json`);
+        return null;
+      }
+      json = JSON.parse(await spriteFile.async('string'));
     } catch (e) {
-      console.error(e);
+      console.error(`[SpriteLoader] Failed to parse sprites/${type}.json:`, e);
+      return null;
     }
     let instance = {};
     switch (json.type) {

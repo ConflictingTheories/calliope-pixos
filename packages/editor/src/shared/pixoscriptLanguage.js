@@ -660,6 +660,17 @@ export const PIXOS_API = {
     description: 'Clears all active post-processing shader effects.',
     category: 'Effects',
   },
+  'pixos.spawn_decal': {
+    signature: 'spawn_decal(opts: table)',
+    description:
+      'Spawns a ground/surface decal ({ pos, shape, size, color, opacity, ttl, zBias, wetness }).',
+    category: 'Effects',
+  },
+  'pixos.clear_decals': {
+    signature: 'clear_decals()',
+    description: 'Clears all active ground/surface decals from the scene.',
+    category: 'Effects',
+  },
   'pixos.flash_screen': {
     signature: 'flash_screen(color?: table, durationMs?: number, intensity?: number)',
     description: 'Triggers a dramatic screen impact flash that fades smoothly.',
@@ -1158,6 +1169,13 @@ export const PIXOS_API = {
   'pixos.commit_byoc_save': {
     signature: 'commit_byoc_save(saveStateTbl?: table, ctxTbl?: table)',
     description: 'Commits world progression back into the player local .pxa BYOC avatar.',
+    returns: 'boolean',
+    category: 'BYOC',
+  },
+  'pixos.export_byoc_avatar': {
+    signature: 'export_byoc_avatar(filename?: string)',
+    description:
+      'Exports the active BYOC avatar and earned rewards as a downloadable .pxa archive.',
     returns: 'boolean',
     category: 'BYOC',
   },

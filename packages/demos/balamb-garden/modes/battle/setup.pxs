@@ -12,6 +12,7 @@ FF8Battle = FF8Battle or {
   enemyTimer = 0,
   phaseTimer = 0,
   enemyId = 'ifrit',
+  enemySpriteId = 'ifrit',
   enemyName = 'GF Ifrit',
   enemyHp = 980,
   enemyMaxHp = 980,
@@ -119,6 +120,7 @@ end
 function ff8_resolve_enemy_strike()
   if FF8Battle.enemyHp <= 0 then return end
   pixos.play_sfx('audio/sfx/sfx_fire.wav')
+  pixos.play_pixel_vfx(FF8Battle.enemyId == 'ifrit' and FF8Battle.turn % 2 == 0 and 'fire' or 'slash', { targetId = 'avatar' })
   pixos.screen_shake(0.3, 220)
 
   local isAoE = (FF8Battle.enemyId == 'ifrit' and FF8Battle.turn % 2 == 0)
@@ -181,16 +183,19 @@ pixos.register_mode('battle', {
     FF8Battle.quistisMp = FF8Battle.quistisMaxMp
     FF8Battle.enemyId = target
     if target == 'ifrit' then
+      FF8Battle.enemySpriteId = 'ifrit'
       FF8Battle.enemyName = 'GF Ifrit'
       FF8Battle.enemyMaxHp = 1150
       FF8Battle.enemyAtk = 72
       FF8Battle.weakness = 'ice'
     elseif target == 'bomb' then
+      FF8Battle.enemySpriteId = 'bomb_guard'
       FF8Battle.enemyName = 'Bomb'
       FF8Battle.enemyMaxHp = 480
       FF8Battle.enemyAtk = 48
       FF8Battle.weakness = 'ice'
     else
+      FF8Battle.enemySpriteId = 'bite_bug_patrol'
       FF8Battle.enemyName = 'Bite Bug'
       FF8Battle.enemyMaxHp = 310
       FF8Battle.enemyAtk = 32

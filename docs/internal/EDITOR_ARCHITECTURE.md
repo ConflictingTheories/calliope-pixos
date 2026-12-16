@@ -87,7 +87,6 @@ Both the live Problems panel (`useProjectValidation`) and the Export dialog (`Ex
 
 ## Known Divergences & Tech Debt
 
-- `app.jsx` remains ~6,800 lines and owns 69+ `useState` atoms; controller hooks exist but do not yet own their full workflows (see ED-01).
-- `UnifiedMapEditor.jsx` is ~5,700 lines and couples 2D painting, WebGL rendering, shaders, entity placement, portals, lights, skyboxes, and its own undo stack (see ED-02).
-- `SaveCoordinator.save()` has no call sites outside tests; autosave is partially reimplemented in the shell (see ED-04).
+- `app.jsx` (~730 lines) and `UnifiedMapEditor.jsx` (~790 lines) have been decomposed into controller hooks and panels, and `mapWebGLRenderer.js` (~115 lines) is a thin compatibility facade over `pixospritz-core`'s canonical `UnifiedViewportRenderer` (`vs.js`/`fs.js`, `resolveAtmosphereConfig`, `LightManager`, `ShadowManager`, `EffectManager`, `ViewportMeshBuilder`, and `DebugOverlayRenderer`).
+- `SaveCoordinator.save()` has limited call sites outside tests; autosave is partially coordinated in the shell (see ED-04).
 - `ToolInspectorLayout` is exported but unused by most tools (see ED-11).

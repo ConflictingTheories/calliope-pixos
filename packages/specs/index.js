@@ -26,6 +26,7 @@ import characterSchemaDef from './formats/character-schema.schema.json' with { t
 import packSchema from './formats/pack.schema.json' with { type: 'json' };
 import avatarBundleSchema from './formats/avatar-bundle.schema.json' with { type: 'json' };
 import uiThemeSchema from './formats/ui-theme.schema.json' with { type: 'json' };
+import assetSpecSchema from './formats/asset-spec.schema.json' with { type: 'json' };
 
 // Constants
 import directions from './constants/directions.json' with { type: 'json' };
@@ -40,6 +41,7 @@ import {
   validateCharacter,
   validateCharacterSchema,
   validateUiTheme,
+  validateAssetSpec,
   schemas,
   ISSUE_CODES,
 } from './src/validator.js';
@@ -61,6 +63,7 @@ export const formats = {
   pack: packSchema,
   avatarBundle: avatarBundleSchema,
   uiTheme: uiThemeSchema,
+  assetSpec: assetSpecSchema,
 };
 
 export const constants = {
@@ -105,6 +108,15 @@ export {
 } from './src/pack.js';
 
 export {
+  PIXOSPRITZ_BRAND_STYLE,
+  PIXOSPRITZ_PALETTE_GROUPS,
+  FOOTSTEP_SURFACES,
+  ASSET_SPEC_EXAMPLES,
+  createAssetSpec,
+  validateAssetSpecCollection,
+} from './src/asset-spec.js';
+
+export {
   validateSave,
   validateSprite,
   validateMap,
@@ -112,6 +124,7 @@ export {
   validateCharacter,
   validateCharacterSchema,
   validateUiTheme,
+  validateAssetSpec,
   schemas,
   ISSUE_CODES,
 };
@@ -127,4 +140,5 @@ export default {
   validateCharacter,
   validateCharacterSchema,
   validateUiTheme,
+  validateAssetSpec,
 };

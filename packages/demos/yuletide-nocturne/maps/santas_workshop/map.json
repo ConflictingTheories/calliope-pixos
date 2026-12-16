@@ -2,41 +2,16 @@
   "name": "Santa’s Workshop — Clockwork Toymaker Hall",
   "mode": "adventure",
   "tileset": "yuletide",
-  "bounds": [
-    0,
-    0,
-    18,
-    14
-  ],
+  "bounds": [0, 0, 18, 14],
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/workshop_cozy.ogg",
   "atmosphere": {
-    "sunDirection": [
-      0.3,
-      -0.5,
-      0.8
-    ],
-    "sunColor": [
-      1,
-      0.82,
-      0.56
-    ],
+    "sunDirection": [0.3, -0.5, 0.8],
+    "sunColor": [1, 0.82, 0.56],
     "sunIntensity": 1.35,
-    "skyAmbient": [
-      0.46,
-      0.34,
-      0.28
-    ],
-    "groundAmbient": [
-      0.28,
-      0.18,
-      0.14
-    ],
-    "fogColor": [
-      0.26,
-      0.16,
-      0.18
-    ],
+    "skyAmbient": [0.46, 0.34, 0.28],
+    "groundAmbient": [0.28, 0.18, 0.14],
+    "fogColor": [0.26, 0.16, 0.18],
     "fogDensity": 0.08,
     "fogHeightFalloff": 0.3
   },
@@ -44,152 +19,68 @@
     {
       "id": "ws_train_engine",
       "type": "train-locomotive",
-      "pos": [
-        3,
-        4,
-        0
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [3, 4, 0],
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "ws_train_car",
       "type": "train-wagon",
-      "pos": [
-        3,
-        6,
-        0
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [3, 6, 0],
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "ws_present_1",
       "type": "present-a-rectangle",
-      "pos": [
-        14,
-        4,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "pos": [14, 4, 0],
+      "scale": [1, 1, 1]
     },
     {
       "id": "ws_present_2",
       "type": "present-a-cube",
-      "pos": [
-        15,
-        5.5,
-        0
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [15, 5.5, 0],
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "ws_present_3",
       "type": "present-b-round",
-      "pos": [
-        14,
-        7,
-        0
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [14, 7, 0],
+      "scale": [0.95, 0.95, 0.95]
     },
     {
       "id": "ws_nutcracker_l",
       "type": "nutcracker",
-      "pos": [
-        6,
-        3,
-        1
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "pos": [6, 3, 1],
+      "scale": [1, 1, 1]
     },
     {
       "id": "ws_nutcracker_r",
       "type": "nutcracker",
-      "pos": [
-        11,
-        3,
-        1
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ]
+      "pos": [11, 3, 1],
+      "scale": [1, 1, 1]
     },
     {
       "id": "ws_gingerbread",
       "type": "gingerbread-man",
-      "pos": [
-        14,
-        9.5,
-        0
-      ],
-      "scale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [14, 9.5, 0],
+      "scale": [1.1, 1.1, 1.1]
     },
     {
       "id": "ws_wreath",
       "type": "wreath-decorated",
-      "pos": [
-        8.5,
-        1.2,
-        2.2
-      ],
-      "scale": [
-        1.2,
-        1.2,
-        1.2
-      ]
+      "pos": [8.5, 1.2, 2.2],
+      "scale": [1.2, 1.2, 1.2]
     },
     {
       "id": "ws_lights",
       "type": "lights-colored",
-      "pos": [
-        8.5,
-        1.4,
-        2.8
-      ],
-      "scale": [
-        1.2,
-        1.2,
-        1.2
-      ]
+      "pos": [8.5, 1.4, 2.8],
+      "scale": [1.2, 1.2, 1.2]
     }
   ],
   "portals": [
     {
       "id": "from_square",
-      "pos": [
-        8,
-        12,
-        0
-      ],
+      "pos": [8, 12, 0],
       "targetMap": "north_pole_square",
       "targetPortal": "to_workshop",
       "transition": "fade"
@@ -199,22 +90,14 @@
     {
       "id": "avatar",
       "type": "noel",
-      "pos": [
-        8,
-        11,
-        0
-      ],
+      "pos": [8, 11, 0],
       "facing": "N",
       "bindCamera": true
     },
     {
       "id": "elf_pip",
       "type": "pip",
-      "pos": [
-        6,
-        7,
-        0
-      ],
+      "pos": [6, 7, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/pip_talk"
@@ -223,11 +106,7 @@
     {
       "id": "clue_ledger",
       "type": "clue_ledger",
-      "pos": [
-        11,
-        7,
-        0
-      ],
+      "pos": [11, 7, 0],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/clue_ledger"
@@ -236,11 +115,7 @@
     {
       "id": "wardrobe_mirror",
       "type": "wardrobe_mirror",
-      "pos": [
-        3,
-        9,
-        0
-      ],
+      "pos": [3, 9, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/wardrobe_mirror"
@@ -249,11 +124,7 @@
     {
       "id": "santa_workshop",
       "type": "santa_claus",
-      "pos": [
-        8.5,
-        2.8,
-        1
-      ],
+      "pos": [8.5, 2.8, 1],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/santa_workshop_talk"
@@ -262,11 +133,7 @@
     {
       "id": "first_gift_box",
       "type": "first_gift_box",
-      "pos": [
-        9.5,
-        3,
-        1
-      ],
+      "pos": [9.5, 3, 1],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/santa_workshop_talk"
@@ -275,16 +142,10 @@
     {
       "id": "square_exit",
       "type": "portal_arch",
-      "pos": [
-        8,
-        12,
-        0
-      ],
+      "pos": [8, 12, 0],
       "facing": "N",
       "blocking": false,
-      "zones": [
-        "north_pole_square"
-      ],
+      "zones": ["north_pole_square"],
       "scripts": {
         "onInteract": "sprite/workshop_exit"
       }
@@ -299,31 +160,15 @@
   "lights": [
     {
       "id": "hearth_warmth",
-      "pos": [
-        8.5,
-        3,
-        3.5
-      ],
-      "color": [
-        1,
-        0.68,
-        0.3
-      ],
+      "pos": [8.5, 3, 3.5],
+      "color": [1, 0.68, 0.3],
       "range": 15,
       "intensity": 1.4
     },
     {
       "id": "mirror_glow",
-      "pos": [
-        3,
-        9,
-        2.5
-      ],
-      "color": [
-        0.36,
-        0.96,
-        0.72
-      ],
+      "pos": [3, 9, 2.5],
+      "color": [0.36, 0.96, 0.72],
       "range": 8,
       "intensity": 0.9
     }

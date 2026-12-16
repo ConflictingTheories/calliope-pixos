@@ -343,6 +343,34 @@
       "type": "object",
       "description": "Custom sprite data",
       "additionalProperties": true
+    },
+    "assetSpec": {
+      "type": "object",
+      "description": "Optional embedded Universal Asset Spec Sheet metadata",
+      "additionalProperties": true
+    },
+    "socketAnchors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Named visual/VFX socket anchors (e.g. hand_r, hat_crown, ground_shadow)"
+    },
+    "vfxHooks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "VFX event hooks triggered by sprite animations"
+    },
+    "audioHooks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Audio event hooks triggered by sprite animations"
+    },
+    "paletteGroup": {
+      "type": "string",
+      "description": "Canonical PixoSpritz palette group identifier"
+    },
+    "readabilityTier": {
+      "type": "string",
+      "enum": ["hero_high_contrast", "interactive_clear", "mid_ground_soft", "bg_low_contrast"]
     }
   }
 }

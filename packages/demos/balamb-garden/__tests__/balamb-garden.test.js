@@ -386,4 +386,113 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
       expect.any(Object)
     );
   });
+
+  it('guards Ifrit duel trigger after defeat, destroys Ifrit on victory, and fires battle VFX', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(PXZ_PATH));
+    const registered = Object.create(null);
+    const flags = {};
+    const destroyed = [];
+    const loadedCutscenes = [];
+    const playCutsceneMock = vi.fn().mockResolvedValue(undefined);
+    const setModeMock = vi.fn();
+    const playPixelVfxMock = vi.fn();
+
+    const makeWorldAndInterpreter = activeSprites => {
+      const worldObj = {
+        currentZoneId: 'fire_cavern',
+        currentZone: {
+          getSpriteById: id => activeSprites[id] || null,
+          removeSprite: id => {
+            destroyed.push(id);
+            delete activeSprites[id];
+          },
+        },
+        spriteDict: activeSprites,
+        modeManager: {
+          registered,
+          register: (name, cfg) => (registered[name] = cfg),
+          set: setModeMock,
+        },
+        _hud: {},
+        _tacticalHudState: {},
+      };
+      const engine = {
+        store: {
+          all: () => flags,
+          get: k => flags[k],
+          set: (k, v) => (flags[k] = v),
+        },
+        world: worldObj,
+        renderManager: {
+          camera: { setMode: vi.fn(), setDistance: vi.fn(), setPitch: vi.fn(), setYaw: vi.fn() },
+          effectManager: {
+            enableEffect: vi.fn(),
+            disableEffect: vi.fn(),
+            setEffectParams: vi.fn(),
+          },
+        },
+        audioManager: { playMusic: vi.fn(), playSound: vi.fn() },
+        playPixelVfx: playPixelVfxMock,
+        assetLoader: {
+          load: async p => {
+            loadedCutscenes.push(p);
+            const f = zip.file(p);
+            return f ? await f.async('string') : null;
+          },
+        },
+        cutsceneManager: {
+          playPxc: playCutsceneMock,
+          playVfxTimeline: vi.fn().mockResolvedValue(undefined),
+        },
+        spritz: { world: worldObj, zip },
+      };
+      const interp = new PixoScriptInterpreter(engine);
+      interp.initLibrary();
+      return { worldObj, interp };
+    };
+
+    const sprites = {
+      avatar: { id: 'avatar', pos: { x: 15, y: 7, z: 0 } },
+      ifrit: { id: 'ifrit', pos: { x: 16, y: 7, z: 0 } },
+    };
+    const { worldObj, interp } = makeWorldAndInterpreter(sprites);
+
+    // 1. Triggering ifrit_duel runs cutscene and enters battle mode via real Lua opts.onEnd
+    const duelCode = await zip.file('triggers/sprite/ifrit_duel.pxs').async('string');
+    await interp.run(duelCode);
+    expect(flags.ff8_enemy_target).toBe('ifrit');
+    expect(loadedCutscenes).toContain('cutscenes/ifrit_challenge.pxc');
+    expect(playCutsceneMock).toHaveBeenCalledTimes(1);
+    expect(setModeMock).toHaveBeenCalledWith('battle', undefined);
+
+    // 2. Battle victory against Ifrit destroys sprite, sets flags, plays seed_pass, and returns to explore
+    const battleSetup = await zip.file('modes/battle/setup.pxs').async('string');
+    const battleUpdate = await zip.file('modes/battle/update.pxs').async('string');
+    await interp.run(battleSetup);
+    const updateFn = await interp.run(battleUpdate);
+    registered.battle.setup({});
+    await interp.env.parse('FF8Battle.enemyHp = 50').exec();
+    worldObj._selectedMenuAction = 'Gunblade Trigger (Attack)';
+    await updateFn(16.67, {});
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(playPixelVfxMock).toHaveBeenCalledWith(
+      'slash',
+      expect.objectContaining({ targetId: 'ifrit' })
+    );
+    expect(flags.ff8_has_ifrit).toBe(true);
+    expect(flags.ifrit_subdued).toBe(true);
+    expect(destroyed).toContain('ifrit');
+    expect(loadedCutscenes).toContain('cutscenes/seed_pass.pxc');
+    expect(setModeMock).toHaveBeenLastCalledWith('explore', undefined);
+
+    // 3. Re-interacting after victory does NOT replay ifrit_challenge or enter battle
+    loadedCutscenes.length = 0;
+    playCutsceneMock.mockClear();
+    setModeMock.mockClear();
+    await interp.run(duelCode);
+    expect(loadedCutscenes).toEqual([]);
+    expect(playCutsceneMock).not.toHaveBeenCalled();
+    expect(setModeMock).not.toHaveBeenCalled();
+  });
 });

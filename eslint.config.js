@@ -125,6 +125,7 @@ const pixosConventionsPlugin = {
 export default [
   {
     ignores: [
+      'bad_art_examples/**',
       'node_modules/**',
       '**/dist/**',
       '**/build/**',

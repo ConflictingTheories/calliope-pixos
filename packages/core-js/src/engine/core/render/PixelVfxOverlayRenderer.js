@@ -151,7 +151,13 @@ export default class PixelVfxOverlayRenderer {
    */
   resolveAnchor(entry, frameW, frameH) {
     const anchor = entry?.anchor;
-    if (!anchor || anchor.space === 'screen') return { visible: true, projected: false };
+    if (!anchor) return { visible: true, projected: false };
+    if (anchor.space === 'screen') {
+      if (!Number.isFinite(anchor.x) && !Number.isFinite(anchor.y)) {
+        return { x: frameW * 0.5, y: frameH * 0.48, visible: true, projected: true };
+      }
+      return { visible: true, projected: false };
+    }
     const world = this.engine.spritz?.world || this.engine.world;
     const zone = world?.currentZone;
     let wx = anchor.wx;
@@ -166,11 +172,19 @@ export default class PixelVfxOverlayRenderer {
         wx = cx;
         wy = cy;
         wz = cz + (Number.isFinite(anchor.zOffset) ? anchor.zOffset : 0);
+        anchor.wx = wx;
+        anchor.wy = wy;
+        anchor.wz = wz;
       } else if (spr?.pos) {
         wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
         wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
         const baseZ = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
         wz = (Number.isFinite(baseZ) ? baseZ : 0) + (anchor.zOffset ?? 0.65);
+        anchor.wx = wx;
+        anchor.wy = wy;
+        anchor.wz = wz;
+      } else if (!Number.isFinite(wx) || !Number.isFinite(wy)) {
+        return { x: frameW * 0.5, y: frameH * 0.48, visible: true, projected: true };
       }
     }
     if (!Number.isFinite(wx) || !Number.isFinite(wy)) {
@@ -207,7 +221,9 @@ export default class PixelVfxOverlayRenderer {
     const targetId = options.targetId || options.spriteId || null;
     const wp = Array.isArray(options.worldPos) ? options.worldPos : null;
     let anchor = null;
-    if (!isScreenKind && !explicitScreen) {
+    if (explicitScreen && !Number.isFinite(options.x) && !Number.isFinite(options.y)) {
+      anchor = { space: 'screen' };
+    } else if (!isScreenKind && !explicitScreen) {
       if (targetId) {
         anchor = {
           space: 'world',

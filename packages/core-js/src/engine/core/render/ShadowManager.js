@@ -106,6 +106,12 @@ export default class ShadowManager {
         color: null,
         maxStretch: 1.65,
       },
+      /** Phase 2B: Always-on subtle ground contact shadow under sprites in directional mode. */
+      contactShadow: {
+        enabled: true,
+        strength: 0.35,
+        dither: true,
+      },
     };
 
     /** @type {PixelVfxShadowRenderer} */
@@ -253,6 +259,19 @@ export default class ShadowManager {
       }
       next.pixelVfx = pv;
     }
+    if (options.contactShadow && typeof options.contactShadow === 'object') {
+      const cs = { ...(this.config.contactShadow || {}) };
+      if (options.contactShadow.enabled !== undefined) {
+        cs.enabled = Boolean(options.contactShadow.enabled);
+      }
+      if (Number.isFinite(Number(options.contactShadow.strength))) {
+        cs.strength = Math.max(0, Math.min(1, Number(options.contactShadow.strength)));
+      }
+      if (options.contactShadow.dither !== undefined) {
+        cs.dither = Boolean(options.contactShadow.dither);
+      }
+      next.contactShadow = cs;
+    }
 
     this.config = next;
     if (this.initialized && prevRes !== this.config.resolution && this.engine?.gl) {
@@ -304,6 +323,45 @@ export default class ShadowManager {
   drawPixelVfxSpriteShadow(sprite) {
     if (!this.isPixelVfxSpriteShadowActive()) return false;
     return this.pixelVfxRenderer?.drawSpriteShadow?.(sprite) ?? false;
+  }
+
+  /**
+   * Returns true when grounded sprite contact shadows should render in directional shadow mode.
+   * @returns {boolean}
+   */
+  isContactShadowActive() {
+    return (
+      this.config.enabled !== false &&
+      this.config.castFromSprites !== false &&
+      this.config.contactShadow?.enabled !== false &&
+      !this.isPixelVfxSpriteShadowActive()
+    );
+  }
+
+  /**
+   * Draws a tight grounded contact shadow directly beneath a sprite's feet.
+   * @param {import('../scene/Sprite.js').default} sprite
+   * @returns {boolean}
+   */
+  drawSpriteContactShadow(sprite) {
+    if (!this.isContactShadowActive() || !this.pixelVfxRenderer?.drawSpriteShadow) return false;
+    const prevStrength = this.config.strength;
+    const prevStretch = this.config.pixelVfx?.maxStretch;
+    const prevDither = this.config.pixelVfx?.dither;
+    try {
+      this.config.strength = this.config.contactShadow?.strength ?? 0.35;
+      if (this.config.pixelVfx) {
+        this.config.pixelVfx.maxStretch = 1.15;
+        this.config.pixelVfx.dither = this.config.contactShadow?.dither !== false;
+      }
+      return Boolean(this.pixelVfxRenderer.drawSpriteShadow(sprite));
+    } finally {
+      this.config.strength = prevStrength;
+      if (this.config.pixelVfx) {
+        this.config.pixelVfx.maxStretch = prevStretch;
+        this.config.pixelVfx.dither = prevDither;
+      }
+    }
   }
 
   /**

@@ -51,11 +51,6 @@
   },
   "equipment": {},
   "inventory": [],
-  "skills": [
-    "starlight_wish"
-  ],
-  "tags": [
-    "protagonist",
-    "byoc-ready"
-  ]
+  "skills": ["starlight_wish"],
+  "tags": ["protagonist", "byoc-ready"]
 }
