@@ -10,14 +10,7 @@
 
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import {
-  initWebGL2,
-  resizeCanvas,
-  createMat4,
-  perspective,
-  ortho,
-  lookAt,
-} from './webglUtils.js';
+import { initWebGL2, resizeCanvas, createMat4, perspective, ortho, lookAt } from './webglUtils.js';
 
 const MIN_DISTANCE = 3;
 const MAX_DISTANCE = 160;

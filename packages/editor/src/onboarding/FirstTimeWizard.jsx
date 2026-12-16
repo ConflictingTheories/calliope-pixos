@@ -206,7 +206,9 @@ export default function FirstTimeWizard({
     };
     document.addEventListener('keydown', handleKeyDown);
     const primaryTarget =
-      dialogRef.current?.querySelector('.ps-btn-primary, .px-btn-primary, button[data-onboarding-primary]') ||
+      dialogRef.current?.querySelector(
+        '.ps-btn-primary, .px-btn-primary, button[data-onboarding-primary]'
+      ) ||
       dialogRef.current?.querySelector('button:not([data-onboarding-close]):not([disabled])') ||
       dialogRef.current;
     primaryTarget?.focus?.();

@@ -164,5 +164,28 @@
       "id": "haven_init",
       "trigger": "zone/lantern_square_load"
     }
+  ],
+  "lights": [
+    {
+      "id": "hearth_lantern_center",
+      "pos": [8, 8, 4],
+      "color": [1, 0.72, 0.36],
+      "range": 14,
+      "intensity": 1.15
+    },
+    {
+      "id": "twilight_rim_north",
+      "pos": [8, 2, 7],
+      "color": [0.48, 0.56, 0.88],
+      "range": 18,
+      "intensity": 0.7
+    },
+    {
+      "id": "chest_brazier_east",
+      "pos": [13, 8, 3],
+      "color": [1, 0.62, 0.28],
+      "range": 10,
+      "intensity": 0.9
+    }
   ]
 }

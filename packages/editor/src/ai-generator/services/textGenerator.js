@@ -208,7 +208,7 @@ local player = pixos.get_subject()
 
 pixos.log(pixos.as_obj({ msg = '${description}', caller = _this }))
 
--- TODO: Add your trigger logic here
+-- Customize trigger response (dialogue, flags, VFX, or zone transition)
 
 return nil`,
 

@@ -18,7 +18,10 @@ import { textureCellUV, inBounds, extractCellTile } from '../model/mapDocument.j
 import { evaluateGLTFAnimation } from '../model/mapModels.js';
 
 import { SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/SkyboxManager.js';
-import { normalizeZoneLight, lightTypeToCode } from 'pixospritz-core/engine/core/render/LightManager.js';
+import {
+  normalizeZoneLight,
+  lightTypeToCode,
+} from 'pixospritz-core/engine/core/render/LightManager.js';
 
 export const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 

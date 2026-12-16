@@ -53,7 +53,9 @@
     "cutscenes/sanctum_arrival.pxc",
     "cutscenes/astral_dimension_sever.pxc",
     "cutscenes/celestial_judgment.pxc",
-    "cutscenes/eclipse_apocalypse.pxc"
+    "cutscenes/eclipse_apocalypse.pxc",
+    "cutscenes/eclipse_phase2.pxc",
+    "cutscenes/eclipse_dawn.pxc"
   ],
   "triggers": [
     "triggers/zone/astral_bridge_load.pxs",
@@ -85,23 +87,10 @@
     "stages": "data/stages.json"
   },
   "controls": {
-    "keyboard": {
-      "WASD / Arrows": "Move",
-      "E / Enter": "Interact",
-      "F": "Toggle 2.5HD Focal Shift",
-      "M": "Visual Showcase Menu",
-      "B": "Boss Battle",
-      "Q / R": "Rotate Camera"
-    },
-    "gamepad": {
-      "D-Pad / Stick": "Move",
-      "A": "Interact",
-      "Start": "Showcase Menu"
-    },
-    "touch": {
-      "Virtual D-Pad": "Move",
-      "Tap Tile / Sprite": "Walk or Interact"
-    }
+    "Move": "WASD / Arrows",
+    "Swap Hero": "Tab",
+    "Action": "Space / Enter",
+    "Menu": "Esc / M"
   },
   "theme": {
     "preset": "royal-velvet"
@@ -131,7 +120,28 @@
   "menus": {
     "start": {
       "title": "ASTRAL SANCTUM — SOVEREIGN OF THE ECLIPSE",
-      "items": ["Begin Eclipse Trial", "Summon Grimoire", "Atmosphere & Controls"]
+      "items": [
+        {
+          "label": "Begin Eclipse Trial",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Summon Grimoire",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "SANCTUM GRIMOIRE",
@@ -154,5 +164,7 @@
       "title": "Eclipse Breaker",
       "description": "Vanquish Aurelion, Sovereign of the Eclipse."
     }
-  ]
+  ],
+  "aestheticLineage": "Final Fantasy VI · VII · X · Legend of Dragoon · Kingdom Hearts 2",
+  "models": ["models/astral-pillar.obj", "models/eclipse-arch.obj", "models/star-banner.obj"]
 }

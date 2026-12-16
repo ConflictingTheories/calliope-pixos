@@ -154,18 +154,18 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Audio
 
-| Function                                                                                    | Description                                                             |
-| :------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
-| `pixos.crossfade_music(src: string, opts?: table)`                                          | Crossfades smoothly to a new BGM track via AudioSystem.                 |
-| `pixos.play_bgm(src: string, opts?: table)`                                                 | Starts background music with optional `{ loop, fadeIn, volume }` table. |
-| `pixos.play_sfx(src: string, loop?: boolean)`                                               | Plays a one-shot or looping sound effect.                               |
-| `pixos.play_stems(groupId: string, stems: table, opts?: table)`                             | Starts synchronized multi-stem adaptive music playback.                 |
-| `pixos.register_track_meta(url: string, meta: table)`                                       | Registers BPM, loop points, or display metadata for an audio track URL. |
-| `pixos.set_stem_weight(groupId: string, stemName: string, weight: number, fadeSec?: number)`| Adjusts the mix weight (0.0-1.0) of an adaptive music stem.             |
-| `pixos.set_volume(level: number)`                                                           | Sets the master volume.                                                 |
-| `pixos.stop_audio(name?: string)`                                                           | Stops a specific audio track or all SFX if name omitted.                |
-| `pixos.stop_bgm(fadeOut?: number)`                                                          | Stops the currently playing background music track.                     |
-| `pixos.stop_stems(groupId: string, fadeOut?: number)`                                       | Stops all active adaptive music stems for a group.                      |
+| Function                                                                                     | Description                                                             |
+| :------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `pixos.crossfade_music(src: string, opts?: table)`                                           | Crossfades smoothly to a new BGM track via AudioSystem.                 |
+| `pixos.play_bgm(src: string, opts?: table)`                                                  | Starts background music with optional `{ loop, fadeIn, volume }` table. |
+| `pixos.play_sfx(src: string, loop?: boolean)`                                                | Plays a one-shot or looping sound effect.                               |
+| `pixos.play_stems(groupId: string, stems: table, opts?: table)`                              | Starts synchronized multi-stem adaptive music playback.                 |
+| `pixos.register_track_meta(url: string, meta: table)`                                        | Registers BPM, loop points, or display metadata for an audio track URL. |
+| `pixos.set_stem_weight(groupId: string, stemName: string, weight: number, fadeSec?: number)` | Adjusts the mix weight (0.0-1.0) of an adaptive music stem.             |
+| `pixos.set_volume(level: number)`                                                            | Sets the master volume.                                                 |
+| `pixos.stop_audio(name?: string)`                                                            | Stops a specific audio track or all SFX if name omitted.                |
+| `pixos.stop_bgm(fadeOut?: number)`                                                           | Stops the currently playing background music track.                     |
+| `pixos.stop_stems(groupId: string, fadeOut?: number)`                                        | Stops all active adaptive music stems for a group.                      |
 
 ### BYOC
 
@@ -218,67 +218,67 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Cutscene
 
-| Function                                                               | Description                                                                       |
-| :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| Function                                                               | Description                                                                              |
+| :--------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
 | `pixos.play_cutscene(name: string)`                                    | Plays a .pxc cutscene file, .vfx.json timeline, inline @-script, or registered cutscene. |
-| `pixos.set_backdrop(backdrop: string \| table)`                        | Sets the active cutscene stage backdrop image or gradient.                        |
-| `pixos.show_cutout(sprite: string, cutout: string, position?: string)` | Displays a character portrait cutout on the cutscene stage (left, right, center). |
-| `pixos.skip_cutscene()`                                                | Skips the currently playing cutscene.                                             |
+| `pixos.set_backdrop(backdrop: string \| table)`                        | Sets the active cutscene stage backdrop image or gradient.                               |
+| `pixos.show_cutout(sprite: string, cutout: string, position?: string)` | Displays a character portrait cutout on the cutscene stage (left, right, center).        |
+| `pixos.skip_cutscene()`                                                | Skips the currently playing cutscene.                                                    |
 
 ### Dialogue
 
-| Function                                                                  | Description                                                                        |
-| :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------- |
-| `pixos.hide_dialogue()`                                                   | Hides the active dialogue box.                                                     |
-| `pixos.show_choice(prompt: string, options: table)`                       | Presents a branching choice menu and resolves with the 0-based selected index.     |
-| `pixos.show_dialogue(speakerOrText: string, textOrOpts?: string \| table)`| Displays a dialogue box with speaker name and text.                                |
-| `pixos.sprite_dialogue(sprite_id: string, text: string, options?: table)` | Returns a thunk that shows a dialogue bubble above a sprite (use inside `sync`).   |
+| Function                                                                   | Description                                                                      |
+| :------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `pixos.hide_dialogue()`                                                    | Hides the active dialogue box.                                                   |
+| `pixos.show_choice(prompt: string, options: table)`                        | Presents a branching choice menu and resolves with the 0-based selected index.   |
+| `pixos.show_dialogue(speakerOrText: string, textOrOpts?: string \| table)` | Displays a dialogue box with speaker name and text.                              |
+| `pixos.sprite_dialogue(sprite_id: string, text: string, options?: table)`  | Returns a thunk that shows a dialogue bubble above a sprite (use inside `sync`). |
 
 ### Effects
 
-| Function                                                                                                 | Description                                                                                                                |
-| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| `pixos.add_emitter(id: string, cfg: table)`                                                              | Adds a persistent 3D particle emitter to the active scene.                                                                 |
-| `pixos.add_light(id: string, cfg: table)`                                                                | Adds a dynamic point/directional light ({ pos, color, intensity, attenuation, flicker }).                                  |
-| `pixos.clear_particles()`                                                                                | Clears all active 3D particles from the scene.                                                                             |
-| `pixos.clear_pixel_vfx(kind?: string)`                                                                   | Clears all active pixel VFX or only the effects of a specific kind.                                                        |
-| `pixos.clear_post_effects()`                                                                             | Clears all active post-processing shader effects.                                                                          |
-| `pixos.disable_post_effect(name: string)`                                                                | Disables a single active post-processing shader effect.                                                                    |
-| `pixos.emit_particles(pos: table, cfg?: table)`                                                          | Emits a burst of particles at the given `{x, y, z}` position.                                                              |
-| `pixos.flash_screen(color?: table, durationMs?: number, intensity?: number)`                             | Triggers a dramatic screen impact flash that fades smoothly.                                                               |
-| `pixos.get_particle_count()`                                                                             | Returns the number of currently active 3D particles.                                                                       |
-| `pixos.hit_stop(ms: number)`                                                                             | Freezes gameplay simulation for impact freeze-frames while camera shake continues.                                         |
-| `pixos.list_pixel_vfx(category?: string)`                                                                | Returns the registered pixel VFX metadata table (id, category, label, duration).                                           |
-| `pixos.pause_pixel_vfx(paused?: boolean)`                                                                | Freezes/resumes the clock of all active pixel VFX and transitions.                                                         |
-| `pixos.play_pixel_vfx(preset: string, opts?: table)`                                                     | Plays a procedural pixel-art VFX burst. Accepts either (preset, {x, y, z, ...opts}) or (preset, x, y, {opts}).             |
-| `pixos.play_transition(kind?: string, opts?: table)`                                                     | Plays a pixel or shader screen transition effect (`{ duration, direction, ... }`).                                         |
-| `pixos.play_vfx(vfxPathOrDef: string \| table)`                                                          | Plays a `.vfx.json` timeline file or inline timeline definition object.                                                    |
-| `pixos.pulse_chromatic(amount?: number, durationMs?: number)`                                            | Pulses chromatic aberration color-channel separation on heavy impacts.                                                     |
-| `pixos.pulse_radial_blur(strength?: number, durationMs?: number, center?: table)`                        | Pulses anime/Disgaea-style radial zoom speed-lines blur from a focus point.                                                |
-| `pixos.register_vfx_definition(def: table)`                                                              | Registers a runtime VFX definition ({ id, base, label, overrides }) so it can be spawned by id.                            |
-| `pixos.remove_emitter(id: string)`                                                                       | Removes a 3D particle emitter by ID.                                                                                       |
-| `pixos.remove_light(id: string)`                                                                         | Removes a dynamic light by ID.                                                                                             |
-| `pixos.screen_shake(intensity?: number, duration?: number)`                                              | Shakes the camera/screen.                                                                                                  |
-| `pixos.set_atmosphere(cfg: table)`                                                                       | Applies atmospheric fog, ambient tint, and post-processing mood to the current zone.                                       |
-| `pixos.set_atmosphere_preset(preset: string, overrides?: table)`                                         | Applies a named atmosphere preset (astral, eclipse, celestial, clear) with optional overrides.                             |
-| `pixos.set_bloom(cfg: table)`                                                                            | Configures or tweens bloom post-processing ({ enabled, threshold, intensity, radius, duration }).                          |
+| Function                                                                                                 | Description                                                                                                                      |
+| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `pixos.add_emitter(id: string, cfg: table)`                                                              | Adds a persistent 3D particle emitter to the active scene.                                                                       |
+| `pixos.add_light(id: string, cfg: table)`                                                                | Adds a dynamic point/directional light ({ pos, color, intensity, attenuation, flicker }).                                        |
+| `pixos.clear_particles()`                                                                                | Clears all active 3D particles from the scene.                                                                                   |
+| `pixos.clear_pixel_vfx(kind?: string)`                                                                   | Clears all active pixel VFX or only the effects of a specific kind.                                                              |
+| `pixos.clear_post_effects()`                                                                             | Clears all active post-processing shader effects.                                                                                |
+| `pixos.disable_post_effect(name: string)`                                                                | Disables a single active post-processing shader effect.                                                                          |
+| `pixos.emit_particles(pos: table, cfg?: table)`                                                          | Emits a burst of particles at the given `{x, y, z}` position.                                                                    |
+| `pixos.flash_screen(color?: table, durationMs?: number, intensity?: number)`                             | Triggers a dramatic screen impact flash that fades smoothly.                                                                     |
+| `pixos.get_particle_count()`                                                                             | Returns the number of currently active 3D particles.                                                                             |
+| `pixos.hit_stop(ms: number)`                                                                             | Freezes gameplay simulation for impact freeze-frames while camera shake continues.                                               |
+| `pixos.list_pixel_vfx(category?: string)`                                                                | Returns the registered pixel VFX metadata table (id, category, label, duration).                                                 |
+| `pixos.pause_pixel_vfx(paused?: boolean)`                                                                | Freezes/resumes the clock of all active pixel VFX and transitions.                                                               |
+| `pixos.play_pixel_vfx(preset: string, opts?: table)`                                                     | Plays a procedural pixel-art VFX burst. Accepts either (preset, {x, y, z, ...opts}) or (preset, x, y, {opts}).                   |
+| `pixos.play_transition(kind?: string, opts?: table)`                                                     | Plays a pixel or shader screen transition effect (`{ duration, direction, ... }`).                                               |
+| `pixos.play_vfx(vfxPathOrDef: string \| table)`                                                          | Plays a `.vfx.json` timeline file or inline timeline definition object.                                                          |
+| `pixos.pulse_chromatic(amount?: number, durationMs?: number)`                                            | Pulses chromatic aberration color-channel separation on heavy impacts.                                                           |
+| `pixos.pulse_radial_blur(strength?: number, durationMs?: number, center?: table)`                        | Pulses anime/Disgaea-style radial zoom speed-lines blur from a focus point.                                                      |
+| `pixos.register_vfx_definition(def: table)`                                                              | Registers a runtime VFX definition ({ id, base, label, overrides }) so it can be spawned by id.                                  |
+| `pixos.remove_emitter(id: string)`                                                                       | Removes a 3D particle emitter by ID.                                                                                             |
+| `pixos.remove_light(id: string)`                                                                         | Removes a dynamic light by ID.                                                                                                   |
+| `pixos.screen_shake(intensity?: number, duration?: number)`                                              | Shakes the camera/screen.                                                                                                        |
+| `pixos.set_atmosphere(cfg: table)`                                                                       | Applies atmospheric fog, ambient tint, and post-processing mood to the current zone.                                             |
+| `pixos.set_atmosphere_preset(preset: string, overrides?: table)`                                         | Applies a named atmosphere preset (astral, eclipse, celestial, clear) with optional overrides.                                   |
+| `pixos.set_bloom(cfg: table)`                                                                            | Configures or tweens bloom post-processing ({ enabled, threshold, intensity, radius, duration }).                                |
 | `pixos.set_focal_shift(cfg: table)`                                                                      | Configures or tweens 2.5HD tilt-shift focal blur ({ enabled, focusY, focusRange, blurAmount, bokehBoost, tiltAngle, duration }). |
-| `pixos.set_fog(cfg: table)`                                                                              | Configures distance fog ({ enabled, color, near, far }).                                                                   |
-| `pixos.set_pixel_vfx_time_scale(scale: number)`                                                          | Sets a global playback speed multiplier for active pixel VFX (1 = normal).                                                 |
-| `pixos.set_post_effect(name: string, params?: table)`                                                    | Enables a post-processing shader effect and sets its uniform parameters.                                                   |
-| `pixos.set_skybox(shaderName: string)`                                                                   | Switches the active skybox shader at runtime (cosmic, sunset, morning, sky, neon, matrix).                                 |
-| `pixos.set_skybox_params(params: table)`                                                                 | Updates runtime uniforms for the active skybox shader ({ timeScale, tint, sunDir, density, ... }).                         |
-| `pixos.set_time_scale(scale: number, durationMs?: number)`                                               | Temporarily scales simulation speed (e.g., 0.25 for dramatic slow-mo).                                                     |
-| `pixos.tween_post_effect(name: string, params: table, durationMs?: number, disableOnComplete?: boolean)` | Smoothly tweens post-processing shader uniform parameters over time.                                                       |
-| `pixos.update_light(id: string, patch: table)`                                                           | Updates position, color, or intensity of an existing dynamic light.                                                        |
+| `pixos.set_fog(cfg: table)`                                                                              | Configures distance fog ({ enabled, color, near, far }).                                                                         |
+| `pixos.set_pixel_vfx_time_scale(scale: number)`                                                          | Sets a global playback speed multiplier for active pixel VFX (1 = normal).                                                       |
+| `pixos.set_post_effect(name: string, params?: table)`                                                    | Enables a post-processing shader effect and sets its uniform parameters.                                                         |
+| `pixos.set_skybox(shaderName: string)`                                                                   | Switches the active skybox shader at runtime (cosmic, sunset, morning, sky, neon, matrix).                                       |
+| `pixos.set_skybox_params(params: table)`                                                                 | Updates runtime uniforms for the active skybox shader ({ timeScale, tint, sunDir, density, ... }).                               |
+| `pixos.set_time_scale(scale: number, durationMs?: number)`                                               | Temporarily scales simulation speed (e.g., 0.25 for dramatic slow-mo).                                                           |
+| `pixos.tween_post_effect(name: string, params: table, durationMs?: number, disableOnComplete?: boolean)` | Smoothly tweens post-processing shader uniform parameters over time.                                                             |
+| `pixos.update_light(id: string, patch: table)`                                                           | Updates position, color, or intensity of an existing dynamic light.                                                              |
 
 ### Events
 
-| Function                                                      | Description                                                       |
-| :------------------------------------------------------------ | :---------------------------------------------------------------- |
-| `pixos.off(eventNameOrId: string, callback?: function)`       | Unsubscribes a previously registered event listener.              |
-| `pixos.on(eventName: string, callback: function, opts?: table)`| Subscribes to an engine or custom script event.                   |
-| `pixos.once(eventName: string, callback: function)`           | Subscribes to an engine or custom script event for a single firing.|
+| Function                                                        | Description                                                         |
+| :-------------------------------------------------------------- | :------------------------------------------------------------------ |
+| `pixos.off(eventNameOrId: string, callback?: function)`         | Unsubscribes a previously registered event listener.                |
+| `pixos.on(eventName: string, callback: function, opts?: table)` | Subscribes to an engine or custom script event.                     |
+| `pixos.once(eventName: string, callback: function)`             | Subscribes to an engine or custom script event for a single firing. |
 
 ### Flags
 
@@ -358,17 +358,17 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Inventory
 
-| Function                                                                      | Description                                                             |
-| :---------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| `pixos.add_gold(amount: number)`                                              | Adds (or subtracts) gold in the player inventory.                       |
-| `pixos.add_item(itemId: string, action?: boolean)`                            | Adds an item to the shared player inventory.                            |
-| `pixos.equip_item(charId: string, slotId: string, itemOrId: string \| table)` | Equips an item into the specified character equipment slot.             |
-| `pixos.get_item_def(id: string)`                                              | Returns an item definition from the project item database.              |
-| `pixos.give_item(charId: string, itemOrId: string \| table, qty?: number)`    | Adds an item to a specific character inventory.                         |
-| `pixos.has_item(charId: string, itemId: string, qty?: number)`                | Checks whether a character inventory contains at least qty of an item.  |
-| `pixos.remove_item(charId: string, itemId: string, qty?: number)`             | Removes an item quantity from a character inventory.                    |
-| `pixos.unequip_item(charId: string, slotId: string)`                          | Unequips the item in the specified character equipment slot.            |
-| `pixos.use_item(charId: string, itemId: string)`                              | Uses a consumable item on the given character.                          |
+| Function                                                                      | Description                                                            |
+| :---------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| `pixos.add_gold(amount: number)`                                              | Adds (or subtracts) gold in the player inventory.                      |
+| `pixos.add_item(itemId: string, action?: boolean)`                            | Adds an item to the shared player inventory.                           |
+| `pixos.equip_item(charId: string, slotId: string, itemOrId: string \| table)` | Equips an item into the specified character equipment slot.            |
+| `pixos.get_item_def(id: string)`                                              | Returns an item definition from the project item database.             |
+| `pixos.give_item(charId: string, itemOrId: string \| table, qty?: number)`    | Adds an item to a specific character inventory.                        |
+| `pixos.has_item(charId: string, itemId: string, qty?: number)`                | Checks whether a character inventory contains at least qty of an item. |
+| `pixos.remove_item(charId: string, itemId: string, qty?: number)`             | Removes an item quantity from a character inventory.                   |
+| `pixos.unequip_item(charId: string, slotId: string)`                          | Unequips the item in the specified character equipment slot.           |
+| `pixos.use_item(charId: string, itemId: string)`                              | Uses a consumable item on the given character.                         |
 
 ### Localization
 
@@ -381,19 +381,19 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Math
 
-| Function                           | Description                                             |
-| :--------------------------------- | :------------------------------------------------------ |
-| `pixos.vec_sub(a: table, b: table)`| Subtracts vector b from vector a.                       |
-| `pixos.vector(tbl: table)`         | Constructs a 3D `Vector` from `{ x, y, z }` or array.   |
+| Function                            | Description                                           |
+| :---------------------------------- | :---------------------------------------------------- |
+| `pixos.vec_sub(a: table, b: table)` | Subtracts vector b from vector a.                     |
+| `pixos.vector(tbl: table)`          | Constructs a 3D `Vector` from `{ x, y, z }` or array. |
 
 ### Mode
 
-| Function                                                     | Description                                                                             |
-| :----------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| `pixos.get_mode()`                                           | Returns the name of the currently active gameplay mode.                                 |
-| `pixos.register_mode(modeId: string, handlers: table)`       | Registers a mode with `{ setup, update, teardown, checkInput, onSelect, picker }`.      |
-| `pixos.set_mode(modeId: string, params?: table)`             | Switches to a registered gameplay mode.                                                 |
-| `pixos.set_mode_mappings(modeName: string, mappings: table)` | Sets custom input action mappings for a gameplay mode.                                  |
+| Function                                                     | Description                                                                        |
+| :----------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `pixos.get_mode()`                                           | Returns the name of the currently active gameplay mode.                            |
+| `pixos.register_mode(modeId: string, handlers: table)`       | Registers a mode with `{ setup, update, teardown, checkInput, onSelect, picker }`. |
+| `pixos.set_mode(modeId: string, params?: table)`             | Switches to a registered gameplay mode.                                            |
+| `pixos.set_mode_mappings(modeName: string, mappings: table)` | Sets custom input action mappings for a gameplay mode.                             |
 
 ### Network
 
@@ -429,26 +429,26 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Sprites
 
-| Function                                                                                                    | Description                                                                           |
-| :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| `pixos.destroy_object(objectId: string)`                                                                    | Removes a 3D object from the active zone and clears its physics and light.            |
-| `pixos.destroy_sprite(spriteId: string)`                                                                    | Removes a sprite from the active zone and clears its physics and light.               |
-| `pixos.get_avatar()`                                                                                        | Returns the active player avatar sprite.                                              |
-| `pixos.get_caller()`                                                                                        | Gets the sprite that triggered this script.                                           |
-| `pixos.get_sprite(spriteId: string)`                                                                        | Returns the sprite instance for the given ID, or nil.                                 |
-| `pixos.get_sprite_pos(spriteId: string)`                                                                    | Returns the current {x, y, z} position of a sprite.                                   |
-| `pixos.get_subject()`                                                                                       | Gets the subject sprite (e.g., the one being interacted with).                        |
-| `pixos.hide_object(objectId: string)`                                                                       | Hides a 3D object and disables its blocking collision.                                |
-| `pixos.hide_sprite(spriteId: string)`                                                                       | Hides a sprite and disables its blocking collision.                                   |
-| `pixos.move_sprite(sprite_id: string, location: table, running?: boolean)`                                  | Steps a sprite by `(dx, dy)` or returns a pathfinding thunk (use `move_to` for async).|
-| `pixos.move_to(spriteId: string, x: number, y: number, opts?: table)`                                       | Pathfinds and smoothly moves a sprite to tile coordinates (x, y).                     |
-| `pixos.play_sprite_anim(spriteId: string, animName: string, opts?: table)`                                  | Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).  |
-| `pixos.remove_sprite_layer(spriteId: string, slot: string)`                                                 | Removes an overlay layer slot from a sprite.                                          |
-| `pixos.set_sprite_facing(spriteId: string, direction: string)`                                              | Sets the facing direction of a sprite (up, down, left, right).                        |
-| `pixos.set_sprite_layer(spriteId: string, slot: string, defOrSrc: string \| table, tint?: string \| table)` | Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite. |
-| `pixos.set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)`                          | Toggles visibility of a modular overlay layer on a sprite.                            |
-| `pixos.set_sprite_pos(spriteId: string, x: number, y: number, z?: number)`                                  | Teleports a sprite to the given coordinates.                                          |
-| `pixos.set_sprite_tint(spriteId: string, slotOrTint: string \| table, maybeTint?: string \| table)`         | Sets the color tint of a sprite or a specific overlay layer slot.                     |
+| Function                                                                                                    | Description                                                                            |
+| :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| `pixos.destroy_object(objectId: string)`                                                                    | Removes a 3D object from the active zone and clears its physics and light.             |
+| `pixos.destroy_sprite(spriteId: string)`                                                                    | Removes a sprite from the active zone and clears its physics and light.                |
+| `pixos.get_avatar()`                                                                                        | Returns the active player avatar sprite.                                               |
+| `pixos.get_caller()`                                                                                        | Gets the sprite that triggered this script.                                            |
+| `pixos.get_sprite(spriteId: string)`                                                                        | Returns the sprite instance for the given ID, or nil.                                  |
+| `pixos.get_sprite_pos(spriteId: string)`                                                                    | Returns the current {x, y, z} position of a sprite.                                    |
+| `pixos.get_subject()`                                                                                       | Gets the subject sprite (e.g., the one being interacted with).                         |
+| `pixos.hide_object(objectId: string)`                                                                       | Hides a 3D object and disables its blocking collision.                                 |
+| `pixos.hide_sprite(spriteId: string)`                                                                       | Hides a sprite and disables its blocking collision.                                    |
+| `pixos.move_sprite(sprite_id: string, location: table, running?: boolean)`                                  | Steps a sprite by `(dx, dy)` or returns a pathfinding thunk (use `move_to` for async). |
+| `pixos.move_to(spriteId: string, x: number, y: number, opts?: table)`                                       | Pathfinds and smoothly moves a sprite to tile coordinates (x, y).                      |
+| `pixos.play_sprite_anim(spriteId: string, animName: string, opts?: table)`                                  | Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).   |
+| `pixos.remove_sprite_layer(spriteId: string, slot: string)`                                                 | Removes an overlay layer slot from a sprite.                                           |
+| `pixos.set_sprite_facing(spriteId: string, direction: string)`                                              | Sets the facing direction of a sprite (up, down, left, right).                         |
+| `pixos.set_sprite_layer(spriteId: string, slot: string, defOrSrc: string \| table, tint?: string \| table)` | Attaches or replaces a modular overlay layer (hair, armor, weapon, etc.) on a sprite.  |
+| `pixos.set_sprite_layer_visible(spriteId: string, slot: string, visible: boolean)`                          | Toggles visibility of a modular overlay layer on a sprite.                             |
+| `pixos.set_sprite_pos(spriteId: string, x: number, y: number, z?: number)`                                  | Teleports a sprite to the given coordinates.                                           |
+| `pixos.set_sprite_tint(spriteId: string, slotOrTint: string \| table, maybeTint?: string \| table)`         | Sets the color tint of a sprite or a specific overlay layer slot.                      |
 
 ### State
 
@@ -501,21 +501,21 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Zone
 
-| Function                                                                     | Description                                                                                                                                                    |
-| :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pixos.add_trigger_volume(spec: table)`                                      | Registers a spatial trigger volume in the active zone.                                                                                                         |
-| `pixos.build_procedural_zone(zoneId: string, specTable: table)`              | Sandboxed procedural terrain builder for generated dungeon or zone floors.                                                                                     |
-| `pixos.can_walk(x: number, y: number)`                                       | Checks whether tile coordinates (x, y) are walkable.                                                                                                           |
-| `pixos.get_cell_height(x: number, y: number, currentZ?: number)`             | Returns the terrain or elevated deck height at tile (x, y). Defaults currentZ to the active avatar Z so overpasses and underpasses disambiguate automatically. |
-| `pixos.get_world()`                                                          | Returns the world object containing all zones.                                                                                                                 |
-| `pixos.get_zone()`                                                           | Returns the current active zone object.                                                                                                                        |
-| `pixos.load_zone(zone_name: string)`                                         | Loads a zone from the package and transitions to it.                                                                                                           |
-| `pixos.load_zone_from_zip(zone_name: string, zip: ZipObject)`                | Loads a zone from a specific zip package.                                                                                                                      |
-| `pixos.remove_all_zones()`                                                   | Unloads all currently loaded zones from the world.                                                                                                             |
-| `pixos.remove_trigger_volume(id: string)`                                    | Removes a spatial trigger volume from the active zone by ID.                                                                                                   |
-| `pixos.run_trigger(triggerId: string, context?: table)`                      | Invokes a named trigger handler in the active zone.                                                                                                            |
-| `pixos.transition_zone(zoneId: string, effect?: string, duration?: number, targetPos?: table)` | Transitions to another zone with an optional transition effect, duration, and spawn point.                                                    |
-| `pixos.travel_portal(portalId: string)`                                      | Travels through a named portal in the current zone.                                                                                                            |
+| Function                                                                                       | Description                                                                                                                                                    |
+| :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pixos.add_trigger_volume(spec: table)`                                                        | Registers a spatial trigger volume in the active zone.                                                                                                         |
+| `pixos.build_procedural_zone(zoneId: string, specTable: table)`                                | Sandboxed procedural terrain builder for generated dungeon or zone floors.                                                                                     |
+| `pixos.can_walk(x: number, y: number)`                                                         | Checks whether tile coordinates (x, y) are walkable.                                                                                                           |
+| `pixos.get_cell_height(x: number, y: number, currentZ?: number)`                               | Returns the terrain or elevated deck height at tile (x, y). Defaults currentZ to the active avatar Z so overpasses and underpasses disambiguate automatically. |
+| `pixos.get_world()`                                                                            | Returns the world object containing all zones.                                                                                                                 |
+| `pixos.get_zone()`                                                                             | Returns the current active zone object.                                                                                                                        |
+| `pixos.load_zone(zone_name: string)`                                                           | Loads a zone from the package and transitions to it.                                                                                                           |
+| `pixos.load_zone_from_zip(zone_name: string, zip: ZipObject)`                                  | Loads a zone from a specific zip package.                                                                                                                      |
+| `pixos.remove_all_zones()`                                                                     | Unloads all currently loaded zones from the world.                                                                                                             |
+| `pixos.remove_trigger_volume(id: string)`                                                      | Removes a spatial trigger volume from the active zone by ID.                                                                                                   |
+| `pixos.run_trigger(triggerId: string, context?: table)`                                        | Invokes a named trigger handler in the active zone.                                                                                                            |
+| `pixos.transition_zone(zoneId: string, effect?: string, duration?: number, targetPos?: table)` | Transitions to another zone with an optional transition effect, duration, and spawn point.                                                                     |
+| `pixos.travel_portal(portalId: string)`                                                        | Travels through a named portal in the current zone.                                                                                                            |
 
 ## Sandbox Restrictions
 

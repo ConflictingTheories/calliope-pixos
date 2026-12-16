@@ -1,0 +1,4 @@
+-- Canonical mode teardown hook
+if pixos.hide_action_menu then pixos.hide_action_menu() end
+if pixos.hide_interaction_prompt then pixos.hide_interaction_prompt() end
+if pixos.clear_tile_highlights then pixos.clear_tile_highlights() end

@@ -14,5 +14,6 @@
     "battle": ["b"],
     "cancel": ["Escape"],
     "bind_camera": null
-  }
+  },
+  "teardown": "teardown.pxs"
 }

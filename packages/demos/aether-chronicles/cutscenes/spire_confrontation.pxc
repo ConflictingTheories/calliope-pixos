@@ -1,0 +1,13 @@
+# Aether Chronicles — Act II: Awakening of the Aether Sentinel
+@char Kael sprite=sprites/kael.json portrait=textures/portraits/kael.png
+@char Lyra sprite=sprites/lyra.json portrait=textures/portraits/lyra.png
+@char Pip sprite=sprites/pip.json portrait=textures/portraits/pip.png
+@transition bayer_fade [duration=500]
+@camera zoom 10.0 [duration=650]
+@vfx vfx/geo_chain_burst.vfx.json
+@effect shake 260
+Pip: Massive harmonic spike straight ahead! The Aether Sentinel just locked all four corner Geo Crystals onto the Spire floor!
+Lyra: Look at the panel colors—if we shatter the resonance crystals in sequence, the Geo Chain will strip its barrier in a single turn.
+Kael: Stay in formation. We break the lattice, silence the Sentinel, and claim the Spire!
+@camera pop 350
+@end

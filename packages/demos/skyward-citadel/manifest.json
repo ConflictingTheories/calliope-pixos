@@ -46,7 +46,11 @@
     "audio/sfx/slash.ogg",
     "audio/sfx/pickup.ogg"
   ],
-  "cutscenes": ["cutscenes/lyra_talk.pxc", "cutscenes/victory.pxc"],
+  "cutscenes": [
+    "cutscenes/lyra_talk.pxc",
+    "cutscenes/victory.pxc",
+    "cutscenes/sentinel_challenge.pxc"
+  ],
   "scripts": [
     "scripts/sprites/hero.pxs",
     "scripts/sprites/lyra_npc.pxs",
@@ -115,7 +119,28 @@
   "menus": {
     "start": {
       "title": "SKYWARD CITADEL",
-      "items": ["Ascend the Citadel", "Relic & Acrobatics Guide", "Controls"]
+      "items": [
+        {
+          "label": "Ascend the Citadel",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Relic & Acrobatics Guide",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "CITADEL PAUSE",
@@ -150,5 +175,12 @@
       "title": "Lord of the Sky Spire",
       "description": "Topple the Spire Guardian atop the Sky Spire summit."
     }
-  ]
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Jump": "Space (Shift=Run)",
+    "Combo": "J / F (Air Plunge)",
+    "Menu": "Esc / M"
+  },
+  "aestheticLineage": "Jak & Daxter · Sly Cooper 2 · Prince of Persia · Ratchet & Clank"
 }

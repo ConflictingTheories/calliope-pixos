@@ -252,14 +252,7 @@ describe('Console Demo Boot E2E (GLEngine.init + SpritzPlayer.loadValidatedZip)'
       const rafStub = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
       vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
-      const engine = new GLEngine(
-        canvas,
-        hudCanvas,
-        mipmapCanvas,
-        fileInput,
-        1280,
-        720
-      );
+      const engine = new GLEngine(canvas, hudCanvas, mipmapCanvas, fileInput, 1280, 720);
       engines.push(engine);
       engine.manifestUrl = null;
       engine.gameFile = file;

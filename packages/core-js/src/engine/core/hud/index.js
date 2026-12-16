@@ -170,7 +170,7 @@ export default class Hud {
 
     // Apply HUD style with crisp system/monospace fallback
     this.applyStyle({
-      font: "bold 18px 'invasion2000', 'JetBrains Mono', ui-monospace, system-ui, sans-serif",
+      font: "bold 18px 'minecraftia', 'JetBrains Mono', ui-monospace, system-ui, sans-serif",
       textAlign: 'center',
       textBaseline: 'middle',
       fillStyle: colours?.background || '#333',
@@ -252,7 +252,7 @@ export default class Hud {
   /**
    * Applies style configuration to the canvas context.
    * @param {Object} styleConfig - The style properties to apply.
-   * @param {string} [styleConfig.font='20px invasion2000'] - Font style.
+   * @param {string} [styleConfig.font='20px minecraftia'] - Font style.
    * @param {string} [styleConfig.textAlign='center'] - Text alignment.
    * @param {string} [styleConfig.textBaseline='middle'] - Text baseline.
    * @param {string} [styleConfig.fillStyle='#ffffff'] - Fill color.
@@ -261,7 +261,7 @@ export default class Hud {
   applyStyle = styleConfig => {
     // Apply style to the context
     const defaultStyle = {
-      font: '20px invasion2000',
+      font: '20px minecraftia',
       textAlign: 'center',
       textBaseline: 'middle',
       fillStyle: '#ffffff',
@@ -280,7 +280,7 @@ export default class Hud {
       const mode = this.engine?.spritz?.world?.modeManager?.getMode();
       if (!mode) return;
       this.applyStyle({
-        font: '18px invasion2000',
+        font: '18px minecraftia',
         textAlign: 'left',
         textBaseline: 'top',
         fillStyle: '#ff0',
@@ -377,7 +377,11 @@ export default class Hud {
       world.spriteList.forEach(sprite => {
         if (!sprite.pos) return;
         try {
-          const screenPos = this.projectWorldToScreen(sprite.pos.x, sprite.pos.y, sprite.pos.z + 0.5);
+          const screenPos = this.projectWorldToScreen(
+            sprite.pos.x,
+            sprite.pos.y,
+            sprite.pos.z + 0.5
+          );
           if (screenPos && !screenPos.behind) {
             ctx.fillStyle = '#ff0';
             ctx.fillText(`${sprite.id}: z=${sprite.pos.z.toFixed(2)}`, screenPos.x, screenPos.y);

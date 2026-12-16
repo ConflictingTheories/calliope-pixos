@@ -1,0 +1,14 @@
+# Astral Sanctum — Act II: Convergence of the Shards
+@mode live
+@skybox cosmic
+@fog 0.018 #1a0826
+@bloom 1.0
+@atmosphere dusk
+@camera zoom 9.8 [duration=600]
+@vfx eclipse_cataclysm
+@effect shake 320
+Aurelion: You endure the twilight... Then witness the true weight of an unsetting eclipse!
+Sera: The three Eclipse Shards are locking into resonance above the dais! Orion—now!
+Orion: Hold the line, Starbearer! Break the Shards with Bahamut's radiance before the convergence completes!
+@camera pop 350
+@end

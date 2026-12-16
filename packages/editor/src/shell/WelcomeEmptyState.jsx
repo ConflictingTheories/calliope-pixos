@@ -53,8 +53,8 @@ export function WelcomeEmptyState({
       </div>
       <h2 className="editor-empty-state__title">Start with a world.</h2>
       <p className="editor-empty-state__desc">
-        Play a finished cartridge, or make your own from a template. Everything is local-first: your
-        worlds stay on your machine until you choose to share them.
+        Play a finished Spritz, or make your own from a genre template. Everything is local-first:
+        your worlds stay on your machine until you choose to share them.
       </p>
       <div className="editor-start-hero">
         <button
@@ -98,6 +98,13 @@ export function WelcomeEmptyState({
       </div>
       {modals.showMoreStart && (
         <div className="editor-empty-state__more">
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('astral-sanctum')}
+          >
+            Astral Sanctum (boss showcase)
+          </UIButton>
           <UIButton
             variant="secondary"
             size="medium"
@@ -197,7 +204,35 @@ export function WelcomeEmptyState({
                     <span className="editor-quickstart-card__level">{t.difficulty}</span>
                   )}
                 </div>
+                {t.genre && (
+                  <div style={{ fontSize: 11, opacity: 0.78, marginBottom: 4 }}>{t.genre}</div>
+                )}
                 <p className="editor-quickstart-card__desc">{t.description}</p>
+                {Array.isArray(t.teaches) && t.teaches.length > 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 4,
+                      marginTop: 8,
+                      fontSize: 10,
+                      opacity: 0.85,
+                    }}
+                  >
+                    {t.teaches.map(skill => (
+                      <span
+                        key={skill}
+                        style={{
+                          padding: '2px 6px',
+                          borderRadius: 4,
+                          background: 'rgba(255,255,255,0.08)',
+                        }}
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </button>
             ))}
           </div>

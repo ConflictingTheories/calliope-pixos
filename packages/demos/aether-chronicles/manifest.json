@@ -38,7 +38,11 @@
     "audio/sfx/chime.ogg",
     "audio/sfx/hit.ogg"
   ],
-  "cutscenes": ["cutscenes/sanctuary_intro.pxc", "cutscenes/spire_victory.pxc"],
+  "cutscenes": [
+    "cutscenes/sanctuary_intro.pxc",
+    "cutscenes/spire_victory.pxc",
+    "cutscenes/spire_confrontation.pxc"
+  ],
   "settings": {
     "resolution": [1280, 720],
     "fullscreen": false,
@@ -78,7 +82,28 @@
   "menus": {
     "start": {
       "title": "AETHER CHRONICLES: ECO BASTION",
-      "items": ["New Expedition", "Geo Chain Field Guide", "Controls"]
+      "items": [
+        {
+          "label": "New Expedition",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Geo Chain Field Guide",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "EXPEDITION MENU",
@@ -109,5 +134,12 @@
       "title": "Geo Chain Tactician",
       "description": "Defeat the Aether Sentinel atop the Aether Spire."
     }
-  ]
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Interact": "Space / E",
+    "Camera": "Q / E · V",
+    "Menu": "Esc / M"
+  },
+  "aestheticLineage": "Star Ocean 3 · Rogue Galaxy · Jak & Daxter · Disgaea 2"
 }

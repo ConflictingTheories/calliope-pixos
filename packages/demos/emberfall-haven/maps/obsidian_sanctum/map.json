@@ -121,5 +121,21 @@
       "id": "sanctum_init",
       "trigger": "zone/obsidian_sanctum_load"
     }
+  ],
+  "lights": [
+    {
+      "id": "sanctum_hearth_altar",
+      "pos": [8, 6, 5],
+      "color": [1, 0.54, 0.24],
+      "range": 15,
+      "intensity": 1.2
+    },
+    {
+      "id": "obsidian_void_rim",
+      "pos": [8, 12, 7],
+      "color": [0.46, 0.36, 0.86],
+      "range": 16,
+      "intensity": 0.8
+    }
   ]
 }

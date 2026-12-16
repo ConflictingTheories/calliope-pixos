@@ -2,41 +2,40 @@
 @char Kael sprite=sprites/kael.json portrait=textures/portraits/kael.png
 @char Lyra sprite=sprites/lyra.json portrait=textures/portraits/lyra.png
 @char Pip sprite=sprites/pip.json portrait=textures/portraits/pip.png
-@transition bayer_fade [duration=450]
-@camera zoom 10.5 [duration=600]
+@transition bayer_fade [duration=550]
+@camera zoom 10.2 [duration=700]
 @vfx vfx/eco_surge.vfx.json
-Lyra: Feel that bass drop under the flagstones, Kael? The Blue Eco Fountain hasn't hummed like this since the Starfall Collapse.
-@camera zoom 11.4 [duration=350]
-Kael: Every obelisk in the courtyard is vibrating in sync. Either the Precursor Conduit is waking up, or somebody left a giant subwoofer in the Spire.
-@effect shake 220
-Pip: Worse, dood! My scanner just redlined! The Aether Spire is siphoning every Geo Panel on the plateau—we're talking full Matrix-level grid distortion!
-Lyra: Spare me the green rain, Pip. Take the Blue Eco pill and we hit the Spire like a freight train; take the Geo Chain pill and we turn the Sentinel's own floor into a disco inferno.
-Pip: Would you like to know more, dood?! Pick our tactical doctrine before we breach the northern Rune Portal!
-? Channel Blue Eco Overcharge ("Dodge this." +ATK focus) -> doctrine_eco
-? Prepare Geo Chain Protocols ("Big bada-boom!" +Tactical focus) -> doctrine_geo
-? Ask Pip about the hidden Precursor Chest -> chest_hint
+Lyra: Listen to the flagstones, Kael. The Blue Eco Fountain has lain silent since the Starfall Collapse... yet tonight the whole sanctuary is singing.
+@camera zoom 11.4 [duration=420]
+Kael: Every Precursor obelisk along the terrace is resonating in harmony. Either the Conduit Seal is waking on its own, or something atop the Spire is drawing power from the basin.
+@effect shake 240
+Pip: Confirmed on the aether-scope! The Spire's harmonic core is siphoning every Geo Panel across the plateau. If the cascade completes, the old defense lattice will lock the valley down for another century.
+Lyra: Then we ascend before the lattice seals. If we overload our blades at the Blue Eco Fountain, we break the Sentinel's vanguard by force. Or we invert the Geo Panels on the Spire terrace and turn its own field against it.
+Kael: A decisive strike or a chained Geo collapse. Either way, we don't leave the Spire standing under the Sentinel's command.
+Pip: Before we step through the northern Rune Portal, set our expedition doctrine, Captain:
+? Channel Blue Eco Overcharge (Vanguard Strike · +ATK focus) -> doctrine_eco
+? Prepare Geo Chain Protocols (Tactical Lattice · Chain AoE focus) -> doctrine_geo
+? Ask Pip about the Precursor Relic Cache -> chest_hint
 
 @label doctrine_eco
 @do setFlag aether_doctrine eco
 @vfx vfx/eco_surge.vfx.json
-@camera zoom 11.8 [duration=300]
-Kael: No speeches. We hit fast, swap squad members on [Tab], and crack the Sentinel before its shields cycle. Blue Eco Overcharge!
-Lyra: Bold, reckless, and mildly theatrical. I'll weave Starlight Flare AoE from range while you draw its fire.
-@camera pop 300
+Kael: Blue Eco Overcharge. Let the Conduit carry our edge straight through the Sentinel's plating.
+Lyra: Synchronizing weapon coils now. When you're ready, step onto the northern Rune Portal and we'll breach the Spire.
+@camera pop 350
 @end
 
 @label doctrine_geo
 @do setFlag aether_doctrine geo
 @vfx vfx/geo_chain_burst.vfx.json
-@effect shake 300
-Lyra: Now you're thinking in four dimensions. Inside the Spire, Crimson Might boosts ATK, Azure Aegis cuts damage, and Emerald Regen patches us up every turn.
-Pip: And when I trigger Geo Chain Detonate, dood? BIG BADA-BOOM! Every lit panel cascades right into the Sentinel's face!
-@camera pop 300
+Kael: Geo Chain Protocols. Shatter the Spire's harmonic crystals in sequence and let the resonance cascade do the heavy lifting.
+Pip: Calibrating Geo-grid overlays! Watch the glowing floor tiles on the Spire—one well-placed break can turn the entire battlefield!
+@camera pop 350
 @end
 
 @label chest_hint
 @do setFlag aether_chest_hint true
-Pip: Psst—check the southwest ruins before you warp, dood! There's a Precursor Chest with a Gunblade Core and three Aether Potions. Consider it your tactical Multipass!
-Lyra: Grab the gear, then step through the northern Rune Portal—or press [B] when you're ready to drop in hot.
-@camera pop 300
+Pip: My scanner picked up a Precursor Gunblade Core sealed inside the eastern sanctuary chest. Grab it before we warp north—its resonance will tip the scales against the Sentinel!
+Lyra: Smart thinking. Check the eastern alcove, then meet me at the northern Rune Portal.
+@camera pop 350
 @end

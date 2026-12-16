@@ -146,12 +146,7 @@ export class Camera {
     return degToRad(this._pitchDeg);
   }
   set pitch(rad) {
-    this._pitchDeg = clamp(
-      (rad * 180) / Math.PI,
-      MIN_PITCH_DEG,
-      MAX_PITCH_DEG,
-      DEFAULT_PITCH_DEG
-    );
+    this._pitchDeg = clamp((rad * 180) / Math.PI, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
   }
 
   /**
@@ -838,12 +833,7 @@ export class Camera {
       }
     }
     if (typeof this._pitchTargetDeg === 'number') {
-      const targetP = clamp(
-        this._pitchTargetDeg,
-        MIN_PITCH_DEG,
-        MAX_PITCH_DEG,
-        DEFAULT_PITCH_DEG
-      );
+      const targetP = clamp(this._pitchTargetDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
       const curr = this.getPitchDeg();
       const next = curr + (targetP - curr) * 0.18;
       this._setOrientationDeg(undefined, next);
@@ -1087,7 +1077,12 @@ export class Camera {
     }
     this._pitchDeg = clamp(this._pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG, DEFAULT_PITCH_DEG);
     if (Number.isFinite(this.cameraDistance)) {
-      this.cameraDistance = clamp(this.cameraDistance, MIN_DISTANCE, MAX_DISTANCE, DEFAULT_DISTANCE);
+      this.cameraDistance = clamp(
+        this.cameraDistance,
+        MIN_DISTANCE,
+        MAX_DISTANCE,
+        DEFAULT_DISTANCE
+      );
     }
     this._rebuildViewMatrix();
   };

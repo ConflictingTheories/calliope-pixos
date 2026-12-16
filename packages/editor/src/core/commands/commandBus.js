@@ -131,7 +131,6 @@ export class CommandBus {
     this.notifyUndoStateChanged();
   }
 
-
   /**
    * Human label for the next undoable action, or null when nothing can undo.
    * @returns {string|null}

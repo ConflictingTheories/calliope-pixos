@@ -74,7 +74,22 @@ Now walking into the portal takes you to the dungeon, arriving at the linked por
 
 ## 7. Export
 
-When ready, use **Export** (Ctrl+K → "Export") to write a single `.pxz` cartridge that others can play in the PixoSpritz Console or Player. Uploading to the PixoSpritz Hub will be available when the hub launches.
+When ready, use **Export** (Ctrl+K → "Export") to write a single `.pxz` **Spritz** package that anyone can play in PixoSpritz Console, embed on the web, or remix in PixoSpritz Studio. Publish verified `.pxz` Spritzes and `.pxpack` asset kits through the **Creator Portal**.
+
+## 8. Beginner → Intermediate → Advanced Template Pipeline
+
+Start from a goal-shaped template in Studio (`Welcome → Start from a template`):
+
+| Tier             | Template                    | Genre                      | Teaches                                                            |
+| ---------------- | --------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| **Beginner**     | `hello-world`               | Interactive Diorama        | Zones & Tilemaps, Sprites & Camera, First Trigger                  |
+| **Beginner**     | `blank` (Starter Courtyard) | Top-Down Adventure         | Multi-Zone Portals, Flags & Quests, NPC Dialogue                   |
+| **Beginner**     | `dialogue-sequence`         | Visual Novel / Narrative   | SpritzCut 2.0 (`.pxc`), Branching Choices, Portraits               |
+| **Intermediate** | `pixel-art-challenge`       | Arcade Puzzle              | Custom Pixel VFX, Timer & Score HUD, Tile Interactions             |
+| **Intermediate** | `space-shooter`             | Sci-Fi Arcade              | Custom Game Modes, Projectiles & Waves, Dynamic Particles          |
+| **Intermediate** | `action-platformer`         | 2.5HD Action-Platformer    | Multi-Elevation Heights, Jump & Gravity Physics, Relic Pickups     |
+| **Advanced**     | `tactical-grid-rpg`         | Tactical Strategy RPG      | Turn Order & Grid Highlighting, Geo Panels, Battle & Explore Modes |
+| **Advanced**     | `multiplayer-plaza`         | Multiplayer Social & Arena | WebSocket Zone Sync, Shared Beacons & Emotes, Co-op & Duel Modes   |
 
 ## Next Steps
 

@@ -1098,13 +1098,23 @@ export default function TilesetEditor({
                         </span>
                       )}
                       <span
-                        style={{ display: 'inline-flex', gap: 2, marginLeft: 4, fontSize: 10, opacity: 0.85 }}
+                        style={{
+                          display: 'inline-flex',
+                          gap: 2,
+                          marginLeft: 4,
+                          fontSize: 10,
+                          opacity: 0.85,
+                        }}
                         aria-hidden="true"
                       >
                         {data.animations?.[name] ? <span title="Animated">🎞️</span> : null}
                         {data.emissive?.[name] ? <span title="Emissive glow">✨</span> : null}
-                        {data.tileLights?.[name] ? <span title="Attached point light">💡</span> : null}
-                        {data.tileEmitters?.[name] ? <span title="Attached particle emitter">🔥</span> : null}
+                        {data.tileLights?.[name] ? (
+                          <span title="Attached point light">💡</span>
+                        ) : null}
+                        {data.tileEmitters?.[name] ? (
+                          <span title="Attached particle emitter">🔥</span>
+                        ) : null}
                       </span>
                     </span>
                     <small>

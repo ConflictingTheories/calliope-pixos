@@ -178,15 +178,24 @@ export default class GLEngine {
     this.localization = this.context.registerService('localization', new LocalizationManager(this));
 
     /** @type {AvatarBundleManager} Portable `.pxa` Universal Avatar (BYOC) manager */
-    this.avatarBundleManager = this.context.registerService('avatars', new AvatarBundleManager(this));
+    this.avatarBundleManager = this.context.registerService(
+      'avatars',
+      new AvatarBundleManager(this)
+    );
 
     /** @type {PixelVfxOverlayRenderer} Dual-buffer pixel-art VFX & transition overlay renderer */
-    this.pixelVfxRenderer = this.context.registerService('pixelVfx', new PixelVfxOverlayRenderer(this));
+    this.pixelVfxRenderer = this.context.registerService(
+      'pixelVfx',
+      new PixelVfxOverlayRenderer(this)
+    );
 
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = this.context.registerService('identity', new IdentityContext(null));
     /** @type {PermissionEvaluator} - package access control */
-    this.permissionEvaluator = this.context.registerService('permissions', this.identityContext.permissions);
+    this.permissionEvaluator = this.context.registerService(
+      'permissions',
+      this.identityContext.permissions
+    );
     /** @type {WorldMerger|null} - lazy, built once spritz.world exists */
     this._worldMerger = null;
 

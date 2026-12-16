@@ -59,7 +59,7 @@ export default function LauncherView({
       <section className="launcher-card" aria-labelledby="launcher-heading">
         <div className="hub-header">
           <div>
-            <p className="launcher-kicker">PIXOSPRITZ CONSOLE · WEB CARTRIDGE PLAYER</p>
+            <p className="launcher-kicker">PIXOSPRITZ CONSOLE · WEB SPRITZ PLAYER</p>
             <h1 id="launcher-heading">One spritz, every screen</h1>
             <p className="launcher-copy">
               Play public <code>.pxz</code> spritzes right in your browser, carry your portable{' '}
@@ -294,7 +294,7 @@ export default function LauncherView({
         )}
 
         <div className="launcher-divider">
-          <span>OR OPEN LOCAL CARTRIDGE / URL</span>
+          <span>OR OPEN LOCAL SPRITZ / URL</span>
         </div>
 
         <div className="hub-custom-loaders">
@@ -303,8 +303,8 @@ export default function LauncherView({
               ＋
             </span>
             <span>
-              <strong>Open a local .pxz cartridge</strong>
-              <small>Select or drag-and-drop any .pxz or .zip cartridge (or .pxa avatar)</small>
+              <strong>Open a local .pxz spritz</strong>
+              <small>Select or drag-and-drop any .pxz or .zip spritz (or .pxa avatar)</small>
             </span>
             <input
               type="file"

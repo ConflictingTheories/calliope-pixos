@@ -141,13 +141,7 @@ export const Input = React.forwardRef(function Input(
       : undefined;
 
   return (
-    <Component
-      ref={ref}
-      className={cls}
-      disabled={disabled}
-      onKeyDown={handleKeyDown}
-      {...props}
-    />
+    <Component ref={ref} className={cls} disabled={disabled} onKeyDown={handleKeyDown} {...props} />
   );
 });
 
@@ -448,7 +442,9 @@ export function ProgressBar({
   ]
     .filter(Boolean)
     .join(' ');
-  const trackStyle = strokeWidth ? { [vertical ? 'width' : 'height']: `${strokeWidth}px` } : undefined;
+  const trackStyle = strokeWidth
+    ? { [vertical ? 'width' : 'height']: `${strokeWidth}px` }
+    : undefined;
   const fillStyle = {
     [vertical ? 'height' : 'width']: `${pct}%`,
     ...(strokeColor ? { backgroundColor: strokeColor } : {}),
@@ -456,7 +452,11 @@ export function ProgressBar({
 
   if (!showInfo && !status && !strokeColor && !strokeWidth && !vertical) {
     return (
-      <div className={`ps-progress-bar${className ? ` ${className}` : ''}`} style={style} {...props}>
+      <div
+        className={`ps-progress-bar${className ? ` ${className}` : ''}`}
+        style={style}
+        {...props}
+      >
         <div className="ps-progress-fill" style={{ width: `${pct}%` }} />
       </div>
     );
@@ -572,7 +572,8 @@ export function Tabs({
   const listRef = useRef(null);
 
   const focusTab = key => {
-    const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(key)) : String(key);
+    const escaped =
+      typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(key)) : String(key);
     listRef.current?.querySelector(`[data-tab-key="${escaped}"]`)?.focus();
   };
 
@@ -682,7 +683,13 @@ export function IconButton({
     .filter(Boolean)
     .join(' ');
   return (
-    <button type="button" aria-label={accessibleName} title={accessibleName} className={cls} {...props}>
+    <button
+      type="button"
+      aria-label={accessibleName}
+      title={accessibleName}
+      className={cls}
+      {...props}
+    >
       {icon}
       {children}
     </button>

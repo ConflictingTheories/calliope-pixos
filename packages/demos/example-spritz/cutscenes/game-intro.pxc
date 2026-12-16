@@ -1,102 +1,32 @@
-# The Elemental Trials - Game Introduction
-# Punchy 1990s/2000s Cinema Homage Opening: backdrops, transitions, BGM, SFX, portraits
+# The Elemental Trials — Prologue: The Four Broken Seals
+@char Hero sprite=textures/player.gif portrait=textures/hero_portrait.gif
+@char Elder sprite=textures/witch_portrait.gif portrait=textures/witch_portrait.gif
+@char Knight sprite=textures/air-knight.gif portrait=textures/air_portrait.gif
 
-@backdrop textures/village-dawn.svg [fadeIn=1000]
-@char HERO sprite=textures/player.gif portrait=textures/hero_portrait.gif
-@char ELDER sprite=textures/witch_portrait.gif portrait=textures/witch_portrait.gif
-@char KNIGHT sprite=textures/air-knight.gif portrait=textures/air_portrait.gif
-
+@transition bayer_fade [duration=600]
+@camera zoom 10.4 [duration=700]
 @do playBgm [name=audio/opening.mp3]
 
-wait 1000
+Hero: The dawn mist lies quiet over the valley... yet the ancient bell-tower has been trembling since first light.
 
-*HERO: [cutin=size=large,expression=neutral]
-"""
-Another quiet sunrise over the village...
-Which in RPG law means we have roughly forty seconds before an ancient evil ruins breakfast.
-"""
-
-wait 600
-
-@transition wipe [duration=500]
-@backdrop textures/village-dawn.svg [fadeIn=600]
-
-@do playSfx [name=audio/organ.mp3]
-
-@backdrop textures/village-dawn.svg [fadeIn=500]
-@do playBgm [name=audio/distorted-communication.mp3]
-
-ELDER: [expression=worried,position=right]
-"""
-Hero! Come with me if you want to save the kingdom!
-The Four Elemental Seals are cracking as we speak!
-"""
-
-HERO: [expression=shocked,position=left] Thirty-eight seconds. New record. What woke up this time, Elder?
-
-*ELDER: [cutin=size=large,expression=worried]
-"""
-The Dark Lord's prison is failing!
-Fire, Water, Earth, and Air—all four Elemental Guardians have gone rogue!
-"""
-
-HERO: [expression=worried,position=left]
-"""
-Wait—didn't the legends say he was defeated a thousand years ago?
-"""
-
-ELDER: [expression=neutral,position=right]
-"""
-Defeated, yes. Permanently cancelled? Never.
-Only a champion who conquers all four Elemental Chambers can reforge the seal!
-"""
-
-@do playSfx [name=audio/dungeon-beat.mp3]
 @transition wipe [duration=450]
+@do playSfx [name=audio/organ.mp3]
+@do playBgm [name=audio/distorted-communication.mp3]
+@camera zoom 11.2 [duration=450]
 
-@backdrop textures/village-dawn.svg [fadeIn=600]
+Elder: Brave traveler, hear me—the Four Elemental Seals beneath the Sanctuary have begun to fracture!
+Hero: Fractured? The chronicles say the Abyssal Sovereign was bound a thousand winters ago.
+Elder: Bound, never destroyed. Fire, Water, Earth, and Air have each turned wild in their chambers, and their Guardians answer only to the shadow stirring in the Crucible.
+
+@transition wipe [duration=450]
+@do playSfx [name=audio/dungeon-beat.mp3]
 @do playBgm [name=audio/brass-loop.mp3]
 
-KNIGHT: [expression=neutral,position=right]
-"""
-At ease, Chosen One. Guardian Knight of the Elemental Gates—and no, a Multipass won't get you past the bosses.
-"""
-
-*KNIGHT: [cutin=size=large,expression=neutral]
-"""
-Four Chambers. Four Shards. Zero excuses:
-FIRE burns northwest—raw power!
-WATER flows northeast—adaptability!
-EARTH stands southwest—endurance!
-AIR soars southeast—speed!
-"""
-
-HERO: [expression=smile,position=left]
-"""
-Four elements, one Dark Lord, and a dodge roll with actual invincibility frames.
-I like those odds.
-"""
-
-*HERO: [cutin=size=large,expression=smile]
-"""
-Keep the kettle warm, Elder.
-I'll be back!
-"""
+Knight: Stand ready, Challenger. I keep watch over the Elemental Gates—and no blade passes unproved.
+Knight: Four Sanctums await north of the village plaza: Fire in the northwest for resolve, Water in the northeast for clarity, Earth in the southwest for endurance, and Air in the southeast for swiftness.
+Knight: Claim all four Elemental Shards, reforge the Crest of Balance, and descend into the Sovereign's Crucible.
+Hero: Then I won't keep the Sanctums waiting. Watch over the village, Elder—I will restore the Seals.
 
 @do playBgm [name=audio/dawns-peak.mp3]
-@transition fadeOutBackdrop [duration=600]
-
-wait 400
-
-KNIGHT: [expression=neutral,position=center]
-"""
-The Dungeon Entrance awaits just north of the plaza.
-Show them what a real hero looks like!
-"""
-
-wait 800
-@transition fadeOutBackdrop [duration=700]
-
-waitInput
-
+@camera pop 400
 @end

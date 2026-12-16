@@ -1,10 +1,9 @@
-# Emberfall Haven — Act III: Vespera Awakening
-@transition iris_in [duration=500]
-@camera zoom 9.6 [duration=650]
+# Emberfall Haven — Act II: The Ember Answered
+@transition bayer_fade [duration=500]
+@camera zoom 10.8 [duration=650]
 @vfx vfx/lantern_flare.vfx.json
-Vespera: The obsidian seal breaks! Can you feel the warmth rushing back through the spires, all the way down to Lantern Square?
-Keeper Aldric: The gears of the Clockwork Bridge are turning again! Emberfall Haven owes you its dawn, traveler.
-Vespera: Your lineage is now etched into the Spire's chronicle. Carry this flame into any world across the Shared Universe!
 @do setFlag vespera_awakened true
+Vespera: ...A warm flame, carried across the Clockwork Bridge after all these winters?
+Vespera: The Sanctum's ash lifts at last. Go in peace, Lantern-Bearer—the road beyond Emberfall Haven is yours to walk.
 @camera pop 350
 @end

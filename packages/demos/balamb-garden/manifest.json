@@ -222,8 +222,29 @@
   "genre": "Classic JRPG Academy & Trial",
   "menus": {
     "start": {
-      "title": "BALAMB GARDEN — SEED EXAM",
-      "items": ["Begin SeeD Field Exam", "Junction & Draw Guide", "Triple Triad Rules"]
+      "title": "BALAMB GARDEN — SeeD EXAM",
+      "items": [
+        {
+          "label": "Begin SeeD Field Exam",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Junction & Triple Triad Guide",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "GARDEN TERMINAL",
@@ -246,5 +267,12 @@
       "title": "Garden Cat Whisperer",
       "description": "Befriend both the Tuxedo and Orange Tabby campus cats."
     }
-  ]
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Interact": "Space / E",
+    "Camera": "Q / E · V",
+    "Menu": "Esc / M"
+  },
+  "aestheticLineage": "Final Fantasy VIII · IX · XII"
 }

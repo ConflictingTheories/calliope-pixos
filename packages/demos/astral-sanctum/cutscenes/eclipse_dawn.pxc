@@ -1,0 +1,15 @@
+# Astral Sanctum — Finale: First Light Over the Bridge
+@mode live
+@skybox morning
+@fog 0.006 #242048
+@bloom 0.65
+@atmosphere dawn
+@transition bayer_fade [duration=600]
+@camera zoom 10.6 [duration=700]
+@vfx summon_circle
+@do setFlag astral_dawn_restored true
+Aurelion: ...So the dawn still remembers how to climb these stones. Carry the light well, Starbearer.
+Sera: Look up, Orion! The eclipse is parting across the entire firmament—the Astral Bridge is free!
+Orion: Well fought. Whatever lies beyond the outer constellations, we face it together.
+@camera pop 400
+@end

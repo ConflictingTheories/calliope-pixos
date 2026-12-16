@@ -5,32 +5,28 @@
 @bloom 0.85
 @focal 12.0 0.35
 @atmosphere dusk
-@transition bayer_fade [duration=550]
-@camera zoom 10.2 [duration=700]
+@transition bayer_fade [duration=600]
+@camera zoom 10.2 [duration=750]
 @vfx storm_fury
-Orion: Hold the line, Starbearer. Beyond this crystal span sits Aurelion—bending twilight into an eternal eclipse and monologuing at a truly criminal volume.
-@camera zoom 11.4 [duration=380]
-Sera: The stellar currents are snapping like violin strings! Even the Bahamut pedestal is humming—and Aurelion's Eclipse Shards are already orbiting the throne.
-Orion: What we sever in starlight echoes in eternity, Lyra. And remember: some sovereigns are always trying to ice-skate uphill.
-Sera: Translation: swap between all three of us with [Tab], shatter his Eclipse Shards with AoE summons, and have Orion drop Chrono Break before Aurelion goes full supernova!
-Orion: Choose your opening vow before we cross the bridge, Starbearer:
-? Swear the Vanguard Oath ("Are you not entertained?!" — Overdrive focus) -> oath_vanguard
-? Swear the Astral Oath (Bahamut AoE & Party Barrier focus) -> oath_astral
+Orion: Steady your breath, Starbearer. Beyond this crystal span sits Aurelion—binding the firmament into an unbroken eclipse so no dawn may cross the Sanctum again.
+@camera zoom 11.4 [duration=420]
+Sera: The astral currents are drawn taut like harp strings... Even the Bahamut pedestal is answering our presence. Look above the throne—three Eclipse Shards are already orbiting his crown.
+Orion: If those Shards complete their convergence, his Cataclysm will erase the bridge beneath our feet. We fight as one party—rotate stances with [Tab], shatter the Shards with summoned radiance, and let my Chrono Break hold back the eclipse.
+Sera: Before we cross the threshold, speak your opening vow, Starbearer. The Sanctum remembers the oath of those who challenge its Sovereign:
+? Swear the Vanguard Oath (Blade & Overdrive Resonance) -> oath_vanguard
+? Swear the Astral Oath (Bahamut Invocation & Aegis Ward) -> oath_astral
 
 @label oath_vanguard
 @do setFlag astral_oath vanguard
 @vfx dimension_slash
-@effect shake 400
-@camera zoom 12.0 [duration=300]
-Orion: Then let your blade split the sky in half! Build MP with Starlight Slash, then unleash Dimension Sever right through his ego!
-Sera: I'll keep Astral Elixir queued so nobody stays down. Press [M] anytime for the Sanctum Grimoire—and let's give Aurelion a show!
-@camera pop 320
+@effect shake 220
+Orion: Then let steel answer starlight. Cross the bridge—Aurelion awaits upon the Obsidian Dais.
+@camera pop 350
 @end
 
 @label oath_astral
 @do setFlag astral_oath astral
 @vfx summon_circle
-Sera: Smart play. Attune at the western Bahamut Pedestal first—one Celestial Judgment wipes the Eclipse Shards clean off the board.
-Orion: Stay sharp, watch your MP bars, and let's show this self-proclaimed god what real choreography looks like.
-@camera pop 320
+Sera: The constellations hear your vow. Keep our Astral Gauge charged and call down the Dragon King when the Eclipse Shards gather.
+@camera pop 350
 @end

@@ -1,134 +1,15 @@
-# Earth Trial - Elemental Battle Cutscene
-# Features grounded music, themes of endurance, and the Earth Elemental encounter
+# The Elemental Trials — Sanctum of Stone
+@char Hero sprite=textures/player.gif portrait=textures/hero_portrait.gif
+@char Earth_Guardian sprite=textures/earth-elemental.gif portrait=textures/earth_portrait.gif
 
-@backdrop textures/trees.gif [fadeIn=800]
-@char HERO sprite=textures/player.gif
-@char EARTH_ELEMENTAL sprite=textures/earth_portrait.gif
+@transition bayer_fade [duration=550]
+@camera zoom 10.4 [duration=650]
+@do playBgm [name=audio/brass-loop.mp3]
 
-@do playBgm [name=audio/jungle-rhythm.mp3]
+Earth_Guardian: Mountains do not bow to haste, Challenger. A thousand seasons have tested these pillars—what endures within you?
+Hero: The promise I made to the village above. Strike as hard as the bedrock—I won't yield!
+Earth_Guardian: Then stand your ground and earn the Shard of Stone!
 
-wait 800
-
-# The Earth Elemental awakens
-
-*EARTH_ELEMENTAL: [cutin=size=large,expression=neutral]
-"""
-The ground trembles at my awakening...
-I am the mountain. I am eternal.
-"""
-
-wait 600
-
-HERO: [expression=neutral,position=left]
-"""
-Two shards already! The Earth trial is next.
-"""
-
-wait 500
-
-EARTH_ELEMENTAL: [expression=neutral,position=right]
-"""
-Fire taught you passion.
-Water taught you adaptation.
-But do you have ENDURANCE?
-"""
-
-@do playSfx [name=audio/dungeon-beat.mp3]
-
-wait 600
-
-*HERO: [cutin=size=large,expression=smile]
-"""
-I've come this far!
-Nothing will shake my resolve!
-"""
-
-wait 800
-
-@transition wipe [duration=500]
-
-wait 500
-
-@backdrop textures/sewer.gif [fadeIn=600]
-@do playBgm [name=audio/sewer-beat.mp3]
-
-# The test of endurance
-
-EARTH_ELEMENTAL: [expression=neutral,position=right]
-"""
-My trial is not about winning.
-It's about not losing.
-Can you withstand... EVERYTHING?
-"""
-
-wait 600
-
-HERO: [expression=tired,position=left]
-"""
-The weight... it's like carrying a mountain...
-My body wants to collapse...
-"""
-
-wait 600
-
-*EARTH_ELEMENTAL: [cutin=size=large,expression=neutral]
-"""
-Pain is temporary!
-The weak crumble. The strong endure!
-What are YOU?
-"""
-
-wait 600
-
-HERO: [expression=worried,position=left]
-"""
-I... I... won't... FALL!
-Every step... every breath...
-I keep... moving... FORWARD!
-"""
-
-@do playSfx [name=audio/brass-loop.mp3]
-
-wait 800
-
-@transition fadeOutBackdrop [duration=500]
-
-wait 500
-
-@backdrop textures/trees.gif [fadeIn=600]
-@do playBgm [name=audio/calm-escape.mp3]
-
-# Victory
-
-EARTH_ELEMENTAL: [expression=neutral,position=right]
-"""
-Still standing...
-After all that pressure...
-You have the soul of a mountain.
-"""
-
-wait 500
-
-HERO: [expression=smile,position=left]
-"""
-I learned something important today.
-True strength isn't about power.
-It's about never giving up!
-"""
-
-*EARTH_ELEMENTAL: [cutin=size=large,expression=neutral]
-"""
-The Earth Shard recognizes your spirit.
-Take it, and stand firm in your convictions.
-One final trial awaits you...
-"""
-
-wait 800
-
-@do playBgm [name=audio/dawns-peak.mp3]
-
-@transition wipe [duration=700]
-
-waitInput
-
+@do setFlag earth_trial_started true
+@camera pop 350
 @end

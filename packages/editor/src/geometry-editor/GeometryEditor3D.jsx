@@ -527,7 +527,9 @@ export function deriveWalkPolyFromVertices(vertices = []) {
     const nz = ux * vy - uy * vx;
     const len = Math.hypot(nx, ny, nz);
     if (len > 1e-6 && Math.abs(nz) / len >= 0.35) {
-      walkTris.push(tri.slice(0, 3).map(p => [roundCoord(p[0]), roundCoord(p[1]), roundCoord(p[2])]));
+      walkTris.push(
+        tri.slice(0, 3).map(p => [roundCoord(p[0]), roundCoord(p[1]), roundCoord(p[2])])
+      );
     }
   }
   return walkTris;
@@ -1656,7 +1658,10 @@ export default function GeometryEditor3D({
                     <Button
                       size="xs"
                       appearance="subtle"
-                      disabled={!renameDraft.trim() || renameDraft.trim().toUpperCase().replace(/\s+/g, '_') === selectedName}
+                      disabled={
+                        !renameDraft.trim() ||
+                        renameDraft.trim().toUpperCase().replace(/\s+/g, '_') === selectedName
+                      }
                       onClick={renameShape}
                     >
                       Rename
@@ -1730,7 +1735,15 @@ export default function GeometryEditor3D({
                       const mask = Number(shape.type ?? 0) | 0;
                       const checked = (mask & bit) !== 0;
                       return (
-                        <label key={bit} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
+                        <label
+                          key={bit}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 3,
+                            cursor: 'pointer',
+                          }}
+                        >
                           <input
                             type="checkbox"
                             checked={checked}
@@ -1759,7 +1772,9 @@ export default function GeometryEditor3D({
                   <div className="geo-editor__transform-bar">
                     <span className="geo-editor__bar-label">
                       Walk Surface (walkPoly){' '}
-                      {Array.isArray(shape.walkPoly) ? `· ${shape.walkPoly.length} tri` : '· default'}
+                      {Array.isArray(shape.walkPoly)
+                        ? `· ${shape.walkPoly.length} tri`
+                        : '· default'}
                     </span>
                     <Button
                       size="xs"

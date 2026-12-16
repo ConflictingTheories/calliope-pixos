@@ -17,14 +17,7 @@ import { useEffect, useMemo } from 'react';
  * @param {Array<object>} [options.commandDefs=[]] - Command definitions registered while mounted.
  * @returns {{ content: any, inspection: object, resolveAsset: { list: Function, read: Function, exists: Function }, handleSave: Function }}
  */
-export function useRepositoryDocument({
-  documentPath,
-  core,
-  kind,
-  bytes,
-  text,
-  commandDefs = [],
-}) {
+export function useRepositoryDocument({ documentPath, core, kind, bytes, text, commandDefs = [] }) {
   const { registry, commands, bus, store, repository } = core || {};
 
   const inspection = useMemo(() => {

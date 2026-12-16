@@ -3,7 +3,11 @@
  * Ten load/unload cycles must leave zero tracked handles.
  */
 import { describe, it, expect } from 'vitest';
-import { SceneLifecycle, LifecycleTracker, STATES } from '../src/engine/core/scene/SceneLifecycle.js';
+import {
+  SceneLifecycle,
+  LifecycleTracker,
+  STATES,
+} from '../src/engine/core/scene/SceneLifecycle.js';
 
 describe('SceneLifecycle', () => {
   it('walks the canonical state path', () => {

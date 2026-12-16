@@ -5,12 +5,7 @@ import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
  * @param {{ engine: GLEngine, envScope: any, pixoscript: any, toPlainVal: any, loadPackageText: string }} options - Options object.
  * @returns {Record<string, any>}
  */
-export function createCutsceneBindings({
-  engine,
-  envScope,
-  toPlainVal,
-  loadPackageText,
-}) {
+export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPackageText }) {
   return {
     skip_cutscene: () => {
       try {

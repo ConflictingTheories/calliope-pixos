@@ -197,7 +197,8 @@ export const PIXOS_API = {
   // Cutscene System
   'pixos.play_cutscene': {
     signature: 'play_cutscene(name: string)',
-    description: 'Plays a .pxc cutscene file, .vfx.json timeline, inline @-script, or registered cutscene.',
+    description:
+      'Plays a .pxc cutscene file, .vfx.json timeline, inline @-script, or registered cutscene.',
     params: ['name: Path to .pxc/.vfx.json file, inline .pxc script, or cutscene name'],
     example: 'pixos.play_cutscene("cutscenes/intro.pxc")',
     category: 'Cutscene',
@@ -331,8 +332,10 @@ export const PIXOS_API = {
 
   // Extended Zone, Navigation & Portals
   'pixos.transition_zone': {
-    signature: 'transition_zone(zoneId: string, effect?: string, duration?: number, targetPos?: table)',
-    description: 'Transitions to another zone with an optional transition effect, duration, and spawn position.',
+    signature:
+      'transition_zone(zoneId: string, effect?: string, duration?: number, targetPos?: table)',
+    description:
+      'Transitions to another zone with an optional transition effect, duration, and spawn position.',
     category: 'Zone',
   },
   'pixos.travel_portal': {
@@ -508,7 +511,8 @@ export const PIXOS_API = {
   },
   'pixos.camera_move_relative': {
     signature: 'camera_move_relative(dx: number, dy: number)',
-    description: 'Converts screen-relative (dx, dy) movement into camera-yaw-aligned world offsets.',
+    description:
+      'Converts screen-relative (dx, dy) movement into camera-yaw-aligned world offsets.',
     category: 'Camera',
   },
 
@@ -711,7 +715,8 @@ export const PIXOS_API = {
   },
   'pixos.show_choice': {
     signature: 'show_choice(prompt: string, options: table)',
-    description: 'Presents a branching dialogue choice menu to the player and resolves with the 0-based choice index.',
+    description:
+      'Presents a branching dialogue choice menu to the player and resolves with the 0-based choice index.',
     category: 'Dialogue',
   },
   'pixos.toast': {
@@ -849,7 +854,8 @@ export const PIXOS_API = {
   // Modes & Scenes
   'pixos.register_mode': {
     signature: 'register_mode(modeId: string, handlers: table)',
-    description: 'Registers a gameplay mode with { setup, update, teardown, checkInput, onSelect, picker } handlers.',
+    description:
+      'Registers a gameplay mode with { setup, update, teardown, checkInput, onSelect, picker } handlers.',
     category: 'Mode',
   },
   'pixos.set_mode': {

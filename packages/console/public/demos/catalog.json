@@ -12,7 +12,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 0.6,
+    "uncompressedMB": 0.61,
     "armReady": true,
     "tags": [
       "Sci-Fantasy Tactical RPG",
@@ -36,7 +36,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 0.75,
+    "uncompressedMB": 0.8,
     "armReady": true,
     "tags": [
       "Flagship",
@@ -62,7 +62,7 @@
     "manifest": "../demos/balamb-garden/manifest.json",
     "pxzUrl": "../demos/balamb-garden/balamb-garden.pxz",
     "zones": 4,
-    "uncompressedMB": 15.14,
+    "uncompressedMB": 15.15,
     "armReady": true,
     "tags": [
       "Classic JRPG Academy & Trial",
@@ -86,7 +86,7 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 2.96,
+    "uncompressedMB": 2.97,
     "armReady": true,
     "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
@@ -103,7 +103,7 @@
     "manifest": "../demos/example-spritz/manifest.json",
     "pxzUrl": "../demos/example-spritz/elemental-trials.pxz",
     "zones": 15,
-    "uncompressedMB": 15.72,
+    "uncompressedMB": 15.69,
     "armReady": true,
     "tags": [
       "Classic Elemental Adventure RPG",
@@ -127,7 +127,7 @@
     "manifest": "../demos/lantern-plaza-mp/manifest.json",
     "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
     "zones": 2,
-    "uncompressedMB": 0.68,
+    "uncompressedMB": 0.73,
     "armReady": true,
     "tags": [
       "Multiplayer Guild Hub & Arena",
@@ -151,7 +151,7 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 1.55,
+    "uncompressedMB": 1.56,
     "armReady": true,
     "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
@@ -168,7 +168,7 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 1.36,
+    "uncompressedMB": 1.37,
     "armReady": true,
     "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   }

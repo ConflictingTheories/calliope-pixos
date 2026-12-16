@@ -1690,23 +1690,30 @@ function TileEditor({
                   if (baseGeo) {
                     const t = baseGeo.type ?? 0;
                     const walkLabel =
-                      t === 15
-                        ? 'Walkable (All)'
-                        : t === 0
-                          ? 'Blocked (Solid)'
-                          : `Walk mask ${t}`;
+                      t === 15 ? 'Walkable (All)' : t === 0 ? 'Blocked (Solid)' : `Walk mask ${t}`;
                     badges.push({ label: walkLabel, tone: t === 0 ? 'warn' : 'ok' });
                     if (Array.isArray(baseGeo.walkPoly) && baseGeo.walkPoly.length > 0) {
-                      badges.push({ label: `walkPoly (${baseGeo.walkPoly.length} tri)`, tone: 'info' });
+                      badges.push({
+                        label: `walkPoly (${baseGeo.walkPoly.length} tri)`,
+                        tone: 'info',
+                      });
                     }
                   }
                   const seenTex = new Set(components.map(c => c.texture).filter(Boolean));
                   for (const tex of seenTex) {
-                    if (tilesetData?.emissive?.[tex]) badges.push({ label: `✨ Emissive (${tex})`, tone: 'info' });
-                    if (tilesetData?.tileLights?.[tex]) badges.push({ label: `💡 Light (${tex})`, tone: 'info' });
-                    if (tilesetData?.tileEmitters?.[tex]) badges.push({ label: `🔥 Emitter (${tex})`, tone: 'info' });
-                    if (tilesetData?.animations?.[tex]) badges.push({ label: `🎞️ Animated (${tex})`, tone: 'info' });
-                    if (tilesetData?.sideTextures?.[tex]) badges.push({ label: `Side: ${tilesetData.sideTextures[tex]}`, tone: 'muted' });
+                    if (tilesetData?.emissive?.[tex])
+                      badges.push({ label: `✨ Emissive (${tex})`, tone: 'info' });
+                    if (tilesetData?.tileLights?.[tex])
+                      badges.push({ label: `💡 Light (${tex})`, tone: 'info' });
+                    if (tilesetData?.tileEmitters?.[tex])
+                      badges.push({ label: `🔥 Emitter (${tex})`, tone: 'info' });
+                    if (tilesetData?.animations?.[tex])
+                      badges.push({ label: `🎞️ Animated (${tex})`, tone: 'info' });
+                    if (tilesetData?.sideTextures?.[tex])
+                      badges.push({
+                        label: `Side: ${tilesetData.sideTextures[tex]}`,
+                        tone: 'muted',
+                      });
                     const flags = tilesetData?.tileMetadata?.[tex]?.flags || {};
                     for (const [fk, fv] of Object.entries(flags)) {
                       if (fv) badges.push({ label: `flag:${fk}`, tone: 'warn' });
@@ -2004,7 +2011,9 @@ function TileEditor({
                                 <SelectPicker
                                   data={geometryOptions}
                                   value={comp.geometry}
-                                  onChange={e => updateComponent(compIdx, 'geometry', e.target.value)}
+                                  onChange={e =>
+                                    updateComponent(compIdx, 'geometry', e.target.value)
+                                  }
                                   size="sm"
                                   block
                                   placeholder="Select geometry..."
@@ -2014,7 +2023,9 @@ function TileEditor({
                               ) : (
                                 <Input
                                   value={comp.geometry || ''}
-                                  onChange={e => updateComponent(compIdx, 'geometry', e.target.value)}
+                                  onChange={e =>
+                                    updateComponent(compIdx, 'geometry', e.target.value)
+                                  }
                                   size="sm"
                                   placeholder="FLAT_ALL"
                                 />

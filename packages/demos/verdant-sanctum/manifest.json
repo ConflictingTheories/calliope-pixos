@@ -61,7 +61,11 @@
     "audio/sfx/hit.ogg",
     "audio/sfx/spell.ogg"
   ],
-  "cutscenes": ["cutscenes/sanctum_intro.pxc", "cutscenes/bastion_victory.pxc"],
+  "cutscenes": [
+    "cutscenes/sanctum_intro.pxc",
+    "cutscenes/bastion_victory.pxc",
+    "cutscenes/grotto_awakening.pxc"
+  ],
   "triggers": [
     "triggers/zone/terrace_load.pxs",
     "triggers/zone/grotto_load.pxs",
@@ -117,7 +121,28 @@
   "menus": {
     "start": {
       "title": "VERDANT SANCTUM",
-      "items": ["Enter the Sunlit Terrace", "Grotto Sundial Lore", "Controls"]
+      "items": [
+        {
+          "label": "Enter the Sunlit Terrace",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Grotto Sundial Lore",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "SANCTUM CHRONICLE",
@@ -152,5 +177,12 @@
       "title": "Savior of Rosewood",
       "description": "Purify Rosewood Bastion in tactical combat."
     }
-  ]
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Interact": "Space / E",
+    "Tactics": "Click / Enter",
+    "Menu": "Esc / M"
+  },
+  "aestheticLineage": "Final Fantasy Tactics · Sword of Mana · Chrono Trigger · Growlanser"
 }

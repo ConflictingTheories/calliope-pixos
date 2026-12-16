@@ -7,11 +7,7 @@ import {
   postProcessSpritesheetBuffer,
 } from '../imagePostprocessor.js';
 import { synthesizeScoreToWav, synthesizeSfxToWav } from '../audioGenerator.js';
-import {
-  validateSpritesheetPixels,
-  validateCutscene,
-  validateScript,
-} from '../assetValidation.js';
+import { validateSpritesheetPixels, validateCutscene, validateScript } from '../assetValidation.js';
 import { compileTracksToPxc } from '../../../vfx-skill-editor/VFXSkillEditor.jsx';
 
 function createSyntheticSpritesheet(cols, rows, fw, fh, bgRgb = [255, 0, 255]) {

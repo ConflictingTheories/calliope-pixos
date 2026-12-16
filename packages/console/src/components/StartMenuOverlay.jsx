@@ -170,6 +170,17 @@ export default function StartMenuOverlay({
                 )}
               </div>
             )}
+            {manifest?.controls && typeof manifest.controls === 'object' && (
+              <div className="start-menu-meta-row">
+                {Object.entries(manifest.controls)
+                  .slice(0, 4)
+                  .map(([k, v]) => (
+                    <span key={k}>
+                      <strong>{k}:</strong> {String(v)}
+                    </span>
+                  ))}
+              </div>
+            )}
             {trophies.length > 0 && (
               <ul className="start-menu-briefing-trophies">
                 {trophies.map(t => (

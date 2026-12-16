@@ -1655,7 +1655,9 @@ export default function SpriteEditor({
                     <span>Portrait source</span>
                     <Input
                       value={spriteData.portraitSrc || ''}
-                      onChange={e => updateSpriteProperty('portraitSrc', e.target.value || undefined)}
+                      onChange={e =>
+                        updateSpriteProperty('portraitSrc', e.target.value || undefined)
+                      }
                       placeholder="e.g. portraits/hero.png"
                     />
                   </label>

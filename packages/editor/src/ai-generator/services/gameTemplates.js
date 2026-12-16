@@ -88,7 +88,7 @@ export const GAME_TEMPLATES = [
       'maps/maze/map.json',
       'maps/maze/cells.json',
       'cutscenes/victory.pxc',
-      'callbacks/coin_collect.pxs',
+      'triggers/coin_collect.pxs',
       'tilesets/common.json',
       'manifest.json',
     ],
@@ -139,7 +139,7 @@ Story elements:
       'maps/fire-dungeon/cells.json',
       'cutscenes/intro.pxc',
       'cutscenes/victory.pxc',
-      'callbacks/crystal_collect.pxs',
+      'triggers/crystal_collect.pxs',
       'tilesets/common.json',
       'manifest.json',
     ],
@@ -183,7 +183,7 @@ Features:
       'maps/square/map.json',
       'maps/square/cells.json',
       'cutscenes/intro.pxc',
-      'callbacks/trade.pxs',
+      'triggers/trade.pxs',
       'tilesets/common.json',
       'manifest.json',
     ],
@@ -228,7 +228,7 @@ Story:
       'maps/library/cells.json',
       'cutscenes/intro.pxc',
       'cutscenes/escape.pxc',
-      'callbacks/key_collect.pxs',
+      'triggers/key_collect.pxs',
       'tilesets/common.json',
       'manifest.json',
     ],
@@ -314,9 +314,9 @@ Game Features:
       'cutscenes/boss-battle.pxc',
       'cutscenes/victory.pxc',
       // Scripts
-      'callbacks/enemy_encounter.pxs',
-      'callbacks/merchant_shop.pxs',
-      'callbacks/save_game.pxs',
+      'triggers/enemy_encounter.pxs',
+      'triggers/merchant_shop.pxs',
+      'triggers/save_game.pxs',
       // Core
       'tilesets/common.json',
       'manifest.json',
@@ -373,7 +373,7 @@ Story:
       'cutscenes/intro.pxc',
       'cutscenes/pirate-attack.pxc',
       'cutscenes/victory.pxc',
-      'callbacks/repair_engine.pxs',
+      'triggers/repair_engine.pxs',
       'tilesets/common.json',
       'manifest.json',
     ],
@@ -470,7 +470,7 @@ Keep it encouraging and fun! Wrong answers get hints, not penalties.`,
       'maps/classroom/cells.json',
       'cutscenes/intro.pxc',
       'cutscenes/correct.pxc',
-      'callbacks/math_question.pxs',
+      'triggers/math_question.pxs',
       'tilesets/common.json',
       'manifest.json',
     ],
@@ -542,7 +542,29 @@ export function getAllTags() {
   return Array.from(tags).sort();
 }
 
+/**
+ * Maps an AI generator template into the canonical Studio template metadata schema
+ * (`difficulty`: beginner|intermediate|advanced, `genre`, `teaches`).
+ * @param {object} template
+ * @returns {{ id: string, name: string, difficulty: string, genre: string, teaches: string[] }}
+ */
+export function toCanonicalTemplateMeta(template) {
+  const diffMap = {
+    [COMPLEXITY.STARTER]: 'beginner',
+    [COMPLEXITY.STANDARD]: 'intermediate',
+    [COMPLEXITY.ADVANCED]: 'advanced',
+  };
+  return {
+    id: template.id,
+    name: template.name,
+    difficulty: diffMap[template.complexity] || 'beginner',
+    genre: template.genre || template.category || 'adventure',
+    teaches: Array.isArray(template.teaches) ? template.teaches : template.tags || [],
+  };
+}
+
 export default {
+  toCanonicalTemplateMeta,
   GAME_TEMPLATES,
   TEMPLATE_CATEGORIES,
   COMPLEXITY,

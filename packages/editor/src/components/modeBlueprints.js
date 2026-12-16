@@ -15,7 +15,8 @@ export const LIFECYCLE_STAGES = [
     title: '1. Setup (Runs Once on Enter)',
     summary:
       'Register mode handlers via pixos.register_mode(), initialize _G state, position the camera, start BGM, and show the Start Menu or HUD.',
-    examples: 'pixos.register_mode, Start Menu, camera angle, BGM, _G state defaults, .pxa save load',
+    examples:
+      'pixos.register_mode, Start Menu, camera angle, BGM, _G state defaults, .pxa save load',
   },
   {
     key: 'update',

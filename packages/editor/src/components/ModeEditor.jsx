@@ -470,7 +470,10 @@ export default function ModeEditor({
             <div className="ps-mode-editor__script-heading">
               <div>
                 <h3>Setup</h3>
-                <p>Runs when the mode starts. Register mode via <code>pixos.register_mode</code> and initialize state.</p>
+                <p>
+                  Runs when the mode starts. Register mode via <code>pixos.register_mode</code> and
+                  initialize state.
+                </p>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <code>setup.pxs</code>

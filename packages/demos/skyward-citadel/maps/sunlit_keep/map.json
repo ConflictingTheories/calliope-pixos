@@ -147,5 +147,28 @@
       "id": "keep_init",
       "trigger": "zone/keep_load"
     }
+  ],
+  "lights": [
+    {
+      "id": "citadel_sun_key",
+      "pos": [8, 6, 10],
+      "color": [1, 0.94, 0.78],
+      "range": 22,
+      "intensity": 1.2
+    },
+    {
+      "id": "sky_azure_bounce",
+      "pos": [3, 10, 5],
+      "color": [0.56, 0.8, 1],
+      "range": 16,
+      "intensity": 0.65
+    },
+    {
+      "id": "relic_pedestal_glow",
+      "pos": [12, 5, 3],
+      "color": [1, 0.84, 0.38],
+      "range": 10,
+      "intensity": 0.9
+    }
   ]
 }

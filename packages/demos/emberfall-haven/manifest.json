@@ -183,7 +183,28 @@
   "menus": {
     "start": {
       "title": "EMBERFALL HAVEN: THE LANTERN SPIRE",
-      "items": ["Enter Lantern Square", "Lantern Lineage & BYOC", "Controls"]
+      "items": [
+        {
+          "label": "Enter Lantern Square",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Lantern Lineage & BYOC",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "LANTERN JOURNAL",
@@ -206,5 +227,12 @@
       "title": "Flame Rekindled",
       "description": "Awaken Vespera and restore the Lantern Spire."
     }
-  ]
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Strike": "J / F",
+    "Interact": "Space / E",
+    "Menu": "Esc / M"
+  },
+  "aestheticLineage": "Ico · Shadow of the Colossus · Diablo 2 · Chrono Cross"
 }

@@ -1,0 +1,9 @@
+# Lantern Plaza Online — Champion of the Courtyard
+@transition bayer_fade [duration=500]
+@camera zoom 10.6 [duration=600]
+@vfx vfx/beacon_ignition.vfx.json
+@do setFlag courtyard_champion true
+Plaza Herald: The Sparring Golem kneels! Across the Plaza, the Guild Beacons burn brighter in salute.
+Plaza Herald: Your crest is etched into the Courtyard stones, Champion. Return to the Plaza anytime to rally new travelers or test another build!
+@camera pop 340
+@end

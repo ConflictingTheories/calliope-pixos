@@ -1,0 +1,10 @@
+# Verdant Sanctum — Act II: Blade of the Whispering Grotto
+@char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
+@transition bayer_fade [duration=550]
+@camera zoom 10.4 [duration=650]
+@vfx vfx/grotto_resonance.vfx.json
+@do setFlag sunblade_awakened true
+Aurelia: The moss parts around the hilt... The Sunblade still holds the warmth of the first Conservatory summer.
+Aurelia: With this edge, neither the Blight nor its corruption can hold Rosewood Bastion. Back to the Terrace—Bramble is waiting!
+@camera pop 350
+@end

@@ -12,7 +12,8 @@ const pixosConventionsPlugin = {
       meta: {
         type: 'problem',
         docs: {
-          description: 'Disallow generic manager.js filenames in favor of explicit <Domain>Manager.js.',
+          description:
+            'Disallow generic manager.js filenames in favor of explicit <Domain>Manager.js.',
         },
         schema: [],
       },

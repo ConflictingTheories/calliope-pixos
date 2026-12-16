@@ -135,7 +135,11 @@ export default function ThemeControlsPanel({ value, onChange }) {
                   value={/^#[0-9a-fA-F]{6}$/.test(draft[key] || '') ? draft[key] : '#38bdf8'}
                   onChange={e => patch({ [key]: e.target.value })}
                 />
-                <Input size="sm" value={draft[key] || ''} onChange={e => patch({ [key]: e.target.value })} />
+                <Input
+                  size="sm"
+                  value={draft[key] || ''}
+                  onChange={e => patch({ [key]: e.target.value })}
+                />
               </div>
             </label>
           ))}

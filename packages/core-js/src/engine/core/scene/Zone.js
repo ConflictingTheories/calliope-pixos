@@ -279,7 +279,11 @@ export default class Zone extends Loadable {
       // dynamic cells (such as randomly generated)
       if (typeof this.cells === 'function') this.cells = this.cells(this.bounds, this);
       // Background audio via AudioSystem
-      if (this.audioSrc && this.engine?.audioSystem && typeof this.engine.audioSystem.playMusic === 'function') {
+      if (
+        this.audioSrc &&
+        this.engine?.audioSystem &&
+        typeof this.engine.audioSystem.playMusic === 'function'
+      ) {
         this.engine.audioSystem
           .playMusic(this.audioSrc, { fadeIn: 0.5, loop: true })
           .catch(() => {});

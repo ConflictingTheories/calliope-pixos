@@ -13,5 +13,6 @@
     "cam_right": ["r"],
     "cam_pitch": ["c"],
     "explore": ["Escape"]
-  }
+  },
+  "teardown": "teardown.pxs"
 }

@@ -1,11 +1,11 @@
-# Verdant Sanctum — Finale: Dawn of the Mana Grove
-@transition iris_in [duration=500]
-@camera zoom 9.8 [duration=650]
+# Verdant Sanctum — Epilogue: Renewal of Rosewood Bastion
+@char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
+@char Elder_Rowan sprite=sprites/elder_rowan.json portrait=textures/portraits/elder_rowan.png
+@transition bayer_fade [duration=550]
+@camera zoom 10.5 [duration=650]
 @vfx vfx/verdant_bloom.vfx.json
-@speaker Aurelia [portrait=textures/portraits/aurelia.png]
-The blight recedes from the stone arches! Look, Elder—golden petals are drifting all the way from the Whispering Grotto to the Bastion crest!
-@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-The Verdant Sanctum breathes freely once more. And the federated gate to Emberfall Haven now shimmers clear for any traveler who walks our terraces.
 @do setFlag verdant_sanctum_purified true
-@camera pop 350
+Aurelia: Look at the masonry, Elder—green shoots are already breaking through the scorched stone. The Blight's hold on Rosewood Bastion is broken.
+Elder_Rowan: The Sanctum breathes again because you stood firm where the roots meet the sun. May the Terrace remember this day.
+@camera pop 360
 @end

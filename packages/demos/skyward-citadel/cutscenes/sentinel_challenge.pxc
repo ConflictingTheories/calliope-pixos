@@ -1,0 +1,11 @@
+# Skyward Citadel — Act II: Guardian of the Sky Spire
+@char Hero sprite=sprites/hero.json portrait=textures/portraits/hero.png
+@char Lyra sprite=sprites/lyra_npc.json portrait=textures/portraits/lyra_npc.png
+@transition bayer_fade [duration=500]
+@camera zoom 10.2 [duration=600]
+@vfx vfx/sky_slash.vfx.json
+@effect shake 240
+Lyra: There it is—the Iron Sentinel! It's drawing power straight from the Spire's wind-core.
+Hero: Big armor, slow swing, wide open from above. Keep the grapple line ready—I'm taking the high ground!
+@camera pop 320
+@end

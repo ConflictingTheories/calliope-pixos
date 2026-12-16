@@ -103,5 +103,21 @@
       "id": "viaduct_init",
       "trigger": "zone/clockwork_bridge_load"
     }
+  ],
+  "lights": [
+    {
+      "id": "bridge_beacon_west",
+      "pos": [3, 6, 4],
+      "color": [1, 0.76, 0.42],
+      "range": 12,
+      "intensity": 1
+    },
+    {
+      "id": "bridge_beacon_east",
+      "pos": [12, 6, 4],
+      "color": [0.62, 0.78, 1],
+      "range": 13,
+      "intensity": 0.95
+    }
   ]
 }

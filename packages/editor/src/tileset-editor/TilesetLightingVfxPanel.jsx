@@ -7,12 +7,7 @@ import PropTypes from 'prop-types';
  * @param {{ selectedTexture: string, data: Record<string, any>, emitterPresets: Array<any>, commitData: Function }} props - Component props.
  * @returns {JSX.Element}
  */
-export function TilesetLightingVfxPanel({
-  selectedTexture,
-  data,
-  emitterPresets,
-  commitData,
-}) {
+export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets, commitData }) {
   const emissiveVal = data?.emissive?.[selectedTexture];
   const light = data?.tileLights?.[selectedTexture];
   const emitter = data?.tileEmitters?.[selectedTexture];
@@ -57,9 +52,7 @@ export function TilesetLightingVfxPanel({
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span>
               Glow Intensity:{' '}
-              <strong>
-                {Number(emissiveVal === true ? 1 : emissiveVal).toFixed(2)}
-              </strong>
+              <strong>{Number(emissiveVal === true ? 1 : emissiveVal).toFixed(2)}</strong>
             </span>
             <input
               type="range"

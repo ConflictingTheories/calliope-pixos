@@ -13,5 +13,6 @@
     "cam_pitch": ["c"],
     "battle": ["b"],
     "cancel": ["Escape"]
-  }
+  },
+  "teardown": "teardown.pxs"
 }

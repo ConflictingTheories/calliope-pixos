@@ -11,7 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-
 // Relative imports
 import { Texture } from './Texture.js';
 import Speech from '../scene/Speech.js';

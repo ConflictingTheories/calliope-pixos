@@ -1,6 +1,13 @@
 {
   "announcements": [
     {
+      "id": "ann-golden-era-overhaul",
+      "date": "2026-12-15",
+      "tag": "Release",
+      "title": "Golden-Era Demo Overhaul, 3D Architectural Props & 3-Tier Creator Pipeline",
+      "summary": "All 8 flagship Spritzes now feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
+    },
+    {
       "id": "ann-character-rig-v2",
       "date": "2026-12-08",
       "tag": "Release",
@@ -549,5 +556,43 @@
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",
       "previewBadge": "Free Gallery"
     }
-  ]
+  ],
+  "productLoop": [
+    {
+      "step": "Play",
+      "summary": "Launch instant .pxz Spritzes in Console and carry your portable .pxa Avatar Memory Card across worlds."
+    },
+    {
+      "step": "Remix",
+      "summary": "Open any public Spritz or .pxpack bundle directly in PixoSpritz Studio to inspect, learn, and remix."
+    },
+    {
+      "step": "Publish",
+      "summary": "Ship verified .pxz Spritzes and .pxpack asset kits to the Gallery & Asset Library with zero-config web/desktop distribution."
+    }
+  ],
+  "creatorEconomy": {
+    "revenueSharePercent": 85,
+    "supportsSupporterTips": true,
+    "supportsRemixAttribution": true,
+    "verifiedCreatorBadges": true,
+    "livePlayablePreviews": true,
+    "tiers": [
+      {
+        "id": "free-starter",
+        "label": "Free Starter Packs",
+        "description": "CC0 & community starter .pxpack kits included free for every creator."
+      },
+      {
+        "id": "creator-pack",
+        "label": "Creator .pxpack Marketplace",
+        "description": "Tilesets, 48x64 character rigs, VFX grimoires, audio loops, and custom mode scripts (85%+ creator split)."
+      },
+      {
+        "id": "paid-spritz",
+        "label": "Paid & Supporter .pxz Releases",
+        "description": "Full commercial Spritzes or free worlds with optional supporter tips and Remix attribution."
+      }
+    ]
+  }
 }

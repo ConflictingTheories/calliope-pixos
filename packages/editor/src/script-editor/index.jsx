@@ -632,11 +632,11 @@ function FlagQuickInsert({ content, onInsert }) {
         <option value='pixos.has_item("potion", 1)'>pixos.has_item(itemId, qty)</option>
         <option value='pixos.play_sfx("audio/sfx.wav")'>pixos.play_sfx(path)</option>
         <option value='pixos.play_bgm("audio/theme.ogg")'>pixos.play_bgm(path)</option>
-        <option value='pixos.stop_bgm()'>pixos.stop_bgm()</option>
+        <option value="pixos.stop_bgm()">pixos.stop_bgm()</option>
       </optgroup>
       <optgroup label="Camera, Atmosphere & VFX">
         <option value='pixos.camera_focus("hero", 400)'>pixos.camera_focus(target, ms)</option>
-        <option value='pixos.screen_shake(0.35, 300)'>pixos.screen_shake(intensity, ms)</option>
+        <option value="pixos.screen_shake(0.35, 300)">pixos.screen_shake(intensity, ms)</option>
         <option value='pixos.set_atmosphere_preset("sunset")'>
           pixos.set_atmosphere_preset(preset)
         </option>
@@ -644,8 +644,8 @@ function FlagQuickInsert({ content, onInsert }) {
         <option value='pixos.play_pixel_vfx("sparkle", { count = 24 })'>
           pixos.play_pixel_vfx(preset, opts)
         </option>
-        <option value='pixos.hit_stop(120)'>pixos.hit_stop(ms)</option>
-        <option value='pixos.set_time_scale(0.35, 600)'>pixos.set_time_scale(scale, ms)</option>
+        <option value="pixos.hit_stop(120)">pixos.hit_stop(ms)</option>
+        <option value="pixos.set_time_scale(0.35, 600)">pixos.set_time_scale(scale, ms)</option>
       </optgroup>
       {flags.length > 0 && (
         <optgroup label="Detected Flags">

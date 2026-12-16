@@ -16,8 +16,9 @@ import { Vector } from '../../utils/math/vector.js';
 import SpatialHash from './SpatialHash.js';
 import CollisionMask from './CollisionMask.js';
 import PhysicsBody from './PhysicsBody.js';
+import FixedStepper from './FixedStep.js';
 
-export { PhysicsBody, CollisionMask, SpatialHash };
+export { PhysicsBody, CollisionMask, SpatialHash, FixedStepper };
 
 /**
  * Gets cylinder bounds.
@@ -87,6 +88,17 @@ export default class PhysicsManager {
     this.spatialHash = new SpatialHash(32); // 32px cells
     /** @type {Map<Object, Set<Object>>} */
     this.currentCollisions = new Map(); // Track ongoing collisions for events
+    /** @type {FixedStepper} */
+    this.stepper = new FixedStepper();
+  }
+
+  /**
+   * Advances physics deterministically using the fixed-timestep accumulator.
+   * @param {number} frameDt - Frame delta time in seconds.
+   * @returns {{ steps: number, alpha: number, tick: number }}
+   */
+  stepFixed(frameDt) {
+    return this.stepper.update(frameDt, fixedDt => this.update(fixedDt));
   }
 
   /**

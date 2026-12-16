@@ -17,23 +17,104 @@ const TEMPLATES_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates.
 const data = JSON.parse(fs.readFileSync(TEMPLATES_JSON, 'utf8'));
 const templates = Array.isArray(data.templates) ? data.templates : [];
 
-// Ensure all existing templates use canonical v1.2.0 format metadata & normalized tiers
+const TEMPLATE_METADATA = {
+  'hello-world': {
+    genre: 'Interactive Diorama',
+    difficulty: 'beginner',
+    themePreset: 'classic-crystal',
+    teaches: ['Zones & Tilemaps', 'Sprites & Camera', 'First Trigger'],
+  },
+  blank: {
+    genre: 'Top-Down Adventure',
+    difficulty: 'beginner',
+    themePreset: 'storybook-walnut',
+    teaches: ['Multi-Zone Portals', 'Flags & Quests', 'NPC Dialogue'],
+  },
+  'dialogue-sequence': {
+    genre: 'Visual Novel / Narrative',
+    difficulty: 'beginner',
+    themePreset: 'illuminated-parchment',
+    teaches: ['SpritzCut 2.0 (.pxc)', 'Branching Choices', 'Portraits & Camera Rails'],
+  },
+  'pixel-art-challenge': {
+    genre: 'Arcade Puzzle',
+    difficulty: 'intermediate',
+    themePreset: 'cobalt-filigree',
+    teaches: ['Custom Pixel VFX', 'Timer & Score HUD', 'Tile Interactions'],
+  },
+  'space-shooter': {
+    genre: 'Sci-Fi Arcade',
+    difficulty: 'intermediate',
+    themePreset: 'holo-terminal',
+    teaches: ['Custom Game Modes', 'Projectiles & Waves', 'Dynamic Particles'],
+  },
+  'action-platformer': {
+    genre: '2.5HD Action-Platformer',
+    difficulty: 'intermediate',
+    themePreset: 'cobalt-filigree',
+    teaches: ['Multi-Elevation Heights', 'Jump & Gravity Physics', 'Relic Pickups'],
+  },
+  'tactical-grid-rpg': {
+    genre: 'Tactical Strategy RPG',
+    difficulty: 'advanced',
+    themePreset: 'royal-velvet',
+    teaches: ['Turn Order & Grid Highlighting', 'Geo Panels', 'Battle & Explore Modes'],
+  },
+  'multiplayer-plaza': {
+    genre: 'Multiplayer Social & Arena',
+    difficulty: 'advanced',
+    themePreset: 'obsidian-forge',
+    teaches: ['WebSocket Zone Sync', 'Shared Beacons & Emotes', 'Co-op & Duel Modes'],
+  },
+};
+
+// Ensure all existing templates use canonical v1.2.0 format metadata, genres, menus & normalized tiers
 for (const tmpl of templates) {
-  if (typeof tmpl.difficulty === 'string') {
+  const meta = TEMPLATE_METADATA[tmpl.id];
+  if (meta) {
+    tmpl.genre = meta.genre;
+    tmpl.difficulty = meta.difficulty;
+    tmpl.teaches = meta.teaches;
+  } else if (typeof tmpl.difficulty === 'string') {
     tmpl.difficulty = tmpl.difficulty.toLowerCase();
   }
   const manifest = tmpl.files?.['manifest.json'];
   if (manifest && typeof manifest === 'object') {
     manifest.format = 'spritz';
     manifest.formatVersion = '1.2.0';
+    if (meta && !manifest.genre) manifest.genre = meta.genre;
+    if (!manifest.theme) {
+      manifest.theme = { preset: meta?.themePreset || 'cobalt-filigree' };
+    }
     if (!manifest.saveConfig) {
-      manifest.saveConfig = { slots: 3, autosave: true };
+      manifest.saveConfig = { enabled: true, slots: 3, autosave: true };
     }
     if (!manifest.controls) {
       manifest.controls = {
         move: 'WASD / Arrow Keys',
         interact: 'Space / E',
         menu: 'Esc / M',
+      };
+    }
+    if (!manifest.menus) {
+      manifest.menus = {
+        start: {
+          title: String(manifest.title || tmpl.name || 'PixoSpritz Starter').toUpperCase(),
+          items: [
+            { label: 'Start New Game', action: 'new_game' },
+            { label: 'Continue / Load Save', action: 'open_saves' },
+            { label: 'World Briefing', action: 'briefing' },
+            { label: 'Controls', action: 'open_controls' },
+          ],
+        },
+        pause: {
+          title: 'PAUSE MENU',
+          items: [
+            { label: 'Resume', action: 'resume' },
+            { label: 'Save / Load', action: 'open_saves' },
+            { label: 'Controls', action: 'open_controls' },
+          ],
+        },
       };
     }
   }
@@ -174,10 +255,12 @@ for (const tmpl of templates) {
   for (const [p, content] of Object.entries(files)) {
     if (p.endsWith('/map.json')) {
       const r = validateMap(content);
-      if (!r.valid) throw new Error(`Template ${tmpl.id} ${p} invalid: ${JSON.stringify(r.issues)}`);
+      if (!r.valid)
+        throw new Error(`Template ${tmpl.id} ${p} invalid: ${JSON.stringify(r.issues)}`);
     } else if (p.startsWith('sprites/') && p.endsWith('.json')) {
       const r = validateSprite(content);
-      if (!r.valid) throw new Error(`Template ${tmpl.id} ${p} invalid: ${JSON.stringify(r.issues)}`);
+      if (!r.valid)
+        throw new Error(`Template ${tmpl.id} ${p} invalid: ${JSON.stringify(r.issues)}`);
     }
   }
 }

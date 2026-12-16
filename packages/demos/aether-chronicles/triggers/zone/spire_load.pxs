@@ -1,2 +1,6 @@
--- Aether Spire Load
+-- Aether Spire Load (Act II Confrontation)
 pixos.show_banner("THE AETHER SPIRE", "#c084fc", 1600)
+if not pixos.get_flag("aether_spire_intro_seen") then
+  pixos.set_flag("aether_spire_intro_seen", true)
+  pixos.play_cutscene("cutscenes/spire_confrontation.pxc")
+end

@@ -225,7 +225,6 @@ describe('Overpass, Stairs & 3D Bridge Traversal', () => {
 
 describe('GLEngine Teardown & Playtest Reset Isolation', () => {
   it('resets Store, Hud, ModeManager, InputManager, Keyboard, PhysicsManager, and globals on destroy()', () => {
-
     const canvas = document.createElement('canvas');
     const hudCanvas = document.createElement('canvas');
     const engine = new GLEngine(canvas, hudCanvas, null, null, 640, 480);

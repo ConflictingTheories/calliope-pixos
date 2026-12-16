@@ -1,131 +1,15 @@
-# Fire Trial - Elemental Battle Cutscene
-# Features intense battle music, dramatic effects, and the Fire Elemental boss encounter
+# The Elemental Trials — Sanctum of Flame
+@char Hero sprite=textures/player.gif portrait=textures/hero_portrait.gif
+@char Fire_Guardian sprite=textures/fire-elemental.gif portrait=textures/fire_portrait.gif
 
-@backdrop textures/sewer-lava.gif [fadeIn=800]
-@char HERO sprite=textures/player.gif
-@char FIRE_ELEMENTAL sprite=textures/fire_portrait.gif
+@transition bayer_fade [duration=550]
+@camera zoom 10.4 [duration=650]
+@do playBgm [name=audio/distorted-communication.mp3]
 
-@do playBgm [name=audio/brass-loop.mp3]
+Fire_Guardian: You carry cold steel into the Forge of Ash, Challenger. Show me whether your resolve tempers or melts!
+Hero: The First Seal belongs to the valley, not the Sovereign's shadow. Stand aside or face my blade!
+Fire_Guardian: Then endure the Crucible's ember—claim the Shard of Flame if you can!
 
-wait 800
-
-# The Fire Elemental awakens
-
-*FIRE_ELEMENTAL: [cutin=size=large,expression=neutral]
-"""
-WHO DARES ENTER MY DOMAIN?!
-The flames of destruction hunger for souls!
-"""
-
-wait 600
-
-HERO: [expression=worried,position=left]
-"""
-I am the chosen hero!
-I've come to claim the Fire Shard!
-"""
-
-@do playSfx [name=audio/dungeon-beat.mp3]
-
-wait 500
-
-FIRE_ELEMENTAL: [expression=neutral,position=right]
-"""
-Fool! Countless warriors have tried.
-Their ashes feed my eternal flames!
-"""
-
-@action HERO moveTo [x=30,duration=400]
-
-wait 400
-
-*HERO: [cutin=size=large,expression=smile]
-"""
-I'm not like the others!
-My determination burns brighter than any fire!
-"""
-
-wait 800
-
-@transition wipe [duration=400]
-
-wait 500
-
-@backdrop textures/sewer.gif [fadeIn=600]
-@do playBgm [name=audio/deep-unknown-beat.mp3]
-
-# Battle sequence
-
-FIRE_ELEMENTAL: [expression=neutral,position=right]
-"""
-Then BURN, mortal!
-Feel the wrath of a thousand suns!
-"""
-
-@do playSfx [name=audio/organ.mp3]
-
-wait 600
-
-HERO: [expression=tired,position=left]
-"""
-The heat... it's overwhelming...
-But I cannot... give up now!
-"""
-
-wait 800
-
-*HERO: [cutin=size=large,expression=worried]
-"""
-Think, think...
-Fire needs air to burn.
-If I can cut off its source...!
-"""
-
-wait 600
-
-@transition fadeOutBackdrop [duration=500]
-
-wait 600
-
-@backdrop textures/sewer-lava.gif [fadeIn=500]
-@do playBgm [name=audio/calm-escape.mp3]
-
-# Victory
-
-FIRE_ELEMENTAL: [expression=neutral,position=right]
-"""
-Impossible... my flames... extinguished...
-You have... bested me...
-"""
-
-wait 600
-
-HERO: [expression=smile,position=left]
-"""
-I did it! The first trial is complete!
-"""
-
-*FIRE_ELEMENTAL: [cutin=size=large,expression=neutral]
-"""
-Take the Fire Shard, warrior.
-You have proven your inner flame burns true.
-Three more trials await you...
-"""
-
-wait 800
-
-HERO: [expression=smile,position=left]
-"""
-Thank you for the battle, Fire Guardian.
-I'll carry this lesson forward.
-"""
-
-wait 600
-
-@do playBgm [name=audio/dawns-peak.mp3]
-
-@transition wipe [duration=700]
-
-waitInput
-
+@do setFlag fire_trial_started true
+@camera pop 350
 @end

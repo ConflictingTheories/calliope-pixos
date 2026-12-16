@@ -153,7 +153,8 @@ export class ObjectLoader {
       if (mesh.positions) {
         mesh.normals = mesh.normals || [];
         mesh.uvs = mesh.uvs || [];
-        mesh.indices = mesh.indices || new Array(mesh.positions.length / 3).fill(0).map((_, i) => i);
+        mesh.indices =
+          mesh.indices || new Array(mesh.positions.length / 3).fill(0).map((_, i) => i);
       }
     });
 

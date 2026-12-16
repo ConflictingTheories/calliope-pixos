@@ -468,7 +468,11 @@ function TypedArgsEditor({
             if (next === 'shake') {
               emitCam(next, { intensity: parsed.intensity ?? 6, duration: parsed.duration ?? 260 });
             } else if (next === 'pan' || next === 'focus') {
-              emitCam(next, { x: parsed.x ?? 5, y: parsed.y ?? 5, duration: parsed.duration ?? 350 });
+              emitCam(next, {
+                x: parsed.x ?? 5,
+                y: parsed.y ?? 5,
+                duration: parsed.duration ?? 350,
+              });
             } else if (next === 'pop' || next === 'reset') {
               emitCam(next, { duration: parsed.duration ?? 300 });
             } else {
@@ -732,7 +736,10 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 48 }}
           />
         </label>
-        <label style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 2 }} title="Loop effect">
+        <label
+          style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 2 }}
+          title="Loop effect"
+        >
           <input
             type="checkbox"
             aria-label="VFX loop"

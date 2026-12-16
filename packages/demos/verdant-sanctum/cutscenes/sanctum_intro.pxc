@@ -1,31 +1,27 @@
 # Verdant Sanctum — Act I: Song of the Sunlit Terrace
+@char Aurelia sprite=sprites/aurelia.json portrait=textures/portraits/aurelia.png
+@char Elder_Rowan sprite=sprites/elder_rowan.json portrait=textures/portraits/elder_rowan.png
 @transition bayer_fade [duration=550]
-@camera zoom 10.5 [duration=700]
+@camera zoom 10.4 [duration=700]
 @vfx vfx/verdant_bloom.vfx.json
-@speaker Aurelia [portrait=textures/portraits/aurelia.png]
-The morning breeze smells like rosemary and sunlight... right up until the flagstones start growling. Rosewood Bastion is crawling with blight again.
-@camera zoom 11.5 [duration=350]
-@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-Blight? In MY botanical conservatory?! Inconceivable! ...Though I suppose life, uh, finds a way—preferably not by chewing through my prize masonry.
-@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-Before you and Bramble storm the Bastion, the northern Sun-Dial opens the Whispering Grotto—where the Sunblade Relic sleeps. Inside the Bastion, watch the glowing Geo Panels: Amber boosts ATK, Azure cuts damage, and Aurelia's Sunburst Nova splashes in a full Cross-AoE!
-@speaker Aurelia [portrait=textures/portraits/aurelia.png]
-And Bramble's Thorn Bastion shields the whole squad AND spikes attackers back. Not bad for a walking hedge.
-? Seek the Secret Whispering Grotto first (Claim the Sunblade!) -> path_grotto
-? Rally Bramble at the Eastern Bridge ("Hold onto your petals!") -> path_bastion
+Aurelia: The morning breeze still carries rosemary across the terrace... yet the roots beneath Rosewood Bastion are groaning. The Blight has returned to the eastern stones.
+@camera zoom 11.4 [duration=380]
+Elder_Rowan: Worse than a creeping rot, Aurelia—it is feeding on the Conservatory's ancient Geo Panels. Left unchecked, it will wither the Great Canopy before nightfall.
+Elder_Rowan: Before you and Bramble march on Rosewood Bastion, remember the northern Sun-Dial. Its resonance parts the ivy to the Whispering Grotto, where the Sunblade Relic sleeps.
+Aurelia: And inside the Bastion, the Geo Panels still answer our call—Amber sharpens our blades, Azure shields our flank, and my Sunburst Nova sweeps in a full Cross-AoE.
+Elder_Rowan: Choose your opening counsel, Knight of the Terrace:
+? Seek the Whispering Grotto first (Claim the Sunblade Relic) -> path_grotto
+? Rally Bramble at the Eastern Bridge (Immediate Bastion Assault) -> path_bastion
 
 @label path_grotto
 @do setFlag verdant_intent grotto
 @vfx vfx/grotto_resonance.vfx.json
-@speaker Aurelia [portrait=textures/portraits/aurelia.png]
-Sun-Dial first. If we bring the Sunblade to Rosewood Bastion, that Gilded Golem won't even finish its opening monologue.
-@camera pop 320
+Aurelia: We awaken the Sun-Dial first. With the Sunblade in hand, the Blight in Rosewood Bastion won't endure a single dawn.
+@camera pop 340
 @end
 
 @label path_bastion
 @do setFlag verdant_intent bastion
-@effect shake 220
-@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-Bold heart, sharper blade! Rally Bramble at the eastern arch—or press [B] to drop straight into Rosewood Bastion. Hold onto your petals!
-@camera pop 320
+Aurelia: No time to lose—Bramble and I will hold the eastern stones and break the Blight before it reaches the Conservatory!
+@camera pop 340
 @end

@@ -1,25 +1,25 @@
-# Lantern Plaza Online — Guild Hall Briefing
-@transition bayer_fade [duration=450]
-@camera zoom 10.6 [duration=600]
+# Lantern Plaza Online — Convening of the Guilds
+@transition bayer_fade [duration=500]
+@camera zoom 10.6 [duration=650]
 @vfx vfx/beacon_ignition.vfx.json
-Plaza Herald: Evening, Agent—welcome to Lantern Plaza, crossroads of the Shared Universe and home of the legendary Duel Courtyard.
-@camera zoom 11.5 [duration=320]
-Plaza Herald: First rule of Duel Courtyard: you ALWAYS talk about Duel Courtyard! Step through the eastern gate to test [1] Quick Jab, [2] Guard Heal, and [3] Aether Flare AoE against our Sparring Golem—just step out of the ring when it charges!
-Plaza Herald: Or stay right here in the Plaza, light all three cooperative Lantern Beacons, and flex your [1-3] emotes across every connected client. No neuralyzer required.
-Plaza Herald: Declare your Guild Banner—shaken, not stirred:
-? Swear to the Beacon Keepers (Co-op Rituals & Plaza Beacons) -> guild_keepers
-? Swear to the Iron Duelists ("Put me in the Courtyard!") -> guild_duelists
+Plaza Herald: Hail, Champion. You stand in Lantern Plaza—neutral ground where travelers from every realm converge before descending into the Duel Courtyard.
+@camera zoom 11.4 [duration=380]
+Plaza Herald: Three ancient Lantern Beacons guard the plaza's cardinal steps. When allied champions ignite all three together, the Guild Ward awakens across every connected hall.
+Plaza Herald: Should you seek combat instead, pass through the eastern archway into the Duel Courtyard. Watch the Sparring Golem's telegraph ring before unleashing [1] Quick Jab, [2] Guard Heal, or [3] Aether Flare.
+Plaza Herald: Choose the banner under which you ride tonight:
+? Swear to the Beacon Keepers (Co-op Rituals & Plaza Ward) -> guild_keepers
+? Swear to the Iron Duelists (Courtyard Arena & Tactical Skirmish) -> guild_duelists
 
 @label guild_keepers
 @do setFlag plaza_guild keepers
 @vfx vfx/beacon_ignition.vfx.json
-Plaza Herald: The Beacon Keepers honor the hearth! Ignite the West, East, and South Lanterns and signal fellow travelers with [1-3] emotes!
-@camera pop 300
+Plaza Herald: The Beacon Keepers uphold the hearth! Light the West, East, and South Beacons and rally allies with [1-3] guild signals.
+@camera pop 320
 @end
 
 @label guild_duelists
 @do setFlag plaza_guild duelists
-@effect shake 220
-Plaza Herald: License to spar granted! Head straight through the eastern archway into the Duel Courtyard and show that Sparring Golem who runs the ring!
-@camera pop 300
+@effect shake 180
+Plaza Herald: The Iron Duelists claim the stones! Step east into the Duel Courtyard and test your steel against the Sparring Golem.
+@camera pop 320
 @end

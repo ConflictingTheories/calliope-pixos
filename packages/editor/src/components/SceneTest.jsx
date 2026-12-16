@@ -154,9 +154,7 @@ export default function SceneTest({
         if (!e.shiftKey) {
           if (e.defaultPrevented) return;
           const w =
-            engineRef.current?.getContext?.()?.world ||
-            engineRef.current?.spritz?.world ||
-            null;
+            engineRef.current?.getContext?.()?.world || engineRef.current?.spritz?.world || null;
           if (
             engineRef.current?.isGameplayLocked?.() ||
             w?._pendingMessage ||
@@ -306,14 +304,7 @@ export default function SceneTest({
         }
         const fileInput = fileRef.current;
 
-        const engine = new GLEngine(
-          canvas,
-          hudCanvas,
-          mipmapRef.current,
-          fileInput,
-          width,
-          height
-        );
+        const engine = new GLEngine(canvas, hudCanvas, mipmapRef.current, fileInput, width, height);
         localEngine = engine;
         engineRef.current = engine;
         engine.triggerError = err => {

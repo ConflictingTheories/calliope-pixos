@@ -28,7 +28,7 @@
     "audio/sfx/bell.ogg"
   ],
   "scripts": ["scripts/sprites/traveler.pxs", "scripts/sprites/guide_lyra.pxs"],
-  "cutscenes": ["cutscenes/plaza_welcome.pxc"],
+  "cutscenes": ["cutscenes/plaza_welcome.pxc", "cutscenes/courtyard_victory.pxc"],
   "triggers": [
     "triggers/zone/plaza_hub_load.pxs",
     "triggers/zone/duel_courtyard_load.pxs",
@@ -85,7 +85,28 @@
   "menus": {
     "start": {
       "title": "LANTERN PLAZA ONLINE",
-      "items": ["Enter Plaza Hub", "Guild & Emote Guide", "Controls"]
+      "items": [
+        {
+          "label": "Enter Plaza Hub",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Guild & Courtyard Guide",
+          "action": "briefing"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
     },
     "pause": {
       "title": "GUILD COMMAND",
@@ -116,5 +137,18 @@
       "title": "Courtyard Challenger",
       "description": "Cross into the Duel Courtyard and test your mettle."
     }
+  ],
+  "controls": {
+    "Move": "WASD / Arrows",
+    "Skills / Emotes": "1 / 2 / 3",
+    "Interact": "Space / E",
+    "Menu": "Esc / M"
+  },
+  "aestheticLineage": "Warcraft 3 · Diablo 2 · StarCraft 2",
+  "models": [
+    "models/plaza-lantern.obj",
+    "models/guild-banner.obj",
+    "models/guild-arch.obj",
+    "models/plaza-fountain.obj"
   ]
 }
