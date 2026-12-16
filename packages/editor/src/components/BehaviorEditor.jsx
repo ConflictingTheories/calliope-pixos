@@ -72,7 +72,7 @@ const VFX_HOOKS = ['onInteract', 'onEnter', 'onExit', 'ambient'];
 
 /**
  * Renders the BehaviorEditor component.
- * @param {Object} props - Component props.
+ * @param {{ object: Record<string, any>, objects?: Array<any>, projectVfxFiles?: Array<any>, onSelectObject: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function BehaviorEditor({

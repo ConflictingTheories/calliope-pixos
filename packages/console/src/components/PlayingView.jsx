@@ -31,7 +31,7 @@ function formatBindingValue(value) {
 
 /**
  * Resolves controls list.
- * @param {Object} manifest - Manifest.
+ * @param {Record<string, any>} manifest - Manifest.
  * @returns {Array}
  */
 export function resolveControlsList(manifest) {
@@ -78,7 +78,7 @@ export function resolveControlsList(manifest) {
 
 /**
  * Renders the PlayingView component.
- * @param {Object} props - Component props.
+ * @param {{ frameRef: Record<string, any>, version: string, gameTitle: string, activeManifest: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function PlayingView({

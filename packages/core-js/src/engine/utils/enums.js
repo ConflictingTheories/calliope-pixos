@@ -21,7 +21,7 @@ export const Mouse = {
 
 /**
  * Degrees to Radians.
- * @param {*} degrees - Degrees.
+ * @param {number} degrees - Degrees.
  * @returns {number}
  */
 function degToRad(degrees) {

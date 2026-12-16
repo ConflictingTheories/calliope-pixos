@@ -17,7 +17,7 @@ const ATMOSPHERE_PRESETS = ['day', 'dawn', 'sunset', 'dusk', 'night', 'dungeon',
 
 /**
  * Renders the ActionFields component.
- * @param {Object} props - Component props.
+ * @param {{ action: Record<string, any>, onChange: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 function ActionFields({ action, onChange }) {
@@ -416,7 +416,7 @@ ActionFields.propTypes = {
 
 /**
  * Renders the VisualEventBuilder component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, onChangeCode: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function VisualEventBuilder({ content, onChangeCode }) {

@@ -55,7 +55,7 @@ export default class BinaryHeap {
 
   /**
    * Removes and returns the minimum element.
-   * @returns {*} The minimum element.
+   * @returns {null} The minimum element.
    */
   pop() {
     if (this.heap.length === 0) return null;
@@ -69,7 +69,7 @@ export default class BinaryHeap {
 
   /**
    * Returns the minimum element without removing it.
-   * @returns {*} The minimum element.
+   * @returns {null} The minimum element.
    */
   peek() {
     return this.heap.length > 0 ? this.heap[0] : null;

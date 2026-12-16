@@ -14,8 +14,8 @@ import { getZipEntries } from '../../shell/zipHelpers.js';
  * ZIP filesystem state, manifest & update-log loading, dirty tracking,
  * SaveCoordinator / RecoveryJournal integration, file/asset/mode/shader/skybox
  * persistence, template loading, and baked sprite imports.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ toast: any, confirm: any, modals: any, sceneTestOpenRef: any, [key: string]: any }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function useProjectLifecycle({
   toast,

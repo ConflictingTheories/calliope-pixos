@@ -7,7 +7,7 @@ const FOCUSABLE =
 
 /**
  * Renders the EmbedModal component.
- * @param {Object} props - Component props.
+ * @param {{ item: Record<string, any>, copied: string, onCopy: Function, onClose: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function EmbedModal({ item, copied, onCopy, onClose }) {

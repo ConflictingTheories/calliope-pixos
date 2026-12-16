@@ -2,8 +2,8 @@
  * Transactional email transport for PixoSpritz Ecosystem receipts.
  * Supports Resend HTTP API when RESEND_API_KEY is configured, or a clean
  * dev/test memory-and-console transport without faking live delivery.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ apiKey?: string, from?: any, fetchImpl?: any, log?: boolean }} [options] - Options object.
+ * @returns {{ outbox: Array<any> }}
  */
 
 export function createEmailTransport({

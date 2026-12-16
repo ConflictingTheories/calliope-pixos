@@ -67,7 +67,7 @@ function resolveModelScale(norm, reqScale, useScale) {
 export default class ModelObject extends Loadable {
   /**
    * 3D Model Objects
-   * @param {*} engine
+   * @param {GLEngine} engine
    */
   constructor(engine) {
     super();
@@ -935,7 +935,7 @@ export default class ModelObject extends Loadable {
 
   /**
    * Add Action to Queue
-   * @param {*} action
+   * @param {Action} action
    * @returns {Promise<void>}
    */
   async addAction(action) {

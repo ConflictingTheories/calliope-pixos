@@ -43,7 +43,7 @@ export class JwtManager {
   /**
    * Base64url encode
    * @private
-   * @param {Object} data - Data.
+   * @param {string} data - Data.
    * @returns {string}
    */
   _base64UrlEncode(data) {

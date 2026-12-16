@@ -39,8 +39,8 @@ const OPEN_DEFAULTS = {
 
 /**
  * Handles perms of.
- * @param {Object} manifest - Manifest.
- * @returns {Object}
+ * @param {Record<string, any>} manifest - Manifest.
+ * @returns {Record<string, any>}
  */
 function permsOf(manifest) {
   return { ...OPEN_DEFAULTS, ...(manifest?.permissions || {}) };
@@ -48,7 +48,7 @@ function permsOf(manifest) {
 
 /**
  * Handles identity ID.
- * @param {*} identity - Identity.
+ * @param {string} identity - Identity.
  * @returns {null}
  */
 function identityId(identity) {
@@ -58,7 +58,7 @@ function identityId(identity) {
 
 /**
  * Handles author ID.
- * @param {Object} manifest - Manifest.
+ * @param {Record<string, any>} manifest - Manifest.
  * @returns {null}
  */
 function authorId(manifest) {
@@ -77,7 +77,7 @@ export default class PermissionEvaluator {
 
   /**
    * Sets identity.
-   * @param {*} identity - Identity.
+   * @param {IdentityContext} identity - Identity.
    */
   setIdentity(identity) {
     this.identity = identity;
@@ -85,7 +85,7 @@ export default class PermissionEvaluator {
 
   /**
    * Package author always has full access.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */
   isOwner(manifest) {
@@ -96,7 +96,7 @@ export default class PermissionEvaluator {
 
   /**
    * Handles in allowlist.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */
   inAllowlist(manifest) {
@@ -107,7 +107,7 @@ export default class PermissionEvaluator {
 
   /**
    * Who can discover and load this package.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */
   canView(manifest) {
@@ -119,7 +119,7 @@ export default class PermissionEvaluator {
 
   /**
    * Who can merge this world's content into another spritz.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */
   canMerge(manifest) {
@@ -132,7 +132,7 @@ export default class PermissionEvaluator {
 
   /**
    * Who can fork/branch this package into a derivative.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */
   canFork(manifest) {
@@ -145,7 +145,7 @@ export default class PermissionEvaluator {
 
   /**
    * Who can join live sessions hosted in this package's zones.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */
   canJoinLiveSession(manifest) {
@@ -159,7 +159,7 @@ export default class PermissionEvaluator {
   /**
    * Evaluate all permissions at once — useful for UI gating.
    * @returns {{view, merge, fork, joinLiveSession, isOwner}}
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    */
   evaluateAll(manifest) {
     return {

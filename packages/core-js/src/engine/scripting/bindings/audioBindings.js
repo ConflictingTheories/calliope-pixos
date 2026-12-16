@@ -2,8 +2,8 @@ import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * PixoScript bindings for music, sound effects, crossfading, and layered stems.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ engine: GLEngine, toPlainVal: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function createAudioBindings({ engine, toPlainVal }) {
   const play_sound = (src, loop = false) => {

@@ -14,7 +14,7 @@ import { Button, Input } from '@pixospritz/ui/studio';
 
 /**
  * Renders the AssetPicker component.
- * @param {Object} props - Component props.
+ * @param {{ label: React.ReactNode, value?: string, onChange: Function, options?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function AssetPicker({

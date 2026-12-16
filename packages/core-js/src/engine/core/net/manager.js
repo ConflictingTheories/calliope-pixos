@@ -410,7 +410,7 @@ export default class NetworkManager {
   /**
    * Current live session state, or null.
    * @type {object|null}
-   * @returns {*}
+   * @returns {null}
    */
   get session() {
     return this._session || null;
@@ -447,7 +447,7 @@ export default class NetworkManager {
 
   /**
    * Host creates a live session.
-   * @param {Object} options - Options object.
+   * @param {{ zoneId: string, title: string, description: any }} options - Options object.
    */
   createSession({ zoneId, title, description }) {
     this.send('create-session', { zoneId, title, description });
@@ -671,7 +671,7 @@ export default class NetworkManager {
   /**
    * Gets zone sprites.
    * @param {string} zoneId - Zone ID.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   getZoneSprites(zoneId) {
     const world = this.engine.spritz.world;
@@ -1053,7 +1053,7 @@ export default class NetworkManager {
   /**
    * Sends a deterministic turn command batch for lockstep multiplayer replay.
    * @param {object} batch - { turn, playerId, seed, commands: Array<object> }
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   sendTurnCommandBatch(batch) {
     const payload = {
@@ -1073,7 +1073,7 @@ export default class NetworkManager {
   /**
    * Commits a turn batch for deterministic lockstep multiplayer sync.
    * @param {object} batch
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   sendTurnCommit(batch) {
     const payload = {
@@ -1109,7 +1109,7 @@ export default class NetworkManager {
    * @param {string} topicId - Game-defined ballot/poll identifier.
    * @param {string} choice - Voter choice (e.g., 'yes', 'no', or option ID).
    * @param {object} [meta] - Optional game-specific metadata.
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   sendVote(topicId, choice, meta = {}) {
     const payload = {
@@ -1144,7 +1144,7 @@ export default class NetworkManager {
    * to a named collection and caches it locally.
    * @param {string} collection - Game-defined collection key.
    * @param {object} record - Serializable payload object.
-   * @returns {*}
+   * @returns {{ id: string, collection: string, data: Record<string, any>, uploadedAt: any }}
    */
   uploadSharedData(collection, record) {
     const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1211,7 +1211,7 @@ export default class NetworkManager {
   /**
    * Handles incoming persisted shared-data lists from the server and caches them locally.
    * @param {object} payload
-   * @returns {*}
+   * @returns {Array<any>}
    */
   handleSharedDataList(payload) {
     const safeCollection = String(payload?.collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1256,7 +1256,7 @@ export default class NetworkManager {
    * Sends a game-defined custom event to peers in the current zone.
    * @param {string} eventType - Game-defined event name.
    * @param {object} [data={}] - Serializable payload.
-   * @returns {*}
+   * @returns {{ eventType: string, senderId: string, data: Record<string, any>, timestamp: any }}
    */
   sendCustomEvent(eventType, data = {}) {
     const payload = {

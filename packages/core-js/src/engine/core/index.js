@@ -319,7 +319,7 @@ export default class GLEngine {
    * and per-world flags to the active world & store.
    * @param {Uint8Array|ArrayBuffer} bytes
    * @param {{ universeId?: string, worldId?: string }} [context]
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ loaded: any, projection: any }>}
    */
   async loadByocAvatar(bytes, context = {}) {
     const loaded = await this.avatarBundleManager.loadFromBytes(bytes);

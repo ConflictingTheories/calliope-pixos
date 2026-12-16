@@ -98,7 +98,7 @@ export function removeLogListener(callback) {
 
 /**
  * Handles safe format arg.
- * @param {*} value - Value.
+ * @param {Node} value - Value.
  * @returns {string}
  */
 function safeFormatArg(value) {
@@ -134,7 +134,7 @@ function safeFormatArg(value) {
  * Handles notify listeners.
  * @param {number} level - Level.
  * @param {*} component - Component.
- * @param {Array} args - Args.
+ * @param {{ map?: any }} args - Args.
  */
 function notifyListeners(level, component, args) {
   if (listeners.length > 0) {

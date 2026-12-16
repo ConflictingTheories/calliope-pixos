@@ -71,7 +71,7 @@ export default class DeclarativeHudManager {
 
   /**
    * Returns a plain serializable snapshot of all active widgets and toasts.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   getSnapshot() {
     const meters = [];
@@ -268,7 +268,7 @@ export default class DeclarativeHudManager {
    * Selects an item from an open declarative menu (by index, id, or value) and closes it.
    * @param {string} id
    * @param {number|string|null} indexOrValue
-   * @returns {*}
+   * @returns {null}
    */
   selectMenuItem(id, indexOrValue) {
     const menuId = String(id);
@@ -321,7 +321,7 @@ export default class DeclarativeHudManager {
    * Shows a transient toast banner.
    * @param {string} message
    * @param {{ title?: string, kind?: 'info'|'success'|'warn'|'error', durationMs?: number, icon?: string }} [opts]
-   * @returns {*}
+   * @returns {string}
    */
   toast(message, opts = {}) {
     const id = `toast_${this._toastSeq++}`;
@@ -394,7 +394,7 @@ export default class DeclarativeHudManager {
   /**
    * Removes the value.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {boolean}
    */
   remove(id) {
     const key = String(id);

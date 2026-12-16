@@ -26,7 +26,7 @@
 
 /**
  * UV rectangle of one atlas cell, matching mapDocument.textureCellUV.
- * @param {*} tileset - Tileset.
+ * @param {Record<string, any>} tileset - Tileset.
  * @param {string} textureName - Texture name.
  * @param {number} imageSize - Image size.
  * @returns {Object|null}
@@ -59,7 +59,7 @@ export function atlasCellUV(tileset, textureName, imageSize) {
  *
  * @param {Object} tileDef   tiles[NAME] → flat triplet array
  * @param {Object} geometry  geometry.json object
- * @param {Object} tileset   tileset.json object
+ * @param {Record<string, any>} tileset   tileset.json object
  * @param {Object} [opts]
  * @param {[number,number]} [opts.imageSize] natural atlas size fallback
  * @returns {Array<{ tri: Array<[number,number,number]>, uv: Array<[number,number]> }>}
@@ -109,7 +109,7 @@ export function buildTileTriangles(tileDef, geometry, tileset, { imageSize } = {
 
 /**
  * An atlas cell in source pixels (for canvas image cropping).
- * @param {*} tileset - Tileset.
+ * @param {Record<string, any>} tileset - Tileset.
  * @param {string} textureName - Texture name.
  * @returns {Object|null}
  */
@@ -124,7 +124,7 @@ export function atlasCellRect(tileset, textureName) {
  * Camera matrices matching WebGL3DCanvas 3D mode: Z-up, polar camera.
  * angleY = yaw (rotation about +Z), angleX = pitch/elevation.
  * @returns {{ project: (p:[number,number,number]) => [number, number, number] }}
- * @param {Object} options - Options object.
+ * @param {{ angleY: any, angleX: any, distance?: number }} options - Options object.
  */
 export function makeIsoCamera({ angleY, angleX, distance = 8 }) {
   const cz = Math.cos(angleX);
@@ -248,8 +248,8 @@ export function paintTileTriangles(ctx, triangles, { image, project, cx, cy, sca
  * of the atlas (row-down), matching how the atlas is stored on the canvas.
  * @param {*} uv - UV.
  * @param {*} pts - Pts.
- * @param {*} aw - Aw.
- * @param {*} ah - Ah.
+ * @param {number} aw - Aw.
+ * @param {number} ah - Ah.
  * @returns {Object|null}
  */
 function affineFromUV(uv, pts, aw, ah) {

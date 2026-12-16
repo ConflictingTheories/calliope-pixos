@@ -573,7 +573,7 @@ function ScriptEditor({
 
 /**
  * Renders the FlagQuickInsert component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, onInsert: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function FlagQuickInsert({ content, onInsert }) {

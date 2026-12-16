@@ -63,7 +63,7 @@ function atan(y: LuaType, x?: LuaType): number {
  * Handles atan2.
  * @param {number} y - Y.
  * @param {number} x - X.
- * @returns {*}
+ * @returns {number}
  */
 function atan2(y: LuaType, x: LuaType): number {
   return atan(y, x);
@@ -144,7 +144,7 @@ function fmod(x: LuaType, y: LuaType): number {
 /**
  * Handles frexp.
  * @param {number} x - X.
- * @returns {Array}
+ * @returns {number[]}
  */
 function frexp(x: LuaType): number[] {
   let X = coerceArgToNumber(x, 'frexp', 1);
@@ -164,7 +164,7 @@ function frexp(x: LuaType): number[] {
 
 /**
  * Handles ldexp.
- * @param {*} m - M.
+ * @param {LuaType} m - M.
  * @param {Event} e - E.
  * @returns {number}
  */
@@ -177,7 +177,7 @@ function ldexp(m: LuaType, e: LuaType): number {
 /**
  * Logs the value.
  * @param {number} x - X.
- * @param {*} base - Base.
+ * @param {LuaType} base - Base.
  * @returns {number}
  */
 function log(x: LuaType, base?: LuaType): number {
@@ -224,7 +224,7 @@ function min(...args: LuaType[]): number {
 /**
  * Handles modf.
  * @param {number} x - X.
- * @returns {Array}
+ * @returns {number[]}
  */
 function modf(x: LuaType): number[] {
   const X = coerceArgToNumber(x, 'modf', 1);
@@ -354,7 +354,7 @@ function type(x: LuaType): string {
 
 /**
  * Handles ult.
- * @param {*} m - M.
+ * @param {LuaType} m - M.
  * @param {number} n - N.
  * @returns {boolean}
  */

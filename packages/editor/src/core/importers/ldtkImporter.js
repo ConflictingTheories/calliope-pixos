@@ -17,7 +17,7 @@
  * heights.json (from IntGrid values), and tilesets/<id>/tileset.json + tiles.json + geometry.json.
  * @param {string} name - Name.
  * @param {string} [fallback] - Fallback.
- * @returns {*}
+ * @returns {string}
  */
 
 function slugify(name, fallback = 'ldtk_map') {
@@ -31,7 +31,7 @@ function slugify(name, fallback = 'ldtk_map') {
 /**
  * Extracts fields.
  * @param {*} fieldInstances - Field instances.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function extractFields(fieldInstances) {
   const out = {};

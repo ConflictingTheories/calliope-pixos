@@ -16,7 +16,7 @@ export class Scope {
   /**
    * Gets the value.
    * @param {string} key - Key.
-   * @returns {*}
+   * @returns {LuaType}
    */
   public get(key: string): LuaType {
     return this._variables[key];
@@ -25,7 +25,7 @@ export class Scope {
   /**
    * Sets the value.
    * @param {string} key - Key.
-   * @param {*} value - Value.
+   * @param {LuaType} value - Value.
    */
   public set(key: string, value: LuaType): void {
     if (hasOwnProperty(this._variables, key) || !this.parent) {
@@ -38,7 +38,7 @@ export class Scope {
   /**
    * Sets local.
    * @param {string} key - Key.
-   * @param {*} value - Value.
+   * @param {LuaType} value - Value.
    */
   public setLocal(key: string, value: LuaType): void {
     this._variables[key] = value;
@@ -46,7 +46,7 @@ export class Scope {
 
   /**
    * Sets varargs.
-   * @param {Array} args - Args.
+   * @param {LuaType[]} args - Args.
    */
   public setVarargs(args: LuaType[]): void {
     this._varargs = args;
@@ -54,7 +54,7 @@ export class Scope {
 
   /**
    * Gets varargs.
-   * @returns {Array}
+   * @returns {LuaType[]}
    */
   public getVarargs(): LuaType[] {
     return this._varargs || (this.parent && this.parent.getVarargs()) || [];
@@ -62,7 +62,7 @@ export class Scope {
 
   /**
    * Handles extend.
-   * @returns {*}
+   * @returns {Scope}
    */
   public extend(): Scope {
     const innerVars = Object.create(this._variables);

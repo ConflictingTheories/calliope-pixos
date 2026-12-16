@@ -144,7 +144,7 @@ export default {
   },
   /**
    * Hook into the Touch & Mouse handler.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   hookListener: function () {
     // open hook

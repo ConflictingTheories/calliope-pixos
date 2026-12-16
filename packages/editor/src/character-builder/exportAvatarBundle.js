@@ -12,8 +12,8 @@ const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 /**
  * Builds avatar document from sheet.
  * @param {*} sheet - Sheet.
- * @param {Object} [options] - Options.
- * @returns {Object}
+ * @param {{ id?: string, persona?: any, wardrobe?: any, items?: any, [key: string]: any }} [options] - Options.
+ * @returns {Record<string, any>}
  */
 export function buildAvatarDocumentFromSheet(sheet, options = {}) {
   const id = String(sheet?.id || options.id || 'hero')

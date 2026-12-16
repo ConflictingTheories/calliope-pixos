@@ -12,8 +12,8 @@ import { screenToCell } from '../render/mapWebGLRenderer.js';
 
 /**
  * React hook that manages map viewport interaction.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ cells: any, heights: any, tiles: any, geometry: any, [key: string]: any }} options - Options object.
+ * @returns {{ handleCellHover: any, handleCellClick: any }}
  */
 export function useMapViewportInteraction({
   cells,

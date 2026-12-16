@@ -23,9 +23,9 @@ import './Tabs.css';
 
 /**
  * Normalizes tab.
- * @param {Object} tab - Tab.
+ * @param {string} tab - Tab.
  * @param {number} index - Index.
- * @returns {Object}
+ * @returns {{ key: any, label: any, index: any }|{ key: string, label: any }}
  */
 function normaliseTab(tab, index) {
   if (typeof tab === 'string') return { key: tab, label: tab, index };
@@ -34,7 +34,7 @@ function normaliseTab(tab, index) {
 
 /**
  * Renders the Tabs component.
- * @param {Object} props - Component props.
+ * @param {{ tabs?: Array<any>, activeKey: any, onChange: Function, appearance?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Tabs({

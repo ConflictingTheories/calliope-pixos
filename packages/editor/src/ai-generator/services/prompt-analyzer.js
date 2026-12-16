@@ -387,9 +387,9 @@ function hasSpriteLikeAsset(types) {
 
 /**
  * Analyze sprite-specific requirements
- * @param {*} prompt - Prompt.
+ * @param {string} prompt - Prompt.
  * @param {*} types - Types.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function analyzeSpriteRequirements(prompt, types) {
   // Determine sprite preset
@@ -496,8 +496,8 @@ function analyzeSpriteRequirements(prompt, types) {
 
 /**
  * Extract action names from prompt
- * @param {*} prompt - Prompt.
- * @returns {Array}
+ * @param {string} prompt - Prompt.
+ * @returns {string[]}
  */
 function extractActions(prompt) {
   const actionKeywords = [
@@ -525,8 +525,8 @@ function extractActions(prompt) {
 
 /**
  * Analyze audio requirements
- * @param {*} prompt - Prompt.
- * @returns {*}
+ * @param {string} prompt - Prompt.
+ * @returns {{ type: string, duration: number, format: string, voice: string }}
  */
 function analyzeAudioRequirements(prompt) {
   const config = {
@@ -568,9 +568,9 @@ function analyzeAudioRequirements(prompt) {
 
 /**
  * Analyze text generation requirements
- * @param {*} prompt - Prompt.
+ * @param {string} prompt - Prompt.
  * @param {*} types - Types.
- * @returns {*}
+ * @returns {{ type: string, format: string, includeActions: boolean, includeVoice: boolean }}
  */
 function analyzeTextRequirements(prompt, types) {
   const config = {
@@ -602,8 +602,8 @@ function analyzeTextRequirements(prompt, types) {
 
 /**
  * Extract metadata from prompt
- * @param {*} prompt - Prompt.
- * @returns {*}
+ * @param {string} prompt - Prompt.
+ * @returns {{ name: null, style: null, theme: null, color: null }}
  */
 function extractMetadata(prompt) {
   const metadata = {
@@ -671,7 +671,7 @@ function extractMetadata(prompt) {
 /**
  * Build a generation plan based on analysis
  * @param {*} analysis - Analysis.
- * @returns {*}
+ * @returns {Array<any>}
  */
 function buildGenerationPlan(analysis) {
   const plan = [];

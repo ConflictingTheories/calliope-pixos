@@ -98,7 +98,7 @@ export default class StatusManager {
   /**
    * Removes the value.
    * @param {string} statusId - Status ID.
-   * @returns {*}
+   * @returns {boolean}
    */
   remove(statusId) {
     const removed = this.active.delete(statusId);
@@ -138,7 +138,7 @@ export default class StatusManager {
   /**
    * Gets the value.
    * @param {string} statusId - Status ID.
-   * @returns {*}
+   * @returns {null}
    */
   get(statusId) {
     return this.active.get(statusId) || null;

@@ -80,7 +80,7 @@ function pngChunk(type, data) {
  * Encodes RGBA PNG.
  * @param {number} width - Width.
  * @param {number} height - Height.
- * @param {*} rgba - RGBA.
+ * @param {[number, number, number, number]} rgba - RGBA.
  * @returns {Array}
  */
 export function encodeRgbaPng(width, height, rgba) {
@@ -123,8 +123,8 @@ function clamp(v) {
  * Generates a 5-step Mana-inspired ramp from a base RGB color:
  * { ink, shadow, mid, light, spec }
  * Shadows shift slightly cooler/violet; highlights shift warmer/golden.
- * @param {*} rgb - RGB.
- * @returns {Object}
+ * @param {[number, number, number]} rgb - RGB.
+ * @returns {Record<string, any>}
  */
 export function makeManaRamp(rgb) {
   const [r, g, b] = rgb;
@@ -154,7 +154,7 @@ class PixelGrid {
   /**
    * Creates a new PixelGrid instance.
    * @param {number} [w] - W.
-   * @param {*} [h] - H.
+   * @param {number} [h] - H.
    */
   constructor(w = MANA_RIG.logicalW, h = MANA_RIG.logicalH) {
     this.w = w;
@@ -195,7 +195,7 @@ class PixelGrid {
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {number} w - W.
-   * @param {*} h - H.
+   * @param {number} h - H.
    * @param {number} col - Col.
    */
   rect(x, y, w, h, col) {
@@ -213,7 +213,7 @@ class PixelGrid {
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {number} w - W.
-   * @param {*} h - H.
+   * @param {number} h - H.
    * @param {*} ramp - Ramp.
    * @param {string} [lightSide] - Light side.
    */
@@ -239,10 +239,10 @@ class PixelGrid {
 
   /**
    * Handles ellipse.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
-   * @param {*} rx - Rx.
-   * @param {*} ry - Ry.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
+   * @param {number} rx - Rx.
+   * @param {number} ry - Ry.
    * @param {number} col - Col.
    */
   ellipse(cx, cy, rx, ry, col) {
@@ -259,10 +259,10 @@ class PixelGrid {
 
   /**
    * Handles shaded ellipse.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
-   * @param {*} rx - Rx.
-   * @param {*} ry - Ry.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
+   * @param {number} rx - Rx.
+   * @param {number} ry - Ry.
    * @param {*} ramp - Ramp.
    */
   shadedEllipse(cx, cy, rx, ry, ramp) {
@@ -361,10 +361,10 @@ class PixelGrid {
 
   /**
    * Handles line.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    * @param {number} col - Col.
    */
   line(x0, y0, x1, y1, col) {
@@ -377,8 +377,8 @@ class PixelGrid {
 
   /**
    * Handles glow.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
    * @param {number} radius - Radius.
    * @param {number} col - Col.
    * @param {number} [maxAlpha] - Max alpha.
@@ -418,7 +418,7 @@ class PixelGrid {
 
   /**
    * Handles mirror x.
-   * @returns {*}
+   * @returns {PixelGrid}
    */
   mirrorX() {
     const out = new PixelGrid(this.w, this.h);
@@ -501,7 +501,7 @@ function blitLogicalCell2x(sheetBuf, cellGrid, col, row) {
 /**
  * Draws mana eyes.
  * @param {number} g - G.
- * @param {*} cx - Cx.
+ * @param {number} cx - Cx.
  * @param {*} headY - Head y.
  * @param {boolean} isSide - Is side.
  * @param {*} irisRgb - Iris RGB.
@@ -544,7 +544,7 @@ function drawManaEyes(g, cx, headY, isSide, irisRgb) {
  * Draws the clean modular Mana-inspired humanoid base body (no baked cloak, hat,
  * bulky armor, or weapon so every Character Designer layer aligns cleanly).
  * @param {number} g - G.
- * @param {Object} spec - Spec.
+ * @param {string} spec - Spec.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */
@@ -652,7 +652,7 @@ function drawBaseHumanoidCell(g, spec, dir, frame) {
  * @param {number} g - G.
  * @param {string} slot - Slot.
  * @param {Object} style - Style.
- * @param {*} palette - Palette.
+ * @param {Record<string, number>|number[]} palette - Palette.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */

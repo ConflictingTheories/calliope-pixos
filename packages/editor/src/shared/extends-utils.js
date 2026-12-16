@@ -15,7 +15,7 @@ import { debug } from './debug-logger.js';
  * Based on the engine's mergeDeep implementation.
  * @param {Object} target - Target object
  * @param {Object} source - Source object to merge in
- * @returns {Object} Merged object
+ * @returns {Record<string, any>} Merged object
  */
 export function mergeDeep(target, source) {
   const output = { ...target };
@@ -51,7 +51,7 @@ function isObject(item) {
 
 /**
  * Finds ZIP entry.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {Array} paths - Paths.
  * @returns {null}
  */
@@ -89,10 +89,10 @@ function findZipEntry(zip, paths) {
 
 /**
  * Loads tileset component with extends.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {string} tilesetName - Tileset name.
  * @param {string} fileName - File name.
- * @param {*} getData - Get data.
+ * @param {Function} getData - Get data.
  * @returns {Promise<null>}
  */
 async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getData) {
@@ -113,7 +113,7 @@ async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getDa
 
 /**
  * Resolve extends for a configuration object
- * @param {Object} config - Configuration with potential extends property
+ * @param {{ extends?: any }} config - Configuration with potential extends property
  * @param {Function} loader - Async function that loads a referenced config by name
  * @returns {Promise<Object>} Resolved configuration
  * @param {Set} [visited] - Visited.
@@ -153,7 +153,7 @@ export async function resolveExtends(config, loader, visited = new Set()) {
 
 /**
  * Load and resolve a tileset with extends
- * @param {Object} zip - Zip filesystem
+ * @param {JSZip} zip - Zip filesystem
  * @param {string} tilesetName - Name of the tileset
  * @param {Function} getData - Function to get data from zip entry
  * @returns {Promise<Object>} Resolved tileset configuration
@@ -342,7 +342,7 @@ export async function loadTilesetWithExtends(zip, tilesetName, getData) {
 
 /**
  * Load and resolve a sprite with extends
- * @param {Object} zip - Zip filesystem
+ * @param {JSZip} zip - Zip filesystem
  * @param {string} spritePath - Path to sprite (relative to sprites/ folder)
  * @param {Function} getData - Function to get data from zip entry
  * @returns {Promise<Object>} Resolved sprite configuration

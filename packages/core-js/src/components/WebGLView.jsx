@@ -24,7 +24,7 @@ const NARROW_VIEWPORT_QUERY = '(max-width: 900px)';
 
 /**
  * Renders the WebGLView component.
- * @param {Object} props - Component props.
+ * @param {{ width: number, height: number, SpritzProvider: Record<string, any>, className: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 const WebGLView = ({

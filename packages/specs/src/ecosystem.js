@@ -164,8 +164,8 @@ export function validateCommunityUniverse(universe) {
 /**
  * Builds a normalized catalog index document for a PixoSpritz Hub, Storefront,
  * or self-hosted community repository.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ hub?: string, listings?: Array, universes?: Array }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function createEcosystemCatalog({
   hub = 'PixoSpritz Community Hub',

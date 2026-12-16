@@ -76,7 +76,7 @@ export function normalizeCutsceneGraph(input = {}) {
 /**
  * ids reachable from the entry node (BFS).
  * @param {*} graph - Graph.
- * @returns {*}
+ * @returns {Set}
  */
 export function reachableIds(graph) {
   const byId = new Map(graph.nodes.map(n => [n.id, n]));
@@ -141,7 +141,7 @@ export function validateCutsceneGraph(graph) {
 /**
  * Linear playback order following `next[0]` links (for the linear player).
  * @param {*} graph - Graph.
- * @returns {*}
+ * @returns {Array<any>}
  */
 export function linearOrder(graph) {
   const byId = new Map(graph.nodes.map(n => [n.id, n]));

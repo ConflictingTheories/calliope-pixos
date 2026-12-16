@@ -105,7 +105,7 @@ function emit(status) {
  * @param {string} kind - Kind.
  * @param {string} path - Path.
  * @param {string} message - Message.
- * @returns {Object}
+ * @returns {{ kind: any, path: any, message: any, at: any }}
  */
 function payload(kind, path, message) {
   const now = Date.now();
@@ -175,7 +175,7 @@ export function useSaveStatus() {
 
 /**
  * Gets last save status.
- * @returns {Object}
+ * @returns {{ kind: any, path: any, message: any, at: any }}
  */
 export function getLastSaveStatus() {
   const { path, message, at } = machine.context;

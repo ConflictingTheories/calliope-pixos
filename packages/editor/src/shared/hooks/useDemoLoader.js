@@ -96,7 +96,7 @@ export function findDemoEntry(demoId) {
 /**
  * Validate and normalize a remote cartridge URL. Returns `{ ok, url?, error? }`.
  * @param {string} rawUrl - Raw URL.
- * @returns {Object}
+ * @returns {{ ok: boolean, error: string }|{ ok: boolean, url: string }}
  */
 export function resolveSafeCartridgeUrl(rawUrl) {
   const trimmed = String(rawUrl || '').trim();
@@ -121,8 +121,8 @@ export function resolveSafeCartridgeUrl(rawUrl) {
 
 /**
  * Controller hook for loading demos, remote cartridges, and boot query links.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ handleLoadPackageFile: any, toast: any, onPackLoaded: Function }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function useDemoLoader({ handleLoadPackageFile, toast, onPackLoaded }) {
   const [remixSource, setRemixSource] = useState(null);

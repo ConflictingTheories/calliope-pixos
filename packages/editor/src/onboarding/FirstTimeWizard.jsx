@@ -47,7 +47,7 @@ function createWizardMachine(stepCount) {
 
 /**
  * Renders the FirstTimeWizard component.
- * @param {Object} props - Component props.
+ * @param {{ onClose: Function, onTryDemo: Function, onCreateBlank: Function, onOpenPackage: Function, onOpenShortcuts: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function FirstTimeWizard({

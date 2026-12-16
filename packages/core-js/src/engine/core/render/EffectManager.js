@@ -282,7 +282,7 @@ export default class EffectManager {
    * Extracts uniform declarations (`{ type, name }`) from GLSL source.
    * @private
    * @param {string} source - Source.
-   * @returns {*}
+   * @returns {Array<any>}
    */
   _extractUniforms(source) {
     const uniforms = [];
@@ -424,7 +424,7 @@ export default class EffectManager {
 
   /**
    * Snapshots active effects and params for cutscene/mode teardown restoration.
-   * @returns {Object}
+   * @returns {{ activeEffects: Array<any>, effectParams: Record<string, any> }}
    */
   snapshot() {
     const paramsCopy = {};

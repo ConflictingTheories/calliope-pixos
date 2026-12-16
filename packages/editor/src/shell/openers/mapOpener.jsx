@@ -6,7 +6,7 @@ import { getZipEntries } from '../zipHelpers.js';
 
 /**
  * Opens map editor entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openMapEditorEntry({

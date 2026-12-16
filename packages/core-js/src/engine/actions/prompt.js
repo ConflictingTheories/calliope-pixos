@@ -97,7 +97,7 @@ export default {
 
   /**
    * Handles hook listener.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   hookListener: function () {
     /**

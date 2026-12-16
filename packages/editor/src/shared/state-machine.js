@@ -18,10 +18,10 @@ export { createMachine };
  * Create a state machine with a single boolean-like state (two states).
  * Convenience wrapper for the common "idle / active" pattern.
  *
- * @param {Object} [options]
+ * @param {{ idleState?: string, activeState?: string, context: any }} [options]
  * @param {string} [options.idleState='idle']
  * @param {string} [options.activeState='active']
- * @param {Object} [options.context]
+ * @param {{ idleState?: string, activeState?: string, context: any }} [options.context]
  * @returns {Object} machine with `ACTIVATE` and `DEACTIVATE` transitions
  */
 export function createBooleanMachine({ idleState = 'idle', activeState = 'active', context } = {}) {

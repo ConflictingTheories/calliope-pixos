@@ -28,7 +28,7 @@ const IN_PROCESS_FORBIDDEN_PATTERNS = FORBIDDEN_PATTERNS.filter(
 /**
  * Handles scan host escape patterns.
  * @param {string} source - Source.
- * @returns {Object}
+ * @returns {{ ok: boolean, hits: Array<any> }}
  */
 function scanHostEscapePatterns(source) {
   const hits = [];
@@ -41,7 +41,7 @@ function scanHostEscapePatterns(source) {
 export default class PixoScriptInterpreter {
   /**
    * Creates a new PixoScriptInterpreter instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;

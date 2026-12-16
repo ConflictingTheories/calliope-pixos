@@ -20,7 +20,7 @@ import { debug } from '../debug-logger.js';
 export class ObjectLoader {
   /**
    * Creates a new ObjectLoader instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -30,7 +30,7 @@ export class ObjectLoader {
 
   /**
    * Loads the resource.
-   * @param {*} model - Model.
+   * @param {ModelObject} model - Model.
    * @param {*} afterLoad - After load.
    * @param {*} runConfigure - Run configure.
    * @returns {Promise<*>}
@@ -41,8 +41,8 @@ export class ObjectLoader {
 
   /**
    * Load 3d model.
-   * @param {*} zip - ZIP.
-   * @param {*} model - Model.
+   * @param {JSZip} zip - ZIP.
+   * @param {ModelObject} model - Model.
    * @returns {Promise<null>}
    */
   async loadFromZip(zip, model) {

@@ -72,7 +72,7 @@ function isWidgetEnabledInLayout(layout, layoutKey) {
 /**
  * Builds preview state.
  * @param {*} activeWidgets - Active widgets.
- * @returns {Object}
+ * @returns {{ turnOrder: Array<any>, interactionPrompt: string|null, battleResults: Record<string, any>|null, controlsHint: string}
  */
 function buildPreviewState(activeWidgets) {
   return {
@@ -140,7 +140,7 @@ function buildPreviewState(activeWidgets) {
 
 /**
  * Renders the HudStagePreview component.
- * @param {Object} props - Component props.
+ * @param {{ theme: any, hudLayout: Record<string, any>, activeZoneLabel?: string }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = null }) {

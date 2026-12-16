@@ -8,7 +8,7 @@ import {
 
 /**
  * Resolves theme preset.
- * @param {Object} manifest - Manifest.
+ * @param {Record<string, any>} manifest - Manifest.
  * @returns {string}
  */
 export function resolveThemePreset(manifest) {
@@ -18,7 +18,7 @@ export function resolveThemePreset(manifest) {
 
 /**
  * Renders the StartMenuOverlay component.
- * @param {Object} props - Component props.
+ * @param {{ manifest: Record<string, any>, unlockedCount?: number, disabled?: boolean, onStart: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function StartMenuOverlay({

@@ -48,7 +48,7 @@ const GEO_COLOR_RGB = {
 
 /**
  * Checks whether portal sprite.
- * @param {Object} sprite - Sprite.
+ * @param {Sprite} sprite - Sprite.
  * @returns {boolean}
  */
 export function isPortalSprite(sprite) {
@@ -62,8 +62,8 @@ export function isPortalSprite(sprite) {
  * Handles face normal.
  * @param {number} a - A.
  * @param {number} b - B.
- * @param {*} c - C.
- * @returns {Array}
+ * @param {number} c - C.
+ * @returns {number[]}
  */
 export function faceNormal(a, b, c) {
   const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -79,7 +79,7 @@ export function faceNormal(a, b, c) {
 
 /**
  * Unit cube (36 verts) used to draw placement markers/hover highlight.
- * @returns {Object}
+ * @returns {{ positions: Float32Array, normals: Float32Array }}
  */
 export function buildUnitCube() {
   const s = 0.5;
@@ -141,7 +141,7 @@ const MARKER_CUBE = buildUnitCube();
 
 /**
  * Creates map GL state.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function createMapGLState() {
   return {
@@ -171,7 +171,7 @@ export function createMapGLState() {
 
 /**
  * Handles dispose map GL state.
- * @param {Object} state - State.
+ * @param {{ gl?: any, program?: any, texture?: Texture, scratch?: any, [key: string]: any }} state - State.
  */
 export function disposeMapGLState(state) {
   if (!state) return;
@@ -206,7 +206,7 @@ export function disposeMapGLState(state) {
 
 /**
  * Loads map GL atlas texture.
- * @param {Object} state - State.
+ * @param {{ atlasSize?: number, staticMesh?: any, gl?: any, texture?: Texture }} state - State.
  * @param {*} textureAtlas - Texture atlas.
  * @param {Function} onAtlasLoaded - On atlas loaded.
  * @returns {Function}
@@ -236,7 +236,7 @@ export function loadMapGLAtlasTexture(state, textureAtlas, onAtlasLoaded) {
 
 /**
  * Initializes map GL program.
- * @param {Object} state - State.
+ * @param {{ gl?: any, scratch?: any, staticMesh?: any, texture?: Texture, [key: string]: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} textureAtlas - Texture atlas.
  * @param {Function} onAtlasLoaded - On atlas loaded.
@@ -278,10 +278,10 @@ export function initMapGLProgram(state, gl, textureAtlas, onAtlasLoaded) {
 
 /**
  * Gets program info.
- * @param {Object} state - State.
+ * @param {{ programInfo?: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} program - Program.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function getProgramInfo(state, gl, program) {
   if (state.programInfo && state.programInfo.program === program) {
@@ -337,7 +337,7 @@ function getProgramInfo(state, gl, program) {
 
 /**
  * Handles ensure buffers.
- * @param {Object} state - State.
+ * @param {{ scratch?: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
  * @returns {*}
  */
@@ -355,7 +355,7 @@ function ensureBuffers(state, gl) {
 
 /**
  * Handles ensure static buffers.
- * @param {Object} state - State.
+ * @param {{ staticMesh?: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
  * @returns {*}
  */
@@ -375,7 +375,7 @@ function ensureStaticBuffers(state, gl) {
  * Binds buffer set.
  * @param {WebGLRenderingContext} gl - GL.
  * @param {Object} info - Info.
- * @param {*} buffers - Buffers.
+ * @param {Record<string, WebGLBuffer>} buffers - Buffers.
  */
 function bindBufferSet(gl, info, buffers) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
@@ -397,8 +397,8 @@ function bindBufferSet(gl, info, buffers) {
  * @param {WebGLRenderingContext} gl - GL.
  * @param {Object} info - Info.
  * @param {*} positions - Positions.
- * @param {*} normals - Normals.
- * @param {*} uvs - Uvs.
+ * @param {number[]} normals - Normals.
+ * @param {number[]} uvs - Uvs.
  */
 function bindTriangleBuffers(state, gl, info, positions, normals, uvs) {
   const buffers = ensureBuffers(state, gl);
@@ -420,7 +420,7 @@ function bindTriangleBuffers(state, gl, info, positions, normals, uvs) {
 
 /**
  * Handles ensure scratch capacity.
- * @param {Object} state - State.
+ * @param {{ scratch?: any }} state - State.
  * @param {*} requiredVerts - Required verts.
  */
 function ensureScratchCapacity(state, requiredVerts) {
@@ -469,8 +469,8 @@ export function getGeometryMaxZ(geometry, geomName) {
  * @param {*} heights - Heights.
  * @param {Array} tiles - Tiles.
  * @param {*} geometry - Geometry.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
  * @returns {number}
  */
 export function getEffectiveCellTopZ(cells, heights, tiles, geometry, cx, cy) {
@@ -512,7 +512,7 @@ function lookupTilesetTexKey(texMap, key) {
 
 /**
  * Resolves side UV.
- * @param {*} tileset - Tileset.
+ * @param {Record<string, any>} tileset - Tileset.
  * @param {number} atlasSize - Atlas size.
  * @param {string} tileType - Tile type.
  * @param {string} fallbackTexName - Fallback tex name.
@@ -544,9 +544,9 @@ function resolveSideUV(tileset, atlasSize, tileType, fallbackTexName) {
 /**
  * Handles subtract covered intervals.
  * @param {*} zBottom - Z bottom.
- * @param {*} zTop - Z top.
+ * @param {number} zTop - Z top.
  * @param {*} ranges - Ranges.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 function subtractCoveredIntervals(zBottom, zTop, ranges) {
   if (zTop <= zBottom + 0.001) return [];
@@ -572,7 +572,7 @@ function subtractCoveredIntervals(zBottom, zTop, ranges) {
 
 /**
  * Emits skirt side.
- * @param {Object} state - State.
+ * @param {{ scratch?: any }} state - State.
  * @param {number} x - X.
  * @param {number} y - Y.
  * @param {*} zTop - Z top.
@@ -653,7 +653,7 @@ function emitSkirtSide(state, x, y, zTop, zBottom, side, uv, coveredRanges = nul
 
 /**
  * Emits tile.
- * @param {Object} state - State.
+ * @param {{ scratch?: any, atlasSize?: number }} state - State.
  * @param {Object} scene - Scene.
  * @param {number} x - X.
  * @param {number} y - Y.
@@ -781,13 +781,13 @@ function emitTile(state, scene, x, y, tileType, cellHeight) {
 
 /**
  * Emit a textured axis-aligned box into the WebGL static terrain scratch buffer.
- * @param {Object} state - State.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} z0 - Z0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
- * @param {*} z1 - Z1.
+ * @param {{ scratch?: any }} state - State.
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} z0 - Z0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
+ * @param {number} z1 - Z1.
  * @param {*} uv - UV.
  */
 function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
@@ -883,12 +883,12 @@ function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
 
 /**
  * Resolves structure UV.
- * @param {*} tileset - Tileset.
+ * @param {Record<string, any>} tileset - Tileset.
  * @param {number} atlasSize - Atlas size.
  * @param {Array} tiles - Tiles.
  * @param {*} preferredTile - Preferred tile.
  * @param {*} fallbackTile - Fallback tile.
- * @returns {Object}
+ * @returns {{ u0: number, v0: number, u1: number, v1: number }}
  */
 function resolveStructureUV(tileset, atlasSize, tiles, preferredTile, fallbackTile) {
   const texMap = tileset?.textures || {};
@@ -919,11 +919,11 @@ function resolveStructureUV(tileset, atlasSize, tiles, preferredTile, fallbackTi
  * Emit 3D multi-level structures (overpasses, bridges, stairs, ladders) from cell
  * attributes directly into the WebGL static terrain mesh so the editor viewport
  * matches the runtime engine.
- * @param {Object} state - State.
+ * @param {{ scratch?: any, atlasSize?: number }} state - State.
  * @param {Object} scene - Scene.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @param {*} groundZ - Ground z.
+ * @param {number} groundZ - Ground z.
  * @param {*} attr - Attr.
  * @param {string} [cellTileType] - Cell tile type.
  * @returns {number}
@@ -1007,7 +1007,7 @@ export function emitMultiLevelStructure(state, scene, x, y, groundZ, attr, cellT
 
 /**
  * Renders marker.
- * @param {Object} state - State.
+ * @param {{ scratch?: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
  * @param {Object} info - Info.
  * @param {*} pos - Pos.
@@ -1045,11 +1045,11 @@ function renderMarker(state, gl, info, pos, color, sizeOpts) {
 
 /**
  * Renders model preview mesh.
- * @param {Object} state - State.
+ * @param {{ scratch?: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
  * @param {Object} info - Info.
- * @param {Object} obj - OBJ.
- * @param {*} mesh - Mesh.
+ * @param {{ pos?: { x: number, y: number, z?: number }, scale?: number, rotation?: any, facing?: any, [key: string]: any }} obj - OBJ.
+ * @param {ObjMeshBuilder} mesh - Mesh.
  * @param {boolean} isSelected - Is selected.
  */
 function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected) {
@@ -1168,10 +1168,10 @@ function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected) {
 
 /**
  * Renders map GL frame.
- * @param {Object} state - State.
+ * @param {{ program?: any, texture?: Texture, staticMesh?: any, atlasSize?: number, scratch?: any }} state - State.
  * @param {WebGLRenderingContext} gl - GL.
- * @param {*} projectionMatrix - Projection matrix.
- * @param {*} viewMatrix - View matrix.
+ * @param {Float32Array|number[]} projectionMatrix - Projection matrix.
+ * @param {Float32Array|number[]} viewMatrix - View matrix.
  * @param {*} _camera - Camera.
  * @param {boolean} showGridFlag - Show grid flag.
  * @param {*} cameraPos - Camera pos.
@@ -1632,9 +1632,9 @@ export function renderMapGLFrame(
 
 /**
  * Handles screen to cell.
- * @param {*} screenX - Screen x.
- * @param {*} screenY - Screen y.
- * @param {Object} camera - Camera.
+ * @param {number} screenX - Screen x.
+ * @param {number} screenY - Screen y.
+ * @param {Camera} camera - Camera.
  * @param {HTMLCanvasElement} canvas - Canvas.
  * @param {Object} scene - Scene.
  * @returns {Object|null}

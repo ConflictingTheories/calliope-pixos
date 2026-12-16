@@ -36,7 +36,7 @@ export const LATEST_FORMAT_VERSION = MIGRATIONS[MIGRATIONS.length - 1].to;
 
 /**
  * Handles current version.
- * @param {Object} manifest - Manifest.
+ * @param {Record<string, any>} manifest - Manifest.
  * @returns {string}
  */
 function currentVersion(manifest) {

@@ -9,7 +9,7 @@ const NavContext = createContext(null);
 
 /**
  * Renders the Nav component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, activeKey: any, appearance?: string, vertical?: boolean, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Nav({

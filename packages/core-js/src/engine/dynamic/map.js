@@ -18,11 +18,11 @@ import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * Loads map information from JSON, cells, and zip data.
- * @param {Object} json - The JSON configuration.
+ * @param {{ sprites?: any, scenes?: any, scripts?: any, objects?: any, [key: string]: any }} json - The JSON configuration.
  * @param {Array|string} cells - The cells data.
- * @param {Object} zip - The zip file data.
+ * @param {JSZip} zip - The zip file data.
  * @param {Array} heights - Optional heights data for tile elevation.
- * @returns {Promise<Object>} The loaded map data.
+ * @returns {Promise<Record<string, any>>} The loaded map data.
  */
 export async function loadMap(json, cells, zip, heights = null) {
   debug('Map', 'loading map....');

@@ -25,7 +25,7 @@ import './hud-editor.css';
 
 /**
  * Renders the HudEditorTool component.
- * @param {Object} props - Component props.
+ * @param {{ manifest?: Record<string, any>, onSaveManifest?: Function, onSaveUiTheme?: Function, tabId?: string }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function HudEditorTool({

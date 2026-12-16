@@ -24,7 +24,7 @@ export default class DynamicAnimatedTile extends DynamicSprite {
    * Creates an instance of DynamicAnimatedTile.
    * @param {GLEngine} engine - The game engine instance.
    * @param {Object} json - The JSON configuration.
-   * @param {Object} zip - The zip file data.
+   * @param {JSZip} zip - The zip file data.
    */
   constructor(engine, json, zip) {
     // Initialize Sprite

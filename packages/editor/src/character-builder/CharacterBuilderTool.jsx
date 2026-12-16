@@ -57,11 +57,11 @@ const RANDOM_PALETTE = [
 
 /**
  * Creates default character.
- * @param {Object} schema - Schema.
+ * @param {Record<string, any>} schema - Schema.
  * @param {string} [id] - ID.
  * @param {string} [name] - Name.
  * @param {string} [role] - Role.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Character', role = 'npc') {
   const stats = {};
@@ -100,7 +100,7 @@ function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Characte
 
 /**
  * Finds entry in ZIP.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {string} targetPath - Target path.
  * @returns {null}
  */
@@ -130,8 +130,8 @@ function findEntryInZip(zip, targetPath) {
 
 /**
  * Handles collect ZIP paths.
- * @param {*} zip - ZIP.
- * @returns {Array}
+ * @param {JSZip} zip - ZIP.
+ * @returns {Array<any>}
  */
 function collectZipPaths(zip) {
   if (!zip) return [];
@@ -153,7 +153,7 @@ function collectZipPaths(zip) {
 
 /**
  * Reads ZIP JSON.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {string} targetPath - Target path.
  * @returns {Promise<null>}
  */
@@ -174,7 +174,7 @@ async function readZipJson(zip, targetPath) {
 
 /**
  * Reads ZIP image.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {string} srcPath - Src path.
  * @param {Object} cache - Cache.
  * @returns {Promise<null>}
@@ -221,7 +221,7 @@ async function readZipImage(zip, srcPath, cache) {
 
 /**
  * Renders the CharacterBuilderTool component.
- * @param {Object} props - Component props.
+ * @param {{ documentPath?: string, filePath?: string, initialContent?: string, zip?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function CharacterBuilderTool({

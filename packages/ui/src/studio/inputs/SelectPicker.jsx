@@ -8,7 +8,7 @@ import './SelectPicker.css';
 
 /**
  * Renders the SelectPicker component.
- * @param {Object} props - Component props.
+ * @param {{ data?: Array<any>, value: any, defaultValue: any, placeholder?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function SelectPicker({

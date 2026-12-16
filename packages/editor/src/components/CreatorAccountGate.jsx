@@ -55,7 +55,7 @@ export function isDemoQueryMode() {
  * - Local Offline Mode: anyone can author, playtest, and export `.pxz` cartridges locally without logging in.
  * - Full Creator Mode: signing into a PixoSpritz Account links publishing, cloud exports,
  *   and store listings to the user's Creator Dashboard (synced via `pixospritz_account_session`).
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, reason?: string, onClose: Function, onSessionChange: Function, onContinueDemo: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function CreatorAccountGate({

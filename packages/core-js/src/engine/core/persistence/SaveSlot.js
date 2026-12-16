@@ -45,7 +45,7 @@ export default class SaveSlot {
 
   /**
    * Serializes metadata to a plain object.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   serialize() {
     return {

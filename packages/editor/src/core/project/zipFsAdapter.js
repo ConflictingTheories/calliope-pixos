@@ -246,7 +246,7 @@ export class ZipDirEntry {
   /**
    * Gets child by name.
    * @param {string} name - Name.
-   * @returns {*}
+   * @returns {null}
    */
   getChildByName(name) {
     return this.children.find(c => c.name === name) || null;
@@ -254,7 +254,7 @@ export class ZipDirEntry {
 
   /**
    * Handles replace or append.
-   * @param {Object} entry - Entry.
+   * @param {{ name?: string, directory?: any }} entry - Entry.
    * @returns {*}
    */
   _replaceOrAppend(entry) {
@@ -350,7 +350,7 @@ export class ZipFileSystem {
 
   /**
    * Handles entries.
-   * @returns {*}
+   * @returns {Array<any>}
    */
   get entries() {
     const list = [this.root];
@@ -367,7 +367,7 @@ export class ZipFileSystem {
   /**
    * Gets by ID.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {null}
    */
   getById(id) {
     return this.entries.find(e => e.id === id) || null;
@@ -397,7 +397,7 @@ export class ZipFileSystem {
 
   /**
    * Removes the value.
-   * @param {Object} entry - Entry.
+   * @param {{ parent?: any }} entry - Entry.
    * @returns {boolean}
    */
   remove(entry) {
@@ -412,7 +412,7 @@ export class ZipFileSystem {
   /**
    * Handles import uint8 array.
    * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
-   * @returns {Promise<*>}
+   * @returns {Promise<ZipFileSystem>}
    */
   async importUint8Array(bytes) {
     const archive = await JSZip.loadAsync(bytes);
@@ -447,7 +447,7 @@ export class ZipFileSystem {
 
   /**
    * Handles import blob.
-   * @param {*} blob - Blob.
+   * @param {ArrayBuffer} blob - Blob.
    * @returns {Promise<*>}
    */
   async importBlob(blob) {
@@ -467,7 +467,7 @@ export class ZipFileSystem {
 
   /**
    * Builds JS ZIP.
-   * @returns {Promise<*>}
+   * @returns {Promise<JSZip>}
    */
   async _buildJSZip() {
     const archive = new JSZip();

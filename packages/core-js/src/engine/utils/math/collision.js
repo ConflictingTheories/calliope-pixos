@@ -33,7 +33,7 @@ export class Plane {
 
   /**
    * Normalize the plane equation
-   * @returns {*}
+   * @returns {Plane}
    */
   normalize() {
     const length = Math.sqrt(this.a * this.a + this.b * this.b + this.c * this.c);
@@ -171,7 +171,7 @@ export class BoundingSphere {
 
   /**
    * Create bounding sphere from AABB
-   * @param {*} aabb - AABB.
+   * @param {AABB} aabb - AABB.
    * @returns {BoundingSphere}
    */
   static fromAABB(aabb) {

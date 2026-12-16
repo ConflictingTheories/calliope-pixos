@@ -44,7 +44,7 @@ const ToastContext = createContext(null);
 
 /**
  * ToastProvider - Provides toast functionality to children
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode }} props - Component props.
  * @returns {JSX.Element}
  */
 export function ToastProvider({ children }) {
@@ -139,7 +139,7 @@ export function useToast() {
 
 /**
  * Standalone toast for use without provider.
- * @returns {*}
+ * @returns {Function}
  */
 function createStandaloneToast() {
   const toast = (message, options = {}) => {
@@ -155,7 +155,7 @@ function createStandaloneToast() {
 
 /**
  * ToastContainer - Renders all active toasts
- * @param {Object} props - Component props.
+ * @param {{ toasts?: Array<any>, onClose: Function }} props - Component props.
  * @returns {null}
  */
 function ToastContainer({ toasts = [], onClose }) {
@@ -173,7 +173,7 @@ function ToastContainer({ toasts = [], onClose }) {
 
 /**
  * ToastItem - Individual toast notification
- * @param {Object} props - Component props.
+ * @param {{ toast: any, onClose: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function ToastItem({ toast, onClose }) {
@@ -205,7 +205,7 @@ function ToastItem({ toast, onClose }) {
 
 /**
  * Toast icons.
- * @param {Object} props - Component props.
+ * @param {{ type: string }} props - Component props.
  * @returns {JSX.Element}
  */
 function ToastIcon({ type }) {

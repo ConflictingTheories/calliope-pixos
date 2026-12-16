@@ -90,7 +90,7 @@ export function initWebGL2(canvas) {
  * Create a texture from an image
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} image - Image.
- * @returns {*}
+ * @returns {Texture}
  */
 export function createTextureFromImage(gl, image) {
   const texture = gl.createTexture();
@@ -170,7 +170,7 @@ export function identity(out) {
 /**
  * Handles perspective.
  * @param {*} out - Out.
- * @param {*} fovy - Fovy.
+ * @param {number} fovy - Fovy.
  * @param {number} aspect - Aspect.
  * @param {number} near - Near.
  * @param {number} far - Far.
@@ -200,10 +200,10 @@ export function perspective(out, fovy, aspect, near, far) {
 /**
  * Handles ortho.
  * @param {*} out - Out.
- * @param {*} left - Left.
- * @param {*} right - Right.
- * @param {*} bottom - Bottom.
- * @param {*} top - Top.
+ * @param {number} left - Left.
+ * @param {number} right - Right.
+ * @param {number} bottom - Bottom.
+ * @param {number} top - Top.
  * @param {number} near - Near.
  * @param {number} far - Far.
  * @returns {*}

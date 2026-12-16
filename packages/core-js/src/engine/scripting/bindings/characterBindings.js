@@ -1,8 +1,8 @@
 /**
  * PixoScript bindings for modular sprite layers, characters, inventory,
  * status effects, StateRegistry, and BYOC (.pxa) avatar projection.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ engine: GLEngine, lib: any, toPlainVal: any, toLuaVal: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
   const getCharMgr = () => {

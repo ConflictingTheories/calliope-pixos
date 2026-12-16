@@ -6,7 +6,7 @@ import './Badge.css';
 
 /**
  * Renders the Badge component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, content: React.ReactNode, color?: string, maxCount?: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Badge({

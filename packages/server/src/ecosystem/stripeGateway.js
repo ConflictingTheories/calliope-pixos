@@ -137,7 +137,7 @@ function buildCheckoutFormBody(items, opts) {
  * @param {string} params.cancelUrl
  * @param {object} [params.metadata]
  * @param {typeof fetch} [params.fetchImpl]
- * @returns {Promise<Object>}
+ * @returns {Promise<{ sessionId: any, checkoutUrl: any, paymentStatus: string }>}
  */
 export async function createStripeCheckoutSession({
   secretKey,

@@ -75,7 +75,7 @@ export default class Event {
 
   /**
    * Calls the completion callback if provided.
-   * @returns {*} Result of the callback or null.
+   * @returns {null} Result of the callback or null.
    */
   onComplete() {
     return this.callback ? this.callback() : null;

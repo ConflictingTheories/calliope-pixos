@@ -82,7 +82,7 @@ export class ColorTexture extends Loadable {
   /**
    * Solid colour texture to use in engine
    * @param {number[]} color
-   * @param {*} engine
+   * @param {GLEngine} engine
    */
   constructor(color, engine) {
     super();

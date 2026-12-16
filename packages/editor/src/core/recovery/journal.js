@@ -19,7 +19,7 @@ const META = 'meta';
 
 /**
  * In-memory backend (tests, SSR, environments without IndexedDB).
- * @returns {Object}
+ * @returns {{ kind: string, __entries: Map }}
  */
 export function createMemoryBackend() {
   const batches = new Map(); // projectId -> Array<entry>
@@ -50,7 +50,7 @@ export function createMemoryBackend() {
 /**
  * IndexedDB backend. Resolves to memory backend when unavailable.
  * @param {string} [dbName] - Db name.
- * @returns {Object}
+ * @returns {{ kind: string }}
  */
 export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   if (typeof indexedDB === 'undefined') return createMemoryBackend();
@@ -80,7 +80,7 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
 
   /**
    * Handles tx.
-   * @param {Object} store - Store.
+   * @param {ProjectStore} store - Store.
    * @param {string} mode - Mode.
    * @param {Function} fn - Fn.
    * @returns {*}

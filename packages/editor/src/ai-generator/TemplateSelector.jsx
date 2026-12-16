@@ -53,7 +53,7 @@ const CATEGORY_ICONS = {
 
 /**
  * Template Card Component
- * @param {Object} props - Component props.
+ * @param {{ template: any, onSelect: Function, isSelected: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
 function TemplateCard({ template, onSelect, isSelected }) {
@@ -97,7 +97,7 @@ function TemplateCard({ template, onSelect, isSelected }) {
 
 /**
  * Template Selector Component
- * @param {Object} props - Component props.
+ * @param {{ onSelectTemplate: Function, selectedTemplate: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function TemplateSelector({ onSelectTemplate, selectedTemplate }) {

@@ -65,7 +65,7 @@ export const GenerationStatus = {
 export class AssetOrchestrator {
   /**
    * Creates a new AssetOrchestrator instance.
-   * @param {Object} [options] - Options.
+   * @param {{ writeFile?: any, onProgress?: Function, onStatusChange?: Function, assembledContext?: any, [key: string]: any }} [options] - Options.
    */
   constructor(options = {}) {
     this.writeFile = options.writeFile;

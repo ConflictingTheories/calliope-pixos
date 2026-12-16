@@ -3,8 +3,8 @@ import { useState, useCallback, useEffect } from 'react';
 /**
  * Coordinates .pxz cartridge and .pxpack asset pack export modal workflows
  * and tracks last exported cartridge size telemetry (ED-01).
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ flushDirtySaves: any, onExported: Function }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function useExportPipeline({ flushDirtySaves, onExported } = {}) {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);

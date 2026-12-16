@@ -23,7 +23,7 @@ import { useConfirm } from '../shared/hooks/useConfirm.jsx';
  * - Create new portals (click position, set target)
  * - Link to portals in other maps (dropdown)
  * - Validate links (warn if target missing)
- * @param {Object} props - Component props.
+ * @param {{ portals?: Array<any>, availableMaps?: Array<any>, portalsByMap?: Record<string, any>, currentMapId?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 

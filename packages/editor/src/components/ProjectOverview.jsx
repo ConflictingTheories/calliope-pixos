@@ -32,7 +32,7 @@ import './ProjectOverview.css';
 
 /**
  * Renders the ProjectOverview component.
- * @param {Object} props - Component props.
+ * @param {{ zip: Record<string, any>, onOpenMap: Function, onInspectPortal: Function, onOpenTriggerDrawer: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function ProjectOverview({

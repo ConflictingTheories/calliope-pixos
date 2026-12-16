@@ -31,7 +31,7 @@ function toWebGL2(source, stage) {
 /**
  * Handles transpile PXSL.
  * @param {string} source - Source.
- * @returns {Object}
+ * @returns {{ name: any, vs: any, fs: any, transpileMs: number }}
  */
 export function transpilePxsl(source) {
   const startedAt = performance.now();
@@ -95,7 +95,7 @@ function compileProgram(gl, vertexSource, fragmentSource) {
 /**
  * Creates preview texture.
  * @param {WebGLRenderingContext} gl - GL.
- * @returns {*}
+ * @returns {Texture}
  */
 function createPreviewTexture(gl) {
   const texture = gl.createTexture();
@@ -193,7 +193,7 @@ function setConstantAttribute(gl, program, name, values) {
  * @param {HTMLCanvasElement} canvas - Canvas.
  * @param {string} source - Source.
  * @param {*} [uniformOverridesRef] - Uniform overrides ref.
- * @returns {Object}
+ * @returns {{ transpileMs: any, compileMs: number, uniforms: Array<any>, destroy: Function }}
  */
 export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
   const compiled = transpilePxsl(source);

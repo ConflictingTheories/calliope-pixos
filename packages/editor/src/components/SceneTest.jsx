@@ -38,7 +38,7 @@ import { pickInspectTarget } from './sceneTestInspect.js';
 
 /**
  * Reads package text.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {string} path - Path.
  * @returns {Promise<null>}
  */
@@ -72,7 +72,7 @@ async function readPackageText(zip, path) {
 
 /**
  * Renders the SceneTest component.
- * @param {Object} props - Component props.
+ * @param {{ mapId: string, mode: string, zip: Record<string, any>, scope?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SceneTest({

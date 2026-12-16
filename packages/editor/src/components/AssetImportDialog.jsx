@@ -25,7 +25,7 @@ import PackImportPanel from './PackImportPanel.jsx';
  * First-Class External Asset Importer Dialog (M2-08).
  * Supports PixoPack (.pxpack), Tiled (.tmj/.json + .tsx), LDtk (.ldtk), Aseprite (.json + PNG sheet),
  * and glTF 2.0 (.gltf/.glb + external .bin/textures).
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, onWriteFiles: Function, onManifestPatch: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function AssetImportDialog({

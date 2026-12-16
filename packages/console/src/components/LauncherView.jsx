@@ -10,7 +10,7 @@ import {
 
 /**
  * Renders the LauncherView component.
- * @param {Object} props - Component props.
+ * @param {{ hubAvailable?: boolean, accountSession: Record<string, any>, activeAvatarName: string, launcherNotice: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function LauncherView({

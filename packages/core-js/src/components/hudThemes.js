@@ -441,7 +441,7 @@ export const HUD_THEME_OPTIONS = {
 
 /**
  * Handles to px.
- * @param {*} val - Val.
+ * @param {number} val - Val.
  * @param {string} fallback - Fallback.
  * @returns {string}
  */

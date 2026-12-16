@@ -91,7 +91,7 @@ export class CommandRegistry {
   /**
    * @returns {boolean} true when the command ran
    * @param {string} id - ID.
-   * @param {Object} [ctx] - Ctx.
+   * @param {CanvasRenderingContext2D} [ctx] - Ctx.
    */
   execute(id, ctx = {}) {
     const list = this.commands.get(id);

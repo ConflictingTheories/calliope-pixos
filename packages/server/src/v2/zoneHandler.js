@@ -4,8 +4,8 @@
 export default class ZoneHandler {
   /**
    * Creates a new ZoneHandler instance.
-   * @param {*} clientManager - Client manager.
-   * @param {Object} [opts] - Opts.
+   * @param {ClientManager} clientManager - Client manager.
+   * @param {{ authority?: any, maxUpdatesPerSec?: any, maxStepDistance?: any, maxStatePayloadBytes?: any, stateStore?: any }} [opts] - Opts.
    */
   constructor(clientManager, opts = {}) {
     /** @type {Map<string, Set<string>>} */
@@ -40,7 +40,7 @@ export default class ZoneHandler {
   /**
    * Sets zone.
    * @param {string} id - ID.
-   * @param {*} zoneData - Zone data.
+   * @param {ZoneData} zoneData - Zone data.
    * @returns {*}
    */
   setZone(id, zoneData) {
@@ -50,7 +50,7 @@ export default class ZoneHandler {
   /**
    * Builds zone sprites.
    * @param {string} zoneId - Zone ID.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   _buildZoneSprites(zoneId) {
     const zone = this.getZone(zoneId);
@@ -83,7 +83,7 @@ export default class ZoneHandler {
 
   /**
    * Sends authoritative zone state.
-   * @param {*} client - Client.
+   * @param {Client} client - Client.
    * @param {string} zoneId - Zone ID.
    */
   _sendAuthoritativeZoneState(client, zoneId) {
@@ -350,7 +350,7 @@ export default class ZoneHandler {
    * Validates zone state payload.
    * @param {Object} payload - Payload.
    * @param {string} zoneId - Zone ID.
-   * @returns {Object}
+   * @returns {{ valid: boolean, reason: string }|{ valid: boolean }}
    */
   _validateZoneStatePayload(payload, zoneId) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -391,7 +391,7 @@ export default class ZoneHandler {
    * Handles zone state.
    * @param {string} clientId - Client ID.
    * @param {Object} payload - Payload.
-   * @returns {Object}
+   * @returns {{ accepted: boolean, reason: string }|{ accepted: boolean, reason: any }|{ accepted: boolean, version: any }}
    */
   handleZoneState(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
@@ -468,7 +468,7 @@ export default class ZoneHandler {
    * Computes avatar delta.
    * @param {*} prev - Prev.
    * @param {Function} next - Next.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   computeAvatarDelta(prev, next) {
     if (!prev) return { ...next };
@@ -484,9 +484,9 @@ export default class ZoneHandler {
   /**
    * Handles avatar update.
    * @param {string} clientId - Client ID.
-   * @param {Object} [payload] - Payload.
-   * @param {*} [nowMs] - Now ms.
-   * @returns {Object}
+   * @param {{ x?: number, pos?: { x: number, y: number, z?: number }, y?: number, z?: number, [key: string]: any }} [payload] - Payload.
+   * @param {number} [nowMs] - Now ms.
+   * @returns {{ accepted: boolean, reason: string }|{ accepted: boolean, version: any, delta: any }}
    */
   handleAvatarUpdate(clientId, payload = {}, nowMs = Date.now()) {
     const client = this.clientManager.getClient(clientId);

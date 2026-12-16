@@ -22,7 +22,7 @@ import RemotePackage from '../RemotePackage.js';
 export class SpriteLoader {
   /**
    * Creates a new SpriteLoader instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -34,8 +34,8 @@ export class SpriteLoader {
    * Loads the resource.
    * @param {string} type - Type.
    * @param {string} _spritzName - Spritz name.
-   * @param {*} afterLoad - After load.
-   * @param {*} runConfigure - Run configure.
+   * @param {Function} afterLoad - After load.
+   * @param {Function} runConfigure - Run configure.
    * @returns {Promise<*>}
    */
   async load(type, _spritzName, afterLoad, runConfigure) {
@@ -73,10 +73,10 @@ export class SpriteLoader {
 
   /**
    * Load Sprite.
-   * @param {*} zip - ZIP.
+   * @param {JSZip} zip - ZIP.
    * @param {string} type - Type.
    * @param {string} spritzName - Spritz name.
-   * @returns {Promise<*>}
+   * @returns {Promise<Record<string, any>>}
    */
   async loadFromZip(zip, type, spritzName) {
     debug('Loader', 'loading sprite from zip: ' + type + ' for ' + spritzName);

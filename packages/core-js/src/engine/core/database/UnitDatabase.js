@@ -20,7 +20,7 @@ const LEGACY_EQUIP_SLOTS = ['weapon', 'armor_1', 'armor_2', 'armor_3'];
 
 /**
  * Creates default unit schema.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 function createDefaultUnitSchema() {
   const base = resolveCharacterSchema('classic-rpg');
@@ -293,7 +293,7 @@ export default class UnitDatabase {
   /**
    * Gets unit.
    * @param {string} uid - Uid.
-   * @returns {*}
+   * @returns {null}
    */
   getUnit(uid) {
     return this.party.find(u => u.uid === uid) || null;
@@ -302,7 +302,7 @@ export default class UnitDatabase {
   /**
    * Gets sheet.
    * @param {string} uid - Uid.
-   * @returns {*}
+   * @returns {null}
    */
   getSheet(uid) {
     return this.sheets.get(uid) || null;
@@ -397,7 +397,7 @@ export default class UnitDatabase {
 
   /**
    * Handles serialize.
-   * @returns {Object}
+   * @returns {{ schema: Record<string, any>, currency: any, modifiers: Record<string, any>, party: any }}
    */
   serialize() {
     return {
@@ -421,7 +421,7 @@ export default class UnitDatabase {
 
   /**
    * Handles deserialize.
-   * @param {Object} data - Data.
+   * @param {{ schema?: Record<string, any>, currency?: any, modifiers?: any, party?: any }} data - Data.
    */
   deserialize(data) {
     if (!data) return;

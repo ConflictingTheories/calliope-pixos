@@ -164,7 +164,7 @@ class Frustum {
  */
 export default class FrustumCuller {
   /**
-   * @param {Object} renderManager - Reference to the render manager
+   * @param {RenderManager} renderManager - Reference to the render manager
    */
   constructor(renderManager) {
     this.renderManager = renderManager;
@@ -194,7 +194,7 @@ export default class FrustumCuller {
    * Cull an array of objects, returning only visible ones
    * @param {Array} objects - Array of objects to cull
    * @param {Function} getBounds - Function to get bounds from object (returns AABB or BoundingSphere)
-   * @returns {Array} Visible objects
+   * @returns {Array<any>} Visible objects
    */
   cull(objects, getBounds) {
     if (!this.enabled) {
@@ -300,7 +300,7 @@ export default class FrustumCuller {
 
   /**
    * Get culling statistics
-   * @returns {Object}
+   * @returns {{ cullRate: string }}
    */
   getStats() {
     const cullRate =
@@ -318,7 +318,7 @@ export default class FrustumCuller {
    * @private
    * @param {number} a - A.
    * @param {number} b - B.
-   * @returns {*}
+   * @returns {Float32Array}
    */
   _multiplyMatrices(a, b) {
     const result = new Float32Array(16);

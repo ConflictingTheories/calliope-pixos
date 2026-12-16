@@ -89,8 +89,8 @@ function safeResolve(baseDir, relPath) {
 
 /**
  * Handles serve file.
- * @param {Object} req - Req.
- * @param {Object} res - Res.
+ * @param {import('http').IncomingMessage} req - Req.
+ * @param {import('http').ServerResponse} res - Res.
  * @param {string} filePath - File path.
  * @returns {boolean}
  */
@@ -117,7 +117,7 @@ function serveFile(req, res, filePath) {
 
 /**
  * Creates static host.
- * @param {Object} [options] - Options.
+ * @param {{ siteDir?: any }} [options] - Options.
  * @returns {Function}
  */
 export function createStaticHost(options = {}) {

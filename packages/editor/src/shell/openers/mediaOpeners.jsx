@@ -3,7 +3,7 @@ import { createPreviewUrl } from '../../shared/blobUrls.js';
 
 /**
  * Opens script editor entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, lang: any, initialLine?: any, getData: any, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openScriptEditorEntry({
@@ -42,7 +42,7 @@ export async function openScriptEditorEntry({
 
 /**
  * Opens image preview entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, getData: any, getEntryFullPath: string, openTab: any, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openImagePreviewEntry({
@@ -73,7 +73,7 @@ export async function openImagePreviewEntry({
 
 /**
  * Opens audio preview entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, getData: any, getEntryFullPath: string, openTab: any, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openAudioPreviewEntry({
@@ -95,7 +95,7 @@ export async function openAudioPreviewEntry({
 
 /**
  * Opens sprite baker entry.
- * @param {Object} options - Options object.
+ * @param {{ initialModel?: any, openTab: any, zip: JSZip, SpriteBaker: any, [key: string]: any }} options - Options object.
  */
 export function openSpriteBakerEntry({
   initialModel = null,
@@ -124,7 +124,7 @@ export function openSpriteBakerEntry({
 
 /**
  * Opens sprite editor entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openSpriteEditorEntry({
@@ -180,7 +180,7 @@ export async function openSpriteEditorEntry({
 
 /**
  * Opens AI generator entry.
- * @param {Object} options - Options object.
+ * @param {{ AIGenerator: any, toast: any, activeTabId: string, toolCore: any, [key: string]: any }} options - Options object.
  */
 export function openAIGeneratorEntry({
   AIGenerator,

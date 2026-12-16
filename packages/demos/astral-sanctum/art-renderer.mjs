@@ -45,7 +45,7 @@ function pngChunk(type, data) {
  * Encodes PNG.
  * @param {number} width - Width.
  * @param {number} height - Height.
- * @param {*} rgba - RGBA.
+ * @param {[number, number, number, number]} rgba - RGBA.
  * @returns {Array}
  */
 export function encodePng(width, height, rgba) {
@@ -103,7 +103,7 @@ function lerp(a, b, t) {
  * @param {*} c2 - C2.
  * @param {number} t - T.
  * @param {number} [alpha] - Alpha.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 function mixColor(c1, c2, t, alpha = null) {
   const ct = Math.max(0, Math.min(1, t));
@@ -129,9 +129,9 @@ function ditherColor(c1, c2, t, x, y) {
 }
 /**
  * Handles shade color.
- * @param {*} c - C.
- * @param {*} factor - Factor.
- * @returns {Array}
+ * @param {number} c - C.
+ * @param {number} factor - Factor.
+ * @returns {Array<any>}
  */
 function shadeColor(c, factor) {
   const r = factor < 1 ? c[0] * factor * 0.94 : c[0] + (255 - c[0]) * (factor - 1) * 0.9;
@@ -200,18 +200,18 @@ function fbm(x, y, seed = 29, octaves = 3) {
 /**
  * Creates canvas.
  * @param {number} w - W.
- * @param {*} h - H.
- * @returns {Object}
+ * @param {number} h - H.
+ * @returns {{ w: number, h: number, data: Uint8Array }}
  */
 export function createCanvas(w, h) {
   return { w, h, data: new Uint8Array(w * h * 4) };
 }
 /**
  * Sets px.
- * @param {*} cv - Cv.
+ * @param {ArtCanvas} cv - Cv.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @param {*} c - C.
+ * @param {number} c - C.
  */
 function setPx(cv, x, y, c) {
   const ix = Math.round(x);
@@ -225,10 +225,10 @@ function setPx(cv, x, y, c) {
 }
 /**
  * Handles blend px.
- * @param {*} cv - Cv.
+ * @param {ArtCanvas} cv - Cv.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @param {*} c - C.
+ * @param {number} c - C.
  */
 function blendPx(cv, x, y, c) {
   const ix = Math.round(x);
@@ -251,12 +251,12 @@ function blendPx(cv, x, y, c) {
 }
 /**
  * Handles fill rect.
- * @param {*} cv - Cv.
+ * @param {ArtCanvas} cv - Cv.
  * @param {number} x - X.
  * @param {number} y - Y.
  * @param {number} w - W.
- * @param {*} h - H.
- * @param {*} c - C.
+ * @param {number} h - H.
+ * @param {number} c - C.
  * @param {boolean} [blend] - Blend.
  */
 function fillRect(cv, x, y, w, h, c, blend = false) {
@@ -273,11 +273,11 @@ function fillRect(cv, x, y, w, h, c, blend = false) {
 }
 /**
  * Draws circle.
- * @param {*} cv - Cv.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
+ * @param {ArtCanvas} cv - Cv.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
  * @param {number} r - R.
- * @param {*} c - C.
+ * @param {number} c - C.
  * @param {boolean} [blend] - Blend.
  */
 function drawCircle(cv, cx, cy, r, c, blend = true) {
@@ -297,12 +297,12 @@ function drawCircle(cv, cx, cy, r, c, blend = true) {
 }
 /**
  * Draws ellipse.
- * @param {*} cv - Cv.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} rx - Rx.
- * @param {*} ry - Ry.
- * @param {*} colorFn - Color fn.
+ * @param {ArtCanvas} cv - Cv.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} rx - Rx.
+ * @param {number} ry - Ry.
+ * @param {Function} colorFn - Color fn.
  */
 function drawEllipse(cv, cx, cy, rx, ry, colorFn) {
   const x0 = Math.floor(cx - rx - 1);
@@ -323,13 +323,13 @@ function drawEllipse(cv, cx, cy, rx, ry, colorFn) {
 }
 /**
  * Draws ring.
- * @param {*} cv - Cv.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} rx - Rx.
- * @param {*} ry - Ry.
- * @param {*} thickness - Thickness.
- * @param {*} c - C.
+ * @param {ArtCanvas} cv - Cv.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} rx - Rx.
+ * @param {number} ry - Ry.
+ * @param {number} thickness - Thickness.
+ * @param {number} c - C.
  */
 function drawRing(cv, cx, cy, rx, ry, thickness, c) {
   const steps = Math.max(64, Math.ceil(Math.max(rx, ry) * 6));
@@ -343,12 +343,12 @@ function drawRing(cv, cx, cy, rx, ry, thickness, c) {
 }
 /**
  * Draws line.
- * @param {*} cv - Cv.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
- * @param {*} c - C.
+ * @param {ArtCanvas} cv - Cv.
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
+ * @param {number} c - C.
  * @param {number} [thickness] - Thickness.
  */
 function drawLine(cv, x0, y0, x1, y1, c, thickness = 1) {
@@ -363,12 +363,12 @@ function drawLine(cv, x0, y0, x1, y1, c, thickness = 1) {
 }
 /**
  * Draws diamond.
- * @param {*} cv - Cv.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} rx - Rx.
- * @param {*} ry - Ry.
- * @param {*} c - C.
+ * @param {ArtCanvas} cv - Cv.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} rx - Rx.
+ * @param {number} ry - Ry.
+ * @param {number} c - C.
  */
 function drawDiamond(cv, cx, cy, rx, ry, c) {
   for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
@@ -380,7 +380,7 @@ function drawDiamond(cv, cx, cy, rx, ry, c) {
 }
 /**
  * Applies outline.
- * @param {*} cv - Cv.
+ * @param {ArtCanvas} cv - Cv.
  * @param {Array} [outlineColor] - Outline color.
  */
 function applyOutline(cv, outlineColor = [14, 12, 26, 255]) {
@@ -432,7 +432,7 @@ function blitCell(dst, src, ox, oy) {
  * @param {*} atlas - Atlas.
  * @param {number} col - Col.
  * @param {number} row - Row.
- * @param {*} painter - Painter.
+ * @param {Function} painter - Painter.
  */
 function drawTile(atlas, col, row, painter) {
   const ox = col * 64;
@@ -607,13 +607,13 @@ export function generateAstralSanctumAtlas() {
 // ---------------------------------------------------------------------------
 /**
  * Draws wing.
- * @param {*} cv - Cv.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} side - Side.
- * @param {*} angleDeg - Angle deg.
- * @param {*} len - Len.
- * @param {*} spread - Spread.
+ * @param {ArtCanvas} cv - Cv.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} side - Side.
+ * @param {number} angleDeg - Angle deg.
+ * @param {number} len - Len.
+ * @param {number} spread - Spread.
  * @param {*} phase - Phase.
  * @param {*} cBase - C base.
  * @param {string} cMid - C mid.

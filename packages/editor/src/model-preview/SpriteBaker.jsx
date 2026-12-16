@@ -67,7 +67,7 @@ function canvasToBlob(canvas) {
 
 /**
  * Renders the SpriteBaker component.
- * @param {Object} props - Component props.
+ * @param {{ initialModelUrl?: string, initialModelName?: string, initialMtlContent?: string, initialTextures?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SpriteBaker({

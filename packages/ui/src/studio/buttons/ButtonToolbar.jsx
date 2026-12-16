@@ -6,7 +6,7 @@ import './ButtonToolbar.css';
 
 /**
  * Renders the ButtonToolbar component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, className?: string, style: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */
 export function ButtonToolbar({ children, className = '', style, ...props }) {

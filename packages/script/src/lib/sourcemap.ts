@@ -37,8 +37,8 @@ interface SourceMap {
 
 /**
  * Encode a single VLQ value
- * @param {*} value - Value.
- * @returns {*}
+ * @param {number} value - Value.
+ * @returns {string}
  */
 function encodeVLQ(value: number): string {
   let encoded = '';
@@ -58,9 +58,9 @@ function encodeVLQ(value: number): string {
 
 /**
  * Decode a VLQ value from a string
- * @param {*} encoded - Encoded.
+ * @param {string} encoded - Encoded.
  * @param {number} index - Index.
- * @returns {Object}
+ * @returns {{ value: number; rest: number }}
  */
 function decodeVLQ(encoded: string, index: number): { value: number; rest: number } {
   let value = 0;
@@ -100,7 +100,7 @@ export class SourceMapGenerator {
 
   /**
    * Creates a new SourceMapGenerator instance.
-   * @param {Object} [options] - Options.
+   * @param {{ file?: string; sourceRoot?: string }} [options] - Options.
    */
   constructor(options: { file?: string; sourceRoot?: string } = {}) {
     this.file = options.file || '';
@@ -111,7 +111,7 @@ export class SourceMapGenerator {
    * Add a source file to the source map
    * @param {string} source - Source.
    * @param {React.ReactNode} [content] - Content.
-   * @returns {*}
+   * @returns {number}
    */
   addSource(source: string, content: string | null = null): number {
     let index = this.sources.indexOf(source);
@@ -126,7 +126,7 @@ export class SourceMapGenerator {
   /**
    * Add a name (identifier) to the source map
    * @param {string} name - Name.
-   * @returns {*}
+   * @returns {number}
    */
   addName(name: string): number {
     let index = this.names.indexOf(name);
@@ -166,7 +166,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate VLQ-encoded mappings string
-   * @returns {*}
+   * @returns {string}
    */
   private encodeMappings(): string {
     // Sort mappings by generated position
@@ -228,7 +228,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate the source map object
-   * @returns {Object}
+   * @returns {SourceMap}
    */
   toJSON(): SourceMap {
     return {
@@ -278,7 +278,7 @@ export class SourceMapConsumer {
 
   /**
    * Creates a new SourceMapConsumer instance.
-   * @param {*} sourceMap - Source map.
+   * @param {SourceMap | string} sourceMap - Source map.
    */
   constructor(sourceMap: SourceMap | string) {
     this.sourceMap = typeof sourceMap === 'string' ? JSON.parse(sourceMap) : sourceMap;
@@ -359,8 +359,8 @@ export class SourceMapConsumer {
 
   /**
    * Find the original position for a generated position
-   * @param {*} generated - Generated.
-   * @returns {Object}
+   * @param {{ line: number; column: number }} generated - Generated.
+   * @returns {{ source: null, line: null, column: null, name: null }|{ source: null, line: any, column: any, name: null }}
    */
   originalPositionFor(generated: { line: number; column: number }): {
     source: string | null;
@@ -387,8 +387,8 @@ export class SourceMapConsumer {
 
   /**
    * Find the generated position for an original position
-   * @param {*} original - Original.
-   * @returns {Object}
+   * @param {{ source: string; line: number; column: number }} original - Original.
+   * @returns {{ line: number | null; column: number | null; }}
    */
   generatedPositionFor(original: { source: string; line: number; column: number }): {
     line: number | null;
@@ -418,7 +418,7 @@ export class SourceMapConsumer {
 
   /**
    * Get all sources
-   * @returns {*}
+   * @returns {string[]}
    */
   get sources(): string[] {
     return this.sourceMap.sources;

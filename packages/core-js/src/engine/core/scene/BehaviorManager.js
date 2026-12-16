@@ -174,7 +174,7 @@ const BUILT_IN_BEHAVIORS = {
 export default class BehaviorManager {
   /**
    * Creates a new BehaviorManager instance.
-   * @param {Object} world - World.
+   * @param {World} world - World.
    */
   constructor(world) {
     this.world = world;
@@ -193,7 +193,7 @@ export default class BehaviorManager {
   /**
    * Get a behavior by name (built-in or custom).
    * @param {string} name - Name.
-   * @returns {*}
+   * @returns {null}
    */
   getBehavior(name) {
     return this.customBehaviors[name] || BUILT_IN_BEHAVIORS[name] || null;
@@ -201,7 +201,7 @@ export default class BehaviorManager {
 
   /**
    * Attach behaviors to an object from its definition.
-   * @param {Object} obj - OBJ.
+   * @param {{ behaviors?: any, scripts?: any, id?: string }} obj - OBJ.
    * @param {*} definition - Definition.
    * @returns {*}
    */
@@ -231,10 +231,10 @@ export default class BehaviorManager {
   /**
    * Trigger a hook on an object (e.g. 'onInteract', 'onEnter').
    * Runs declarative behavior first, then script if present.
-   * @param {Object} obj - OBJ.
+   * @param {{ behaviors?: any, scripts?: any }} obj - OBJ.
    * @param {string} hookName - Hook name.
    * @param {string} context - Context.
-   * @returns {Promise<*>}
+   * @returns {Promise<Array<any>>}
    */
   async triggerHook(obj, hookName, context) {
     const results = [];
@@ -270,7 +270,7 @@ export default class BehaviorManager {
    * Validate all objects have unique IDs in a scene.
    * Returns list of duplicates or missing.
    * @param {*} objects - Objects.
-   * @returns {*}
+   * @returns {Array<any>}
    */
   validateIds(objects) {
     const seen = new Map();

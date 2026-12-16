@@ -109,7 +109,7 @@ export const VISUAL_EVENT_TEMPLATES = [
 /**
  * Creates default action.
  * @param {string} [type] - Type.
- * @returns {Object}
+ * @returns {{ type: string, flag: string, value: boolean }|{ type: string, key: string, value: number }|{ type: string, itemId: string }}
  */
 export function createDefaultAction(type = 'dialogue') {
   switch (type) {
@@ -176,7 +176,7 @@ export function createDefaultAction(type = 'dialogue') {
 /**
  * Creates default rule.
  * @param {string} [id] - ID.
- * @returns {Object}
+ * @returns {{ id: any, name: string, actions: Array<any>, elseActions: Array<any> }}
  */
 export function createDefaultRule(id = 'rule-1') {
   return {
@@ -208,7 +208,7 @@ function luaQuote(val) {
 
 /**
  * Handles lua literal.
- * @param {*} val - Val.
+ * @param {number} val - Val.
  * @returns {string}
  */
 function luaLiteral(val) {

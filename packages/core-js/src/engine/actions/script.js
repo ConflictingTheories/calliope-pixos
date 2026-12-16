@@ -17,7 +17,7 @@ export default {
   /**
    * Initializes the instance.
    * @param {string} triggerId - Trigger ID.
-   * @param {Object} zone - Zone.
+   * @param {Zone} zone - Zone.
    * @param {Function} [onCompleted] - On completed.
    */
   init: function (triggerId, zone, onCompleted = null) {

@@ -194,7 +194,7 @@ export default class CharacterSheet {
 
   /**
    * Adds an item to the character's inventory.
-   * @param {*} itemIdOrDef - Item ID or def.
+   * @param {string} itemIdOrDef - Item ID or def.
    * @param {number} [quantity] - Quantity.
    * @returns {boolean}
    */
@@ -365,7 +365,7 @@ export default class CharacterSheet {
    * Handles modify resource.
    * @param {string} resourceId - Resource ID.
    * @param {number} delta - Delta.
-   * @returns {*}
+   * @returns {number}
    */
   modifyResource(resourceId, delta) {
     const derived = this.getDerivedStats();
@@ -394,7 +394,7 @@ export default class CharacterSheet {
 
   /**
    * Handles tick turn.
-   * @returns {*}
+   * @returns {import('http').ServerResponse}
    */
   tickTurn() {
     const res = this.statuses.tickTurn((resourceId, delta) => {
@@ -663,7 +663,7 @@ export default class CharacterSheet {
 
   /**
    * Handles serialize.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   serialize() {
     const serializedEquip = {};
@@ -701,11 +701,11 @@ export default class CharacterSheet {
 
   /**
    * Handles deserialize.
-   * @param {Object} data - Data.
-   * @param {Object} [schema] - Schema.
+   * @param {{ inventory?: Inventory, statuses?: any }} data - Data.
+   * @param {Record<string, any>} [schema] - Schema.
    * @param {*} [itemCatalog] - Item catalog.
    * @param {Function} [onChange] - On change.
-   * @returns {*}
+   * @returns {CharacterSheet}
    */
   static deserialize(data, schema = null, itemCatalog = null, onChange = null) {
     const sheet = new CharacterSheet(

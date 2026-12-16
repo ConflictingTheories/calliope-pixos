@@ -56,7 +56,7 @@ const MODALITIES = [
 
 /**
  * Asset Card Component
- * @param {Object} props - Component props.
+ * @param {{ asset: Record<string, any>, onSave: Function, saving: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
 function AssetCard({ asset, onSave, saving }) {
@@ -134,7 +134,7 @@ function AssetCard({ asset, onSave, saving }) {
  *
  * Local-first: works with Ollama / llama.cpp / LM Studio out of the box —
  * no API key, no account, no subscription. Cloud providers are opt-in.
- * @param {Object} props - Component props.
+ * @param {{ writeFile: Function, onFileGenerated: Function, refreshFolder: Function, projectRepository: Record<string, any>, currentDocument: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function AIGenerator({

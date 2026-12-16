@@ -30,7 +30,7 @@ import { scanProjectTriggers } from '../core/validation/triggerIndex.js';
  * Project-Wide Trigger & Reference Drawer (M2-05).
  * Lists every wired script and cutscene across all maps with instant search,
  * broken-path highlights, and click-to-open navigation.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, zip: Record<string, any>, onClose: Function, onOpenFile: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile }) {

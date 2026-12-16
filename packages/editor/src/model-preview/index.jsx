@@ -161,7 +161,7 @@ function decodeGltfMetadata(content) {
 
 /**
  * Renders the GltfPreview component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, mtlContent: string, textures: Record<string, any>, fileName: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, onBakeToSprite }) {
@@ -712,7 +712,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
 /**
  * ModelPreview displays a 3D model using ObjModelViewer for OBJ files
  * or the offline WebGL2 renderer for GLTF/GLB.
- * @param {Object} props - Component props.
+ * @param {{ content: string, mtlContent: string, textureBasePath: string, textures: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function ModelPreview({

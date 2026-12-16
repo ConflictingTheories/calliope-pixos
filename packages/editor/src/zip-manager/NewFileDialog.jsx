@@ -524,7 +524,7 @@ const BINARY_FOLDERS = [
 
 /**
  * Renders the NewFileDialog component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, onCreate: Function, onImportFiles: Function, initialTemplate?: string }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function NewFileDialog({ open, onClose, onCreate, onImportFiles, initialTemplate = 'pxs' }) {

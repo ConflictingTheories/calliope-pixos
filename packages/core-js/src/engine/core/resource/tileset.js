@@ -16,7 +16,7 @@ import Loadable from '@Engine/core/queue/loadable.js';
 export default class Tileset extends Loadable {
   /**
    * Tileset geometry and tiles
-   * @param {*} engine
+   * @param {GLEngine} engine
    */
   constructor(engine) {
     super();

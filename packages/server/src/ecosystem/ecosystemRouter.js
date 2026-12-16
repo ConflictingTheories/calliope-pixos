@@ -21,7 +21,7 @@ const DEFAULT_MAX_UPLOAD_BYTES = 16 * 1024 * 1024; // 16MB
 
 /**
  * Resolves cors origin.
- * @param {Object} req - Req.
+ * @param {import('http').IncomingMessage} req - Req.
  * @returns {string|null}
  */
 function resolveCorsOrigin(req) {
@@ -36,9 +36,9 @@ function resolveCorsOrigin(req) {
 
 /**
  * Sets security and cors headers.
- * @param {Object} req - Req.
- * @param {Object} res - Res.
- * @param {Object} [options] - Options object.
+ * @param {import('http').IncomingMessage} req - Req.
+ * @param {import('http').ServerResponse} res - Res.
+ * @param {{ allowEmbed?: boolean }} [options] - Options object.
  */
 function setSecurityAndCorsHeaders(req, res, { allowEmbed = false } = {}) {
   const corsOrigin = resolveCorsOrigin(req);
@@ -75,8 +75,8 @@ function resolveSafeRedirectUrl(candidate, allowedOrigin, fallbackUrl) {
 
 /**
  * Sends JSON.
- * @param {Object} req - Req.
- * @param {Object} res - Res.
+ * @param {import('http').IncomingMessage} req - Req.
+ * @param {import('http').ServerResponse} res - Res.
  * @param {string} statusCode - Status code.
  * @param {Object} payload - Payload.
  */
@@ -88,7 +88,7 @@ function sendJson(req, res, statusCode, payload) {
 
 /**
  * Reads raw body.
- * @param {Object} req - Req.
+ * @param {import('http').IncomingMessage} req - Req.
  * @param {*} [maxBytes] - Max bytes.
  * @returns {Promise}
  */
@@ -114,9 +114,9 @@ function readRawBody(req, maxBytes = MAX_BODY_BYTES) {
 
 /**
  * Reads JSON body.
- * @param {Object} req - Req.
+ * @param {import('http').IncomingMessage} req - Req.
  * @param {*} [maxBytes] - Max bytes.
- * @returns {Promise<Object>}
+ * @returns {Promise<Record<string, any>>}
  */
 async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   const buf = await readRawBody(req, maxBytes);
@@ -132,9 +132,9 @@ async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
 
 /**
  * Extracts auth user.
- * @param {Object} req - Req.
- * @param {*} authenticator - Authenticator.
- * @param {Object} store - Store.
+ * @param {import('http').IncomingMessage} req - Req.
+ * @param {Authenticator} authenticator - Authenticator.
+ * @param {EcosystemStore} store - Store.
  * @returns {null}
  */
 function extractAuthUser(req, authenticator, store) {
@@ -148,7 +148,7 @@ function extractAuthUser(req, authenticator, store) {
 /**
  * Bounded sliding-window rate limiter keyed by client IP + route bucket.
  * Sweeps expired keys and evicts oldest entries when capacity is reached.
- * @param {Object} [options] - Options object.
+ * @param {{ windowMs?: number, max?: number, maxEntries?: number }} [options] - Options object.
  * @returns {Function}
  */
 export function createRateLimiter({ windowMs = 60_000, max = 30, maxEntries = 10_000 } = {}) {
@@ -215,7 +215,7 @@ function sanitizeUploadSlug(rawSlug, fallbackTitle = 'cartridge') {
 /**
  * Creates a Node `http.createServer` request listener for the PixoSpritz Ecosystem API
  * and (optionally) the static website, docs, demos, Online Editor, and Online Console.
- * @param {Object} options - Options object.
+ * @param {{ store: any, authenticator: Authenticator, serveStatic?: boolean, siteDir?: any, [key: string]: any }} options - Options object.
  * @returns {Function}
  */
 export function createEcosystemRouter({

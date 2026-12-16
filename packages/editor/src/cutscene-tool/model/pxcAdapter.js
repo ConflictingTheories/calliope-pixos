@@ -243,7 +243,7 @@ function serializeAstCommand(ast) {
  * Extract raw source slices aligned with top-level statements and comments so
  * comment lines and original directive syntax survive lossless round-trips.
  * @param {string} text - Text.
- * @returns {*}
+ * @returns {Array<any>}
  */
 function tokenizeSourceLines(text) {
   const lines = String(text || '')
@@ -383,7 +383,7 @@ function astToVisualEvent(ast, rawSource = '') {
 /**
  * Parse SpritzCut `.pxc` text into visual events using the canonical `PxcParser`.
  * @param {string} text - Text.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function parsePxcToVisualEvents(text) {
   const source = String(text || '');

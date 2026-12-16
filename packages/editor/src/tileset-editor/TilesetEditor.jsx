@@ -80,7 +80,7 @@ const EMITTER_PRESETS = Array.from(
  * @param {*} current - Current.
  * @param {*} from - From.
  * @param {*} clean - Clean.
- * @returns {Object}
+ * @returns {{ textures: Record<string, any> }}
  */
 export function renameTextureInTileset(current, from, clean) {
   if (!current?.textures?.[from] || !clean || clean === from || clean in current.textures) {
@@ -149,7 +149,7 @@ export function renameTextureInTileset(current, from, clean) {
 
 /**
  * Renders the TilesetEditor component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, documentPath?: string, images?: Array<any>, onSave: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function TilesetEditor({

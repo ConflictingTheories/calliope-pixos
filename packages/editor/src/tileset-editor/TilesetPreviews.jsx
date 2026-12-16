@@ -13,7 +13,7 @@ const CHECKER_LIGHT = '#232a38';
 
 /**
  * Draw the transparency checkerboard in device pixels.
- * @param {Object} ctx - Ctx.
+ * @param {CanvasRenderingContext2D} ctx - Ctx.
  * @param {number} width - Width.
  * @param {number} height - Height.
  * @param {number} [cell] - Cell.
@@ -29,7 +29,7 @@ export function paintChecker(ctx, width, height, cell = 8) {
 
 /**
  * A small atlas-cell swatch; renders nothing (checker) when the sheet is absent.
- * @param {Object} props - Component props.
+ * @param {{ image: Record<string, any>, tileSize: number, pos: Array<any>, cols: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) {
@@ -53,7 +53,7 @@ export function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) 
 
 /**
  * Faithful 3D tile preview.
- * @param {Object} props - Component props.
+ * @param {{ image: Record<string, any>, tileset: Record<string, any>, geometry: Record<string, any>, tileDef: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 }) {

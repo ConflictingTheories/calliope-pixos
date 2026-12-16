@@ -66,7 +66,7 @@ import {
 
 /** PxcPlayer - Canonical .pxc Cutscene Player Plays SpritzCut DSL format cutscenes with audio, backdrops, dialogue, camera, and VFX. Serves both the in-game WebGL/HUD runtime and the Editor's 2D stage preview via optional host/stage callbacks (`assetLoader`, `onDialogueStart`, `onDialogueProgress`, `onChoiceShow`, `onTransition`, `onEvent`, `onWaitForInput`). */
 export default class PxcPlayer {
-  /** Creates a new PxcPlayer instance. @param {Object} engine - Engine. @param {Object} [callbacks] - Callbacks. */
+  /** Creates a new PxcPlayer instance. @param {GLEngine} engine - Engine. @param {Object} [callbacks] - Callbacks. */
   constructor(engine, callbacks = {}) {
     this.engine = engine;
     this.callbacks = {
@@ -640,7 +640,7 @@ export default class PxcPlayer {
     return handleBubbleCommand(this, spriteId, text, duration, args);
   }
 
-  /** Handles camera command. @param {*} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {Promise<*>} */
+  /** Handles camera command. @param {string} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleCameraCommand(subcmd, params = [], args = {}) {
     return handleCameraCommand(this, subcmd, params, args);
   }
@@ -650,7 +650,7 @@ export default class PxcPlayer {
     return parseVec(raw, fallback);
   }
 
-  /** Handles effect command. @param {*} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {*} */
+  /** Handles effect command. @param {string} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {*} */
   handleEffectCommand(subcmd, params = [], args = {}) {
     return handleEffectCommand(this, subcmd, params, args);
   }
@@ -660,17 +660,17 @@ export default class PxcPlayer {
     return handleAtmosphereCommand(this, preset, args);
   }
 
-  /** Handles fog command. @param {*} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
+  /** Handles fog command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
   handleFogCommand(enabled, args = {}) {
     return handleFogCommand(this, enabled, args);
   }
 
-  /** Handles bloom command. @param {*} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
+  /** Handles bloom command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
   handleBloomCommand(enabled, args = {}) {
     return handleBloomCommand(this, enabled, args);
   }
 
-  /** Handles focal command. @param {*} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
+  /** Handles focal command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
   handleFocalCommand(enabled, args = {}) {
     return handleFocalCommand(this, enabled, args);
   }
@@ -680,7 +680,7 @@ export default class PxcPlayer {
     return handleSkyboxCommand(this, shaderName, args);
   }
 
-  /** Handles light command. @param {*} subcmd - Subcmd. @param {string} id - ID. @param {Object} [args] - Args. @returns {*} */
+  /** Handles light command. @param {string} subcmd - Subcmd. @param {string} id - ID. @param {Object} [args] - Args. @returns {*} */
   handleLightCommand(subcmd, id, args = {}) {
     return handleLightCommand(this, subcmd, id, args);
   }
@@ -690,12 +690,12 @@ export default class PxcPlayer {
     return handleZoneCommand(this, zoneId, options);
   }
 
-  /** Handles sprite command. @param {string} targetId - Target ID. @param {*} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {Promise<*>} */
+  /** Handles sprite command. @param {string} targetId - Target ID. @param {string} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleSpriteCommand(targetId, subcmd, params = [], args = {}) {
     return handleSpriteCommand(this, targetId, subcmd, params, args);
   }
 
-  /** Handles audio command. @param {*} subcmd - Subcmd. @param {*} target - Target. @param {Object} [args] - Args. @returns {Promise<*>} */
+  /** Handles audio command. @param {string} subcmd - Subcmd. @param {*} target - Target. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleAudioCommand(subcmd, target, args = {}) {
     return handleAudioCommand(this, subcmd, target, args);
   }
@@ -715,7 +715,7 @@ export default class PxcPlayer {
     return handleStageMode(this, unitId, options);
   }
 
-  /** Handles live3d. @param {*} enabled - Enabled. @returns {*} */
+  /** Handles live3d. @param {boolean} enabled - Enabled. @returns {*} */
   handleLive3d(enabled) {
     return handleLive3d(this, enabled);
   }
@@ -725,7 +725,7 @@ export default class PxcPlayer {
     return showBackdrop(this, url, options);
   }
 
-  /** Resolves character image path. @param {*} portrait - Portrait. @param {Object} sprite - Sprite. @returns {Promise<*>} */
+  /** Resolves character image path. @param {*} portrait - Portrait. @param {Sprite} sprite - Sprite. @returns {Promise<*>} */
   async resolveCharacterImagePath(portrait, sprite) {
     return resolveCharacterImagePath(this, portrait, sprite);
   }
@@ -735,7 +735,7 @@ export default class PxcPlayer {
     return showChoice(this, options);
   }
 
-  /** Handles define character. @param {string} name - Name. @param {Object} sprite - Sprite. @param {*} portrait - Portrait. @param {Object} [options] - Options. @returns {Promise<*>} */
+  /** Handles define character. @param {string} name - Name. @param {Sprite} sprite - Sprite. @param {*} portrait - Portrait. @param {Object} [options] - Options. @returns {Promise<*>} */
   async defineCharacter(name, sprite, portrait, options = {}) {
     return defineCharacter(this, name, sprite, portrait, options);
   }
@@ -985,7 +985,7 @@ export default class PxcPlayer {
     this.typewriterSpeed = msPerChar;
   }
 
-  /** Enable/disable auto-advance @param {*} enabled - Enabled. @param {number} [delay] - Delay. */
+  /** Enable/disable auto-advance @param {boolean} enabled - Enabled. @param {number} [delay] - Delay. */
   setAutoAdvance(enabled, delay = 1500) {
     this.autoAdvance = enabled;
     this.autoAdvanceDelay = delay;

@@ -22,7 +22,7 @@ export const BYOC_POLICIES = Object.freeze({
  * Resolves a game manifest's `byoc` policy preset + explicit overrides into
  * concrete boolean/numeric rules.
  * @param {object} gameManifest
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function resolveByocPolicy(gameManifest) {
   const raw = gameManifest?.byoc || {};
@@ -274,8 +274,8 @@ export function checkByocCompatibility(avatarDoc, gameManifest) {
 
 /**
  * Checks whether origin allowed.
- * @param {Object} entry - Entry.
- * @param {Object} options - Options object.
+ * @param {{ tags?: any, originWorld?: any, originUniverse?: any, shareable?: any }} entry - Entry.
+ * @param {{ policy: any, universeId: string, worldId: string, allowedUniverses: any, [key: string]: any }} options - Options object.
  * @returns {boolean}
  */
 function isOriginAllowed(
@@ -306,7 +306,7 @@ function isOriginAllowed(
  * @param {object} avatarDoc
  * @param {object} gameManifest
  * @param {{ universeId?: string, worldId?: string }} [context]
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function projectAvatarForWorld(avatarDoc, gameManifest, context = {}) {
   const policyCfg = resolveByocPolicy(gameManifest);

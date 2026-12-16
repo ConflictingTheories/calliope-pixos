@@ -15,7 +15,7 @@
  * Sanitizes texture key.
  * @param {string} raw - Raw.
  * @param {string} [fallback] - Fallback.
- * @returns {*}
+ * @returns {string}
  */
 function sanitizeTextureKey(raw, fallback = 'TILE') {
   const clean = String(raw || '')
@@ -28,7 +28,7 @@ function sanitizeTextureKey(raw, fallback = 'TILE') {
 
 /**
  * Handles unique key.
- * @param {*} base - Base.
+ * @param {string} base - Base.
  * @param {Object} map - Map.
  * @returns {string}
  */
@@ -42,8 +42,8 @@ function uniqueKey(base, map) {
 
 /**
  * Slice an entire tileset grid into named texture coordinates.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ sheetWidth: number, sheetHeight: number, tileSize: number, margin?: number, [key: string]: any }} options - Options object.
+ * @returns {{ textures: Record<string, any>, added: number, cols: number, rows: number }}
  */
 export function autoSliceFullSheet({
   sheetWidth,
@@ -88,7 +88,7 @@ export function autoSliceFullSheet({
 /**
  * Parse Tiled JSON tileset (.tsj / .json) into PixoSpritz tileset fields.
  * @param {string} jsonText - JSON text.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function parseTiledJson(jsonText) {
   const doc = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
@@ -182,7 +182,7 @@ export function parseTiledJson(jsonText) {
  * Parse Tiled XML tileset (.tsx) using lightweight regex/attribute extraction
  * so it works identically in browser and Node/Vitest environments.
  * @param {string} xmlText - Xml text.
- * @returns {Object}
+ * @returns {{ format: string }}
  */
 export function parseTiledXml(xmlText) {
   const raw = String(xmlText || '');
@@ -270,7 +270,7 @@ export function parseTiledXml(xmlText) {
  * Supports both hash (`frames: { name: { frame: {x,y,w,h} } }`) and
  * array (`frames: [ { filename, frame: {x,y,w,h} } ]`) formats.
  * @param {string} jsonText - JSON text.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function parseAtlasJson(jsonText) {
   const doc = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;

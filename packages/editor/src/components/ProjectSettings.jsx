@@ -120,7 +120,7 @@ const FIELD_DEFS = [
 
 /**
  * Renders the ProjectSettings component.
- * @param {Object} props - Component props.
+ * @param {{ manifest: Record<string, any>, initialSection?: string, onSave: Function, onClose: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function ProjectSettings({
@@ -1318,7 +1318,7 @@ ProjectSettings.propTypes = {
 
 /**
  * Renders the ListEditor component.
- * @param {Object} props - Component props.
+ * @param {{ items: Array<any>, onChange: Function, onBlur: Function, hasError: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
 function ListEditor({ items, onChange, onBlur, hasError }) {
@@ -1379,7 +1379,7 @@ ListEditor.propTypes = {
 
 /**
  * Renders the StatMapEditor component.
- * @param {Object} props - Component props.
+ * @param {{ map: Record<string, any>, onChange: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function StatMapEditor({ map, onChange }) {

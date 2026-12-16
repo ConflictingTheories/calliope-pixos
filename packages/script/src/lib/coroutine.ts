@@ -106,9 +106,9 @@ export class Coroutine {
   /**
    * Resumes execution of a coroutine.
    * Returns [success, ...values] where success is true if no error occurred.
-   * @param {*} co - Co.
+   * @param {LuaType} co - Co.
    * @param {...*} args - Args.
-   * @returns {Array}
+   * @returns {LuaType[]}
    */
   static resume(co: LuaType, ...args: LuaType[]): LuaType[] {
     if (!(co instanceof Coroutine)) {
@@ -176,8 +176,8 @@ export class Coroutine {
 
   /**
    * Returns the status of a coroutine.
-   * @param {*} co - Co.
-   * @returns {*}
+   * @param {LuaType} co - Co.
+   * @returns {CoroutineStatus}
    */
   static status(co: LuaType): CoroutineStatus {
     if (!(co instanceof Coroutine)) {
@@ -188,7 +188,7 @@ export class Coroutine {
 
   /**
    * Returns the running coroutine plus a boolean indicating if it's the main thread.
-   * @returns {Array}
+   * @returns {[Coroutine | null, boolean]}
    */
   static running(): [Coroutine | null, boolean] {
     return [Coroutine.currentCoroutine, Coroutine.currentCoroutine === null];
@@ -235,8 +235,8 @@ export class Coroutine {
 
   /**
    * Closes a coroutine, transitioning it to dead status.
-   * @param {*} co - Co.
-   * @returns {Array}
+   * @param {LuaType} co - Co.
+   * @returns {[boolean, string?]}
    */
   static close(co: LuaType): [boolean, string?] {
     if (!(co instanceof Coroutine)) {
@@ -257,7 +257,7 @@ export class Coroutine {
  * Creates a coroutine-enabled function that can yield.
  * This is a helper for creating generator-based coroutines.
  * @param {Function} fn - Fn.
- * @returns {Array}
+ * @returns {Generator<LuaType[], LuaType[], LuaType[]>}
  */
 export function* yieldable(fn: Function): Generator<LuaType[], LuaType[], LuaType[]> {
   const result = fn();

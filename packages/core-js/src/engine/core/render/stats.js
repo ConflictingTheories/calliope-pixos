@@ -77,7 +77,7 @@ export class RenderStats {
 
   /**
    * Copy suitable for HUD display / tests.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   snapshot() {
     return {

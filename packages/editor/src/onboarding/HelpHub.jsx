@@ -79,7 +79,7 @@ const WHATS_NEW = [
 
 /**
  * Renders the HelpHub component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, onOpenTour: Function, onOpenShortcuts: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function HelpHub({

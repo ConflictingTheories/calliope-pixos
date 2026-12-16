@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 
 /**
  * Renders the TrophiesDrawer component.
- * @param {Object} props - Component props.
+ * @param {{ trophies: Array<any>, unlockedIds: Array<any>, gameTitle: string, onClose: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function TrophiesDrawer({ trophies, unlockedIds, gameTitle, onClose }) {

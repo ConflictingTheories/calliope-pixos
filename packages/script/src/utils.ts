@@ -47,7 +47,7 @@ function type(v: LuaType): 'string' | 'number' | 'boolean' | 'function' | 'nil' 
 /**
  * Handles tostring.
  * @param {number} v - V.
- * @returns {*}
+ * @returns {string}
  */
 function tostring(v: LuaType): string {
   if (v instanceof Table) {
@@ -67,7 +67,7 @@ function tostring(v: LuaType): string {
    * Handles val to str.
    * @param {number} v - V.
    * @param {string} prefix - Prefix.
-   * @returns {*}
+   * @returns {string}
    */
   function valToStr(v: LuaType, prefix: string): string {
     const s = v.toString();
@@ -82,8 +82,8 @@ function tostring(v: LuaType): string {
 /* translate a relative string position: negative means back from end */
 /**
  * Handles posrelat.
- * @param {*} pos - Pos.
- * @param {*} len - Len.
+ * @param {number} pos - Pos.
+ * @param {number} len - Len.
  * @returns {number}
  */
 function posrelat(pos: number, len: number): number {
@@ -94,10 +94,10 @@ function posrelat(pos: number, len: number): number {
 
 /**
  * Thows an error with the type of a variable included in the message
- * @param {Object} val The value whise type is to be inspected.
+ * @param {LuaType} val The value whise type is to be inspected.
  * @param {String} errorMessage The error message to throw.
  * @throws {LuaError}
- * @returns {*}
+ * @returns {undefined}
  */
 function throwCoerceError(val: LuaType, errorMessage?: string): undefined {
   if (!errorMessage) return undefined;
@@ -106,7 +106,7 @@ function throwCoerceError(val: LuaType, errorMessage?: string): undefined {
 
 /**
  * Coerces a value from its current type to a boolean in the same manner as Lua.
- * @param {Object} val The value to be converted.
+ * @param {LuaType} val The value to be converted.
  * @returns {Boolean} The converted value.
  */
 function coerceToBoolean(val: LuaType): boolean {
@@ -115,7 +115,7 @@ function coerceToBoolean(val: LuaType): boolean {
 
 /**
  * Coerces a value from its current type to a number in the same manner as Lua.
- * @param {Object} val The value to be converted.
+ * @param {LuaType} val The value to be converted.
  * @param {String} [errorMessage] The error message to throw if the conversion fails.
  * @returns {Number} The converted value.
  */
@@ -153,7 +153,7 @@ function coerceToNumber(val: LuaType, errorMessage?: string): number {
 
 /**
  * Coerces a value from its current type to a string in the same manner as Lua.
- * @param {Object} val The value to be converted.
+ * @param {LuaType} val The value to be converted.
  * @param {String} [errorMessage] The error message to throw if the conversion fails.
  * @returns {String} The converted value.
  */
@@ -184,12 +184,12 @@ function coerceToString(val: LuaType, errorMessage?: string): string {
 
 /**
  * Handles coerce arg.
- * @param {*} value - Value.
- * @param {*} coerceFunc - Coerce func.
- * @param {*} typ - Typ.
+ * @param {LuaType} value - Value.
+ * @param {(val: LuaType, errorMessage?: string) => T} coerceFunc - Coerce func.
+ * @param {'number' | 'string'} typ - Typ.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
- * @returns {*}
+ * @returns {T}
  */
 function coerceArg<T>(
   value: LuaType,
@@ -203,10 +203,10 @@ function coerceArg<T>(
 
 /**
  * Handles coerce arg to number.
- * @param {*} value - Value.
+ * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
- * @returns {*}
+ * @returns {number}
  */
 function coerceArgToNumber(value: LuaType, funcName: string, index: number): number {
   return coerceArg<number>(value, coerceToNumber, 'number', funcName, index);
@@ -214,10 +214,10 @@ function coerceArgToNumber(value: LuaType, funcName: string, index: number): num
 
 /**
  * Handles coerce arg to string.
- * @param {*} value - Value.
+ * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
- * @returns {*}
+ * @returns {string}
  */
 function coerceArgToString(value: LuaType, funcName: string, index: number): string {
   return coerceArg<string>(value, coerceToString, 'string', funcName, index);
@@ -225,10 +225,10 @@ function coerceArgToString(value: LuaType, funcName: string, index: number): str
 
 /**
  * Handles coerce arg to table.
- * @param {*} value - Value.
+ * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
- * @returns {*}
+ * @returns {Table}
  */
 function coerceArgToTable(value: LuaType, funcName: string, index: number): Table {
   if (value instanceof Table) {
@@ -241,10 +241,10 @@ function coerceArgToTable(value: LuaType, funcName: string, index: number): Tabl
 
 /**
  * Handles coerce arg to function.
- * @param {*} value - Value.
+ * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
- * @returns {*}
+ * @returns {Function}
  */
 function coerceArgToFunction(value: LuaType, funcName: string, index: number): Function {
   if (value instanceof Function) {
@@ -257,16 +257,16 @@ function coerceArgToFunction(value: LuaType, funcName: string, index: number): F
 
 /**
  * Handles ensure array.
- * @param {*} value - Value.
- * @returns {Array}
+ * @param {T | T[]} value - Value.
+ * @returns {T[]}
  */
 const ensureArray = <T>(value: T | T[]): T[] => (value instanceof Array ? value : [value]);
 
 /**
  * Checks whether own property.
- * @param {Object} obj - OBJ.
+ * @param {Record<string, unknown> | unknown[]} obj - OBJ.
  * @param {string} key - Key.
- * @returns {*}
+ * @returns {boolean}
  */
 const hasOwnProperty = (obj: Record<string, unknown> | unknown[], key: string | number): boolean =>
   Object.prototype.hasOwnProperty.call(obj, key);

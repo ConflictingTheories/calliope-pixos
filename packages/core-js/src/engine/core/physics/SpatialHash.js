@@ -42,7 +42,7 @@ export default class SpatialHash {
 
   /**
    * Gets cell keys that an AABB overlaps.
-   * @param {Object} aabb - AABB with min/max vectors.
+   * @param {AABB} aabb - AABB with min/max vectors.
    * @returns {Array<string>} Array of cell keys.
    */
   getCellKeysForAABB(aabb) {
@@ -64,7 +64,7 @@ export default class SpatialHash {
 
   /**
    * Inserts a body into the spatial hash.
-   * @param {Object} body - Physics body with getAABB() method.
+   * @param {PhysicsBody} body - Physics body with getAABB() method.
    */
   insert(body) {
     if (!body || !body.getAABB) return;
@@ -83,7 +83,7 @@ export default class SpatialHash {
 
   /**
    * Removes a body from the spatial hash.
-   * @param {Object} body - Physics body to remove.
+   * @param {PhysicsBody} body - Physics body to remove.
    */
   remove(body) {
     for (const cell of this.cells.values()) {
@@ -100,7 +100,7 @@ export default class SpatialHash {
 
   /**
    * Gets potential collision pairs for a given body.
-   * @param {Object} body - Physics body to check.
+   * @param {PhysicsBody} body - Physics body to check.
    * @returns {Set<Object>} Set of potential collision bodies.
    */
   getPotentialCollisions(body) {

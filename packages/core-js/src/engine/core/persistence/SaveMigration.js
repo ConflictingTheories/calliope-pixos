@@ -24,7 +24,7 @@ export default class SaveMigration {
   /**
    * Migrates a save file to the current version.
    * @param {Object} saveData - The save data to migrate.
-   * @returns {Promise<Object>} - Migrated save data.
+   * @returns {Promise<Record<string, any>|null>} - Migrated save data.
    */
   static async migrate(saveData) {
     if (!saveData || typeof saveData !== 'object') {
@@ -52,7 +52,7 @@ export default class SaveMigration {
   /**
    * Migrates save data to version 1.0.0 format.
    * @param {Object} saveData - Save data to migrate.
-   * @returns {Promise<Object>} - Migrated save data.
+   * @returns {Promise<Record<string, any>>} - Migrated save data.
    */
   static async migrateTo1_0_0(saveData) {
     const rawFacing = saveData.player?.facing ?? saveData.player?.direction ?? 0;

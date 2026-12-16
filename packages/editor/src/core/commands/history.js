@@ -25,7 +25,7 @@ export const DEFAULT_COALESCE_WINDOW_MS = 800;
  * @property {string} [coalesceKey]  merges with the top entry when equal
  * @property {(prev: HistoryEntry, next: HistoryEntry) => HistoryEntry} [coalesce]
  *   combine two entries that share a coalesceKey
- * @param {Object} entry - Entry.
+ * @param {{ bytes?: any, snapshot?: any }} entry - Entry.
  * @returns {number}
  */
 
@@ -168,7 +168,7 @@ export class CommandHistory {
   }
   /**
    * Handles depth.
-   * @returns {*}
+   * @returns {number}
    */
   get depth() {
     return this.undoStack.length;
@@ -180,7 +180,7 @@ export class CommandHistory {
  * emit a single bounded command whose inverse restores prior values.
  * Usage: const s = createStrokeAccumulator(); onMove -> s.add(cells);
  * onUp -> history.push(s.toCommand(apply, map)).
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function createStrokeAccumulator() {
   /** @type {Map<string, {x:number,y:number,layer:number,before:*,after:*}>} */

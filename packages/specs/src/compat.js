@@ -41,8 +41,8 @@ function parseMajor(version) {
 
 /**
  * Check a document's format version against the policy.
- * @param {*} data - document (manifest) to check
- * @returns {Array} issues (possibly empty)
+ * @param {{ formatVersion?: any }} data - document (manifest) to check
+ * @returns {Array<any>} issues (possibly empty)
  */
 export function checkFormatVersion(data) {
   const issues = [];

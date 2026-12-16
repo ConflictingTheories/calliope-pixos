@@ -12,7 +12,7 @@
 
 /**
  * FNV-1a 32-bit hash — dependency-free, deterministic across runtimes. Accepts string or Uint8Array/Buffer.
- * @param {*} input - Input.
+ * @param {string} input - Input.
  * @returns {*}
  */
 export function fnv1a(input) {
@@ -143,7 +143,7 @@ export function buildAssetGraph(manifest, files = []) {
  * @param {*} graph - Graph.
  * @param {string} fromId - From ID.
  * @param {string} toId - To ID.
- * @returns {Object}
+ * @returns {{ ok: boolean, reason: string, affected: Array<any> }|{ ok: boolean, affected: any }}
  */
 export function simulateRename(graph, fromId, toId) {
   const node = graph.byId[fromId];
@@ -157,7 +157,7 @@ export function simulateRename(graph, fromId, toId) {
  * Simulate deleting an asset: returns inbound references that would dangle.
  * @param {*} graph - Graph.
  * @param {string} id - ID.
- * @returns {Object}
+ * @returns {{ ok: boolean, reason: string, dangling: Array<any> }|{ ok: boolean, dangling: Array<any> }}
  */
 export function simulateDelete(graph, id) {
   const node = graph.byId[id];

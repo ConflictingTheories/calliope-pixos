@@ -48,7 +48,7 @@ export class PackageValidationError extends Error {
 
 /**
  * Find a zip.js FS entry by archive-relative path with directory boundary enforcement.
- * @param {Object} zip - zip.js FS instance (has .root with .children tree)
+ * @param {JSZip} zip - zip.js FS instance (has .root with .children tree)
  * @param {string} target - archive-relative path, e.g. "maps/base/map.json"
  * @returns {Object|null} the matching entry or null
  */
@@ -73,7 +73,7 @@ function findZipEntry(zip, target) {
 
 /**
  * Reads ZIP entry.
- * @param {Object} entry - Entry.
+ * @param {{ data?: any }} entry - Entry.
  * @param {string} [type] - Type.
  * @returns {Promise<*>}
  */
@@ -101,8 +101,8 @@ async function readZipEntry(entry, type = 'string') {
 
 /**
  * Handles as package ZIP.
- * @param {*} zip - ZIP.
- * @returns {Object}
+ * @param {JSZip} zip - ZIP.
+ * @returns {JSZip|{ file: Function, has: Function }}
  */
 function asPackageZip(zip) {
   if (zip && typeof zip.file === 'function') return zip;
@@ -118,7 +118,7 @@ function asPackageZip(zip) {
 /**
  * Canonical manifest lookup across all archive loading paths (CJ-02).
  * @param {object} zip - JSZip or package zip adapter
- * @returns {*}
+ * @returns {null}
  */
 function getManifestEntry(zip) {
   return zip?.file?.('manifest.json') || null;

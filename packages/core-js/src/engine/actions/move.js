@@ -20,7 +20,7 @@ export default {
    * @param {*} from - From.
    * @param {*} to - To.
    * @param {number} length - Length.
-   * @param {Object} zone - Zone.
+   * @param {Zone} zone - Zone.
    */
   init: function (from, to, length, zone) {
     this.zone = zone;

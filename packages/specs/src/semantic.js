@@ -33,7 +33,7 @@ const SINGLE_PATH_FIELDS = ['thumbnail', 'icon', 'splash'];
 
 /**
  * Checks whether unsafe path.
- * @param {*} p - P.
+ * @param {string} p - P.
  * @returns {boolean}
  */
 function isUnsafePath(p) {
@@ -48,7 +48,7 @@ function isUnsafePath(p) {
 
 /**
  * Absolute URIs (e.g. https: bundle URLs) are not archive paths.
- * @param {*} p - P.
+ * @param {string} p - P.
  * @returns {boolean}
  */
 function isAbsoluteUri(p) {
@@ -57,9 +57,9 @@ function isAbsoluteUri(p) {
 
 /**
  * Validates semantics.
- * @param {Object} manifest - Manifest.
- * @param {Object} [opts] - Opts.
- * @returns {Object}
+ * @param {Record<string, any>} manifest - Manifest.
+ * @param {{ archiveFiles?: Array }} [opts] - Opts.
+ * @returns {{ valid: boolean, issues: Array<any> }}
  */
 export function validateSemantics(manifest, opts = {}) {
   const issues = [];

@@ -17,7 +17,7 @@ export const description =
 /**
  * Handles deep clone.
  * @param {*} value - Value.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function deepClone(value) {
   return JSON.parse(JSON.stringify(value));

@@ -11,8 +11,8 @@ import { LuaError } from '../LuaError.js';
 
 /**
  * Handles getn.
- * @param {Object} table - Table.
- * @returns {*}
+ * @param {LuaType} table - Table.
+ * @returns {number}
  */
 function getn(table: LuaType): number {
   const TABLE = coerceArgToTable(table, 'getn', 1);
@@ -23,7 +23,7 @@ function getn(table: LuaType): number {
  * Given a list where all elements are strings or numbers, returns the string list[i]..sep..list[i+1] ··· sep..list[j].
  * The default value for sep is the empty string, the default for i is 1, and the default for j is #list.
  * If i is greater than j, returns the empty string.
- * @param {Object} table - Table.
+ * @param {LuaType} table - Table.
  * @param {string} [sep] - Sep.
  * @param {number} [i] - I.
  * @param {number} j - J.
@@ -44,9 +44,9 @@ function concat(table: LuaType, sep: LuaType = '', i: LuaType = 1, j?: LuaType):
 /**
  * Inserts element value at position pos in list, shifting up the elements list[pos], list[pos+1], ···, list[#list].
  * The default value for pos is #list+1, so that a call table.insert(t,x) inserts x at the end of list t.
- * @param {Object} table - Table.
- * @param {*} pos - Pos.
- * @param {*} value - Value.
+ * @param {LuaType} table - Table.
+ * @param {LuaType} pos - Pos.
+ * @param {LuaType} value - Value.
  */
 function insert(table: LuaType, pos: LuaType, value?: LuaType): void {
   const TABLE = coerceArgToTable(table, 'insert', 1);
@@ -59,7 +59,7 @@ function insert(table: LuaType, pos: LuaType, value?: LuaType): void {
 
 /**
  * Handles maxn.
- * @param {Object} table - Table.
+ * @param {LuaType} table - Table.
  * @returns {number}
  */
 function maxn(table: LuaType): number {
@@ -77,12 +77,12 @@ function maxn(table: LuaType): number {
  * The number of elements to be moved must fit in a Lua integer.
  *
  * Returns the destination table a2.
- * @param {*} a1 - A1.
- * @param {*} f - F.
+ * @param {LuaType} a1 - A1.
+ * @param {LuaType} f - F.
  * @param {Event} e - E.
  * @param {number} t - T.
- * @param {*} a2 - A2.
- * @returns {*}
+ * @param {LuaType} a2 - A2.
+ * @returns {Table}
  */
 function move(a1: LuaType, f: LuaType, e: LuaType, t: LuaType, a2?: LuaType): Table {
   const A1 = coerceArgToTable(a1, 'move', 1);
@@ -116,7 +116,7 @@ function move(a1: LuaType, f: LuaType, e: LuaType, t: LuaType, a2?: LuaType): Ta
  * Returns a new table with all arguments stored into keys 1, 2, etc. and with a field "n" with the total number of arguments.
  * Note that the resulting table may not be a sequence.
  * @param {...*} args - Args.
- * @returns {*}
+ * @returns {Table}
  */
 function pack(...args: LuaType[]): Table {
   const table = new Table(args);
@@ -131,9 +131,9 @@ function pack(...args: LuaType[]): Table {
  * in those cases, the function erases the element list[pos].
  *
  * The default value for pos is #list, so that a call table.remove(l) removes the last element of list l.
- * @param {Object} table - Table.
- * @param {*} pos - Pos.
- * @returns {*}
+ * @param {LuaType} table - Table.
+ * @param {LuaType} pos - Pos.
+ * @returns {LuaType}
  */
 function remove(table: LuaType, pos?: LuaType): LuaType {
   const TABLE = coerceArgToTable(table, 'remove', 1);
@@ -168,8 +168,8 @@ function remove(table: LuaType, pos?: LuaType): LuaType {
  *
  * The sort algorithm is not stable: elements considered equal by the given order may have
  * their relative positions changed by the sort.
- * @param {Object} table - Table.
- * @param {*} comp - Comp.
+ * @param {Table} table - Table.
+ * @param {Function} comp - Comp.
  */
 function sort(table: Table, comp?: Function): void {
   const TABLE = coerceArgToTable(table, 'sort', 1);
@@ -199,10 +199,10 @@ function sort(table: Table, comp?: Function): void {
  *      `return list[i], list[i+1], ···, list[j]`
  *
  * By default, i is 1 and j is #list.
- * @param {Object} table - Table.
+ * @param {LuaType} table - Table.
  * @param {number} i - I.
  * @param {number} j - J.
- * @returns {*}
+ * @returns {LuaType[]}
  */
 function unpack(table: LuaType, i?: LuaType, j?: LuaType): LuaType[] {
   const TABLE = coerceArgToTable(table, 'unpack', 1);

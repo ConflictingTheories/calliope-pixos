@@ -36,7 +36,7 @@ const FLIP_MASK = 0x1fffffff; // Strip Tiled flip flags (bits 29-31)
  * Converts a string into a URL-friendly slug.
  * @param {string} name - Name.
  * @param {string} [fallback] - Fallback.
- * @returns {*}
+ * @returns {string}
  */
 function slugify(name, fallback = 'tiled_map') {
   const s = String(name || '')
@@ -73,7 +73,7 @@ export function parseTiledTsx(tsxXml) {
 /**
  * Handles prop map.
  * @param {Object} props - Props.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function propMap(props) {
   const out = {};
@@ -109,7 +109,7 @@ function decodeBase64ToBytes(b64) {
  * @param {*} encoding - Encoding.
  * @param {*} compression - Compression.
  * @param {string} [layerName] - Layer name.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 function decodeLayerData(rawData, encoding, compression, layerName = 'tilelayer') {
   if (Array.isArray(rawData)) {
@@ -209,7 +209,7 @@ function resolveTilesets(tmj, mapId, tileW, tsxFiles) {
  * Finds tileset for gid.
  * @param {*} sortedTilesets - Sorted tilesets.
  * @param {string} gid - Gid.
- * @returns {*}
+ * @returns {null}
  */
 function findTilesetForGid(sortedTilesets, gid) {
   let matched = null;

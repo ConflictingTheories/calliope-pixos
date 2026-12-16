@@ -117,11 +117,11 @@ export function computeTriangleNormals(verts, tileOrigin = null) {
 
 /**
  * Computes per-vertex top-surface ambient occlusion based on taller neighbors.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {number} i - I.
  * @param {number} j - J.
  * @param {*} zTop - Z top.
- * @returns {Object}
+ * @returns {{ sw: any, se: any, nw: any, ne: any }}
  */
 function computeTopVertexAO(zone, i, j, zTop) {
   const width = zone.size[0];
@@ -154,8 +154,8 @@ function computeTopVertexAO(zone, i, j, zTop) {
  * Emits vertical cliff skirt quads between (x, y, zTop) and lower neighbor zBottom.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @param {*} zTop - Z top.
- * @param {*} zBottom - Z bottom.
+ * @param {number} zTop - Z top.
+ * @param {number} zBottom - Z bottom.
  * @param {*} side - Side.
  * @param {*} uvRect - UV rect.
  * @param {*} emissive - Emissive.
@@ -246,10 +246,10 @@ function lookupTextureOffset(texMap, key) {
 /**
  * Resolves a [u0, v0, u1, v1] UV rectangle for cliff walls from per-tile
  * sideTexture metadata, common cliff keys (case-insensitive), or fallback texture.
- * @param {*} tileset - Tileset.
+ * @param {Record<string, any>} tileset - Tileset.
  * @param {string} tileId - Tile ID.
  * @param {string} fallbackTexId - Fallback tex ID.
- * @returns {Array}
+ * @returns {number[]}
  */
 function resolveCliffUVRect(tileset, tileId, fallbackTexId) {
   const texMap = tileset?.textures || {};
@@ -278,7 +278,7 @@ function resolveCliffUVRect(tileset, tileId, fallbackTexId) {
 
 /**
  * Resolves emissive intensity [0..1+] for a tile or texture variant.
- * @param {*} tileset - Tileset.
+ * @param {Record<string, any>} tileset - Tileset.
  * @param {string} tileId - Tile ID.
  * @param {string} texId - Tex ID.
  * @returns {number}
@@ -914,8 +914,8 @@ export function buildZoneChunks(zone) {
 /**
  * Updates animated tile UVs in chunked meshes (supports frame lists & UV scroll).
  * @param {*} chunks - Chunks.
- * @param {*} tileset - Tileset.
- * @param {*} timeSec - Time sec.
+ * @param {Record<string, any>} tileset - Tileset.
+ * @param {number} timeSec - Time sec.
  * @param {WebGLRenderingContext} gl - GL.
  */
 export function updateAnimatedChunks(chunks, tileset, timeSec, gl) {

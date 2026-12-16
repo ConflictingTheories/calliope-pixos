@@ -433,7 +433,7 @@ const CutscenePlayer = forwardRef(
 
     /**
      * Handles spawn preview VFX.
-     * @param {Object} options - Options object.
+     * @param {{ preset: any, x: number, y: number, z: number, [key: string]: any }} options - Options object.
      */
     function spawnPreviewVfx({ preset, x, y, z, duration = 750, count = 20, args = {} }) {
       const id = nextIdRef.current++;
@@ -707,7 +707,7 @@ const CutscenePlayer = forwardRef(
     /**
      * Build a lightweight preview engine adapter so `PxcPlayer` has working
      * flag storage, audio preview hooks, and zone/map context instead of `null`.
-     * @returns {Object}
+     * @returns {Record<string, any>}
      */
     function createPreviewEngine() {
       const store = {
@@ -787,9 +787,9 @@ const CutscenePlayer = forwardRef(
     /**
      * Apply camera commands to the inner scene viewport.
      * Shake composes as an additive offset so pan/zoom state is preserved.
-     * @param {*} subcmd - Subcmd.
+     * @param {string} subcmd - Subcmd.
      * @param {Array} [params] - Params.
-     * @param {Object} [args] - Args.
+     * @param {{ duration?: number, intensity?: any }} [args] - Args.
      */
     function applyStageCamera(subcmd, params = [], args = {}) {
       const cmd = String(subcmd || '').toLowerCase();
@@ -832,8 +832,8 @@ const CutscenePlayer = forwardRef(
 
     /**
      * Builds the React 2D stage adapter callbacks for the canonical `PxcPlayer`.
-     * @param {Object} [options] - Options object.
-     * @returns {Object}
+     * @param {{ forExport?: boolean, onStepProgress?: Function }} [options] - Options object.
+     * @returns {Record<string, any>}
      */
     function buildStageCallbacks({ forExport = false, onStepProgress = null } = {}) {
       let processedEvents = 0;
@@ -1032,7 +1032,7 @@ const CutscenePlayer = forwardRef(
 
     /**
      * Handles internal play.
-     * @param {Object} [options] - Options object.
+     * @param {{ forExport?: boolean, onStepProgress?: Function }} [options] - Options object.
      * @returns {Promise<void>}
      */
     async function internalPlay({ forExport = false, onStepProgress = null } = {}) {

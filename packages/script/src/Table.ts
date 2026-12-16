@@ -38,7 +38,7 @@ class Table {
   public metatable: Table | null = null;
   /**
    * Creates a new Table instance.
-   * @param {*} initialiser - Initialiser.
+   * @param {Record<string, LuaType> | LuaType[] | ((t: Table) => void)} initialiser - Initialiser.
    */
   public constructor(initialiser?: Record<string, LuaType> | LuaType[] | ((t: Table) => void)) {
     if (initialiser === undefined) return;
@@ -65,7 +65,7 @@ class Table {
   /**
    * Gets the value.
    * @param {string} key - Key.
-   * @returns {*}
+   * @returns {LuaType}
    */
   public get(key: LuaType): LuaType {
     const value = this.rawget(key);
@@ -89,7 +89,7 @@ class Table {
   /**
    * Handles rawget.
    * @param {string} key - Key.
-   * @returns {*}
+   * @returns {LuaType}
    */
   public rawget(key: LuaType): LuaType {
     switch (typeof key) {
@@ -111,7 +111,7 @@ class Table {
   /**
    * Gets meta method.
    * @param {string} name - Name.
-   * @returns {*}
+   * @returns {Function}
    */
   public getMetaMethod(name: MetaMethods): Function {
     return this.metatable && (this.metatable.rawget(name) as Function);
@@ -120,8 +120,8 @@ class Table {
   /**
    * Sets the value.
    * @param {string} key - Key.
-   * @param {*} value - Value.
-   * @returns {*}
+   * @param {LuaType} value - Value.
+   * @returns {LuaType}
    */
   public set(key: LuaType, value: LuaType): LuaType {
     const mm = this.metatable && this.metatable.get('__newindex');
@@ -153,7 +153,7 @@ class Table {
   /**
    * Handles rawset.
    * @param {string} key - Key.
-   * @param {*} value - Value.
+   * @param {LuaType} value - Value.
    */
   public rawset(key: LuaType, value: LuaType): void {
     switch (typeof key) {
@@ -201,7 +201,7 @@ class Table {
   /**
    * Handles to object.
    * @param {WeakSet} [seen] - Seen.
-   * @returns {Object}
+   * @returns {unknown[] | Record<string, unknown>}
    */
   public toObject(seen = new WeakSet<Table>()): unknown[] | Record<string, unknown> {
     if (seen.has(this)) return {};
@@ -238,7 +238,7 @@ class Table {
 
   /**
    * Handles getn.
-   * @returns {*}
+   * @returns {number}
    */
   public getn(): number {
     const vals = this.numValues;

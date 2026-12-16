@@ -129,7 +129,7 @@ class PXSLLexer {
 
   /**
    * Reads string.
-   * @returns {Object}
+   * @returns {{ type: any, value: string, line: any, col: any }}
    */
   readString() {
     const quote = this.advance(); // consume opening quote
@@ -148,7 +148,7 @@ class PXSLLexer {
 
   /**
    * Reads number.
-   * @returns {Object}
+   * @returns {{ type: any, value: string, line: any, col: any }}
    */
   readNumber() {
     let value = '';
@@ -179,7 +179,7 @@ class PXSLLexer {
 
   /**
    * Reads identifier.
-   * @returns {Object}
+   * @returns {{ type: any, value: string, line: any, col: any }}
    */
   readIdentifier() {
     let value = '';
@@ -218,7 +218,7 @@ class PXSLLexer {
 
   /**
    * Reads directive.
-   * @returns {Object}
+   * @returns {{ type: any, value: string, line: any, col: any }}
    */
   readDirective() {
     this.advance(); // consume @
@@ -231,7 +231,7 @@ class PXSLLexer {
 
   /**
    * Reads line comment.
-   * @returns {Object}
+   * @returns {{ type: any, value: string, line: any, col: any }}
    */
   readLineComment() {
     let value = '';
@@ -245,7 +245,7 @@ class PXSLLexer {
 
   /**
    * Reads block comment.
-   * @returns {Object}
+   * @returns {{ type: any, value: string, line: any, col: any }}
    */
   readBlockComment() {
     let value = '';
@@ -486,7 +486,7 @@ class PXSLParser {
   /**
    * Parses shader block.
    * @param {string} type - Type.
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   parseShaderBlock(type) {
     const block = {
@@ -557,7 +557,7 @@ class PXSLParser {
   /**
    * Parses variable decl.
    * @param {string} kind - Kind.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   parseVariableDecl(kind) {
     this.advance(); // consume keyword (input/output/uniform/let)
@@ -584,7 +584,7 @@ class PXSLParser {
 
   /**
    * Parses const decl.
-   * @returns {Object}
+   * @returns {{ name: any, value: any }}
    */
   parseConstDecl() {
     this.advance(); // consume 'const'
@@ -669,7 +669,7 @@ class PXSLParser {
 
   /**
    * Parses effect block.
-   * @returns {Object}
+   * @returns {{ name: any, properties: Record<string, any> }}
    */
   parseEffectBlock() {
     const name = this.expect(TokenType.STRING).value;
@@ -715,7 +715,7 @@ class PXSLCodeGenerator {
 
   /**
    * Handles generate.
-   * @returns {*}
+   * @returns {{ name: any, vs: null, fs: null }}
    */
   generate() {
     const result = {
@@ -869,7 +869,7 @@ class PXSLCodeGenerator {
   /**
    * Handles strip outer parens.
    * @param {*} expr - Expr.
-   * @returns {*}
+   * @returns {string}
    */
   _stripOuterParens(expr) {
     let s = String(expr || '').trim();
@@ -893,7 +893,7 @@ class PXSLCodeGenerator {
   /**
    * Splits top level.
    * @param {*} expr - Expr.
-   * @param {*} matcher - Matcher.
+   * @param {Function} matcher - Matcher.
    * @returns {Array}
    */
   _splitTopLevel(expr, matcher) {
@@ -916,7 +916,7 @@ class PXSLCodeGenerator {
   /**
    * Handles promote type.
    * @param {*} types - Types.
-   * @returns {*}
+   * @returns {string}
    */
   _promoteType(types) {
     const rank = {

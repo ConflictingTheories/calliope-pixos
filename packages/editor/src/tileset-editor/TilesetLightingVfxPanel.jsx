@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
  * Extracted Lighting & VFX inspector tab for TilesetEditor.
  * Manages per-texture emissive intensity, point lights (color, radius,
  * intensity, Z offset, torch flicker), and attached particle emitters.
- * @param {Object} props - Component props.
+ * @param {{ selectedTexture: string, data: Record<string, any>, emitterPresets: Array<any>, commitData: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export function TilesetLightingVfxPanel({

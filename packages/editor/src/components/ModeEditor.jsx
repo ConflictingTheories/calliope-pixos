@@ -8,7 +8,7 @@ import './ModeEditor.css';
 
 /**
  * Handles script path.
- * @param {*} value - Value.
+ * @param {string} value - Value.
  * @param {string} modeName - Mode name.
  * @param {string} kind - Kind.
  * @returns {string}
@@ -48,7 +48,7 @@ const EMPTY_LIST = [];
 
 /**
  * Renders the ModeEditor component.
- * @param {Object} props - Component props.
+ * @param {{ mode: any, modes?: Array<any>, packageFiles?: Array<any>, manifestMaps?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function ModeEditor({

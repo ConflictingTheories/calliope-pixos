@@ -683,7 +683,7 @@ export class GamePad {
   /**
    * get position with correct offset.
    * @param {HTMLElement} element - Element.
-   * @returns {Object}
+   * @returns {{ x: number, y: number }}
    */
   getPosition(element) {
     let xPosition = 0;

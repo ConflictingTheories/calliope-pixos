@@ -37,7 +37,7 @@ export function readPngDimensions(bytes) {
 
 /**
  * Reads ZIP JS entry.
- * @param {Object} entry - Entry.
+ * @param {{ getText?: string, getUint8Array?: any, data?: any }} entry - Entry.
  * @param {boolean} asText - As text.
  * @returns {Promise<null>}
  */

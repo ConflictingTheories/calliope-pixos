@@ -25,7 +25,7 @@ export default class DynamicSprite extends Sprite {
    * Creates an instance of DynamicSprite.
    * @param {GLEngine} engine - The game engine instance.
    * @param {Object} json - The JSON configuration.
-   * @param {Object} zip - The zip file data.
+   * @param {JSZip} zip - The zip file data.
    */
   constructor(engine, json, zip) {
     // Initialize Sprite

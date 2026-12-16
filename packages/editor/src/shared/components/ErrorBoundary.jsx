@@ -33,7 +33,7 @@ export class ErrorBoundary extends React.Component {
   /**
    * Derives updated error boundary state from a thrown error.
    * @param {Error} error - Error.
-   * @returns {Object}
+   * @returns {{ error: any }}
    */
   static getDerivedStateFromError(error) {
     return { error };

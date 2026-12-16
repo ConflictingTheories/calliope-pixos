@@ -31,7 +31,7 @@ import {
 
 /**
  * Isometric tile preview with Z-up coordinate system (matching engine) Renders real atlas-textured triangles when tilesetData + atlasImage are available, and falls back to layer wireframes otherwise.
- * @param {Object} props - Component props.
+ * @param {{ components: Array<any>, geometryData: Record<string, any>, tilesetData?: Record<string, any>, atlasImage?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function TilePreview({
@@ -299,7 +299,7 @@ function TilePreview({
  * Parse a tile array into components (triplets of [geometry, texture, zOffset])
  * Some tiles may have an extra 4th value (flags)
  * @param {Array} arr - Arr.
- * @returns {*}
+ * @returns {Array<any>}
  */
 function parseTileComponents(arr) {
   const components = [];
@@ -327,7 +327,7 @@ function parseTileComponents(arr) {
 /**
  * Convert components back to the flat array format
  * @param {*} components - Components.
- * @returns {*}
+ * @returns {Array<any>}
  */
 function componentsToArray(components) {
   const arr = [];
@@ -358,7 +358,7 @@ export function remapSelectionAfterRename(names, oldName, newName) {
  * redo applies the latest value.
  * @param {*} prev - Prev.
  * @param {Function} next - Next.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function coalesceTileEdit(prev, next) {
   return {
@@ -373,7 +373,7 @@ export function coalesceTileEdit(prev, next) {
 
 /**
  * Renders the AtlasTextureThumb component.
- * @param {Object} props - Component props.
+ * @param {{ atlasImage: Record<string, any>, tilesetData: Record<string, any>, textureName: string, selected: boolean, onClick: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function AtlasTextureThumb({ atlasImage, tilesetData, textureName, selected, onClick }) {
@@ -434,7 +434,7 @@ const LAYER_FLAG_PRESETS = [
 
 /**
  * Renders the GeometryShapeThumb component.
- * @param {Object} props - Component props.
+ * @param {{ geometryData: Record<string, any>, geometryName: string }} props - Component props.
  * @returns {JSX.Element}
  */
 function GeometryShapeThumb({ geometryData, geometryName }) {
@@ -509,7 +509,7 @@ function GeometryShapeThumb({ geometryData, geometryName }) {
 
 /**
  * Renders the TileRowThumb component.
- * @param {Object} props - Component props.
+ * @param {{ atlasImage: Record<string, any>, tilesetData: Record<string, any>, textureName: string }} props - Component props.
  * @returns {JSX.Element|null}
  */
 function TileRowThumb({ atlasImage, tilesetData, textureName }) {
@@ -549,7 +549,7 @@ function TileRowThumb({ atlasImage, tilesetData, textureName }) {
 
 /**
  * Renders the TileEditor component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, onSave: Function, geometryContent: string, textureList?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function TileEditor({

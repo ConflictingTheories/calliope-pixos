@@ -47,7 +47,7 @@ export const QUEST_STEPS = [
 
 /**
  * Handles empty quest.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function emptyQuest() {
   return {
@@ -65,7 +65,7 @@ export function emptyQuest() {
 
 /**
  * Loads quest.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function loadQuest() {
   try {
@@ -93,7 +93,7 @@ export function saveQuest(quest) {
  * @param {*} quest - Quest.
  * @param {number} step - Step.
  * @param {*} [now] - Now.
- * @returns {*}
+ * @returns {{ step: boolean, startedAt: any, completedAt: null }}
  */
 export function advanceQuest(quest, step, now = Date.now()) {
   if (!step || quest[step] || !QUEST_STEPS.some(s => s.id === step)) return quest;
@@ -107,7 +107,7 @@ export function advanceQuest(quest, step, now = Date.now()) {
 /**
  * Handles quest progress.
  * @param {*} quest - Quest.
- * @returns {*}
+ * @returns {number}
  */
 export function questProgress(quest) {
   return QUEST_STEPS.filter(step => quest[step.id]).length;
@@ -146,7 +146,7 @@ export function formatQuestDuration(ms) {
 /**
  * Checks whether under target promise.
  * @param {*} quest - Quest.
- * @param {*} [targetMinutes] - Target minutes.
+ * @param {number} [targetMinutes] - Target minutes.
  * @returns {boolean}
  */
 export function isUnderTargetPromise(quest, targetMinutes = TARGET_PROMISE_MINUTES) {

@@ -14,7 +14,7 @@ const zip = new JSZip();
  * Lists files.
  * @param {*} directory - Directory.
  * @param {Function} [predicate] - Predicate.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 function listFiles(directory, predicate = () => true) {
   const absolute = path.join(root, directory);

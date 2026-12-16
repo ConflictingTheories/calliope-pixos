@@ -103,7 +103,7 @@ async function fetchWithProgress(url, onProgress, asBinary = false) {
  * Manages cartridge/manifest loading state, streaming progress, validation, and error reporting.
  *
  * @param {{ engineRef: import('react').MutableRefObject<any> }} options
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function useCartridgeLoader({ engineRef }) {
   const [phase, setPhase] = useState(PHASE.IDLE);

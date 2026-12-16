@@ -9,7 +9,7 @@ export const DEFAULT_PROJECT_MANIFEST = {
 /**
  * Gets ZIP entries.
  * @param {*} zipFs - ZIP fs.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export const getZipEntries = zipFs => {
   if (!zipFs) return [];
@@ -36,7 +36,7 @@ export const getZipEntries = zipFs => {
 /**
  * Handles strip map sidecars.
  * @param {*} mapObj - Map OBJ.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export const stripMapSidecars = mapObj => {
   if (!mapObj || typeof mapObj !== 'object') return {};
@@ -53,7 +53,7 @@ export const stripMapSidecars = mapObj => {
  * `flicker`, and `scatteringCoefficients`. Legacy 0-255 colors and `radius`
  * are normalized on read and serialized back in canonical schema-valid 0-1 RGB.
  * @param {string} color - Color.
- * @returns {Array}
+ * @returns {number[]}
  */
 const normalizeRgb01 = color => {
   if (!Array.isArray(color) || color.length < 3) return [1, 1, 1];
@@ -64,8 +64,8 @@ const normalizeRgb01 = color => {
 
 /**
  * Handles to light editor.
- * @param {*} light - Light.
- * @returns {Object}
+ * @param {PointLight} light - Light.
+ * @returns {Record<string, any>}
  */
 export const toLightEditor = light => {
   const source = light && typeof light === 'object' ? light : {};
@@ -107,9 +107,9 @@ export const toLightEditor = light => {
 
 /**
  * Handles to map light.
- * @param {*} light - Light.
+ * @param {PointLight} light - Light.
  * @param {*} [baseLight] - Base light.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export const toMapLight = (light, baseLight = null) => {
   const merged = { ...(baseLight || {}), ...(light || {}) };

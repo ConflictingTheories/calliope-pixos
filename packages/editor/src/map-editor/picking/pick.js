@@ -32,13 +32,13 @@ export function pickCell(viewport, clientX, clientY, mapSize = null) {
 /**
  * Pick along a pointer drag: returns every cell the segment passes
  * through (Bresenham), each resolved via the O(1) transform.
- * @param {*} viewport - Viewport.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
+ * @param {MapViewport} viewport - Viewport.
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
  * @param {number} [mapSize] - Map size.
- * @returns {*}
+ * @returns {Array<any>}
  */
 export function pickCellLine(viewport, x0, y0, x1, y1, mapSize = null) {
   const a = viewport.screenToCell(x0, y0);
@@ -77,7 +77,7 @@ export function pickCellLine(viewport, x0, y0, x1, y1, mapSize = null) {
  * itself stays in the map renderer (P3-03/P3-04), which already owns
  * the GL objects.
  * @param {string} id - ID.
- * @returns {Array}
+ * @returns {number[]}
  */
 export function encodePickId(id) {
   if (!Number.isInteger(id) || id < 1 || id > 0xffffff) {
@@ -127,7 +127,7 @@ export class PickRegistry {
   /**
    * Unregisters the value.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {boolean}
    */
   unregister(id) {
     return this.entries.delete(id);
@@ -136,7 +136,7 @@ export class PickRegistry {
   /**
    * Handles lookup.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {null}
    */
   lookup(id) {
     return this.entries.get(id) || null;

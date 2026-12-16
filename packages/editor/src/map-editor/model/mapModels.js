@@ -125,7 +125,7 @@ export function decodeGltfJson(bytesOrText, isGlb = false) {
  * Returns [{ index, name, channels, duration }].
  * @param {string} bytesOrText - Bytes or text.
  * @param {boolean} [isGlb] - Is GLB.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function extractGltfAnimations(bytesOrText, isGlb = false) {
   const json = decodeGltfJson(bytesOrText, isGlb);

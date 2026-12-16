@@ -15,7 +15,7 @@
  * Resolves nested key.
  * @param {Object} obj - OBJ.
  * @param {string} key - Key.
- * @returns {*}
+ * @returns {undefined}
  */
 function resolveNestedKey(obj, key) {
   if (!obj || typeof obj !== 'object') return undefined;
@@ -37,7 +37,7 @@ function resolveNestedKey(obj, key) {
 export default class LocalizationManager {
   /**
    * Creates a new LocalizationManager instance.
-   * @param {Object} [engine] - Engine.
+   * @param {GLEngine} [engine] - Engine.
    * @param {string} [defaultLocale] - Default locale.
    */
   constructor(engine = null, defaultLocale = 'en') {

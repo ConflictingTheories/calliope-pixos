@@ -110,7 +110,7 @@ export default class CharacterManager {
   /**
    * Gets character.
    * @param {string} charId - Char ID.
-   * @returns {*}
+   * @returns {null}
    */
   getCharacter(charId) {
     return this.characters.get(charId) || null;
@@ -119,7 +119,7 @@ export default class CharacterManager {
   /**
    * Removes character.
    * @param {string} charId - Char ID.
-   * @returns {*}
+   * @returns {boolean}
    */
   removeCharacter(charId) {
     this.spriteBindings.delete(charId);
@@ -187,7 +187,7 @@ export default class CharacterManager {
 
   /**
    * Handles tick turn all.
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   tickTurnAll() {
     const results = {};
@@ -209,7 +209,7 @@ export default class CharacterManager {
 
   /**
    * Handles serialize.
-   * @returns {Object}
+   * @returns {{ schema: Record<string, any>, characters: Record<string, any> }}
    */
   serialize() {
     const chars = {};
@@ -224,7 +224,7 @@ export default class CharacterManager {
 
   /**
    * Handles deserialize.
-   * @param {Object} [data] - Data.
+   * @param {{ schema?: Record<string, any>, characters?: any }} [data] - Data.
    */
   deserialize(data = {}) {
     if (data.schema) this.setSchema(data.schema);

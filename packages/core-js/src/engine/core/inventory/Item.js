@@ -165,7 +165,7 @@ export default class Item {
 
   /**
    * Serializes the item to a plain object.
-   * @returns {Object} Serialized item data.
+   * @returns {Record<string, any>} Serialized item data.
    */
   serialize() {
     return {

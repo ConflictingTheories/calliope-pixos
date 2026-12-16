@@ -77,7 +77,7 @@ export function introspectGlProgram(gl, program) {
  * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
  * @param {string} vsSource
  * @param {string} fsSource
- * @param {Object} [options]
+ * @param {{ label?: string, bindAttribs?: any, introspect?: boolean }} [options]
  * @param {string} [options.label='program']
  * @param {Array<[number, string]>|null} [options.bindAttribs=null]
  * @param {boolean} [options.introspect=false]

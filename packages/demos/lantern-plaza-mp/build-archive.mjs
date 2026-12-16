@@ -21,7 +21,7 @@ const EMBERFALL_AUDIO = path.resolve(ROOT, '../emberfall-haven/audio');
 const writtenFiles = [];
 /**
  * Handles put file.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {React.ReactNode} content - Content.
  */
 function putFile(rel, content) {
@@ -32,7 +32,7 @@ function putFile(rel, content) {
 }
 /**
  * Handles put JSON.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {Object} obj - OBJ.
  */
 function putJson(rel, obj) {
@@ -270,8 +270,8 @@ for (const prop of ['lantern_post', 'portal_arch']) {
  * 4. Two Linked Multiplayer Zones: plaza_hub & duel_courtyard.
  * @param {number} W - W.
  * @param {*} H - H.
- * @param {*} builder - Builder.
- * @returns {Object}
+ * @param {Function} builder - Builder.
+ * @returns {{ cells: Array<any>, heights: Array<any>, attrs: Array<any> }}
  */
 function buildZoneGrid(W, H, builder) {
   const cells = [];
@@ -607,7 +607,7 @@ putFile('modes/multiplayer/teardown.pxs', `pixos.hide_interaction_prompt()\n`);
 
 /**
  * 6. Triggers.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {*} body - Body.
  */
 function putTrigger(rel, body) {

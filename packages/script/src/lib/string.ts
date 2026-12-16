@@ -44,8 +44,8 @@ const ROSETTA_STONE: Record<string, string> = {
 
 /**
  * Handles translate pattern.
- * @param {*} pattern - Pattern.
- * @returns {*}
+ * @param {string} pattern - Pattern.
+ * @returns {string}
  */
 function translatePattern(pattern: string): string {
   // Note: balanced character matching (%bxy) is not currently implemented.
@@ -95,10 +95,10 @@ function translatePattern(pattern: string): string {
  * These indices are corrected following the same rules of function string.sub.
  *
  * Numeric codes are not necessarily portable across platforms.
- * @param {*} s - S.
+ * @param {LuaType} s - S.
  * @param {number} i - I.
  * @param {number} j - J.
- * @returns {Array}
+ * @returns {number[]}
  */
 function byte(s: LuaType, i?: LuaType, j?: LuaType): number[] {
   const S = coerceArgToString(s, 'byte', 1);
@@ -141,11 +141,11 @@ function char(...bytes: LuaType[]): string {
  * Note that if plain is given, then init must be given as well.
  *
  * If the pattern has captures, then in a successful match the captured values are also returned, after the two indices.
- * @param {*} s - S.
- * @param {*} pattern - Pattern.
- * @param {*} init - Init.
- * @param {*} plain - Plain.
- * @returns {Array}
+ * @param {LuaType} s - S.
+ * @param {LuaType} pattern - Pattern.
+ * @param {LuaType} init - Init.
+ * @param {LuaType} plain - Plain.
+ * @returns {(number | string)[]}
  */
 function find(s: LuaType, pattern: LuaType, init: LuaType, plain: LuaType): (number | string)[] {
   const S = coerceArgToString(s, 'find', 1);
@@ -175,7 +175,7 @@ function find(s: LuaType, pattern: LuaType, init: LuaType, plain: LuaType): (num
 /**
  * Returns a formatted version of its variable number of arguments following the
  * description given in its first argument (C `printf`-style format string).
- * @param {*} formatstring - Formatstring.
+ * @param {string} formatstring - Formatstring.
  * @param {...*} args - Args.
  * @returns {string}
  */
@@ -221,8 +221,8 @@ function format(formatstring: string, ...args: LuaType[]): string {
 /**
  * Returns an iterator function that, each time it is called, returns the next captures from pattern (see §6.4.1)
  * over the string s. If pattern specifies no captures, then the whole match is produced in each call.
- * @param {*} s - S.
- * @param {*} pattern - Pattern.
+ * @param {LuaType} s - S.
+ * @param {LuaType} pattern - Pattern.
  * @returns {Function}
  */
 function gmatch(s: LuaType, pattern: LuaType): () => string[] {
@@ -262,11 +262,11 @@ function gmatch(s: LuaType, pattern: LuaType): () => string[] {
  * If the value returned by the table query or by the function call is a string or a number,
  * then it is used as the replacement string; otherwise, if it is false or nil, then there is no replacement
  * (that is, the original match is kept in the string).
- * @param {*} s - S.
- * @param {*} pattern - Pattern.
- * @param {*} repl - Repl.
+ * @param {LuaType} s - S.
+ * @param {LuaType} pattern - Pattern.
+ * @param {LuaType} repl - Repl.
  * @param {number} n - N.
- * @returns {Array}
+ * @returns {[string, number]}
  */
 function gsub(s: LuaType, pattern: LuaType, repl: LuaType, n?: LuaType): [string, number] {
   let S = coerceArgToString(s, 'gsub', 1);
@@ -312,8 +312,8 @@ function gsub(s: LuaType, pattern: LuaType, repl: LuaType, n?: LuaType): [string
 /**
  * Receives a string and returns its length. The empty string "" has length 0.
  * Embedded zeros are counted, so "a\000bc\000" has length 5.
- * @param {*} s - S.
- * @returns {*}
+ * @param {LuaType} s - S.
+ * @returns {number}
  */
 function len(s: LuaType): number {
   const str = coerceArgToString(s, 'len', 1);
@@ -324,7 +324,7 @@ function len(s: LuaType): number {
  * Receives a string and returns a copy of this string with all uppercase letters changed to lowercase.
  * All other characters are left unchanged.
  * The definition of what an uppercase letter is depends on the current locale.
- * @param {*} s - S.
+ * @param {LuaType} s - S.
  * @returns {string}
  */
 function lower(s: LuaType): string {
@@ -337,10 +337,10 @@ function lower(s: LuaType): string {
  * If it finds one, then match returns the captures from the pattern; otherwise it returns nil.
  * If pattern specifies no captures, then the whole match is returned.
  * A third, optional numeric argument init specifies where to start the search; its default value is 1 and can be negative.
- * @param {*} s - S.
- * @param {*} pattern - Pattern.
+ * @param {LuaType} s - S.
+ * @param {LuaType} pattern - Pattern.
  * @param {number} [init] - Init.
- * @returns {*}
+ * @returns {string | RegExpMatchArray | undefined}
  */
 function match(
   s: LuaType,
@@ -371,9 +371,9 @@ function match(
  * Returns a string that is the concatenation of n copies of the string s separated by the string sep.
  * The default value for sep is the empty string (that is, no separator).
  * Returns the empty string if n is not positive.
- * @param {*} s - S.
+ * @param {LuaType} s - S.
  * @param {number} n - N.
- * @param {*} sep - Sep.
+ * @param {LuaType} sep - Sep.
  * @returns {string}
  */
 function rep(s: LuaType, n: LuaType, sep?: LuaType): string {
@@ -386,7 +386,7 @@ function rep(s: LuaType, n: LuaType, sep?: LuaType): string {
 
 /**
  * Returns a string that is the string s reversed.
- * @param {*} s - S.
+ * @param {LuaType} s - S.
  * @returns {string}
  */
 function reverse(s: LuaType): string {
@@ -403,7 +403,7 @@ function reverse(s: LuaType): string {
  * If, after the translation of negative indices, i is less than 1, it is corrected to 1. If j is greater than
  * the string length, it is corrected to that length. If, after these corrections, i is greater than j,
  * the function returns the empty string.
- * @param {*} s - S.
+ * @param {LuaType} s - S.
  * @param {number} [i] - I.
  * @param {number} [j] - J.
  * @returns {string}
@@ -424,7 +424,7 @@ function sub(s: LuaType, i: LuaType = 1, j: LuaType = -1): string {
  * Receives a string and returns a copy of this string with all lowercase letters changed to uppercase.
  * All other characters are left unchanged.
  * The definition of what a lowercase letter is depends on the current locale.
- * @param {*} s - S.
+ * @param {LuaType} s - S.
  * @returns {string}
  */
 function upper(s: LuaType): string {

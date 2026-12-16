@@ -6,7 +6,7 @@ import { getZipEntries } from '../zipHelpers.js';
  * Builds tileset siblings for path.
  * @param {string} filePath - File path.
  * @param {string} findEntryByPath - Find entry by path.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
   const idx = filePath.lastIndexOf('/');
@@ -27,8 +27,8 @@ export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
 
 /**
  * Loads tileset atlas for dir.
- * @param {Object} options - Options object.
- * @returns {Promise<Object>}
+ * @param {{ parentPath: string, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
+ * @returns {Promise<{ tilesetData: null, textureList: Array<any>, atlasSrc: null }>}
  */
 async function loadTilesetAtlasForDir({
   parentPath,
@@ -65,7 +65,7 @@ async function loadTilesetAtlasForDir({
 
 /**
  * Opens tile editor entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openTileEditorEntry({
@@ -131,7 +131,7 @@ export async function openTileEditorEntry({
 
 /**
  * Opens geometry editor entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openGeometryEditorEntry({
@@ -198,7 +198,7 @@ export async function openGeometryEditorEntry({
 
 /**
  * Opens tileset editor entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, assets: any, getData: any, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openTilesetEditorEntry({

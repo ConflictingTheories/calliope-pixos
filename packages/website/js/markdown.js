@@ -38,7 +38,7 @@
   /**
    * Handles safe URL.
    * @param {*} rawHref - Raw href.
-   * @param {*} rewriteDocLink - Rewrite doc link.
+   * @param {Function} rewriteDocLink - Rewrite doc link.
    * @returns {string}
    */
   function safeUrl(rawHref, rewriteDocLink) {
@@ -55,7 +55,7 @@
    * Renders inline.
    * @param {string} raw - Raw.
    * @param {*} rewriteDocLink - Rewrite doc link.
-   * @returns {*}
+   * @returns {string}
    */
   function renderInline(raw, rewriteDocLink) {
     const codeSpans = [];
@@ -97,7 +97,7 @@
 
   /**
    * Splits table row.
-   * @param {*} line - Line.
+   * @param {string} line - Line.
    * @returns {Array}
    */
   function splitTableRow(line) {
@@ -112,8 +112,8 @@
   /**
    * Renders markdown.
    * @param {string} markdown - Markdown.
-   * @param {Object} [options] - Options.
-   * @returns {Object}
+   * @param {{ rewriteDocLink?: any }} [options] - Options.
+   * @returns {{ html: string, toc: Array<any> }}
    */
   function renderMarkdown(markdown, options = {}) {
     const rewriteDocLink = options.rewriteDocLink || null;

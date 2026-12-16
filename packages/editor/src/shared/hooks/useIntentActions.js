@@ -6,8 +6,8 @@ import { createIntentTransactionManager } from '../../intents/intentTransaction.
 /**
  * Coordinates cross-asset creator intent transactions (New NPC, New Room,
  * New Portal, New Quest) and their undo/redo stack (ED-01).
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ zip: JSZip, manifestData: any, manifestDataRef: any, setManifestData: any, [key: string]: any }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function useIntentActions({
   zip,

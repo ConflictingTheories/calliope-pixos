@@ -34,7 +34,7 @@ import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
 export function createMigratedTool({ kind, View, commands: commandDefs = [], mapProps }) {
   /**
    * Renders the MigratedTool component.
-   * @param {Object} props - Component props.
+   * @param {{ documentPath: string, core: any, bytes: any, text: string, [key: string]: any }} props - Component props.
    * @returns {JSX.Element}
    */
   function MigratedTool({ documentPath, core, bytes, text, mime, initialProps = {} }) {

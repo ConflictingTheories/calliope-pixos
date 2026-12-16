@@ -27,7 +27,7 @@ const PXZ_OUT = path.join(ROOT, 'balamb-garden.pxz');
 // ---------------------------------------------------------------------------
 /**
  * Encodes wav.
- * @param {Object} options - Options object.
+ * @param {{ durationSec?: number, sampleRate?: number, renderSample: any }} options - Options object.
  * @returns {*}
  */
 function encodeWav({ durationSec = 2.0, sampleRate = 22050, renderSample }) {
@@ -58,7 +58,7 @@ function encodeWav({ durationSec = 2.0, sampleRate = 22050, renderSample }) {
 const writtenFiles = [];
 /**
  * Handles put file.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {React.ReactNode} content - Content.
  */
 function putFile(rel, content) {
@@ -69,7 +69,7 @@ function putFile(rel, content) {
 }
 /**
  * Handles put JSON.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {Object} obj - OBJ.
  */
 function putJson(rel, obj) {
@@ -79,7 +79,7 @@ function putJson(rel, obj) {
 /**
  * Loads art or fallback.
  * @param {string} relArtPath - Rel art path.
- * @param {*} fallbackFn - Fallback fn.
+ * @param {Function} fallbackFn - Fallback fn.
  * @returns {*}
  */
 function loadArtOrFallback(relArtPath, fallbackFn) {
@@ -104,12 +104,12 @@ function r3(v) {
 
 /**
  * Pushes quad.
- * @param {*} verts - Verts.
- * @param {*} surfs - Surfs.
- * @param {*} p0 - P0.
- * @param {*} p1 - P1.
- * @param {*} p2 - P2.
- * @param {*} p3 - P3.
+ * @param {number[]} verts - Verts.
+ * @param {Array<Object>} surfs - Surfs.
+ * @param {number[]} p0 - P0.
+ * @param {number[]} p1 - P1.
+ * @param {number[]} p2 - P2.
+ * @param {number[]} p3 - P3.
  * @param {number} [u0] - U0.
  * @param {number} [v0] - V0.
  * @param {number} [u1] - U1.
@@ -137,14 +137,14 @@ function pushQuad(verts, surfs, p0, p1, p2, p3, u0 = 0, v0 = 0, u1 = 1, v1 = 1) 
 
 /**
  * Adds box.
- * @param {*} verts - Verts.
- * @param {*} surfs - Surfs.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} z0 - Z0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
- * @param {*} z1 - Z1.
+ * @param {number[]} verts - Verts.
+ * @param {Array<Object>} surfs - Surfs.
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} z0 - Z0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
+ * @param {number} z1 - Z1.
  * @param {boolean} [skipBottom] - Skip bottom.
  */
 function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, skipBottom = true) {
@@ -176,7 +176,7 @@ function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, skipBottom = true) {
  * Builds stair geometry.
  * @param {string} dir - Dir.
  * @param {number} [steps] - Steps.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildStairGeometry(dir, steps = 4) {
   const verts = [];
@@ -195,7 +195,7 @@ function buildStairGeometry(dir, steps = 4) {
 
 /**
  * Builds bridge deck geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildBridgeDeckGeometry() {
   // Flat traversable stone/timber span (z=0.01) flanked by raised 2.5HD side parapets (z=0..0.28)
@@ -209,7 +209,7 @@ function buildBridgeDeckGeometry() {
 
 /**
  * Builds parapet geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildParapetGeometry() {
   // Octopath-style sculpted stone curb / planter balustrade (type: 0 = blocking)
@@ -222,7 +222,7 @@ function buildParapetGeometry() {
 
 /**
  * Builds pillar geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildPillarGeometry() {
   // Architectural fluted column / cavern basalt spire (type: 0 = blocking)
@@ -236,7 +236,7 @@ function buildPillarGeometry() {
 
 /**
  * Builds fountain stone geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildFountainStoneGeometry() {
   const verts = [];
@@ -253,7 +253,7 @@ function buildFountainStoneGeometry() {
 
 /**
  * Builds fountain water geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildFountainWaterGeometry() {
   const verts = [];
@@ -279,7 +279,7 @@ function buildFountainWaterGeometry() {
 
 /**
  * Builds lamp post geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildLampPostGeometry() {
   const verts = [];
@@ -292,7 +292,7 @@ function buildLampPostGeometry() {
 
 /**
  * Builds lamp glow geometry.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildLampGlowGeometry() {
   const verts = [];
@@ -303,7 +303,7 @@ function buildLampGlowGeometry() {
 
 /**
  * Creates standard geometry.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 function makeStandardGeometry() {
   const flatVerts = [
@@ -426,7 +426,7 @@ function makeStandardGeometry() {
 /**
  * Handles wall block.
  * @param {*} tex - Tex.
- * @returns {Array}
+ * @returns {string[]}
  */
 const wallBlock = tex => [
   'WALL_T',
@@ -737,9 +737,9 @@ putJson('tilesets/volcanic_cavern/tiles.json', {
 // ---------------------------------------------------------------------------
 /**
  * Creates grid frames.
- * @param {*} cw - Cw.
- * @param {*} ch - Ch.
- * @returns {Object}
+ * @param {number} cw - Cw.
+ * @param {number} ch - Ch.
+ * @returns {Record<string, any>}
  */
 const makeGridFrames = (cw, ch) => {
   const row = y => [

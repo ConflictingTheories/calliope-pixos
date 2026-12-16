@@ -6,7 +6,7 @@ import './NewNpcIntentDialog.css';
 
 /**
  * Renders the NewQuestIntentDialog component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, onSubmit: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function NewQuestIntentDialog({ open, onClose, onSubmit }) {

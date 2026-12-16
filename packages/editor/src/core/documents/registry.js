@@ -38,12 +38,12 @@ const passthroughAdapter = {
   migrate: data => data,
   /**
    * Validates the input.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   validate: () => [],
   /**
    * Handles serialize.
-   * @param {Object} data - Data.
+   * @param {string} data - Data.
    * @returns {*}
    */
   serialize: data => (typeof data === 'string' ? data : data),
@@ -63,7 +63,7 @@ export class DocumentRegistry {
   /**
    * @param {DocumentAdapter} adapter
    * @param {string[]} [extensions] e.g. ['.json']
-   * @returns {*}
+   * @returns {DocumentRegistry}
    */
   register(adapter, extensions = []) {
     if (!adapter || typeof adapter.kind !== 'string') {
@@ -81,7 +81,7 @@ export class DocumentRegistry {
 
   /**
    * Resolve a kind from an explicit kind or a file path's extension.
-   * @param {Object} [options] - Options object.
+   * @param {{ kind: any, path: string }} [options] - Options object.
    * @returns {string}
    */
   resolveKind({ kind, path } = {}) {
@@ -108,8 +108,8 @@ export class DocumentRegistry {
   /**
    * Load raw bytes into a migrated, validated model.
    * @param {string} raw - Raw.
-   * @param {Object} [options] - Options object.
-   * @returns {Object}
+   * @param {{ kind: any, path?: string }} [options] - Options object.
+   * @returns {{ kind: any, data: any, issues: any }}
    */
   loadDocument(raw, { kind, path = '' } = {}) {
     const resolved = this.resolveKind({ kind, path });
@@ -143,7 +143,7 @@ export class DocumentRegistry {
 
   /**
    * Handles kinds.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   kinds() {
     return [...this.adapters.keys()];
@@ -165,7 +165,7 @@ export const jsonAdapterBase = {
  * Handles issues error.
  * @param {string} message - Message.
  * @param {*} at - At.
- * @returns {Object}
+ * @returns {{ severity: string, message: any, at: any }}
  */
 function issuesError(message, at) {
   return { severity: 'error', message, at };
@@ -174,7 +174,7 @@ function issuesError(message, at) {
  * Handles issues warning.
  * @param {string} message - Message.
  * @param {*} at - At.
- * @returns {Object}
+ * @returns {{ severity: string, message: any, at: any }}
  */
 function issuesWarning(message, at) {
   return { severity: 'warning', message, at };

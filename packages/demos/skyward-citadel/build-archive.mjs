@@ -33,7 +33,7 @@ const CASTLE_OBJ = path.join(GAME_ASSETS_ROOT, 'Castle Kit/Models/OBJ format');
 const writtenFiles = [];
 /**
  * Handles put file.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {React.ReactNode} content - Content.
  */
 function putFile(rel, content) {
@@ -44,7 +44,7 @@ function putFile(rel, content) {
 }
 /**
  * Handles put JSON.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {Object} obj - OBJ.
  */
 function putJson(rel, obj) {
@@ -151,12 +151,12 @@ function r3(v) {
 }
 /**
  * Pushes quad.
- * @param {*} verts - Verts.
- * @param {*} surfs - Surfs.
- * @param {*} p0 - P0.
- * @param {*} p1 - P1.
- * @param {*} p2 - P2.
- * @param {*} p3 - P3.
+ * @param {number[]} verts - Verts.
+ * @param {Array<Object>} surfs - Surfs.
+ * @param {number[]} p0 - P0.
+ * @param {number[]} p1 - P1.
+ * @param {number[]} p2 - P2.
+ * @param {number[]} p3 - P3.
  * @param {number} [u0] - U0.
  * @param {number} [v0] - V0.
  * @param {number} [u1] - U1.
@@ -179,14 +179,14 @@ function pushQuad(verts, surfs, p0, p1, p2, p3, u0 = 0, v0 = 0, u1 = 1, v1 = 1) 
 }
 /**
  * Adds box.
- * @param {*} verts - Verts.
- * @param {*} surfs - Surfs.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} z0 - Z0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
- * @param {*} z1 - Z1.
+ * @param {number[]} verts - Verts.
+ * @param {Array<Object>} surfs - Surfs.
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} z0 - Z0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
+ * @param {number} z1 - Z1.
  */
 function addBox(verts, surfs, x0, y0, z0, x1, y1, z1) {
   pushQuad(verts, surfs, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
@@ -198,7 +198,7 @@ function addBox(verts, surfs, x0, y0, z0, x1, y1, z1) {
 /**
  * Builds stairs.
  * @param {string} dir - Dir.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildStairs(dir) {
   const verts = [];
@@ -216,7 +216,7 @@ function buildStairs(dir) {
 }
 /**
  * Builds bridge.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildBridge() {
   const verts = [];
@@ -226,7 +226,7 @@ function buildBridge() {
 }
 /**
  * Builds pillar.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildPillar() {
   const verts = [];
@@ -238,7 +238,7 @@ function buildPillar() {
 }
 /**
  * Builds battlement.
- * @returns {Object}
+ * @returns {{ type: number, vertices: Array<any>, surfaces: Array<any> }}
  */
 function buildBattlement() {
   const verts = [];
@@ -1136,7 +1136,7 @@ putFile('modes/platformer/teardown.pxs', `pixos.hide_interaction_prompt()\n`);
 // ---------------------------------------------------------------------------
 /**
  * Handles put trigger.
- * @param {*} rel - Rel.
+ * @param {string} rel - Rel.
  * @param {*} body - Body.
  */
 function putTrigger(rel, body) {

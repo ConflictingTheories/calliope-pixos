@@ -6,7 +6,7 @@ const FOCUSABLE =
 
 /**
  * Renders the AccountModal component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, accountSession: Record<string, any>, onSignIn: Function, onViewLibrary: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function AccountModal({

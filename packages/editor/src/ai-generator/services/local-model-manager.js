@@ -15,7 +15,7 @@ export const DEFAULT_SIDECAR_URL = 'http://localhost:11435';
 export class LocalModelManager {
   /**
    * Creates a new LocalModelManager instance.
-   * @param {Object} [options] - Options.
+   * @param {{ ramBudgetGB?: any, autoUnload?: any }} [options] - Options.
    */
   constructor(options = {}) {
     this.ramBudgetGB = options.ramBudgetGB ?? 16;
@@ -33,7 +33,7 @@ export class LocalModelManager {
 
   /**
    * Sets auto unload.
-   * @param {*} enabled - Enabled.
+   * @param {boolean} enabled - Enabled.
    */
   setAutoUnload(enabled) {
     this.autoUnload = Boolean(enabled);
@@ -44,7 +44,7 @@ export class LocalModelManager {
   /**
    * Lists ollama models.
    * @param {string} [baseUrl] - Base URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean, models: Array<any>, error: string }|{ ok: boolean, models: any }>}
    */
   async listOllamaModels(baseUrl = DEFAULT_OLLAMA_URL) {
     try {
@@ -65,7 +65,7 @@ export class LocalModelManager {
   /**
    * Lists running ollama models.
    * @param {string} [baseUrl] - Base URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean, models: Array<any> }|{ ok: boolean, models: any }>}
    */
   async listRunningOllamaModels(baseUrl = DEFAULT_OLLAMA_URL) {
     try {
@@ -90,7 +90,7 @@ export class LocalModelManager {
    * @param {*} modelTag - Model tag.
    * @param {Function} [onProgress] - On progress.
    * @param {string} [baseUrl] - Base URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean, model: any }>}
    */
   async pullOllamaModel(modelTag, onProgress = null, baseUrl = DEFAULT_OLLAMA_URL) {
     const url = `${baseUrl.replace(/\/$/, '')}/api/pull`;
@@ -134,7 +134,7 @@ export class LocalModelManager {
    * Handles unload ollama model.
    * @param {*} modelTag - Model tag.
    * @param {string} [baseUrl] - Base URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean }|{ ok: any }>}
    */
   async unloadOllamaModel(modelTag, baseUrl = DEFAULT_OLLAMA_URL) {
     if (!modelTag) return { ok: true };
@@ -155,7 +155,7 @@ export class LocalModelManager {
    * Deletes ollama model.
    * @param {*} modelTag - Model tag.
    * @param {string} [baseUrl] - Base URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean }>}
    */
   async deleteOllamaModel(modelTag, baseUrl = DEFAULT_OLLAMA_URL) {
     const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/delete`, {
@@ -173,7 +173,7 @@ export class LocalModelManager {
   /**
    * Checks sidecar health.
    * @param {string} [sidecarUrl] - Sidecar URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean, error: string }|{ ok: boolean }>}
    */
   async checkSidecarHealth(sidecarUrl = DEFAULT_SIDECAR_URL) {
     try {
@@ -189,7 +189,7 @@ export class LocalModelManager {
   /**
    * Lists sidecar models.
    * @param {string} [sidecarUrl] - Sidecar URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean, models: Array<any> }>}
    */
   async listSidecarModels(sidecarUrl = DEFAULT_SIDECAR_URL) {
     try {
@@ -227,7 +227,7 @@ export class LocalModelManager {
   /**
    * Handles unload sidecar model.
    * @param {string} [sidecarUrl] - Sidecar URL.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: any }|{ ok: boolean }>}
    */
   async unloadSidecarModel(sidecarUrl = DEFAULT_SIDECAR_URL) {
     try {
@@ -249,8 +249,8 @@ export class LocalModelManager {
    * Selects the best available model for `task` given user overrides, installed
    * Ollama/Sidecar models, and `ramBudgetGB`.
    * @param {*} task - Task.
-   * @param {Object} [options] - Options object.
-   * @returns {Object}
+   * @param {{ installedOllama?: Array, installedSidecar?: Array, ramBudgetGB?: any, overrides?: any }} [options] - Options object.
+   * @returns {{ model: any, runtime: string, ramGB: number, fallback: boolean }}
    */
   selectModelForTask(
     task,
@@ -326,7 +326,7 @@ export class LocalModelManager {
    * model memory never exceeds `ramBudgetGB`.
    * @param {string} nextModelId - Next model ID.
    * @param {string} [nextRuntime] - Next runtime.
-   * @param {Object} [options] - Options object.
+   * @param {{ ollamaUrl?: string, sidecarUrl?: string }} [options] - Options object.
    * @returns {Promise<*>}
    */
   async prepareForModel(

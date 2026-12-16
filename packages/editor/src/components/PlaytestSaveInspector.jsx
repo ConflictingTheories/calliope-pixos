@@ -7,7 +7,7 @@ const STORAGE_PREFIX = 'pixospritz:playtest-slots:';
 /**
  * Reads mock slots.
  * @param {string} gameId - Game ID.
- * @returns {Array}
+ * @returns {Record<string, any>|Array<any>}
  */
 function readMockSlots(gameId) {
   try {
@@ -35,7 +35,7 @@ function writeMockSlots(gameId, slots) {
  * Playtest Save & State Inspector
  * Inspects live StateRegistry flags/payloads and lets creators Save, Load, Fork,
  * and Delete mock save slots directly during playtesting.
- * @param {Object} props - Component props.
+ * @param {{ gameId?: string, getRuntimeState?: Function, onApplyRuntimeState?: Function, onOpenSaveSettings?: Function, onClose?: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function PlaytestSaveInspector({

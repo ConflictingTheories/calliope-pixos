@@ -18,7 +18,7 @@ import {
 
 /**
  * Renders the PackExportDialog component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, availablePaths?: Array<any>, readFileBytes: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function PackExportDialog({

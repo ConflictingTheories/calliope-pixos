@@ -8,7 +8,7 @@ import { normalizeZoneLight } from '@Engine/core/render/light.js';
 
 /**
  * Handles deactivate zone.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  */
 export function deactivateZone(zone) {
   zone._active = false;
@@ -47,7 +47,7 @@ export function deactivateZone(zone) {
 
 /**
  * Handles activate zone.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  */
 export function activateZone(zone) {
   zone._active = true;

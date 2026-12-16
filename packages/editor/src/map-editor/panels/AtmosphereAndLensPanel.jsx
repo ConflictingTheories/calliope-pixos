@@ -267,7 +267,7 @@ export function normRgbToHex(rgb, fallback = '#ffffff') {
 /**
  * Handles hex to norm RGB.
  * @param {*} hex - Hex.
- * @returns {Array}
+ * @returns {number[]}
  */
 export function hexToNormRgb(hex) {
   const clean = String(hex || '#ffffff').replace('#', '');
@@ -281,7 +281,7 @@ export function hexToNormRgb(hex) {
 
 /**
  * Renders the SliderField component.
- * @param {Object} props - Component props.
+ * @param {{ label: string, value: number, min: number, max: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function SliderField({ label, value, min, max, step = 0.05, suffix = '', onChange }) {
@@ -321,7 +321,7 @@ SliderField.propTypes = {
 
 /**
  * Renders the ColorSwatchField component.
- * @param {Object} props - Component props.
+ * @param {{ label: string, value: Array<any>, fallback: string, onChange: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function ColorSwatchField({ label, value, fallback, onChange }) {
@@ -348,7 +348,7 @@ ColorSwatchField.propTypes = {
 
 /**
  * Renders the AtmosphereAndLensPanel component.
- * @param {Object} props - Component props.
+ * @param {{ map: Record<string, any>, setMap: Function, setDirty: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {

@@ -9,7 +9,7 @@ const RadioContext = createContext(null);
 
 /**
  * Renders the RadioGroup component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, value: any, defaultValue: any, name: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function RadioGroup({
@@ -46,7 +46,7 @@ export function RadioGroup({
 
 /**
  * Renders the Radio component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, value: any, disabled?: boolean, className?: string, style: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Radio({ children, value, disabled = false, className = '', style, ...props }) {

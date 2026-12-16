@@ -8,7 +8,7 @@ import './Panel.css';
 
 /**
  * Renders the Panel component.
- * @param {Object} props - Component props.
+ * @param {{ header: React.ReactNode, children: React.ReactNode, bordered?: boolean, shaded?: boolean, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Panel({

@@ -27,7 +27,7 @@ const GROUP_DISPLAY = {
 
 /**
  * Renders the CommandPalette component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, registry?: Record<string, any> }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function CommandPalette({ open, onClose, registry = commands }) {

@@ -116,7 +116,7 @@ export function resolvePolicy(declared = [], hostGrants = {}) {
  * Convenience wrapper for host UIs (e.g. "this spritz wants network").
  * @param {*} capability - Capability.
  * @param {Object} [hostGrants] - Host grants.
- * @returns {Object}
+ * @returns {{ granted: boolean, reason: string }|{ granted: boolean, reason: string, grant: any }}
  */
 export function wouldGrant(capability, hostGrants = {}) {
   const tier = POLICY_TIERS[capability];
@@ -162,7 +162,7 @@ const PRIVATE_HOST_RE =
  * private/LAN/loopback hosts unless explicitly permitted via `allowPrivate: true`.
  * @param {string} url - URL.
  * @param {*} [grant] - Grant.
- * @returns {Object}
+ * @returns {{ allowed: boolean, reason: string }|{ allowed: boolean }}
  */
 export function isUrlAllowedByGrant(url, grant = null) {
   if (!grant || !Array.isArray(grant.allowlist) || grant.allowlist.length === 0) {
@@ -190,7 +190,7 @@ export function isUrlAllowedByGrant(url, grant = null) {
 
 /**
  * Computes lowercase hex SHA-256 digest of a Uint8Array / ArrayBuffer / string.
- * @param {*} input - Input.
+ * @param {Uint8Array} input - Input.
  * @returns {Promise<string>}
  */
 export async function computeSha256Hex(input) {
@@ -210,7 +210,7 @@ export async function computeSha256Hex(input) {
  * Verifies `.pxz` package bytes against an expected SHA-256 hex digest (with optional `sha256:` prefix).
  * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
  * @param {*} expectedDigest - Expected digest.
- * @returns {Promise<Object>}
+ * @returns {Promise<{ valid: boolean, actual: any, expected: string }>}
  */
 export async function verifyPackageIntegrity(bytes, expectedDigest) {
   const expected = String(expectedDigest || '')

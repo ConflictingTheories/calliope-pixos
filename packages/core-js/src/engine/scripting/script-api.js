@@ -59,7 +59,7 @@ export const DEFAULT_CAPABILITIES = Object.freeze([
 
 /**
  * All known capability names (for validation / diagnostics).
- * @returns {Array}
+ * @returns {string[]}
  */
 export function knownCapabilities() {
   return Object.keys(CAPABILITIES);
@@ -177,7 +177,7 @@ export const FORBIDDEN_PATTERNS = [
 /**
  * Handles scan script for forbidden.
  * @param {string} source - Source.
- * @returns {Object}
+ * @returns {{ ok: boolean, hits: Array<any> }}
  */
 export function scanScriptForForbidden(source) {
   const hits = [];

@@ -66,7 +66,7 @@ export function createEditorModeMachine() {
  * Convenience: send a mode-change event.
  * @param {import('../shared/state-machine.js').ReturnType<typeof createMachine>} machine
  * @param {string} mode
- * @returns {Object}
+ * @returns {{ handled: boolean }}
  */
 export function setEditorMode(machine, mode) {
   if (!EDITOR_MODES.includes(mode)) {
@@ -104,9 +104,9 @@ export function createToolMachine() {
 
 /**
  * Sets tool.
- * @param {*} machine - Machine.
- * @param {*} tool - Tool.
- * @returns {Object}
+ * @param {StateMachine} machine - Machine.
+ * @param {string} tool - Tool.
+ * @returns {{ handled: boolean }}
  */
 export function setTool(machine, tool) {
   if (!['select', 'paint', 'erase', 'pick', 'fill', 'rect', 'line', 'height'].includes(tool)) {
@@ -182,7 +182,7 @@ export function createPaintingMachine() {
 
 /**
  * Paints start.
- * @param {*} machine - Machine.
+ * @param {StateMachine} machine - Machine.
  * @param {*} cell - Cell.
  * @returns {*}
  */
@@ -192,7 +192,7 @@ export function paintStart(machine, cell) {
 
 /**
  * Paints move.
- * @param {*} machine - Machine.
+ * @param {StateMachine} machine - Machine.
  * @param {*} cell - Cell.
  * @returns {*}
  */
@@ -202,7 +202,7 @@ export function paintMove(machine, cell) {
 
 /**
  * Paints end.
- * @param {*} machine - Machine.
+ * @param {StateMachine} machine - Machine.
  * @returns {*}
  */
 export function paintEnd(machine) {
@@ -211,7 +211,7 @@ export function paintEnd(machine) {
 
 /**
  * Paints tool change.
- * @param {*} machine - Machine.
+ * @param {StateMachine} machine - Machine.
  * @returns {*}
  */
 export function paintToolChange(machine) {
@@ -220,7 +220,7 @@ export function paintToolChange(machine) {
 
 /**
  * Paints mode change.
- * @param {*} machine - Machine.
+ * @param {StateMachine} machine - Machine.
  * @returns {*}
  */
 export function paintModeChange(machine) {

@@ -5,7 +5,7 @@ import { commands } from './commands/commands.js';
 /**
  * Registers all global shell, project, tool, and intent commands with the
  * command palette & single global keydown dispatcher (ED-01).
- * @param {Object} options - Options object.
+ * @param {{ modals: any, exportPipeline: any, playtest: any, sessionRef: any, [key: string]: any }} options - Options object.
  */
 export function useShellCommands({
   modals,

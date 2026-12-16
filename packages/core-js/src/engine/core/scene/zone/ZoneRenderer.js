@@ -11,7 +11,7 @@ function ensureSortedByY(arr) {
   }
 }
 
-/** Applies atmosphere. @param {Object} zone - Zone. @param {*} [atmOverride] - Atm override. */
+/** Applies atmosphere. @param {Zone} zone - Zone. @param {*} [atmOverride] - Atm override. */
 export function applyAtmosphere(zone, atmOverride = null) {
   const rm = zone.engine?.renderManager;
   if (!rm) return;
@@ -178,7 +178,7 @@ function applyPostEffects(em, pp, atm, hasOverride) {
   }
 }
 
-/** Handles trigger VFX hook. @param {Object} zone - Zone. @param {*} entity - Entity. @param {string} hookName - Hook name. @param {*} [fallbackPos] - Fallback pos. */
+/** Handles trigger VFX hook. @param {Zone} zone - Zone. @param {*} entity - Entity. @param {string} hookName - Hook name. @param {*} [fallbackPos] - Fallback pos. */
 export function triggerVfxHook(zone, entity, hookName, fallbackPos = null) {
   const ref = entity?.vfxHooks?.[hookName];
   if (!ref || typeof ref !== 'string') return;
@@ -207,7 +207,7 @@ export function triggerVfxHook(zone, entity, hookName, fallbackPos = null) {
   }
 }
 
-/** Handles spawn zone emitters. @param {Object} zone - Zone. */
+/** Handles spawn zone emitters. @param {Zone} zone - Zone. */
 export function spawnZoneEmitters(zone) {
   const rm = zone.engine?.renderManager;
   const pm = rm?.particleManager;
@@ -310,7 +310,7 @@ export function spawnZoneEmitters(zone) {
   }
 }
 
-/** Resolves pass attrs. @param {*} rm - Rm. @param {*} shader - Shader. @param {*} picker - Picker. @param {*} shadow - Shadow. @returns {Object} */
+/** Resolves pass attrs. @param {*} rm - Rm. @param {*} shader - Shader. @param {*} picker - Picker. @param {*} shadow - Shadow. @returns {{ posAttr: any, texAttr: any }} */
 function resolvePassAttrs(rm, shader, picker, shadow) {
   const posAttr =
     rm.isShadowPass && shadow?.aVertexPosition >= 0
@@ -340,7 +340,7 @@ function resetFlatNormal(gl, rm, shader) {
   }
 }
 
-/** Draws row. @param {Object} zone - Zone. @param {number} row - Row. @param {*} selectedSet - Selected set. @param {*} highlight - Highlight. @param {*} rm - Rm. @param {*} shaderProgram - Shader program. @param {*} pickerProgram - Picker program. @param {WebGLRenderingContext} gl - GL. */
+/** Draws row. @param {Zone} zone - Zone. @param {number} row - Row. @param {*} selectedSet - Selected set. @param {*} highlight - Highlight. @param {WebGLRenderingContext} rm - Rm. @param {*} shaderProgram - Shader program. @param {*} pickerProgram - Picker program. @param {WebGLRenderingContext} gl - GL. */
 export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl) {
   if (!zone.cellVertexPosBuf?.[row]) return;
   if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
@@ -380,7 +380,7 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
   }
 }
 
-/** Draws cell. @param {Object} zone - Zone. @param {number} row - Row. @param {*} cell - Cell. */
+/** Draws cell. @param {Zone} zone - Zone. @param {number} row - Row. @param {*} cell - Cell. */
 export function drawCell(zone, row, cell) {
   const rm = zone.engine.renderManager;
   const gl = zone.engine.gl;
@@ -413,7 +413,7 @@ export function drawCell(zone, row, cell) {
   gl.drawArrays(gl.TRIANGLES, 0, vPos.numItems);
 }
 
-/** Draws zone. @param {Object} zone - Zone. */
+/** Draws zone. @param {Zone} zone - Zone. */
 export function drawZone(zone) {
   if (!zone.loaded) return;
 

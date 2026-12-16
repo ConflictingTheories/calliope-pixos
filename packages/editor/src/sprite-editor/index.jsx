@@ -23,7 +23,7 @@ const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
  * Gets anim frames.
  * @param {*} anim - Anim.
  * @param {string} dir - Dir.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 const getAnimFrames = (anim, dir) => {
   if (!anim || !anim.frames) return [];
@@ -59,9 +59,9 @@ const clampInt = (value, min, max) => {
 
 /**
  * Paints checker.
- * @param {Object} ctx - Ctx.
+ * @param {CanvasRenderingContext2D} ctx - Ctx.
  * @param {number} w - W.
- * @param {*} h - H.
+ * @param {number} h - H.
  * @param {number} [cell] - Cell.
  */
 function paintChecker(ctx, w, h, cell = 8) {
@@ -143,7 +143,7 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor, onionFra
 
 /**
  * Renders the SpriteEditor component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, onSave: Function, resolveSpriteImage: Function, listPackageImages: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SpriteEditor({
@@ -1912,7 +1912,7 @@ export default function SpriteEditor({
 
 /**
  * A tiny cropped thumbnail of a frame for the frame strip.
- * @param {Object} props - Component props.
+ * @param {{ image: Record<string, any>, frame: any, tile: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function FrameThumb({ image, frame, tile }) {

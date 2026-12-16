@@ -18,7 +18,7 @@ import ImagePreview from './index.jsx';
 import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
 
 /**
- * @param {Object} props
+ * @param {{ documentPath: string, core: Record<string, any>, imageBytes: any, mime: string }} props
  * @param {string} props.documentPath
  * @param {{ registry: import('../core/documents/registry.js').DocumentRegistry,
  *          commands: import('../shell/commands/commands.js').CommandRegistry }} props.core

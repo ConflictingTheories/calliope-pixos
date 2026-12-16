@@ -202,7 +202,7 @@ function detectTableKey(filePath, initialData) {
 
 /**
  * Renders the StructuredObjectEditor component.
- * @param {Object} props - Component props.
+ * @param {{ field: string, value: any, onChange: Function, statKeys?: Array<any> }} props - Component props.
  * @returns {JSX.Element}
  */
 function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STAT_KEYS }) {
@@ -549,7 +549,7 @@ StructuredObjectEditor.propTypes = {
 
 /**
  * Renders the RPGDatabaseEditor component.
- * @param {Object} props - Component props.
+ * @param {{ documentPath?: string, filePath?: string, content?: any, packageFiles?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function RPGDatabaseEditor({

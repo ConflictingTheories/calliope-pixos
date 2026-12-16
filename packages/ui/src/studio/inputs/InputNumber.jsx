@@ -7,7 +7,7 @@ import './InputNumber.css';
 
 /**
  * Renders the InputNumber component.
- * @param {Object} props - Component props.
+ * @param {{ value: any, defaultValue?: any, min: number, max: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function InputNumber({

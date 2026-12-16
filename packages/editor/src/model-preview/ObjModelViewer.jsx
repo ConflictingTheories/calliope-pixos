@@ -25,7 +25,7 @@ const FALLBACK_CANVAS_HEIGHT = 420;
 
 /**
  * ObjModelViewer — Unified offline WebGL2 viewer for .obj/.mtl/.glb/.gltf
- * @param {Object} props - Component props.
+ * @param {{ objContent: string, modelContent: string, mtlContent?: string, textures?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function ObjModelViewer({

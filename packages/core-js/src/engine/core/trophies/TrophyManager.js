@@ -246,7 +246,7 @@ export default class TrophyManager {
   /**
    * Handles state for.
    * @param {*} def - Def.
-   * @returns {Object}
+   * @returns {{ def: any, unlocked: boolean, unlockedAt: null }}
    */
   _stateFor(def) {
     const unlockedAt = this.unlocked.get(def.id) || null;

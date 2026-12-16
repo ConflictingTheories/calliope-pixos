@@ -215,7 +215,7 @@ function nodeTitle(node) {
 
 /**
  * Renders the FlowView component.
- * @param {Object} props - Component props.
+ * @param {{ events?: Array<any> }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function FlowView({ events = [] }) {

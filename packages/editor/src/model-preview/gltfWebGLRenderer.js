@@ -94,7 +94,7 @@ function decodeDataUriBytes(uri) {
 /**
  * Reads accessor.
  * @param {string} json - JSON.
- * @param {*} buffers - Buffers.
+ * @param {Record<string, WebGLBuffer>} buffers - Buffers.
  * @param {number} accessorIndex - Accessor index.
  * @returns {TypedCtor|null}
  */
@@ -160,7 +160,7 @@ function readAccessor(json, buffers, accessorIndex) {
 /**
  * Handles accessor to float32.
  * @param {string} json - JSON.
- * @param {*} buffers - Buffers.
+ * @param {Record<string, WebGLBuffer>} buffers - Buffers.
  * @param {number} accessorIndex - Accessor index.
  * @returns {null}
  */
@@ -184,8 +184,8 @@ function accessorToFloat32(json, buffers, accessorIndex) {
 /**
  * Computes flat normals.
  * @param {*} positions - Positions.
- * @param {Array} indices - Indices.
- * @returns {*}
+ * @param {number[]} indices - Indices.
+ * @returns {Float32Array}
  */
 function computeFlatNormals(positions, indices) {
   const normals = new Float32Array(positions.length);
@@ -513,7 +513,7 @@ export function parseGltfAsset(source) {
 /**
  * Parses a Wavefront .mtl material library string into a map of material defs.
  * @param {string} mtlText - Mtl text.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function parseMtlText(mtlText) {
   const materials = {};
@@ -552,7 +552,7 @@ function parseMtlText(mtlText) {
  * @param {string} objText - OBJ text.
  * @param {string} [mtlText] - Mtl text.
  * @param {Object} [texturesMap] - Textures map.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
   if (typeof objText !== 'string' || !objText.trim()) {
@@ -814,7 +814,7 @@ export function parse3DModelAsset(source, options = {}) {
  * @param {*} asset - Asset.
  * @param {number} [clipNameOrIndex] - Clip name or index.
  * @param {number} [timeSec] - Time sec.
- * @returns {Object}
+ * @returns {{ worldMatrices: Array, skinMatrices: any }}
  */
 export function evaluateGltfPose(asset, clipNameOrIndex = null, timeSec = 0) {
   const nodeCount = asset.nodes.length;
@@ -946,7 +946,7 @@ export function evaluateGltfPose(asset, clipNameOrIndex = null, timeSec = 0) {
 /**
  * Computes asset bounds.
  * @param {*} asset - Asset.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 function computeAssetBounds(asset) {
   const pose = evaluateGltfPose(asset, null, 0);
@@ -1278,8 +1278,8 @@ function decodeImageElement(bytes, mimeType) {
  * attached to a `<canvas>` element.
  * @param {HTMLCanvasElement} canvas - Canvas.
  * @param {*} asset - Asset.
- * @param {Object} [options] - Options.
- * @returns {Object}
+ * @param {{ yawDeg?: any, pitchDeg?: any, distanceScale?: number, exposure?: any, [key: string]: any }} [options] - Options.
+ * @returns {Record<string, any>}
  */
 export function createGltfWebGLViewer(canvas, asset, options = {}) {
   const gl =

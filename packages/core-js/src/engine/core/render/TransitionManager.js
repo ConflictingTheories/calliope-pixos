@@ -75,7 +75,7 @@ const SHADER_TRANSITION_SET = new Set(SHADER_TRANSITIONS.map(n => n.toLowerCase(
  *   - `{ kind: 'pixel', type, direction, durationMs }`
  *   - `{ kind: 'shader', effect, direction, durationMs, unknown? }`
  * @param {string} [effect='fade']
- * @param {Object} [options={}]
+ * @param {{ duration?: number, durationMs?: any, direction?: any }} [options={}]
  * @returns {{kind: 'none'|'pixel'|'shader', type?: string, effect?: string, direction: 'in'|'out', durationMs: number, unknown?: boolean, requestedEffect?: string}}
  */
 export function resolveTransition(effect = 'fade', options = {}) {

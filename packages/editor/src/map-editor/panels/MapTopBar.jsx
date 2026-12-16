@@ -14,7 +14,7 @@ import { inBounds, extractCellTile } from '../model/mapDocument.js';
 
 /**
  * Handles history length label.
- * @param {*} len - Len.
+ * @param {number} len - Len.
  * @returns {number}
  */
 function historyLengthLabel(len) {
@@ -23,7 +23,7 @@ function historyLengthLabel(len) {
 
 /**
  * Renders the MapTopBar component.
- * @param {Object} props - Component props.
+ * @param {{ map: Record<string, any>, entryName: string, cells: Array<any>, heights: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function MapTopBar({

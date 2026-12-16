@@ -25,7 +25,7 @@ class FileHandle {
 
   /**
    * Creates a new FileHandle instance.
-   * @param {Object} name - Name.
+   * @param {string} name - Name.
    * @param {React.ReactNode} content - Content.
    * @param {string} [mode] - Mode.
    */
@@ -99,7 +99,7 @@ class FileHandle {
   /**
    * Writes the value.
    * @param {...*} args - Args.
-   * @returns {Array}
+   * @returns {[FileHandle] | [undefined, string]}
    */
   write(...args: LuaType[]): [FileHandle] | [undefined, string] {
     if (this.closed) {
@@ -130,7 +130,7 @@ class FileHandle {
    * Handles seek.
    * @param {string} [whence] - Whence.
    * @param {number} [offset] - Offset.
-   * @returns {Array}
+   * @returns {number | [undefined, string]}
    */
   seek(whence: LuaType = 'cur', offset: LuaType = 0): number | [undefined, string] {
     if (this.closed) {
@@ -188,7 +188,7 @@ class FileHandle {
 
   /**
    * Checks whether closed.
-   * @returns {*}
+   * @returns {boolean}
    */
   isClosed(): boolean {
     return this.closed;
@@ -196,7 +196,7 @@ class FileHandle {
 
   /**
    * Gets content.
-   * @returns {*}
+   * @returns {string}
    */
   getContent(): string {
     return this.content;
@@ -204,7 +204,7 @@ class FileHandle {
 
   /**
    * Gets name.
-   * @returns {*}
+   * @returns {string}
    */
   getName(): string {
     return this.name;
@@ -224,8 +224,8 @@ class FileHandle {
 
 /**
  * Create the IO library with configuration
- * @param {Object} cfg - Cfg.
- * @returns {*}
+ * @param {Config} cfg - Cfg.
+ * @returns {Table}
  */
 export function getLibIO(cfg: Config): Table {
   const libIO = new Table();
@@ -251,7 +251,7 @@ export function getLibIO(cfg: Config): Table {
    * Open a file (from virtual FS or config loader)
    * @param {string} filename - Filename.
    * @param {string} [mode] - Mode.
-   * @returns {Array}
+   * @returns {[Table] | [undefined, string, number]}
    */
   function open(filename: LuaType, mode: LuaType = 'r'): [Table] | [undefined, string, number] {
     const name = coerceArgToString(filename, 'open', 1);

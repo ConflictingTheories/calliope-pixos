@@ -5,7 +5,7 @@ const DEFAULT_MAX_HISTORY = 100;
 /**
  * Clones value.
  * @param {*} value - Value.
- * @returns {*}
+ * @returns {Record<string, any>|undefined}
  */
 function cloneValue(value) {
   if (value === undefined) return undefined;
@@ -25,7 +25,7 @@ function cloneValue(value) {
  * @param {number} index - Index.
  * @param {*} snapshot - Snapshot.
  * @param {*} maxHistory - Max history.
- * @returns {*}
+ * @returns {string}
  */
 function pushTrimmed(entries, index, snapshot, maxHistory) {
   const base = entries.slice(0, index + 1);
@@ -37,9 +37,9 @@ function pushTrimmed(entries, index, snapshot, maxHistory) {
 
 /**
  * Handles history reducer.
- * @param {Object} state - State.
+ * @param {{ hasDraft?: boolean, draft?: any, entries?: any, index?: number }} state - State.
  * @param {string} action - Action.
- * @returns {Object}
+ * @returns {{ entries: Array<any>, index: number, draft: undefined, hasDraft: boolean }|{ draft: any, hasDraft: boolean }|{ entries: any, index: number, draft: undefined, hasDraft: boolean }}
  */
 function historyReducer(state, action) {
   switch (action.type) {
@@ -117,7 +117,7 @@ function historyReducer(state, action) {
  * @template T
  * @param {T} initialValue
  * @param {{ maxHistory?: number, debounceMs?: number }} [options]
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function useUndoHistory(initialValue, options = {}) {
   const { maxHistory = DEFAULT_MAX_HISTORY, debounceMs = 0 } = options;

@@ -22,7 +22,7 @@ import './css/pixos.css';
 
 /**
  * Renders the Pixos component.
- * @param {Object} props - Component props.
+ * @param {{ zipData: any, preValidatedArchive: Record<string, any>, manifest: any, width?: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function Pixos({

@@ -22,7 +22,7 @@ export const ROOM_MODE_OPTIONS = [
  * Converts text into a URL-safe slug intent ID.
  * @param {string} raw - Raw.
  * @param {string} [fallback] - Fallback.
- * @returns {*}
+ * @returns {string}
  */
 export function slugifyIntentId(raw, fallback = 'item') {
   const cleaned = String(raw || '')
@@ -37,7 +37,7 @@ export function slugifyIntentId(raw, fallback = 'item') {
  * Generate a bordered room grid matching PixoSpritz's cells.json convention.
  * @param {number} width - Width.
  * @param {number} height - Height.
- * @returns {*}
+ * @returns {Array<any>}
  */
 export function buildRoomCells(width, height) {
   const w = Math.max(4, Math.min(64, Math.round(Number(width) || 12)));
@@ -63,8 +63,8 @@ export function buildRoomCells(width, height) {
 
 /**
  * Compile a New Room transactional plan.
- * @param {Object} [input] - Input.
- * @returns {Object}
+ * @param {InputManager} [input] - Input.
+ * @returns {Record<string, any>}
  */
 export function buildNewRoomPlan(input = {}) {
   const errors = [];
@@ -174,9 +174,9 @@ export function buildNewRoomPlan(input = {}) {
 
 /**
  * Merge new map IDs into manifest.json without duplicating entries.
- * @param {Object} manifest - Manifest.
+ * @param {Record<string, any>} manifest - Manifest.
  * @param {*} patch - Patch.
- * @returns {*}
+ * @returns {{ maps: Array<any> }}
  */
 export function applyRoomManifestPatch(manifest, patch) {
   const base = manifest && typeof manifest === 'object' ? { ...manifest } : {};
@@ -204,8 +204,8 @@ export function applyRoomManifestPatch(manifest, patch) {
 
 /**
  * Compile a New Portal transactional plan (one-way, two-way, or federated pxz://).
- * @param {Object} [input] - Input.
- * @returns {Object}
+ * @param {InputManager} [input] - Input.
+ * @returns {Record<string, any>}
  */
 export function buildNewPortalPlan(input = {}) {
   const errors = [];
@@ -297,7 +297,7 @@ export function buildNewPortalPlan(input = {}) {
 
 /**
  * Generate an idempotent PixoScript quest module.
- * @param {Object} options - Options object.
+ * @param {{ id: string, title: string, giver: any, stages: any, [key: string]: any }} options - Options object.
  * @returns {string}
  */
 export function buildQuestScript({ id, title, giver, stages, rewardGold, rewardItem }) {
@@ -391,8 +391,8 @@ export function buildQuestScript({ id, title, giver, stages, rewardGold, rewardI
 
 /**
  * Compile a New Quest transactional plan.
- * @param {Object} [input] - Input.
- * @returns {Object}
+ * @param {InputManager} [input] - Input.
+ * @returns {Record<string, any>}
  */
 export function buildNewQuestPlan(input = {}) {
   const errors = [];
@@ -462,7 +462,7 @@ export function buildNewQuestPlan(input = {}) {
  * Merge a quest record into data/quests.json without duplicating IDs.
  * @param {*} existingDb - Existing db.
  * @param {*} questRecord - Quest record.
- * @returns {Object}
+ * @returns {{ schemaVersion: number, quests: Array<any> }}
  */
 export function mergeQuestIntoDatabase(existingDb, questRecord) {
   const base =

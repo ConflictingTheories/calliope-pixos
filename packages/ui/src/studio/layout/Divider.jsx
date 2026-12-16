@@ -6,7 +6,7 @@ import './Divider.css';
 
 /**
  * Renders the Divider component.
- * @param {Object} props - Component props.
+ * @param {{ vertical?: boolean, className?: string, style: Record<string, any>, children: React.ReactNode }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Divider({ vertical = false, className = '', style, children, ...props }) {

@@ -32,8 +32,8 @@ export class ChunkManager {
 
   /**
    * Handles key.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
    * @returns {string}
    */
   static key(cx, cy) {
@@ -44,7 +44,7 @@ export class ChunkManager {
    * Chunk coords containing a cell.
    * @param {number} x - X.
    * @param {number} y - Y.
-   * @returns {Object}
+   * @returns {{ cx: number, cy: number }}
    */
   chunkOfCell(x, y) {
     return {
@@ -55,11 +55,11 @@ export class ChunkManager {
 
   /**
    * Mark the chunks intersecting a cell range dirty. Returns touched keys.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
-   * @returns {*}
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
+   * @returns {Array<any>}
    */
   dirtyRange(x0, y0, x1, y1) {
     const a = this.chunkOfCell(Math.min(x0, x1), Math.min(y0, y1));

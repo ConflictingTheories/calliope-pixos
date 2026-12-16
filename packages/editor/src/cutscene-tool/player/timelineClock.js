@@ -185,7 +185,7 @@ export class TimelineClock {
 
   /**
    * Current render-adapter state snapshot.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   frame() {
     const slot = this.slotIndex >= 0 ? this.schedule[this.slotIndex] : null;

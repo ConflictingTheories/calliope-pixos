@@ -286,7 +286,7 @@ export default class Inventory {
 
   /**
    * Serializes the inventory to a plain object.
-   * @returns {Object} Serialized inventory data.
+   * @returns {{ slots: any, maxSlots: any }} Serialized inventory data.
    */
   serialize() {
     return {
@@ -297,7 +297,7 @@ export default class Inventory {
 
   /**
    * Deserializes inventory from a plain object.
-   * @param {Object} data - Serialized inventory data.
+   * @param {{ maxSlots?: any, slots?: any }} data - Serialized inventory data.
    * @param {Map<string, Object>} itemDefinitions - Map of item definitions.
    */
   deserialize(data, itemDefinitions = new Map()) {

@@ -23,7 +23,7 @@
  * @property {Array} attributes
  * @param {number} [width] - Width.
  * @param {number} [height] - Height.
- * @returns {Object}
+ * @returns {{ meta: Record<string, any>, cells: any, heights: any, attributes: Array<any> }}
  */
 
 export function emptyMap(width = 16, height = 16) {
@@ -76,7 +76,7 @@ export function parseMapDocument(content) {
  * Attach the sidecar files (cells.json / heights.json) produced by
  * the app-level save path.
  * @param {Object} doc - Doc.
- * @param {Object} [options] - Options object.
+ * @param {{ cellsJson: any, heightsJson: any }} [options] - Options object.
  * @returns {*}
  */
 export function attachSidecars(doc, { cellsJson, heightsJson } = {}) {
@@ -190,7 +190,7 @@ export function validateMapDocument(doc) {
 /**
  * Split into the three-file save layout used by the app shell.
  * @param {Object} doc - Doc.
- * @returns {Object}
+ * @returns {{ map.json: string, cells.json: string, heights.json: string, attributes: any }}
  */
 export function serializeMapDocument(doc) {
   const { cells, heights, attributes, meta } = normalizeMapDocument({
@@ -238,7 +238,7 @@ export const mapDocumentAdapter = {
  *
  * @param {Object} meta       Map metadata (bounds, tileset, sprites, …)
  * @param {Object} state      { cells, heights, attributes, sprites, objects, lights, animatedTiles, triggers }
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function buildMapSaveDocument(meta, state = {}) {
   const {
@@ -288,9 +288,9 @@ export function buildMapSaveDocument(meta, state = {}) {
  * fields it edits. Matches the engine light model (see scene/zone.js):
  * id, pos, color [r,g,b] 0-255, density (intensity), enabled.
  * Unknown extra fields are preserved.
- * @param {*} light - Light.
+ * @param {PointLight} light - Light.
  * @param {number} [idx] - Idx.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function normalizeLight(light, idx = 0) {
   const source = light && typeof light === 'object' ? light : {};
@@ -345,7 +345,7 @@ export function rgbToHex(rgb) {
 /**
  * `#rrggbb` -> `[r,g,b]` (0-255).
  * @param {*} hex - Hex.
- * @returns {Array}
+ * @returns {number[]}
  */
 export function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -424,7 +424,7 @@ export function normalizePackagePath(path) {
  * `tileSize` is the cell size; `sheetSize` is `[w, h]` in pixels and may be
  * omitted — in that case the atlas image's natural size is used.
  *
- * @param {Object} tileset   Tileset document
+ * @param {Record<string, any>} tileset   Tileset document
  * @param {string} name      Texture name (key of `textures`)
  * @param {Object} [opts]
  * @param {[number, number]} [opts.imageSize] Natural atlas size fallback
@@ -452,7 +452,7 @@ export function textureCellUV(tileset, name, { imageSize, inset = false } = {}) 
 /**
  * Split the flat `[geom, tex, z, …]` tile triplet array into layer objects.
  * @param {*} tileArray - Tile array.
- * @returns {*}
+ * @returns {Array<any>}
  */
 export function tileLayers(tileArray) {
   const layers = [];
@@ -470,7 +470,7 @@ export function tileLayers(tileArray) {
 /**
  * Inverse of tileLayers — back to the flat triplet array.
  * @param {Array} [layers] - Layers.
- * @returns {*}
+ * @returns {Array<any>}
  */
 export function layersToTileArray(layers = []) {
   const out = [];
@@ -502,7 +502,7 @@ export function inBounds(cells, x, y) {
  * Extract the tile key and optional inline elevation from either a string cell
  * ("FLOOR") or a tuple cell ([height, tileKey, geoFlags]).
  * @param {*} cell - Cell.
- * @returns {Object}
+ * @returns {{ tileType: any, inlineHeight: null }|{ tileType: any, inlineHeight: number }|{ tileType: null, inlineHeight: null }}
  */
 export function extractCellTile(cell) {
   if (typeof cell === 'string') {
@@ -525,7 +525,7 @@ export function extractCellTile(cell) {
  * Merges legacy/template top-level `map.portals[]` entries into `map.sprites[]`
  * so template portals appear and edit cleanly in the Map Editor.
  * @param {*} parsedMap - Parsed map.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function mergeMapPortalsIntoSprites(parsedMap) {
   const baseSprites = Array.isArray(parsedMap?.sprites) ? parsedMap.sprites : [];

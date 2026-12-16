@@ -1,6 +1,6 @@
 /**
  * Reads ZIP entry data.
- * @param {Object} entry - Entry.
+ * @param {{ data?: any, getText?: string, getUint8Array?: any }} entry - Entry.
  * @param {boolean} [asText] - As text.
  * @returns {Promise<Uint8Array|null>}
  */

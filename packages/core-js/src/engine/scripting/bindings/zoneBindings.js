@@ -4,8 +4,8 @@ import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 /**
  * PixoScript bindings for zones, portals, tile overlays, pathfinding,
  * geo chains, procedural zones, and trigger volumes.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ engine: GLEngine, envScope: any, pixoscript: any, toPlainVal: any, [key: string]: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, toLuaVal, lib }) {
   const load_map = mapId => {

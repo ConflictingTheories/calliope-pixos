@@ -13,7 +13,7 @@ import { PROCEDURAL_PRESETS } from '../model/proceduralZone.js';
 
 /**
  * Renders the ProceduralZonePanel component.
- * @param {Object} props - Component props.
+ * @param {{ width: number, height: number, onGenerate: Function, confirm: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export function ProceduralZonePanel({ width, height, onGenerate, confirm }) {

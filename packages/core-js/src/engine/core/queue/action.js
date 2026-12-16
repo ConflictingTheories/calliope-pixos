@@ -17,7 +17,7 @@ export default class Action {
   /**
    * Creates an instance of Action.
    * @param {string} type - The type of action.
-   * @param {*} sprite - The sprite performing the action.
+   * @param {Sprite} sprite - The sprite performing the action.
    * @param {Function} [callback] - Optional callback on completion.
    */
   constructor(type, sprite, callback) {
@@ -36,7 +36,7 @@ export default class Action {
   /**
    * Configures the action with provided parameters.
    * @param {string} type - The type of action.
-   * @param {*} sprite - The sprite performing the action.
+   * @param {Sprite} sprite - The sprite performing the action.
    * @param {string} id - The action ID.
    * @param {number} time - The start time.
    * @param {*} args - Creation arguments.
@@ -76,7 +76,7 @@ export default class Action {
 
   /**
    * Calls the completion callback if provided.
-   * @returns {*} Result of the callback or null.
+   * @returns {null} Result of the callback or null.
    */
   onComplete() {
     return this.callback ? this.callback() : null;

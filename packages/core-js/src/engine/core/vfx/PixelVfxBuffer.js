@@ -16,7 +16,7 @@ export const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
  * @param {number} h - Logical pixel height (e.g. 110 or 180)
  * @param {number} [ox=0] - World X origin offset
  * @param {number} [oy=0] - World Y origin offset
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function createPixelFrame(w = 280, h = 110, ox = 0, oy = 0) {
   const width = Math.max(1, Math.floor(w));
@@ -155,7 +155,7 @@ function blendAdd(dst, src) {
  * @param {number} frame - Frame.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @param {*} colorAbgr - Color abgr.
+ * @param {number} colorAbgr - Color abgr.
  * @param {number} [lightAbgr] - Light abgr.
  */
 export function plotPixel(frame, x, y, colorAbgr, lightAbgr = 0) {
@@ -173,8 +173,8 @@ export function plotPixel(frame, x, y, colorAbgr, lightAbgr = 0) {
  * @param {number} x - X.
  * @param {number} y - Y.
  * @param {number} w - W.
- * @param {*} h - H.
- * @param {*} colorAbgr - Color abgr.
+ * @param {number} h - H.
+ * @param {number} colorAbgr - Color abgr.
  * @param {number} [lightAbgr] - Light abgr.
  */
 export function drawPixelRect(frame, x, y, w, h, colorAbgr, lightAbgr = 0) {
@@ -192,10 +192,10 @@ export function drawPixelRect(frame, x, y, w, h, colorAbgr, lightAbgr = 0) {
 /**
  * Draws a filled pixel circle.
  * @param {number} frame - Frame.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
  * @param {number} r - R.
- * @param {*} colorAbgr - Color abgr.
+ * @param {number} colorAbgr - Color abgr.
  * @param {number} [lightAbgr] - Light abgr.
  */
 export function drawPixelCircle(frame, cx, cy, r, colorAbgr, lightAbgr = 0) {
@@ -213,11 +213,11 @@ export function drawPixelCircle(frame, cx, cy, r, colorAbgr, lightAbgr = 0) {
 /**
  * Draws an elliptical pixel ring (isometric-friendly when yScale < 1).
  * @param {number} frame - Frame.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} rx - Rx.
- * @param {*} ry - Ry.
- * @param {*} colorAbgr - Color abgr.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} rx - Rx.
+ * @param {number} ry - Ry.
+ * @param {number} colorAbgr - Color abgr.
  * @param {number} [lightAbgr] - Light abgr.
  * @param {number} [thickness] - Thickness.
  */
@@ -236,11 +236,11 @@ export function drawPixelRing(frame, cx, cy, rx, ry, colorAbgr, lightAbgr = 0, t
 /**
  * Draws a Bresenham integer pixel line.
  * @param {number} frame - Frame.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
- * @param {*} colorAbgr - Color abgr.
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
+ * @param {number} colorAbgr - Color abgr.
  * @param {number} [lightAbgr] - Light abgr.
  * @param {number} [width] - Width.
  */
@@ -277,10 +277,10 @@ export function drawPixelLine(frame, x0, y0, x1, y1, colorAbgr, lightAbgr = 0, w
 /**
  * Draws a 4-point pixel sparkle / glint star.
  * @param {number} frame - Frame.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
  * @param {*} armLen - Arm len.
- * @param {*} colorAbgr - Color abgr.
+ * @param {number} colorAbgr - Color abgr.
  * @param {number} [lightAbgr] - Light abgr.
  */
 export function drawPixelSparkle(frame, cx, cy, armLen, colorAbgr, lightAbgr = 0) {
@@ -299,8 +299,8 @@ export function drawPixelSparkle(frame, cx, cy, armLen, colorAbgr, lightAbgr = 0
  * into a Uint32Array (or ImageData.data) of matching dimensions.
  * @param {number} frame - Frame.
  * @param {*} [outUint32] - Out uint32.
- * @param {Object} [options] - Options object.
- * @returns {*}
+ * @param {{ bloomIntensity?: number }} [options] - Options object.
+ * @returns {Uint32Array}
  */
 export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 0.45 } = {}) {
   const len = frame.w * frame.h;
@@ -355,7 +355,7 @@ export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 
 /**
  * Blits a PixelFrame onto a 2D canvas context with crisp nearest-neighbor scaling.
  * @param {number} frame - Frame.
- * @param {Object} ctx - Ctx.
+ * @param {CanvasRenderingContext2D} ctx - Ctx.
  * @param {number} [destX] - Dest x.
  * @param {number} [destY] - Dest y.
  * @param {*} [destW] - Dest w.

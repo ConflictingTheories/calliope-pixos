@@ -91,7 +91,7 @@ function pickTileKey(tileKeys, patterns, fallback) {
 /**
  * Resolves palette.
  * @param {Array} [availableTiles] - Available tiles.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 function resolvePalette(availableTiles = []) {
   const keys = Array.isArray(availableTiles)
@@ -118,8 +118,8 @@ function resolvePalette(availableTiles = []) {
 /**
  * Generates a complete procedural zone payload:
  * { cells, heights, attributes, lights, sprites }
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ preset?: string, width?: number, height?: number, seed?: string, [key: string]: any }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function generateProceduralZone({
   preset = 'dungeon',
@@ -446,8 +446,8 @@ export function generateProceduralZone({
 
 /**
  * Applies a generated procedural zone into UnifiedMapEditor state with undo history.
- * @param {Object} opts - Opts.
- * @param {Object} ctx - Ctx.
+ * @param {{ includeProps?: any, preset?: any }} opts - Opts.
+ * @param {CanvasRenderingContext2D} ctx - Ctx.
  * @returns {*}
  */
 export function applyProceduralZoneToEditor(opts, ctx) {

@@ -125,7 +125,7 @@ function resolveEntryForMode(mode) {
 
 /**
  * Loads entry into window.
- * @param {Object} win - Win.
+ * @param {import('electron').BrowserWindow} win - Win.
  * @param {string} mode - Mode.
  * @param {*} [queryParams] - Query params.
  * @returns {boolean}
@@ -169,7 +169,7 @@ let pendingStudioPath = null;
 /**
  * Delivers file to renderer.
  * @param {string} filePath - File path.
- * @param {Object} [options] - Options object.
+ * @param {{ trustPath?: boolean }} [options] - Options object.
  */
 function deliverFileToRenderer(filePath, { trustPath = true } = {}) {
   const resolved = filePath ? path.resolve(String(filePath)) : null;
@@ -229,7 +229,7 @@ function sanitizeId(raw, fallback = 'slot0') {
 
 /**
  * Gets saves dir.
- * @returns {*}
+ * @returns {string}
  */
 function getSavesDir() {
   const dir = path.join(app.getPath('userData'), 'saves');
@@ -239,7 +239,7 @@ function getSavesDir() {
 
 /**
  * Gets avatars dir.
- * @returns {*}
+ * @returns {string}
  */
 function getAvatarsDir() {
   const dir = path.join(app.getPath('userData'), 'avatars');
@@ -249,7 +249,7 @@ function getAvatarsDir() {
 
 /**
  * Locks down window navigation.
- * @param {Object} win - Win.
+ * @param {import('electron').BrowserWindow} win - Win.
  * @param {string} getMode - Get mode.
  */
 function lockDownWindowNavigation(win, getMode) {
@@ -289,7 +289,7 @@ function getTargetWindow() {
 
 /**
  * Attaches fullscreen events.
- * @param {Object} win - Win.
+ * @param {import('electron').BrowserWindow} win - Win.
  */
 function attachFullscreenEvents(win) {
   if (!win || win.isDestroyed()) return;
@@ -404,8 +404,8 @@ function switchWindowMode(mode) {
 
 /**
  * Opens studio window.
- * @param {Object} [options] - Options.
- * @param {Object} [options2] - Options object.
+ * @param {{ trustPath?: boolean }} [options] - Options.
+ * @param {{ trustPath?: boolean }} [options2] - Options object.
  * @returns {boolean}
  */
 function openStudioWindow(options = null, { trustPath = false } = {}) {

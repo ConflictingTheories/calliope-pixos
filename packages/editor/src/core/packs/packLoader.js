@@ -56,7 +56,7 @@ export async function loadPack(files) {
 /**
  * Handles finalize loaded pack.
  * @param {*} fileMap - File map.
- * @returns {Promise<Object>}
+ * @returns {Promise<{ manifest: Record<string, any>, files: any, validation: any }>}
  */
 async function finalizeLoadedPack(fileMap) {
   const raw = fileMap.get(PACK_MANIFEST_NAME);

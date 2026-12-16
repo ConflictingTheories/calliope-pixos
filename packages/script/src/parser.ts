@@ -38,8 +38,8 @@ class MemExpr extends String {
 
   /**
    * Creates a new MemExpr instance.
-   * @param {*} base - Base.
-   * @param {*} property - Property.
+   * @param {string | MemExpr} base - Base.
+   * @param {string | MemExpr} property - Property.
    */
   public constructor(base: string | MemExpr, property: string | MemExpr) {
     super();
@@ -57,7 +57,7 @@ class MemExpr extends String {
 
   /**
    * Sets the value.
-   * @param {*} value - Value.
+   * @param {string | MemExpr} value - Value.
    * @returns {string}
    */
   public set(value: string | MemExpr): string {
@@ -74,7 +74,7 @@ class MemExpr extends String {
 
   /**
    * Returns a string representation of this instance.
-   * @returns {*}
+   * @returns {string}
    */
   public toString(): string {
     return this.get();
@@ -82,7 +82,7 @@ class MemExpr extends String {
 
   /**
    * Handles value of.
-   * @returns {*}
+   * @returns {string}
    */
   public valueOf(): string {
     return this.get();
@@ -476,7 +476,7 @@ const expression = (node: luaparse.Expression): string | MemExpr => {
 
 /**
  * Parses expressions.
- * @param {*} expressions - Expressions.
+ * @param {luaparse.Expression[]} expressions - Expressions.
  * @returns {string}
  */
 const parseExpressions = (expressions: luaparse.Expression[]): string | MemExpr => {
@@ -490,8 +490,8 @@ const parseExpressions = (expressions: luaparse.Expression[]): string | MemExpr 
 
 /**
  * Parses expression list.
- * @param {*} expressions - Expressions.
- * @returns {Array}
+ * @param {luaparse.Expression[]} expressions - Expressions.
+ * @returns {(string | MemExpr)[]}
  */
 const parseExpressionList = (expressions: luaparse.Expression[]): (string | MemExpr)[] => {
   return expressions.map((node, index, arr) => {
@@ -606,7 +606,7 @@ const isLiteral = (node: luaparse.Expression): boolean => {
 
 /**
  * Checks goto.
- * @param {*} ast - AST.
+ * @param {luaparse.Chunk} ast - AST.
  */
 const checkGoto = (ast: luaparse.Chunk): void => {
   const gotoInfo: {
@@ -731,10 +731,10 @@ const checkGoto = (ast: luaparse.Chunk): void => {
 /**
  * Handles visit node.
  * @param {HTMLElement} node - Node.
- * @param {*} visitProp - Visit prop.
- * @param {*} nextScope - Next scope.
+ * @param {(node: luaparse.Node, prevScope: number, prevGoto: number) => void} visitProp - Visit prop.
+ * @param {number} nextScope - Next scope.
  * @param {boolean} isNewScope - Is new scope.
- * @param {*} nextGoto - Next goto.
+ * @param {number} nextGoto - Next goto.
  */
 const visitNode = (
   node: luaparse.Node,
@@ -854,7 +854,7 @@ const nodeToGoto = new Map<luaparse.Node, number>();
 
 /**
  * Sets extra info.
- * @param {*} ast - AST.
+ * @param {luaparse.Chunk} ast - AST.
  */
 const setExtraInfo = (ast: luaparse.Chunk): void => {
   let scopeID = 0;

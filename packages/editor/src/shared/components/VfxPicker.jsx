@@ -46,7 +46,7 @@ function formatCategoryLabel(category) {
  */
 /**
  * Renders the VfxPicker component.
- * @param {Object} props - Component props.
+ * @param {{ label?: string, value?: string, onChange: Function, projectVfxFiles?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function VfxPicker({

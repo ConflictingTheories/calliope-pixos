@@ -67,7 +67,7 @@ const EXPRESSION_EMOJIS = {
 
 /**
  * Renders the StoryboardEditor component.
- * @param {Object} props - Component props.
+ * @param {{ events: Array<any>, setEvents: Function, setTextContent: Function, serializeEvents: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function StoryboardEditor({
@@ -922,7 +922,7 @@ function StoryboardEditor({
 
 /**
  * Renders the CutsceneTool component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, documentPath?: string, onSave: Function, assets?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function CutsceneTool({

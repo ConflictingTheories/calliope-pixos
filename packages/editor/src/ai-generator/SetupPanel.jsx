@@ -53,7 +53,7 @@ const PROVIDER_OPTIONS = [
 
 /**
  * Renders the SetupPanel component.
- * @param {Object} props - Component props.
+ * @param {{ contextFlags: Record<string, any>, onContextFlagsChange: Function, onConfigChange: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfigChange }) {

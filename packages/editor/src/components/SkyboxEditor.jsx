@@ -74,7 +74,7 @@ function normRgbToHex(rgb) {
 /**
  * Handles hex to norm RGB.
  * @param {*} hex - Hex.
- * @returns {Array}
+ * @returns {number[]}
  */
 function hexToNormRgb(hex) {
   const clean = String(hex || '#ffffff').replace('#', '');
@@ -88,7 +88,7 @@ function hexToNormRgb(hex) {
 
 /**
  * Renders the SkyboxEditor component.
- * @param {Object} props - Component props.
+ * @param {{ maps?: Array<any>, shaders?: Array<any>, textures?: Array<any>, readShader: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SkyboxEditor({

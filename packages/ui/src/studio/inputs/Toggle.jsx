@@ -7,7 +7,7 @@ import './Toggle.css';
 
 /**
  * Renders the Toggle component.
- * @param {Object} props - Component props.
+ * @param {{ checked: boolean, defaultChecked: boolean, disabled?: boolean, size?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Toggle({

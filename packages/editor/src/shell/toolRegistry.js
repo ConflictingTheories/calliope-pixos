@@ -27,7 +27,7 @@ import React from 'react';
  * @property {(fileName: string) => boolean} matches
  * @property {string} [chunk]  vite chunk hint (documentation)
  * @param {*} def - Def.
- * @returns {Object}
+ * @returns {{ component: any }}
  */
 
 function defineTool(def) {
@@ -283,7 +283,7 @@ const TOOL_ID_ALIASES = {
 /**
  * Gets tool.
  * @param {string} id - ID.
- * @returns {*}
+ * @returns {null}
  */
 export function getTool(id) {
   const canonical = TOOL_ID_ALIASES[id] || id;
@@ -298,7 +298,7 @@ export function getTool(id) {
  * injected by the shell (which owns the ai-service import) to avoid a
  * registry -> service dependency cycle.
  * @param {string} id - ID.
- * @param {Object} [options] - Options object.
+ * @param {{ isProviderConfigured?: boolean }} [options] - Options object.
  * @returns {boolean}
  */
 export function isToolAvailable(id, { isProviderConfigured = false } = {}) {

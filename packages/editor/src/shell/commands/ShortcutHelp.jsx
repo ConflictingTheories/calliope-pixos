@@ -45,7 +45,7 @@ export function prettyChord(chord) {
 
 /**
  * Renders the ShortcutHelp component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function ShortcutHelp({ open, onClose }) {

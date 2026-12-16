@@ -24,7 +24,7 @@ const MODES = [
 
 /**
  * Renders the MapModeTabs component.
- * @param {Object} props - Component props.
+ * @param {{ editorMode: string, onSelectMode: Function, cells?: Array<any>, sprites?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function MapModeTabs({

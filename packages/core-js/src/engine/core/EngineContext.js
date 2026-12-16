@@ -14,7 +14,7 @@ export class EngineContext {
 
   /**
    * Handles world.
-   * @returns {*}
+   * @returns {null}
    */
   get world() {
     return this.engine?.spritz?.world || this.engine?.world || null;
@@ -22,7 +22,7 @@ export class EngineContext {
 
   /**
    * Handles renderer.
-   * @returns {*}
+   * @returns {null}
    */
   get renderer() {
     return this.engine?.renderManager || null;
@@ -30,7 +30,7 @@ export class EngineContext {
 
   /**
    * Handles audio.
-   * @returns {*}
+   * @returns {null}
    */
   get audio() {
     return this.engine?.audioSystem || null;
@@ -38,7 +38,7 @@ export class EngineContext {
 
   /**
    * Handles input.
-   * @returns {*}
+   * @returns {null}
    */
   get input() {
     return this.engine?.inputManager || null;
@@ -46,7 +46,7 @@ export class EngineContext {
 
   /**
    * Handles flags.
-   * @returns {*}
+   * @returns {null}
    */
   get flags() {
     return this.engine?.stateRegistry || null;
@@ -54,7 +54,7 @@ export class EngineContext {
 
   /**
    * Handles modes.
-   * @returns {*}
+   * @returns {null}
    */
   get modes() {
     return this.engine?.modeManager || null;
@@ -62,7 +62,7 @@ export class EngineContext {
 
   /**
    * Handles events.
-   * @returns {*}
+   * @returns {null}
    */
   get events() {
     return this.engine?.eventSystem || this.engine?._callbackManager || null;
@@ -70,7 +70,7 @@ export class EngineContext {
 
   /**
    * Handles cutscenes.
-   * @returns {*}
+   * @returns {null}
    */
   get cutscenes() {
     return this.engine?.cutsceneManager || null;
@@ -78,7 +78,7 @@ export class EngineContext {
 
   /**
    * Handles physics.
-   * @returns {*}
+   * @returns {null}
    */
   get physics() {
     return this.engine?.physicsManager || null;
@@ -86,7 +86,7 @@ export class EngineContext {
 
   /**
    * Handles saves.
-   * @returns {*}
+   * @returns {null}
    */
   get saves() {
     return this.engine?.saveManager || null;
@@ -94,7 +94,7 @@ export class EngineContext {
 
   /**
    * Handles network.
-   * @returns {*}
+   * @returns {null}
    */
   get network() {
     return this.engine?.networkManager || null;
@@ -102,7 +102,7 @@ export class EngineContext {
 
   /**
    * Handles avatars.
-   * @returns {*}
+   * @returns {null}
    */
   get avatars() {
     return this.engine?.avatarBundleManager || null;
@@ -110,7 +110,7 @@ export class EngineContext {
 
   /**
    * Handles UI.
-   * @returns {*}
+   * @returns {null}
    */
   get ui() {
     return this.engine?.uiManager || null;
@@ -118,7 +118,7 @@ export class EngineContext {
 
   /**
    * Handles menus.
-   * @returns {*}
+   * @returns {null}
    */
   get menus() {
     return this.engine?.menuManager || null;
@@ -126,7 +126,7 @@ export class EngineContext {
 
   /**
    * Handles localization.
-   * @returns {*}
+   * @returns {null}
    */
   get localization() {
     return this.engine?.localization || null;

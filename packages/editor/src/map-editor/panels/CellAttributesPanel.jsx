@@ -27,7 +27,7 @@ const CELL_FILTERS = [
 /**
  * Handles classify cell.
  * @param {*} attr - Attr.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 function classifyCell(attr) {
   if (!attr || typeof attr !== 'object') return [];
@@ -54,7 +54,7 @@ function classifyCell(attr) {
 
 /**
  * Renders the CellAttributesPanel component.
- * @param {Object} props - Component props.
+ * @param {{ cells: Array<any>, heights: Array<any>, attributes: Array<any>, setAttributes: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function CellAttributesPanel({

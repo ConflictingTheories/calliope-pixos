@@ -46,7 +46,7 @@ export class MapViewport {
    * Zoom around a screen point (keeps the point under the cursor).
    * @param {*} screenX - Screen x.
    * @param {*} screenY - Screen y.
-   * @param {*} factor - Factor.
+   * @param {number} factor - Factor.
    */
   zoomAt(screenX, screenY, factor) {
     const before = this.screenToWorld(screenX, screenY);
@@ -66,9 +66,9 @@ export class MapViewport {
 
   /**
    * Screen CSS px -> world px.
-   * @param {*} sx - Sx.
-   * @param {*} sy - Sy.
-   * @returns {Object}
+   * @param {number} sx - Sx.
+   * @param {number} sy - Sy.
+   * @returns {{ x: any, y: any }}
    */
   screenToWorld(sx, sy) {
     return { x: sx / this.zoom + this.cameraX, y: sy / this.zoom + this.cameraY };
@@ -76,9 +76,9 @@ export class MapViewport {
 
   /**
    * World px -> screen CSS px.
-   * @param {*} wx - Wx.
-   * @param {*} wy - Wy.
-   * @returns {Object}
+   * @param {number} wx - Wx.
+   * @param {number} wy - Wy.
+   * @returns {{ x: number, y: number }}
    */
   worldToScreen(wx, wy) {
     return { x: (wx - this.cameraX) * this.zoom, y: (wy - this.cameraY) * this.zoom };
@@ -86,9 +86,9 @@ export class MapViewport {
 
   /**
    * Screen CSS px -> grid cell (P3-05 picking primitive: O(1) inverse transform).
-   * @param {*} sx - Sx.
-   * @param {*} sy - Sy.
-   * @returns {Object}
+   * @param {number} sx - Sx.
+   * @param {number} sy - Sy.
+   * @returns {{ x: number, y: number }}
    */
   screenToCell(sx, sy) {
     const w = this.screenToWorld(sx, sy);
@@ -100,9 +100,9 @@ export class MapViewport {
 
   /**
    * Grid cell -> world px of the cell origin.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
-   * @returns {Object}
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
+   * @returns {{ x: number, y: number }}
    */
   cellToWorld(cx, cy) {
     return { x: cx * this.tileSize, y: cy * this.tileSize };
@@ -112,7 +112,7 @@ export class MapViewport {
    * Canvas backing-store size for a CSS size (DPR aware).
    * @param {number} cssWidth - CSS width.
    * @param {number} cssHeight - CSS height.
-   * @returns {Object}
+   * @returns {{ width: number, height: number }}
    */
   backingSize(cssWidth, cssHeight) {
     return {
@@ -125,7 +125,7 @@ export class MapViewport {
    * Visible world rect for culling (P3-04).
    * @param {number} cssWidth - CSS width.
    * @param {number} cssHeight - CSS height.
-   * @returns {Object}
+   * @returns {{ x0: any, y0: any, x1: any, y1: any }}
    */
   visibleWorldRect(cssWidth, cssHeight) {
     const tl = this.screenToWorld(0, 0);
@@ -135,7 +135,7 @@ export class MapViewport {
 
   /**
    * Handles snapshot.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   snapshot() {
     return {
@@ -149,7 +149,7 @@ export class MapViewport {
 
   /**
    * Handles restore.
-   * @param {*} s - S.
+   * @param {number} s - S.
    */
   restore(s) {
     this.cameraX = s.cameraX;
@@ -192,10 +192,10 @@ export class MapSelection {
 
   /**
    * Drag-rectangle from the anchor (or given origin) to (x, y).
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    */
   setRect(x0, y0, x1, y1) {
     const [ax, bx] = x0 <= x1 ? [x0, x1] : [x1, x0];

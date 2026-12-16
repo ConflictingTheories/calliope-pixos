@@ -50,7 +50,7 @@ export const ISSUE_CODES = {
 
 /**
  * Very small URI sanity check (full RFC3986 validation is out of scope).
- * @param {*} value - Value.
+ * @param {string} value - Value.
  * @returns {boolean}
  */
 function looksLikeUri(value) {
@@ -339,7 +339,7 @@ function validateNode(value, schema, path, issues, opts) {
 
 /**
  * Compiles the input.
- * @param {Object} schema - Schema.
+ * @param {Record<string, any>} schema - Schema.
  * @param {string} name - Name.
  * @param {Object} [compileOpts] - Compile opts.
  * @returns {Function}

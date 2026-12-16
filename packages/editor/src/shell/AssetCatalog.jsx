@@ -38,7 +38,7 @@ import {
 
 /**
  * Renders the CategoryIcon component.
- * @param {Object} props - Component props.
+ * @param {{ category: string, size?: number }} props - Component props.
  * @returns {JSX.Element}
  */
 function CategoryIcon({ category, size = 15 }) {
@@ -86,7 +86,7 @@ const matchesSearch = (search, ...fields) =>
 
 /**
  * A small "modified since export" / "in sync" status dot.
- * @param {Object} props - Component props.
+ * @param {{ sync: string }} props - Component props.
  * @returns {JSX.Element}
  */
 function SyncDot({ sync }) {
@@ -97,7 +97,7 @@ function SyncDot({ sync }) {
 
 /**
  * Renders the AssetCatalog component.
- * @param {Object} props - Component props.
+ * @param {{ categories?: Array<any>, recentPaths?: Array<any>, selectedId: string, thumbnails?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function AssetCatalog({

@@ -20,7 +20,7 @@ const MAX_VISIBLE_ENTRIES = 6;
 
 /**
  * Renders the ScopeSection component.
- * @param {Object} props - Component props.
+ * @param {{ title: string, scopeKey: string, undoEntries: Array<any>, redoEntries: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function ScopeSection({ title, scopeKey, undoEntries, redoEntries, onUndoScope, onRedoScope }) {
@@ -113,7 +113,7 @@ ScopeSection.propTypes = {
 
 /**
  * Renders the HistoryPopover component.
- * @param {Object} props - Component props.
+ * @param {{ disabled?: boolean, historyStacks?: Record<string, any>, onUndoScope?: Function, onRedoScope?: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function HistoryPopover({

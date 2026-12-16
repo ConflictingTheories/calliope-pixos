@@ -2,10 +2,10 @@ import { debug } from '../../../utils/debug-logger.js';
 
 /**
  * Handles audio command.
- * @param {Object} player - Player.
- * @param {*} subcmd - Subcmd.
+ * @param {PxcPlayer} player - Player.
+ * @param {string} subcmd - Subcmd.
  * @param {*} target - Target.
- * @param {Object} [args] - Args.
+ * @param {{ fadeOut?: any }} [args] - Args.
  * @returns {Promise<void>}
  */
 export async function handleAudioCommand(player, subcmd, target, args = {}) {
@@ -22,7 +22,7 @@ export async function handleAudioCommand(player, subcmd, target, args = {}) {
 
 /**
  * Plays BGM.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} audioPath - Audio path.
  * @returns {Promise<void>}
  */
@@ -56,9 +56,9 @@ export async function playBgm(player, audioPath) {
 
 /**
  * Plays SFX.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} audioPath - Audio path.
- * @param {Object} [options] - Options.
+ * @param {{ volume?: any, position?: { x: number, y: number, z?: number } }} [options] - Options.
  * @returns {Promise<void>}
  */
 export async function playSfx(player, audioPath, options = {}) {
@@ -90,7 +90,7 @@ export async function playSfx(player, audioPath, options = {}) {
 
 /**
  * Plays voice blocking.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} audioPath - Audio path.
  * @returns {Promise<void>}
  */
@@ -160,7 +160,7 @@ export async function playVoiceBlocking(player, audioPath) {
 
 /**
  * Stops BGM.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  */
 export function stopBgm(player) {
   const audio = player.engine?.audioSystem;
@@ -175,7 +175,7 @@ export function stopBgm(player) {
 
 /**
  * Stops all audio.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  */
 export function stopAllAudio(player) {
   player.stopBgm();

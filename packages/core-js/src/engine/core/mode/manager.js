@@ -55,8 +55,8 @@ export default class ModeManager {
    * to the canonical `{ setup, update, teardown }` Mode Contract and logs a one-time deprecation warning.
    * @private
    * @param {string} name - Name.
-   * @param {*} handlers - Handlers.
-   * @returns {Object}
+   * @param {Function} handlers - Handlers.
+   * @returns {{ update: any }|Record<string, any>|{ setup: any, update: any, teardown: any }}
    */
   _normalizeHandlers(name, handlers) {
     if (typeof handlers === 'function') {

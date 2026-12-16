@@ -17,7 +17,7 @@ import { processPortraitImage, processSpritesheetImage } from './asset-validatio
  * Strict portrait generation prompt builder
  * Ensures clean, usable portraits without extra elements
  * @param {*} description - Description.
- * @param {Object} [options] - Options.
+ * @param {{ style?: React.CSSProperties }} [options] - Options.
  * @returns {string}
  */
 function buildStrictPortraitPrompt(description, options = {}) {

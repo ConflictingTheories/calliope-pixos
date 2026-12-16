@@ -29,7 +29,7 @@ const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 export default class AvatarBundleManager {
   /**
    * Creates a new AvatarBundleManager instance.
-   * @param {Object} [engine] - Engine.
+   * @param {GLEngine} [engine] - Engine.
    */
   constructor(engine = null) {
     this.engine = engine;
@@ -42,7 +42,7 @@ export default class AvatarBundleManager {
    * Loads and validates a `.pxa` ZIP archive from binary bytes.
    * Rejects unsafe paths (`..`, absolute, URI schemes) and invalid schemas.
    * @param {Uint8Array|ArrayBuffer} bytes
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ avatarDoc: Record<string, any>, validation: any, assetCount: any }>}
    */
   async loadFromBytes(bytes) {
     const zip = await JSZip.loadAsync(bytes);
@@ -85,7 +85,7 @@ export default class AvatarBundleManager {
    * Checks compatibility and projects the loaded `.pxa` avatar for a target game manifest.
    * @param {object} gameManifest
    * @param {{ universeId?: string, worldId?: string }} [context]
-   * @returns {Object}
+   * @returns {{ compatible: boolean, mode: string, reasons: string[] }|{ character: any }}
    */
   projectForGame(gameManifest, context = {}) {
     if (!this.avatarDoc) {

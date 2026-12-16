@@ -52,7 +52,7 @@ let hookCount: number = 0;
  * Gets information about a function.
  * @param f - Function or stack level
  * @param what - What information to retrieve
- * @returns {*}
+ * @returns {Table | undefined}
  */
 function getinfo(f: LuaType, what?: LuaType): Table | undefined {
   const info = new Table();
@@ -85,7 +85,7 @@ function getinfo(f: LuaType, what?: LuaType): Table | undefined {
  * Gets the value of a local variable.
  * @param level - Stack level
  * @param index - Local variable index
- * @returns {Array}
+ * @returns {[string | undefined, LuaType]}
  */
 function getlocal(level: LuaType, index: LuaType): [string | undefined, LuaType] {
   // Limited implementation - JavaScript doesn't expose locals easily
@@ -101,7 +101,7 @@ function getlocal(level: LuaType, index: LuaType): [string | undefined, LuaType]
  * @param level - Stack level
  * @param index - Local variable index
  * @param value - New value
- * @returns {*}
+ * @returns {string | undefined}
  */
 function setlocal(level: LuaType, index: LuaType, value: LuaType): string | undefined {
   // Limited implementation
@@ -116,7 +116,7 @@ function setlocal(level: LuaType, index: LuaType, value: LuaType): string | unde
  * Gets the value of an upvalue.
  * @param f - Function
  * @param index - Upvalue index
- * @returns {Array}
+ * @returns {[string | undefined, LuaType]}
  */
 function getupvalue(f: LuaType, index: LuaType): [string | undefined, LuaType] {
   if (typeof f !== 'function') {
@@ -133,7 +133,7 @@ function getupvalue(f: LuaType, index: LuaType): [string | undefined, LuaType] {
  * @param f - Function
  * @param index - Upvalue index
  * @param value - New value
- * @returns {*}
+ * @returns {string | undefined}
  */
 function setupvalue(f: LuaType, index: LuaType, value: LuaType): string | undefined {
   if (typeof f !== 'function') {
@@ -169,7 +169,7 @@ function sethook(hook: LuaType, mask?: LuaType, count?: LuaType): void {
 
 /**
  * Gets the current hook settings.
- * @returns {Array}
+ * @returns {[HookFunction | undefined, string, number]}
  */
 function gethook(): [HookFunction | undefined, string, number] {
   return [currentHook || undefined, hookMask, hookCount];
@@ -205,8 +205,8 @@ function traceback(message?: LuaType, level?: LuaType): string {
 /**
  * Gets or sets the metatable of an object.
  * Unlike getmetatable, this doesn't honor __metatable.
- * @param {*} value - Value.
- * @returns {*}
+ * @param {LuaType} value - Value.
+ * @returns {Table | undefined}
  */
 function getmetatable(value: LuaType): Table | undefined {
   if (value instanceof Table) {
@@ -217,9 +217,9 @@ function getmetatable(value: LuaType): Table | undefined {
 
 /**
  * Handles setmetatable.
- * @param {*} value - Value.
- * @param {*} metatable - Metatable.
- * @returns {*}
+ * @param {LuaType} value - Value.
+ * @param {LuaType} metatable - Metatable.
+ * @returns {LuaType}
  */
 function setmetatable(value: LuaType, metatable: LuaType): LuaType {
   if (!(value instanceof Table)) {
@@ -241,7 +241,7 @@ function setmetatable(value: LuaType, metatable: LuaType): LuaType {
 const registry = new Table();
 /**
  * Handles getregistry.
- * @returns {*}
+ * @returns {Table}
  */
 function getregistry(): Table {
   return registry;
@@ -251,7 +251,7 @@ function getregistry(): Table {
  * Gets the user value associated with a userdata.
  * Limited support - returns nil.
  * @param {number} u - U.
- * @returns {*}
+ * @returns {undefined}
  */
 function getuservalue(u: LuaType): undefined {
   return undefined;
@@ -261,8 +261,8 @@ function getuservalue(u: LuaType): undefined {
  * Sets the user value associated with a userdata.
  * Limited support - does nothing.
  * @param {number} u - U.
- * @param {*} value - Value.
- * @returns {*}
+ * @param {LuaType} value - Value.
+ * @returns {LuaType}
  */
 function setuservalue(u: LuaType, value: LuaType): LuaType {
   return u;
@@ -270,7 +270,7 @@ function setuservalue(u: LuaType, value: LuaType): LuaType {
 
 /**
  * Debug utility: print value with type information
- * @param {*} value - Value.
+ * @param {LuaType} value - Value.
  * @param {number} [depth] - Depth.
  * @returns {string}
  */
@@ -333,7 +333,7 @@ function inspect(value: LuaType, depth: number = 0): string {
 
 /**
  * Creates an isolated debug library table for a PixoScript environment.
- * @returns {*}
+ * @returns {Table}
  */
 export function createLibDebug(): Table {
   let envHook: HookFunction | null = null;

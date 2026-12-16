@@ -17,7 +17,7 @@ import './ResizablePanel.css';
 
 /**
  * Resizable panel with drag handle.
- * @param {Object} props
+ * @param {{ id: string, initialWidth?: number, minWidth?: number, maxWidth?: number, [key: string]: any }} props
  * @param {string} props.id - Unique panel ID (localStorage key: `px-panel-width:<id>`)
  * @param {number} props.initialWidth - Default width in px
  * @param {number} props.minWidth - Minimum width in px

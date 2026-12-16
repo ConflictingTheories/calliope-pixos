@@ -9,7 +9,7 @@ import { CellSwatch } from './TilesetPreviews.jsx';
 
 /**
  * Plays an animated sequence of tileset frames at the configured FPS.
- * @param {Object} props - Component props.
+ * @param {{ frames?: Array<any>, fps?: number, textures?: Record<string, any>, image: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function AnimatedCellPreview({
@@ -62,7 +62,7 @@ AnimatedCellPreview.propTypes = {
 
 /**
  * Visual frame-strip and UV-scroll inspector for an animated tileset texture.
- * @param {Object} props - Component props.
+ * @param {{ selectedTexture: string, animation: Record<string, any>, textures: Record<string, any>, textureNames: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function TilesetAnimationPanel({

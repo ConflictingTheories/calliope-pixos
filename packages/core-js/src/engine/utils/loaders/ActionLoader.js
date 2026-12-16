@@ -18,10 +18,10 @@ import Action from '@Engine/core/queue/action.js';
 export class ActionLoader {
   /**
    * Creates a new ActionLoader instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    * @param {string} type - Type.
    * @param {Array} args - Args.
-   * @param {Object} sprite - Sprite.
+   * @param {Sprite} sprite - Sprite.
    * @param {Function} callback - Callback.
    */
   constructor(engine, type, args, sprite, callback) {

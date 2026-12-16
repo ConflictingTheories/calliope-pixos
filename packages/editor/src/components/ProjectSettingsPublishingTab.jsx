@@ -19,7 +19,7 @@ const RARITY_OPTIONS = ['common', 'rare', 'epic', 'legendary'];
 
 /**
  * Renders the ProjectSettingsPublishingTab component.
- * @param {Object} props - Component props.
+ * @param {{ values: Record<string, any>, onChange: Function, onNestedChange: Function, ListEditor: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function ProjectSettingsPublishingTab({

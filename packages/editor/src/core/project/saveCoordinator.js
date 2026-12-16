@@ -44,7 +44,7 @@ function sleep(ms) {
 export class SaveCoordinator {
   /**
    * Creates a new SaveCoordinator instance.
-   * @param {Object} options - Options.
+   * @param {{ maxRetries?: any, retryDelayMs?: any }} options - Options.
    */
   constructor(options) {
     const { store, repository, registry = null, detectConflict = null } = options || {};
@@ -111,7 +111,7 @@ export class SaveCoordinator {
   /**
    * Validate-then-write one document.  Returns { ok, revision?, error? }.
    * @param {string} path
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ ok: boolean, error: Error }|{ ok: boolean, error: any }|{ ok: boolean, revision: any }>}
    */
   async save(path) {
     const doc = this.store.getDocument(path);
@@ -227,7 +227,7 @@ export class SaveCoordinator {
 
   /**
    * Save every dirty open document.
-   * @returns {Promise<*>}
+   * @returns {Promise<Array<any>>}
    */
   async saveAll() {
     const results = [];

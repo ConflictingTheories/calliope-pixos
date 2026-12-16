@@ -19,7 +19,7 @@ export default {
    * Initializes the instance.
    * @param {*} from - From.
    * @param {*} facing - Facing.
-   * @param {Object} world - World.
+   * @param {World} world - World.
    * @returns {Promise<void>}
    */
   init: async function (from, facing, world) {

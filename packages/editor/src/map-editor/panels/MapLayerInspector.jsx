@@ -28,7 +28,7 @@ import { CellAttributesPanel } from './CellAttributesPanel.jsx';
 
 /**
  * Renders the MapLayerInspector component.
- * @param {Object} props - Component props.
+ * @param {{ editorMode: string, editorModeMachine: Record<string, any>, documentPath: string, entryName: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function MapLayerInspector({

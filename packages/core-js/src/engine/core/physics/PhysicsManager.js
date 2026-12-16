@@ -21,7 +21,7 @@ export { PhysicsBody, CollisionMask, SpatialHash };
 
 /**
  * Gets cylinder bounds.
- * @param {*} body - Body.
+ * @param {PhysicsBody} body - Body.
  * @returns {Object|null}
  */
 function getCylinderBounds(body) {
@@ -51,7 +51,7 @@ function cylindersIntersect(cA, cB) {
 /**
  * Handles cylinder intersects AABB.
  * @param {*} cyl - Cyl.
- * @param {*} aabb - AABB.
+ * @param {AABB} aabb - AABB.
  * @returns {boolean}
  */
 function cylinderIntersectsAABB(cyl, aabb) {
@@ -71,7 +71,7 @@ function cylinderIntersectsAABB(cyl, aabb) {
 export default class PhysicsManager {
   /**
    * Creates a new PhysicsManager instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -91,7 +91,7 @@ export default class PhysicsManager {
 
   /**
    * Adds a dynamic body to the physics simulation.
-   * @param {*} body - Body.
+   * @param {PhysicsBody} body - Body.
    * @param {number} [width] - Width.
    * @param {number} [height] - Height.
    * @param {number} [layer] - Layer.
@@ -115,7 +115,7 @@ export default class PhysicsManager {
 
   /**
    * Removes a dynamic body.
-   * @param {*} body - Body.
+   * @param {PhysicsBody} body - Body.
    */
   removeBody(body) {
     this.bodies = this.bodies.filter(b => b !== body);
@@ -128,7 +128,7 @@ export default class PhysicsManager {
 
   /**
    * Adds a static body (e.g., wall, floor, one-way ledge).
-   * @param {*} body - Body.
+   * @param {PhysicsBody} body - Body.
    * @param {number} [layer] - Layer.
    * @param {*} [mask] - Mask.
    */
@@ -144,7 +144,7 @@ export default class PhysicsManager {
 
   /**
    * Removes a static body (e.g., when a 3D object is picked up, destroyed, or its zone deactivates).
-   * @param {*} body - Body.
+   * @param {PhysicsBody} body - Body.
    */
   removeStaticBody(body) {
     this.staticBodies = this.staticBodies.filter(b => b !== body);
@@ -188,7 +188,7 @@ export default class PhysicsManager {
   /**
    * Registers a scriptable 2.5D trigger volume (`onEnter`, `onStay`, `onExit`).
    * @param {object} spec
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   addTriggerVolume(spec = {}) {
     const id = String(spec.id || `trigger_${Date.now()}_${this.triggerVolumes.size + 1}`);
@@ -242,7 +242,7 @@ export default class PhysicsManager {
   /**
    * Removes trigger volume.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {boolean}
    */
   removeTriggerVolume(id) {
     const key = String(id);
@@ -579,7 +579,7 @@ export default class PhysicsManager {
   /**
    * Detects collisions for a body using spatial hashing.
    * @private
-   * @param {*} body - Body.
+   * @param {PhysicsBody} body - Body.
    * @returns {Set}
    */
   _detectCollisions(body) {
@@ -614,7 +614,7 @@ export default class PhysicsManager {
   /**
    * Resolves collisions for a given body.
    * @private
-   * @param {*} body - Body.
+   * @param {PhysicsBody} body - Body.
    * @param {*} collisions - Collisions.
    * @param {Object} [prevInfo] - Prev info.
    */
@@ -679,8 +679,8 @@ export default class PhysicsManager {
   /**
    * Resolves a collision between two AABBs by pushing the body out.
    * @private
-   * @param {*} body - Body.
-   * @param {*} aabb - AABB.
+   * @param {PhysicsBody} body - Body.
+   * @param {AABB} aabb - AABB.
    * @param {*} other - Other.
    * @param {*} otherAABB - Other AABB.
    */
@@ -770,7 +770,7 @@ export default class PhysicsManager {
    * Raycast against all bodies.
    * @param {*} origin - Origin.
    * @param {*} direction - Direction.
-   * @returns {*}
+   * @returns {null}
    */
   raycast(origin, direction) {
     let closestHit = null;
@@ -801,7 +801,7 @@ export default class PhysicsManager {
    * @private
    * @param {*} origin - Origin.
    * @param {*} direction - Direction.
-   * @param {*} aabb - AABB.
+   * @param {AABB} aabb - AABB.
    * @returns {null}
    */
   _intersectRayAABB(origin, direction, aabb) {

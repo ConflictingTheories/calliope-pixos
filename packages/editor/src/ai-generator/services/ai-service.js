@@ -404,11 +404,11 @@ export class AIService {
   /**
    * Local chat completion via an OpenAI-compatible endpoint
    * (Ollama /v1, llama.cpp server /v1, LM Studio /v1).
-   * @param {*} prompt - Prompt.
+   * @param {string} prompt - Prompt.
    * @param {*} systemPrompt - System prompt.
-   * @param {Object} schema - Schema.
-   * @param {Object} [options] - Options.
-   * @returns {Promise<*>}
+   * @param {Record<string, any>} schema - Schema.
+   * @param {{ model?: ModelObject, task?: any, temperature?: any, maxTokens?: any }} [options] - Options.
+   * @returns {Promise<Record<string, any>|string>}
    */
   async localChatCompletion(prompt, systemPrompt, schema, options = {}) {
     const meta = PROVIDER_META[this.config.provider];
@@ -500,11 +500,11 @@ export class AIService {
 
   /**
    * OpenAI Chat Completion
-   * @param {*} prompt - Prompt.
+   * @param {string} prompt - Prompt.
    * @param {*} systemPrompt - System prompt.
-   * @param {Object} schema - Schema.
-   * @param {Object} options - Options.
-   * @returns {Promise<*>}
+   * @param {Record<string, any>} schema - Schema.
+   * @param {{ model?: ModelObject, temperature?: any, maxTokens?: any }} options - Options.
+   * @returns {Promise<Record<string, any>>}
    */
   async openAIChatCompletion(prompt, systemPrompt, schema, options) {
     const messages = [];
@@ -579,11 +579,11 @@ export class AIService {
 
   /**
    * Anthropic Chat Completion
-   * @param {*} prompt - Prompt.
+   * @param {string} prompt - Prompt.
    * @param {*} systemPrompt - System prompt.
-   * @param {Object} schema - Schema.
-   * @param {Object} options - Options.
-   * @returns {Promise<*>}
+   * @param {Record<string, any>} schema - Schema.
+   * @param {{ model?: ModelObject, maxTokens?: any }} options - Options.
+   * @returns {Promise<Record<string, any>>}
    */
   async anthropicChatCompletion(prompt, systemPrompt, schema, options) {
     const messages = [{ role: 'user', content: prompt }];
@@ -636,11 +636,11 @@ export class AIService {
 
   /**
    * Google Chat Completion (Gemini)
-   * @param {*} prompt - Prompt.
+   * @param {string} prompt - Prompt.
    * @param {*} systemPrompt - System prompt.
-   * @param {Object} schema - Schema.
-   * @param {Object} options - Options.
-   * @returns {Promise<*>}
+   * @param {Record<string, any>} schema - Schema.
+   * @param {{ model?: ModelObject, temperature?: any, maxTokens?: any }} options - Options.
+   * @returns {Promise<Record<string, any>>}
    */
   async googleChatCompletion(prompt, systemPrompt, schema, options) {
     const model = options.model || this.config.models.chat || 'gemini-2.5-flash';
@@ -696,11 +696,11 @@ export class AIService {
 
   /**
    * Custom endpoint chat completion
-   * @param {*} prompt - Prompt.
+   * @param {string} prompt - Prompt.
    * @param {*} systemPrompt - System prompt.
-   * @param {Object} schema - Schema.
-   * @param {Object} options - Options.
-   * @returns {Promise<*>}
+   * @param {Record<string, any>} schema - Schema.
+   * @param {{ model?: ModelObject, temperature?: any, maxTokens?: any }} options - Options.
+   * @returns {Promise<Record<string, any>>}
    */
   async customChatCompletion(prompt, systemPrompt, schema, options) {
     if (!this.config.customEndpoint) {
@@ -854,8 +854,8 @@ export class AIService {
    * Image generation against a user-configured local endpoint.
    * Accepts OpenAI-style `{ data: [{ b64_json | url }] }` responses.
    * @param {*} endpoint - Endpoint.
-   * @param {*} prompt - Prompt.
-   * @param {Object} [options] - Options.
+   * @param {string} prompt - Prompt.
+   * @param {{ size?: string, model?: ModelObject }} [options] - Options.
    * @returns {Promise<*>}
    */
   async localGenerateImage(endpoint, prompt, options = {}) {
@@ -997,9 +997,9 @@ export class AIService {
   /**
    * Routes a 3D object (.glb) generation request to the local sidecar if available;
    * callers fall back to procedural GLB synthesis when unavailable.
-   * @param {*} prompt - Prompt.
-   * @param {Object} [options] - Options.
-   * @returns {Promise<*>}
+   * @param {string} prompt - Prompt.
+   * @param {{ model?: ModelObject }} [options] - Options.
+   * @returns {Promise<Uint8Array>}
    */
   async generate3DObject(prompt, options = {}) {
     const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
@@ -1023,9 +1023,9 @@ export class AIService {
 
   /**
    * Routes an SFX generation request to the local sidecar if available.
-   * @param {*} prompt - Prompt.
-   * @param {Object} [options] - Options.
-   * @returns {Promise<*>}
+   * @param {string} prompt - Prompt.
+   * @param {{ durationSec?: any, model?: ModelObject }} [options] - Options.
+   * @returns {Promise<Uint8Array>}
    */
   async generateSfx(prompt, options = {}) {
     const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
@@ -1050,9 +1050,9 @@ export class AIService {
 
   /**
    * Routes a BGM music generation request to the local sidecar if available.
-   * @param {*} prompt - Prompt.
-   * @param {Object} [options] - Options.
-   * @returns {Promise<*>}
+   * @param {string} prompt - Prompt.
+   * @param {{ durationSec?: any, model?: ModelObject }} [options] - Options.
+   * @returns {Promise<Uint8Array>}
    */
   async generateMusic(prompt, options = {}) {
     const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');

@@ -244,10 +244,10 @@ function categorizePath(path, manifestCategories) {
 /**
  * Build the asset catalog from a zip filesystem and an optional manifest.
  *
- * @param {Object} zip - zip.js filesystem (root-based tree)
+ * @param {JSZip} zip - zip.js filesystem (root-based tree)
  * @param {Object|null} manifest - parsed manifest.json (optional)
  * @param {Function} getData - async (entry, asText) => content
- * @returns {Object} { categories: [{ title, icon, key, items }], byPath: Map, total }
+ * @returns {{ categories: any, byPath: Map, total: number }} { categories: [{ title, icon, key, items }], byPath: Map, total }
  */
 export function buildAssetCatalog(zip, manifest, getData) {
   const entries = [];
@@ -574,8 +574,8 @@ export { CATEGORY_ORDER, CATEGORY_LABELS, CATEGORY_ICONS };
 /**
  * Convenience hook around buildAssetCatalog so callers can memoize on
  * the inputs they actually depend on.
- * @param {*} zip - ZIP.
- * @param {Object} manifest - Manifest.
+ * @param {JSZip} zip - ZIP.
+ * @param {Record<string, any>} manifest - Manifest.
  * @param {*} getData - Get data.
  * @returns {*}
  */

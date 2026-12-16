@@ -91,7 +91,7 @@ export class LifecycleTracker {
    * Handles track.
    * @param {string} kind - Kind.
    * @param {*} ref - Ref.
-   * @returns {*}
+   * @returns {{ kind: any, ref: any }}
    */
   track(kind, ref) {
     const handle = { kind, ref };
@@ -109,7 +109,7 @@ export class LifecycleTracker {
 
   /**
    * Handles track subscription.
-   * @param {*} sub - Sub.
+   * @param {string} sub - Sub.
    * @returns {*}
    */
   trackSubscription(sub) {
@@ -146,7 +146,7 @@ export class LifecycleTracker {
 
   /**
    * Dispose every tracked handle. Returns the number disposed.
-   * @returns {*}
+   * @returns {number}
    */
   disposeAll() {
     let n = 0;

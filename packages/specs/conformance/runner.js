@@ -29,7 +29,7 @@ const { AABB } = await import('../../core-js/src/engine/utils/math/collision.js'
 /**
  * Loads JSON.
  * @param {*} p - P.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function loadJson(p) {
   return JSON.parse(readFileSync(p, 'utf8'));

@@ -26,7 +26,7 @@ const TOOLS = [
 
 /**
  * One palette swatch — renders its atlas thumbnail onto a small canvas.
- * @param {Object} props - Component props.
+ * @param {{ tileName: string, layers: Array<any>, tileset: Record<string, any>, atlas: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onInspect }) {
@@ -60,7 +60,7 @@ function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onIn
 
 /**
  * Renders the MapToolbar component.
- * @param {Object} props - Component props.
+ * @param {{ editorMode: string, currentTool: string, onSelectTool: Function, selectedTile: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function MapToolbar({

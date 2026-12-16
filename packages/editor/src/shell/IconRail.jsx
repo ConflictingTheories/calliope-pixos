@@ -101,7 +101,7 @@ const BAND_LABELS = {
  * Compute fixed viewport coordinates beside a rail button so the flyout
  * escapes `.editor-shell__rail`'s scroll container cleanly.
  * @param {*} buttonEl - Button el.
- * @returns {Object}
+ * @returns {{ top: number, left: number }}
  */
 function measureFlyoutPosition(buttonEl) {
   if (!buttonEl || typeof buttonEl.getBoundingClientRect !== 'function') {
@@ -116,7 +116,7 @@ function measureFlyoutPosition(buttonEl) {
 
 /**
  * Icon rail for switching between all 7 Studio Workspaces and their sub-tools.
- * @param {Object} props
+ * @param {{ activeTool: string, onSelectTool: Function, onSelectWorkspace?: Function, assetsOpen: boolean, onToggleAssets: Function }} props
  * @param {string} props.activeTool - Currently active tool ID
  * @param {Function} props.onSelectTool - Called with specific tool ID when a tool is selected
  * @param {Function} [props.onSelectWorkspace] - Called with workspace ID to switch workspace (restoring last tool)

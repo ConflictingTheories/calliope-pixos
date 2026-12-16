@@ -20,7 +20,7 @@ import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
 export default class API {
   /**
    * Creates a new API instance.
-   * @param {Object} [options] - Options.
+   * @param {{ port?: any, ecosystemStorePath?: string }} [options] - Options.
    */
   constructor(options = {}) {
     const port = options.port ?? process.env.PORT ?? 8080;

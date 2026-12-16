@@ -7,7 +7,7 @@ import './Message.css';
 
 /**
  * Renders the Message component.
- * @param {Object} props - Component props.
+ * @param {{ type?: string, showIcon?: boolean, closable?: boolean, header: React.ReactNode, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function Message({

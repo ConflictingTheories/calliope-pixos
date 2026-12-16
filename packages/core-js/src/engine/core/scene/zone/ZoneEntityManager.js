@@ -5,8 +5,8 @@ import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
 /**
  * Loads object.
- * @param {Object} zone - Zone.
- * @param {Object} data - Data.
+ * @param {Zone} zone - Zone.
+ * @param {{ zone?: Zone, id?: string }} data - Data.
  * @returns {Promise<void>}
  */
 export async function loadObject(zone, data) {
@@ -23,9 +23,9 @@ export async function loadObject(zone, data) {
 
 /**
  * Loads object from ZIP.
- * @param {Object} zone - Zone.
- * @param {Object} data - Data.
- * @param {*} zip - ZIP.
+ * @param {Zone} zone - Zone.
+ * @param {{ id?: string, zone?: Zone }} data - Data.
+ * @param {JSZip} zip - ZIP.
  * @returns {Promise<void>}
  */
 export async function loadObjectFromZip(zone, data, zip) {
@@ -44,8 +44,8 @@ export async function loadObjectFromZip(zone, data, zip) {
 
 /**
  * Loads sprite.
- * @param {Object} zone - Zone.
- * @param {Object} data - Data.
+ * @param {Zone} zone - Zone.
+ * @param {{ zone?: Zone, id?: string, type?: string }} data - Data.
  * @returns {Promise<void>}
  */
 export async function loadSprite(zone, data) {
@@ -61,9 +61,9 @@ export async function loadSprite(zone, data) {
 
 /**
  * Loads sprite from ZIP.
- * @param {Object} zone - Zone.
- * @param {Object} data - Data.
- * @param {*} zip - ZIP.
+ * @param {Zone} zone - Zone.
+ * @param {{ zone?: Zone, id?: string, type?: string }} data - Data.
+ * @param {JSZip} zip - ZIP.
  * @param {boolean} [skipCache] - Skip cache.
  * @returns {Promise<void>}
  */
@@ -82,8 +82,8 @@ export async function loadSpriteFromZip(zone, data, zip, skipCache = false) {
 
 /**
  * Adds sprite.
- * @param {Object} zone - Zone.
- * @param {Object} sprite - Sprite.
+ * @param {Zone} zone - Zone.
+ * @param {Sprite} sprite - Sprite.
  */
 export function addSprite(zone, sprite) {
   sprite.zone = zone;
@@ -95,7 +95,7 @@ export function addSprite(zone, sprite) {
 
 /**
  * Removes sprite.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {string} id - ID.
  */
 export function removeSprite(zone, id) {
@@ -129,7 +129,7 @@ export function removeSprite(zone, id) {
 
 /**
  * Removes object.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {string} id - ID.
  */
 export function removeObject(zone, id) {
@@ -163,7 +163,7 @@ export function removeObject(zone, id) {
 
 /**
  * Removes all sprites.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  */
 export function removeAllSprites(zone) {
   for (const s of [...zone.spriteList]) zone.removeSprite(s.id);
@@ -171,7 +171,7 @@ export function removeAllSprites(zone) {
 
 /**
  * Removes all objects.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  */
 export function removeAllObjects(zone) {
   for (const o of [...zone.objectList]) zone.removeObject?.(o.id);
@@ -179,7 +179,7 @@ export function removeAllObjects(zone) {
 
 /**
  * Adds portal.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {*} sprites - Sprites.
  * @param {number} x - X.
  * @param {number} y - Y.
@@ -203,7 +203,7 @@ export function addPortal(zone, sprites, x, y) {
 
 /**
  * Handles select tile.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {number} row - Row.
  * @param {*} cell - Cell.
  * @returns {Promise<*>}
@@ -249,7 +249,7 @@ export async function onSelectTile(zone, row, cell) {
 
 /**
  * Moves sprite.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {string} id - ID.
  * @param {*} location - Location.
  * @param {boolean} [running] - Running.
@@ -274,7 +274,7 @@ export async function moveSprite(zone, id, location, running = false) {
 
 /**
  * Handles sprite dialogue.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {string} id - ID.
  * @param {*} dialogue - Dialogue.
  * @param {Object} [options] - Options.
@@ -293,7 +293,7 @@ export async function spriteDialogue(zone, id, dialogue, options = { autoclose: 
 
 /**
  * Runs zone actions.
- * @param {Object} zone - Zone.
+ * @param {Zone} zone - Zone.
  * @param {*} actions - Actions.
  * @returns {Promise<*>}
  */

@@ -180,7 +180,7 @@ export class CommandBus {
 
   /**
    * Return newest-first inspection entries for the global CommandBus stack (ED-03).
-   * @returns {Object}
+   * @returns {{ undo: any, redo: any }}
    */
   getStackEntries() {
     return {
@@ -222,7 +222,7 @@ export class CommandBus {
    * Register a named precondition guard (P1-04 seam for cross-track guards).
    * @param {string} name - Name.
    * @param {Function} fn - Fn.
-   * @returns {*}
+   * @returns {CommandBus}
    */
   registerGuard(name, fn) {
     this.guards.set(name, fn);
@@ -231,7 +231,7 @@ export class CommandBus {
 
   /**
    * Handles ctx.
-   * @returns {Object}
+   * @returns {{ store: any, services: any }}
    */
   ctx() {
     return { store: this.store, services: this.services };
@@ -259,7 +259,7 @@ export class CommandBus {
   /**
    * Execute a command.  Returns { ok, reason?, result? }.
    * @param {EditorCommand} command
-   * @returns {Object}
+   * @returns {{ ok: boolean, reason: any }|{ ok: boolean, result: any }}
    */
   execute(command) {
     if (
@@ -361,7 +361,7 @@ export class CommandBus {
    * is rejected, the already-executed ones are undone in reverse order.
    * @param {string} name
    * @param {EditorCommand[]} commands
-   * @returns {Object}
+   * @returns {{ ok: boolean, reason: any }|{ ok: boolean }}
    */
   transaction(name, commands) {
     const done = [];
@@ -399,7 +399,7 @@ export class CommandBus {
    * Registers service.
    * @param {string} name - Name.
    * @param {*} value - Value.
-   * @returns {*}
+   * @returns {CommandBus}
    */
   registerService(name, value) {
     if (!this.services) this.services = new Map();
@@ -427,7 +427,7 @@ export class CommandBus {
   /**
    * Gets service.
    * @param {string} name - Name.
-   * @returns {*}
+   * @returns {undefined}
    */
   getService(name) {
     if (!this.services) return undefined;

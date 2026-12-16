@@ -32,7 +32,7 @@ const CHANGE_TYPES = [
 
 /**
  * Renders the UpdateTracker component.
- * @param {Object} props - Component props.
+ * @param {{ entries?: Array<any>, onAdd: Function, onClose: Function, embedded?: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function UpdateTracker({ entries = [], onAdd, onClose, embedded = false }) {

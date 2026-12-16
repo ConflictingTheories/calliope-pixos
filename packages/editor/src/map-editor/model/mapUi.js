@@ -34,7 +34,7 @@ export function isImagePath(path) {
  * callers can fall back to per-texture image files in `imagePathsByTexture`.
  *
  * @param {Array<{texture:string}>} layers
- * @param {Object} tileset
+ * @param {Record<string, any>} tileset
  * @param {string|null} atlasPath
  * @returns {{texture:string|null, col:number, row:number, atlas:string|null}|null}
  */
@@ -60,7 +60,7 @@ export function primaryTextureForTile(layers, tileset, atlasPath) {
  * @param {number} height - Height.
  * @param {number} maxWidth - Max width.
  * @param {number} maxHeight - Max height.
- * @returns {Object}
+ * @returns {{ width: number, height: number }}
  */
 export function fitInside(width, height, maxWidth, maxHeight) {
   if (!width || !height || !maxWidth || !maxHeight) return { width: 0, height: 0 };

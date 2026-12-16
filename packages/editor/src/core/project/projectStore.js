@@ -58,7 +58,7 @@ export class ProjectStore {
   /**
    * Ensures a SaveCoordinator is attached to this store for validated writes.
    * @param {*} registry - Registry.
-   * @returns {*}
+   * @returns {SaveCoordinator}
    */
   getSaveCoordinator(registry) {
     if (!this.saveCoordinator && registry) {
@@ -133,7 +133,7 @@ export class ProjectStore {
   /**
    * Gets document.
    * @param {string} path - Path.
-   * @returns {*}
+   * @returns {null}
    */
   getDocument(path) {
     return this.documents.get(path) || null;
@@ -287,7 +287,7 @@ export class ProjectStore {
 
   /**
    * Handles snapshot.
-   * @returns {Object}
+   * @returns {{ projectId: any, projectName: any, documents: any }}
    */
   snapshot() {
     return {

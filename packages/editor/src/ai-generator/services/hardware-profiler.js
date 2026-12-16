@@ -119,7 +119,7 @@ function detectCpuCores(env = {}) {
 /**
  * Handles detect gpu.
  * @param {Object} [env] - Env.
- * @returns {Promise<*>}
+ * @returns {Promise<{ webgpu: boolean, discrete: null, info: null }>}
  */
 async function detectGpu(env = {}) {
   const result = { webgpu: false, discrete: null, info: null };

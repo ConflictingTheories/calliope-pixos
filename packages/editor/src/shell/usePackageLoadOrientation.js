@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * React hook that manages package load orientation.
- * @param {Object} options - Options object.
+ * @param {{ zip: JSZip, pending: any, onOpenOverview: Function, onComplete: Function }} options - Options object.
  */
 export function usePackageLoadOrientation({ zip, pending, onOpenOverview, onComplete }) {
   useEffect(() => {

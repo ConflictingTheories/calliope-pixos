@@ -6,7 +6,7 @@ import './Tag.css';
 
 /**
  * Renders the Tag component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, color: string, size?: string, closable?: boolean, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Tag({

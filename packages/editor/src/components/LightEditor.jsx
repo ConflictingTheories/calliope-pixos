@@ -26,7 +26,7 @@ import { useConfirm } from '../shared/hooks/useConfirm.jsx';
  * - intensity: 0-2 (maps to density)
  * - radius: falloff distance (maps to attenuation)
  * - enabled: on/off
- * @param {Object} props - Component props.
+ * @param {{ lights?: Array<any>, onAdd: Function, onUpdate: Function, onDelete: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 

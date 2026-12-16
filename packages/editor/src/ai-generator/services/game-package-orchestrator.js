@@ -86,7 +86,7 @@ class AssetTracker {
 
   /**
    * Gets missing requirements.
-   * @returns {*}
+   * @returns {Array<any>}
    */
   getMissingRequirements() {
     const missing = [];
@@ -112,7 +112,7 @@ class AssetTracker {
 
   /**
    * Gets stats.
-   * @returns {Object}
+   * @returns {{ total: number, completed: number, generated: number, failed: number }}
    */
   getStats() {
     const total = Object.keys(this.required).length;
@@ -127,7 +127,7 @@ class AssetTracker {
 export class GameConcept {
   /**
    * Creates a new GameConcept instance.
-   * @param {Object} data - Data.
+   * @param {{ title?: string, genre?: any, setting?: any, synopsis?: any, [key: string]: any }} data - Data.
    */
   constructor(data) {
     this.title = data.title || 'Untitled Game';
@@ -144,7 +144,7 @@ export class GameConcept {
 
   /**
    * Validate that the concept has minimum required elements
-   * @returns {Object}
+   * @returns {{ valid: boolean, errors: Array<any> }}
    */
   validate() {
     const errors = [];
@@ -200,7 +200,7 @@ export class GameConcept {
 export class GamePackageOrchestrator {
   /**
    * Creates a new GamePackageOrchestrator instance.
-   * @param {Object} [options] - Options.
+   * @param {{ writeFile?: any, onProgress?: Function, onStatusChange?: Function, assembledContext?: any, projectRepository?: any }} [options] - Options.
    */
   constructor(options = {}) {
     this.writeFile = options.writeFile;
@@ -780,7 +780,7 @@ export class GamePackageOrchestrator {
    * @param {*} folder - Folder.
    * @param {Object} [options] - Options.
    * @param {string} [charType] - Char type.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ assets: Array<any>, errors: Array<any> }>}
    */
   async generateCharacterAssetsWithRetry(character, folder, options = {}, charType = 'character') {
     let lastError = null;
@@ -846,7 +846,7 @@ export class GamePackageOrchestrator {
 
   /**
    * Generate cutscene with retry logic (via the generate_cutscene tool)
-   * @param {*} cutscene - Cutscene.
+   * @param {CutsceneManager} cutscene - Cutscene.
    * @param {*} concept - Concept.
    * @returns {Promise<*>}
    */
@@ -885,8 +885,8 @@ export class GamePackageOrchestrator {
    * Generate all assets for a character
    * @param {Object} character - Character.
    * @param {*} folder - Folder.
-   * @param {Object} [options] - Options.
-   * @returns {Promise<*>}
+   * @param {{ layoutName?: string, includeStates?: any, includePortrait?: any }} [options] - Options.
+   * @returns {Promise<{ assets: Array<any>, errors: Array<any> }>}
    */
   async generateCharacterAssets(character, folder, options = {}) {
     const results = { assets: [], errors: [] };
@@ -1041,7 +1041,7 @@ export class GamePackageOrchestrator {
    * Generate zone configuration
    * @param {*} location - Location.
    * @param {*} concept - Concept.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   generateZoneConfig(location, concept) {
     const playerChar = concept.characters.find(c => c.type === 'player') || concept.characters[0];
@@ -1138,7 +1138,7 @@ export class GamePackageOrchestrator {
   /**
    * Generate a complete tileset with all required files
    * Returns tileset.json, geometry.json, and tiles.json
-   * @returns {Object}
+   * @returns {{ tileset: Record<string, any>, geometry: Record<string, any>, tiles: Record<string, any> }}
    */
   generateCompleteTileset() {
     // ============================================
@@ -1416,7 +1416,7 @@ export class GamePackageOrchestrator {
    * Generate simple cells grid
    * @param {number} width - Width.
    * @param {number} height - Height.
-   * @returns {*}
+   * @returns {Array<any>}
    */
   generateSimpleCells(width, height) {
     const cells = [];

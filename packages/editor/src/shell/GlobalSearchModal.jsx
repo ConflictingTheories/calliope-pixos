@@ -41,7 +41,7 @@ function getFileIcon(path) {
 
 /**
  * Renders the GlobalSearchModal component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, zip: Record<string, any>, readText: Function, onSelectPath: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function GlobalSearchModal({ open, onClose, zip, readText, onSelectPath }) {

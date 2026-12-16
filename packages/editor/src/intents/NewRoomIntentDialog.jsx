@@ -6,7 +6,7 @@ import './NewNpcIntentDialog.css';
 
 /**
  * Renders the NewRoomIntentDialog component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, onSubmit: Function, existingMaps?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function NewRoomIntentDialog({

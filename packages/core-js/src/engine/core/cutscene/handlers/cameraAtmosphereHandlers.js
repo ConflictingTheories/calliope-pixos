@@ -8,7 +8,7 @@ import {
  * Parses vec.
  * @param {string} raw - Raw.
  * @param {string} fallback - Fallback.
- * @returns {Array}
+ * @returns {number[]}
  */
 export function parseVec(raw, fallback) {
   if (Array.isArray(raw)) return raw.map(Number);
@@ -29,10 +29,10 @@ export function parseVec(raw, fallback) {
 
 /**
  * Handles camera command.
- * @param {Object} player - Player.
- * @param {*} subcmd - Subcmd.
- * @param {Array} [params] - Params.
- * @param {Object} [args] - Args.
+ * @param {PxcPlayer} player - Player.
+ * @param {string} subcmd - Subcmd.
+ * @param {{ map?: any }} [params] - Params.
+ * @param {{ intensity?: any, duration?: number, distance?: any, yaw?: any, [key: string]: any }} [args] - Args.
  * @returns {Promise<void>}
  */
 export async function handleCameraCommand(player, subcmd, params = [], args = {}) {
@@ -202,10 +202,10 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
 
 /**
  * Handles effect command.
- * @param {Object} player - Player.
- * @param {*} subcmd - Subcmd.
+ * @param {PxcPlayer} player - Player.
+ * @param {string} subcmd - Subcmd.
  * @param {Array} [params] - Params.
- * @param {Object} [args] - Args.
+ * @param {{ color?: string, duration?: number, intensity?: any, effect?: any, name?: string }} [args] - Args.
  */
 export function handleEffectCommand(player, subcmd, params = [], args = {}) {
   const em = player.engine?.renderManager?.effectManager;
@@ -257,9 +257,9 @@ export { ATMOSPHERE_PRESETS, ATMOSPHERE_ALIASES };
 
 /**
  * Handles fog command.
- * @param {Object} player - Player.
- * @param {*} enabled - Enabled.
- * @param {Object} [args] - Args.
+ * @param {PxcPlayer} player - Player.
+ * @param {boolean} enabled - Enabled.
+ * @param {{ color?: string, near?: any, far?: any }} [args] - Args.
  */
 export function handleFogCommand(player, enabled, args = {}) {
   const rm = player.engine?.renderManager;
@@ -278,9 +278,9 @@ export function handleFogCommand(player, enabled, args = {}) {
 
 /**
  * Handles bloom command.
- * @param {Object} player - Player.
- * @param {*} enabled - Enabled.
- * @param {Object} [args] - Args.
+ * @param {PxcPlayer} player - Player.
+ * @param {boolean} enabled - Enabled.
+ * @param {{ threshold?: any, intensity?: any, radius?: number, duration?: number }} [args] - Args.
  */
 export function handleBloomCommand(player, enabled, args = {}) {
   const em = player.engine?.renderManager?.effectManager;
@@ -304,9 +304,9 @@ export function handleBloomCommand(player, enabled, args = {}) {
 
 /**
  * Handles focal command.
- * @param {Object} player - Player.
- * @param {*} enabled - Enabled.
- * @param {Object} [args] - Args.
+ * @param {PxcPlayer} player - Player.
+ * @param {boolean} enabled - Enabled.
+ * @param {{ y?: number, focusY?: any, range?: any, focusRange?: any, [key: string]: any }} [args] - Args.
  */
 export function handleFocalCommand(player, enabled, args = {}) {
   const em = player.engine?.renderManager?.effectManager;
@@ -332,7 +332,7 @@ export function handleFocalCommand(player, enabled, args = {}) {
 
 /**
  * Handles atmosphere command.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {*} preset - Preset.
  * @param {Object} [args] - Args.
  */
@@ -382,9 +382,9 @@ export function handleAtmosphereCommand(player, preset, args = {}) {
 
 /**
  * Handles skybox command.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} shaderName - Shader name.
- * @param {Object} [args] - Args.
+ * @param {{ timeScale?: number, speed?: number, tint?: any, density?: any, sunDir?: any }} [args] - Args.
  * @returns {Promise<void>}
  */
 export async function handleSkyboxCommand(player, shaderName, args = {}) {
@@ -404,10 +404,10 @@ export async function handleSkyboxCommand(player, shaderName, args = {}) {
 
 /**
  * Handles light command.
- * @param {Object} player - Player.
- * @param {*} subcmd - Subcmd.
+ * @param {PxcPlayer} player - Player.
+ * @param {string} subcmd - Subcmd.
  * @param {string} id - ID.
- * @param {Object} [args] - Args.
+ * @param {{ pos?: { x: number, y: number, z?: number }, position?: { x: number, y: number, z?: number }, color?: string, intensity?: any, [key: string]: any }} [args] - Args.
  */
 export function handleLightCommand(player, subcmd, id, args = {}) {
   const lm = player.engine?.renderManager?.lightManager;

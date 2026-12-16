@@ -35,7 +35,7 @@ import {
 /**
  * Renders the full stack of shell dialogs, drawers, playtest overlay,
  * onboarding quest, and save-status pill (ED-01).
- * @param {Object} props - Component props.
+ * @param {{ lifecycle: Record<string, any>, workspace: Record<string, any>, modals: Record<string, any>, playtest: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function EditorModals({

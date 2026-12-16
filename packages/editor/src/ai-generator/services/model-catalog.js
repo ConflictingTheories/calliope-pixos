@@ -320,7 +320,7 @@ export const MODEL_CATALOG = [
  * Falls back to the nearest lower tier when a tier has no entry.
  * @param {*} tier - Tier.
  * @param {*} modality - Modality.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function modelsForTier(tier, modality) {
   const order = [HARDWARE_TIERS.SMALL, HARDWARE_TIERS.MEDIUM, HARDWARE_TIERS.LARGE];

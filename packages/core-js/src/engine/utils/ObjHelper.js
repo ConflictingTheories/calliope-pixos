@@ -471,8 +471,8 @@ export default class ObjHelper {
    * Initialize buffers in legacy format for compatibility with existing engine
    * This creates buffers compatible with the existing OBJ library interface
    *
-   * @param {Object} mesh - Legacy mesh object with vertices, vertexNormals, textures arrays
-   * @returns {Object} Mesh with initialized buffers
+   * @param {ObjMeshBuilder} mesh - Legacy mesh object with vertices, vertexNormals, textures arrays
+   * @returns {ObjMeshBuilder} Mesh with initialized buffers
    */
   initLegacyBuffers(mesh) {
     const gl = this.gl;

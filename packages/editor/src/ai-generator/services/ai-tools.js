@@ -48,7 +48,7 @@ import {
  * Finds a matching 3D model (.glb / .gltf / .obj) in the project repository for a
  * sprite description or explicit modelPath, allowing the AI flow to bake
  * deterministically with zero LLM/image-gen tokens.
- * @param {*} repo - Repo.
+ * @param {ProjectRepository} repo - Repo.
  * @param {string} modelPath - Model path.
  * @param {string} [hint] - Hint.
  * @returns {Promise<null>}
@@ -80,9 +80,9 @@ async function findMatchingProjectModel(repo, modelPath, hint = '') {
  * Minimal JSON-schema validation for tool args: required fields
  * plus primitive type checks. This is a gate, not a full validator —
  * generation handlers do their own deep validation.
- * @param {Object} schema - Schema.
+ * @param {Record<string, any>} schema - Schema.
  * @param {Array} args - Args.
- * @returns {Object}
+ * @returns {{ valid: boolean, errors: string[] }|{ valid: boolean, errors: Array<any> }}
  */
 export function validateToolArgs(schema, args) {
   const errors = [];
@@ -122,7 +122,7 @@ export function validateToolArgs(schema, args) {
  * @param {*} description - Description.
  * @param {*} inputSchema - Input schema.
  * @param {Function} handler - Handler.
- * @returns {Object}
+ * @returns {{ name: any, description: any, inputSchema: any, handler: any }}
  */
 const tool = (name, description, inputSchema, handler) => ({
   name,
@@ -1105,8 +1105,8 @@ export function listTools() {
  * Returns a uniform result envelope.
  * @param {string} name - Name.
  * @param {Array} args - Args.
- * @param {Object} [ctx] - Ctx.
- * @returns {Promise<Object>}
+ * @param {CanvasRenderingContext2D} [ctx] - Ctx.
+ * @returns {Promise<{ ok: boolean, tool: any, error: string }|{ ok: boolean, tool: any, result: any }>}
  */
 export async function runTool(name, args, ctx = {}) {
   const t = getTool(name);

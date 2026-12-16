@@ -10,7 +10,7 @@ const TILESET_TOOL_FILE = {
 /**
  * Resolves the active tileset folder so Atlas / Tile Composer / 3D Blocks
  * always operate on the same coherent tileset context.
- * @param {Object} options - Options object.
+ * @param {{ activeTabId: string, activeMapData: any, zip: JSZip, getEntryFullPath: string }} options - Options object.
  * @returns {string}
  */
 export function resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEntryFullPath }) {
@@ -60,7 +60,7 @@ export function resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEn
 
 /**
  * Opens tileset workspace tool.
- * @param {Object} options - Options object.
+ * @param {{ toolId: string, activeTabId: string, activeMapData: any, zip: JSZip, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openTilesetWorkspaceTool({
@@ -215,7 +215,7 @@ export async function openTilesetWorkspaceTool({
 
 /**
  * Opens avatar viewer workspace tab.
- * @param {Object} options - Options object.
+ * @param {{ zip: JSZip, getData: any, getEntryFullPath: string, manifestData: any, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openAvatarViewerWorkspaceTab({
@@ -286,7 +286,7 @@ export async function openAvatarViewerWorkspaceTab({
 
 /**
  * Opens model preview empty tab.
- * @param {Object} options - Options object.
+ * @param {{ openTab: any, modals: any, handleRailToolSelectRef: any, ModelPreview: any }} options - Options object.
  */
 export function openModelPreviewEmptyTab({
   openTab,
@@ -312,7 +312,7 @@ export function openModelPreviewEmptyTab({
 
 /**
  * Opens overview tab entry.
- * @param {Object} options - Options object.
+ * @param {{ zip: JSZip, activeMapPath: string, activeMapData: any, findEntryByPath: string, [key: string]: any }} options - Options object.
  */
 export function openOverviewTabEntry({
   zip,
@@ -400,7 +400,7 @@ export function openOverviewTabEntry({
 
 /**
  * Opens menu workspace tab.
- * @param {Object} options - Options object.
+ * @param {{ tabsRef: any, setActiveTabId: string, zip: JSZip, findEntryByPath: string, [key: string]: any }} options - Options object.
  */
 export function openMenuWorkspaceTab({
   tabsRef,

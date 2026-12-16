@@ -18,7 +18,7 @@
  * preserving `meta.frameTags` as named PixoSpritz animations.
  * @param {string} name - Name.
  * @param {string} [fallback] - Fallback.
- * @returns {*}
+ * @returns {string}
  */
 
 function slugify(name, fallback = 'aseprite_sprite') {

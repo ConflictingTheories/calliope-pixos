@@ -67,8 +67,8 @@ const ScriptEditorTool = React.lazy(() => import('../script-editor/ScriptEditorT
 /**
  * Coordinates opening package files, rendering tool tabs, rail tool selection,
  * cross-asset linking, and asset deletion (ED-01).
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ lifecycle: SceneLifecycle, workspace: any, modals: any, playtest: any, [key: string]: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function useToolOpeners({
   lifecycle,

@@ -29,7 +29,7 @@ const DEFAULT_NETWORK = {
 
 /**
  * NetworkEditor: configure multiplayer & WebSocket sync settings in manifest.json.
- * @param {Object} props - Component props.
+ * @param {{ network: Record<string, any>, onSave: Function, onClose: Function, embedded?: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function NetworkEditor({ network, onSave, onClose, embedded = false }) {

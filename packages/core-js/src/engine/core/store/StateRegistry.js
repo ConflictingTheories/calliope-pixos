@@ -22,7 +22,7 @@
 export default class StateRegistry {
   /**
    * Creates a new StateRegistry instance.
-   * @param {Object} [engine] - Engine.
+   * @param {GLEngine} [engine] - Engine.
    */
   constructor(engine = null) {
     this.engine = engine;
@@ -46,8 +46,8 @@ export default class StateRegistry {
 
   /**
    * Load registry tables from plain arrays/objects (useful in tests and direct boot).
-   * @param {Object} [options] - Options object.
-   * @returns {*}
+   * @param {{ flags?: Array, objects?: Array, items?: Array, saveBindings?: Array }} [options] - Options object.
+   * @returns {StateRegistry}
    */
   loadTables({ flags = [], objects = [], items = [], saveBindings = [] } = {}) {
     this.clear();
@@ -84,8 +84,8 @@ export default class StateRegistry {
 
   /**
    * Load registry JSON files from a JSZip-like package archive (`zip.file(path)`).
-   * @param {*} zip - ZIP.
-   * @returns {Promise<*>}
+   * @param {JSZip} zip - ZIP.
+   * @returns {Promise<StateRegistry>}
    */
   async loadFromZip(zip) {
     if (!zip || typeof zip.file !== 'function') return this;
@@ -111,7 +111,7 @@ export default class StateRegistry {
   /**
    * Gets flag def.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {null}
    */
   getFlagDef(id) {
     return this.flags.get(id) || null;
@@ -120,7 +120,7 @@ export default class StateRegistry {
   /**
    * Gets object def.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {null}
    */
   getObjectDef(id) {
     return this.objects.get(id) || null;
@@ -129,7 +129,7 @@ export default class StateRegistry {
   /**
    * Gets item def.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {null}
    */
   getItemDef(id) {
     return this.items.get(id) || null;
@@ -137,7 +137,7 @@ export default class StateRegistry {
 
   /**
    * Gets save bindings.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   getSaveBindings() {
     return [...this.saveBindings];
@@ -146,7 +146,7 @@ export default class StateRegistry {
   /**
    * Gets object state.
    * @param {string} id - ID.
-   * @returns {*}
+   * @returns {null}
    */
   getObjectState(id) {
     return this.objectStates.get(id) || null;
@@ -171,7 +171,7 @@ export default class StateRegistry {
    * Produces a deterministic, save-ready snapshot of persisted object states
    * and bound flags/counters according to `data/state-schema.json` and per-entry
    * `persistInSave` flags.
-   * @returns {Object}
+   * @returns {{ flags: Record<string, any>, objects: Record<string, any>, bindingCount: number }}
    */
   serializeForSave() {
     const persistedObjects = {};

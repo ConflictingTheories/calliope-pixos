@@ -19,7 +19,7 @@
 export default class DamagePopupManager {
   /**
    * Creates a new DamagePopupManager instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -119,12 +119,12 @@ export default class DamagePopupManager {
 
   /**
    * Projects 3D world position [x, y, z] to 2D canvas [sx, sy].
-   * @param {*} wx - Wx.
-   * @param {*} wy - Wy.
-   * @param {*} wz - Wz.
+   * @param {number} wx - Wx.
+   * @param {number} wy - Wy.
+   * @param {number} wz - Wz.
    * @param {number} canvasWidth - Canvas width.
    * @param {number} canvasHeight - Canvas height.
-   * @returns {Array}
+   * @returns {number[]}
    */
   projectToScreen(wx, wy, wz, canvasWidth, canvasHeight) {
     const rm = this.engine?.renderManager;

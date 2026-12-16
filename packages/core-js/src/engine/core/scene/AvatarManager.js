@@ -26,7 +26,7 @@ import { debug } from '@Engine/utils/debug-logger.js';
 export default class AvatarManager {
   /**
    * Creates a new AvatarManager instance.
-   * @param {Object} world - World.
+   * @param {World} world - World.
    */
   constructor(world) {
     this.world = world;
@@ -90,7 +90,7 @@ export default class AvatarManager {
   /**
    * Create the avatar (once per game session).
    * @param {string} [spriteType] - Sprite type.
-   * @returns {*}
+   * @returns {Avatar}
    */
   createAvatar(spriteType = 'characters/male') {
     if (this.avatar) return this.avatar;
@@ -152,7 +152,7 @@ export default class AvatarManager {
 
   /**
    * Gets active character ID.
-   * @returns {*}
+   * @returns {null}
    */
   getActiveCharacterId() {
     return this.activeCharacterId || this.party[0] || this.defaultCharacterId || null;
@@ -160,7 +160,7 @@ export default class AvatarManager {
 
   /**
    * Gets leader ID.
-   * @returns {*}
+   * @returns {null}
    */
   getLeaderId() {
     return this.party[0] || this.activeCharacterId || this.defaultCharacterId || null;
@@ -168,7 +168,7 @@ export default class AvatarManager {
 
   /**
    * Gets followers.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   getFollowers() {
     return this.party.length > 1 ? this.party.slice(1) : [];
@@ -177,7 +177,7 @@ export default class AvatarManager {
   /**
    * Replaces the active party roster (`party[0]` becomes the leader).
    * @param {string[]} charIds
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   setParty(charIds = []) {
     const unique = Array.from(new Set((Array.isArray(charIds) ? charIds : []).filter(Boolean)));
@@ -301,7 +301,7 @@ export default class AvatarManager {
    * Place avatar in a map.
    * @param {string} mapId - Target map
    * @param {object} options - {x, y, facing} or {viaPortal}
-   * @returns {*}
+   * @returns {Avatar}
    */
   placeInMap(mapId, options = {}) {
     const avatar = this.avatar;
@@ -432,7 +432,7 @@ export default class AvatarManager {
 
   /**
    * Save persistent state (for save games).
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   serialize() {
     return {
@@ -451,7 +451,7 @@ export default class AvatarManager {
 
   /**
    * Restore persistent state (from save game).
-   * @param {Object} [data] - Data.
+   * @param {{ inventory?: Inventory, stats?: any, flags?: any, defaultCharacterId?: string, [key: string]: any }} [data] - Data.
    */
   deserialize(data = {}) {
     this.state.inventory = data.inventory || [];

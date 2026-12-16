@@ -23,7 +23,7 @@ import { isPortalSprite } from '../render/mapWebGLRenderer.js';
 
 /**
  * Reads ZIP text safe.
- * @param {*} zip - ZIP.
+ * @param {JSZip} zip - ZIP.
  * @param {string} targetPath - Target path.
  * @returns {Promise<null>}
  */
@@ -59,8 +59,8 @@ async function readZipTextSafe(zip, targetPath) {
 
 /**
  * React hook that manages map package assets.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ zip: JSZip, manifest: Record<string, any>, map: any, objects: any, [key: string]: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function useMapPackageAssets({
   zip,

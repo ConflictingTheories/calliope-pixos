@@ -19,7 +19,7 @@ import { RealTimeBPMAnalyzer } from 'realtime-bpm-analyzer';
 export class AudioLoader {
   /**
    * Creates a new AudioLoader instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -31,7 +31,7 @@ export class AudioLoader {
    * Load Audio Track.
    * @param {string} src - Src.
    * @param {boolean} [loop] - Loop.
-   * @returns {*}
+   * @returns {AudioTrack}
    */
   load(src, loop = false) {
     const audioUrl = Resources.audioRequestUrl(src);
@@ -58,10 +58,10 @@ export class AudioLoader {
 
   /**
    * Load Audio Track.
-   * @param {*} zip - ZIP.
+   * @param {JSZip} zip - ZIP.
    * @param {string} src - Src.
    * @param {boolean} [loop] - Loop.
-   * @returns {Promise<*>}
+   * @returns {Promise<AudioTrack>}
    */
   async loadFromZip(zip, src, loop = false) {
     if (this.instances[src]) {

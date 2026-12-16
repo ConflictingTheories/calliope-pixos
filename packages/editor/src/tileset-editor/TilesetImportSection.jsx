@@ -16,7 +16,7 @@ const SUPPORTED_FORMATS = ['Tiled .tsx', 'Tiled .tsj', 'Aseprite .json', 'Textur
 
 /**
  * Renders the TilesetImportSection component.
- * @param {Object} props - Component props.
+ * @param {{ sheetW: number, sheetH: number, tileSize: number, cols: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function TilesetImportSection({

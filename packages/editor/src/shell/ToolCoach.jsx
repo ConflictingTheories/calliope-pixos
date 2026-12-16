@@ -107,7 +107,7 @@ const TIPS = {
 
 /**
  * Reads seen.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 function readSeen() {
   try {
@@ -119,7 +119,7 @@ function readSeen() {
 
 /**
  * Renders the ToolCoach component.
- * @param {Object} props - Component props.
+ * @param {{ toolId: string, enabled?: boolean, replayKey?: number }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export default function ToolCoach({ toolId, enabled = true, replayKey = 0 }) {

@@ -6,7 +6,7 @@ import './Progress.css';
 
 /**
  * Renders the Progress component.
- * @param {Object} props - Component props.
+ * @param {{ percent?: number, status: string, showInfo?: boolean, strokeColor: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Progress({

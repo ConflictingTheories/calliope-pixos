@@ -120,7 +120,7 @@ export function compileTracksToPxc(skillName, tracks) {
 /**
  * Parses PXC to tracks.
  * @param {string} [pxcSource] - PXC source.
- * @returns {Object}
+ * @returns {{ skillName: string, tracks: Array<any> }}
  */
 export function parsePxcToTracks(pxcSource = '') {
   const lines = String(pxcSource || '').split(/\r?\n/);
@@ -158,7 +158,7 @@ export function parsePxcToTracks(pxcSource = '') {
 /**
  * Parses bracket args.
  * @param {string} [argsStr] - Args str.
- * @returns {*}
+ * @returns {{ positional: Array<any> }}
  */
 function parseBracketArgs(argsStr = '') {
   const result = { positional: [] };
@@ -192,11 +192,11 @@ function formatBracketArgs(positional = [], params = {}) {
 
 /**
  * Renders VFX preview frame.
- * @param {Object} ctx - Ctx.
+ * @param {CanvasRenderingContext2D} ctx - Ctx.
  * @param {number} width - Width.
  * @param {number} height - Height.
  * @param {*} tracks - Tracks.
- * @param {*} playheadMs - Playhead ms.
+ * @param {number} playheadMs - Playhead ms.
  * @param {Object} [previewOpts] - Preview opts.
  */
 function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs, previewOpts = {}) {
@@ -434,7 +434,7 @@ const TIMELINE_LANES = [
 
 /**
  * Renders the TypedArgsEditor component.
- * @param {Object} props - Component props.
+ * @param {{ step: Record<string, any>, onChangeArgs: Function, spriteIds?: Array<any>, audioFiles?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 function TypedArgsEditor({
@@ -1309,7 +1309,7 @@ TypedArgsEditor.propTypes = {
 
 /**
  * Renders the VFXSkillEditor component.
- * @param {Object} props - Component props.
+ * @param {{ documentPath?: string, initialSkillName?: string, initialTracks?: Array<any>, initialPxcContent?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function VFXSkillEditor({

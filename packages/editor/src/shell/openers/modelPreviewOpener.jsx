@@ -69,7 +69,7 @@ function guessImageMime(ref) {
 /**
  * Opens an `.obj`, `.gltf`, `.glb`, or `.mtl` model asset into a `ModelPreview` tab,
  * resolving companion textures, `.mtl` materials, and external glTF buffer/image URIs.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openModelPreviewEntry({

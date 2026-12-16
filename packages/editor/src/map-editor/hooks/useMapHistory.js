@@ -23,7 +23,7 @@ const DEFAULT_MAX_DEPTH = 100;
 export class MapHistoryStore {
   /**
    * Creates a new MapHistoryStore instance.
-   * @param {Object} [options] - Options object.
+   * @param {{ maxDepth?: any }} [options] - Options object.
    */
   constructor({ maxDepth = DEFAULT_MAX_DEPTH } = {}) {
     this.maxDepth = maxDepth;
@@ -170,7 +170,7 @@ export class MapHistoryStore {
 
   /**
    * Gets undo entries.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   getUndoEntries() {
     if (this.index <= 0) return [];
@@ -183,7 +183,7 @@ export class MapHistoryStore {
 
   /**
    * Gets redo entries.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   getRedoEntries() {
     if (this.index < 0 || this.index >= this.entries.length - 1) return [];
@@ -203,7 +203,7 @@ export class MapHistoryStore {
  * @param {(snapshot: object) => void} params.onRestore
  * @param {(handler: object|null) => void} [params.onRegisterUndoHandler]
  * @param {number} [params.maxDepth]
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function useMapHistory({ onRestore, onRegisterUndoHandler, maxDepth = DEFAULT_MAX_DEPTH }) {
   const store = useMemo(() => new MapHistoryStore({ maxDepth }), [maxDepth]);

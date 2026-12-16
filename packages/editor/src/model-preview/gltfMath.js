@@ -9,7 +9,7 @@
 /**
  * Handles quat from euler deg.
  * @param {Array} [deg] - Deg.
- * @returns {Array}
+ * @returns {number[]}
  */
 export function quatFromEulerDeg(deg = [0, 0, 0]) {
   const rx = ((Number(deg[0]) || 0) * Math.PI) / 360;
@@ -86,7 +86,7 @@ export function mat4Multiply(a, b, out = new Float32Array(16)) {
  * Handles mat4 from trs.
  * @param {number} t - T.
  * @param {*} q - Q.
- * @param {*} s - S.
+ * @param {number} s - S.
  * @param {Float32Array} [out] - Out.
  * @returns {*}
  */
@@ -135,11 +135,11 @@ export function mat4FromTRS(t, q, s, out = new Float32Array(16)) {
 
 /**
  * Handles mat4 perspective.
- * @param {*} fovRad - Fov rad.
+ * @param {number} fovRad - Fov rad.
  * @param {number} aspect - Aspect.
  * @param {number} near - Near.
  * @param {number} far - Far.
- * @returns {*}
+ * @returns {Float32Array}
  */
 export function mat4Perspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2);
@@ -158,7 +158,7 @@ export function mat4Perspective(fovRad, aspect, near, far) {
  * @param {*} eye - Eye.
  * @param {*} target - Target.
  * @param {*} up - Up.
- * @returns {*}
+ * @returns {Float32Array}
  */
 export function mat4LookAt(eye, target, up) {
   let zx = eye[0] - target[0],
@@ -206,7 +206,7 @@ export function mat4LookAt(eye, target, up) {
  * @param {number} a - A.
  * @param {number} b - B.
  * @param {number} t - T.
- * @returns {Array}
+ * @returns {number[]}
  */
 export function quatSlerp(a, b, t) {
   let ax = a[0],

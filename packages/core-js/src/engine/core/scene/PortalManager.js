@@ -35,7 +35,7 @@ export function parsePortalUri(uri) {
 
 /**
  * Formats a canonical federated portal URI (`pxz://universe-id/world-id#portal-id`).
- * @param {Object} options - Options object.
+ * @param {{ universeId: string, worldId: string, portalId?: string }} options - Options object.
  * @returns {null}
  */
 export function formatPortalUri({ universeId, worldId, portalId = null }) {
@@ -60,7 +60,7 @@ export function getUniverseSaveNamespace(universeId, worldId) {
 export default class PortalManager {
   /**
    * Creates a new PortalManager instance.
-   * @param {Object} world - World.
+   * @param {World} world - World.
    */
   constructor(world) {
     this.world = world;
@@ -122,7 +122,7 @@ export default class PortalManager {
    * Resolves explicit state-transfer rules when crossing from one `.pxz` world into another.
    * @param {string} universeId - Universe ID.
    * @param {string} targetWorldId - Target world ID.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   getTransferRules(universeId, targetWorldId) {
     const base = this.universe?.defaultTransfer || {
@@ -153,7 +153,7 @@ export default class PortalManager {
   /**
    * Get all portals for a map.
    * @param {string} mapId - Map ID.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   getPortals(mapId) {
     return this.portalsByMap[mapId] || [];
@@ -163,7 +163,7 @@ export default class PortalManager {
    * Find a portal by ID in a map.
    * @param {string} mapId - Map ID.
    * @param {string} portalId - Portal ID.
-   * @returns {*}
+   * @returns {null}
    */
   findPortal(mapId, portalId) {
     return this.getPortals(mapId).find(p => p.id === portalId) || null;
@@ -174,7 +174,7 @@ export default class PortalManager {
    * @param {string} mapId - Map ID.
    * @param {number} x - X.
    * @param {number} y - Y.
-   * @returns {*}
+   * @returns {null}
    */
   getPortalAt(mapId, x, y) {
     return (
@@ -303,7 +303,7 @@ export default class PortalManager {
 
   /**
    * Validate all portal links (local and federated). Returns list of broken links.
-   * @returns {*}
+   * @returns {Array<any>}
    */
   validate() {
     const broken = [];

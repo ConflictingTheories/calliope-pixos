@@ -32,7 +32,7 @@ export const ConsoleMessageType = {
  * viewing script output, logs, and executing commands.
  *
  * @param {object} props
- * @param {Array} props.messages - Array of console messages to display
+ * @param {{ messages?: Array<any>, onCommand: Function, isRunning?: boolean, onClear: Function, [key: string]: any }} props.messages - Array of console messages to display
  * @param {function(string):void} props.onCommand - Callback when user executes a command
  * @param {boolean} props.isRunning - Whether a script is currently executing
  * @param {function():void} props.onClear - Callback to clear console

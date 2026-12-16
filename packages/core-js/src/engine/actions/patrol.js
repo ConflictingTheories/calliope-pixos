@@ -21,7 +21,7 @@ export default {
    * @param {*} from - From.
    * @param {*} to - To.
    * @param {number} moveLength - Move length.
-   * @param {Object} zone - Zone.
+   * @param {Zone} zone - Zone.
    * @returns {Promise<void>}
    */
   init: async function (from, to, moveLength, zone) {

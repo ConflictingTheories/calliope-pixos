@@ -2,7 +2,7 @@
  * Pure helpers for Alt+Click live-scene inspection inside SceneTest (Test Zone).
  * Projects live 3D sprite/portal coordinates through the active camera matrices
  * to resolve the closest inspectable entity under the cursor.
- * @param {*} pos - Pos.
+ * @param {{ x: number, y: number, z?: number }} pos - Pos.
  * @param {*} viewMat - View mat.
  * @param {*} projMat - Proj mat.
  * @param {number} width - Width.
@@ -38,7 +38,7 @@ export function projectWorldToCanvas(pos, viewMat, projMat, width, height) {
 
 /**
  * Resolves sprite target.
- * @param {Object} sprite - Sprite.
+ * @param {Sprite} sprite - Sprite.
  * @param {string} zoneId - Zone ID.
  * @returns {Object|null}
  */
@@ -79,14 +79,14 @@ function resolveSpriteTarget(sprite, zoneId) {
 
 /**
  * Handles pick inspect target.
- * @param {Object} engine - Engine.
- * @param {*} clickX - Click x.
- * @param {*} clickY - Click y.
+ * @param {GLEngine} engine - Engine.
+ * @param {number} clickX - Click x.
+ * @param {number} clickY - Click y.
  * @param {number} width - Width.
  * @param {number} height - Height.
  * @param {string} [fallbackZoneId] - Fallback zone ID.
  * @param {number} [hitRadiusPx] - Hit radius px.
- * @returns {Object}
+ * @returns {Record<string, any>|null}
  */
 export function pickInspectTarget(
   engine,

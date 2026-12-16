@@ -41,7 +41,7 @@ export function escapePxsString(value) {
 
 /**
  * Builds NPC script.
- * @param {Object} options - Options object.
+ * @param {{ id: string, name: string, greeting: any }} options - Options object.
  * @returns {string}
  */
 export function buildNpcScript({ id, name, greeting }) {
@@ -58,8 +58,8 @@ export function buildNpcScript({ id, name, greeting }) {
 
 /**
  * Builds NPC sprite definition.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ spriteType: string, imageSrc: string, sheetSize?: Array, tileSize?: Array }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function buildNpcSpriteDefinition({
   spriteType,
@@ -111,7 +111,7 @@ export function buildNpcSpriteDefinition({
  * @param {number} [input.x] - Map tile X
  * @param {number} [input.y] - Map tile Y
  * @param {number} [input.z] - Map elevation Z
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function buildNewNpcPlan(input = {}) {
   const errors = [];
@@ -206,9 +206,9 @@ export function buildNewNpcPlan(input = {}) {
 
 /**
  * Merge a manifestPatch into a manifest.json object without duplicating entries.
- * @param {Object} manifest - Manifest.
+ * @param {Record<string, any>} manifest - Manifest.
  * @param {*} patch - Patch.
- * @returns {Object}
+ * @returns {{ sprites: Array<any>, scripts: Array<any> }}
  */
 export function applyManifestPatch(manifest, patch) {
   const base = manifest && typeof manifest === 'object' ? { ...manifest } : {};
@@ -238,7 +238,7 @@ export function applyManifestPatch(manifest, patch) {
  * if another sprite on that map already uses the same ID.
  * @param {*} mapData - Map data.
  * @param {*} placedSprite - Placed sprite.
- * @returns {Object}
+ * @returns {{ mapData: { sprites: Array<any> }, placedSprite: { id: any } }}
  */
 export function appendPlacedSpriteToMap(mapData, placedSprite) {
   const base = mapData && typeof mapData === 'object' ? { ...mapData } : {};

@@ -7,7 +7,7 @@ import './ButtonGroup.css';
 
 /**
  * Renders the ButtonGroup component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, size: string, vertical?: boolean, justified?: boolean, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function ButtonGroup({

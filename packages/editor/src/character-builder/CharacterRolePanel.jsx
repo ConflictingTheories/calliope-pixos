@@ -12,7 +12,7 @@ import {
 
 /**
  * Renders the CharacterRolePanel component.
- * @param {Object} props - Component props.
+ * @param {{ charData: Record<string, any>, playerConfig: Record<string, any>, linkedMaps: Array<any>, onMutateChar: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function CharacterRolePanel({

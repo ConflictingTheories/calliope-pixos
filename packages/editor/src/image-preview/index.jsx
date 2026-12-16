@@ -20,7 +20,7 @@ import { Panel, ButtonToolbar, IconButton, ButtonGroup } from '@pixospritz/ui/st
 
 /**
  * ImagePreview - Displays an image with zoom and info features.
- * @param {Object} props
+ * @param {{ content: string }} props
  * @param {string} props.content - Data URI or URL of the image to display
  * @returns {JSX.Element}
  */

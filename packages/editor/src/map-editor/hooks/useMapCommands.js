@@ -25,7 +25,7 @@ const MODE_IDS = [
 
 /**
  * React hook that manages map commands.
- * @param {Object} options - Options object.
+ * @param {{ rootRef: any, editorModeMachine: any, toolMachine: any, paintingMachine: any, [key: string]: any }} options - Options object.
  */
 export function useMapCommands({
   rootRef,

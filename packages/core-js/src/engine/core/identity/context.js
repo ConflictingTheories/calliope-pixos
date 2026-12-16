@@ -72,7 +72,7 @@ export default class IdentityContext {
 
   /**
    * Set or replace the identity (login/logout/switch).
-   * @param {*} identity - Identity.
+   * @param {IdentityContext} identity - Identity.
    */
   setIdentity(identity) {
     this.identity = identity;
@@ -113,7 +113,7 @@ export default class IdentityContext {
    * Switch mode. Modes are fluid — no auth ceremony, just intent.
    * Capability gates still apply (mode + package permissions).
    * @param {string} mode - Mode.
-   * @param {Object} [options] - Options object.
+   * @param {{ silent?: boolean }} [options] - Options object.
    * @returns {*}
    */
   setMode(mode, { silent = false } = {}) {
@@ -148,7 +148,7 @@ export default class IdentityContext {
 
   /**
    * Capabilities unlocked by the current mode.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   modeCapabilities() {
     return MODE_CAPABILITIES[this.mode] || [];
@@ -166,7 +166,7 @@ export default class IdentityContext {
   /**
    * Full gate: mode capability AND package permission.
    * e.g. canMergeWorld(manifest) = mode allows 'merge' AND package allows this identity.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {*}
    */
   canMergeWorld(manifest) {
@@ -175,7 +175,7 @@ export default class IdentityContext {
 
   /**
    * Checks whether fork package.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {*}
    */
   canForkPackage(manifest) {
@@ -184,7 +184,7 @@ export default class IdentityContext {
 
   /**
    * Checks whether host session.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {*}
    */
   canHostSession(manifest) {
@@ -194,7 +194,7 @@ export default class IdentityContext {
 
   /**
    * Checks whether join session.
-   * @param {Object} manifest - Manifest.
+   * @param {Record<string, any>} manifest - Manifest.
    * @returns {*}
    */
   canJoinSession(manifest) {

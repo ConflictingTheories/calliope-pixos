@@ -37,11 +37,11 @@ const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
  *    angleX is pitch (positive = camera above the target, looking down), so
  *    dragging down raises the camera and the horizon drops. This is the
  *    "right/down" orbit that feels natural on every 3D tool.
- * @param {Object} camera - Camera.
+ * @param {Camera} camera - Camera.
  * @param {string} viewMode - View mode.
  * @param {number} viewportWidth - Viewport width.
  * @param {number} viewportHeight - Viewport height.
- * @returns {Object}
+ * @returns {{ projectionMatrix: Float32Array|number[], viewMatrix: Float32Array|number[], cameraPos: Array<any>, aspect: number }}
  */
 export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHeight) {
   const aspect = viewportWidth && viewportHeight ? viewportWidth / viewportHeight : 1;

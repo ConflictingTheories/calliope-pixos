@@ -24,7 +24,7 @@ export default class PhysicsBody {
    * @param {Object} entity - The entity this body belongs to
    * @param {number} width - Body width in pixels
    * @param {number} height - Body height in pixels
-   * @param {Object} options - Configuration options
+   * @param {{ depth?: any, shape?: any, radius?: number, mass?: any, [key: string]: any }} options - Configuration options
    * @param {number} options.mass - Mass (default: 1)
    * @param {number} options.layer - Collision layer (default: 1)
    * @param {number} options.mask - Collision mask (default: 0xFFFF)

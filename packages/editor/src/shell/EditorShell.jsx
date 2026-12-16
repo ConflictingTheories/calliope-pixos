@@ -69,7 +69,7 @@ function formatBytes(bytes) {
 
 /**
  * Renders the EditorShell component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, className?: string, project: Record<string, any>, onSave: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function EditorShell({

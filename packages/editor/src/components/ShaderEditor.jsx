@@ -197,7 +197,7 @@ main {
 
 /**
  * Normalizes shader.
- * @param {*} shader - Shader.
+ * @param {string} shader - Shader.
  * @returns {Object|null}
  */
 function normalizeShader(shader) {
@@ -228,7 +228,7 @@ function normalizeShader(shader) {
 
 /**
  * Renders the ShaderEditor component.
- * @param {Object} props - Component props.
+ * @param {{ shader: any, shaders?: Array<any>, maps?: Array<any>, readShader: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function ShaderEditor({

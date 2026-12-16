@@ -13,8 +13,8 @@ import { runPreflightValidation } from '../../core/validation/preflightValidator
 
 /**
  * React hook that manages project validation.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ zip: JSZip, manifestData: any, dirtyPaths: Array }} options - Options object.
+ * @returns {{ validationReport: any, validatePackage: any }}
  */
 export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
   const [validationReport, setValidationReport] = useState(null);

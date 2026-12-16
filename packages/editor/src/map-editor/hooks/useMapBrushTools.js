@@ -18,8 +18,8 @@ import {
 
 /**
  * React hook that manages map brush tools.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ map: any, setMap: any, cells: any, setCells: any, [key: string]: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function useMapBrushTools({
   map,
@@ -94,10 +94,10 @@ export function useMapBrushTools({
    * Builds next structure attr.
    * @param {*} prevAttr - Prev attr.
    * @param {*} groundZ - Ground z.
-   * @param {*} cellX - Cell x.
-   * @param {*} cellY - Cell y.
+   * @param {number} cellX - Cell x.
+   * @param {number} cellY - Cell y.
    * @param {string} [attrGrid] - Attr grid.
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   function buildNextStructureAttr(prevAttr, groundZ, cellX, cellY, attrGrid = attributes) {
     const base = { ...(prevAttr || {}) };
@@ -209,10 +209,10 @@ export function useMapBrushTools({
 
   /**
    * Paints height line.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    * @param {Object} [options] - Options.
    */
   function paintHeightLine(x0, y0, x1, y1, options = {}) {
@@ -238,10 +238,10 @@ export function useMapBrushTools({
 
   /**
    * Paints line.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    * @param {Object} [options] - Options.
    */
   function paintLine(x0, y0, x1, y1, options = {}) {
@@ -265,10 +265,10 @@ export function useMapBrushTools({
 
   /**
    * Handles erase line.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    * @param {Object} [options] - Options.
    */
   function eraseLine(x0, y0, x1, y1, options = {}) {
@@ -348,10 +348,10 @@ export function useMapBrushTools({
 
   /**
    * Paints rect.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    */
   function paintRect(x0, y0, x1, y1) {
     const minX = Math.max(0, Math.min(x0, x1));

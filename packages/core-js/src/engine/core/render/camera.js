@@ -50,7 +50,7 @@ function clamp(val, min, max, fallback) {
  * Handles finite or.
  * @param {*} val - Val.
  * @param {string} fallback - Fallback.
- * @returns {*}
+ * @returns {number}
  */
 function finiteOr(val, fallback) {
   const n = Number(val);

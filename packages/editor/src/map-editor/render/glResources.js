@@ -47,7 +47,7 @@ export class GLResourceRegistry {
    * releases it.  Concurrent requesters share one instance (refcounted).
    * @param {string} kind - Kind.
    * @param {string} name - Name.
-   * @param {*} create - Create.
+   * @param {Function} create - Create.
    * @param {*} dispose - Dispose.
    * @returns {*}
    */
@@ -94,7 +94,7 @@ export class GLResourceRegistry {
 
   /**
    * Total outstanding references (instrumentation).
-   * @returns {*}
+   * @returns {number}
    */
   get refCount() {
     let n = 0;
@@ -104,7 +104,7 @@ export class GLResourceRegistry {
 
   /**
    * Release everything, e.g. on editor teardown. Returns released count.
-   * @returns {*}
+   * @returns {number}
    */
   releaseAll() {
     const names = [...this.resources.keys()];
@@ -140,7 +140,7 @@ export class GLResourceRegistry {
 
   /**
    * Debug snapshot: kind -> count.
-   * @returns {*}
+   * @returns {Record<string, any>}
    */
   census() {
     const out = {};

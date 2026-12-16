@@ -108,7 +108,7 @@ export class ProjectRepository {
   async importProject(_bytes) {
     throw new Error('ProjectRepository.importProject: not implemented');
   }
-  /** @returns {Promise<Object>} adapter-specific metadata (name, capabilities) */
+  /** @returns {Promise<void>} adapter-specific metadata (name, capabilities) */
   async getInfo() {
     throw new Error('ProjectRepository.getInfo: not implemented');
   }
@@ -129,7 +129,7 @@ function assertPath(path) {
 
 /**
  * Handles to bytes.
- * @param {Object} data - Data.
+ * @param {ArrayBuffer} data - Data.
  * @returns {Promise<Uint8Array>}
  */
 async function toBytes(data) {
@@ -202,7 +202,7 @@ export class InMemoryProjectRepository extends ProjectRepository {
   /**
    * Reads the value.
    * @param {string} path - Path.
-   * @param {Object} [options] - Options.
+   * @param {{ as?: any }} [options] - Options.
    * @returns {Promise<Uint8Array>}
    */
   async read(path, options = {}) {
@@ -246,7 +246,7 @@ export class InMemoryProjectRepository extends ProjectRepository {
 
   /**
    * Handles export project.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ bytes: Uint8Array, hash: any }>}
    */
   async exportProject() {
     const names = [...this.files.keys()].sort();
@@ -318,7 +318,7 @@ export class InMemoryProjectRepository extends ProjectRepository {
 
   /**
    * Gets info.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ adapter: string, deterministic: boolean, streaming: boolean }>}
    */
   async getInfo() {
     return { adapter: 'memory', deterministic: true, streaming: false };
@@ -386,7 +386,7 @@ export class ZipProjectRepository extends ProjectRepository {
   /**
    * Reads the value.
    * @param {string} path - Path.
-   * @param {Object} [options] - Options.
+   * @param {{ as?: any }} [options] - Options.
    * @returns {Promise<Uint8Array>}
    */
   async read(path, options = {}) {
@@ -443,7 +443,7 @@ export class ZipProjectRepository extends ProjectRepository {
 
   /**
    * Handles export project.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ bytes: Uint8Array, hash: any }>}
    */
   async exportProject() {
     await this._ensureLoaded();
@@ -477,7 +477,7 @@ export class ZipProjectRepository extends ProjectRepository {
 
   /**
    * Gets info.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ adapter: string, deterministic: boolean, streaming: boolean }>}
    */
   async getInfo() {
     return { adapter: 'zip(jszip)', deterministic: true, streaming: true };
@@ -523,7 +523,7 @@ export class BridgedProjectRepository extends ProjectRepository {
   /**
    * Reads the value.
    * @param {string} path - Path.
-   * @param {Object} [options] - Options.
+   * @param {{ as?: any }} [options] - Options.
    * @returns {Promise<Uint8Array>}
    */
   async read(path, options = {}) {
@@ -598,7 +598,7 @@ export class BridgedProjectRepository extends ProjectRepository {
 
   /**
    * Gets info.
-   * @returns {Promise<Object>}
+   * @returns {Promise<{ adapter: string, deterministic: boolean }>}
    */
   async getInfo() {
     return {

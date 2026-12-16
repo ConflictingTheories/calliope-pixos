@@ -46,7 +46,7 @@ const TYPE_SIZES = {
 /**
  * Parse a .glb binary container into { json, buffers }.
  * @param {ArrayBuffer} data
- * @returns {Object}
+ * @returns {{ json: null, buffers: Array<any> }}
  */
 export function parseGLB(data) {
   const view = new DataView(data);
@@ -102,7 +102,7 @@ function decodeDataURI(uri) {
 /**
  * Get accessor data as a typed array.
  * @param {*} gltf - GLTF.
- * @param {*} buffers - Buffers.
+ * @param {Record<string, WebGLBuffer>} buffers - Buffers.
  * @param {number} accessorIndex - Accessor index.
  * @returns {ComponentType}
  */
@@ -178,8 +178,8 @@ export async function loadGLTFFromZip(zip, basePath) {
 /**
  * Parse GLTF JSON + buffers into engine-ready mesh data.
  * @param {*} gltf - GLTF.
- * @param {*} buffers - Buffers.
- * @returns {Object}
+ * @param {Record<string, WebGLBuffer>} buffers - Buffers.
+ * @returns {Record<string, any>}
  */
 export function parseGLTF(gltf, buffers) {
   const meshes = [];
@@ -313,7 +313,7 @@ export function parseGLTF(gltf, buffers) {
  * Sample a single animation sampler at time `t`.
  * @param {*} sampler - Sampler.
  * @param {number} t - T.
- * @param {*} stride - Stride.
+ * @param {number} stride - Stride.
  * @returns {null}
  */
 function sampleGLTFTrack(sampler, t, stride) {

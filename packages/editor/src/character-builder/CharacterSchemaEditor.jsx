@@ -8,7 +8,7 @@ import { BYOC_TARGET_MODES, PLAYER_PARTY_MODES } from './characterModel.js';
 
 /**
  * Renders the CharacterSchemaEditor component.
- * @param {Object} props - Component props.
+ * @param {{ schema: Record<string, any>, schemaDirty: boolean, onMutateSchema: Function, onSaveSchema: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function CharacterSchemaEditor({

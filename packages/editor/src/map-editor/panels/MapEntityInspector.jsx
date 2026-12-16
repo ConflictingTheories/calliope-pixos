@@ -24,7 +24,7 @@ import { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS, isPortalSprite } from '../render/mapW
 
 /**
  * Renders the MapEntityInspector component.
- * @param {Object} props - Component props.
+ * @param {{ editorMode: string, cells: Array<any>, heights: Array<any>, attributes: Array<any>, [key: string]: any }} props - Component props.
  * @returns {*}
  */
 export function MapEntityInspector({

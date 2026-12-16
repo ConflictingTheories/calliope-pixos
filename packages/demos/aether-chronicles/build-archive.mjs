@@ -80,8 +80,8 @@ const includeDirs = [
 /**
  * Handles walk.
  * @param {string} dir - Dir.
- * @param {*} base - Base.
- * @param {*} zip - ZIP.
+ * @param {string} base - Base.
+ * @param {JSZip} zip - ZIP.
  */
 function walk(dir, base, zip) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -17,7 +17,7 @@ import { measureSpritesheetMetrics } from './image-postprocessor.js';
  * Fixes common issues and ensures frame coordinates are correct
  * @param {Object} config - Config.
  * @param {string} [layoutName] - Layout name.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function validateSpriteConfig(config, layoutName = 'character4') {
   const errors = [];
@@ -127,11 +127,11 @@ export function validateSpriteConfig(config, layoutName = 'character4') {
  * Pre-commit pixel validation gate for processed spritesheets.
  * Checks dimensions, corner transparency (alpha===0), per-frame opaque ratio (3%-85%),
  * and foot-baseline Y variance (<= 2px).
- * @param {*} rgba - RGBA.
+ * @param {[number, number, number, number]} rgba - RGBA.
  * @param {number} width - Width.
  * @param {number} height - Height.
- * @param {Object} [options] - Options.
- * @returns {Object}
+ * @param {{ layout?: any, cols?: any, rows?: any, expectedWidth?: number, expectedHeight?: number }} [options] - Options.
+ * @returns {{ valid: boolean, errors: Array<any>, warnings: Array<any>, metrics: any }}
  */
 export function validateSpritesheetPixels(rgba, width, height, options = {}) {
   const layout = options.layout || ASSET_LAYOUTS.tacticalUnitSprite;
@@ -192,7 +192,7 @@ export function validateSpritesheetPixels(rgba, width, height, options = {}) {
 /**
  * Validate cutscene script content (SpritzCut 2.0 + VN & Live 3D Stage Mode).
  * @param {React.ReactNode} content - Content.
- * @returns {Object}
+ * @returns {{ valid: boolean, errors: Array<any>, warnings: Array<any>, content: any }}
  */
 export function validateCutscene(content) {
   const errors = [];
@@ -271,7 +271,7 @@ export function validateCutscene(content) {
 /**
  * Validate PixosScript (Lua) content with block-balance & syntax verification.
  * @param {React.ReactNode} content - Content.
- * @returns {Object}
+ * @returns {{ valid: boolean, errors: Array<any>, warnings: Array<any>, content: any }}
  */
 export function validateScript(content) {
   const errors = [];
@@ -350,8 +350,8 @@ export function validateScript(content) {
 
 /**
  * Validate manifest.json
- * @param {Object} manifest - Manifest.
- * @returns {Object}
+ * @param {Record<string, any>} manifest - Manifest.
+ * @returns {{ valid: boolean, errors: Array<any>, warnings: Array<any>, manifest: Record<string, any> }}
  */
 export function validateManifest(manifest) {
   const errors = [];

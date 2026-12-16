@@ -25,7 +25,7 @@ import SpriteLayerStack, { multiplyColors, parseTintColor } from './SpriteLayerS
 export default class Sprite extends Loadable {
   /**
    * Sprites are 2D objects
-   * @param {*} engine
+   * @param {GLEngine} engine
    */
   constructor(engine) {
     super();

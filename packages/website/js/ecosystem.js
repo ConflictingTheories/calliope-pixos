@@ -62,7 +62,7 @@
   /**
    * Saves session.
    * @param {Object} session - Session.
-   * @param {Object} [options] - Options object.
+   * @param {{ isPreview?: boolean }} [options] - Options object.
    */
   function saveSession(session, { isPreview = false } = {}) {
     state.session = session;
@@ -83,7 +83,7 @@
 
   /**
    * Loads local overlay.
-   * @returns {Object}
+   * @returns {Record<string, any>|{ customListings: Array<any>, purchasedIds: Array<any> }}
    */
   function loadLocalOverlay() {
     try {
@@ -109,7 +109,7 @@
   /**
    * Handles API fetch.
    * @param {string} path - Path.
-   * @param {Object} [options] - Options.
+   * @param {{ headers?: any }} [options] - Options.
    * @returns {Promise<*>}
    */
   async function apiFetch(path, options = {}) {
@@ -182,7 +182,7 @@
 
   /**
    * Gets owned ids.
-   * @returns {*}
+   * @returns {Set}
    */
   function getOwnedIds() {
     const set = new Set();
@@ -197,7 +197,7 @@
   /**
    * Handles universe stats.
    * @param {string} universeId - Universe ID.
-   * @returns {Object}
+   * @returns {{ spritzCount: number, packCount: number }}
    */
   function universeStats(universeId) {
     let spritzCount = 0;
@@ -300,7 +300,7 @@
 
   /**
    * Builds game card.
-   * @param {Object} item - Item.
+   * @param {{ universeId?: string, id?: string, featured?: any, title?: string, [key: string]: any }} item - Item.
    * @returns {string}
    */
   function buildGameCard(item) {
@@ -353,7 +353,7 @@
 
   /**
    * Builds asset card.
-   * @param {Object} item - Item.
+   * @param {{ universeId?: string, title?: string, category?: any, priceCents?: any, [key: string]: any }} item - Item.
    * @returns {string}
    */
   function buildAssetCard(item) {

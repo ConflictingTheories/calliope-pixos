@@ -22,9 +22,9 @@ const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /**
  * Handles ipairs iterator.
- * @param {Object} table - Table.
+ * @param {Table} table - Table.
  * @param {number} index - Index.
- * @returns {Array}
+ * @returns {LuaType[]}
  */
 function ipairsIterator(table: Table, index: number): LuaType[] {
   if (index === undefined) {
@@ -43,8 +43,8 @@ const _VERSION = 'Lua 5.3';
 /**
  * Handles assert.
  * @param {number} v - V.
- * @param {*} m - M.
- * @returns {Array}
+ * @param {LuaType} m - M.
+ * @returns {[unknown, unknown]}
  */
 function assert(v: LuaType, m?: LuaType): [unknown, unknown] {
   if (coerceToBoolean(v)) return [v, m];
@@ -55,7 +55,7 @@ function assert(v: LuaType, m?: LuaType): [unknown, unknown] {
 
 /**
  * Handles collectgarbage.
- * @returns {Array}
+ * @returns {[]}
  */
 function collectgarbage(): [] {
   // noop
@@ -75,8 +75,8 @@ function error(message: LuaType): void {
  * If object does not have a metatable, returns nil.
  * Otherwise, if the object's metatable has a __metatable field, returns the associated value.
  * Otherwise, returns the metatable of the given object.
- * @param {Object} table - Table.
- * @returns {*}
+ * @param {LuaType} table - Table.
+ * @returns {Table}
  */
 function getmetatable(table: LuaType): Table {
   if (table instanceof Table && table.metatable) {
@@ -95,7 +95,7 @@ function getmetatable(table: LuaType): Table {
  *
  * will iterate over the key–value pairs (1,t[1]), (2,t[2]), ..., up to the first nil value.
  * @param {number} t - T.
- * @returns {Array}
+ * @returns {[Function, Table, number]}
  */
 function ipairs(t: LuaType): [Function, Table, number] {
   const table = coerceArgToTable(t, 'ipairs', 1);
@@ -117,9 +117,9 @@ function ipairs(t: LuaType): [Function, Table, number] {
  *
  * The behavior of next is undefined if, during the traversal, you assign any value to a non-existent field in the table.
  * You may however modify existing fields. In particular, you may clear existing fields.
- * @param {Object} table - Table.
+ * @param {LuaType} table - Table.
  * @param {number} index - Index.
- * @returns {Array}
+ * @returns {[number | string, LuaType]}
  */
 function next(table: LuaType, index?: LuaType): [number | string, LuaType] {
   const TABLE = coerceArgToTable(table, 'next', 1);
@@ -183,7 +183,7 @@ function next(table: LuaType, index?: LuaType): [number | string, LuaType] {
  *
  * See function next for the caveats of modifying the table during its traversal.
  * @param {number} t - T.
- * @returns {Array}
+ * @returns {[Function, Table, undefined]}
  */
 function pairs(t: LuaType): [Function, Table, undefined] {
   const table = coerceArgToTable(t, 'pairs', 1);
@@ -198,9 +198,9 @@ function pairs(t: LuaType): [Function, Table, undefined] {
  * Its first result is the status code (a boolean), which is true if the call succeeds without errors.
  * In such case, pcall also returns all results from the call, after this first result.
  * In case of any error, pcall returns false plus the error message.
- * @param {*} f - F.
+ * @param {LuaType} f - F.
  * @param {...*} args - Args.
- * @returns {Array}
+ * @returns {[false, string] | [true, ...LuaType[]]}
  */
 function pcall(f: LuaType, ...args: LuaType[]): [false, string] | [true, ...LuaType[]] {
   if (typeof f !== 'function') {
@@ -216,8 +216,8 @@ function pcall(f: LuaType, ...args: LuaType[]): [false, string] | [true, ...LuaT
 
 /**
  * Checks whether v1 is equal to v2, without invoking the __eq metamethod. Returns a boolean.
- * @param {*} v1 - V1.
- * @param {*} v2 - V2.
+ * @param {LuaType} v1 - V1.
+ * @param {LuaType} v2 - V2.
  * @returns {boolean}
  */
 function rawequal(v1: LuaType, v2: LuaType): boolean {
@@ -227,9 +227,9 @@ function rawequal(v1: LuaType, v2: LuaType): boolean {
 /**
  * Gets the real value of table[index], without invoking the __index metamethod.
  * table must be a table; index may be any value.
- * @param {Object} table - Table.
+ * @param {LuaType} table - Table.
  * @param {number} index - Index.
- * @returns {*}
+ * @returns {LuaType}
  */
 function rawget(table: LuaType, index: LuaType): LuaType {
   const TABLE = coerceArgToTable(table, 'rawget', 1);
@@ -240,7 +240,7 @@ function rawget(table: LuaType, index: LuaType): LuaType {
  * Returns the length of the object v, which must be a table or a string, without invoking the __len metamethod.
  * Returns an integer.
  * @param {number} v - V.
- * @returns {*}
+ * @returns {number}
  */
 function rawlen(v: LuaType): number {
   if (v instanceof Table) return v.getn();
@@ -255,10 +255,10 @@ function rawlen(v: LuaType): number {
  * table must be a table, index any value different from nil and NaN, and value any Lua value.
  *
  * This function returns table.
- * @param {Object} table - Table.
+ * @param {LuaType} table - Table.
  * @param {number} index - Index.
- * @param {*} value - Value.
- * @returns {*}
+ * @param {LuaType} value - Value.
+ * @returns {Table}
  */
 function rawset(table: LuaType, index: LuaType, value: LuaType): Table {
   const TABLE = coerceArgToTable(table, 'rawset', 1);
@@ -274,7 +274,7 @@ function rawset(table: LuaType, index: LuaType, value: LuaType): Table {
  * Otherwise, index must be the string "#", and select returns the total number of extra arguments it received.
  * @param {number} index - Index.
  * @param {...*} args - Args.
- * @returns {*}
+ * @returns {LuaType[] | number}
  */
 function select(index: number | '#', ...args: LuaType[]): LuaType[] | number {
   if (index === '#') {
@@ -296,9 +296,9 @@ function select(index: number | '#', ...args: LuaType[]): LuaType[] | number {
  * If the original metatable has a __metatable field, raises an error.
  *
  * This function returns table.
- * @param {Object} table - Table.
- * @param {*} metatable - Metatable.
- * @returns {*}
+ * @param {LuaType} table - Table.
+ * @param {LuaType} metatable - Metatable.
+ * @returns {Table}
  */
 function setmetatable(table: LuaType, metatable: LuaType): Table {
   const TABLE = coerceArgToTable(table, 'setmetatable', 1);
@@ -329,7 +329,7 @@ function setmetatable(table: LuaType, metatable: LuaType): Table {
  * 'B' represents 11, and so forth, with 'Z' representing 35.
  * If the string e is not a valid numeral in the given base, the function returns nil.
  * @param {Event} e - E.
- * @param {*} base - Base.
+ * @param {LuaType} base - Base.
  * @returns {number}
  */
 function tonumber(e: LuaType, base: LuaType): number {
@@ -355,10 +355,10 @@ function tonumber(e: LuaType, base: LuaType): number {
 
 /**
  * This function is similar to pcall, except that it sets a new message handler msgh.
- * @param {*} f - F.
- * @param {*} msgh - Msgh.
+ * @param {LuaType} f - F.
+ * @param {LuaType} msgh - Msgh.
  * @param {...*} args - Args.
- * @returns {Array}
+ * @returns {[false, string] | [true, ...LuaType[]]}
  */
 function xpcall(
   f: LuaType,
@@ -379,9 +379,9 @@ function xpcall(
 
 /**
  * Creates g.
- * @param {Object} cfg - Cfg.
- * @param {*} execChunk - Exec chunk.
- * @returns {*}
+ * @param {Config} cfg - Cfg.
+ * @param {(_G: Table, chunk: string) => LuaType[]} execChunk - Exec chunk.
+ * @returns {Table}
  */
 function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]): Table {
   /**
@@ -395,10 +395,10 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
 
   /**
    * Loads the resource.
-   * @param {*} chunk - Chunk.
+   * @param {LuaType} chunk - Chunk.
    * @param {string} _chunkname - Chunkname.
    * @param {string} _mode - Mode.
-   * @param {*} env - Env.
+   * @param {Table} env - Env.
    * @returns {Array|Function}
    */
   function load(
@@ -431,7 +431,7 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
   /**
    * Handles dofile.
    * @param {string} filename - Filename.
-   * @returns {*}
+   * @returns {LuaType[]}
    */
   function dofile(filename?: LuaType): LuaType[] {
     const res = loadfile(filename);
@@ -448,8 +448,8 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
    * Handles loadfile.
    * @param {string} filename - Filename.
    * @param {string} mode - Mode.
-   * @param {*} env - Env.
-   * @returns {Array}
+   * @param {Table} env - Env.
+   * @returns {[undefined, string] | (() => LuaType[])}
    */
   function loadfile(
     filename?: LuaType,

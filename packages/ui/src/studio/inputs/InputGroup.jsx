@@ -6,7 +6,7 @@ import './InputGroup.css';
 
 /**
  * Renders the InputGroup component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, inside?: boolean, size: string, className?: string, style: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */
 export function InputGroup({ children, inside = false, size, className = '', style, ...props }) {

@@ -136,7 +136,7 @@ export default class PixelVfxOverlayRenderer {
 
   /**
    * Returns the number of currently active pixel effects.
-   * @returns {*}
+   * @returns {number}
    */
   get activeCount() {
     return this.activeEffects.length;

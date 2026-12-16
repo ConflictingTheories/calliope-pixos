@@ -21,7 +21,7 @@ import { Vector } from '@Engine/utils/math/vector.js';
  */
 export default class SaveManager {
   /**
-   * @param {Object} engine - Reference to the engine.
+   * @param {GLEngine} engine - Reference to the engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -185,7 +185,7 @@ export default class SaveManager {
    * Saves the current game state to a slot.
    * @param {number} slotId - The ID of the slot to save to.
    * @param {string} name - A name for the save.
-   * @param {Object} options - Additional save options.
+   * @param {{ namespace?: any, branch?: any, parentId?: string, label?: string, captureScreenshot?: any }} options - Additional save options.
    * @param {boolean} options.captureScreenshot - Whether to capture a screenshot.
    * @returns {Promise<boolean>}
    */
@@ -352,8 +352,8 @@ export default class SaveManager {
 
   /**
    * Collects per-zone state for saving.
-   * @param {Object} world - World instance.
-   * @returns {Object} - Zone states.
+   * @param {World} world - World instance.
+   * @returns {Record<string, any>} - Zone states.
    */
   collectZoneStates(world) {
     const zones = {};
@@ -378,7 +378,7 @@ export default class SaveManager {
    * Loads game state from a slot.
    * @param {number} slotId - The ID of the slot to load from.
    * @returns {Promise<boolean>}
-   * @param {Object} [options] - Options.
+   * @param {{ allowCorrupted?: boolean }} [options] - Options.
    */
   async loadGame(slotId, options = {}) {
     try {
@@ -530,7 +530,7 @@ export default class SaveManager {
 
   /**
    * Applies saved zone states to the world.
-   * @param {Object} world - World instance.
+   * @param {World} world - World instance.
    * @param {Object} zoneStates - Saved zone states.
    */
   applyZoneStates(world, zoneStates) {

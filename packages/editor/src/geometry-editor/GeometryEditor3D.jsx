@@ -508,7 +508,7 @@ const WALKABILITY_BITS = [
 /**
  * Extract upward-facing triangles from shape vertices to build a default walkPoly.
  * @param {Array} [vertices] - Vertices.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function deriveWalkPolyFromVertices(vertices = []) {
   if (!Array.isArray(vertices)) return [];
@@ -535,7 +535,7 @@ export function deriveWalkPolyFromVertices(vertices = []) {
 
 /**
  * Handles auto box uvs.
- * @param {Array} vertices - Vertices.
+ * @param {number[]} vertices - Vertices.
  * @returns {Array}
  */
 function autoBoxUvs(vertices) {
@@ -566,8 +566,8 @@ function autoBoxUvs(vertices) {
 /**
  * Generate a clean Z-up block, ramp, or stepped geometry mesh from parametric sliders
  * with automatic box-projected UVs so creators do not need to edit raw vertices.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ mode?: string, widthX?: number, depthY?: number, heightZ?: number, [key: string]: any }} [options] - Options object.
+ * @returns {{ vertices: Array<any>, surfaces: any, type: number }}
  */
 export function buildParametricShape({
   mode = 'box',
@@ -691,7 +691,7 @@ export function buildParametricShape({
  * @param {number} py - Py.
  * @param {number} a - A.
  * @param {number} b - B.
- * @param {*} c - C.
+ * @param {number} c - C.
  * @returns {boolean}
  */
 function pointInTriangle2D(px, py, a, b, c) {
@@ -718,7 +718,7 @@ function formatTriSummary(tri) {
 
 /**
  * Renders the GeometryPreview component.
- * @param {Object} props - Component props.
+ * @param {{ shape: Record<string, any>, highlightedTriangle?: number, onSelectTriangle?: Function, tilesetData?: Record<string, any>, atlasImage?: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */
 function GeometryPreview({
@@ -1069,7 +1069,7 @@ const ARCH_PRESET_KEYS = ['STAIRS_N', 'OVERPASS_SLAB', 'LADDER_N', 'PILLAR', 'HA
 
 /**
  * Live 2D wireframe preview of the shape's 0..1 surface UV layout.
- * @param {Object} props - Component props.
+ * @param {{ surfaces?: Array<any>, highlightedTriangle?: number }} props - Component props.
  * @returns {JSX.Element}
  */
 function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
@@ -1134,7 +1134,7 @@ function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
 
 /**
  * Edit the package geometry JSON while previewing its triangles in 3D.
- * @param {Object} props - Component props.
+ * @param {{ content: string, documentPath?: string, tilesetData?: Record<string, any>, atlasSrc?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function GeometryEditor3D({
@@ -2023,7 +2023,7 @@ export default function GeometryEditor3D({
 
 /**
  * Renders the ParametricShapeBuilder component.
- * @param {Object} props - Component props.
+ * @param {{ onApply: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function ParametricShapeBuilder({ onApply }) {

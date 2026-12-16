@@ -6,7 +6,7 @@ import './NewNpcIntentDialog.css';
 
 /**
  * Renders the NewPortalIntentDialog component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, onSubmit: Function, maps?: Array<any>, initialContext?: Record<string, any> }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function NewPortalIntentDialog({

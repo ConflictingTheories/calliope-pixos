@@ -6,7 +6,7 @@ import './Button.css';
 
 /**
  * Renders the Button component.
- * @param {Object} props - Component props.
+ * @param {{ children: React.ReactNode, appearance?: string, color: string, size?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Button({

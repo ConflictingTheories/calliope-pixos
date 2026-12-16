@@ -122,7 +122,7 @@ export function mapClipToCanonicalAction(clipName) {
  * a T-pose `'static'` clip.
  * @param {Array} [clipNames] - Clip names.
  * @param {number} [maxClips] - Max clips.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
   const list = Array.isArray(clipNames) ? clipNames.filter(Boolean) : [];
@@ -163,11 +163,11 @@ export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
  *  - Optional ambient ground shadow ellipse
  *
  * Pure function operating on Uint8ClampedArray / Uint8Array (testable in Node).
- * @param {*} rgba - RGBA.
+ * @param {[number, number, number, number]} rgba - RGBA.
  * @param {number} width - Width.
  * @param {number} height - Height.
  * @param {Object} [opts] - Opts.
- * @returns {*}
+ * @returns {Uint8ClampedArray}
  */
 export function stylizeSpriteFrame(rgba, width, height, opts = {}) {
   const {
@@ -276,8 +276,8 @@ export function stylizeSpriteFrame(rgba, width, height, opts = {}) {
 
 /**
  * Builds rig profile.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ cellWidth?: number, cellHeight?: number, dirCount?: number, actions?: Array, [key: string]: any }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function buildRigProfile({
   cellWidth = 96,
@@ -305,8 +305,8 @@ export function buildRigProfile({
  * Generates a complete PixoSpritz v2 sprite definition JSON for a baked sheet,
  * automatically linking discovered 3D clips into canonical PixoSpritz actions
  * (`idle`, `walk`, `run`, `attack`, `skill`, `jump`, `hit`, `die`).
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ spriteId: string, cellWidth?: number, cellHeight?: number, dirCount?: number, [key: string]: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function buildBakedSpriteDefinition({
   spriteId,
@@ -476,7 +476,7 @@ export function buildSpritePixoscriptDeclaration(spriteId, spriteJson) {
 /**
  * Builds the exact copy-pasteable headless Blender CLI command matching the
  * current Sprite Baker configuration.
- * @param {Object} [options] - Options object.
+ * @param {{ blendFile?: string, spriteId?: string, cellWidth?: number, cellHeight?: number, [key: string]: any }} [options] - Options object.
  * @returns {string}
  */
 export function buildBlenderCommand({
@@ -667,7 +667,7 @@ export async function bakeFromGltfViewer(viewer, options = {}) {
  * layer sheet aligns pixel-for-pixel.
  * @param {*} viewer - Viewer.
  * @param {Object} [options] - Options.
- * @returns {Promise<Object>}
+ * @returns {Promise<{ rigProfile: any, layers: Array<any> }>}
  */
 export async function bakeModularLayerSet(viewer, options = {}) {
   const {

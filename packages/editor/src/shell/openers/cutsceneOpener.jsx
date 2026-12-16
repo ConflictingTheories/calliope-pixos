@@ -2,7 +2,7 @@ import { reportSaveOk, reportSaveError } from '../saveStatus.js';
 
 /**
  * Creates cutscene asset loader.
- * @param {Object} options - Options object.
+ * @param {{ zip: JSZip, getData: any, toDataUri: any }} options - Options object.
  * @returns {Function}
  */
 function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
@@ -111,7 +111,7 @@ function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
 
 /**
  * Opens cutscene tool entry.
- * @param {Object} options - Options object.
+ * @param {{ entry: any, zip: JSZip, assets: any, packageFiles?: Array, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
 export async function openCutsceneToolEntry({
@@ -167,8 +167,8 @@ export async function openCutsceneToolEntry({
 
 /**
  * Saves VFX payload.
- * @param {Object} options - Options object.
- * @returns {Promise<*>}
+ * @param {{ vfxData: any, currentPath?: string, findEntryByPath: string, writeFile: any, [key: string]: any }} options - Options object.
+ * @returns {Promise<string>}
  */
 export async function saveVfxPayload({
   vfxData,
@@ -207,8 +207,8 @@ export async function saveVfxPayload({
 
 /**
  * Saves new cutscene.
- * @param {Object} options - Options object.
- * @returns {Promise<*>}
+ * @param {{ data: any, findEntryByPath: string, writeFile: any, refreshPackageView: any, openFile: any }} options - Options object.
+ * @returns {Promise<string>}
  */
 export async function saveNewCutscene({
   data,

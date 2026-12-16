@@ -47,7 +47,7 @@ function pngChunk(type, data) {
  * Encodes PNG.
  * @param {number} width - Width.
  * @param {number} height - Height.
- * @param {*} rgba - RGBA.
+ * @param {[number, number, number, number]} rgba - RGBA.
  * @returns {Array}
  */
 export function encodePng(width, height, rgba) {
@@ -103,7 +103,7 @@ export function lerp(a, b, t) {
  * @param {*} c2 - C2.
  * @param {number} t - T.
  * @param {*} [alphaOverride] - Alpha override.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function mixColor(c1, c2, t, alphaOverride = null) {
   return [
@@ -116,9 +116,9 @@ export function mixColor(c1, c2, t, alphaOverride = null) {
 
 /**
  * Handles shade color.
- * @param {*} c - C.
- * @param {*} factor - Factor.
- * @returns {Array}
+ * @param {number} c - C.
+ * @param {number} factor - Factor.
+ * @returns {Array<any>}
  */
 export function shadeColor(c, factor) {
   // Subtle hue-shifted shading: darker -> slightly cooler/violet, lighter -> slightly warmer
@@ -207,7 +207,7 @@ export class ArtCanvas {
    * Gets pixel.
    * @param {number} x - X.
    * @param {number} y - Y.
-   * @returns {Array}
+   * @returns {number[]|Array<any>}
    */
   getPixel(x, y) {
     const ix = Math.floor(x);
@@ -258,8 +258,8 @@ export class ArtCanvas {
 
   /**
    * Adds glow.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
    * @param {number} radius - Radius.
    * @param {number} col - Col.
    * @param {number} [maxAlpha] - Max alpha.
@@ -281,7 +281,7 @@ export class ArtCanvas {
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {number} w - W.
-   * @param {*} h - H.
+   * @param {number} h - H.
    * @param {number} col - Col.
    */
   fillRect(x, y, w, h, col) {
@@ -300,8 +300,8 @@ export class ArtCanvas {
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {number} w - W.
-   * @param {*} h - H.
-   * @param {*} baseCol - Base col.
+   * @param {number} h - H.
+   * @param {number} baseCol - Base col.
    * @param {number} [lightDir] - Light dir.
    */
   fillShadedRect(x, y, w, h, baseCol, lightDir = -0.35) {
@@ -324,8 +324,8 @@ export class ArtCanvas {
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {number} w - W.
-   * @param {*} h - H.
-   * @param {*} baseCol - Base col.
+   * @param {number} h - H.
+   * @param {number} baseCol - Base col.
    */
   fillBevelRect(x, y, w, h, baseCol) {
     this.fillShadedRect(x, y, w, h, baseCol);
@@ -339,8 +339,8 @@ export class ArtCanvas {
 
   /**
    * Handles fill circle.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
    * @param {number} radius - Radius.
    * @param {number} col - Col.
    */
@@ -356,11 +356,11 @@ export class ArtCanvas {
 
   /**
    * Handles fill shaded ellipse.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
-   * @param {*} rx - Rx.
-   * @param {*} ry - Ry.
-   * @param {*} baseCol - Base col.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
+   * @param {number} rx - Rx.
+   * @param {number} ry - Ry.
+   * @param {number} baseCol - Base col.
    * @param {number} [lightOffsetX] - Light offset x.
    * @param {number} [lightOffsetY] - Light offset y.
    */
@@ -381,10 +381,10 @@ export class ArtCanvas {
 
   /**
    * Handles fill ellipse.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
-   * @param {*} rx - Rx.
-   * @param {*} ry - Ry.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
+   * @param {number} rx - Rx.
+   * @param {number} ry - Ry.
    * @param {number} col - Col.
    */
   fillEllipse(cx, cy, rx, ry, col) {
@@ -400,10 +400,10 @@ export class ArtCanvas {
 
   /**
    * Draws line.
-   * @param {*} x0 - X0.
-   * @param {*} y0 - Y0.
-   * @param {*} x1 - X1.
-   * @param {*} y1 - Y1.
+   * @param {number} x0 - X0.
+   * @param {number} y0 - Y0.
+   * @param {number} x1 - X1.
+   * @param {number} y1 - Y1.
    * @param {number} col - Col.
    * @param {number} [thickness] - Thickness.
    */
@@ -469,7 +469,7 @@ export class ArtCanvas {
   /**
    * Blits a sub-canvas onto this canvas, applying a crisp dark hue-shifted
    * pixel-art outline around opaque sprite pixels (excluding ground shadows).
-   * @param {*} sub - Sub.
+   * @param {string} sub - Sub.
    * @param {number} dx - Dx.
    * @param {number} dy - Dy.
    * @param {Array} [outlineColor] - Outline color.
@@ -976,9 +976,9 @@ export function generateGardenTilesetAtlas() {
 /**
  * Draws a crisp 3-band anime cel-shaded polygon with optional colored-ink outline
  * and rim-light edge (Disgaea 2 / Disgaea 5 2.5HD style).
- * @param {*} sub - Sub.
+ * @param {string} sub - Sub.
  * @param {Array} points - Points.
- * @param {*} baseCol - Base col.
+ * @param {number} baseCol - Base col.
  * @param {Object} [opts] - Opts.
  */
 function fillCelPoly(sub, points, baseCol, opts = {}) {
@@ -1040,12 +1040,12 @@ function fillCelPoly(sub, points, baseCol, opts = {}) {
 
 /**
  * Draws a crisp 3-band anime cel-shaded ellipse with optional dark-ink border.
- * @param {*} sub - Sub.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} rx - Rx.
- * @param {*} ry - Ry.
- * @param {*} baseCol - Base col.
+ * @param {string} sub - Sub.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} rx - Rx.
+ * @param {number} ry - Ry.
+ * @param {number} baseCol - Base col.
  * @param {Object} [opts] - Opts.
  */
 function fillCelEllipse(sub, cx, cy, rx, ry, baseCol, opts = {}) {
@@ -1080,9 +1080,9 @@ function fillCelEllipse(sub, cx, cy, rx, ry, baseCol, opts = {}) {
 /**
  * Expressive Disgaea-style anime eye (7x9px detail on 96x128 canvas):
  * curved upper eyelash, sclera shadow, 3-tone iris, pupil, twin catchlights.
- * @param {*} sub - Sub.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
+ * @param {CanvasRenderingContext2D} sub - Sub.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
  * @param {*} irisCol - Iris col.
  * @param {Object} [opts] - Opts.
  */
@@ -1116,7 +1116,7 @@ function drawAnimeEye(sub, cx, cy, irisCol, opts = {}) {
 /**
  * Handles mirror canvas x.
  * @param {string} src - Src.
- * @returns {*}
+ * @returns {ArtCanvas}
  */
 function mirrorCanvasX(src) {
   const out = new ArtCanvas(src.width, src.height);
@@ -1136,8 +1136,8 @@ function mirrorCanvasX(src) {
 /**
  * Renders Disgaea-proportioned 2.5HD humanoid heroes & NPCs (Aurelia, Bramble, Elder Rowan)
  * natively at 96x128 with layered armor, billowing cape, weapons, and expressive anime faces.
- * @param {*} sub - Sub.
- * @param {Object} spec - Spec.
+ * @param {CanvasRenderingContext2D} sub - Sub.
+ * @param {string} spec - Spec.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */
@@ -1839,7 +1839,7 @@ function drawHiResHumanoid(sub, spec, dir, frame) {
 
 /**
  * Draws hi res wisp keeper.
- * @param {*} sub - Sub.
+ * @param {string} sub - Sub.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */
@@ -1930,7 +1930,7 @@ function drawHiResWispKeeper(sub, dir, frame) {
 
 /**
  * Draws hi res thornstalker.
- * @param {*} sub - Sub.
+ * @param {CanvasRenderingContext2D} sub - Sub.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */
@@ -2067,7 +2067,7 @@ function drawHiResThornstalker(sub, dir, frame) {
 
 /**
  * Draws hi res gilded golem.
- * @param {*} sub - Sub.
+ * @param {CanvasRenderingContext2D} sub - Sub.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */
@@ -2218,7 +2218,7 @@ function drawHiResGildedGolem(sub, dir, frame) {
 
 /**
  * Draws hi res blight moth.
- * @param {*} sub - Sub.
+ * @param {string} sub - Sub.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
  */
@@ -2294,7 +2294,7 @@ function drawHiResBlightMoth(sub, dir, frame) {
 /**
  * Handles generate character sheet.
  * @param {string} id - ID.
- * @param {Object} spec - Spec.
+ * @param {{ outline?: any }} spec - Spec.
  * @returns {*}
  */
 export function generateCharacterSheet(id, spec) {
@@ -2334,7 +2334,7 @@ export function generateCharacterSheet(id, spec) {
 /**
  * Handles generate portrait.
  * @param {string} id - ID.
- * @param {Object} spec - Spec.
+ * @param {string} spec - Spec.
  * @returns {*}
  */
 export function generatePortrait(id, spec) {

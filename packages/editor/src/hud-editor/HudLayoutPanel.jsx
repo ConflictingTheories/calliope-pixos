@@ -17,7 +17,7 @@ import { Button, Input } from '@pixospritz/ui/studio';
 
 /**
  * Renders the HudLayoutPanel component.
- * @param {Object} props - Component props.
+ * @param {{ layout: Record<string, any>, onChange: Function, availableMaps?: Array<any>, onPreviewZoneTheme?: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function HudLayoutPanel({

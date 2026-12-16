@@ -9,11 +9,11 @@
 
 /**
  * Bresenham line rasterization returning integer `[x, y]` grid coordinates.
- * @param {*} x0 - X0.
- * @param {*} y0 - Y0.
- * @param {*} x1 - X1.
- * @param {*} y1 - Y1.
- * @returns {*}
+ * @param {number} x0 - X0.
+ * @param {number} y0 - Y0.
+ * @param {number} x1 - X1.
+ * @param {number} y1 - Y1.
+ * @returns {Array<any>}
  */
 export function lineCells(x0, y0, x1, y1) {
   const out = [];
@@ -80,12 +80,12 @@ export function resolveAutotileVariant(x, y, baseTile, grid, tiles, autotileEnab
  * Recompute autotile variants for the four cardinal neighbours of `(cx, cy)`.
  * Mutates `grid` in place (expected to be a freshly cloned grid).
  * @param {string} grid - Grid.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
  * @param {*} stem - Stem.
  * @param {Array} tiles - Tiles.
  * @param {*} autotileEnabled - Autotile enabled.
- * @returns {*}
+ * @returns {PixelGrid}
  */
 export function refreshAutotileNeighbors(grid, cx, cy, stem, tiles, autotileEnabled) {
   if (!autotileEnabled || !tiles || !stem) return grid;
@@ -111,7 +111,7 @@ export function refreshAutotileNeighbors(grid, cx, cy, stem, tiles, autotileEnab
  * @param {string} grid - Grid.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @param {Object} options - Options object.
+ * @param {{ op: any, currentHeight: number, inBounds: any }} options - Options object.
  * @returns {number}
  */
 export function computeHeightOpAt(grid, x, y, { op, currentHeight, inBounds }) {

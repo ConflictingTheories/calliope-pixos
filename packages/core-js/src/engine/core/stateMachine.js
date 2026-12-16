@@ -26,8 +26,8 @@
 
 /**
  * Creates machine.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ initial: any, context?: any, states: any }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function createMachine({ initial, context = {}, states } = {}) {
   if (!initial) throw new Error('createMachine: initial state is required');
@@ -69,7 +69,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
    * Sends a message or event.
    * @param {Event} event - Event.
    * @param {Object} payload - Payload.
-   * @returns {Object}
+   * @returns {{ state: any, prevState: any, handled: boolean, ctx: any }}
    */
   function send(event, payload) {
     const eventName = typeof event === 'string' ? event : event.type;
@@ -184,7 +184,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
 
   /**
    * Serializes this instance to a plain JSON-compatible object.
-   * @returns {Object}
+   * @returns {{ state: any, ctx: Record<string, any> }}
    */
   function toJSON() {
     return { state: current, ctx: { ...ctx } };

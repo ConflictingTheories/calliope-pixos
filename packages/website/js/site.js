@@ -108,7 +108,7 @@
 
   /**
    * Handles studio remix URL.
-   * @param {Object} item - Item.
+   * @param {{ pxzUrl?: string }} item - Item.
    * @returns {string}
    */
   function studioRemixUrl(item) {
@@ -135,7 +135,7 @@
 
   /**
    * Handles world artwork URL.
-   * @param {Object} item - Item.
+   * @param {{ id?: string }} item - Item.
    * @returns {string}
    */
   function worldArtworkUrl(item) {
@@ -145,7 +145,7 @@
 
   /**
    * Packs artwork URL.
-   * @param {Object} item - Item.
+   * @param {{ id?: string }} item - Item.
    * @returns {string}
    */
   function packArtworkUrl(item) {

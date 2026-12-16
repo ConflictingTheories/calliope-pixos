@@ -91,7 +91,7 @@ const Easing = {
  */
 export default class CameraEffects {
   /**
-   * @param {Object} camera - Reference to the Camera instance
+   * @param {Camera} camera - Reference to the Camera instance
    */
   constructor(camera) {
     this.camera = camera;
@@ -173,7 +173,7 @@ export default class CameraEffects {
 
   /**
    * Start a screen shake effect
-   * @param {Object} options - Shake configuration
+   * @param {{ intensity?: any, duration?: number, decay?: any, type?: string, frequency?: any }} options - Shake configuration
    * @param {number} options.intensity - Shake intensity (pixels/units)
    * @param {number} options.duration - Duration in seconds
    * @param {number} [options.decay=0.9] - Decay rate per frame (0-1)
@@ -266,7 +266,7 @@ export default class CameraEffects {
   /**
    * Start smooth camera follow
    * @param {Object} target - Object to follow (must have position property)
-   * @param {Object} options - Follow configuration
+   * @param {{ offset?: any, smoothness?: any, deadzone?: any, bounds?: AABB }} options - Follow configuration
    * @param {Vector} [options.offset] - Offset from target
    * @param {number} [options.smoothness=0.1] - Follow smoothness (0-1)
    * @param {Vector} [options.deadzone] - Deadzone before camera moves
@@ -412,7 +412,7 @@ export default class CameraEffects {
 
   /**
    * Flash the screen with a color
-   * @param {Object} options - Flash configuration
+   * @param {{ color?: string, duration?: number }} options - Flash configuration
    * @param {number[]} [options.color=[1,1,1,1]] - RGBA color
    * @param {number} [options.duration=0.1] - Duration in seconds
    */
@@ -452,7 +452,7 @@ export default class CameraEffects {
 
   /**
    * Fade the screen to/from a color
-   * @param {Object} options - Fade configuration
+   * @param {{ targetAlpha?: number, duration?: number, color?: string, easing?: any, onComplete?: Function }} options - Fade configuration
    * @param {number} options.targetAlpha - Target alpha (0 = transparent, 1 = opaque)
    * @param {number} [options.duration=1] - Duration in seconds
    * @param {number[]} [options.color=[0,0,0,1]] - RGB color

@@ -19,7 +19,7 @@ const path = require('node:path');
 
 /**
  * Loads libs.
- * @returns {Promise<Object>}
+ * @returns {Promise<{ validator: any, migrations: any, semantic: any, graph: any }>}
  */
 async function loadLibs() {
   const validator = await import('../src/validator.js');
@@ -32,7 +32,7 @@ async function loadLibs() {
 /**
  * Reads JSON.
  * @param {*} p - P.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function readJson(p) {
   try {
@@ -81,7 +81,7 @@ async function lazyJszip() {
 /**
  * Lists dir recursive.
  * @param {string} dir - Dir.
- * @param {*} [base] - Base.
+ * @param {string} [base] - Base.
  * @param {Array} [out] - Out.
  * @returns {*}
  */
@@ -96,7 +96,7 @@ function listDirRecursive(dir, base = dir, out = []) {
 
 /**
  * Handles cmd validate.
- * @param {Array} args - Args.
+ * @param {{ includes?: any, indexOf?: any }} args - Args.
  * @param {Object} libs - Libs.
  * @returns {Promise<*>}
  */
@@ -125,7 +125,7 @@ async function cmdValidate(args, libs) {
 
 /**
  * Handles cmd migrate.
- * @param {Array} args - Args.
+ * @param {{ indexOf?: any }} args - Args.
  * @param {Object} libs - Libs.
  * @returns {Promise<void>}
  */
@@ -149,7 +149,7 @@ async function cmdMigrate(args, libs) {
 
 /**
  * Handles cmd pack.
- * @param {Array} args - Args.
+ * @param {{ indexOf?: any }} args - Args.
  * @returns {Promise<void>}
  */
 async function cmdPack(args) {
@@ -170,7 +170,7 @@ async function cmdPack(args) {
 
 /**
  * Handles cmd unpack.
- * @param {Array} args - Args.
+ * @param {{ indexOf?: any }} args - Args.
  * @returns {Promise<void>}
  */
 async function cmdUnpack(args) {

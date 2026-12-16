@@ -4,7 +4,7 @@ import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
 /**
  * Evaluates condition.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} [expr] - Expr.
  * @returns {boolean}
  */
@@ -133,9 +133,9 @@ export function evaluateCondition(player, expr = '') {
 
 /**
  * Handles zone command.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} zoneId - Zone ID.
- * @param {Object} [options] - Options.
+ * @param {{ effect?: any, duration?: number }} [options] - Options.
  * @returns {Promise<void>}
  */
 export async function handleZoneCommand(player, zoneId, options = {}) {
@@ -162,11 +162,11 @@ export async function handleZoneCommand(player, zoneId, options = {}) {
 
 /**
  * Handles sprite command.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} targetId - Target ID.
- * @param {*} subcmd - Subcmd.
+ * @param {string} subcmd - Subcmd.
  * @param {Array} [params] - Params.
- * @param {Object} [args] - Args.
+ * @param {{ name?: string, duration?: number }} [args] - Args.
  * @returns {Promise<void>}
  */
 export async function handleSpriteCommand(player, targetId, subcmd, params = [], args = {}) {
@@ -240,7 +240,7 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
 
 /**
  * Handles parallel.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {*} events - Events.
  * @returns {Promise<void>}
  */
@@ -252,7 +252,7 @@ export async function handleParallel(player, events) {
 
 /**
  * Handles hitstop.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {number} duration - Duration.
  */
 export function handleHitstop(player, duration) {
@@ -265,9 +265,9 @@ export function handleHitstop(player, duration) {
 
 /**
  * Handles stage mode.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} unitId - Unit ID.
- * @param {Object} [options] - Options.
+ * @param {{ duration?: number, distance?: any, yaw?: any, pitch?: any, [key: string]: any }} [options] - Options.
  * @returns {Promise<void>}
  */
 export async function handleStageMode(player, unitId, options = {}) {
@@ -301,8 +301,8 @@ export async function handleStageMode(player, unitId, options = {}) {
 
 /**
  * Handles live3d.
- * @param {Object} player - Player.
- * @param {*} enabled - Enabled.
+ * @param {PxcPlayer} player - Player.
+ * @param {boolean} enabled - Enabled.
  */
 export function handleLive3d(player, enabled) {
   const cam = player.engine?.renderManager?.camera;
@@ -328,10 +328,10 @@ export function handleLive3d(player, enabled) {
 
 /**
  * Handles do action.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {*} actor - Actor.
  * @param {*} verb - Verb.
- * @param {Object} [args] - Args.
+ * @param {{ duration?: number, x?: number, y?: number, intensity?: any }} [args] - Args.
  * @returns {Promise<void>}
  */
 export async function doAction(player, actor, verb, args = {}) {
@@ -384,9 +384,9 @@ export async function doAction(player, actor, verb, args = {}) {
 
 /**
  * Handles do hook.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {string} action - Action.
- * @param {Array} args - Args.
+ * @param {{ name?: string, value?: any }} args - Args.
  * @returns {Promise<void>}
  */
 export async function doHook(player, action, args) {
@@ -453,7 +453,7 @@ export async function doHook(player, action, args) {
 
 /**
  * Handles do transition.
- * @param {Object} player - Player.
+ * @param {PxcPlayer} player - Player.
  * @param {*} effect - Effect.
  * @param {Object} [options] - Options.
  * @returns {Promise<void>}

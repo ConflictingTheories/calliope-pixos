@@ -3,9 +3,9 @@
  *
  * Menus are UI overlays: main menu, pause menu, inventory, dialog boxes.
  * Defined as data (JSON), rendered by the player's UI layer.
- * @param {Object} item - Item.
+ * @param {string} item - Item.
  * @param {number} index - Index.
- * @returns {Object}
+ * @returns {{ id: string, label: any, action: Action, enabled: boolean }|{ id: string, label: string, action: string, enabled: boolean }|{ id: string, label: string, enabled: boolean }}
  */
 
 function normalizeMenuItem(item, index) {
@@ -41,7 +41,7 @@ function normalizeMenuItem(item, index) {
 export class MenuManager {
   /**
    * Creates a new MenuManager instance.
-   * @param {Object} engine - Engine.
+   * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
     this.engine = engine;
@@ -52,7 +52,7 @@ export class MenuManager {
 
   /**
    * Gets world.
-   * @returns {*}
+   * @returns {null}
    */
   _getWorld() {
     return this.engine?.spritz?.world || this.engine?.world || null;

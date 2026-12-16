@@ -18,13 +18,13 @@ import { CHARACTER_SCHEMA_PRESETS, RIG_PROFILES } from 'pixospritz-specs';
 
 /**
  * Creates box primitive.
- * @param {*} cx - Cx.
- * @param {*} cy - Cy.
- * @param {*} cz - Cz.
- * @param {*} sx - Sx.
- * @param {*} sy - Sy.
- * @param {*} sz - Sz.
- * @returns {Object}
+ * @param {number} cx - Cx.
+ * @param {number} cy - Cy.
+ * @param {number} cz - Cz.
+ * @param {number} sx - Sx.
+ * @param {number} sy - Sy.
+ * @param {number} sz - Sz.
+ * @returns {{ positions: Array<any>, normals: Array<any>, uvs: Array<any>, indices: Array<any> }}
  */
 function makeBoxPrimitive(cx, cy, cz, sx, sy, sz) {
   const hx = sx * 0.5;
@@ -114,7 +114,7 @@ function makeBoxPrimitive(cx, cy, cz, sx, sy, sz) {
 /**
  * Merges primitives.
  * @param {*} parts - Parts.
- * @returns {Object}
+ * @returns {{ positions: Array<any>, normals: Array<any>, uvs: Array<any>, indices: Array<any> }}
  */
 function mergePrimitives(parts) {
   const positions = [];
@@ -135,7 +135,7 @@ function mergePrimitives(parts) {
 /**
  * Handles hex to rgba01.
  * @param {string} [hex] - Hex.
- * @returns {Array}
+ * @returns {Array<any>|number[]}
  */
 function hexToRgba01(hex = '#94a3b8') {
   const clean = String(hex || '#94a3b8').replace(/^#/, '');
@@ -346,8 +346,8 @@ export function generateProceduralGlb(opts = {}) {
 
 /**
  * Handles generate procedural map.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ id?: string, name?: string, width?: number, height?: number, [key: string]: any }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function generateProceduralMap({
   id = 'generated_zone',
@@ -457,8 +457,8 @@ const TINY_PNG_BASE64 =
 
 /**
  * Handles generate procedural overlay sheet.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ id?: string, slot?: string, primaryColor?: string, secondaryColor?: string, rigProfileId?: string }} [options] - Options object.
+ * @returns {{ config: Record<string, any>, image: any, path: string, imagePath: string }}
  */
 export function generateProceduralOverlaySheet({
   id = 'overlay_part',
@@ -573,8 +573,8 @@ export function generateProceduralOverlaySheet({
 
 /**
  * Handles generate network config.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ mode?: string, maxPlayers?: number, tickRate?: number, serverUrl?: string, [key: string]: any }} [options] - Options object.
+ * @returns {{ config: Record<string, any>, script: string }}
  */
 export function generateNetworkConfig({
   mode = 'coop-zones',
@@ -611,8 +611,8 @@ export function generateNetworkConfig({
 
 /**
  * Handles generate character build offline.
- * @param {Object} [options] - Options object.
- * @returns {Object}
+ * @param {{ id?: string, name?: string, role?: string, preset?: string, sprite?: Sprite }} [options] - Options object.
+ * @returns {Record<string, any>}
  */
 export function generateCharacterBuildOffline({
   id = 'hero_custom',

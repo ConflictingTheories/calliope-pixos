@@ -630,7 +630,7 @@ export default class AudioSystem {
    * phase-locked when mixed dynamically via `setStemWeight()`.
    * @param {string} groupId - Group ID.
    * @param {Object} [stems] - Stems.
-   * @param {Object} [options] - Options.
+   * @param {{ fadeOut?: any }} [options] - Options.
    * @returns {Promise<boolean>}
    */
   async playStems(groupId, stems = {}, options = {}) {

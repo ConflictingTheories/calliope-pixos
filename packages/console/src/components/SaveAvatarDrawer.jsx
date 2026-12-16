@@ -17,7 +17,7 @@ function formatTimestamp(ts) {
 
 /**
  * Renders the SaveAvatarDrawer component.
- * @param {Object} props - Component props.
+ * @param {{ slots: Array<any>, maxSlots: number, activeAvatarName: string, saveNotice: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function SaveAvatarDrawer({

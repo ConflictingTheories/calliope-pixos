@@ -46,7 +46,7 @@ const FORMATS = [
 
 /**
  * Renders the ExportDialog component.
- * @param {Object} props - Component props.
+ * @param {{ open: boolean, onClose: Function, zip: Record<string, any>, repository: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function ExportDialog({

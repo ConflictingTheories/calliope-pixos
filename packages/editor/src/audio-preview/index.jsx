@@ -23,7 +23,7 @@ import './audio-preview.css';
  *    file.  Supported formats include mp3, wav and ogg.  If
  *    content is undefined or null the component will render
  *    nothing.
- * @param {*} seconds - Seconds.
+ * @param {number} seconds - Seconds.
  * @returns {string}
  */
 const formatDuration = seconds => {
@@ -39,7 +39,7 @@ const formatDuration = seconds => {
  * Handles derive metadata from content.
  * @param {React.ReactNode} content - Content.
  * @param {number} [byteLength] - Byte length.
- * @returns {Object}
+ * @returns {Record<string, any>|{ format: string, sizeBytes: any, sizeLabel: string }}
  */
 const deriveMetadataFromContent = (content, byteLength = 0) => {
   const empty = {
@@ -79,7 +79,7 @@ const deriveMetadataFromContent = (content, byteLength = 0) => {
 
 /**
  * Renders the AudioPreview component.
- * @param {Object} props - Component props.
+ * @param {{ content: any }} props - Component props.
  * @returns {JSX.Element}
  */
 const AudioPreview = ({ content }) => {

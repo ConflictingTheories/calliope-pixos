@@ -50,7 +50,7 @@ export function deriveProjectId(manifestData, hasZip) {
  * @param {number} [params.autosaveIntervalMs=30000]
  * @param {React.MutableRefObject<() => boolean>} [params.hasExternalDirtyRef]
  * @param {React.MutableRefObject<() => (void|Promise<void>)>} [params.onAutosaveExternalRef]
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function useProjectArchitecture({
   sessionRef,

@@ -7,7 +7,7 @@ import './IconButton.css';
 
 /**
  * Renders the IconButton component.
- * @param {Object} props - Component props.
+ * @param {{ icon: React.ReactNode, circle?: boolean, className?: string, children: React.ReactNode }} props - Component props.
  * @returns {JSX.Element}
  */
 export function IconButton({ icon, circle = false, className = '', children, ...props }) {

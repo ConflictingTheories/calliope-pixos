@@ -26,7 +26,7 @@ import './menu-editor.css';
 
 /**
  * Renders the BLANK_MENU component.
- * @returns {Object}
+ * @returns {{ title: string, items: Array<any> }}
  */
 const BLANK_MENU = () => ({
   title: 'Main Menu',
@@ -67,7 +67,7 @@ const SLUG = value =>
 /**
  * Normalise any accepted menu document into `{ menus: { [id]: menu } }`.
  * @param {string} raw - Raw.
- * @returns {Object}
+ * @returns {{ menus: { main-menu: any } }|{ menus: Record<string, any> }|{ isZoneMenu: boolean, menus: Record<string, any> }}
  */
 export function normalizeMenusDocument(raw) {
   if (!raw || typeof raw !== 'object') return { menus: { 'main-menu': BLANK_MENU() } };
@@ -133,7 +133,7 @@ export function normalizeMenusDocument(raw) {
 /**
  * Preserve menu-level metadata the engine understands (never drop fields).
  * @param {Object} menu - Menu.
- * @returns {*}
+ * @returns {Record<string, any>}
  */
 function sanitizeMenuMeta(menu) {
   const meta = {};
@@ -146,7 +146,7 @@ function sanitizeMenuMeta(menu) {
 /**
  * Sanitizes items.
  * @param {Array} items - Items.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 function sanitizeItems(items) {
   if (!Array.isArray(items)) return [];
@@ -174,7 +174,7 @@ const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
 
 /**
  * Renders the MenuEditor component.
- * @param {Object} props - Component props.
+ * @param {{ content: string, onSave: Function, tabId?: string, documentPath?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function MenuEditor({
@@ -1048,8 +1048,8 @@ export default function MenuEditor({
 /**
  * Handles unique item ID.
  * @param {Array} items - Items.
- * @param {*} base - Base.
- * @returns {*}
+ * @param {string} base - Base.
+ * @returns {string}
  */
 function uniqueItemId(items, base) {
   let id = base;
@@ -1063,7 +1063,7 @@ function uniqueItemId(items, base) {
  * A menu-id field that keeps its own draft while typing and only commits
  * (slugs + renames) on blur / Enter. Binding straight to the slugged key
  * made the field erase itself on every keystroke.
- * @param {Object} props - Component props.
+ * @param {{ value: string, onCommit: Function }} props - Component props.
  * @returns {JSX.Element}
  */
 function MenuIdField({ value, onCommit }) {

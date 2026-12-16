@@ -30,7 +30,7 @@ const DEFAULT_OUTPUT_DIR = path.join(__dirname, '..', 'core-c', 'src', 'generate
 
 /**
  * Parse command line arguments.
- * @returns {Object}
+ * @returns {{ outputDir: any }}
  */
 function parseArgs() {
     const args = process.argv.slice(2);
@@ -91,7 +91,7 @@ function headerPostamble(filename) {
 
 /**
  * Generate C code from directions.json.
- * @param {Object} spec - Spec.
+ * @param {{ directions?: any, byIndex?: number, opposite?: any, clockwise?: any, counterClockwise?: any }} spec - Spec.
  * @returns {*}
  */
 function generateDirections(spec) {
@@ -208,7 +208,7 @@ function generateDirections(spec) {
 
 /**
  * Generate C code from events.json.
- * @param {Object} spec - Spec.
+ * @param {{ events?: any, categories?: any }} spec - Spec.
  * @returns {*}
  */
 function generateEvents(spec) {
@@ -256,7 +256,7 @@ function generateEvents(spec) {
 
 /**
  * Generate C code from shader-types.json.
- * @param {Object} spec - Spec.
+ * @param {{ shaderTypes?: any, uniformTypes?: any }} spec - Spec.
  * @returns {*}
  */
 function generateShaderTypes(spec) {

@@ -24,7 +24,7 @@ const GLB_JSON_CHUNK = 0x4e4f534a; // "JSON"
  * Converts a string into a URL-friendly slug.
  * @param {string} name - Name.
  * @param {string} [fallback] - Fallback.
- * @returns {*}
+ * @returns {string}
  */
 function slugify(name, fallback = 'model') {
   const s = String(name || '')
@@ -78,7 +78,7 @@ export function parseGltfHeader(input) {
  * skinning metadata, animation clips, and external URI dependencies.
  * @param {string} fileName
  * @param {string|object|Uint8Array|ArrayBuffer} input
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function inspectGltfModel(fileName, input) {
   const { json, isGlb } = parseGltfHeader(input);

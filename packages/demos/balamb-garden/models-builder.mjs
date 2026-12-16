@@ -58,10 +58,10 @@ class ObjMeshBuilder {
 
   /**
    * Adds tri.
-   * @param {*} mat - Mat.
+   * @param {Float32Array|number[]} mat - Mat.
    * @param {number} a - A.
    * @param {number} b - B.
-   * @param {*} c - C.
+   * @param {number} c - C.
    * @param {number} [uvU] - UV u.
    * @param {number} [uvV] - UV v.
    */
@@ -97,11 +97,11 @@ class ObjMeshBuilder {
 
   /**
    * Adds quad.
-   * @param {*} mat - Mat.
+   * @param {Float32Array|number[]} mat - Mat.
    * @param {number} a - A.
    * @param {number} b - B.
-   * @param {*} c - C.
-   * @param {*} d - D.
+   * @param {number} c - C.
+   * @param {number} d - D.
    * @param {number} [uvU] - UV u.
    * @param {number} [uvV] - UV v.
    */
@@ -112,13 +112,13 @@ class ObjMeshBuilder {
 
   /**
    * Adds box.
-   * @param {*} mat - Mat.
-   * @param {*} cx - Cx.
-   * @param {*} cy - Cy.
-   * @param {*} cz - Cz.
-   * @param {*} sx - Sx.
-   * @param {*} sy - Sy.
-   * @param {*} sz - Sz.
+   * @param {Float32Array|number[]} mat - Mat.
+   * @param {number} cx - Cx.
+   * @param {number} cy - Cy.
+   * @param {number} cz - Cz.
+   * @param {number} sx - Sx.
+   * @param {number} sy - Sy.
+   * @param {number} sz - Sz.
    * @param {number} [uvU] - UV u.
    */
   addBox(mat, cx, cy, cz, sx, sy, sz, uvU = 0.5) {
@@ -141,12 +141,12 @@ class ObjMeshBuilder {
 
   /**
    * Adds cylinder frustum.
-   * @param {*} mat - Mat.
-   * @param {*} cx - Cx.
-   * @param {*} y0 - Y0.
-   * @param {*} cz - Cz.
-   * @param {*} r0 - R0.
-   * @param {*} r1 - R1.
+   * @param {Float32Array|number[]} mat - Mat.
+   * @param {number} cx - Cx.
+   * @param {number} y0 - Y0.
+   * @param {number} cz - Cz.
+   * @param {number} r0 - R0.
+   * @param {number} r1 - R1.
    * @param {number} height - Height.
    * @param {number} [segments] - Segments.
    * @param {number} [uvU] - UV u.
@@ -178,12 +178,12 @@ class ObjMeshBuilder {
 
   /**
    * Adds ring.
-   * @param {*} mat - Mat.
-   * @param {*} cx - Cx.
-   * @param {*} y0 - Y0.
-   * @param {*} cz - Cz.
-   * @param {*} rInner - R inner.
-   * @param {*} rOuter - R outer.
+   * @param {Float32Array|number[]} mat - Mat.
+   * @param {number} cx - Cx.
+   * @param {number} y0 - Y0.
+   * @param {number} cz - Cz.
+   * @param {number} rInner - R inner.
+   * @param {number} rOuter - R outer.
    * @param {number} height - Height.
    * @param {number} [segments] - Segments.
    * @param {number} [uvU] - UV u.
@@ -214,7 +214,7 @@ class ObjMeshBuilder {
 
   /**
    * Handles to outputs.
-   * @returns {Object}
+   * @returns {Record<string, any>}
    */
   toOutputs() {
     const mtlName = `${this.name}.mtl`;
@@ -415,7 +415,7 @@ function buildBalambHarborShip() {
 
 /**
  * Handles generate ff8 models.
- * @returns {Array}
+ * @returns {Array<any>}
  */
 export function generateFF8Models() {
   return [

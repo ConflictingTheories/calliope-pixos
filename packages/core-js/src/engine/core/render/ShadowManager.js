@@ -428,7 +428,7 @@ export default class ShadowManager {
    * @param {*} cam - Cam.
    * @param {number} [fallbackX] - Fallback x.
    * @param {number} [fallbackY] - Fallback y.
-   * @returns {Array}
+   * @returns {Array<any>}
    */
   _getCameraFocusPoint(cam, fallbackX = 0, fallbackY = 0) {
     if (!cam) return [fallbackX, fallbackY, 0];

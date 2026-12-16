@@ -15,8 +15,8 @@ import { computeSnappedPlacement } from '../model/placementSnap.js';
 
 /**
  * React hook that manages map entities.
- * @param {Object} options - Options object.
- * @returns {Object}
+ * @param {{ cells: any, heights: any, attributes: any, currentHeight: number, [key: string]: any }} options - Options object.
+ * @returns {Record<string, any>}
  */
 export function useMapEntities({
   cells,
@@ -416,7 +416,7 @@ export function useMapEntities({
 
   /**
    * Handles duplicate entity.
-   * @param {Object} item - Item.
+   * @param {{ pos?: { x: number, y: number, z?: number }, id?: string }} item - Item.
    * @param {string} kind - Kind.
    */
   function duplicateEntity(item, kind) {

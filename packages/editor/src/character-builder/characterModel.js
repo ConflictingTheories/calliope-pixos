@@ -181,9 +181,9 @@ export function getRoleMeta(roleId) {
 
 /**
  * Normalizes `manifest.player` and `manifest.byoc` into a predictable editor/runtime structure.
- * @param {Object} [manifest] - Manifest.
+ * @param {Record<string, any>} [manifest] - Manifest.
  * @param {Array} [rosterEntries] - Roster entries.
- * @returns {Object}
+ * @returns {Record<string, any>}
  */
 export function normalizePlayerConfig(manifest = null, rosterEntries = []) {
   const rawPlayer = manifest?.player || {};
@@ -260,7 +260,7 @@ export function inferCharacterRole(charData = {}, playerConfig = null) {
  * annotating each entry with live party/leader/BYOC badges.
  * @param {Array} [rosterEntries] - Roster entries.
  * @param {*} [playerConfig] - Player config.
- * @returns {*}
+ * @returns {{ playable: Array<any>, npc: Array<any>, enemy: Array<any> }}
  */
 export function groupRosterByRole(rosterEntries = [], playerConfig = null) {
   const cfg = playerConfig || normalizePlayerConfig(null, rosterEntries);

@@ -50,7 +50,7 @@ import {
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
 
-/** Renders the UnifiedMapEditor component. @param {Object} props - Component props. @returns {JSX.Element} */
+/** Renders the UnifiedMapEditor component. @param {{ content: any, onSave: Function, tileset: Record<string, any>, geometry: Record<string, any>, [key: string]: any }} props - Component props. @returns {JSX.Element} */
 function UnifiedMapEditor({
   content,
   onSave,
