@@ -27,6 +27,8 @@ const DEFAULT_MODAL_STATE = {
 /**
  * Centralized modal, dialog, and panel visibility controller for PixoSpritz Studio (ED-01).
  * Owns all shell modal open flags and their associated payload/context states.
+ * @param {Object} [initialState] - Initial state.
+ * @returns {Object}
  */
 export function useModalManager(initialState = {}) {
   const [modals, setModals] = useState(() => ({ ...DEFAULT_MODAL_STATE, ...initialState }));

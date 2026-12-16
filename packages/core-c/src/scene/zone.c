@@ -21,6 +21,12 @@
 
 static int next_zone_obj_id = 1;
 
+/**
+ * Init for zone.
+ * @param zone Zone.
+ * @param id Id.
+ * @param world World.
+ */
 void zone_init(Zone* zone, const char* id, struct World* world) {
     memset(zone, 0, sizeof(Zone));
     zone->obj_id = next_zone_obj_id++;
@@ -30,6 +36,15 @@ void zone_init(Zone* zone, const char* id, struct World* world) {
     zone->has_heights = false;
 }
 
+/**
+ * Load data for zone.
+ * @param zone Zone.
+ * @param bounds Bounds.
+ * @param cells Cells.
+ * @param heights Heights.
+ * @param tileset Tileset.
+ * @return bool result.
+ */
 bool zone_load_data(Zone* zone, int bounds[4], int* cells, float* heights, Tileset* tileset) {
     if (!zone || !bounds || !cells || !tileset) {
         return false;
@@ -87,6 +102,10 @@ bool zone_load_data(Zone* zone, int bounds[4], int* cells, float* heights, Tiles
     return true;
 }
 
+/**
+ * Zone generate mesh.
+ * @param zone Zone.
+ */
 void zone_generate_mesh(Zone* zone) {
     if (!zone || !zone->tileset) return;
     
@@ -206,6 +225,13 @@ void zone_generate_mesh(Zone* zone) {
     printf("Zone mesh generated: %d vertices\n", vertex_idx);
 }
 
+/**
+ * Get height for zone.
+ * @param zone Zone.
+ * @param x X.
+ * @param y Y.
+ * @return float result.
+ */
 float zone_get_height(Zone* zone, float x, float y) {
     if (!zone || !zone->loaded) return 0.0f;
     
@@ -227,6 +253,13 @@ float zone_get_height(Zone* zone, float x, float y) {
     return 0.0f;
 }
 
+/**
+ * Get cell for zone.
+ * @param zone Zone.
+ * @param row Row.
+ * @param col Col.
+ * @return Cell* result.
+ */
 Cell* zone_get_cell(Zone* zone, int row, int col) {
     if (!zone || row < 0 || row >= zone->height || col < 0 || col >= zone->width) {
         return NULL;
@@ -234,6 +267,13 @@ Cell* zone_get_cell(Zone* zone, int row, int col) {
     return &zone->cells[row * zone->width + col];
 }
 
+/**
+ * Is walkable for zone.
+ * @param zone Zone.
+ * @param x X.
+ * @param y Y.
+ * @return bool result.
+ */
 bool zone_is_walkable(Zone* zone, float x, float y) {
     if (!zone || !zone->loaded) return false;
     
@@ -254,6 +294,12 @@ bool zone_is_walkable(Zone* zone, float x, float y) {
     return false;
 }
 
+/**
+ * Add sprite for zone.
+ * @param zone Zone.
+ * @param sprite Sprite.
+ * @return bool result.
+ */
 bool zone_add_sprite(Zone* zone, Sprite* sprite) {
     if (!zone || !sprite || zone->sprite_count >= MAX_ZONE_SPRITES) {
         return false;
@@ -264,6 +310,12 @@ bool zone_add_sprite(Zone* zone, Sprite* sprite) {
     return true;
 }
 
+/**
+ * Remove sprite for zone.
+ * @param zone Zone.
+ * @param sprite Sprite.
+ * @return bool result.
+ */
 bool zone_remove_sprite(Zone* zone, Sprite* sprite) {
     if (!zone || !sprite) return false;
     
@@ -281,6 +333,12 @@ bool zone_remove_sprite(Zone* zone, Sprite* sprite) {
     return false;
 }
 
+/**
+ * Get sprite for zone.
+ * @param zone Zone.
+ * @param id Id.
+ * @return Sprite* result.
+ */
 Sprite* zone_get_sprite(Zone* zone, const char* id) {
     if (!zone || !id) return NULL;
     
@@ -292,6 +350,11 @@ Sprite* zone_get_sprite(Zone* zone, const char* id) {
     return NULL;
 }
 
+/**
+ * Update for zone.
+ * @param zone Zone.
+ * @param delta_time Delta time.
+ */
 void zone_update(Zone* zone, float delta_time) {
     if (!zone || !zone->loaded) return;
     
@@ -300,6 +363,11 @@ void zone_update(Zone* zone, float delta_time) {
     }
 }
 
+/**
+ * Draw tiles for zone.
+ * @param zone Zone.
+ * @param render_manager Render manager.
+ */
 void zone_draw_tiles(Zone* zone, struct RenderManager* render_manager) {
     if (!zone || !zone->loaded || !zone->tileset) return;
     
@@ -317,6 +385,11 @@ void zone_draw_tiles(Zone* zone, struct RenderManager* render_manager) {
     }
 }
 
+/**
+ * Draw sprites for zone.
+ * @param zone Zone.
+ * @param render_manager Render manager.
+ */
 void zone_draw_sprites(Zone* zone, struct RenderManager* render_manager) {
     if (!zone || !zone->loaded) return;
     
@@ -332,6 +405,10 @@ void zone_draw_sprites(Zone* zone, struct RenderManager* render_manager) {
     }
 }
 
+/**
+ * Destroy for zone.
+ * @param zone Zone.
+ */
 void zone_destroy(Zone* zone) {
     if (!zone) return;
     

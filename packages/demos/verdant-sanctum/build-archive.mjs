@@ -21,12 +21,24 @@ const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
 // File Writers + Manifest/Data Definitions
 // ---------------------------------------------------------------------------
 const writtenFiles = [];
+/**
+ * Handles put file.
+ * @param {*} rel - Rel.
+ * @param {React.ReactNode} content - Content.
+ */
 function putFile(rel, content) {
   const full = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content);
   if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
 }
+/**
+ * Copies asset.
+ * @param {*} srcAbs - Src abs.
+ * @param {*} relDest - Rel dest.
+ * @param {string} [transformText] - Transform text.
+ * @returns {boolean}
+ */
 function copyAsset(srcAbs, relDest, transformText = null) {
   const existing = path.join(ROOT, relDest);
   try {
@@ -69,6 +81,11 @@ copyAsset(
   path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'),
   'textures/ui/panel_border.png'
 );
+/**
+ * Handles put JSON.
+ * @param {*} rel - Rel.
+ * @param {Object} obj - OBJ.
+ */
 function putJson(rel, obj) {
   putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
 }
@@ -76,10 +93,28 @@ function putJson(rel, obj) {
 // ---------------------------------------------------------------------------
 // 3D Geometry Builders (Counter-clockwise outward normals, local [0..1, 0..1, z])
 // ---------------------------------------------------------------------------
+/**
+ * Handles r3.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 function r3(v) {
   return Math.round(v * 1000) / 1000;
 }
 
+/**
+ * Pushes quad.
+ * @param {*} verts - Verts.
+ * @param {*} surfs - Surfs.
+ * @param {*} p0 - P0.
+ * @param {*} p1 - P1.
+ * @param {*} p2 - P2.
+ * @param {*} p3 - P3.
+ * @param {number} [u0] - U0.
+ * @param {number} [v0] - V0.
+ * @param {number} [u1] - U1.
+ * @param {number} [v1] - V1.
+ */
 function pushQuad(verts, surfs, p0, p1, p2, p3, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
   const a = p0.map(r3);
   const b = p1.map(r3);
@@ -100,6 +135,18 @@ function pushQuad(verts, surfs, p0, p1, p2, p3, u0 = 0, v0 = 0, u1 = 1, v1 = 1) 
   );
 }
 
+/**
+ * Adds box.
+ * @param {*} verts - Verts.
+ * @param {*} surfs - Surfs.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} z0 - Z0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} z1 - Z1.
+ * @param {Object} [opts] - Opts.
+ */
 function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, opts = {}) {
   const { skipBottom = true, uvScale = 1 } = opts;
   const uMax = Math.min(1, Math.max(0.15, (x1 - x0) * uvScale));
@@ -131,6 +178,17 @@ function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, opts = {}) {
   }
 }
 
+/**
+ * Adds pyramid.
+ * @param {*} verts - Verts.
+ * @param {*} surfs - Surfs.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} z0 - Z0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} zApex - Z apex.
+ */
 function addPyramid(verts, surfs, x0, y0, z0, x1, y1, zApex) {
   const cx = r3((x0 + x1) * 0.5);
   const cy = r3((y0 + y1) * 0.5);
@@ -148,6 +206,12 @@ function addPyramid(verts, surfs, x0, y0, z0, x1, y1, zApex) {
   surfs.push(triUv, triUv, triUv, triUv);
 }
 
+/**
+ * Builds stair geometry.
+ * @param {string} dir - Dir.
+ * @param {number} [steps] - Steps.
+ * @returns {Object}
+ */
 function buildStairGeometry(dir, steps = 4) {
   const verts = [];
   const surfs = [];
@@ -172,6 +236,10 @@ function buildStairGeometry(dir, steps = 4) {
   return { type: 15, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds bridge deck geometry.
+ * @returns {Object}
+ */
 function buildBridgeDeckGeometry() {
   const verts = [];
   const surfs = [];
@@ -182,6 +250,10 @@ function buildBridgeDeckGeometry() {
   return { type: 15, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds bridge rails geometry.
+ * @returns {Object}
+ */
 function buildBridgeRailsGeometry() {
   const verts = [];
   const surfs = [];
@@ -197,6 +269,10 @@ function buildBridgeRailsGeometry() {
   return { type: 15, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds fountain stone geometry.
+ * @returns {Object}
+ */
 function buildFountainStoneGeometry() {
   const verts = [];
   const surfs = [];
@@ -216,6 +292,10 @@ function buildFountainStoneGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds fountain water geometry.
+ * @returns {Object}
+ */
 function buildFountainWaterGeometry() {
   const verts = [];
   const surfs = [];
@@ -245,6 +325,10 @@ function buildFountainWaterGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds lantern stone geometry.
+ * @returns {Object}
+ */
 function buildLanternStoneGeometry() {
   const verts = [];
   const surfs = [];
@@ -261,6 +345,10 @@ function buildLanternStoneGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds lantern glow geometry.
+ * @returns {Object}
+ */
 function buildLanternGlowGeometry() {
   const verts = [];
   const surfs = [];
@@ -269,6 +357,10 @@ function buildLanternGlowGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds brazier base geometry.
+ * @returns {Object}
+ */
 function buildBrazierBaseGeometry() {
   const verts = [];
   const surfs = [];
@@ -280,6 +372,10 @@ function buildBrazierBaseGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds brazier flame geometry.
+ * @returns {Object}
+ */
 function buildBrazierFlameGeometry() {
   const verts = [];
   const surfs = [];
@@ -289,6 +385,10 @@ function buildBrazierFlameGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds clock plinth geometry.
+ * @returns {Object}
+ */
 function buildClockPlinthGeometry() {
   const verts = [];
   const surfs = [];
@@ -298,6 +398,10 @@ function buildClockPlinthGeometry() {
   return { type: 15, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds pillar geometry.
+ * @returns {Object}
+ */
 function buildPillarGeometry() {
   const verts = [];
   const surfs = [];
@@ -310,6 +414,10 @@ function buildPillarGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds battlement geometry.
+ * @returns {Object}
+ */
 function buildBattlementGeometry() {
   const verts = [];
   const surfs = [];
@@ -320,6 +428,10 @@ function buildBattlementGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds hedge curb geometry.
+ * @returns {Object}
+ */
 function buildHedgeCurbGeometry() {
   const verts = [];
   const surfs = [];
@@ -327,6 +439,10 @@ function buildHedgeCurbGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds hedge canopy geometry.
+ * @returns {Object}
+ */
 function buildHedgeCanopyGeometry() {
   const verts = [];
   const surfs = [];
@@ -643,6 +759,11 @@ putJson('tilesets/garden/tileset.json', {
   },
 });
 
+/**
+ * Handles wall block.
+ * @param {*} tex - Tex.
+ * @returns {Array}
+ */
 const wallBlock = tex => [
   'WALL_T',
   tex,
@@ -781,6 +902,10 @@ const CHARACTERS = {
   },
 };
 
+/**
+ * Creates frames map.
+ * @returns {Object}
+ */
 const makeFramesMap = () => ({
   S: [
     [0, 0],
@@ -980,6 +1105,9 @@ putJson('universe.json', {
 // ---------------------------------------------------------------------------
 // Maps: Zone 1 — sunlit_terrace (18x16), Zone 2 — whispering_grotto (14x12), Zone 3 — rosewood_bastion (16x14)
 // ---------------------------------------------------------------------------
+/**
+ * Builds sunlit terrace.
+ */
 function buildSunlitTerrace() {
   const W = 18;
   const H = 16;
@@ -1153,6 +1281,9 @@ function buildSunlitTerrace() {
   });
 }
 
+/**
+ * Builds whispering grotto.
+ */
 function buildWhisperingGrotto() {
   const W = 14;
   const H = 12;
@@ -1251,6 +1382,9 @@ function buildWhisperingGrotto() {
   });
 }
 
+/**
+ * Builds rosewood bastion.
+ */
 function buildRosewoodBastion() {
   const W = 16;
   const H = 14;
@@ -2098,6 +2232,11 @@ end
 // ---------------------------------------------------------------------------
 // Triggers (zone + sprite) & Cutscenes
 // ---------------------------------------------------------------------------
+/**
+ * Handles put trigger.
+ * @param {*} rel - Rel.
+ * @param {*} body - Body.
+ */
 function putTrigger(rel, body) {
   putFile(`triggers/${rel}.pxs`, body);
   putFile(`scripts/${rel}.pxs`, body);

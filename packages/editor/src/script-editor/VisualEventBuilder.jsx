@@ -15,6 +15,11 @@ import './VisualEventBuilder.css';
 
 const ATMOSPHERE_PRESETS = ['day', 'dawn', 'sunset', 'dusk', 'night', 'dungeon', 'storm', 'astral'];
 
+/**
+ * Renders the ActionFields component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 function ActionFields({ action, onChange }) {
   const patch = extra => onChange({ ...action, ...extra });
 
@@ -409,6 +414,11 @@ ActionFields.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+/**
+ * Renders the VisualEventBuilder component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function VisualEventBuilder({ content, onChangeCode }) {
   const parsedRules = useMemo(() => parseEventSheetFromPxs(content), [content]);
   const isHandWritten = Boolean(content && content.trim().length > 0 && parsedRules === null);

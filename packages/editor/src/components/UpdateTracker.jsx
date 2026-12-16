@@ -30,6 +30,11 @@ const CHANGE_TYPES = [
   { id: 'other', label: 'Other', icon: '📝' },
 ];
 
+/**
+ * Renders the UpdateTracker component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function UpdateTracker({ entries = [], onAdd, onClose, embedded = false }) {
   const [filter, setFilter] = useState('all');
   const [showAdd, setShowAdd] = useState(false);

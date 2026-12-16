@@ -31,6 +31,11 @@ const DEMO_CATALOG_URLS = [
 
 export { DEMO_CATALOG_URLS };
 
+/**
+ * Normalizes catalog URL.
+ * @param {string} raw - Raw.
+ * @returns {string|null}
+ */
 function normalizeCatalogUrl(raw) {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -41,6 +46,11 @@ function normalizeCatalogUrl(raw) {
   return trimmed;
 }
 
+/**
+ * Normalizes catalog entries.
+ * @param {Object} payload - Payload.
+ * @returns {Array}
+ */
 function normalizeCatalogEntries(payload) {
   const raw = Array.isArray(payload)
     ? payload
@@ -55,6 +65,10 @@ function normalizeCatalogEntries(payload) {
   }));
 }
 
+/**
+ * Gets studio URL.
+ * @returns {string}
+ */
 function getStudioUrl() {
   if (typeof window !== 'undefined' && window.PixoSpritzConfig?.current?.editor) {
     return window.PixoSpritzConfig.current.editor;
@@ -65,6 +79,10 @@ function getStudioUrl() {
   return '../editor/index.html';
 }
 
+/**
+ * Renders the App component.
+ * @returns {JSX.Element}
+ */
 function App() {
   const [manifestInput, setManifestInput] = useState('');
   const [standaloneMode, setStandaloneMode] = useState(false);
@@ -273,6 +291,10 @@ function App() {
       ? desktop.onLoadAvatar(p => loadLocalAvatarPath(p))
       : null;
 
+    /**
+     * Initializes and boots the runtime.
+     * @returns {Promise<void>}
+     */
     async function boot() {
       if (desktop?.getBundledGame) {
         try {

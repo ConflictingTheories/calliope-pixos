@@ -11,6 +11,11 @@ import { ASSET_LAYOUTS, TILESET_SEMANTIC_SLOTS } from 'pixospritz-specs/asset-la
 
 /**
  * Apply toroidal seamless edge blending to a tile RGBA buffer so opposite edges tile cleanly.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} [blendMargin] - Blend margin.
+ * @returns {*}
  */
 export function makeSeamlessTile(rgba, width, height, blendMargin = 8) {
   const out = new Uint8ClampedArray(rgba);
@@ -63,6 +68,11 @@ export function makeSeamlessTile(rgba, width, height, blendMargin = 8) {
 /**
  * Synthesize `frameCount` (default 4) seamlessly looping liquid animation frames
  * via horizontal phase-shift + sinusoidal ripple highlight modulation.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} [frameCount] - Frame count.
+ * @returns {*}
  */
 export function synthesizeLiquidFrames(rgba, width, height, frameCount = 4) {
   const frames = [];
@@ -88,6 +98,13 @@ export function synthesizeLiquidFrames(rgba, width, height, frameCount = 4) {
   return frames;
 }
 
+/**
+ * Creates solid tile.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {*} rgb - RGB.
+ * @returns {*}
+ */
 function makeSolidTile(width, height, rgb) {
   const buf = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < width * height; i++) {
@@ -99,6 +116,16 @@ function makeSolidTile(width, height, rgb) {
   return buf;
 }
 
+/**
+ * Handles blit tile.
+ * @param {*} atlas - Atlas.
+ * @param {*} atlasW - Atlas w.
+ * @param {*} tileRgba - Tile RGBA.
+ * @param {*} tileW - Tile w.
+ * @param {*} tileH - Tile h.
+ * @param {number} col - Col.
+ * @param {number} row - Row.
+ */
 function blitTile(atlas, atlasW, tileRgba, tileW, tileH, col, row) {
   const ox = col * tileW;
   const oy = row * tileH;
@@ -117,6 +144,9 @@ function blitTile(atlas, atlasW, tileRgba, tileW, tileH, col, row) {
 /**
  * Pack individual seamless material tiles into the canonical 512x512 (8x8 of 64x64)
  * semantic tileset atlas matching `TILESET_SEMANTIC_SLOTS` and `tileset.json`.
+ * @param {Object} [materials] - Materials.
+ * @param {*} [layout] - Layout.
+ * @returns {Object}
  */
 export function packSemanticTilesetAtlas(materials = {}, layout = ASSET_LAYOUTS.tilesetAtlas) {
   const { sheetWidth, sheetHeight, tileWidth, tileHeight } = layout;

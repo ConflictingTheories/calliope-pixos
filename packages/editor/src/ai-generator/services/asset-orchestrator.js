@@ -63,6 +63,10 @@ export const GenerationStatus = {
  * Asset Orchestrator class for managing complex multi-asset generation
  */
 export class AssetOrchestrator {
+  /**
+   * Creates a new AssetOrchestrator instance.
+   * @param {Object} [options] - Options.
+   */
   constructor(options = {}) {
     this.writeFile = options.writeFile;
     this.onProgress = options.onProgress || (() => {});
@@ -83,6 +87,10 @@ export class AssetOrchestrator {
    * Dispatch a generation tool with uniform arg validation and
    * result envelope. Throws on tool failure so callers keep their
    * existing try/catch structure.
+   * @param {string} name - Name.
+   * @param {Array} args - Args.
+   * @param {Function} [onRetry] - On retry.
+   * @returns {Promise<*>}
    */
   async callTool(name, args, onRetry = null) {
     const res = await runTool(name, args, { ...this.toolContext, onRetry });

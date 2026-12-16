@@ -8,6 +8,11 @@
 
 import PropTypes from 'prop-types';
 
+/**
+ * Renders the TilesetSiblingSwitcher component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function TilesetSiblingSwitcher({ active, siblingLinks = [], onOpenSibling }) {
   if (!Array.isArray(siblingLinks) || siblingLinks.length === 0 || !onOpenSibling) {
     return null;

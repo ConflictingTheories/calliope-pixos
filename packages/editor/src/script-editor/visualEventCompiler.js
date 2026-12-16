@@ -106,6 +106,11 @@ export const VISUAL_EVENT_TEMPLATES = [
   },
 ];
 
+/**
+ * Creates default action.
+ * @param {string} [type] - Type.
+ * @returns {Object}
+ */
 export function createDefaultAction(type = 'dialogue') {
   switch (type) {
     case 'set_flag':
@@ -168,6 +173,11 @@ export function createDefaultAction(type = 'dialogue') {
   }
 }
 
+/**
+ * Creates default rule.
+ * @param {string} [id] - ID.
+ * @returns {Object}
+ */
 export function createDefaultRule(id = 'rule-1') {
   return {
     id,
@@ -182,6 +192,11 @@ export function createDefaultRule(id = 'rule-1') {
   };
 }
 
+/**
+ * Handles lua quote.
+ * @param {*} val - Val.
+ * @returns {string}
+ */
 function luaQuote(val) {
   const s = String(val ?? '');
   return `"${s
@@ -191,6 +206,11 @@ function luaQuote(val) {
     .replace(/\n/g, '\\n')}"`;
 }
 
+/**
+ * Handles lua literal.
+ * @param {*} val - Val.
+ * @returns {string}
+ */
 function luaLiteral(val) {
   if (typeof val === 'boolean') return val ? 'true' : 'false';
   if (typeof val === 'number' && Number.isFinite(val)) return String(val);
@@ -201,6 +221,12 @@ function luaLiteral(val) {
   return luaQuote(str);
 }
 
+/**
+ * Compiles action.
+ * @param {string} action - Action.
+ * @param {string} [indent] - Indent.
+ * @returns {string}
+ */
 function compileAction(action, indent = '') {
   if (!action || typeof action !== 'object') return `${indent}-- (empty action)`;
   switch (action.type) {
@@ -257,6 +283,11 @@ function compileAction(action, indent = '') {
   }
 }
 
+/**
+ * Compiles condition expr.
+ * @param {*} cond - Cond.
+ * @returns {string|null}
+ */
 function compileConditionExpr(cond) {
   const flag = luaQuote(cond?.flag || 'flag');
   switch (cond?.type) {
@@ -285,6 +316,8 @@ function compileConditionExpr(cond) {
 /**
  * Compiles an array of visual trigger/event rules into clean PixoScript (.pxs)
  * with embedded lossless metadata for round-trip visual editing.
+ * @param {Array} [rules] - Rules.
+ * @returns {string}
  */
 export function compileEventSheetToPxs(rules = []) {
   const safeRules = Array.isArray(rules) ? rules : [];
@@ -336,6 +369,8 @@ export function compileEventSheetToPxs(rules = []) {
 /**
  * Extracts embedded visual event rules from a `.pxs` script, or returns null
  * if the script was authored manually without visual event metadata.
+ * @param {string} source - Source.
+ * @returns {null}
  */
 export function parseEventSheetFromPxs(source) {
   const text = String(source || '');

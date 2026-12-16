@@ -30,6 +30,12 @@ export default class NetworkAvatarManager {
     this.remoteAvatars = new Map();
   }
 
+  /**
+   * Adds remote avatar.
+   * @param {string} clientId - Client ID.
+   * @param {*} avatarData - Avatar data.
+   * @returns {null}
+   */
   addRemoteAvatar(clientId, avatarData) {
     // Create and add a new avatar sprite for the remote player using engine Avatar class
     try {
@@ -180,6 +186,10 @@ export default class NetworkAvatarManager {
     }
   }
 
+  /**
+   * Removes remote avatar.
+   * @param {string} clientId - Client ID.
+   */
   removeRemoteAvatar(clientId) {
     const avatar = this.remoteAvatars.get(clientId);
     if (!avatar) return;
@@ -222,6 +232,12 @@ export default class NetworkAvatarManager {
     this.remoteAvatars.delete(clientId);
   }
 
+  /**
+   * Updates remote avatar.
+   * @param {string} clientId - Client ID.
+   * @param {*} avatarData - Avatar data.
+   * @returns {null}
+   */
   updateRemoteAvatar(clientId, avatarData) {
     const avatar = this.remoteAvatars.get(clientId);
     if (avatar) {
@@ -270,6 +286,13 @@ export default class NetworkAvatarManager {
     return null;
   }
 
+  /**
+   * Applies remote action.
+   * @param {string} clientId - Client ID.
+   * @param {string} action - Action.
+   * @param {Object} params - Params.
+   * @param {string} spriteId - Sprite ID.
+   */
   applyRemoteAction(clientId, action, params, spriteId) {
     const avatar = this.remoteAvatars.get(clientId);
     if (!avatar) return;

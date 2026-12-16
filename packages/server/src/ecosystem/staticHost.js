@@ -63,10 +63,21 @@ const CLEAN_HTML_ROUTES = {
   '/creator': 'creator.html',
 };
 
+/**
+ * Gets mime type.
+ * @param {string} filePath - File path.
+ * @returns {string}
+ */
 function getMimeType(filePath) {
   return MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
 }
 
+/**
+ * Handles safe resolve.
+ * @param {*} baseDir - Base dir.
+ * @param {string} relPath - Rel path.
+ * @returns {null}
+ */
 function safeResolve(baseDir, relPath) {
   const normalized = path.normalize(relPath).replace(/^(\.\.(\/|\\|$))+/, '');
   const full = path.resolve(baseDir, normalized);
@@ -76,6 +87,13 @@ function safeResolve(baseDir, relPath) {
   return full;
 }
 
+/**
+ * Handles serve file.
+ * @param {Object} req - Req.
+ * @param {Object} res - Res.
+ * @param {string} filePath - File path.
+ * @returns {boolean}
+ */
 function serveFile(req, res, filePath) {
   try {
     const stat = fs.statSync(filePath);
@@ -97,6 +115,11 @@ function serveFile(req, res, filePath) {
   }
 }
 
+/**
+ * Creates static host.
+ * @param {Object} [options] - Options.
+ * @returns {Function}
+ */
 export function createStaticHost(options = {}) {
   const siteDir = options.siteDir || process.env.PIXOS_SITE_DIR || null;
   const websiteDir = siteDir || path.resolve(REPO_ROOT, 'packages', 'website');

@@ -8,6 +8,11 @@ import {
   SPRITZ_MIME,
 } from '../hooks/useCartridgeLoader.js';
 
+/**
+ * Renders the LauncherView component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function LauncherView({
   hubAvailable = false,
   accountSession,

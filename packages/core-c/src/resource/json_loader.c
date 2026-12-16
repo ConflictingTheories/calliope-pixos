@@ -20,6 +20,11 @@
  * File I/O Utilities
  * ============================================ */
 
+/**
+ * Load file for JSON.
+ * @param filepath Filepath.
+ * @return char* result.
+ */
 char* json_load_file(const char* filepath) {
     FILE* file = fopen(filepath, "rb");
     if (!file) {
@@ -57,6 +62,11 @@ char* json_load_file(const char* filepath) {
     return buffer;
 }
 
+/**
+ * Parse for JSON.
+ * @param json_string Json string.
+ * @return cJSON* result.
+ */
 cJSON* json_parse(const char* json_string) {
     if (!json_string) return NULL;
     
@@ -70,6 +80,11 @@ cJSON* json_parse(const char* json_string) {
     return json;
 }
 
+/**
+ * Parse file for JSON.
+ * @param filepath Filepath.
+ * @return cJSON* result.
+ */
 cJSON* json_parse_file(const char* filepath) {
     char* content = json_load_file(filepath);
     if (!content) return NULL;
@@ -83,6 +98,13 @@ cJSON* json_parse_file(const char* filepath) {
  * Helper Functions
  * ============================================ */
 
+/**
+ * Get string for JSON.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return char* result.
+ */
 const char* json_get_string(cJSON* obj, const char* key, const char* default_value) {
     if (!obj) return default_value;
     cJSON* item = cJSON_GetObjectItemCaseSensitive(obj, key);
@@ -92,6 +114,13 @@ const char* json_get_string(cJSON* obj, const char* key, const char* default_val
     return default_value;
 }
 
+/**
+ * Get int for JSON.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return int result.
+ */
 int json_get_int(cJSON* obj, const char* key, int default_value) {
     if (!obj) return default_value;
     cJSON* item = cJSON_GetObjectItemCaseSensitive(obj, key);
@@ -101,6 +130,13 @@ int json_get_int(cJSON* obj, const char* key, int default_value) {
     return default_value;
 }
 
+/**
+ * Get float for JSON.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return float result.
+ */
 float json_get_float(cJSON* obj, const char* key, float default_value) {
     if (!obj) return default_value;
     cJSON* item = cJSON_GetObjectItemCaseSensitive(obj, key);
@@ -110,6 +146,13 @@ float json_get_float(cJSON* obj, const char* key, float default_value) {
     return default_value;
 }
 
+/**
+ * Get bool for JSON.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return bool result.
+ */
 bool json_get_bool(cJSON* obj, const char* key, bool default_value) {
     if (!obj) return default_value;
     cJSON* item = cJSON_GetObjectItemCaseSensitive(obj, key);
@@ -119,6 +162,13 @@ bool json_get_bool(cJSON* obj, const char* key, bool default_value) {
     return default_value;
 }
 
+/**
+ * Get VEC3 for JSON.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return vec3 result.
+ */
 vec3 json_get_vec3(cJSON* obj, const char* key, vec3 default_value) {
     if (!obj) return default_value;
     cJSON* item = cJSON_GetObjectItemCaseSensitive(obj, key);
@@ -142,6 +192,13 @@ vec3 json_get_vec3(cJSON* obj, const char* key, vec3 default_value) {
     return default_value;
 }
 
+/**
+ * Get VEC2 for JSON.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return vec2 result.
+ */
 vec2 json_get_vec2(cJSON* obj, const char* key, vec2 default_value) {
     if (!obj) return default_value;
     cJSON* item = cJSON_GetObjectItemCaseSensitive(obj, key);
@@ -167,6 +224,11 @@ vec2 json_get_vec2(cJSON* obj, const char* key, vec2 default_value) {
  * Zone Loading
  * ============================================ */
 
+/**
+ * Strdup safe.
+ * @param str Str.
+ * @return char* result.
+ */
 static char* strdup_safe(const char* str) {
     if (!str) return NULL;
     size_t len = strlen(str);
@@ -177,6 +239,11 @@ static char* strdup_safe(const char* str) {
     return copy;
 }
 
+/**
+ * Load for zone definition.
+ * @param filepath Filepath.
+ * @return ZoneDefinition* result.
+ */
 ZoneDefinition* zone_definition_load(const char* filepath) {
     cJSON* json = json_parse_file(filepath);
     if (!json) {
@@ -288,6 +355,10 @@ ZoneDefinition* zone_definition_load(const char* filepath) {
     return def;
 }
 
+/**
+ * Free for zone definition.
+ * @param def Def.
+ */
 void zone_definition_free(ZoneDefinition* def) {
     if (!def) return;
     
@@ -321,6 +392,11 @@ void zone_definition_free(ZoneDefinition* def) {
  * Sprite Loading
  * ============================================ */
 
+/**
+ * Load for sprite definition.
+ * @param filepath Filepath.
+ * @return SpriteDefinition* result.
+ */
 SpriteDefinition* sprite_definition_load(const char* filepath) {
     cJSON* json = json_parse_file(filepath);
     if (!json) {
@@ -406,6 +482,10 @@ SpriteDefinition* sprite_definition_load(const char* filepath) {
     return def;
 }
 
+/**
+ * Free for sprite definition.
+ * @param def Def.
+ */
 void sprite_definition_free(SpriteDefinition* def) {
     if (!def) return;
     
@@ -428,6 +508,11 @@ void sprite_definition_free(SpriteDefinition* def) {
  * Tileset Loading
  * ============================================ */
 
+/**
+ * Load for tileset definition.
+ * @param filepath Filepath.
+ * @return TilesetDefinition* result.
+ */
 TilesetDefinition* tileset_definition_load(const char* filepath) {
     cJSON* json = json_parse_file(filepath);
     if (!json) {
@@ -472,6 +557,10 @@ TilesetDefinition* tileset_definition_load(const char* filepath) {
     return def;
 }
 
+/**
+ * Free for tileset definition.
+ * @param def Def.
+ */
 void tileset_definition_free(TilesetDefinition* def) {
     if (!def) return;
     
@@ -485,6 +574,12 @@ void tileset_definition_free(TilesetDefinition* def) {
  * Manifest Loading
  * ============================================ */
 
+/**
+ * Parses string array.
+ * @param array Array.
+ * @param count Count.
+ * @return char** result.
+ */
 static char** parse_string_array(cJSON* array, int* count) {
     if (!cJSON_IsArray(array)) {
         *count = 0;
@@ -503,6 +598,11 @@ static char** parse_string_array(cJSON* array, int* count) {
     return result;
 }
 
+/**
+ * Load for manifest.
+ * @param filepath Filepath.
+ * @return GameManifest* result.
+ */
 GameManifest* manifest_load(const char* filepath) {
     cJSON* json = json_parse_file(filepath);
     if (!json) {
@@ -548,6 +648,10 @@ GameManifest* manifest_load(const char* filepath) {
     return manifest;
 }
 
+/**
+ * Free for manifest.
+ * @param manifest Manifest.
+ */
 void manifest_free(GameManifest* manifest) {
     if (!manifest) return;
     

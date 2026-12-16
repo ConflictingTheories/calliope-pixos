@@ -51,6 +51,7 @@ export function getCellTopZ(zone, i, j) {
  * Computes flat triangle normals for an array of triangle coordinates.
  * @param {number[]} verts - Flat array of [x,y,z,...] (multiple of 9)
  * @returns {number[]} Flat array of normals matching verts length
+ * @param {*} [tileOrigin] - Tile origin.
  */
 export function computeTriangleNormals(verts, tileOrigin = null) {
   const norms = new Array(verts.length);
@@ -116,6 +117,11 @@ export function computeTriangleNormals(verts, tileOrigin = null) {
 
 /**
  * Computes per-vertex top-surface ambient occlusion based on taller neighbors.
+ * @param {Object} zone - Zone.
+ * @param {number} i - I.
+ * @param {number} j - J.
+ * @param {*} zTop - Z top.
+ * @returns {Object}
  */
 function computeTopVertexAO(zone, i, j, zTop) {
   const width = zone.size[0];
@@ -146,6 +152,18 @@ function computeTopVertexAO(zone, i, j, zTop) {
 
 /**
  * Emits vertical cliff skirt quads between (x, y, zTop) and lower neighbor zBottom.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} zTop - Z top.
+ * @param {*} zBottom - Z bottom.
+ * @param {*} side - Side.
+ * @param {*} uvRect - UV rect.
+ * @param {*} emissive - Emissive.
+ * @param {*} outVerts - Out verts.
+ * @param {*} outTex - Out tex.
+ * @param {*} outNorms - Out norms.
+ * @param {*} outAO - Out ao.
+ * @param {*} outEmissive - Out emissive.
  */
 function emitCliffQuad(
   x,
@@ -211,6 +229,9 @@ function emitCliffQuad(
 
 /**
  * Case-insensitive lookup helper inside a tileset dictionary.
+ * @param {*} texMap - Tex map.
+ * @param {string} key - Key.
+ * @returns {null}
  */
 function lookupTextureOffset(texMap, key) {
   if (!texMap || !key) return null;
@@ -225,6 +246,10 @@ function lookupTextureOffset(texMap, key) {
 /**
  * Resolves a [u0, v0, u1, v1] UV rectangle for cliff walls from per-tile
  * sideTexture metadata, common cliff keys (case-insensitive), or fallback texture.
+ * @param {*} tileset - Tileset.
+ * @param {string} tileId - Tile ID.
+ * @param {string} fallbackTexId - Fallback tex ID.
+ * @returns {Array}
  */
 function resolveCliffUVRect(tileset, tileId, fallbackTexId) {
   const texMap = tileset?.textures || {};
@@ -253,6 +278,10 @@ function resolveCliffUVRect(tileset, tileId, fallbackTexId) {
 
 /**
  * Resolves emissive intensity [0..1+] for a tile or texture variant.
+ * @param {*} tileset - Tileset.
+ * @param {string} tileId - Tile ID.
+ * @param {string} texId - Tex ID.
+ * @returns {number}
  */
 function resolveEmissive(tileset, tileId, texId) {
   const meta =
@@ -884,6 +913,10 @@ export function buildZoneChunks(zone) {
 
 /**
  * Updates animated tile UVs in chunked meshes (supports frame lists & UV scroll).
+ * @param {*} chunks - Chunks.
+ * @param {*} tileset - Tileset.
+ * @param {*} timeSec - Time sec.
+ * @param {WebGLRenderingContext} gl - GL.
  */
 export function updateAnimatedChunks(chunks, tileset, timeSec, gl) {
   if (!Array.isArray(chunks) || !gl) return;
@@ -950,6 +983,11 @@ export function updateAnimatedChunks(chunks, tileset, timeSec, gl) {
  * Manages the RGBA8 multi-layer tactical overlay texture for a Zone.
  */
 export class TileOverlayBuffer {
+  /**
+   * Creates a new TileOverlayBuffer instance.
+   * @param {number} width - Width.
+   * @param {number} height - Height.
+   */
   constructor(width, height) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
@@ -958,6 +996,10 @@ export class TileOverlayBuffer {
     this.glTexture = null;
   }
 
+  /**
+   * Clears layer.
+   * @param {*} channel - Channel.
+   */
   clearLayer(channel) {
     const offset = channel; // 0=Geo, 1=Move, 2=Attack, 3=Cursor
     if (offset < 0 || offset > 3) return;
@@ -967,6 +1009,13 @@ export class TileOverlayBuffer {
     this.dirty = true;
   }
 
+  /**
+   * Sets cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {*} channel - Channel.
+   * @param {*} value - Value.
+   */
   setCell(x, y, channel, value) {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height || channel < 0 || channel > 3) {
       return;
@@ -976,6 +1025,12 @@ export class TileOverlayBuffer {
     this.dirty = true;
   }
 
+  /**
+   * Sets cells.
+   * @param {Array} tiles - Tiles.
+   * @param {*} channel - Channel.
+   * @param {number} [value] - Value.
+   */
   setCells(tiles, channel, value = 255) {
     this.clearLayer(channel);
     if (!Array.isArray(tiles)) return;
@@ -988,6 +1043,11 @@ export class TileOverlayBuffer {
     }
   }
 
+  /**
+   * Synchronizes to GL.
+   * @param {WebGLRenderingContext} gl - GL.
+   * @returns {null}
+   */
   syncToGL(gl) {
     if (!gl) return null;
     if (!this.glTexture) {
@@ -1017,6 +1077,10 @@ export class TileOverlayBuffer {
     return this.glTexture;
   }
 
+  /**
+   * Releases resources and cleans up state.
+   * @param {WebGLRenderingContext} gl - GL.
+   */
   dispose(gl) {
     if (this.glTexture && gl) {
       gl.deleteTexture(this.glTexture);

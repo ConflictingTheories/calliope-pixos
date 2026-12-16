@@ -4,6 +4,11 @@
 #include <math.h>
 #include <string.h>
 
+/**
+ * Init for LOD manager.
+ * @param lm Lm.
+ * @param engine Engine.
+ */
 void lod_manager_init(LodManager* lm, struct GLEngine* engine) {
     memset(lm, 0, sizeof(LodManager));
     lm->engine = engine;
@@ -16,6 +21,10 @@ void lod_manager_init(LodManager* lm, struct GLEngine* engine) {
     lm->default_levels[2] = (LodLevel){100.0f, 0.1f}; // Low
 }
 
+/**
+ * Get default config for LOD.
+ * @return LodConfig result.
+ */
 LodConfig lod_get_default_config(void) {
     LodConfig c = {0};
     c.level_count = 3;
@@ -26,6 +35,12 @@ LodConfig lod_get_default_config(void) {
     return c;
 }
 
+/**
+ * Get detail factor for LOD.
+ * @param lm Lm.
+ * @param pos Pos.
+ * @return float result.
+ */
 float lod_get_detail_factor(LodManager* lm, vec3 pos) {
     if (!lm || !lm->enabled || !lm->engine) return 1.0f;
     
@@ -47,6 +62,13 @@ float lod_get_detail_factor(LodManager* lm, vec3 pos) {
     return 0.05f; // Absolute minimum
 }
 
+/**
+ * Get level index for LOD.
+ * @param lm Lm.
+ * @param pos Pos.
+ * @param config Config.
+ * @return int result.
+ */
 int lod_get_level_index(LodManager* lm, vec3 pos, LodConfig* config) {
     if (!lm || !lm->enabled || !lm->engine) return 0;
     

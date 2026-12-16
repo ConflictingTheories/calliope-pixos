@@ -23,6 +23,9 @@ const MAX_JOURNAL_TEXT_BYTES = 256 * 1024;
 /**
  * Derive a deterministic project identifier for recovery journaling from
  * manifest metadata (or fallback label when no title is set).
+ * @param {*} manifestData - Manifest data.
+ * @param {boolean} hasZip - Has ZIP.
+ * @returns {string|null}
  */
 export function deriveProjectId(manifestData, hasZip) {
   if (!hasZip) return null;
@@ -47,6 +50,7 @@ export function deriveProjectId(manifestData, hasZip) {
  * @param {number} [params.autosaveIntervalMs=30000]
  * @param {React.MutableRefObject<() => boolean>} [params.hasExternalDirtyRef]
  * @param {React.MutableRefObject<() => (void|Promise<void>)>} [params.onAutosaveExternalRef]
+ * @returns {Object}
  */
 export function useProjectArchitecture({
   sessionRef,

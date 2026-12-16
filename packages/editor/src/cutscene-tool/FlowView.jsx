@@ -191,6 +191,11 @@ export function buildFlow(events = []) {
   return { nodes, branchCount, missingCount, unreachableCount };
 }
 
+/**
+ * Handles node title.
+ * @param {HTMLElement} node - Node.
+ * @returns {string}
+ */
 function nodeTitle(node) {
   switch (node.kind) {
     case 'dialogue':
@@ -208,6 +213,11 @@ function nodeTitle(node) {
   }
 }
 
+/**
+ * Renders the FlowView component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function FlowView({ events = [] }) {
   const { nodes, branchCount, missingCount, unreachableCount } = buildFlow(events);
 

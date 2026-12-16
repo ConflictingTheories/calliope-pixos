@@ -25,6 +25,10 @@
 #define MKDIR(p) mkdir((p), 0755)
 #endif
 
+/**
+ * Ensure dirs.
+ * @param dir_path Dir path.
+ */
 static void ensure_dirs(const char* dir_path) {
     char tmp[512];
     snprintf(tmp, sizeof(tmp), "%s", dir_path);
@@ -40,6 +44,12 @@ static void ensure_dirs(const char* dir_path) {
     MKDIR(tmp);
 }
 
+/**
+ * Sanitize game ID.
+ * @param raw Raw.
+ * @param out Out.
+ * @param out_size Out size.
+ */
 static void sanitize_game_id(const char* raw, char* out, size_t out_size) {
     if (!out || out_size == 0) return;
     if (!raw || !raw[0]) {
@@ -64,6 +74,15 @@ static void sanitize_game_id(const char* raw, char* out, size_t out_size) {
     }
 }
 
+/**
+ * Saves manager slot path.
+ * @param base_dir Base dir.
+ * @param game_id Game id.
+ * @param slot_id Slot id.
+ * @param out_path Out path.
+ * @param out_size Out size.
+ * @return bool result.
+ */
 bool save_manager_slot_path(
     const char* base_dir,
     const char* game_id,
@@ -91,6 +110,13 @@ bool save_manager_slot_path(
     return true;
 }
 
+/**
+ * Saves manager write slot.
+ * @param base_dir Base dir.
+ * @param payload Payload.
+ * @param flags Flags.
+ * @return bool result.
+ */
 bool save_manager_write_slot(
     const char* base_dir,
     const SaveSlotPayload* payload,
@@ -151,6 +177,15 @@ bool save_manager_write_slot(
     return ok;
 }
 
+/**
+ * Saves manager read slot.
+ * @param base_dir Base dir.
+ * @param game_id Game id.
+ * @param slot_id Slot id.
+ * @param out_payload Out payload.
+ * @param out_flags Out flags.
+ * @return bool result.
+ */
 bool save_manager_read_slot(
     const char* base_dir,
     const char* game_id,
@@ -222,6 +257,13 @@ bool save_manager_read_slot(
     return true;
 }
 
+/**
+ * Saves manager has slot.
+ * @param base_dir Base dir.
+ * @param game_id Game id.
+ * @param slot_id Slot id.
+ * @return bool result.
+ */
 bool save_manager_has_slot(const char* base_dir, const char* game_id, int slot_id) {
     char path[512];
     if (!save_manager_slot_path(base_dir, game_id, slot_id, path, sizeof(path))) return false;

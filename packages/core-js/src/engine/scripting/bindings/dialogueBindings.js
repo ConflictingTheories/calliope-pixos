@@ -2,6 +2,8 @@ import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * PixoScript bindings for dialogue, choices, menus, notifications, and localization.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function createDialogueBindings({ engine, envScope, toPlainVal }) {
   const show_message = (msg, meta) => {

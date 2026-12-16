@@ -48,6 +48,9 @@ export default class DeclarativeHudManager {
     return () => this._listeners.delete(fn);
   }
 
+  /**
+   * Emits an event.
+   */
   _emit() {
     const snapshot = this.getSnapshot();
     const world = this.engine?.world || this.engine?.spritz?.world;
@@ -68,6 +71,7 @@ export default class DeclarativeHudManager {
 
   /**
    * Returns a plain serializable snapshot of all active widgets and toasts.
+   * @returns {Object}
    */
   getSnapshot() {
     const meters = [];
@@ -96,6 +100,7 @@ export default class DeclarativeHudManager {
    * Creates or updates a meter bar (HP, stamina, oxygen, day clock, boss bar, etc.).
    * @param {string} id
    * @param {object} spec
+   * @returns {null}
    */
   setMeter(id, spec = {}) {
     if (!id) return null;
@@ -123,6 +128,7 @@ export default class DeclarativeHudManager {
    * Creates or updates a numeric/text counter (coins, score, wood, ammo, combo, etc.).
    * @param {string} id
    * @param {object} spec
+   * @returns {null}
    */
   setCounter(id, spec = {}) {
     if (!id) return null;
@@ -148,6 +154,7 @@ export default class DeclarativeHudManager {
    * Creates or updates a custom declarative panel (quest tracker, minimap card, status box).
    * @param {string} id
    * @param {object} spec
+   * @returns {null}
    */
   setPanel(id, spec = {}) {
     if (!id) return null;
@@ -261,6 +268,7 @@ export default class DeclarativeHudManager {
    * Selects an item from an open declarative menu (by index, id, or value) and closes it.
    * @param {string} id
    * @param {number|string|null} indexOrValue
+   * @returns {*}
    */
   selectMenuItem(id, indexOrValue) {
     const menuId = String(id);
@@ -303,6 +311,7 @@ export default class DeclarativeHudManager {
   /**
    * Closes an open menu without selecting an item (resolves its Promise with `null`).
    * @param {string} id
+   * @returns {*}
    */
   hideMenu(id) {
     return this.selectMenuItem(id, null);
@@ -312,6 +321,7 @@ export default class DeclarativeHudManager {
    * Shows a transient toast banner.
    * @param {string} message
    * @param {{ title?: string, kind?: 'info'|'success'|'warn'|'error', durationMs?: number, icon?: string }} [opts]
+   * @returns {*}
    */
   toast(message, opts = {}) {
     const id = `toast_${this._toastSeq++}`;
@@ -343,6 +353,10 @@ export default class DeclarativeHudManager {
     return id;
   }
 
+  /**
+   * Handles dismiss toast.
+   * @param {string} id - ID.
+   */
   dismissToast(id) {
     const before = this.toasts.length;
     this.toasts = this.toasts.filter(t => t.id !== id);
@@ -355,6 +369,12 @@ export default class DeclarativeHudManager {
     }
   }
 
+  /**
+   * Sets visible.
+   * @param {string} id - ID.
+   * @param {boolean} visible - Visible.
+   * @returns {boolean}
+   */
   setVisible(id, visible) {
     const w = this.widgets.get(String(id));
     if (!w) return false;
@@ -371,6 +391,11 @@ export default class DeclarativeHudManager {
     return true;
   }
 
+  /**
+   * Removes the value.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   remove(id) {
     const key = String(id);
     const widget = this.widgets.get(key);
@@ -388,6 +413,9 @@ export default class DeclarativeHudManager {
     return existed;
   }
 
+  /**
+   * Clears the current state.
+   */
   clear() {
     for (const timer of this._toastTimers.values()) {
       clearTimeout(timer);

@@ -5,10 +5,21 @@
 #include <string.h>
 #include <math.h>
 
+/**
+ * Random float.
+ * @param min Min.
+ * @param max Max.
+ * @return float result.
+ */
 static float random_float(float min, float max) {
     return min + (float)rand() / (float)RAND_MAX * (max - min);
 }
 
+/**
+ * Init for particle manager.
+ * @param pm Pm.
+ * @param engine Engine.
+ */
 void particle_manager_init(ParticleManager* pm, struct GLEngine* engine) {
     memset(pm, 0, sizeof(ParticleManager));
     pm->engine = engine;
@@ -16,6 +27,11 @@ void particle_manager_init(ParticleManager* pm, struct GLEngine* engine) {
     pm->initialized = true;
 }
 
+/**
+ * Update for particle manager.
+ * @param pm Pm.
+ * @param delta_time Delta time.
+ */
 void particle_manager_update(ParticleManager* pm, double delta_time) {
     if (!pm || !pm->initialized) return;
 
@@ -49,6 +65,12 @@ void particle_manager_update(ParticleManager* pm, double delta_time) {
     }
 }
 
+/**
+ * Emit for particle manager.
+ * @param pm Pm.
+ * @param pos Pos.
+ * @param config Config.
+ */
 void particle_manager_emit(ParticleManager* pm, vec3 pos, ParticleConfig config) {
     if (!pm || !pm->initialized) return;
 
@@ -78,6 +100,11 @@ void particle_manager_emit(ParticleManager* pm, vec3 pos, ParticleConfig config)
     }
 }
 
+/**
+ * Get preset for particle.
+ * @param name Name.
+ * @return ParticleConfig result.
+ */
 ParticleConfig particle_get_preset(const char* name) {
     ParticleConfig c = {0};
     c.count = 8;
@@ -103,6 +130,10 @@ ParticleConfig particle_get_preset(const char* name) {
     return c;
 }
 
+/**
+ * Render for particle manager.
+ * @param pm Pm.
+ */
 void particle_manager_render(ParticleManager* pm) {
     if (!pm || !pm->initialized || pm->particle_count == 0 || !pm->render_manager) return;
 
@@ -132,6 +163,10 @@ void particle_manager_render(ParticleManager* pm) {
     }
 }
 
+/**
+ * Destroy for particle manager.
+ * @param pm Pm.
+ */
 void particle_manager_destroy(ParticleManager* pm) {
     if (!pm) return;
     pm->initialized = false;

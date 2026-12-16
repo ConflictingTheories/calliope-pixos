@@ -1,6 +1,11 @@
 import { resolveToolForFile } from '../toolRegistry.js';
 import { createPreviewUrl } from '../../shared/blobUrls.js';
 
+/**
+ * Opens script editor entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openScriptEditorEntry({
   entry,
   lang,
@@ -35,6 +40,11 @@ export async function openScriptEditorEntry({
   );
 }
 
+/**
+ * Opens image preview entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openImagePreviewEntry({
   entry,
   getData,
@@ -61,6 +71,11 @@ export async function openImagePreviewEntry({
   );
 }
 
+/**
+ * Opens audio preview entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openAudioPreviewEntry({
   entry,
   getData,
@@ -78,6 +93,10 @@ export async function openAudioPreviewEntry({
   openTab(tabId, entry.name, <AudioPreview key={tabId} content={url} />, 'preview');
 }
 
+/**
+ * Opens sprite baker entry.
+ * @param {Object} options - Options object.
+ */
 export function openSpriteBakerEntry({
   initialModel = null,
   openTab,
@@ -103,6 +122,11 @@ export function openSpriteBakerEntry({
   );
 }
 
+/**
+ * Opens sprite editor entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openSpriteEditorEntry({
   entry,
   zip,
@@ -154,6 +178,10 @@ export async function openSpriteEditorEntry({
   );
 }
 
+/**
+ * Opens AI generator entry.
+ * @param {Object} options - Options object.
+ */
 export function openAIGeneratorEntry({
   AIGenerator,
   toast,

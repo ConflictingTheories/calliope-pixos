@@ -16,6 +16,16 @@ import { CHARACTER_SCHEMA_PRESETS, RIG_PROFILES } from 'pixospritz-specs';
 // Parametric Binary GLTF 2.0 (.glb) Synthesizer
 // ---------------------------------------------------------------------------
 
+/**
+ * Creates box primitive.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} cz - Cz.
+ * @param {*} sx - Sx.
+ * @param {*} sy - Sy.
+ * @param {*} sz - Sz.
+ * @returns {Object}
+ */
 function makeBoxPrimitive(cx, cy, cz, sx, sy, sz) {
   const hx = sx * 0.5;
   const hy = sy * 0.5;
@@ -101,6 +111,11 @@ function makeBoxPrimitive(cx, cy, cz, sx, sy, sz) {
   return { positions, normals, uvs, indices };
 }
 
+/**
+ * Merges primitives.
+ * @param {*} parts - Parts.
+ * @returns {Object}
+ */
 function mergePrimitives(parts) {
   const positions = [];
   const normals = [];
@@ -117,6 +132,11 @@ function mergePrimitives(parts) {
   return { positions, normals, uvs, indices };
 }
 
+/**
+ * Handles hex to rgba01.
+ * @param {string} [hex] - Hex.
+ * @returns {Array}
+ */
 function hexToRgba01(hex = '#94a3b8') {
   const clean = String(hex || '#94a3b8').replace(/^#/, '');
   if (clean.length === 6 || clean.length === 8) {
@@ -324,6 +344,11 @@ export function generateProceduralGlb(opts = {}) {
 // Procedural Map & Level Design Generator
 // ---------------------------------------------------------------------------
 
+/**
+ * Handles generate procedural map.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
+ */
 export function generateProceduralMap({
   id = 'generated_zone',
   name = 'Generated Zone',
@@ -430,6 +455,11 @@ export function generateProceduralMap({
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
+/**
+ * Handles generate procedural overlay sheet.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
+ */
 export function generateProceduralOverlaySheet({
   id = 'overlay_part',
   slot = 'outfit',
@@ -541,6 +571,11 @@ export function generateProceduralOverlaySheet({
 // Network & Character Build Offline Generators
 // ---------------------------------------------------------------------------
 
+/**
+ * Handles generate network config.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
+ */
 export function generateNetworkConfig({
   mode = 'coop-zones',
   maxPlayers = 16,
@@ -574,6 +609,11 @@ export function generateNetworkConfig({
   return { config, script };
 }
 
+/**
+ * Handles generate character build offline.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
+ */
 export function generateCharacterBuildOffline({
   id = 'hero_custom',
   name = 'Aurelia',

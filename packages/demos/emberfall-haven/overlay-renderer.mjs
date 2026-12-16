@@ -50,12 +50,23 @@ for (let n = 0; n < 256; n++) {
   CRC_TABLE[n] = c >>> 0;
 }
 
+/**
+ * Handles CRC32.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @returns {number}
+ */
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/**
+ * Handles PNG chunk.
+ * @param {string} type - Type.
+ * @param {Object} data - Data.
+ * @returns {Array}
+ */
 function pngChunk(type, data) {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length, 0);
@@ -65,6 +76,13 @@ function pngChunk(type, data) {
   return Buffer.concat([len, t, data, crc]);
 }
 
+/**
+ * Encodes RGBA PNG.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {*} rgba - RGBA.
+ * @returns {Array}
+ */
 export function encodeRgbaPng(width, height, rgba) {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
@@ -92,6 +110,11 @@ export function encodeRgbaPng(width, height, rgba) {
 // ---------------------------------------------------------------------------
 // 4-Tone Mana Hue-Shifted Color Ramp Utilities
 // ---------------------------------------------------------------------------
+/**
+ * Clamps the value.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 function clamp(v) {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
@@ -100,6 +123,8 @@ function clamp(v) {
  * Generates a 5-step Mana-inspired ramp from a base RGB color:
  * { ink, shadow, mid, light, spec }
  * Shadows shift slightly cooler/violet; highlights shift warmer/golden.
+ * @param {*} rgb - RGB.
+ * @returns {Object}
  */
 export function makeManaRamp(rgb) {
   const [r, g, b] = rgb;
@@ -126,12 +151,23 @@ export function makeManaRamp(rgb) {
 // Crisp Pixel-Art Grid Canvas (48x64 logical -> 96x128 2x nearest-neighbor)
 // ---------------------------------------------------------------------------
 class PixelGrid {
+  /**
+   * Creates a new PixelGrid instance.
+   * @param {number} [w] - W.
+   * @param {*} [h] - H.
+   */
   constructor(w = MANA_RIG.logicalW, h = MANA_RIG.logicalH) {
     this.w = w;
     this.h = h;
     this.data = Buffer.alloc(w * h * 4, 0);
   }
 
+  /**
+   * Handles px.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} col - Col.
+   */
   px(x, y, col) {
     const ix = Math.round(x);
     const iy = Math.round(y);
@@ -154,6 +190,14 @@ class PixelGrid {
     this.data[off + 3] = clamp(Math.min(255, this.data[off + 3] + a * (1 - this.data[off + 3] / 255)));
   }
 
+  /**
+   * Handles rect.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} w - W.
+   * @param {*} h - H.
+   * @param {number} col - Col.
+   */
   rect(x, y, w, h, col) {
     const x0 = Math.round(x);
     const y0 = Math.round(y);
@@ -164,6 +208,15 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles shaded rect.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} w - W.
+   * @param {*} h - H.
+   * @param {*} ramp - Ramp.
+   * @param {string} [lightSide] - Light side.
+   */
   shadedRect(x, y, w, h, ramp, lightSide = 'left') {
     const x0 = Math.round(x);
     const y0 = Math.round(y);
@@ -184,6 +237,14 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles ellipse.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {*} rx - Rx.
+   * @param {*} ry - Ry.
+   * @param {number} col - Col.
+   */
   ellipse(cx, cy, rx, ry, col) {
     const rxi = Math.max(0.5, rx);
     const ryi = Math.max(0.5, ry);
@@ -196,6 +257,14 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles shaded ellipse.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {*} rx - Rx.
+   * @param {*} ry - Ry.
+   * @param {*} ramp - Ramp.
+   */
   shadedEllipse(cx, cy, rx, ry, ramp) {
     const rxi = Math.max(0.5, rx);
     const ryi = Math.max(0.5, ry);
@@ -213,6 +282,11 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles poly.
+   * @param {Array} points - Points.
+   * @param {number} col - Col.
+   */
   poly(points, col) {
     if (!points || points.length < 3) return;
     let minY = Infinity;
@@ -241,6 +315,11 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles shaded poly.
+   * @param {Array} points - Points.
+   * @param {*} ramp - Ramp.
+   */
   shadedPoly(points, ramp) {
     if (!points || points.length < 3) return;
     let minY = Infinity;
@@ -280,6 +359,14 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles line.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   * @param {number} col - Col.
+   */
   line(x0, y0, x1, y1, col) {
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
     for (let s = 0; s <= steps; s++) {
@@ -288,6 +375,14 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles glow.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {number} radius - Radius.
+   * @param {number} col - Col.
+   * @param {number} [maxAlpha] - Max alpha.
+   */
   glow(cx, cy, radius, col, maxAlpha = 110) {
     for (let dy = -Math.ceil(radius); dy <= Math.ceil(radius); dy++) {
       for (let dx = -Math.ceil(radius); dx <= Math.ceil(radius); dx++) {
@@ -302,6 +397,8 @@ class PixelGrid {
 
   /**
    * Adds a crisp 1-logical-pixel 4-connected dark tinted outline around opaque pixels.
+   * @param {*} [outlineCol] - Outline col.
+   * @param {number} [alphaThreshold] - Alpha threshold.
    */
   applyOutline(outlineCol = MANA_RIG.ink, alphaThreshold = 190) {
     const src = Buffer.from(this.data);
@@ -319,6 +416,10 @@ class PixelGrid {
     }
   }
 
+  /**
+   * Handles mirror x.
+   * @returns {*}
+   */
   mirrorX() {
     const out = new PixelGrid(this.w, this.h);
     for (let y = 0; y < this.h; y++) {
@@ -334,6 +435,10 @@ class PixelGrid {
     return out;
   }
 
+  /**
+   * Handles composite over.
+   * @param {*} top - Top.
+   */
   compositeOver(top) {
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < this.w; x++) {
@@ -349,6 +454,10 @@ class PixelGrid {
 
 /**
  * Blits a 48x64 logical PixelGrid onto a 384x512 RGBA sheet buffer with crisp 2x scaling.
+ * @param {*} sheetBuf - Sheet buf.
+ * @param {string} cellGrid - Cell grid.
+ * @param {number} col - Col.
+ * @param {number} row - Row.
  */
 function blitLogicalCell2x(sheetBuf, cellGrid, col, row) {
   const ox = col * MANA_RIG.cellW;
@@ -389,6 +498,14 @@ function blitLogicalCell2x(sheetBuf, cellGrid, col, row) {
 // ---------------------------------------------------------------------------
 // Core Mana Pixel-Art Drawing Routines (48x64 logical grid)
 // ---------------------------------------------------------------------------
+/**
+ * Draws mana eyes.
+ * @param {number} g - G.
+ * @param {*} cx - Cx.
+ * @param {*} headY - Head y.
+ * @param {boolean} isSide - Is side.
+ * @param {*} irisRgb - Iris RGB.
+ */
 function drawManaEyes(g, cx, headY, isSide, irisRgb) {
   const iris = makeManaRamp(irisRgb);
   const ink = MANA_RIG.ink;
@@ -426,6 +543,10 @@ function drawManaEyes(g, cx, headY, isSide, irisRgb) {
 /**
  * Draws the clean modular Mana-inspired humanoid base body (no baked cloak, hat,
  * bulky armor, or weapon so every Character Designer layer aligns cleanly).
+ * @param {number} g - G.
+ * @param {Object} spec - Spec.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
  */
 function drawBaseHumanoidCell(g, spec, dir, frame) {
   const { cx } = MANA_RIG;
@@ -526,6 +647,15 @@ function drawBaseHumanoidCell(g, spec, dir, frame) {
 // ---------------------------------------------------------------------------
 // Formalized Mana-Inspired Modular Overlay Cell Renderers
 // ---------------------------------------------------------------------------
+/**
+ * Draws overlay cell.
+ * @param {number} g - G.
+ * @param {string} slot - Slot.
+ * @param {Object} style - Style.
+ * @param {*} palette - Palette.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ */
 function drawOverlayCell(g, slot, style, palette, dir, frame) {
   const { cx } = MANA_RIG;
   const pose = MANA_RIG.getPose(frame);
@@ -1004,6 +1134,7 @@ function drawOverlayCell(g, slot, style, palette, dir, frame) {
  * @param {string} slot - 'hair' | 'eyes' | 'outfit' | 'hat' | 'back' | 'weapon' | 'aura'
  * @param {string} style - style identifier
  * @param {object} palette - { main: [r,g,b], accent: [r,g,b], outline?: [r,g,b,a] }
+ * @returns {*}
  */
 export function generateOverlaySheet(slot, style, palette = {}) {
   const sheetBuf = Buffer.alloc(MANA_RIG.sheetW * MANA_RIG.sheetH * 4, 0);
@@ -1026,6 +1157,8 @@ export function generateOverlaySheet(slot, style, palette = {}) {
 /**
  * Generates the clean modular Mana-inspired base hero sprite sheet (384x512 PNG)
  * designed for Character Designer layering without double-drawn hair/cape/weapons.
+ * @param {Object} [spec] - Spec.
+ * @returns {*}
  */
 export function generateBaseHeroSheet(spec = {}) {
   const sheetBuf = Buffer.alloc(MANA_RIG.sheetW * MANA_RIG.sheetH * 4, 0);
@@ -1056,6 +1189,9 @@ export function generateBaseHeroSheet(spec = {}) {
  * the formalized Mana base body with an ordered list of overlay descriptors
  * (`{ slot, style, main, accent }`), guaranteeing 100% visual parity between
  * Character Designer builds and in-game sprites.
+ * @param {Object} [baseSpec] - Base spec.
+ * @param {Array} [layers] - Layers.
+ * @returns {*}
  */
 export function generateCompositeCharacterSheet(baseSpec = {}, layers = []) {
   const sheetBuf = Buffer.alloc(MANA_RIG.sheetW * MANA_RIG.sheetH * 4, 0);

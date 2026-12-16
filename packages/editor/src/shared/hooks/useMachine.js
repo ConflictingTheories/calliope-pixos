@@ -15,6 +15,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 
+/**
+ * React hook that manages machine.
+ * @param {*} machine - Machine.
+ * @returns {Object}
+ */
 export function useMachine(machine) {
   const [, setTick] = useState(0);
 

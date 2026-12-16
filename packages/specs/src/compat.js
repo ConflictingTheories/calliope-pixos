@@ -28,6 +28,11 @@ export const SUPPORTED_FORMAT_MAJOR = 1;
 /** Current canonical format version (mirrors the migration runner). */
 export const CURRENT_FORMAT_VERSION = LATEST_FORMAT_VERSION;
 
+/**
+ * Parses major.
+ * @param {*} version - Version.
+ * @returns {number|null}
+ */
 function parseMajor(version) {
   if (typeof version !== 'string') return null;
   const m = version.match(/^(\d+)\./);

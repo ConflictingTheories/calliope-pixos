@@ -20,6 +20,11 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+/**
+ * Load for texture.
+ * @param path Path.
+ * @return Texture result.
+ */
 Texture texture_load(const char* path) {
     Texture tex = {0};
     tex.loaded = false;
@@ -71,6 +76,12 @@ Texture texture_load(const char* path) {
     return tex;
 }
 
+/**
+ * Load from memory for texture.
+ * @param data Data.
+ * @param length Length.
+ * @return Texture result.
+ */
 Texture texture_load_from_memory(const unsigned char* data, int length) {
     Texture tex = {0};
     tex.loaded = false;
@@ -91,6 +102,13 @@ Texture texture_load_from_memory(const unsigned char* data, int length) {
     return tex;
 }
 
+/**
+ * Create from data for texture.
+ * @param pixels Pixels.
+ * @param width Width.
+ * @param height Height.
+ * @return Texture result.
+ */
 Texture texture_create_from_data(const unsigned char* pixels, int width, int height) {
     Texture tex = {0};
     tex.width = width;
@@ -119,6 +137,11 @@ Texture texture_create_from_data(const unsigned char* pixels, int width, int hei
     return tex;
 }
 
+/**
+ * Bind for texture.
+ * @param texture Texture.
+ * @param unit Unit.
+ */
 void texture_bind(Texture* texture, int unit) {
     if (!texture || !texture->loaded) return;
     
@@ -126,10 +149,17 @@ void texture_bind(Texture* texture, int unit) {
     glBindTexture(GL_TEXTURE_2D, texture->id);
 }
 
+/**
+ * Unbind for texture.
+ */
 void texture_unbind(void) {
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
+/**
+ * Destroy for texture.
+ * @param texture Texture.
+ */
 void texture_destroy(Texture* texture) {
     if (!texture) return;
     

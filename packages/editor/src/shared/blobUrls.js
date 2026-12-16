@@ -25,7 +25,10 @@ export function createPreviewUrl(bytes, mime = 'application/octet-stream') {
   return URL.createObjectURL(blob);
 }
 
-/** Revoke a previously created preview URL. Safe to call with ''. */
+/**
+ * Revoke a previously created preview URL. Safe to call with ''.
+ * @param {string} url - URL.
+ */
 export function revokePreviewUrl(url) {
   if (url && typeof url === 'string' && url.startsWith('blob:')) {
     URL.revokeObjectURL(url);
@@ -36,6 +39,9 @@ export function revokePreviewUrl(url) {
  * React hook: stable preview URL for binary bytes.  Revokes the
  * previous URL whenever bytes/mime change and on unmount, so
  * repeated preview changes cannot grow retained memory.
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @param {*} mime - Mime.
+ * @returns {*}
  */
 export function usePreviewUrl(bytes, mime) {
   const urlRef = useRef('');

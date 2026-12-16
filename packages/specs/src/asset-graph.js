@@ -10,7 +10,11 @@
  * radius of a change without touching the archive: no silent broken references.
  */
 
-/** FNV-1a 32-bit hash — dependency-free, deterministic across runtimes. Accepts string or Uint8Array/Buffer. */
+/**
+ * FNV-1a 32-bit hash — dependency-free, deterministic across runtimes. Accepts string or Uint8Array/Buffer.
+ * @param {*} input - Input.
+ * @returns {*}
+ */
 export function fnv1a(input) {
   let h = 0x811c9dc5;
   if (typeof input === 'string') {
@@ -136,6 +140,10 @@ export function buildAssetGraph(manifest, files = []) {
 /**
  * Simulate renaming an asset ID: returns every inbound reference that would
  * need rewriting. Pure — does not mutate the graph.
+ * @param {*} graph - Graph.
+ * @param {string} fromId - From ID.
+ * @param {string} toId - To ID.
+ * @returns {Object}
  */
 export function simulateRename(graph, fromId, toId) {
   const node = graph.byId[fromId];
@@ -147,6 +155,9 @@ export function simulateRename(graph, fromId, toId) {
 
 /**
  * Simulate deleting an asset: returns inbound references that would dangle.
+ * @param {*} graph - Graph.
+ * @param {string} id - ID.
+ * @returns {Object}
  */
 export function simulateDelete(graph, id) {
   const node = graph.byId[id];

@@ -12,10 +12,20 @@ import { Button } from '@pixospritz/ui/studio';
 import { MapModeTabs } from './MapModeTabs.jsx';
 import { inBounds, extractCellTile } from '../model/mapDocument.js';
 
+/**
+ * Handles history length label.
+ * @param {*} len - Len.
+ * @returns {number}
+ */
 function historyLengthLabel(len) {
   return Math.max(0, len - 1);
 }
 
+/**
+ * Renders the MapTopBar component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function MapTopBar({
   map,
   entryName,

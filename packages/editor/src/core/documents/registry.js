@@ -24,13 +24,35 @@
 
 const passthroughAdapter = {
   kind: 'unknown',
+  /**
+   * Loads the resource.
+   * @param {string} raw - Raw.
+   * @returns {*}
+   */
   load: raw => (typeof raw === 'string' ? raw : raw),
+  /**
+   * Handles migrate.
+   * @param {Object} data - Data.
+   * @returns {*}
+   */
   migrate: data => data,
+  /**
+   * Validates the input.
+   * @returns {Array}
+   */
   validate: () => [],
+  /**
+   * Handles serialize.
+   * @param {Object} data - Data.
+   * @returns {*}
+   */
   serialize: data => (typeof data === 'string' ? data : data),
 };
 
 export class DocumentRegistry {
+  /**
+   * Creates a new DocumentRegistry instance.
+   */
   constructor() {
     /** @type {Map<string, DocumentAdapter>} */
     this.adapters = new Map();
@@ -41,6 +63,7 @@ export class DocumentRegistry {
   /**
    * @param {DocumentAdapter} adapter
    * @param {string[]} [extensions] e.g. ['.json']
+   * @returns {*}
    */
   register(adapter, extensions = []) {
     if (!adapter || typeof adapter.kind !== 'string') {
@@ -56,7 +79,11 @@ export class DocumentRegistry {
     return this;
   }
 
-  /** Resolve a kind from an explicit kind or a file path's extension. */
+  /**
+   * Resolve a kind from an explicit kind or a file path's extension.
+   * @param {Object} [options] - Options object.
+   * @returns {string}
+   */
   resolveKind({ kind, path } = {}) {
     if (kind && this.adapters.has(kind)) return kind;
     if (path) {
@@ -69,11 +96,21 @@ export class DocumentRegistry {
     return 'unknown';
   }
 
+  /**
+   * Handles adapter for.
+   * @param {string} kind - Kind.
+   * @returns {*}
+   */
   adapterFor(kind) {
     return this.adapters.get(kind) || passthroughAdapter;
   }
 
-  /** Load raw bytes into a migrated, validated model. */
+  /**
+   * Load raw bytes into a migrated, validated model.
+   * @param {string} raw - Raw.
+   * @param {Object} [options] - Options object.
+   * @returns {Object}
+   */
   loadDocument(raw, { kind, path = '' } = {}) {
     const resolved = this.resolveKind({ kind, path });
     const adapter = this.adapterFor(resolved);
@@ -82,14 +119,32 @@ export class DocumentRegistry {
     return { kind: resolved, data: migrated, issues };
   }
 
+  /**
+   * Handles serialize document.
+   * @param {string} kind - Kind.
+   * @param {Object} data - Data.
+   * @param {string} [path] - Path.
+   * @returns {*}
+   */
   serializeDocument(kind, data, path = '') {
     return this.adapterFor(kind).serialize(data, path);
   }
 
+  /**
+   * Validates document.
+   * @param {string} kind - Kind.
+   * @param {Object} data - Data.
+   * @param {string} [path] - Path.
+   * @returns {*}
+   */
   validateDocument(kind, data, path = '') {
     return this.adapterFor(kind).validate(data, path);
   }
 
+  /**
+   * Handles kinds.
+   * @returns {Array}
+   */
   kinds() {
     return [...this.adapters.keys()];
   }
@@ -106,14 +161,30 @@ export const jsonAdapterBase = {
   },
 };
 
+/**
+ * Handles issues error.
+ * @param {string} message - Message.
+ * @param {*} at - At.
+ * @returns {Object}
+ */
 function issuesError(message, at) {
   return { severity: 'error', message, at };
 }
+/**
+ * Handles issues warning.
+ * @param {string} message - Message.
+ * @param {*} at - At.
+ * @returns {Object}
+ */
 function issuesWarning(message, at) {
   return { severity: 'warning', message, at };
 }
 
-/** Register the editor's built-in document kinds. */
+/**
+ * Register the editor's built-in document kinds.
+ * @param {*} registry - Registry.
+ * @returns {*}
+ */
 export function registerBuiltins(registry) {
   registry.register(
     {
@@ -263,6 +334,10 @@ export function registerBuiltins(registry) {
   return registry;
 }
 
+/**
+ * Creates default registry.
+ * @returns {*}
+ */
 export function createDefaultRegistry() {
   return registerBuiltins(new DocumentRegistry());
 }

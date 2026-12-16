@@ -29,6 +29,11 @@
     'asset-vn-dialogue-frames': 'assets/packs/vn-dialogue-frames.svg',
   };
 
+  /**
+   * Escapes HTML special characters in a string.
+   * @param {string} str - Str.
+   * @returns {string}
+   */
   function esc(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -37,11 +42,21 @@
       .replace(/"/g, '&quot;');
   }
 
+  /**
+   * Formats price.
+   * @param {number} cents - Cents.
+   * @returns {string}
+   */
   function formatPrice(cents) {
     if (!cents || cents <= 0) return 'Free';
     return `$${(cents / 100).toFixed(2)}`;
   }
 
+  /**
+   * Resolves site path.
+   * @param {string} rawPath - Raw path.
+   * @returns {string}
+   */
   function resolveSitePath(rawPath) {
     const val = String(rawPath || '').trim();
     if (!val) return '';
@@ -52,6 +67,11 @@
     return val.replace(/^\/+/, '');
   }
 
+  /**
+   * Resolves console demo path.
+   * @param {string} rawPath - Raw path.
+   * @returns {string}
+   */
   function resolveConsoleDemoPath(rawPath) {
     const val = String(rawPath || '').trim();
     if (!val) return '../demos/emberfall-haven/emberfall-haven.pxz';
@@ -64,6 +84,11 @@
     return val;
   }
 
+  /**
+   * Handles console play URL.
+   * @param {string} itemOrPath - Item or path.
+   * @returns {string}
+   */
   function consolePlayUrl(itemOrPath) {
     const base = window.PixoSpritzConfig?.current?.console || 'console/index.html';
     if (itemOrPath && typeof itemOrPath === 'object') {
@@ -81,6 +106,11 @@
     return `${base}?${param}=${encodeURIComponent(raw)}`;
   }
 
+  /**
+   * Handles studio remix URL.
+   * @param {Object} item - Item.
+   * @returns {string}
+   */
   function studioRemixUrl(item) {
     const base = window.PixoSpritzConfig?.current?.editor || 'editor/index.html';
     if (item?.pxzUrl) {
@@ -90,6 +120,11 @@
     return window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo';
   }
 
+  /**
+   * Handles studio pack import URL.
+   * @param {string} downloadPath - Download path.
+   * @returns {string}
+   */
   function studioPackImportUrl(downloadPath) {
     const sitePath = resolveSitePath(downloadPath);
     const relativeFromEditor = sitePath.startsWith('http') ? sitePath : `../${sitePath}`;
@@ -98,16 +133,29 @@
     return `${base}${sep}pack=${encodeURIComponent(relativeFromEditor)}`;
   }
 
+  /**
+   * Handles world artwork URL.
+   * @param {Object} item - Item.
+   * @returns {string}
+   */
   function worldArtworkUrl(item) {
     if (!item) return 'assets/worlds/placeholder.svg';
     return WORLD_ART_BY_ID[item.id] || 'assets/worlds/placeholder.svg';
   }
 
+  /**
+   * Packs artwork URL.
+   * @param {Object} item - Item.
+   * @returns {string}
+   */
   function packArtworkUrl(item) {
     if (!item) return 'assets/packs/placeholder.svg';
     return PACK_ART_BY_ID[item.id] || 'assets/packs/placeholder.svg';
   }
 
+  /**
+   * Initializes header nav.
+   */
   function initHeaderNav() {
     const header = document.querySelector('.site-header');
     const toggle = document.getElementById('navToggle');
@@ -126,6 +174,9 @@
     });
   }
 
+  /**
+   * Initializes config links.
+   */
   function initConfigLinks() {
     const cfg = window.PixoSpritzConfig?.current;
     if (!cfg) return;
@@ -152,6 +203,9 @@
     }
   }
 
+  /**
+   * Initializes code proof tabs.
+   */
   function initCodeProofTabs() {
     const container = document.querySelector('[data-code-tabs]');
     if (!container) return;

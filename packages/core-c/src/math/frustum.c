@@ -1,6 +1,10 @@
 #include "frustum.h"
 #include <math.h>
 
+/**
+ * Normalizes plane.
+ * @param p P.
+ */
 static void normalize_plane(Plane* p) {
     float mag = sqrtf(p->normal[0] * p->normal[0] + 
                       p->normal[1] * p->normal[1] + 
@@ -11,6 +15,11 @@ static void normalize_plane(Plane* p) {
     p->distance /= mag;
 }
 
+/**
+ * Frustum extract.
+ * @param frustum Frustum.
+ * @param vp Vp.
+ */
 void frustum_extract(Frustum* frustum, mat4 vp) {
     float* m = vp.m;
 
@@ -57,6 +66,13 @@ void frustum_extract(Frustum* frustum, mat4 vp) {
     normalize_plane(&frustum->planes[5]);
 }
 
+/**
+ * Contains sphere for frustum.
+ * @param frustum Frustum.
+ * @param center Center.
+ * @param radius Radius.
+ * @return bool result.
+ */
 bool frustum_contains_sphere(Frustum* frustum, vec3 center, float radius) {
     for (int i = 0; i < 6; i++) {
         float dist = frustum->planes[i].normal[0] * center.x +
@@ -70,6 +86,13 @@ bool frustum_contains_sphere(Frustum* frustum, vec3 center, float radius) {
     return true;
 }
 
+/**
+ * Contains AABB for frustum.
+ * @param frustum Frustum.
+ * @param min Min.
+ * @param max Max.
+ * @return bool result.
+ */
 bool frustum_contains_aabb(Frustum* frustum, vec3 min, vec3 max) {
     for (int i = 0; i < 6; i++) {
         float px = (frustum->planes[i].normal[0] > 0) ? max.x : min.x;

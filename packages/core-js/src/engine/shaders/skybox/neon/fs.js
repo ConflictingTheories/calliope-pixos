@@ -11,6 +11,10 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+/**
+ * Handles fs.
+ * @returns {string}
+ */
 export default function fs() {
   return `
   precision mediump float;

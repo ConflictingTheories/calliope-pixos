@@ -21,6 +21,10 @@ const DEFAULT_MAX_DEPTH = 100;
  * outside React).
  */
 export class MapHistoryStore {
+  /**
+   * Creates a new MapHistoryStore instance.
+   * @param {Object} [options] - Options object.
+   */
   constructor({ maxDepth = DEFAULT_MAX_DEPTH } = {}) {
     this.maxDepth = maxDepth;
     this.entries = [];
@@ -29,6 +33,10 @@ export class MapHistoryStore {
     this._snapshot = this._buildSnapshot();
   }
 
+  /**
+   * Builds snapshot.
+   * @returns {*}
+   */
   _buildSnapshot() {
     const canUndo = this.index > 0;
     const canRedo = this.index >= 0 && this.index < this.entries.length - 1;
@@ -44,6 +52,9 @@ export class MapHistoryStore {
     });
   }
 
+  /**
+   * Handles notify.
+   */
   _notify() {
     this._snapshot = this._buildSnapshot();
     for (const fn of [...this.listeners]) {
@@ -62,6 +73,7 @@ export class MapHistoryStore {
    * Push a new map snapshot (or replace top when coalescing drag strokes).
    * @param {object} snapshot
    * @param {{ label?: string, replaceTop?: boolean }} [options]
+   * @returns {*}
    */
   push(snapshot, options = {}) {
     const label = options.label || 'Map edit';
@@ -84,6 +96,9 @@ export class MapHistoryStore {
 
   /**
    * Reset history to a single initial snapshot (e.g. when loading a new map).
+   * @param {*} [initialSnapshot] - Initial snapshot.
+   * @param {string} [label] - Label.
+   * @returns {*}
    */
   reset(initialSnapshot = null, label = 'Load map') {
     if (initialSnapshot) {
@@ -99,6 +114,7 @@ export class MapHistoryStore {
 
   /**
    * Step backward one entry; returns the restored snapshot or null.
+   * @returns {null}
    */
   undo() {
     if (this.index <= 0) return null;
@@ -110,6 +126,7 @@ export class MapHistoryStore {
 
   /**
    * Step forward one entry; returns the restored snapshot or null.
+   * @returns {null}
    */
   redo() {
     if (this.index < 0 || this.index >= this.entries.length - 1) return null;
@@ -119,22 +136,42 @@ export class MapHistoryStore {
     return restored;
   }
 
+  /**
+   * Checks whether undo.
+   * @returns {boolean}
+   */
   canUndo() {
     return this.index > 0;
   }
 
+  /**
+   * Checks whether redo.
+   * @returns {boolean}
+   */
   canRedo() {
     return this.index >= 0 && this.index < this.entries.length - 1;
   }
 
+  /**
+   * Gets undo label.
+   * @returns {*}
+   */
   getUndoLabel() {
     return this._snapshot.undoLabel;
   }
 
+  /**
+   * Gets redo label.
+   * @returns {*}
+   */
   getRedoLabel() {
     return this._snapshot.redoLabel;
   }
 
+  /**
+   * Gets undo entries.
+   * @returns {Array}
+   */
   getUndoEntries() {
     if (this.index <= 0) return [];
     const out = [];
@@ -144,6 +181,10 @@ export class MapHistoryStore {
     return out;
   }
 
+  /**
+   * Gets redo entries.
+   * @returns {Array}
+   */
   getRedoEntries() {
     if (this.index < 0 || this.index >= this.entries.length - 1) return [];
     const out = [];
@@ -162,6 +203,7 @@ export class MapHistoryStore {
  * @param {(snapshot: object) => void} params.onRestore
  * @param {(handler: object|null) => void} [params.onRegisterUndoHandler]
  * @param {number} [params.maxDepth]
+ * @returns {Object}
  */
 export function useMapHistory({ onRestore, onRegisterUndoHandler, maxDepth = DEFAULT_MAX_DEPTH }) {
   const store = useMemo(() => new MapHistoryStore({ maxDepth }), [maxDepth]);

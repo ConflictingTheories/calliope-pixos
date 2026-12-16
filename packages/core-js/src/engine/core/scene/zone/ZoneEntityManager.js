@@ -3,6 +3,12 @@ import { ActionLoader } from '@Engine/utils/loaders/index.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
+/**
+ * Loads object.
+ * @param {Object} zone - Zone.
+ * @param {Object} data - Data.
+ * @returns {Promise<void>}
+ */
 export async function loadObject(zone, data) {
   data.zone = zone;
   if (!zone.objectDict[data.id]) {
@@ -15,6 +21,13 @@ export async function loadObject(zone, data) {
   }
 }
 
+/**
+ * Loads object from ZIP.
+ * @param {Object} zone - Zone.
+ * @param {Object} data - Data.
+ * @param {*} zip - ZIP.
+ * @returns {Promise<void>}
+ */
 export async function loadObjectFromZip(zone, data, zip) {
   debug('Zone', `Loading object ${data.id} from zip`);
   data.zone = zone;
@@ -29,6 +42,12 @@ export async function loadObjectFromZip(zone, data, zip) {
   }
 }
 
+/**
+ * Loads sprite.
+ * @param {Object} zone - Zone.
+ * @param {Object} data - Data.
+ * @returns {Promise<void>}
+ */
 export async function loadSprite(zone, data) {
   data.zone = zone;
   if (!zone.spriteDict[data.id]) {
@@ -40,6 +59,14 @@ export async function loadSprite(zone, data) {
   }
 }
 
+/**
+ * Loads sprite from ZIP.
+ * @param {Object} zone - Zone.
+ * @param {Object} data - Data.
+ * @param {*} zip - ZIP.
+ * @param {boolean} [skipCache] - Skip cache.
+ * @returns {Promise<void>}
+ */
 export async function loadSpriteFromZip(zone, data, zip, skipCache = false) {
   data.zone = zone;
   if (skipCache || !zone.spriteDict[data.id]) {
@@ -53,6 +80,11 @@ export async function loadSpriteFromZip(zone, data, zip, skipCache = false) {
   }
 }
 
+/**
+ * Adds sprite.
+ * @param {Object} zone - Zone.
+ * @param {Object} sprite - Sprite.
+ */
 export function addSprite(zone, sprite) {
   sprite.zone = zone;
   zone.spriteDict[sprite.id] = sprite;
@@ -61,6 +93,11 @@ export function addSprite(zone, sprite) {
   zone.world.spriteList.push(sprite);
 }
 
+/**
+ * Removes sprite.
+ * @param {Object} zone - Zone.
+ * @param {string} id - ID.
+ */
 export function removeSprite(zone, id) {
   const target = zone.spriteDict[id] || zone.world.spriteDict[id];
   if (target) {
@@ -90,6 +127,11 @@ export function removeSprite(zone, id) {
   }
 }
 
+/**
+ * Removes object.
+ * @param {Object} zone - Zone.
+ * @param {string} id - ID.
+ */
 export function removeObject(zone, id) {
   const target = zone.objectDict[id] || zone.world.objectDict[id];
   if (target) {
@@ -119,14 +161,30 @@ export function removeObject(zone, id) {
   }
 }
 
+/**
+ * Removes all sprites.
+ * @param {Object} zone - Zone.
+ */
 export function removeAllSprites(zone) {
   for (const s of [...zone.spriteList]) zone.removeSprite(s.id);
 }
 
+/**
+ * Removes all objects.
+ * @param {Object} zone - Zone.
+ */
 export function removeAllObjects(zone) {
   for (const o of [...zone.objectList]) zone.removeObject?.(o.id);
 }
 
+/**
+ * Adds portal.
+ * @param {Object} zone - Zone.
+ * @param {*} sprites - Sprites.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {*}
+ */
 export function addPortal(zone, sprites, x, y) {
   if (!zone.portals?.length) return sprites;
   const h = zone.getHeight(x, y);
@@ -143,6 +201,13 @@ export function addPortal(zone, sprites, x, y) {
   return sprites;
 }
 
+/**
+ * Handles select tile.
+ * @param {Object} zone - Zone.
+ * @param {number} row - Row.
+ * @param {*} cell - Cell.
+ * @returns {Promise<*>}
+ */
 export async function onSelectTile(zone, row, cell) {
   try {
     if (zone.world?.modeManager && zone.world.modeManager.handleSelect) {
@@ -182,6 +247,14 @@ export async function onSelectTile(zone, row, cell) {
   }
 }
 
+/**
+ * Moves sprite.
+ * @param {Object} zone - Zone.
+ * @param {string} id - ID.
+ * @param {*} location - Location.
+ * @param {boolean} [running] - Running.
+ * @returns {Promise<Promise>}
+ */
 export async function moveSprite(zone, id, location, running = false) {
   const sprite = zone.getSpriteById(id);
   return new Promise((resolve, reject) => {
@@ -199,6 +272,14 @@ export async function moveSprite(zone, id, location, running = false) {
   });
 }
 
+/**
+ * Handles sprite dialogue.
+ * @param {Object} zone - Zone.
+ * @param {string} id - ID.
+ * @param {*} dialogue - Dialogue.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<Promise>}
+ */
 export async function spriteDialogue(zone, id, dialogue, options = { autoclose: true }) {
   const sprite = zone.getSpriteById(id);
   return new Promise((resolve, reject) => {
@@ -210,6 +291,12 @@ export async function spriteDialogue(zone, id, dialogue, options = { autoclose: 
   });
 }
 
+/**
+ * Runs zone actions.
+ * @param {Object} zone - Zone.
+ * @param {*} actions - Actions.
+ * @returns {Promise<*>}
+ */
 export async function runZoneActions(zone, actions) {
   let p = Promise.resolve();
   for (const action of actions) {

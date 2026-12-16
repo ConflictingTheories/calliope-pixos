@@ -5,6 +5,11 @@ import { buildEmbedSnippet } from '../manifest-url.js';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Renders the EmbedModal component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function EmbedModal({ item, copied, onCopy, onClose }) {
   const modalRef = useRef(null);
 

@@ -46,6 +46,9 @@ const call = (f: Function | Table, ...args: LuaType[]): LuaType[] => {
 /**
  * Async-aware invocation that transparently yields/awaits Promise-returning bindings
  * (e.g. pixos.wait, pixos.move_to, pixos.play_cutscene, pixos.show_choice, pixos.transition_zone).
+ * @param {*} f - F.
+ * @param {...*} args - Args.
+ * @returns {Promise<*>}
  */
 const callAsync = async (f: Function | Table, ...args: LuaType[]): Promise<LuaType[]> => {
   let raw: LuaType;
@@ -63,6 +66,11 @@ const callAsync = async (f: Function | Table, ...args: LuaType[]): Promise<LuaTy
   return ensureArray(raw);
 };
 
+/**
+ * Builds table async.
+ * @param {Function} fn - Fn.
+ * @returns {Promise<*>}
+ */
 const buildTableAsync = async (fn: (t: Table) => Promise<void>): Promise<Table> => {
   const t = new Table();
   await fn(t);
@@ -106,6 +114,13 @@ const execChunk = (_G: Table, chunk: string, chunkName?: string): LuaType[] => {
   return res === undefined ? [undefined] : res;
 };
 
+/**
+ * Executes chunk async.
+ * @param {*} _G - G.
+ * @param {*} chunk - Chunk.
+ * @param {string} chunkName - Chunk name.
+ * @returns {Promise<Array>}
+ */
 const execChunkAsync = async (_G: Table, chunk: string, chunkName?: string): Promise<LuaType[]> => {
   const exec = new AsyncFunction('__lua', chunk);
   const globalScope = new Scope(_G.strValues).extend();
@@ -124,6 +139,7 @@ const execChunkAsync = async (_G: Table, chunk: string, chunkName?: string): Pro
 /**
  * Create a Pixoscript runtime environment with injected libraries.
  * @param {Config} [config={}] - Runtime overrides (paths, IO, filesystem helpers).
+ * @returns {Object}
  */
 function createEnv(config: Config = {}): {
   _G: Table;

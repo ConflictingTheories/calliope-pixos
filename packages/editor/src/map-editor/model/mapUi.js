@@ -16,7 +16,11 @@ export const INSPECT_PREF_KEY = 'px.map.inspectOnDoubleClick';
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|bmp|webp)$/i;
 
-/** True for package paths that can be drawn into an atlas thumbnail canvas. */
+/**
+ * True for package paths that can be drawn into an atlas thumbnail canvas.
+ * @param {string} path - Path.
+ * @returns {boolean}
+ */
 export function isImagePath(path) {
   return IMAGE_EXT.test(String(path || ''));
 }
@@ -52,6 +56,11 @@ export function primaryTextureForTile(layers, tileset, atlasPath) {
 /**
  * Fit a W×H pixel-space box inside a WxH container while preserving aspect.
  * Used to scale the map sheet preview without CSS distortion.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} maxWidth - Max width.
+ * @param {number} maxHeight - Max height.
+ * @returns {Object}
  */
 export function fitInside(width, height, maxWidth, maxHeight) {
   if (!width || !height || !maxWidth || !maxHeight) return { width: 0, height: 0 };
@@ -165,6 +174,11 @@ export function drawTileThumbnail(canvas, { layers, tileset, atlas, imageForText
   }
 }
 
+/**
+ * Handles hash color.
+ * @param {string} text - Text.
+ * @returns {string}
+ */
 function hashColor(text) {
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;

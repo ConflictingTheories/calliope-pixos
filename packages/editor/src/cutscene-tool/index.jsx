@@ -65,6 +65,11 @@ const EXPRESSION_EMOJIS = {
   tired: '😴',
 };
 
+/**
+ * Renders the StoryboardEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function StoryboardEditor({
   events,
   setEvents,
@@ -915,6 +920,11 @@ function StoryboardEditor({
   );
 }
 
+/**
+ * Renders the CutsceneTool component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function CutsceneTool({
   content,
   documentPath = null,

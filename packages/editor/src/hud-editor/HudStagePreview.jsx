@@ -53,6 +53,12 @@ const INITIAL_WIDGET_STATE = {
   controlsHint: true,
 };
 
+/**
+ * Checks whether widget enabled in layout.
+ * @param {*} layout - Layout.
+ * @param {string} layoutKey - Layout key.
+ * @returns {boolean}
+ */
 function isWidgetEnabledInLayout(layout, layoutKey) {
   const widget = layout?.[layoutKey];
   if (!widget) return true;
@@ -63,6 +69,11 @@ function isWidgetEnabledInLayout(layout, layoutKey) {
   return true;
 }
 
+/**
+ * Builds preview state.
+ * @param {*} activeWidgets - Active widgets.
+ * @returns {Object}
+ */
 function buildPreviewState(activeWidgets) {
   return {
     actionMenu: activeWidgets.actionMenu
@@ -127,6 +138,11 @@ function buildPreviewState(activeWidgets) {
   };
 }
 
+/**
+ * Renders the HudStagePreview component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = null }) {
   const [activeWidgets, setActiveWidgets] = useState(INITIAL_WIDGET_STATE);
   const [showSafeGrid, setShowSafeGrid] = useState(false);

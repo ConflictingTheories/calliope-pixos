@@ -59,29 +59,66 @@ typedef struct ModeManager {
     void* currentParams;
 } ModeManager;
 
-// Initialize
+/**
+ * Initialize.
+ * @param mm Mm.
+ */
 void mode_manager_init(ModeManager* mm);
 
-// Register a mode with C handlers
+/**
+ * Register a mode with C handlers.
+ * @param mm Mm.
+ * @param name Name.
+ * @param handlers Handlers.
+ * @return bool result.
+ */
 bool mode_manager_register(ModeManager* mm, const char* name,
                            ModeHandlers* handlers);
 
-// Register a mode with Lua scripts
+/**
+ * Register a mode with Lua scripts.
+ * @param mm Mm.
+ * @param name Name.
+ * @param setupScript SetupScript.
+ * @param updateScript UpdateScript.
+ * @return bool result.
+ */
 bool mode_manager_register_lua(ModeManager* mm, const char* name,
                                const char* setupScript,
                                const char* updateScript);
 
-// Switch to a mode (calls teardown on old, setup on new)
+/**
+ * Switch to a mode (calls teardown on old, setup on new).
+ * @param mm Mm.
+ * @param world World.
+ * @param name Name.
+ * @param params Params.
+ * @return bool result.
+ */
 bool mode_manager_set(ModeManager* mm, struct World* world,
                       const char* name, void* params);
 
-// Update current mode
+/**
+ * Update current mode.
+ * @param mm Mm.
+ * @param world World.
+ * @param dt Dt.
+ */
 void mode_manager_update(ModeManager* mm, struct World* world, float dt);
 
-// Handle input (returns true if consumed)
+/**
+ * Handle input (returns true if consumed).
+ * @param mm Mm.
+ * @param world World.
+ * @return bool result.
+ */
 bool mode_manager_handle_input(ModeManager* mm, struct World* world);
 
-// Get current mode name (NULL if none)
+/**
+ * Get current mode name (NULL if none).
+ * @param mm Mm.
+ * @return char* result.
+ */
 const char* mode_manager_current(const ModeManager* mm);
 
 #endif // MODE_MANAGER_H

@@ -19,6 +19,11 @@ const DEFAULT_UPLOADS_DIR = path.resolve(__dirname, '..', '..', 'data', 'uploads
 const MAX_BODY_BYTES = 1024 * 1024; // 1MB
 const DEFAULT_MAX_UPLOAD_BYTES = 16 * 1024 * 1024; // 16MB
 
+/**
+ * Resolves cors origin.
+ * @param {Object} req - Req.
+ * @returns {string|null}
+ */
 function resolveCorsOrigin(req) {
   const configured = (process.env.PIXOS_CORS_ORIGINS || '')
     .split(',')
@@ -29,6 +34,12 @@ function resolveCorsOrigin(req) {
   return configured.includes(origin) ? origin : null;
 }
 
+/**
+ * Sets security and cors headers.
+ * @param {Object} req - Req.
+ * @param {Object} res - Res.
+ * @param {Object} [options] - Options object.
+ */
 function setSecurityAndCorsHeaders(req, res, { allowEmbed = false } = {}) {
   const corsOrigin = resolveCorsOrigin(req);
   if (corsOrigin) {
@@ -43,6 +54,13 @@ function setSecurityAndCorsHeaders(req, res, { allowEmbed = false } = {}) {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 }
 
+/**
+ * Resolves safe redirect URL.
+ * @param {*} candidate - Candidate.
+ * @param {*} allowedOrigin - Allowed origin.
+ * @param {string} fallbackUrl - Fallback URL.
+ * @returns {string}
+ */
 function resolveSafeRedirectUrl(candidate, allowedOrigin, fallbackUrl) {
   if (!candidate || typeof candidate !== 'string') return fallbackUrl;
   try {
@@ -55,12 +73,25 @@ function resolveSafeRedirectUrl(candidate, allowedOrigin, fallbackUrl) {
   }
 }
 
+/**
+ * Sends JSON.
+ * @param {Object} req - Req.
+ * @param {Object} res - Res.
+ * @param {string} statusCode - Status code.
+ * @param {Object} payload - Payload.
+ */
 function sendJson(req, res, statusCode, payload) {
   setSecurityAndCorsHeaders(req, res);
   res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload));
 }
 
+/**
+ * Reads raw body.
+ * @param {Object} req - Req.
+ * @param {*} [maxBytes] - Max bytes.
+ * @returns {Promise}
+ */
 function readRawBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -81,6 +112,12 @@ function readRawBody(req, maxBytes = MAX_BODY_BYTES) {
   });
 }
 
+/**
+ * Reads JSON body.
+ * @param {Object} req - Req.
+ * @param {*} [maxBytes] - Max bytes.
+ * @returns {Promise<Object>}
+ */
 async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   const buf = await readRawBody(req, maxBytes);
   if (buf.length === 0) return {};
@@ -93,6 +130,13 @@ async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
   }
 }
 
+/**
+ * Extracts auth user.
+ * @param {Object} req - Req.
+ * @param {*} authenticator - Authenticator.
+ * @param {Object} store - Store.
+ * @returns {null}
+ */
 function extractAuthUser(req, authenticator, store) {
   const header = req.headers?.authorization || '';
   if (!header.startsWith('Bearer ')) return null;
@@ -104,6 +148,8 @@ function extractAuthUser(req, authenticator, store) {
 /**
  * Bounded sliding-window rate limiter keyed by client IP + route bucket.
  * Sweeps expired keys and evicts oldest entries when capacity is reached.
+ * @param {Object} [options] - Options object.
+ * @returns {Function}
  */
 export function createRateLimiter({ windowMs = 60_000, max = 30, maxEntries = 10_000 } = {}) {
   const hits = new Map();
@@ -133,6 +179,12 @@ export function createRateLimiter({ windowMs = 60_000, max = 30, maxEntries = 10
   };
 }
 
+/**
+ * Resolves pack artifact path.
+ * @param {*} packsDir - Packs dir.
+ * @param {string} downloadPath - Download path.
+ * @returns {null}
+ */
 function resolvePackArtifactPath(packsDir, downloadPath) {
   if (!packsDir || !downloadPath) return null;
   const filename = path.basename(String(downloadPath).split('?')[0]);
@@ -143,6 +195,12 @@ function resolvePackArtifactPath(packsDir, downloadPath) {
   return full;
 }
 
+/**
+ * Sanitizes upload slug.
+ * @param {string} rawSlug - Raw slug.
+ * @param {string} [fallbackTitle] - Fallback title.
+ * @returns {null}
+ */
 function sanitizeUploadSlug(rawSlug, fallbackTitle = 'cartridge') {
   const cleaned = String(rawSlug || fallbackTitle || 'cartridge')
     .toLowerCase()
@@ -157,6 +215,8 @@ function sanitizeUploadSlug(rawSlug, fallbackTitle = 'cartridge') {
 /**
  * Creates a Node `http.createServer` request listener for the PixoSpritz Ecosystem API
  * and (optionally) the static website, docs, demos, Online Editor, and Online Console.
+ * @param {Object} options - Options object.
+ * @returns {Function}
  */
 export function createEcosystemRouter({
   store,

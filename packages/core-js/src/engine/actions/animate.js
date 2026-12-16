@@ -15,12 +15,23 @@ import { debug } from '@Engine/utils/debug-logger.js';
 
 // Animate a sprite without moving them
 export default {
+  /**
+   * Initializes the instance.
+   * @param {number} length - Length.
+   * @param {*} untilFrame - Until frame.
+   * @param {*} finish - Finish.
+   */
   init: function (length, untilFrame, finish) {
     debug('Animate', 'initializing animation', { length, untilFrame });
     this.length = length;
     this.untilFrame = untilFrame;
     this.finish = finish;
   },
+  /**
+   * Advances by one tick.
+   * @param {number} time - Time.
+   * @returns {boolean}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     // Set facing

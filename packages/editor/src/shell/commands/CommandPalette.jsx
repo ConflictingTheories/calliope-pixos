@@ -25,6 +25,11 @@ const GROUP_DISPLAY = {
   general: 'General',
 };
 
+/**
+ * Renders the CommandPalette component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function CommandPalette({ open, onClose, registry = commands }) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);

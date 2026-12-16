@@ -1,6 +1,11 @@
 import { fetchSkyboxShaderFiles } from 'pixospritz-core/engine/core/render/shaders.js';
 import { createPxslPreview } from './shader-preview.js';
 
+/**
+ * Creates fallback cubemap.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @returns {*}
+ */
 function createFallbackCubemap(gl) {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, tex);
@@ -25,6 +30,10 @@ function createFallbackCubemap(gl) {
 /**
  * Computes an inverse view-direction-projection matrix for a yaw/pitch camera
  * looking outward into the skybox dome.
+ * @param {number} yaw - Yaw.
+ * @param {number} pitch - Pitch.
+ * @param {number} aspect - Aspect.
+ * @returns {Float32Array}
  */
 function buildInvViewProj(yaw, pitch, aspect) {
   const fov = (65 * Math.PI) / 180;
@@ -71,6 +80,10 @@ function buildInvViewProj(yaw, pitch, aspect) {
 /**
  * Starts a live animated WebGL preview for a built-in engine skybox shader preset.
  * Returns a controller `{ destroy, setCamera(yaw, pitch) }` or null if WebGL is unavailable.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {string} presetId - Preset ID.
+ * @param {*} [optionsRef] - Options ref.
+ * @returns {Object|null}
  */
 export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) {
   if (!canvas) return null;
@@ -194,6 +207,10 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
 
 /**
  * Starts a live animated WebGL2 preview for a custom PXSL skybox shader.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {*} pxslSource - PXSL source.
+ * @param {*} [uniformOverridesRef] - Uniform overrides ref.
+ * @returns {*}
  */
 export function createCustomSkyboxPreview(canvas, pxslSource, uniformOverridesRef = null) {
   return createPxslPreview(canvas, pxslSource, uniformOverridesRef);

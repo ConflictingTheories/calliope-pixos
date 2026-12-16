@@ -51,6 +51,11 @@ const PROVIDER_OPTIONS = [
   })),
 ];
 
+/**
+ * Renders the SetupPanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfigChange }) {
   const [config, setConfig] = useState(() => aiService.getConfig());
   const [health, setHealth] = useState(null);

@@ -11,6 +11,11 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { runPreflightValidation } from '../../core/validation/preflightValidator.js';
 
+/**
+ * React hook that manages project validation.
+ * @param {Object} options - Options object.
+ * @returns {Object}
+ */
 export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
   const [validationReport, setValidationReport] = useState(null);
   const runIdRef = useRef(0);

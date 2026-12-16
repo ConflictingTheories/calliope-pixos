@@ -37,19 +37,44 @@ typedef struct Avatar {
     int inventory_count;
 } Avatar;
 
-// Create avatar with ID
+/**
+ * Create avatar with ID.
+ * @param avatar Avatar.
+ * @param id Id.
+ */
 void avatar_init(Avatar* avatar, const char* id);
 
-// Set position
+/**
+ * Set position.
+ * @param avatar Avatar.
+ * @param x X.
+ * @param y Y.
+ * @param z Z.
+ */
 void avatar_set_pos(Avatar* avatar, float x, float y, float z);
 
-// Move by delta (respects fixed flag)
+/**
+ * Move by delta (respects fixed flag).
+ * @param avatar Avatar.
+ * @param dx Dx.
+ * @param dy Dy.
+ */
 void avatar_move(Avatar* avatar, float dx, float dy);
 
-// Add item to inventory (returns false if full)
+/**
+ * Add item to inventory (returns false if full).
+ * @param avatar Avatar.
+ * @param item_id Item id.
+ * @return bool result.
+ */
 bool avatar_give_item(Avatar* avatar, const char* item_id);
 
-// Check if has item
+/**
+ * Check if has item.
+ * @param avatar Avatar.
+ * @param item_id Item id.
+ * @return bool result.
+ */
 bool avatar_has_item(const Avatar* avatar, const char* item_id);
 
 #endif // AVATAR_H

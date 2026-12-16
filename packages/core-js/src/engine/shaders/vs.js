@@ -11,6 +11,10 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+/**
+ * Handles vs.
+ * @returns {string}
+ */
 export default function vs() {
   return `
   precision mediump float;

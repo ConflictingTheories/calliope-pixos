@@ -64,15 +64,9 @@ import {
   doTransition,
 } from './handlers/stageFlowHandlers.js';
 
-/**
- * PxcPlayer - Canonical .pxc Cutscene Player
- * Plays SpritzCut DSL format cutscenes with audio, backdrops, dialogue, camera, and VFX.
- *
- * Serves both the in-game WebGL/HUD runtime and the Editor's 2D stage preview
- * via optional host/stage callbacks (`assetLoader`, `onDialogueStart`,
- * `onDialogueProgress`, `onChoiceShow`, `onTransition`, `onEvent`, `onWaitForInput`).
- */
+/** PxcPlayer - Canonical .pxc Cutscene Player Plays SpritzCut DSL format cutscenes with audio, backdrops, dialogue, camera, and VFX. Serves both the in-game WebGL/HUD runtime and the Editor's 2D stage preview via optional host/stage callbacks (`assetLoader`, `onDialogueStart`, `onDialogueProgress`, `onChoiceShow`, `onTransition`, `onEvent`, `onWaitForInput`). */
 export default class PxcPlayer {
+  /** Creates a new PxcPlayer instance. @param {Object} engine - Engine. @param {Object} [callbacks] - Callbacks. */
   constructor(engine, callbacks = {}) {
     this.engine = engine;
     this.callbacks = {
@@ -179,24 +173,22 @@ export default class PxcPlayer {
     };
   }
 
-  /**
-   * Parse .pxc script into events (delegates to shared PxcParser)
-   */
+  /** Parse .pxc script into events (delegates to shared PxcParser) @param {string} scriptText - Script text. @returns {*} */
   parseScript(scriptText) {
     return parsePxcScript(scriptText);
   }
 
+  /** Parses command. @param {*} line - Line. @returns {*} */
   parseCommand(line) {
     return parsePxcCommand(line);
   }
 
+  /** Parses bracket. @param {*} bracketContent - Bracket content. @returns {*} */
   parseBracket(bracketContent) {
     return parsePxcBracket(bracketContent);
   }
 
-  /**
-   * Load an asset (image, audio) via engine resource system
-   */
+  /** Load an asset (image, audio) via engine resource system @param {string} path - Path. @param {boolean} [isBackdrop] - Is backdrop. @returns {Promise<null>} */
   async loadAsset(path, isBackdrop = false) {
     if (!path) return null;
 
@@ -268,9 +260,7 @@ export default class PxcPlayer {
     return placeholder;
   }
 
-  /**
-   * Generate a placeholder image as data URL
-   */
+  /** Generate a placeholder image as data URL @param {string} name - Name. @param {boolean} [isBackdrop] - Is backdrop. @returns {string} */
   generatePlaceholder(name, isBackdrop = false) {
     const displayName = (name || 'UNKNOWN').toUpperCase();
     if (isBackdrop) {
@@ -282,9 +272,7 @@ export default class PxcPlayer {
     }
   }
 
-  /**
-   * Load an image from URL and return Image object
-   */
+  /** Load an image from URL and return Image object @param {string} url - URL. @returns {Promise<Promise|null>} */
   async loadImage(url) {
     if (!url || typeof Image === 'undefined') return null;
     return new Promise((resolve, reject) => {
@@ -295,9 +283,7 @@ export default class PxcPlayer {
     });
   }
 
-  /**
-   * Play cutscene from script text
-   */
+  /** Play cutscene from script text @param {string} scriptText - Script text. @returns {Promise<void>} */
   async playCutscene(scriptText) {
     if (this.playbackMachine.matches('playing')) {
       console.warn('[PxcPlayer] Cutscene already playing');
@@ -407,20 +393,12 @@ export default class PxcPlayer {
     }
   }
 
-  /**
-   * Compile a `.vfx.json` timeline definition into SpritzCut DSL text.
-   * Supports both explicit `tracks[]` and metadata-only VFX definitions.
-   * @param {object} vfxDef
-   * @returns {string}
-   */
+  /** Compile a `.vfx.json` timeline definition into SpritzCut DSL text. Supports both explicit `tracks[]` and metadata-only VFX definitions. @param {object} vfxDef @returns {string} */
   static compileVfxToPxc(vfxDef) {
     return compileVfxToPxc(vfxDef);
   }
 
-  /**
-   * Play a `.vfx.json` timeline object directly.
-   * @param {object} vfxDef
-   */
+  /** Play a `.vfx.json` timeline object directly. @param {object} vfxDef @returns {Promise<void>} */
   async playVfxTimeline(vfxDef) {
     if (!vfxDef || typeof vfxDef !== 'object') return;
     if (!Array.isArray(vfxDef.tracks) || vfxDef.tracks.length === 0) {
@@ -433,9 +411,7 @@ export default class PxcPlayer {
     await this.playCutscene(pxc);
   }
 
-  /**
-   * Play cutscene or `.vfx.json` timeline from file path (loads from zip/resources)
-   */
+  /** Play cutscene or `.vfx.json` timeline from file path (loads from zip/resources) @param {string} filePath - File path. @returns {Promise<void>} */
   async playCutsceneFile(filePath) {
     try {
       let scriptText = null;
@@ -475,9 +451,7 @@ export default class PxcPlayer {
     }
   }
 
-  /**
-   * Handle individual event
-   */
+  /** Handle individual event @param {Event} event - Event. @returns {Promise<void>} */
   async handleEvent(event) {
     if (typeof this.callbacks.onEvent === 'function') {
       await this.callbacks.onEvent(event);
@@ -656,159 +630,179 @@ export default class PxcPlayer {
     }
   }
 
-  /**
-   * Evaluates `@if` conditionals against cutscene variables, store flags,
-   * character stats/resources (`stat(hero, atk) >= 20`, `hero.stats.atk >= 20`, `hero.level >= 5`),
-   * inventory (`has_item(hero, iron_key)`, `item:iron_key`), and statuses (`has_status(hero, poison)`).
-   * @param {string} expr
-   * @returns {boolean}
-   */
+  /** Evaluates `@if` conditionals against cutscene variables, store flags, character stats/resources (`stat(hero, atk) >= 20`, `hero.stats.atk >= 20`, `hero.level >= 5`), inventory (`has_item(hero, iron_key)`, `item:iron_key`), and statuses (`has_status(hero, poison)`). @param {string} expr @returns {boolean} */
   evaluateCondition(expr = '') {
     return evaluateCondition(this, expr);
   }
 
+  /** Handles bubble command. @param {string} spriteId - Sprite ID. @param {string} text - Text. @param {number} [duration] - Duration. @param {Object} [args] - Args. @returns {*} */
   handleBubbleCommand(spriteId, text, duration = 2200, args = {}) {
     return handleBubbleCommand(this, spriteId, text, duration, args);
   }
 
+  /** Handles camera command. @param {*} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleCameraCommand(subcmd, params = [], args = {}) {
     return handleCameraCommand(this, subcmd, params, args);
   }
 
+  /** Parses vec. @param {string} raw - Raw. @param {string} fallback - Fallback. @returns {*} */
   _parseVec(raw, fallback) {
     return parseVec(raw, fallback);
   }
 
+  /** Handles effect command. @param {*} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {*} */
   handleEffectCommand(subcmd, params = [], args = {}) {
     return handleEffectCommand(this, subcmd, params, args);
   }
 
+  /** Handles atmosphere command. @param {*} preset - Preset. @param {Object} [args] - Args. @returns {*} */
   handleAtmosphereCommand(preset, args = {}) {
     return handleAtmosphereCommand(this, preset, args);
   }
 
+  /** Handles fog command. @param {*} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
   handleFogCommand(enabled, args = {}) {
     return handleFogCommand(this, enabled, args);
   }
 
+  /** Handles bloom command. @param {*} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
   handleBloomCommand(enabled, args = {}) {
     return handleBloomCommand(this, enabled, args);
   }
 
+  /** Handles focal command. @param {*} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
   handleFocalCommand(enabled, args = {}) {
     return handleFocalCommand(this, enabled, args);
   }
 
+  /** Handles skybox command. @param {string} shaderName - Shader name. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleSkyboxCommand(shaderName, args = {}) {
     return handleSkyboxCommand(this, shaderName, args);
   }
 
+  /** Handles light command. @param {*} subcmd - Subcmd. @param {string} id - ID. @param {Object} [args] - Args. @returns {*} */
   handleLightCommand(subcmd, id, args = {}) {
     return handleLightCommand(this, subcmd, id, args);
   }
 
+  /** Handles zone command. @param {string} zoneId - Zone ID. @param {Object} [options] - Options. @returns {Promise<*>} */
   async handleZoneCommand(zoneId, options = {}) {
     return handleZoneCommand(this, zoneId, options);
   }
 
+  /** Handles sprite command. @param {string} targetId - Target ID. @param {*} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleSpriteCommand(targetId, subcmd, params = [], args = {}) {
     return handleSpriteCommand(this, targetId, subcmd, params, args);
   }
 
+  /** Handles audio command. @param {*} subcmd - Subcmd. @param {*} target - Target. @param {Object} [args] - Args. @returns {Promise<*>} */
   async handleAudioCommand(subcmd, target, args = {}) {
     return handleAudioCommand(this, subcmd, target, args);
   }
 
+  /** Handles parallel. @param {*} events - Events. @returns {Promise<*>} */
   async handleParallel(events) {
     return handleParallel(this, events);
   }
 
+  /** Handles hitstop. @param {number} duration - Duration. @returns {*} */
   handleHitstop(duration) {
     return handleHitstop(this, duration);
   }
 
+  /** Handles stage mode. @param {string} unitId - Unit ID. @param {Object} [options] - Options. @returns {Promise<*>} */
   async handleStageMode(unitId, options = {}) {
     return handleStageMode(this, unitId, options);
   }
 
+  /** Handles live3d. @param {*} enabled - Enabled. @returns {*} */
   handleLive3d(enabled) {
     return handleLive3d(this, enabled);
   }
 
+  /** Shows backdrop. @param {string} url - URL. @param {Object} [options] - Options. @returns {Promise<*>} */
   async showBackdrop(url, options = {}) {
     return showBackdrop(this, url, options);
   }
 
+  /** Resolves character image path. @param {*} portrait - Portrait. @param {Object} sprite - Sprite. @returns {Promise<*>} */
   async resolveCharacterImagePath(portrait, sprite) {
     return resolveCharacterImagePath(this, portrait, sprite);
   }
 
+  /** Shows choice. @param {Array} [options] - Options. @returns {Promise<*>} */
   async showChoice(options = []) {
     return showChoice(this, options);
   }
 
+  /** Handles define character. @param {string} name - Name. @param {Object} sprite - Sprite. @param {*} portrait - Portrait. @param {Object} [options] - Options. @returns {Promise<*>} */
   async defineCharacter(name, sprite, portrait, options = {}) {
     return defineCharacter(this, name, sprite, portrait, options);
   }
 
+  /** Shows dialogue. @param {Event} event - Event. @returns {Promise<*>} */
   async showDialogue(event) {
     return showDialogue(this, event);
   }
 
+  /** Handles type text. @param {string} text - Text. @returns {Promise<*>} */
   async typeText(text) {
     return typeText(this, text);
   }
 
+  /** Renders dialogue. @returns {*} */
   renderDialogue() {
     return renderDialogue(this);
   }
 
-  /**
-   * HUD callback used to keep the cutscene visible between engine frames.
-   * The game renderer clears the HUD canvas every frame, so drawing only
-   * during the typewriter timer would otherwise leave the scene invisible.
-   */
+  /** HUD callback used to keep the cutscene visible between engine frames. The game renderer clears the HUD canvas every frame, so drawing only during the typewriter timer would otherwise leave the scene invisible. */
   render() {
     if (!this.playbackMachine.matches('playing') || !this.engine?.hud) return;
     if (this.currentText) this.renderDialogue();
     else this.engine.hud.drawCutsceneElements?.();
   }
 
+  /** Handles do action. @param {*} actor - Actor. @param {*} verb - Verb. @param {Object} [args] - Args. @returns {Promise<*>} */
   async doAction(actor, verb, args = {}) {
     return doAction(this, actor, verb, args);
   }
 
+  /** Handles do hook. @param {string} action - Action. @param {Array} args - Args. @returns {Promise<*>} */
   async doHook(action, args) {
     return doHook(this, action, args);
   }
 
+  /** Plays BGM. @param {string} audioPath - Audio path. @returns {Promise<*>} */
   async playBgm(audioPath) {
     return playBgm(this, audioPath);
   }
 
+  /** Plays SFX. @param {string} audioPath - Audio path. @param {Object} [options] - Options. @returns {Promise<*>} */
   async playSfx(audioPath, options = {}) {
     return playSfx(this, audioPath, options);
   }
 
+  /** Plays voice blocking. @param {string} audioPath - Audio path. @returns {Promise<*>} */
   async playVoiceBlocking(audioPath) {
     return playVoiceBlocking(this, audioPath);
   }
 
+  /** Stops BGM. @returns {*} */
   stopBgm() {
     return stopBgm(this);
   }
 
+  /** Stops all. @returns {*} */
   stopAll() {
     return stopAllAudio(this);
   }
 
+  /** Handles do transition. @param {*} effect - Effect. @param {Object} [options] - Options. @returns {Promise<*>} */
   async doTransition(effect, options = {}) {
     return doTransition(this, effect, options);
   }
 
-  /**
-   * Wait for duration
-   */
+  /** Wait for duration @param {number} duration - Duration. @returns {Promise} */
   wait(duration) {
     const targetMs = Math.max(0, Number(duration) || 0);
     if (this.skipRequested || targetMs <= 0) return Promise.resolve();
@@ -835,10 +829,7 @@ export default class PxcPlayer {
     });
   }
 
-  /**
-   * Cancel all pending input/choice waiters cleanly.
-   * @private
-   */
+  /** Cancel all pending input/choice waiters cleanly. @private */
   _cancelPendingWaiters() {
     if (!this._pendingWaiters || this._pendingWaiters.size === 0) return;
     const waiters = Array.from(this._pendingWaiters);
@@ -852,9 +843,7 @@ export default class PxcPlayer {
     }
   }
 
-  /**
-   * Wait for user input (click, key, or touch)
-   */
+  /** Wait for user input (click, key, or touch) @returns {Promise} */
   waitForInput() {
     if (this.skipRequested || this.playbackMachine.matches('stopped')) return Promise.resolve();
     if (typeof this.callbacks.onWaitForInput === 'function') {
@@ -898,35 +887,27 @@ export default class PxcPlayer {
     });
   }
 
-  /**
-   * Skip current dialogue/event
-   */
+  /** Skip current dialogue/event */
   skip() {
     this.skipRequested = true;
     this._cancelPendingWaiters();
   }
 
-  /**
-   * Pause playback
-   */
+  /** Pause playback */
   pause() {
     if (this.playbackMachine.matches('playing')) {
       this.playbackMachine.send({ type: 'PAUSE' });
     }
   }
 
-  /**
-   * Resume playback
-   */
+  /** Resume playback */
   resume() {
     if (this.playbackMachine.matches('paused')) {
       this.playbackMachine.send({ type: 'RESUME' });
     }
   }
 
-  /**
-   * Cleanup resources
-   */
+  /** Cleanup resources */
   cleanup() {
     this._cancelPendingWaiters();
     this.stopAll();
@@ -993,32 +974,24 @@ export default class PxcPlayer {
     this.resourceCache = {};
   }
 
-  /**
-   * Stop playback
-   */
+  /** Stop playback */
   stop() {
     this.playbackMachine.send({ type: 'STOP' });
     this.cleanup();
   }
 
-  /**
-   * Set typewriter speed
-   */
+  /** Set typewriter speed @param {*} msPerChar - Ms per char. */
   setSpeed(msPerChar) {
     this.typewriterSpeed = msPerChar;
   }
 
-  /**
-   * Enable/disable auto-advance
-   */
+  /** Enable/disable auto-advance @param {*} enabled - Enabled. @param {number} [delay] - Delay. */
   setAutoAdvance(enabled, delay = 1500) {
     this.autoAdvance = enabled;
     this.autoAdvanceDelay = delay;
   }
 
-  /**
-   * Set dialogue styling
-   */
+  /** Set dialogue styling @param {Object} style - Style. */
   setDialogueStyle(style) {
     Object.assign(this.dialogueStyle, style);
   }

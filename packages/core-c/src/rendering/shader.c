@@ -3,7 +3,12 @@
 #include <stdlib.h> // For malloc, free
 #include <string.h> // For strlen
 
-// Utility function to check shader compilation/linking errors
+/**
+ * Utility function to check shader compilation/linking errors.
+ * @param shader Shader.
+ * @param type Type.
+ * @param message Message.
+ */
 static void check_shader_error(GLuint shader, GLenum type, const char* message) {
     GLint success;
     GLchar info_log[1024];
@@ -24,6 +29,12 @@ static void check_shader_error(GLuint shader, GLenum type, const char* message) 
     }
 }
 
+/**
+ * Compiles shader.
+ * @param shader_code Shader code.
+ * @param shader_type Shader type.
+ * @return GLuint result.
+ */
 GLuint compile_shader(const char* shader_code, GLenum shader_type) {
     GLuint shader = glCreateShader(shader_type);
     glShaderSource(shader, 1, &shader_code, NULL);
@@ -32,6 +43,12 @@ GLuint compile_shader(const char* shader_code, GLenum shader_type) {
     return shader;
 }
 
+/**
+ * Links program.
+ * @param vertex_shader Vertex shader.
+ * @param fragment_shader Fragment shader.
+ * @return GLuint result.
+ */
 GLuint link_program(GLuint vertex_shader, GLuint fragment_shader) {
     GLuint program = glCreateProgram();
     glAttachShader(program, vertex_shader);
@@ -44,6 +61,12 @@ GLuint link_program(GLuint vertex_shader, GLuint fragment_shader) {
     return program;
 }
 
+/**
+ * Create for shader.
+ * @param vertex_shader_src Vertex shader src.
+ * @param fragment_shader_src Fragment shader src.
+ * @return Shader result.
+ */
 Shader shader_create(const char* vertex_shader_src, const char* fragment_shader_src) {
     Shader shader;
     GLuint vertex_shader = compile_shader(vertex_shader_src, GL_VERTEX_SHADER);
@@ -53,38 +76,87 @@ Shader shader_create(const char* vertex_shader_src, const char* fragment_shader_
     return shader;
 }
 
+/**
+ * Use for shader.
+ * @param shader Shader.
+ */
 void shader_use(Shader* shader) {
     glUseProgram(shader->program_id);
 }
 
+/**
+ * Destroy for shader.
+ * @param shader Shader.
+ */
 void shader_destroy(Shader* shader) {
     glDeleteProgram(shader->program_id);
     shader->program_id = 0; // Mark as invalid
 }
 
-// Uniform setters
+/**
+ * Uniform setters.
+ * @param shader Shader.
+ * @param name Name.
+ * @param value Value.
+ */
 void shader_set_mat4(Shader* shader, const char* name, float* value) {
     GLint location = glGetUniformLocation(shader->program_id, name);
     printf("Setting uniform '%s' at location: %d\n", name, location);
     glUniformMatrix4fv(location, 1, GL_FALSE, value);
 }
 
+/**
+ * Set VEC2 for shader.
+ * @param shader Shader.
+ * @param name Name.
+ * @param x X.
+ * @param y Y.
+ */
 void shader_set_vec2(Shader* shader, const char* name, float x, float y) {
     glUniform2f(glGetUniformLocation(shader->program_id, name), x, y);
 }
 
+/**
+ * Set VEC3 for shader.
+ * @param shader Shader.
+ * @param name Name.
+ * @param x X.
+ * @param y Y.
+ * @param z Z.
+ */
 void shader_set_vec3(Shader* shader, const char* name, float x, float y, float z) {
     glUniform3f(glGetUniformLocation(shader->program_id, name), x, y, z);
 }
 
+/**
+ * Set VEC4 for shader.
+ * @param shader Shader.
+ * @param name Name.
+ * @param x X.
+ * @param y Y.
+ * @param z Z.
+ * @param w W.
+ */
 void shader_set_vec4(Shader* shader, const char* name, float x, float y, float z, float w) {
     glUniform4f(glGetUniformLocation(shader->program_id, name), x, y, z, w);
 }
 
+/**
+ * Set float for shader.
+ * @param shader Shader.
+ * @param name Name.
+ * @param value Value.
+ */
 void shader_set_float(Shader* shader, const char* name, float value) {
     glUniform1f(glGetUniformLocation(shader->program_id, name), value);
 }
 
+/**
+ * Set int for shader.
+ * @param shader Shader.
+ * @param name Name.
+ * @param value Value.
+ */
 void shader_set_int(Shader* shader, const char* name, int value) {
     glUniform1i(glGetUniformLocation(shader->program_id, name), value);
 }

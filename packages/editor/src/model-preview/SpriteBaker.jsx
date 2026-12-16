@@ -51,6 +51,11 @@ import {
 } from './spriteBakerEngine.js';
 import './SpriteBaker.css';
 
+/**
+ * Handles canvas to blob.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @returns {Promise}
+ */
 function canvasToBlob(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => {
@@ -60,6 +65,11 @@ function canvasToBlob(canvas) {
   });
 }
 
+/**
+ * Renders the SpriteBaker component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function SpriteBaker({
   initialModelUrl = null,
   initialModelName = '',

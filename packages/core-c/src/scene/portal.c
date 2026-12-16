@@ -14,11 +14,25 @@
 #include "portal.h"
 #include <string.h>
 
+/**
+ * Init for portal manager.
+ * @param pm Pm.
+ */
 void portal_manager_init(PortalManager* pm) {
     pm->count = 0;
     memset(pm->portals, 0, sizeof(pm->portals));
 }
 
+/**
+ * Add for portal manager.
+ * @param pm Pm.
+ * @param id Id.
+ * @param x X.
+ * @param y Y.
+ * @param targetMap TargetMap.
+ * @param targetPortal TargetPortal.
+ * @return bool result.
+ */
 bool portal_manager_add(PortalManager* pm, const char* id, int x, int y,
                         const char* targetMap, const char* targetPortal) {
     if (pm->count >= MAX_PORTALS_PER_ZONE) return false;
@@ -43,6 +57,12 @@ bool portal_manager_add(PortalManager* pm, const char* id, int x, int y,
     return true;
 }
 
+/**
+ * Find for portal manager.
+ * @param pm Pm.
+ * @param id Id.
+ * @return Portal* result.
+ */
 Portal* portal_manager_find(PortalManager* pm, const char* id) {
     for (int i = 0; i < pm->count; i++) {
         if (strcmp(pm->portals[i].id, id) == 0) {
@@ -52,6 +72,13 @@ Portal* portal_manager_find(PortalManager* pm, const char* id) {
     return NULL;
 }
 
+/**
+ * Portal manager at.
+ * @param pm Pm.
+ * @param x X.
+ * @param y Y.
+ * @return Portal* result.
+ */
 Portal* portal_manager_at(PortalManager* pm, int x, int y) {
     for (int i = 0; i < pm->count; i++) {
         if (pm->portals[i].x == x && pm->portals[i].y == y) {
@@ -61,6 +88,10 @@ Portal* portal_manager_at(PortalManager* pm, int x, int y) {
     return NULL;
 }
 
+/**
+ * Clear for portal manager.
+ * @param pm Pm.
+ */
 void portal_manager_clear(PortalManager* pm) {
     pm->count = 0;
 }

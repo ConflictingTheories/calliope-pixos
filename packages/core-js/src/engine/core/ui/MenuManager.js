@@ -3,6 +3,9 @@
  *
  * Menus are UI overlays: main menu, pause menu, inventory, dialog boxes.
  * Defined as data (JSON), rendered by the player's UI layer.
+ * @param {Object} item - Item.
+ * @param {number} index - Index.
+ * @returns {Object}
  */
 
 function normalizeMenuItem(item, index) {
@@ -36,6 +39,10 @@ function normalizeMenuItem(item, index) {
 }
 
 export class MenuManager {
+  /**
+   * Creates a new MenuManager instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.menus = new Map(); // id -> menu definition
@@ -43,6 +50,10 @@ export class MenuManager {
     this.selection = 0;
   }
 
+  /**
+   * Gets world.
+   * @returns {*}
+   */
   _getWorld() {
     return this.engine?.spritz?.world || this.engine?.world || null;
   }
@@ -157,6 +168,7 @@ export class MenuManager {
 
   /**
    * Activate the selected item and dispatch built-in or host menu actions.
+   * @returns {null}
    */
   select() {
     if (!this.activeMenu || !Array.isArray(this.activeMenu.items)) return null;
@@ -242,6 +254,7 @@ export class MenuManager {
 
   /**
    * Get the active menu (for UI rendering).
+   * @returns {Object|null}
    */
   getActive() {
     if (!this.activeMenu) return null;

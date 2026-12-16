@@ -130,7 +130,9 @@ export default {
         }
       });
   },
-  // Unhook from the Touch & mouse handler
+  /**
+   * Unhook from the Touch & mouse handler.
+   */
   unhookListener: function () {
     // remove listener
     this.engine.inputManager.gamepad.removeListener(this.listenerId);
@@ -140,7 +142,10 @@ export default {
       this.engine.hud.unregisterElement(this.hudElementId);
     }
   },
-  // Hook into the Touch & Mouse handler
+  /**
+   * Hook into the Touch & Mouse handler.
+   * @returns {Object}
+   */
   hookListener: function () {
     // open hook
     if (this.onOpen) this.onOpen(this);
@@ -241,7 +246,10 @@ export default {
       mouseup,
     };
   },
-  // Handle Keyboard & Input States
+  /**
+   * Handle Keyboard & Input States.
+   * @param {number} time - Time.
+   */
   checkInput: function (time) {
     if (time <= this.lastKey + 80) return;
     const code = this.engine.inputManager.keyboard.lastPressedCode();

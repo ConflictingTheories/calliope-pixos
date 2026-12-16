@@ -25,10 +25,9 @@ import {
   plotPixel,
 } from './PixelVfxBuffer.js';
 import { BUILTIN_VFX_DEFINITIONS } from './builtinVfxDefinitions.js';
-
 const VFX_REGISTRY = new Map();
 const TRANSITION_REGISTRY = new Map();
-
+/** Registers pixel VFX. @param {string} id - ID. @param {Object} entry - Entry. */
 export function registerPixelVfx(id, entry) {
   if (!id || typeof entry?.create !== 'function') {
     throw new Error('registerPixelVfx requires an id and a create(options) function');
@@ -42,7 +41,7 @@ export function registerPixelVfx(id, entry) {
     create: entry.create,
   });
 }
-
+/** Registers transition. @param {string} id - ID. @param {Object} entry - Entry. */
 export function registerTransition(id, entry) {
   if (!id || typeof entry?.create !== 'function') {
     throw new Error('registerTransition requires an id and a create(options) function');
@@ -56,6 +55,7 @@ export function registerTransition(id, entry) {
   });
 }
 
+/** Lists pixel VFX. @returns {Array} */
 export function listPixelVfx() {
   return Array.from(VFX_REGISTRY.values()).map(
     ({ id, category, label, description, defaultDuration }) => ({
@@ -68,6 +68,7 @@ export function listPixelVfx() {
   );
 }
 
+/** Lists transitions. @returns {Array} */
 export function listTransitions() {
   return Array.from(TRANSITION_REGISTRY.values()).map(
     ({ id, label, description, defaultDuration }) => ({
@@ -79,9 +80,7 @@ export function listTransitions() {
   );
 }
 
-/**
- * Helper to create a seekable/updatable pixel effect from a pure draw(frame, layer, progress, state) fn.
- */
+/** Helper to create a seekable/updatable pixel effect from a pure draw(frame, layer, progress, state) fn. @param {Object} options - Options object. @returns {Object} */
 function makeEffect({
   duration = 0.65,
   loop = false,
@@ -118,19 +117,12 @@ function makeEffect({
   };
 }
 
+/** Creates palette. @param {*} colors - Colors. @param {number} [alpha] - Alpha. @returns {Array} */
 function makePalette(colors, alpha = 255) {
   return colors.map(c => parseHexColor(c, alpha));
 }
 
-/**
- * Resolves a user palette override merged over an effect's default palette.
- * `opts.palette` may be a full replacement array or an object of
- * `{ primary, secondary, accent, dark, light }` role hints. Either form lets
- * authors re-skin a built-in effect without rewriting it.
- * @param {string[]} defaults
- * @param {string[]|Record<string,string>|null|undefined} override
- * @returns {string[]}
- */
+/** Resolves a user palette override merged over an effect's default palette. `opts.palette` may be a full replacement array or an object of `{ primary, secondary, accent, dark, light }` role hints. Either form lets authors re-skin a built-in effect without rewriting it. @param {string[]} defaults @param {string[]|Record<string,string>|null|undefined} override @returns {string[]} */
 function resolvePalette(defaults, override) {
   if (!override) return defaults;
   if (Array.isArray(override) && override.length > 0) return override;
@@ -147,10 +139,7 @@ function resolvePalette(defaults, override) {
   return defaults;
 }
 
-/**
- * Applies an alpha multiplier (0-1) to a packed ABGR color, returning 0 when
- * fully transparent so it can be used as an optional `lightAbgr` argument.
- */
+/** Applies an alpha multiplier (0-1) to a packed ABGR color, returning 0 when fully transparent so it can be used as an optional `lightAbgr` argument. @param {*} colorAbgr - Color abgr. @param {*} multiplier - Multiplier. @returns {number} */
 function scaleAlpha(colorAbgr, multiplier) {
   if (!colorAbgr) return 0;
   const a = Math.round(((colorAbgr >>> 24) & 0xff) * Math.max(0, Math.min(1, multiplier)));
@@ -167,6 +156,7 @@ registerPixelVfx('slash', {
   label: 'Blade Slash',
   description: 'White-hot crescent blade cut with echo trail and sparks.',
   defaultDuration: 0.42,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 55 };
     const radius = opts.radius ?? 26;
@@ -182,7 +172,6 @@ registerPixelVfx('slash', {
       vx: (rng() - 0.5) * 28,
       vy: (rng() - 0.5) * 24,
     }));
-
     return makeEffect({
       duration,
       origin,
@@ -220,6 +209,7 @@ registerPixelVfx('explosion', {
   label: 'Pixel Explosion',
   description: 'Multi-stage blast: shockwave, fireball, flying chunks, and smoke.',
   defaultDuration: 0.7,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
     const scale = opts.scale ?? 1;
@@ -238,7 +228,6 @@ registerPixelVfx('explosion', {
         size: rng() > 0.6 ? 2 : 1,
       };
     });
-
     return makeEffect({
       duration,
       origin,
@@ -301,6 +290,7 @@ registerPixelVfx('impact', {
   label: 'Hit Impact & Sparks',
   description: 'Crisp impact star burst with directional ricochet shards.',
   defaultDuration: 0.38,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 55 };
     const duration = opts.duration ?? 0.38;
@@ -311,7 +301,6 @@ registerPixelVfx('impact', {
       const a = rng() * Math.PI * 2;
       return { a, len: 10 + rng() * 20 };
     });
-
     return makeEffect({
       duration,
       origin,
@@ -347,13 +336,13 @@ registerPixelVfx('dash_blink', {
   label: 'Dash & Blink Afterimages',
   description: 'Speed silhouettes trailing an actor with pixel dust puffs.',
   defaultDuration: 0.48,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 110, y: opts.y ?? 58 };
     const dx = opts.dx ?? 48;
     const duration = opts.duration ?? 0.48;
     const [ghostA, ghostB, dust] = makePalette(opts.palette || ['#38bdf8', '#818cf8', '#cbd5e1']);
     const glow = parseHexColor('#38bdf8', 130);
-
     return makeEffect({
       duration,
       origin,
@@ -396,6 +385,7 @@ registerPixelVfx('fire', {
   label: 'Pixel Fire & Flames',
   description: 'Layered licking flames and rising embers wrapping back and front.',
   defaultDuration: 0.8,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const count = Math.min(64, Math.max(12, opts.count ?? 28));
@@ -413,7 +403,6 @@ registerPixelVfx('fire', {
       delay: rng() * 0.35,
       back: i % 3 === 0,
     }));
-
     return makeEffect({
       duration,
       origin,
@@ -440,6 +429,7 @@ registerPixelVfx('lightning', {
   label: 'Forked Lightning',
   description: 'Jagged bolt slamming from the sky with chain forks and ground sparks.',
   defaultDuration: 0.5,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const height = opts.height ?? 68;
@@ -458,7 +448,6 @@ registerPixelVfx('lightning', {
       from: relPts[idx],
       to: { dx: relPts[idx].dx + (idx === 2 ? -14 : 15), dy: relPts[idx].dy + 14 },
     }));
-
     return makeEffect({
       duration,
       origin,
@@ -506,6 +495,7 @@ registerPixelVfx('ice_nova', {
   label: 'Frost Nova & Ice Spikes',
   description: 'Crystalline frost ring, rising ice spikes, and glittering shards.',
   defaultDuration: 0.72,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.72;
@@ -515,7 +505,6 @@ registerPixelVfx('ice_nova', {
       ox,
       h: 14 + (i === 2 ? 10 : i % 2 === 0 ? 3 : 6),
     }));
-
     return makeEffect({
       duration,
       origin,
@@ -556,6 +545,7 @@ registerPixelVfx('heal_aura', {
   label: 'Heal & Mana Aura',
   description: 'Rising pixel crosses and soft emerald motes wrapping around a character.',
   defaultDuration: 0.85,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.85;
@@ -568,7 +558,6 @@ registerPixelVfx('heal_aura', {
       rise: 22 + rng() * 18,
       back: i % 2 === 0,
     }));
-
     return makeEffect({
       duration,
       origin,
@@ -597,6 +586,7 @@ registerPixelVfx('void', {
   label: 'Void Singularity',
   description: 'Imploding dark core with violet lensed accretion arcs.',
   defaultDuration: 0.75,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
     const duration = opts.duration ?? 0.75;
@@ -604,7 +594,6 @@ registerPixelVfx('void', {
       opts.palette || ['#090414', '#f3e8ff', '#c084fc', '#6b21a8']
     );
     const glow = parseHexColor('#a855f7', 180);
-
     return makeEffect({
       duration,
       origin,
@@ -633,12 +622,12 @@ registerPixelVfx('power_up', {
   label: 'Power-Up Aura',
   description: 'Rising speed streaks and glowing aura gripping the character.',
   defaultDuration: 0.75,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
     const duration = opts.duration ?? 0.75;
     const [core, aura] = makePalette(opts.palette || ['#fef9c3', '#38bdf8']);
     const glow = parseHexColor(opts.palette?.[1] || '#38bdf8', 175);
-
     return makeEffect({
       duration,
       origin,
@@ -664,6 +653,7 @@ registerPixelVfx('rain', {
   label: 'Slanted Pixel Rain',
   description: 'Ambient slanted rain streaks with ground splash ripples.',
   defaultDuration: 1.0,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 1.0;
     const [drop, splash] = makePalette(opts.palette || ['#bae6fd', '#e0f2fe']);
@@ -673,7 +663,6 @@ registerPixelVfx('rain', {
       v: rng(),
       speed: 75 + rng() * 55,
     }));
-
     return makeEffect({
       duration,
       loop: opts.loop ?? true,
@@ -698,6 +687,7 @@ registerPixelVfx('embers', {
   label: 'Floating Embers',
   description: 'Warm glowing cinders and ash drifting upward on a breeze.',
   defaultDuration: 1.2,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 1.2;
     const [hot, warm, ash] = makePalette(opts.palette || ['#fef08a', '#fb923c', '#94a3b8']);
@@ -711,7 +701,6 @@ registerPixelVfx('embers', {
       phase: rng() * Math.PI * 2,
       kind: i % 3,
     }));
-
     return makeEffect({
       duration,
       loop: opts.loop ?? true,
@@ -739,6 +728,7 @@ registerPixelVfx('sparkle', {
   label: 'Pixel Sparkle Burst',
   description: 'Crisp glittering stars and golden motes for pickups and enchantments.',
   defaultDuration: 0.55,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
     const duration = opts.duration ?? 0.55;
@@ -777,6 +767,7 @@ registerPixelVfx('summon_circle', {
   description:
     'Ornate concentric pixel rune sigil expanding beneath the caster with rising light pillars.',
   defaultDuration: 1.15,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 66 };
     const radius = opts.radius ?? 34;
@@ -837,6 +828,7 @@ registerPixelVfx('holy_beam', {
   description:
     'Colossal orbital pillar of golden-white light with rotating halo rings and starlight.',
   defaultDuration: 1.0,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
     const width = opts.width ?? 20;
@@ -884,6 +876,7 @@ registerPixelVfx('dimension_slash', {
   label: 'Dimension Sever Slash',
   description: 'Disgaea-style multi-angle screen-splitting anime slashes with chromatic tear.',
   defaultDuration: 0.75,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
     const count = Math.min(9, Math.max(3, opts.count ?? 5));
@@ -958,6 +951,7 @@ registerPixelVfx('meteor_rain', {
   description:
     'Volley of blazing pixel meteors slamming down with fiery trails and crater shockwaves.',
   defaultDuration: 1.2,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const count = Math.min(12, Math.max(3, opts.count ?? 6));
@@ -1021,6 +1015,7 @@ registerPixelVfx('supernova', {
   label: 'Cosmic Supernova',
   description: 'FFVI/Disgaea-scale cosmic implosion followed by multi-ring starlight detonation.',
   defaultDuration: 1.35,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
     const duration = opts.duration ?? 1.35;
@@ -1112,6 +1107,7 @@ registerPixelVfx('spirit_storm', {
   label: 'Astral Spirit Storm',
   description: 'Swirling twin vortex of glowing arcane orbs and energy ribbons.',
   defaultDuration: 1.05,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 1.05;
@@ -1150,6 +1146,7 @@ registerPixelVfx('splash', {
   label: 'Water Splash',
   description: 'Arcing droplet spray with a widening ripple and shimmering foam.',
   defaultDuration: 0.6,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.6;
@@ -1194,6 +1191,7 @@ registerPixelVfx('smoke_plume', {
   label: 'Smoke Plume',
   description: 'Billowing dithered smoke column with rising grey puffs.',
   defaultDuration: 1.0,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 1.0;
@@ -1231,6 +1229,7 @@ registerPixelVfx('snow', {
   label: 'Drifting Snow',
   description: 'Ambient looping snowfall with gentle sway and sparkling flakes.',
   defaultDuration: 1.4,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 1.4;
     const [flake, sparkle] = makePalette(resolvePalette(['#f8fafc', '#bae6fd'], opts.palette));
@@ -1266,6 +1265,7 @@ registerPixelVfx('firefly', {
   label: 'Fireflies',
   description: 'Wandering golden-green fireflies that blink in and out of existence.',
   defaultDuration: 1.6,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 1.6;
     const [gold, green] = makePalette(resolvePalette(['#fde047', '#4ade80'], opts.palette));
@@ -1301,6 +1301,7 @@ registerPixelVfx('shockwave', {
   label: 'Ground Shockwave',
   description: 'Flat expanding isometric shockwave ring with dust kick-up.',
   defaultDuration: 0.5,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.5;
@@ -1330,6 +1331,7 @@ registerPixelVfx('ground_crack', {
   label: 'Ground Crack',
   description: 'Jagged fissures spreading from an impact with rising dust.',
   defaultDuration: 0.7,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.7;
@@ -1382,6 +1384,7 @@ registerPixelVfx('wind_gust', {
   label: 'Wind Gust',
   description: 'Streaking horizontal wind arcs with leaf flecks.',
   defaultDuration: 0.55,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 100, y: opts.y ?? 58 };
     const duration = opts.duration ?? 0.55;
@@ -1419,6 +1422,7 @@ registerPixelVfx('earth_spike', {
   label: 'Earth Spikes',
   description: 'Rocky spikes erupting from the ground in a staggered row.',
   defaultDuration: 0.7,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
     const duration = opts.duration ?? 0.7;
@@ -1457,6 +1461,7 @@ registerPixelVfx('laser_sweep', {
   label: 'Laser Sweep',
   description: 'Searing horizontal beam sweeping across the target with hot core.',
   defaultDuration: 0.45,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
     const duration = opts.duration ?? 0.45;
@@ -1496,6 +1501,7 @@ registerPixelVfx('shield_aura', {
   label: 'Barrier Shield',
   description: 'Hexagonal pixel barrier shimmering around the target.',
   defaultDuration: 0.9,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
     const duration = opts.duration ?? 0.9;
@@ -1539,6 +1545,7 @@ registerPixelVfx('portal_ring', {
   label: 'Portal Ring',
   description: 'Swirling dimensional portal with orbiting rune sparks.',
   defaultDuration: 1.1,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
     const duration = opts.duration ?? 1.1;
@@ -1576,6 +1583,7 @@ registerPixelVfx('confetti', {
   label: 'Confetti Burst',
   description: 'Celebratory pixel confetti in varied colors tumbling outward.',
   defaultDuration: 1.0,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 50 };
     const duration = opts.duration ?? 1.0;
@@ -1611,6 +1619,7 @@ registerPixelVfx('star_shower', {
   label: 'Star Shower',
   description: 'Falling star streaks that burst into tiny sparkles on landing.',
   defaultDuration: 1.1,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 1.1;
     const [star, trail] = makePalette(resolvePalette(['#fef9c3', '#7dd3fc'], opts.palette));
@@ -1644,6 +1653,7 @@ registerPixelVfx('dark_tendrils', {
   label: 'Dark Tendrils',
   description: 'Writhing shadow tendrils reaching up to grasp the target.',
   defaultDuration: 0.9,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
     const duration = opts.duration ?? 0.9;
@@ -1683,6 +1693,7 @@ registerPixelVfx('charge_orb', {
   label: 'Charge Orb',
   description: 'Gathering energy orb that swells with converging motes before release.',
   defaultDuration: 1.0,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
     const duration = opts.duration ?? 1.0;
@@ -1721,6 +1732,7 @@ registerPixelVfx('energy_arc', {
   label: 'Energy Arc',
   description: 'Crackling arc of plasma jumping between two points.',
   defaultDuration: 0.4,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const origin = { x: opts.x ?? 110, y: opts.y ?? 55 };
     const duration = opts.duration ?? 0.4;
@@ -1799,10 +1811,7 @@ const VFX_ALIASES = {
   snowflake: 'snow',
 };
 
-/**
- * Option keys an effect understands. Shared so editors and tooling can present
- * the same palette / intensity / scale controls for every built-in effect.
- */
+/** Option keys an effect understands. Shared so editors and tooling can present the same palette / intensity / scale controls for every built-in effect. */
 export const PIXEL_VFX_COMMON_OPTIONS = [
   { key: 'x', type: 'number', label: 'X' },
   { key: 'y', type: 'number', label: 'Y' },
@@ -1816,17 +1825,7 @@ export const PIXEL_VFX_COMMON_OPTIONS = [
   { key: 'seed', type: 'number', label: 'Seed' },
 ];
 
-/**
- * Register a VFX definition object or instance-factory as a first-class effect.
- * Accepts either:
- *   - an effect factory entry: `{ label, category, create(options) }`
- *   - a `.vfx.json`-style descriptor: `{ id, label, preset, overrides, ... }`
- *     which is compiled into a wrapped effect that forwards overrides to the
- *     underlying preset, enabling clone/customize workflows from data files.
- * @param {string|object} idOrDef
- * @param {object} [entry]
- * @returns {string} The normalized effect id
- */
+/** Register a VFX definition object or instance-factory as a first-class effect. Accepts either: - an effect factory entry: `{ label, category, create(options) }` - a `.vfx.json`-style descriptor: `{ id, label, preset, overrides, ... }` which is compiled into a wrapped effect that forwards overrides to the underlying preset, enabling clone/customize workflows from data files. @param {string|object} idOrDef @param {object} [entry] @returns {string} The normalized effect id */
 export function registerVfxDefinition(idOrDef, entry = null) {
   let id = typeof idOrDef === 'string' ? idOrDef : idOrDef?.id;
   let def = typeof idOrDef === 'string' ? entry : idOrDef;
@@ -1858,12 +1857,7 @@ export function registerVfxDefinition(idOrDef, entry = null) {
   return String(id).toLowerCase();
 }
 
-/**
- * Registers every `.vfx.json`-style descriptor in an array/object map. Invalid
- * entries are skipped so a single bad file never breaks the whole library.
- * @param {Array<object>|Record<string,object>} definitions
- * @returns {string[]} ids that were registered
- */
+/** Registers every `.vfx.json`-style descriptor in an array/object map. Invalid entries are skipped so a single bad file never breaks the whole library. @param {Array<object>|Record<string,object>} definitions @returns {string[]} ids that were registered */
 export function registerVfxDefinitions(definitions) {
   const list = Array.isArray(definitions)
     ? definitions
@@ -1880,11 +1874,7 @@ export function registerVfxDefinitions(definitions) {
   return ids;
 }
 
-/**
- * Returns the full descriptor (without the internal factory) for a given effect.
- * @param {string} kind
- * @returns {object|null}
- */
+/** Returns the full descriptor (without the internal factory) for a given effect. @param {string} kind @returns {object|null} */
 export function getPixelVfxInfo(kind) {
   const key = String(kind || '').toLowerCase();
   const resolved = VFX_ALIASES[key] || key;
@@ -1895,29 +1885,30 @@ export function getPixelVfxInfo(kind) {
   return { ...info, resolvedId: resolved };
 }
 
-/**
- * Lists effects filtered by category (or all when omitted) with full metadata,
- * used by the editor's effect library browser and palette pickers.
- */
+/** Lists effects filtered by category (or all when omitted) with full metadata, used by the editor's effect library browser and palette pickers. @param {*} [category] - Category. @returns {Array} */
 export function listPixelVfxByCategory(category = null) {
   const all = listPixelVfx();
   if (!category || category === 'all') return all;
   return all.filter(fx => fx.category === category);
 }
 
+/** Lists pixel VFX categories. @returns {*} */
 export function listPixelVfxCategories() {
   return Array.from(new Set(listPixelVfx().map(fx => fx.category))).sort();
 }
 
+/** Resolves pixel VFX ID. @param {string} kind - Kind. @returns {*} */
 export function resolvePixelVfxId(kind) {
   const key = String(kind || 'fire').toLowerCase();
   return VFX_ALIASES[key] || key;
 }
 
+/** Checks whether pixel VFX. @param {string} kind - Kind. @returns {boolean} */
 export function hasPixelVfx(kind) {
   return VFX_REGISTRY.has(resolvePixelVfxId(kind));
 }
 
+/** Creates pixel VFX. @param {string} kind - Kind. @param {Object} [options] - Options. @returns {*} */
 export function createPixelVfx(kind, options = {}) {
   const resolved = resolvePixelVfxId(kind);
   const entry =
@@ -1935,6 +1926,7 @@ registerTransition('bayer_fade', {
   label: 'Bayer Dither Fade',
   description: 'Crisp 4x4 ordered Bayer matrix pixel dissolve.',
   defaultDuration: 0.6,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.6;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -1958,6 +1950,7 @@ registerTransition('iris_wipe', {
   label: 'Pixel Iris Wipe',
   description: 'Retro circular pixel iris closing or opening around a focus point.',
   defaultDuration: 0.65,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.65;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -1987,6 +1980,7 @@ registerTransition('scanline_wipe', {
   label: 'Scanline Venetian Wipe',
   description: 'Alternating horizontal pixel bars sweeping across the viewport.',
   defaultDuration: 0.55,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.55;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -2015,6 +2009,7 @@ registerTransition('battle_shatter', {
   label: 'JRPG Battle Shatter',
   description: 'Encounter flash followed by diagonal pixel slice sweep.',
   defaultDuration: 0.7,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.7;
     const flash = parseHexColor('#ffffff', 220);
@@ -2052,6 +2047,7 @@ registerTransition('pixelate_dissolve', {
   label: 'Mosaic Block Dissolve',
   description: 'Chunky 4x4 pixel blocks snapping in from the edges.',
   defaultDuration: 0.6,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.6;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -2080,6 +2076,7 @@ registerTransition('radial_flash', {
   label: 'Radial Cutaway Flash',
   description: 'Concentric shockwave rings and white-hot pulse for skill cutaways.',
   defaultDuration: 0.5,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.5;
     const white = parseHexColor('#ffffff', 255);
@@ -2104,6 +2101,7 @@ registerTransition('dimension_crack', {
   description:
     'Jagged luminous fissures fracturing across the viewport before shattering into darkness.',
   defaultDuration: 0.8,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.8;
     const white = parseHexColor('#ffffff', 255);
@@ -2146,6 +2144,7 @@ registerTransition('white_out', {
   label: 'Celestial White-Out',
   description: 'Blinding summon flash dissolving the screen to pure white light.',
   defaultDuration: 0.65,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.65;
     const col = parseHexColor(opts.color || '#ffffff', 255);
@@ -2170,6 +2169,7 @@ registerTransition('clock_wipe', {
   label: 'Clock Wiper',
   description: 'Angular sweep like a clock hand wiping the screen away.',
   defaultDuration: 0.6,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.6;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -2198,6 +2198,7 @@ registerTransition('vortex_swirl', {
   label: 'Vortex Swirl',
   description: 'Spiral pixel vortex sucking the frame into a spinning point.',
   defaultDuration: 0.75,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.75;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -2232,6 +2233,7 @@ registerTransition('glitch_tear', {
   label: 'Glitch Tear',
   description: 'Horizontal scanline bands tear and shear apart with chromatic offset.',
   defaultDuration: 0.65,
+  /** Creates the value. @param {Object} [opts] - Opts. @returns {*} */
   create(opts = {}) {
     const duration = opts.duration ?? 0.65;
     const col = parseHexColor(opts.color || '#090d1a', 255);
@@ -2263,16 +2265,18 @@ registerTransition('glitch_tear', {
   },
 });
 
-/** Returns the available transition category list for editor pickers. */
+/** Returns the available transition category list for editor pickers. @returns {Array} */
 export function listTransitionCategories() {
   return ['fade', 'wipe', 'dither', 'flash', 'shatter', 'glitch'];
 }
 
+/** Checks whether transition. @param {string} kind - Kind. @returns {boolean} */
 export function hasTransition(kind) {
   const key = String(kind || '').toLowerCase();
   return TRANSITION_REGISTRY.has(key);
 }
 
+/** Creates transition. @param {string} kind - Kind. @param {Object} [options] - Options. @returns {*} */
 export function createTransition(kind, options = {}) {
   const key = String(kind || 'bayer_fade').toLowerCase();
   const entry = TRANSITION_REGISTRY.get(key) || TRANSITION_REGISTRY.get('bayer_fade');

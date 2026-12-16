@@ -11,9 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Fragment shader for a horizontal cross‑wipe transition. A black
-// rectangle slides across the screen. The direction uniform controls
-// whether the wipe grows from the left (out) or shrinks from the right (in).
+/**
+ * Fragment shader for a horizontal cross‑wipe transition. A black rectangle slides across the screen. The direction uniform controls whether the wipe grows from the left (out) or shrinks from the right (in).
+ * @returns {string}
+ */
 
 export default function fs() {
   return `

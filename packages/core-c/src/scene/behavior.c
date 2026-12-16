@@ -14,6 +14,10 @@
 #include "behavior.h"
 #include <string.h>
 
+/**
+ * Set init for behavior.
+ * @param bs Bs.
+ */
 void behavior_set_init(BehaviorSet* bs) {
     bs->count = 0;
     bs->onInteract[0] = '\0';
@@ -23,6 +27,13 @@ void behavior_set_init(BehaviorSet* bs) {
     memset(bs->behaviors, 0, sizeof(bs->behaviors));
 }
 
+/**
+ * Set add for behavior.
+ * @param bs Bs.
+ * @param type Type.
+ * @param id Id.
+ * @return bool result.
+ */
 bool behavior_set_add(BehaviorSet* bs, BehaviorType type, const char* id) {
     if (bs->count >= MAX_BEHAVIORS_PER_OBJECT) return false;
 
@@ -37,6 +48,12 @@ bool behavior_set_add(BehaviorSet* bs, BehaviorType type, const char* id) {
     return true;
 }
 
+/**
+ * Set find for behavior.
+ * @param bs Bs.
+ * @param id Id.
+ * @return Behavior* result.
+ */
 Behavior* behavior_set_find(BehaviorSet* bs, const char* id) {
     for (int i = 0; i < bs->count; i++) {
         if (strcmp(bs->behaviors[i].id, id) == 0) {
@@ -46,6 +63,11 @@ Behavior* behavior_set_find(BehaviorSet* bs, const char* id) {
     return NULL;
 }
 
+/**
+ * Set has any for behavior.
+ * @param bs Bs.
+ * @return bool result.
+ */
 bool behavior_set_has_any(const BehaviorSet* bs) {
     if (bs->count > 0) return true;
     if (bs->onInteract[0]) return true;

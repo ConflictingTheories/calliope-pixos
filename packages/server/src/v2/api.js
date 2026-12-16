@@ -18,6 +18,10 @@ import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
  * Includes security features: rate limiting, input validation, connection tracking.
  */
 export default class API {
+  /**
+   * Creates a new API instance.
+   * @param {Object} [options] - Options.
+   */
   constructor(options = {}) {
     const port = options.port ?? process.env.PORT ?? 8080;
     this.port = port;

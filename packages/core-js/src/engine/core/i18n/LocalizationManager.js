@@ -11,6 +11,12 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+/**
+ * Resolves nested key.
+ * @param {Object} obj - OBJ.
+ * @param {string} key - Key.
+ * @returns {*}
+ */
 function resolveNestedKey(obj, key) {
   if (!obj || typeof obj !== 'object') return undefined;
   if (Object.prototype.hasOwnProperty.call(obj, key)) return obj[key];
@@ -29,6 +35,11 @@ function resolveNestedKey(obj, key) {
  * and automatic fallback locale resolution.
  */
 export default class LocalizationManager {
+  /**
+   * Creates a new LocalizationManager instance.
+   * @param {Object} [engine] - Engine.
+   * @param {string} [defaultLocale] - Default locale.
+   */
   constructor(engine = null, defaultLocale = 'en') {
     this.engine = engine;
     this.locale = defaultLocale;
@@ -37,6 +48,11 @@ export default class LocalizationManager {
     this.tables = new Map();
   }
 
+  /**
+   * Sets locale.
+   * @param {string} lang - Lang.
+   * @returns {*}
+   */
   setLocale(lang) {
     if (typeof lang === 'string' && lang.trim()) {
       this.locale = lang.trim();
@@ -44,10 +60,19 @@ export default class LocalizationManager {
     return this.locale;
   }
 
+  /**
+   * Gets locale.
+   * @returns {*}
+   */
   getLocale() {
     return this.locale;
   }
 
+  /**
+   * Sets fallback locale.
+   * @param {string} lang - Lang.
+   * @returns {*}
+   */
   setFallbackLocale(lang) {
     if (typeof lang === 'string' && lang.trim()) {
       this.fallbackLocale = lang.trim();
@@ -134,6 +159,9 @@ export default class LocalizationManager {
     return text;
   }
 
+  /**
+   * Clears the current state.
+   */
   clear() {
     this.tables.clear();
   }

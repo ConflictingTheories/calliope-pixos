@@ -18,17 +18,33 @@ import { debug } from '../debug-logger.js';
 
 //helps load models
 export class ObjectLoader {
+  /**
+   * Creates a new ObjectLoader instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.definitions = [];
     this.instances = {};
   }
 
+  /**
+   * Loads the resource.
+   * @param {*} model - Model.
+   * @param {*} afterLoad - After load.
+   * @param {*} runConfigure - Run configure.
+   * @returns {Promise<*>}
+   */
   async load(model, afterLoad, runConfigure) {
     return this.loadFromZip(RemotePackage, model, afterLoad, runConfigure);
   }
 
-  // Load 3d model
+  /**
+   * Load 3d model.
+   * @param {*} zip - ZIP.
+   * @param {*} model - Model.
+   * @returns {Promise<null>}
+   */
   async loadFromZip(zip, model) {
     let afterLoad = arguments[2];
     let runConfigure = arguments[3];

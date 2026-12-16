@@ -27,13 +27,23 @@
  * - Exposes: pixos.* API (game functions only)
  */
 
-// Apply sandbox to a Lua state (removes dangerous functions)
+/**
+ * Apply sandbox to a Lua state (removes dangerous functions).
+ * @param L L.
+ */
 void lua_sandbox_apply(lua_State* L);
 
-// Check if a function name is allowed in sandbox
+/**
+ * Check if a function name is allowed in sandbox.
+ * @param func_name Func name.
+ * @return bool result.
+ */
 bool lua_sandbox_is_allowed(const char* func_name);
 
-// Create a sandboxed Lua state (new state + sandbox applied)
+/**
+ * Create a sandboxed Lua state (new state + sandbox applied).
+ * @return lua_State* result.
+ */
 lua_State* lua_sandbox_new(void);
 
 #endif // LUA_SANDBOX_H

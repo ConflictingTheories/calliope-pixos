@@ -26,6 +26,7 @@ import './ResizablePanel.css';
  * @param {Function} [props.onResize] - Called with new width after drag ends
  * @param {'right'|'left'} [props.handleSide] - Which edge the handle sits on (default 'right')
  * @param {string} [props.className] - Extra class names
+ * @returns {JSX.Element}
  */
 export function ResizablePanel({
   id,

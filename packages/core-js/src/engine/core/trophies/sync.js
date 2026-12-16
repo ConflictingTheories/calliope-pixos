@@ -75,10 +75,21 @@ export class TrophySyncProvider {
  * (nothing remote to merge). The game works fully offline.
  */
 export class LocalTrophySyncProvider extends TrophySyncProvider {
+  /**
+   * Pushes the value.
+   * @param {string} _gameId - Game ID.
+   * @param {*} _unlocked - Unlocked.
+   * @returns {Promise<void>}
+   */
   async push(_gameId, _unlocked) {
     // Local-only: nothing to push.
   }
 
+  /**
+   * Handles pull.
+   * @param {string} _gameId - Game ID.
+   * @returns {Promise<null>}
+   */
   async pull(_gameId) {
     return null;
   }

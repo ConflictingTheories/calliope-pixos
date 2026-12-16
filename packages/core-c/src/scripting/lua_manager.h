@@ -49,6 +49,7 @@ typedef struct LuaManager {
  * Initialize the Lua scripting manager
  * @param engine Pointer to engine
  * @return 0 on success, -1 on failure
+ * @param lm Lm.
  */
 int lua_manager_init(LuaManager* lm, struct GLEngine* engine);
 
@@ -95,41 +96,68 @@ void lua_manager_register_function(LuaManager* lm, const char* name, lua_CFuncti
 
 /**
  * Set a global integer in Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
  */
 void lua_manager_set_global_int(LuaManager* lm, const char* name, int value);
 
 /**
  * Set a global number in Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
  */
 void lua_manager_set_global_number(LuaManager* lm, const char* name, double value);
 
 /**
  * Set a global string in Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
  */
 void lua_manager_set_global_string(LuaManager* lm, const char* name, const char* value);
 
 /**
  * Set a global boolean in Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
  */
 void lua_manager_set_global_bool(LuaManager* lm, const char* name, bool value);
 
 /**
  * Get a global integer from Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param default_val Default val.
+ * @return int result.
  */
 int lua_manager_get_global_int(LuaManager* lm, const char* name, int default_val);
 
 /**
  * Get a global number from Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param default_val Default val.
+ * @return double result.
  */
 double lua_manager_get_global_number(LuaManager* lm, const char* name, double default_val);
 
 /**
  * Get a global string from Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @return char* result.
  */
 const char* lua_manager_get_global_string(LuaManager* lm, const char* name);
 
 /**
  * Get a global boolean from Lua
+ * @param lm Lm.
+ * @param name Name.
+ * @param default_val Default val.
+ * @return bool result.
  */
 bool lua_manager_get_global_bool(LuaManager* lm, const char* name, bool default_val);
 

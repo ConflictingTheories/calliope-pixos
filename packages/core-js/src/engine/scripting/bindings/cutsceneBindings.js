@@ -3,6 +3,8 @@ import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
 
 /**
  * PixoScript bindings for cutscenes, SpritzCut (.pxc), pixel VFX, and screen transitions.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function createCutsceneBindings({
   engine,

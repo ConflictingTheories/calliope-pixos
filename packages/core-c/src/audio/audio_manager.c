@@ -24,14 +24,22 @@
 #include <string.h>
 #include <math.h>
 
-// Static helper to clamp volume
+/**
+ * Static helper to clamp volume.
+ * @param vol Vol.
+ * @return float result.
+ */
 static float clamp_volume(float vol) {
     if (vol < 0.0f) return 0.0f;
     if (vol > 1.0f) return 1.0f;
     return vol;
 }
 
-// Initialize the audio manager
+/**
+ * Initialize the audio manager.
+ * @param am Am.
+ * @return int result.
+ */
 int audio_manager_init(AudioManager* am) {
     if (am == NULL) {
         return -1;
@@ -71,7 +79,10 @@ int audio_manager_init(AudioManager* am) {
     return 0;
 }
 
-// Shutdown and cleanup audio manager
+/**
+ * Shutdown and cleanup audio manager.
+ * @param am Am.
+ */
 void audio_manager_destroy(AudioManager* am) {
     if (am == NULL || !am->initialized) {
         return;
@@ -109,7 +120,11 @@ void audio_manager_destroy(AudioManager* am) {
     printf("[Audio] Audio manager destroyed\n");
 }
 
-// Update audio manager (handles fades, etc.)
+/**
+ * Update audio manager (handles fades, etc.).
+ * @param am Am.
+ * @param delta_time Delta time.
+ */
 void audio_manager_update(AudioManager* am, float delta_time) {
     if (am == NULL || !am->initialized) {
         return;
@@ -158,7 +173,14 @@ void audio_manager_update(AudioManager* am, float delta_time) {
     }
 }
 
-// Play background music
+/**
+ * Play background music.
+ * @param am Am.
+ * @param path Path.
+ * @param loop Loop.
+ * @param fade_in Fade in.
+ * @return int result.
+ */
 int audio_manager_play_bgm(AudioManager* am, const char* path, bool loop, float fade_in) {
     if (am == NULL || !am->initialized || path == NULL) {
         return -1;
@@ -220,7 +242,11 @@ int audio_manager_play_bgm(AudioManager* am, const char* path, bool loop, float 
     return 0;
 }
 
-// Stop background music
+/**
+ * Stop background music.
+ * @param am Am.
+ * @param fade_out Fade out.
+ */
 void audio_manager_stop_bgm(AudioManager* am, float fade_out) {
     if (am == NULL || !am->initialized || am->bgm_sound == NULL) {
         return;
@@ -244,7 +270,10 @@ void audio_manager_stop_bgm(AudioManager* am, float fade_out) {
     }
 }
 
-// Pause background music
+/**
+ * Pause background music.
+ * @param am Am.
+ */
 void audio_manager_pause_bgm(AudioManager* am) {
     if (am == NULL || !am->initialized || am->bgm_sound == NULL) {
         return;
@@ -257,7 +286,10 @@ void audio_manager_pause_bgm(AudioManager* am) {
     }
 }
 
-// Resume paused background music
+/**
+ * Resume paused background music.
+ * @param am Am.
+ */
 void audio_manager_resume_bgm(AudioManager* am) {
     if (am == NULL || !am->initialized || am->bgm_sound == NULL) {
         return;
@@ -270,7 +302,11 @@ void audio_manager_resume_bgm(AudioManager* am) {
     }
 }
 
-// Check if BGM is currently playing
+/**
+ * Check if BGM is currently playing.
+ * @param am Am.
+ * @return bool result.
+ */
 bool audio_manager_is_bgm_playing(AudioManager* am) {
     if (am == NULL || !am->initialized || am->bgm_sound == NULL) {
         return false;
@@ -281,7 +317,11 @@ bool audio_manager_is_bgm_playing(AudioManager* am) {
            am->bgm_state == AUDIO_STATE_FADING_OUT;
 }
 
-// Set BGM volume
+/**
+ * Set BGM volume.
+ * @param am Am.
+ * @param volume Volume.
+ */
 void audio_manager_set_bgm_volume(AudioManager* am, float volume) {
     if (am == NULL || !am->initialized) {
         return;
@@ -295,7 +335,11 @@ void audio_manager_set_bgm_volume(AudioManager* am, float volume) {
     }
 }
 
-// Get current BGM volume
+/**
+ * Get current BGM volume.
+ * @param am Am.
+ * @return float result.
+ */
 float audio_manager_get_bgm_volume(AudioManager* am) {
     if (am == NULL) {
         return 0.0f;
@@ -303,7 +347,13 @@ float audio_manager_get_bgm_volume(AudioManager* am) {
     return am->bgm_volume;
 }
 
-// Play a sound effect
+/**
+ * Play a sound effect.
+ * @param am Am.
+ * @param path Path.
+ * @param volume Volume.
+ * @return int result.
+ */
 int audio_manager_play_sfx(AudioManager* am, const char* path, float volume) {
     if (am == NULL || !am->initialized || path == NULL) {
         return -1;
@@ -350,7 +400,11 @@ int audio_manager_play_sfx(AudioManager* am, const char* path, float volume) {
     return slot;
 }
 
-// Stop a specific sound effect
+/**
+ * Stop a specific sound effect.
+ * @param am Am.
+ * @param sfx_index Sfx index.
+ */
 void audio_manager_stop_sfx(AudioManager* am, int sfx_index) {
     if (am == NULL || !am->initialized) {
         return;
@@ -365,7 +419,10 @@ void audio_manager_stop_sfx(AudioManager* am, int sfx_index) {
     }
 }
 
-// Stop all sound effects
+/**
+ * Stop all sound effects.
+ * @param am Am.
+ */
 void audio_manager_stop_all_sfx(AudioManager* am) {
     if (am == NULL || !am->initialized) {
         return;
@@ -382,7 +439,11 @@ void audio_manager_stop_all_sfx(AudioManager* am) {
     }
 }
 
-// Set SFX master volume
+/**
+ * Set SFX master volume.
+ * @param am Am.
+ * @param volume Volume.
+ */
 void audio_manager_set_sfx_volume(AudioManager* am, float volume) {
     if (am == NULL || !am->initialized) {
         return;
@@ -391,7 +452,11 @@ void audio_manager_set_sfx_volume(AudioManager* am, float volume) {
     am->sfx_volume = clamp_volume(volume);
 }
 
-// Set master volume (affects all audio)
+/**
+ * Set master volume (affects all audio).
+ * @param am Am.
+ * @param volume Volume.
+ */
 void audio_manager_set_master_volume(AudioManager* am, float volume) {
     if (am == NULL || !am->initialized) {
         return;
@@ -406,7 +471,11 @@ void audio_manager_set_master_volume(AudioManager* am, float volume) {
     }
 }
 
-// Get master volume
+/**
+ * Get master volume.
+ * @param am Am.
+ * @return float result.
+ */
 float audio_manager_get_master_volume(AudioManager* am) {
     if (am == NULL) {
         return 0.0f;
@@ -414,7 +483,10 @@ float audio_manager_get_master_volume(AudioManager* am) {
     return am->master_volume;
 }
 
-// Mute all audio
+/**
+ * Mute all audio.
+ * @param am Am.
+ */
 void audio_manager_mute(AudioManager* am) {
     if (am == NULL || !am->initialized || am->engine == NULL) {
         return;
@@ -424,7 +496,10 @@ void audio_manager_mute(AudioManager* am) {
     ma_engine_set_volume(engine, 0.0f);
 }
 
-// Unmute all audio
+/**
+ * Unmute all audio.
+ * @param am Am.
+ */
 void audio_manager_unmute(AudioManager* am) {
     if (am == NULL || !am->initialized || am->engine == NULL) {
         return;

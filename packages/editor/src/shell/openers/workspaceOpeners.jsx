@@ -10,6 +10,8 @@ const TILESET_TOOL_FILE = {
 /**
  * Resolves the active tileset folder so Atlas / Tile Composer / 3D Blocks
  * always operate on the same coherent tileset context.
+ * @param {Object} options - Options object.
+ * @returns {string}
  */
 export function resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEntryFullPath }) {
   if (typeof activeTabId === 'string') {
@@ -56,6 +58,11 @@ export function resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEn
   return 'tilesets/default/';
 }
 
+/**
+ * Opens tileset workspace tool.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openTilesetWorkspaceTool({
   toolId,
   activeTabId,
@@ -206,6 +213,11 @@ export async function openTilesetWorkspaceTool({
   toast?.info?.('Open or create a package first to edit tilesets.');
 }
 
+/**
+ * Opens avatar viewer workspace tab.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openAvatarViewerWorkspaceTab({
   zip,
   getData,
@@ -272,6 +284,10 @@ export async function openAvatarViewerWorkspaceTab({
   );
 }
 
+/**
+ * Opens model preview empty tab.
+ * @param {Object} options - Options object.
+ */
 export function openModelPreviewEmptyTab({
   openTab,
   modals,
@@ -294,6 +310,10 @@ export function openModelPreviewEmptyTab({
   );
 }
 
+/**
+ * Opens overview tab entry.
+ * @param {Object} options - Options object.
+ */
 export function openOverviewTabEntry({
   zip,
   activeMapPath,
@@ -378,6 +398,10 @@ export function openOverviewTabEntry({
   );
 }
 
+/**
+ * Opens menu workspace tab.
+ * @param {Object} options - Options object.
+ */
 export function openMenuWorkspaceTab({
   tabsRef,
   setActiveTabId,

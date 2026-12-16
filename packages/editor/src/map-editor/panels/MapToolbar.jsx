@@ -24,7 +24,11 @@ const TOOLS = [
   { id: 'height', label: 'Height', glyph: '▲', key: 'H' },
 ];
 
-/** One palette swatch — renders its atlas thumbnail onto a small canvas. */
+/**
+ * One palette swatch — renders its atlas thumbnail onto a small canvas.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onInspect }) {
   const canvasRef = useRef(null);
   useEffect(() => {
@@ -54,6 +58,11 @@ function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onIn
   );
 }
 
+/**
+ * Renders the MapToolbar component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function MapToolbar({
   editorMode,
   currentTool,

@@ -26,7 +26,10 @@ const SAVE_PROGRESS = 'SAVE_PROGRESS';
 const SAVE_OK = 'SAVE_OK';
 const SAVE_ERROR = 'SAVE_ERROR';
 
-/** Build the save status machine.  Each instance owns its own state. */
+/**
+ * Build the save status machine.  Each instance owns its own state.
+ * @returns {*}
+ */
 function createSaveStatusMachine() {
   return createMachine({
     initial: 'idle',
@@ -83,6 +86,10 @@ const machine = createSaveStatusMachine();
 
 const listeners = new Set();
 
+/**
+ * Emits an event.
+ * @param {string} status - Status.
+ */
 function emit(status) {
   for (const fn of [...listeners]) {
     try {
@@ -93,7 +100,13 @@ function emit(status) {
   }
 }
 
-/** Build a status payload with a timestamp. */
+/**
+ * Build a status payload with a timestamp.
+ * @param {string} kind - Kind.
+ * @param {string} path - Path.
+ * @param {string} message - Message.
+ * @returns {Object}
+ */
 function payload(kind, path, message) {
   const now = Date.now();
   machine.setContext({ path: path || null, message, at: now });
@@ -103,6 +116,8 @@ function payload(kind, path, message) {
 /**
  * Report a successful save (replaces alert('...saved successfully!')).
  * Transitions the machine to 'saved'.
+ * @param {string} path - Path.
+ * @param {string} message - Message.
  */
 export function reportSaveOk(path, message) {
   const msg = message || `Saved ${path}`;
@@ -114,6 +129,8 @@ export function reportSaveOk(path, message) {
 /**
  * Report a failed save (replaces alert('Failed to save...')). The document stays dirty.
  * Transitions the machine to 'error'.
+ * @param {string} path - Path.
+ * @param {Error} error - Error.
  */
 export function reportSaveError(path, error) {
   const message = error && error.message ? error.message : String(error);
@@ -126,6 +143,9 @@ export function reportSaveError(path, error) {
 /**
  * Report transient save progress (validating / writing / retrying).
  * Transitions the machine to the reported stage.
+ * @param {string} path - Path.
+ * @param {*} stage - Stage.
+ * @param {string} message - Message.
  */
 export function reportSaveProgress(path, stage, message) {
   const msg = message || `${stage}: ${path}`;
@@ -134,7 +154,10 @@ export function reportSaveProgress(path, stage, message) {
   emit(status);
 }
 
-/** React hook: the latest save status for shell chrome. */
+/**
+ * React hook: the latest save status for shell chrome.
+ * @returns {*}
+ */
 export function useSaveStatus() {
   const [status, setStatus] = useState(() => {
     const { path, message, at } = machine.context;
@@ -150,6 +173,10 @@ export function useSaveStatus() {
   return status;
 }
 
+/**
+ * Gets last save status.
+ * @returns {Object}
+ */
 export function getLastSaveStatus() {
   const { path, message, at } = machine.context;
   return { kind: machine.state, path, message, at };

@@ -2,6 +2,11 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 
 const DEFAULT_MAX_HISTORY = 100;
 
+/**
+ * Clones value.
+ * @param {*} value - Value.
+ * @returns {*}
+ */
 function cloneValue(value) {
   if (value === undefined) return undefined;
   if (typeof globalThis.structuredClone === 'function') {
@@ -14,6 +19,14 @@ function cloneValue(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+/**
+ * Pushes trimmed.
+ * @param {Array} entries - Entries.
+ * @param {number} index - Index.
+ * @param {*} snapshot - Snapshot.
+ * @param {*} maxHistory - Max history.
+ * @returns {*}
+ */
 function pushTrimmed(entries, index, snapshot, maxHistory) {
   const base = entries.slice(0, index + 1);
   base.push(snapshot);
@@ -22,6 +35,12 @@ function pushTrimmed(entries, index, snapshot, maxHistory) {
   return trimmed;
 }
 
+/**
+ * Handles history reducer.
+ * @param {Object} state - State.
+ * @param {string} action - Action.
+ * @returns {Object}
+ */
 function historyReducer(state, action) {
   switch (action.type) {
     case 'RESET': {
@@ -98,6 +117,7 @@ function historyReducer(state, action) {
  * @template T
  * @param {T} initialValue
  * @param {{ maxHistory?: number, debounceMs?: number }} [options]
+ * @returns {Object}
  */
 export function useUndoHistory(initialValue, options = {}) {
   const { maxHistory = DEFAULT_MAX_HISTORY, debounceMs = 0 } = options;

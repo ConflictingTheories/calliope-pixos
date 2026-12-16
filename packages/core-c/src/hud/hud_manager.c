@@ -122,11 +122,23 @@ static unsigned int quad_indices[] = {
 // Helper Functions
 // ============================================
 
+/**
+ * Setup ortho projection.
+ * @param proj Proj.
+ * @param width Width.
+ * @param height Height.
+ */
 static void setup_ortho_projection(mat4* proj, float width, float height) {
     // Orthographic projection: origin at top-left, y increases downward
     *proj = mat4_ortho(0.0f, width, height, 0.0f, -1.0f, 1.0f);
 }
 
+/**
+ * Loads file to buffer.
+ * @param path Path.
+ * @param size Size.
+ * @return unsigned char* result.
+ */
 static unsigned char* load_file_to_buffer(const char* path, size_t* size) {
     FILE* file = fopen(path, "rb");
     if (!file) {
@@ -154,6 +166,12 @@ static unsigned char* load_file_to_buffer(const char* path, size_t* size) {
 // HUD Manager Implementation
 // ============================================
 
+/**
+ * Init for HUD manager.
+ * @param hud Hud.
+ * @param engine Engine.
+ * @return int result.
+ */
 int hud_manager_init(HudManager* hud, struct GLEngine* engine) {
     memset(hud, 0, sizeof(HudManager));
     hud->engine = engine;
@@ -219,6 +237,10 @@ int hud_manager_init(HudManager* hud, struct GLEngine* engine) {
     return 0;
 }
 
+/**
+ * Destroy for HUD manager.
+ * @param hud Hud.
+ */
 void hud_manager_destroy(HudManager* hud) {
     if (!hud || !hud->initialized) return;
     
@@ -265,12 +287,26 @@ void hud_manager_destroy(HudManager* hud) {
     printf("HUD Manager destroyed\n");
 }
 
+/**
+ * Handle resize for HUD manager.
+ * @param hud Hud.
+ * @param width Width.
+ * @param height Height.
+ */
 void hud_manager_handle_resize(HudManager* hud, int width, int height) {
     hud->screen_width = width;
     hud->screen_height = height;
     setup_ortho_projection(&hud->projection_matrix, (float)width, (float)height);
 }
 
+/**
+ * Load font for HUD manager.
+ * @param hud Hud.
+ * @param font Font.
+ * @param path Path.
+ * @param size Size.
+ * @return int result.
+ */
 int hud_manager_load_font(HudManager* hud, FontData* font, const char* path, float size) {
     size_t file_size;
     unsigned char* ttf_buffer = load_file_to_buffer(path, &file_size);
@@ -374,6 +410,11 @@ int hud_manager_load_font(HudManager* hud, FontData* font, const char* path, flo
     return 0;
 }
 
+/**
+ * Update for HUD manager.
+ * @param hud Hud.
+ * @param delta_time Delta time.
+ */
 void hud_manager_update(HudManager* hud, double delta_time) {
     if (!hud || !hud->initialized) return;
     
@@ -409,6 +450,10 @@ void hud_manager_update(HudManager* hud, double delta_time) {
     }
 }
 
+/**
+ * Render for HUD manager.
+ * @param hud Hud.
+ */
 void hud_manager_render(HudManager* hud) {
     if (!hud || !hud->initialized) return;
     
@@ -478,6 +523,10 @@ void hud_manager_render(HudManager* hud) {
     if (cull_face_enabled) glEnable(GL_CULL_FACE);
 }
 
+/**
+ * Clear for HUD manager.
+ * @param hud Hud.
+ */
 void hud_manager_clear(HudManager* hud) {
     if (!hud) return;
     // The 2D HUD is rendered on top, so "clearing" is just not rendering
@@ -488,6 +537,15 @@ void hud_manager_clear(HudManager* hud) {
 // Drawing Functions Implementation
 // ============================================
 
+/**
+ * Draw rect for HUD.
+ * @param hud Hud.
+ * @param x X.
+ * @param y Y.
+ * @param w W.
+ * @param h H.
+ * @param color Color.
+ */
 void hud_draw_rect(HudManager* hud, float x, float y, float w, float h, HudColor color) {
     shader_use(&hud->ui_shader);
     
@@ -502,6 +560,16 @@ void hud_draw_rect(HudManager* hud, float x, float y, float w, float h, HudColor
     glBindVertexArray(0);
 }
 
+/**
+ * Draw rect outline for HUD.
+ * @param hud Hud.
+ * @param x X.
+ * @param y Y.
+ * @param w W.
+ * @param h H.
+ * @param line_width Line width.
+ * @param color Color.
+ */
 void hud_draw_rect_outline(HudManager* hud, float x, float y, float w, float h, 
                            float line_width, HudColor color) {
     // Draw four rectangles for the outline
@@ -511,6 +579,11 @@ void hud_draw_rect_outline(HudManager* hud, float x, float y, float w, float h,
     hud_draw_rect(hud, x + w - line_width, y, line_width, h, color);   // Right
 }
 
+/**
+ * Draw button for HUD.
+ * @param hud Hud.
+ * @param button Button.
+ */
 void hud_draw_button(HudManager* hud, HudButton* button) {
     if (!button->visible) return;
     
@@ -536,6 +609,15 @@ void hud_draw_button(HudManager* hud, HudButton* button) {
     }
 }
 
+/**
+ * Draw text for HUD.
+ * @param hud Hud.
+ * @param text Text.
+ * @param x X.
+ * @param y Y.
+ * @param size Size.
+ * @param color Color.
+ */
 void hud_draw_text(HudManager* hud, const char* text, float x, float y, 
                    float size, HudColor color) {
     if (!hud->primary_font.loaded) return;
@@ -594,12 +676,28 @@ void hud_draw_text(HudManager* hud, const char* text, float x, float y,
     glBindVertexArray(0);
 }
 
+/**
+ * Draw text centered for HUD.
+ * @param hud Hud.
+ * @param text Text.
+ * @param x X.
+ * @param y Y.
+ * @param size Size.
+ * @param color Color.
+ */
 void hud_draw_text_centered(HudManager* hud, const char* text, float x, float y,
                             float size, HudColor color) {
     float width = hud_measure_text(hud, text, size);
     hud_draw_text(hud, text, x - width / 2, y, size, color);
 }
 
+/**
+ * HUD measure text.
+ * @param hud Hud.
+ * @param text Text.
+ * @param size Size.
+ * @return float result.
+ */
 float hud_measure_text(HudManager* hud, const char* text, float size) {
     if (!hud->primary_font.loaded) return 0.0f;
     
@@ -616,6 +714,16 @@ float hud_measure_text(HudManager* hud, const char* text, float size) {
     return width;
 }
 
+/**
+ * Draw textured quad for HUD.
+ * @param hud Hud.
+ * @param texture Texture.
+ * @param x X.
+ * @param y Y.
+ * @param w W.
+ * @param h H.
+ * @param flip_x Flip x.
+ */
 void hud_draw_textured_quad(HudManager* hud, unsigned int texture,
                             float x, float y, float w, float h, bool flip_x) {
     shader_use(&hud->ui_shader);
@@ -639,6 +747,15 @@ void hud_draw_textured_quad(HudManager* hud, unsigned int texture,
 // TextScrollBox Implementation
 // ============================================
 
+/**
+ * Init for textbox.
+ * @param box Box.
+ * @param text Text.
+ * @param x X.
+ * @param y Y.
+ * @param width Width.
+ * @param height Height.
+ */
 void textbox_init(TextScrollBox* box, const char* text, float x, float y, 
                   float width, float height) {
     memset(box, 0, sizeof(TextScrollBox));
@@ -672,6 +789,11 @@ void textbox_init(TextScrollBox* box, const char* text, float x, float y,
     box->dirty = true;
 }
 
+/**
+ * Set speaker for textbox.
+ * @param box Box.
+ * @param speaker Speaker.
+ */
 void textbox_set_speaker(TextScrollBox* box, const char* speaker) {
     if (speaker) {
         strncpy(box->speaker, speaker, 63);
@@ -680,16 +802,32 @@ void textbox_set_speaker(TextScrollBox* box, const char* speaker) {
     }
 }
 
+/**
+ * Set portrait for textbox.
+ * @param box Box.
+ * @param texture Texture.
+ */
 void textbox_set_portrait(TextScrollBox* box, unsigned int texture) {
     box->portrait_texture = texture;
     box->has_portrait = (texture != 0);
 }
 
+/**
+ * Set typewriter for textbox.
+ * @param box Box.
+ * @param enabled Enabled.
+ * @param speed Speed.
+ */
 void textbox_set_typewriter(TextScrollBox* box, bool enabled, float speed) {
     box->typewriter_enabled = enabled;
     box->typewriter_speed = speed;
 }
 
+/**
+ * Textbox reflow.
+ * @param hud Hud.
+ * @param box Box.
+ */
 static void textbox_reflow(HudManager* hud, TextScrollBox* box) {
     if (!hud->primary_font.loaded) return;
     
@@ -770,6 +908,11 @@ static void textbox_reflow(HudManager* hud, TextScrollBox* box) {
     box->dirty = false;
 }
 
+/**
+ * Update for textbox.
+ * @param box Box.
+ * @param delta_time Delta time.
+ */
 void textbox_update(TextScrollBox* box, double delta_time) {
     if (!box->typewriter_enabled || box->typewriter_complete) return;
     
@@ -786,6 +929,11 @@ void textbox_update(TextScrollBox* box, double delta_time) {
     }
 }
 
+/**
+ * Render for textbox.
+ * @param hud Hud.
+ * @param box Box.
+ */
 void textbox_render(HudManager* hud, TextScrollBox* box) {
     if (!box->visible) return;
     
@@ -868,15 +1016,29 @@ void textbox_render(HudManager* hud, TextScrollBox* box) {
     }
 }
 
+/**
+ * Textbox skip typewriter.
+ * @param box Box.
+ */
 void textbox_skip_typewriter(TextScrollBox* box) {
     box->typewriter_complete = true;
     box->typewriter_index = box->total_chars;
 }
 
+/**
+ * Is complete for textbox.
+ * @param box Box.
+ * @return bool result.
+ */
 bool textbox_is_complete(TextScrollBox* box) {
     return box->typewriter_complete || !box->typewriter_enabled;
 }
 
+/**
+ * Textbox scroll.
+ * @param box Box.
+ * @param amount Amount.
+ */
 void textbox_scroll(TextScrollBox* box, float amount) {
     box->scroll_y += amount;
     if (box->scroll_y < 0) box->scroll_y = 0;
@@ -887,6 +1049,11 @@ void textbox_scroll(TextScrollBox* box, float amount) {
 // Menu Implementation
 // ============================================
 
+/**
+ * Init for menu.
+ * @param menu Menu.
+ * @param title Title.
+ */
 void menu_init(HudMenu* menu, const char* title) {
     memset(menu, 0, sizeof(HudMenu));
     if (title) {
@@ -897,6 +1064,13 @@ void menu_init(HudMenu* menu, const char* title) {
     menu->is_modal = true;
 }
 
+/**
+ * Add button for menu.
+ * @param menu Menu.
+ * @param text Text.
+ * @param id Id.
+ * @return int result.
+ */
 int menu_add_button(HudMenu* menu, const char* text, int id) {
     if (menu->button_count >= HUD_MAX_BUTTONS) return -1;
     
@@ -917,6 +1091,11 @@ int menu_add_button(HudMenu* menu, const char* text, int id) {
     return menu->button_count - 1;
 }
 
+/**
+ * Menu navigate.
+ * @param menu Menu.
+ * @param direction Direction.
+ */
 void menu_navigate(HudMenu* menu, int direction) {
     if (menu->button_count == 0) return;
     
@@ -932,11 +1111,21 @@ void menu_navigate(HudMenu* menu, int direction) {
     menu->buttons[menu->selected_index].hovered = true;
 }
 
+/**
+ * Get selected ID for menu.
+ * @param menu Menu.
+ * @return int result.
+ */
 int menu_get_selected_id(HudMenu* menu) {
     if (menu->button_count == 0 || menu->selected_index < 0) return -1;
     return menu->buttons[menu->selected_index].id;
 }
 
+/**
+ * Render for menu.
+ * @param hud Hud.
+ * @param menu Menu.
+ */
 void menu_render(HudManager* hud, HudMenu* menu) {
     if (!menu->visible) return;
     
@@ -978,16 +1167,31 @@ void menu_render(HudManager* hud, HudMenu* menu) {
 // Cutscene Support Implementation
 // ============================================
 
+/**
+ * Set backdrop for HUD.
+ * @param hud Hud.
+ * @param texture Texture.
+ */
 void hud_set_backdrop(HudManager* hud, unsigned int texture) {
     hud->backdrop_texture = texture;
     hud->has_backdrop = (texture != 0);
 }
 
+/**
+ * Clear backdrop for HUD.
+ * @param hud Hud.
+ */
 void hud_clear_backdrop(HudManager* hud) {
     hud->backdrop_texture = 0;
     hud->has_backdrop = false;
 }
 
+/**
+ * Add cutout for HUD.
+ * @param hud Hud.
+ * @param texture Texture.
+ * @param position Position.
+ */
 void hud_add_cutout(HudManager* hud, unsigned int texture, int position) {
     if (hud->cutout_count >= 4) return;
     
@@ -996,6 +1200,10 @@ void hud_add_cutout(HudManager* hud, unsigned int texture, int position) {
     hud->cutout_count++;
 }
 
+/**
+ * Clear cutouts for HUD.
+ * @param hud Hud.
+ */
 void hud_clear_cutouts(HudManager* hud) {
     hud->cutout_count = 0;
     for (int i = 0; i < 4; i++) {
@@ -1004,6 +1212,10 @@ void hud_clear_cutouts(HudManager* hud) {
     }
 }
 
+/**
+ * Draw cutscene elements for HUD.
+ * @param hud Hud.
+ */
 void hud_draw_cutscene_elements(HudManager* hud) {
     float screen_w = (float)hud->screen_width;
     float screen_h = (float)hud->screen_height;
@@ -1041,6 +1253,13 @@ void hud_draw_cutscene_elements(HudManager* hud) {
 // Dialogue Functions Implementation
 // ============================================
 
+/**
+ * Show dialogue for HUD.
+ * @param hud Hud.
+ * @param text Text.
+ * @param speaker Speaker.
+ * @param portrait_texture Portrait texture.
+ */
 void hud_show_dialogue(HudManager* hud, const char* text, const char* speaker,
                        unsigned int portrait_texture) {
     // Use the first textbox slot for dialogue
@@ -1065,23 +1284,41 @@ void hud_show_dialogue(HudManager* hud, const char* text, const char* speaker,
     hud->active_dialogue = box;
 }
 
+/**
+ * Update dialogue for HUD.
+ * @param hud Hud.
+ * @param delta_time Delta time.
+ */
 void hud_update_dialogue(HudManager* hud, double delta_time) {
     if (hud->active_dialogue) {
         textbox_update(hud->active_dialogue, delta_time);
     }
 }
 
+/**
+ * Is dialogue complete for HUD.
+ * @param hud Hud.
+ * @return bool result.
+ */
 bool hud_is_dialogue_complete(HudManager* hud) {
     if (!hud->active_dialogue) return true;
     return textbox_is_complete(hud->active_dialogue);
 }
 
+/**
+ * HUD skip dialogue.
+ * @param hud Hud.
+ */
 void hud_skip_dialogue(HudManager* hud) {
     if (hud->active_dialogue) {
         textbox_skip_typewriter(hud->active_dialogue);
     }
 }
 
+/**
+ * Close dialogue for HUD.
+ * @param hud Hud.
+ */
 void hud_close_dialogue(HudManager* hud) {
     if (hud->active_dialogue) {
         hud->active_dialogue->visible = false;
@@ -1093,10 +1330,20 @@ void hud_close_dialogue(HudManager* hud) {
 // Mode Label Functions Implementation
 // ============================================
 
+/**
+ * Set mode label for HUD.
+ * @param hud Hud.
+ * @param mode Mode.
+ */
 void hud_set_mode_label(HudManager* hud, const char* mode) {
     snprintf(hud->mode_label, sizeof(hud->mode_label), "MODE: %s", mode ? mode : "");
 }
 
+/**
+ * Show mode label for HUD.
+ * @param hud Hud.
+ * @param show Show.
+ */
 void hud_show_mode_label(HudManager* hud, bool show) {
     if (hud) hud->show_mode_label = show;
 }
@@ -1105,6 +1352,12 @@ void hud_show_mode_label(HudManager* hud, bool show) {
 // Transition Effects Implementation
 // ============================================
 
+/**
+ * HUD flash.
+ * @param hud Hud.
+ * @param color Color.
+ * @param duration Duration.
+ */
 void hud_flash(HudManager* hud, HudColor color, float duration) {
     if (!hud) return;
     hud->flash_active = true;
@@ -1113,6 +1366,13 @@ void hud_flash(HudManager* hud, HudColor color, float duration) {
     hud->flash_timer = duration;
 }
 
+/**
+ * HUD fade.
+ * @param hud Hud.
+ * @param color Color.
+ * @param target_alpha Target alpha.
+ * @param duration Duration.
+ */
 void hud_fade(HudManager* hud, HudColor color, float target_alpha, float duration) {
     if (!hud) return;
     hud->fade_active = true;
@@ -1123,10 +1383,20 @@ void hud_fade(HudManager* hud, HudColor color, float target_alpha, float duratio
     hud->fade_timer = duration;
 }
 
+/**
+ * HUD fade to black.
+ * @param hud Hud.
+ * @param duration Duration.
+ */
 void hud_fade_to_black(HudManager* hud, float duration) {
     hud_fade(hud, (HudColor){0, 0, 0, 0}, 1.0f, duration);
 }
 
+/**
+ * HUD fade from black.
+ * @param hud Hud.
+ * @param duration Duration.
+ */
 void hud_fade_from_black(HudManager* hud, float duration) {
     hud->fade_color = (HudColor){0, 0, 0, 1.0f};
     hud_fade(hud, (HudColor){0, 0, 0, 1.0f}, 0.0f, duration);

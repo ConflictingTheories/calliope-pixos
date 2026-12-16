@@ -32,14 +32,28 @@ export default class SessionHandler {
     this.zoneHandler = zoneHandler;
   }
 
+  /**
+   * Handles generate session ID.
+   * @returns {string}
+   */
   generateSessionId() {
     return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
+  /**
+   * Gets session.
+   * @param {string} sessionId - Session ID.
+   * @returns {*}
+   */
   getSession(sessionId) {
     return this.sessions.get(sessionId);
   }
 
+  /**
+   * Gets client session.
+   * @param {string} clientId - Client ID.
+   * @returns {null}
+   */
   getClientSession(clientId) {
     const sessionId = this.clientSessions.get(clientId);
     return sessionId ? this.sessions.get(sessionId) : null;
@@ -47,6 +61,8 @@ export default class SessionHandler {
 
   /**
    * Host creates a live session.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
    */
   handleCreateSession(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
@@ -87,6 +103,8 @@ export default class SessionHandler {
 
   /**
    * Join a session as player or spectator.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
    */
   handleJoinSession(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
@@ -132,6 +150,8 @@ export default class SessionHandler {
 
   /**
    * Leave the current session.
+   * @param {string} clientId - Client ID.
+   * @param {*} _payload - Payload.
    */
   handleLeaveSession(clientId, _payload) {
     const sessionId = this.clientSessions.get(clientId);
@@ -163,6 +183,8 @@ export default class SessionHandler {
 
   /**
    * Host ends the session.
+   * @param {string} clientId - Client ID.
+   * @param {*} _payload - Payload.
    */
   handleEndSession(clientId, _payload) {
     const session = this.getClientSession(clientId);
@@ -170,6 +192,11 @@ export default class SessionHandler {
     this.endSession(session.id, 'host-ended');
   }
 
+  /**
+   * Handles end session.
+   * @param {string} sessionId - Session ID.
+   * @param {*} reason - Reason.
+   */
   endSession(sessionId, reason) {
     const session = this.sessions.get(sessionId);
     if (!session) return;
@@ -188,6 +215,8 @@ export default class SessionHandler {
   /**
    * Host broadcasts commentary (text) to all session participants.
    * This is the "creator providing commentary" channel.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
    */
   handleSessionCommentary(clientId, payload) {
     const session = this.getClientSession(clientId);
@@ -218,6 +247,8 @@ export default class SessionHandler {
    * Host triggers a world cue — a directed change all participants see.
    * Cues: { kind: 'effect'|'lighting'|'spawn'|'camera'|'audio', ...params }
    * This powers live art: the host paints/changes the world live.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
    */
   handleSessionCue(clientId, payload) {
     const session = this.getClientSession(clientId);
@@ -241,6 +272,8 @@ export default class SessionHandler {
 
   /**
    * Host changes a participant's role.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
    */
   handleSessionRole(clientId, payload) {
     const session = this.getClientSession(clientId);
@@ -258,11 +291,18 @@ export default class SessionHandler {
 
   /**
    * Handle disconnect: remove from session, end if host.
+   * @param {string} clientId - Client ID.
    */
   handleDisconnect(clientId) {
     this.handleLeaveSession(clientId, {});
   }
 
+  /**
+   * Handles broadcast to session.
+   * @param {string} sessionId - Session ID.
+   * @param {string} message - Message.
+   * @param {string} [excludeClientId] - Exclude client ID.
+   */
   broadcastToSession(sessionId, message, excludeClientId = null) {
     const session = this.sessions.get(sessionId);
     if (!session) return;
@@ -281,6 +321,8 @@ export default class SessionHandler {
 
   /**
    * List live sessions (for discovery).
+   * @param {string} clientId - Client ID.
+   * @param {*} _payload - Payload.
    */
   handleListSessions(clientId, _payload) {
     const client = this.clientManager.getClient(clientId);
@@ -300,6 +342,11 @@ export default class SessionHandler {
   }
 }
 
+/**
+ * Handles session ID of.
+ * @param {Object} session - Session.
+ * @returns {*}
+ */
 function sessionIdOf(session) {
   return session.id;
 }

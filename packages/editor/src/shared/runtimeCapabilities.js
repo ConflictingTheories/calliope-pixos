@@ -18,6 +18,7 @@
 /**
  * Inspects the current host environment and returns capability flags.
  * @param {object} [env] - Optional override for testing ({ pixosDesktop, onLine })
+ * @returns {Object}
  */
 export function getRuntimeCapabilities(env = null) {
   const desktopBridge =

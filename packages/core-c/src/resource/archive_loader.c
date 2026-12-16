@@ -32,6 +32,11 @@
 // Helper Functions
 // ============================================
 
+/**
+ * Ensure directory exists.
+ * @param path Path.
+ * @return int result.
+ */
 static int ensure_directory_exists(const char* path) {
     char tmp[ARCHIVE_MAX_PATH];
     char* p = NULL;
@@ -64,6 +69,12 @@ static int ensure_directory_exists(const char* path) {
 #endif
 }
 
+/**
+ * Starts with.
+ * @param str Str.
+ * @param prefix Prefix.
+ * @return bool result.
+ */
 static bool starts_with(const char* str, const char* prefix) {
     size_t prefix_len = strlen(prefix);
     size_t str_len = strlen(str);
@@ -76,6 +87,12 @@ static bool starts_with(const char* str, const char* prefix) {
 // Archive Functions Implementation
 // ============================================
 
+/**
+ * Open for archive.
+ * @param archive Archive.
+ * @param path Path.
+ * @return int result.
+ */
 int archive_open(ArchiveHandle* archive, const char* path) {
     if (!archive || !path) return -1;
     
@@ -162,6 +179,10 @@ int archive_open(ArchiveHandle* archive, const char* path) {
     return 0;
 }
 
+/**
+ * Close for archive.
+ * @param archive Archive.
+ */
 void archive_close(ArchiveHandle* archive) {
     if (!archive || !archive->loaded) return;
     
@@ -181,6 +202,12 @@ void archive_close(ArchiveHandle* archive) {
     printf("Archive closed\n");
 }
 
+/**
+ * Archive file exists.
+ * @param archive Archive.
+ * @param path Path.
+ * @return bool result.
+ */
 bool archive_file_exists(ArchiveHandle* archive, const char* path) {
     if (!archive || !archive->loaded || !path) return false;
     
@@ -188,6 +215,14 @@ bool archive_file_exists(ArchiveHandle* archive, const char* path) {
     return mz_zip_reader_locate_file(zip, path, NULL, 0) >= 0;
 }
 
+/**
+ * Read file for archive.
+ * @param archive Archive.
+ * @param path Path.
+ * @param out_buffer Out buffer.
+ * @param out_size Out size.
+ * @return int result.
+ */
 int archive_read_file(ArchiveHandle* archive, const char* path, 
                       unsigned char** out_buffer, size_t* out_size) {
     if (!archive || !archive->loaded || !path || !out_buffer || !out_size) {
@@ -227,6 +262,13 @@ int archive_read_file(ArchiveHandle* archive, const char* path,
     return 0;
 }
 
+/**
+ * Read text for archive.
+ * @param archive Archive.
+ * @param path Path.
+ * @param out_string Out string.
+ * @return int result.
+ */
 int archive_read_text(ArchiveHandle* archive, const char* path, char** out_string) {
     unsigned char* buffer = NULL;
     size_t size = 0;
@@ -251,6 +293,12 @@ int archive_read_text(ArchiveHandle* archive, const char* path, char** out_strin
     return 0;
 }
 
+/**
+ * Read JSON for archive.
+ * @param archive Archive.
+ * @param path Path.
+ * @return cJSON* result.
+ */
 cJSON* archive_read_json(ArchiveHandle* archive, const char* path) {
     char* json_str = NULL;
     
@@ -270,6 +318,11 @@ cJSON* archive_read_json(ArchiveHandle* archive, const char* path) {
     return json;
 }
 
+/**
+ * Load manifest for archive.
+ * @param archive Archive.
+ * @return int result.
+ */
 int archive_load_manifest(ArchiveHandle* archive) {
     if (!archive || !archive->loaded) return -1;
     
@@ -417,11 +470,24 @@ int archive_load_manifest(ArchiveHandle* archive) {
     return 0;
 }
 
+/**
+ * Get manifest for archive.
+ * @param archive Archive.
+ * @return GameManifest* result.
+ */
 const GameManifest* archive_get_manifest(ArchiveHandle* archive) {
     if (!archive || !archive->manifest_loaded) return NULL;
     return &archive->manifest;
 }
 
+/**
+ * Archive list directory.
+ * @param archive Archive.
+ * @param dir_path Dir path.
+ * @param out_paths Out paths.
+ * @param max_paths Max paths.
+ * @return int result.
+ */
 int archive_list_directory(ArchiveHandle* archive, const char* dir_path,
                            char out_paths[][ARCHIVE_MAX_PATH], int max_paths) {
     if (!archive || !archive->loaded || !dir_path || !out_paths) return 0;
@@ -447,6 +513,13 @@ int archive_list_directory(ArchiveHandle* archive, const char* dir_path,
     return count;
 }
 
+/**
+ * Archive extract file.
+ * @param archive Archive.
+ * @param path Path.
+ * @param dest_path Dest path.
+ * @return int result.
+ */
 int archive_extract_file(ArchiveHandle* archive, const char* path, const char* dest_path) {
     if (!archive || !archive->loaded || !path || !dest_path) return -1;
     
@@ -481,6 +554,11 @@ int archive_extract_file(ArchiveHandle* archive, const char* path, const char* d
     return 0;
 }
 
+/**
+ * Checks whether safe archive entry path.
+ * @param rel_path Rel path.
+ * @return bool result.
+ */
 static bool is_safe_archive_entry_path(const char* rel_path) {
     if (!rel_path || !rel_path[0]) return false;
     if (rel_path[0] == '/' || rel_path[0] == '\\') return false;
@@ -497,6 +575,12 @@ static bool is_safe_archive_entry_path(const char* rel_path) {
     return true;
 }
 
+/**
+ * Archive extract all.
+ * @param archive Archive.
+ * @param dest_dir Dest dir.
+ * @return int result.
+ */
 int archive_extract_all(ArchiveHandle* archive, const char* dest_dir) {
     if (!archive || !archive->loaded || !dest_dir) return -1;
     
@@ -533,6 +617,12 @@ int archive_extract_all(ArchiveHandle* archive, const char* dest_dir) {
 // Global archive handle (one game at a time)
 static ArchiveHandle g_current_archive = {0};
 
+/**
+ * Load for game package.
+ * @param engine Engine.
+ * @param archive_path Archive path.
+ * @return int result.
+ */
 int game_package_load(struct GLEngine* engine, const char* archive_path) {
     if (!engine || !archive_path) return -1;
     
@@ -570,6 +660,10 @@ int game_package_load(struct GLEngine* engine, const char* archive_path) {
     return 0;
 }
 
+/**
+ * Game package unload.
+ * @param engine Engine.
+ */
 void game_package_unload(struct GLEngine* engine) {
     if (!engine) return;
     
@@ -584,6 +678,11 @@ void game_package_unload(struct GLEngine* engine) {
     }
 }
 
+/**
+ * Get archive for game package.
+ * @param engine Engine.
+ * @return ArchiveHandle* result.
+ */
 ArchiveHandle* game_package_get_archive(struct GLEngine* engine) {
     (void)engine;  // Currently unused, but kept for API consistency
     

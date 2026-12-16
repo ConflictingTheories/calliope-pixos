@@ -37,6 +37,11 @@ const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
  *    angleX is pitch (positive = camera above the target, looking down), so
  *    dragging down raises the camera and the horizon drops. This is the
  *    "right/down" orbit that feels natural on every 3D tool.
+ * @param {Object} camera - Camera.
+ * @param {string} viewMode - View mode.
+ * @param {number} viewportWidth - Viewport width.
+ * @param {number} viewportHeight - Viewport height.
+ * @returns {Object}
  */
 export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHeight) {
   const aspect = viewportWidth && viewportHeight ? viewportWidth / viewportHeight : 1;
@@ -94,6 +99,7 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
  * @param {Object} style - Additional canvas container styles
  * @param {boolean} showControls - Render the floating control popover
  * @param {'2D'|'3D'} viewMode - Projection mode
+ * @returns {JSX.Element}
  */
 export default function WebGL3DCanvas({
   onRender,
@@ -540,6 +546,13 @@ export default function WebGL3DCanvas({
   );
 }
 
+/**
+ * Clamps the value.
+ * @param {number} v - V.
+ * @param {*} lo - Lo.
+ * @param {*} hi - Hi.
+ * @returns {number}
+ */
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }

@@ -3,6 +3,11 @@ import { Crown, Sliders, Sparkles, Users } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { groupRosterByRole, PLAYER_PARTY_MODES } from './characterModel.js';
 
+/**
+ * Renders the CastRosterSidebar component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function CastRosterSidebar({
   rosterEntries,
   playerConfig,

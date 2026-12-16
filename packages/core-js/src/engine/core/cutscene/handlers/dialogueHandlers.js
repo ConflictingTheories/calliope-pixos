@@ -1,5 +1,13 @@
 import { debug } from '../../../utils/debug-logger.js';
 
+/**
+ * Handles bubble command.
+ * @param {Object} player - Player.
+ * @param {string} spriteId - Sprite ID.
+ * @param {string} text - Text.
+ * @param {number} [duration] - Duration.
+ * @param {Object} [args] - Args.
+ */
 export function handleBubbleCommand(player, spriteId, text, duration = 2200, args = {}) {
   const world = player.engine?.getContext?.()?.world || player.engine?.spritz?.world;
   const zone = world?.currentZone;
@@ -37,6 +45,13 @@ export function handleBubbleCommand(player, spriteId, text, duration = 2200, arg
   }
 }
 
+/**
+ * Shows backdrop.
+ * @param {Object} player - Player.
+ * @param {string} url - URL.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<void>}
+ */
 export async function showBackdrop(player, url, options = {}) {
   const normalized = String(url || '')
     .trim()
@@ -79,6 +94,13 @@ export async function showBackdrop(player, url, options = {}) {
   }
 }
 
+/**
+ * Resolves character image path.
+ * @param {Object} player - Player.
+ * @param {*} portrait - Portrait.
+ * @param {Object} sprite - Sprite.
+ * @returns {Promise<null>}
+ */
 export async function resolveCharacterImagePath(player, portrait, sprite) {
   if (portrait) return portrait;
   if (!sprite) return null;
@@ -98,6 +120,12 @@ export async function resolveCharacterImagePath(player, portrait, sprite) {
   return null;
 }
 
+/**
+ * Shows choice.
+ * @param {Object} player - Player.
+ * @param {Array} [options] - Options.
+ * @returns {Promise<number|Promise>}
+ */
 export async function showChoice(player, options = []) {
   if (!Array.isArray(options) || options.length === 0) return 0;
   if (player.skipRequested) return 0;
@@ -156,6 +184,15 @@ export async function showChoice(player, options = []) {
   return 0;
 }
 
+/**
+ * Handles define character.
+ * @param {Object} player - Player.
+ * @param {string} name - Name.
+ * @param {Object} sprite - Sprite.
+ * @param {*} portrait - Portrait.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<void>}
+ */
 export async function defineCharacter(player, name, sprite, portrait, options = {}) {
   const resolvedPortrait = await player.resolveCharacterImagePath(portrait, sprite);
   player.characters[name] = { sprite, portrait: resolvedPortrait || portrait, options };
@@ -180,6 +217,12 @@ export async function defineCharacter(player, name, sprite, portrait, options = 
   }
 }
 
+/**
+ * Shows dialogue.
+ * @param {Object} player - Player.
+ * @param {Event} event - Event.
+ * @returns {Promise<void>}
+ */
 export async function showDialogue(player, event) {
   const char = player.characters[event.actor];
   const sprite = char?.sprite || event.meta?.sprite;
@@ -264,6 +307,12 @@ export async function showDialogue(player, event) {
   }
 }
 
+/**
+ * Handles type text.
+ * @param {Object} player - Player.
+ * @param {string} text - Text.
+ * @returns {Promise<void>}
+ */
 export async function typeText(player, text) {
   const chars = text.split('');
   player.displayedText = '';
@@ -338,6 +387,10 @@ export async function typeText(player, text) {
   player.renderDialogue();
 }
 
+/**
+ * Renders dialogue.
+ * @param {Object} player - Player.
+ */
 export function renderDialogue(player) {
   if (!player.engine?.hud?.ctx) return;
 

@@ -233,6 +233,7 @@ export default class PhysicsBody {
   /**
    * Clones this body (for entity cloning).
    * @returns {PhysicsBody} New body
+   * @param {*} newEntity - New entity.
    */
   clone(newEntity) {
     const clone = new PhysicsBody(newEntity, this.width, this.height, {

@@ -10,6 +10,11 @@
 
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 
+/**
+ * Formats bracket value.
+ * @param {*} val - Val.
+ * @returns {string|null}
+ */
 function formatBracketValue(val) {
   if (val === true) return null; // bare flag
   if (Array.isArray(val)) return val.join(',');
@@ -20,6 +25,11 @@ function formatBracketValue(val) {
   return str;
 }
 
+/**
+ * Handles serialize bracket meta.
+ * @param {Object} meta - Meta.
+ * @returns {string}
+ */
 export function serializeBracketMeta(meta) {
   if (!meta || typeof meta !== 'object') return '';
   const parts = [];
@@ -34,6 +44,11 @@ export function serializeBracketMeta(meta) {
   return parts.length > 0 ? `[${parts.join(',')}]` : '';
 }
 
+/**
+ * Handles serialize AST command.
+ * @param {*} ast - AST.
+ * @returns {string}
+ */
 function serializeAstCommand(ast) {
   if (!ast || typeof ast !== 'object') return '';
   if (
@@ -227,6 +242,8 @@ function serializeAstCommand(ast) {
 /**
  * Extract raw source slices aligned with top-level statements and comments so
  * comment lines and original directive syntax survive lossless round-trips.
+ * @param {string} text - Text.
+ * @returns {*}
  */
 function tokenizeSourceLines(text) {
   const lines = String(text || '')
@@ -317,6 +334,9 @@ function tokenizeSourceLines(text) {
 /**
  * Convert a single canonical `PxcParser` AST event + optional raw source slice
  * into the visual storyboard / flow event representation.
+ * @param {*} ast - AST.
+ * @param {string} [rawSource] - Raw source.
+ * @returns {Object|null}
  */
 function astToVisualEvent(ast, rawSource = '') {
   if (!ast) return null;
@@ -362,6 +382,8 @@ function astToVisualEvent(ast, rawSource = '') {
 
 /**
  * Parse SpritzCut `.pxc` text into visual events using the canonical `PxcParser`.
+ * @param {string} text - Text.
+ * @returns {Array}
  */
 export function parsePxcToVisualEvents(text) {
   const source = String(text || '');
@@ -402,6 +424,8 @@ export function parsePxcToVisualEvents(text) {
 
 /**
  * Serialize visual events back into canonical SpritzCut `.pxc` script text.
+ * @param {Array} [events] - Events.
+ * @returns {string}
  */
 export function serializeVisualEventsToPxc(events = []) {
   const lines = [];

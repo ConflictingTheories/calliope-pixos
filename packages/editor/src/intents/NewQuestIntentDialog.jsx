@@ -4,6 +4,11 @@ import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { buildNewQuestPlan } from './worldIntents.js';
 import './NewNpcIntentDialog.css';
 
+/**
+ * Renders the NewQuestIntentDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');

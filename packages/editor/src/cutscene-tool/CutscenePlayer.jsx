@@ -13,6 +13,10 @@ import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/Pix
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;
+/**
+ * Gets html2 canvas.
+ * @returns {Promise<null>}
+ */
 async function getHtml2Canvas() {
   if (!html2canvasModule) {
     try {
@@ -45,6 +49,11 @@ const VFX_PRESET_PALETTES = {
   petals: ['#fbcfe8', '#f472b6', '#fda4af', '#fff1f2'],
 };
 
+/**
+ * Gets VFX palette.
+ * @param {*} preset - Preset.
+ * @returns {*}
+ */
 function getVfxPalette(preset) {
   const key = String(preset || 'spark')
     .toLowerCase()
@@ -55,6 +64,12 @@ function getVfxPalette(preset) {
   return VFX_PRESET_PALETTES.sparkle;
 }
 
+/**
+ * Handles generate placeholder.
+ * @param {string} name - Name.
+ * @param {string} [color] - Color.
+ * @returns {string}
+ */
 function generatePlaceholder(name, color = '#112430') {
   const displayName = String(name || 'SPRITE').toUpperCase();
   const textColor = '#f1f5f9';
@@ -62,6 +77,11 @@ function generatePlaceholder(name, color = '#112430') {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
+/**
+ * Handles generate backdrop placeholder.
+ * @param {string} name - Name.
+ * @returns {string}
+ */
 function generateBackdropPlaceholder(name) {
   const displayName = String(name || 'BACKDROP').toUpperCase();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="#08202a"/><text x="50%" y="80%" font-size="64" fill="#aee6ff" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="bold">${displayName}</text></svg>`;
@@ -386,6 +406,10 @@ const CutscenePlayer = forwardRef(
       },
     }));
 
+    /**
+     * Resets display.
+     * @param {string} [initialMode] - Initial mode.
+     */
     function resetDisplay(initialMode = 'backdrop') {
       setBackdropSrc(null);
       setPortraitSrc(null);
@@ -407,6 +431,10 @@ const CutscenePlayer = forwardRef(
       setDamagePopups([]);
     }
 
+    /**
+     * Handles spawn preview VFX.
+     * @param {Object} options - Options object.
+     */
     function spawnPreviewVfx({ preset, x, y, z, duration = 750, count = 20, args = {} }) {
       const id = nextIdRef.current++;
       const projected =
@@ -431,7 +459,10 @@ const CutscenePlayer = forwardRef(
       }, duration);
     }
 
-    /** Scrub deterministically to any event index across all PxcPlayer directives */
+    /**
+     * Scrub deterministically to any event index across all PxcPlayer directives
+     * @param {*} targetIdx - Target idx.
+     */
     function scrubToEvent(targetIdx) {
       if (!events.length) return;
       internalStop();
@@ -503,7 +534,12 @@ const CutscenePlayer = forwardRef(
       }
     }
 
-    // Resolve an asset URL through the editor ZIP assetLoader with sprite JSON & placeholder fallback
+    /**
+     * Resolve an asset URL through the editor ZIP assetLoader with sprite JSON & placeholder fallback.
+     * @param {string} path - Path.
+     * @param {boolean} [isBackdrop] - Is backdrop.
+     * @returns {Promise<null>}
+     */
     async function resolveEditorAsset(path, isBackdrop = false) {
       if (!path) return null;
       if (resourceCache.current[path]) return resourceCache.current[path];
@@ -598,6 +634,11 @@ const CutscenePlayer = forwardRef(
       return placeholder;
     }
 
+    /**
+     * Shows choice prompt.
+     * @param {Object} options - Options.
+     * @returns {Promise}
+     */
     function showChoicePrompt(options) {
       if (!Array.isArray(options) || options.length === 0) return Promise.resolve(0);
       return new Promise(resolve => {
@@ -615,6 +656,10 @@ const CutscenePlayer = forwardRef(
       });
     }
 
+    /**
+     * Handles wait stage input.
+     * @returns {Promise}
+     */
     function waitStageInput() {
       return new Promise(resolve => {
         if (stopFlag.current) {
@@ -662,6 +707,7 @@ const CutscenePlayer = forwardRef(
     /**
      * Build a lightweight preview engine adapter so `PxcPlayer` has working
      * flag storage, audio preview hooks, and zone/map context instead of `null`.
+     * @returns {Object}
      */
     function createPreviewEngine() {
       const store = {
@@ -741,6 +787,9 @@ const CutscenePlayer = forwardRef(
     /**
      * Apply camera commands to the inner scene viewport.
      * Shake composes as an additive offset so pan/zoom state is preserved.
+     * @param {*} subcmd - Subcmd.
+     * @param {Array} [params] - Params.
+     * @param {Object} [args] - Args.
      */
     function applyStageCamera(subcmd, params = [], args = {}) {
       const cmd = String(subcmd || '').toLowerCase();
@@ -783,6 +832,8 @@ const CutscenePlayer = forwardRef(
 
     /**
      * Builds the React 2D stage adapter callbacks for the canonical `PxcPlayer`.
+     * @param {Object} [options] - Options object.
+     * @returns {Object}
      */
     function buildStageCallbacks({ forExport = false, onStepProgress = null } = {}) {
       let processedEvents = 0;
@@ -979,6 +1030,11 @@ const CutscenePlayer = forwardRef(
       };
     }
 
+    /**
+     * Handles internal play.
+     * @param {Object} [options] - Options object.
+     * @returns {Promise<void>}
+     */
     async function internalPlay({ forExport = false, onStepProgress = null } = {}) {
       if (!scriptText && !events.length) return;
       internalStop();
@@ -1011,6 +1067,9 @@ const CutscenePlayer = forwardRef(
       }
     }
 
+    /**
+     * Handles internal stop.
+     */
     function internalStop() {
       stopFlag.current = true;
       if (playerRef.current) {
@@ -1021,6 +1080,9 @@ const CutscenePlayer = forwardRef(
       clearPendingInteractions();
     }
 
+    /**
+     * Handles internal skip.
+     */
     function internalSkip() {
       stopFlag.current = true;
       if (playerRef.current) {
@@ -1038,6 +1100,10 @@ const CutscenePlayer = forwardRef(
     // ==========================================================================
     // Video Export Functionality (drives canonical PxcPlayer in auto-advance mode)
     // ==========================================================================
+    /**
+     * Handles internal export.
+     * @returns {Promise<Promise|Object|null>}
+     */
     async function internalExport() {
       if (!events.length || !stageRef.current) {
         console.warn('Cannot export: no scene or stage element');

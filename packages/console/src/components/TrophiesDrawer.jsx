@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
 import PropTypes from 'prop-types';
 
+/**
+ * Renders the TrophiesDrawer component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function TrophiesDrawer({ trophies, unlockedIds, gameTitle, onClose }) {
   useEffect(() => {
     const onKeyDown = e => {

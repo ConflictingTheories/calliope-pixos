@@ -34,25 +34,43 @@
     #define GAMES_DIRECTORY "./spritzes/"
 #endif
 
-// Check if a file exists
+/**
+ * Check if a file exists.
+ * @param path Path.
+ * @return bool result.
+ */
 static bool file_exists(const char* path) {
     struct stat st;
     return stat(path, &st) == 0 && S_ISREG(st.st_mode);
 }
 
-// Check if a directory exists
+/**
+ * Check if a directory exists.
+ * @param path Path.
+ * @return bool result.
+ */
 static bool dir_exists(const char* path) {
     struct stat st;
     return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
-// Get file extension
+/**
+ * Get file extension.
+ * @param filename Filename.
+ * @return char* result.
+ */
 static const char* get_extension(const char* filename) {
     const char* dot = strrchr(filename, '.');
     if (!dot || dot == filename) return "";
     return dot + 1;
 }
 
+/**
+ * Init for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ * @return int result.
+ */
 int game_loader_init(GameLoader* loader, struct GLEngine* engine) {
     if (!loader || !engine) return -1;
     
@@ -90,6 +108,10 @@ int game_loader_init(GameLoader* loader, struct GLEngine* engine) {
     return 0;
 }
 
+/**
+ * Game loader detect mode.
+ * @param loader Loader.
+ */
 void game_loader_detect_mode(GameLoader* loader) {
     if (!loader) return;
     
@@ -112,6 +134,11 @@ void game_loader_detect_mode(GameLoader* loader) {
     printf("[GameLoader] No embedded games found, using desktop mode\n");
 }
 
+/**
+ * Game loader scan games.
+ * @param loader Loader.
+ * @return int result.
+ */
 int game_loader_scan_games(GameLoader* loader) {
     if (!loader) return 0;
     
@@ -173,6 +200,12 @@ int game_loader_scan_games(GameLoader* loader) {
     return loader->game_count;
 }
 
+/**
+ * Load single for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ * @return int result.
+ */
 int game_loader_load_single(GameLoader* loader, struct GLEngine* engine) {
     if (!loader || !engine) return -1;
     
@@ -180,6 +213,13 @@ int game_loader_load_single(GameLoader* loader, struct GLEngine* engine) {
     return game_loader_load_path(loader, engine, loader->single_game_path);
 }
 
+/**
+ * Load game for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ * @param index Index.
+ * @return int result.
+ */
 int game_loader_load_game(GameLoader* loader, struct GLEngine* engine, int index) {
     if (!loader || !engine) return -1;
     if (index < 0 || index >= loader->game_count) return -1;
@@ -191,6 +231,13 @@ int game_loader_load_game(GameLoader* loader, struct GLEngine* engine, int index
     return game_loader_load_path(loader, engine, game->path);
 }
 
+/**
+ * Load path for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ * @param path Path.
+ * @return int result.
+ */
 int game_loader_load_path(GameLoader* loader, struct GLEngine* engine, const char* path) {
     if (!loader || !engine || !path) return -1;
     
@@ -215,6 +262,11 @@ int game_loader_load_path(GameLoader* loader, struct GLEngine* engine, const cha
     return 0;
 }
 
+/**
+ * Game loader unload game.
+ * @param loader Loader.
+ * @param engine Engine.
+ */
 void game_loader_unload_game(GameLoader* loader, struct GLEngine* engine) {
     if (!loader || !engine) return;
     
@@ -228,6 +280,11 @@ void game_loader_unload_game(GameLoader* loader, struct GLEngine* engine) {
     }
 }
 
+/**
+ * Update selector for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ */
 void game_loader_update_selector(GameLoader* loader, struct GLEngine* engine) {
     if (!loader || !engine || !loader->show_selector) return;
     
@@ -248,6 +305,11 @@ void game_loader_update_selector(GameLoader* loader, struct GLEngine* engine) {
     }
 }
 
+/**
+ * Render selector for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ */
 void game_loader_render_selector(GameLoader* loader, struct GLEngine* engine) {
     if (!loader || !engine || !loader->show_selector) return;
     if (!engine->hud) return;
@@ -301,6 +363,10 @@ void game_loader_render_selector(GameLoader* loader, struct GLEngine* engine) {
                           (HudColor){0.5f, 0.5f, 0.6f, 1.0f});
 }
 
+/**
+ * Game loader select prev.
+ * @param loader Loader.
+ */
 void game_loader_select_prev(GameLoader* loader) {
     if (!loader || loader->game_count == 0) return;
     
@@ -310,6 +376,10 @@ void game_loader_select_prev(GameLoader* loader) {
     }
 }
 
+/**
+ * Game loader select next.
+ * @param loader Loader.
+ */
 void game_loader_select_next(GameLoader* loader) {
     if (!loader || loader->game_count == 0) return;
     
@@ -319,6 +389,12 @@ void game_loader_select_next(GameLoader* loader) {
     }
 }
 
+/**
+ * Game loader confirm selection.
+ * @param loader Loader.
+ * @param engine Engine.
+ * @return int result.
+ */
 int game_loader_confirm_selection(GameLoader* loader, struct GLEngine* engine) {
     if (!loader || !engine) return -1;
     if (loader->game_count == 0) return -1;
@@ -326,6 +402,11 @@ int game_loader_confirm_selection(GameLoader* loader, struct GLEngine* engine) {
     return game_loader_load_game(loader, engine, loader->selected_index);
 }
 
+/**
+ * Game loader mode string.
+ * @param mode Mode.
+ * @return char* result.
+ */
 const char* game_loader_mode_string(GameLoaderMode mode) {
     switch (mode) {
         case LOADER_MODE_SINGLE: return "SINGLE";
@@ -335,6 +416,11 @@ const char* game_loader_mode_string(GameLoaderMode mode) {
     }
 }
 
+/**
+ * Destroy for game loader.
+ * @param loader Loader.
+ * @param engine Engine.
+ */
 void game_loader_destroy(GameLoader* loader, struct GLEngine* engine) {
     if (!loader) return;
     

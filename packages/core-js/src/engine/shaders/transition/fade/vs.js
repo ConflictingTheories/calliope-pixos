@@ -11,9 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Vertex shader for full‑screen transitions. It passes the clip‑space
-// position directly and computes UV coordinates from the position. This
-// shader is used by all transition effects.
+/**
+ * Vertex shader for full‑screen transitions. It passes the clip‑space position directly and computes UV coordinates from the position. This shader is used by all transition effects.
+ * @returns {string}
+ */
 
 export default function vs() {
   return `

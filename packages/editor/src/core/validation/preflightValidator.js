@@ -35,6 +35,12 @@ export function readPngDimensions(bytes) {
   };
 }
 
+/**
+ * Reads ZIP JS entry.
+ * @param {Object} entry - Entry.
+ * @param {boolean} asText - As text.
+ * @returns {Promise<null>}
+ */
 async function readZipJsEntry(entry, asText) {
   if (!entry) return null;
   if (asText && typeof entry.getText === 'function') {
@@ -56,6 +62,8 @@ async function readZipJsEntry(entry, asText) {
 
 /**
  * Normalizes JSZip, @zip.js/zip.js fs.FS, or plain Map<string, string|Uint8Array> archive into a uniform reader.
+ * @param {string} source - Source.
+ * @returns {Object|null}
  */
 function createArchiveReader(source) {
   if (source && typeof source.file === 'function' && source.files) {

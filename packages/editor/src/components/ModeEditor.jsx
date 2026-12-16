@@ -6,6 +6,13 @@ import { SelectPicker } from '@pixospritz/ui/studio';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
 import './ModeEditor.css';
 
+/**
+ * Handles script path.
+ * @param {*} value - Value.
+ * @param {string} modeName - Mode name.
+ * @param {string} kind - Kind.
+ * @returns {string}
+ */
 function scriptPath(value, modeName, kind) {
   if (typeof value === 'string' && value.trim().endsWith('.pxs') && !value.includes('\n')) {
     return value.startsWith('modes/') ? value : `modes/${modeName}/${value}`;
@@ -13,6 +20,11 @@ function scriptPath(value, modeName, kind) {
   return `modes/${modeName}/${kind}.pxs`;
 }
 
+/**
+ * Normalizes mode.
+ * @param {string} mode - Mode.
+ * @returns {Object|null}
+ */
 function normalizeMode(mode) {
   if (typeof mode === 'string') {
     return {
@@ -34,6 +46,11 @@ function normalizeMode(mode) {
 
 const EMPTY_LIST = [];
 
+/**
+ * Renders the ModeEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function ModeEditor({
   mode,
   modes = EMPTY_LIST,

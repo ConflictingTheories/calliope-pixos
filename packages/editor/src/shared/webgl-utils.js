@@ -10,6 +10,10 @@
 
 /**
  * Compile a WebGL shader from source
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {string} type - Type.
+ * @param {string} source - Source.
+ * @returns {null}
  */
 export function compileShader(gl, type, source) {
   const shader = gl.createShader(type);
@@ -27,6 +31,10 @@ export function compileShader(gl, type, source) {
 
 /**
  * Create and link a WebGL program from vertex and fragment shaders
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} vertexSource - Vertex source.
+ * @param {*} fragmentSource - Fragment source.
+ * @returns {null}
  */
 export function createProgram(gl, vertexSource, fragmentSource) {
   const vertexShader = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
@@ -55,6 +63,8 @@ export function createProgram(gl, vertexSource, fragmentSource) {
 
 /**
  * Initialize WebGL 2.0 context with common settings
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @returns {null}
  */
 export function initWebGL2(canvas) {
   const gl = canvas.getContext('webgl2', {
@@ -78,6 +88,9 @@ export function initWebGL2(canvas) {
 
 /**
  * Create a texture from an image
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} image - Image.
+ * @returns {*}
  */
 export function createTextureFromImage(gl, image) {
   const texture = gl.createTexture();
@@ -97,6 +110,8 @@ export function createTextureFromImage(gl, image) {
 
 /**
  * Resize canvas and update viewport
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {WebGLRenderingContext} gl - GL.
  */
 export function resizeCanvas(canvas, gl) {
   const displayWidth = canvas.clientWidth;
@@ -119,10 +134,19 @@ export function resizeCanvas(canvas, gl) {
 // Matrix Math (4x4)
 // ============================================
 
+/**
+ * Creates mat4.
+ * @returns {Float32Array}
+ */
 export function createMat4() {
   return new Float32Array(16);
 }
 
+/**
+ * Handles identity.
+ * @param {*} out - Out.
+ * @returns {*}
+ */
 export function identity(out) {
   out[0] = 1;
   out[1] = 0;
@@ -143,6 +167,15 @@ export function identity(out) {
   return out;
 }
 
+/**
+ * Handles perspective.
+ * @param {*} out - Out.
+ * @param {*} fovy - Fovy.
+ * @param {number} aspect - Aspect.
+ * @param {number} near - Near.
+ * @param {number} far - Far.
+ * @returns {*}
+ */
 export function perspective(out, fovy, aspect, near, far) {
   const f = 1.0 / Math.tan(fovy / 2);
   out[0] = f / aspect;
@@ -164,6 +197,17 @@ export function perspective(out, fovy, aspect, near, far) {
   return out;
 }
 
+/**
+ * Handles ortho.
+ * @param {*} out - Out.
+ * @param {*} left - Left.
+ * @param {*} right - Right.
+ * @param {*} bottom - Bottom.
+ * @param {*} top - Top.
+ * @param {number} near - Near.
+ * @param {number} far - Far.
+ * @returns {*}
+ */
 export function ortho(out, left, right, bottom, top, near, far) {
   const lr = 1 / (left - right);
   const bt = 1 / (bottom - top);
@@ -187,6 +231,14 @@ export function ortho(out, left, right, bottom, top, near, far) {
   return out;
 }
 
+/**
+ * Handles look at.
+ * @param {*} out - Out.
+ * @param {*} eye - Eye.
+ * @param {*} center - Center.
+ * @param {*} up - Up.
+ * @returns {*}
+ */
 export function lookAt(out, eye, center, up) {
   const eyex = eye[0],
     eyey = eye[1],
@@ -246,6 +298,13 @@ export function lookAt(out, eye, center, up) {
   return out;
 }
 
+/**
+ * Handles translate.
+ * @param {*} out - Out.
+ * @param {number} a - A.
+ * @param {number} v - V.
+ * @returns {*}
+ */
 export function translate(out, a, v) {
   const x = v[0],
     y = v[1],
@@ -271,6 +330,13 @@ export function translate(out, a, v) {
   return out;
 }
 
+/**
+ * Handles multiply.
+ * @param {*} out - Out.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @returns {*}
+ */
 export function multiply(out, a, b) {
   const a00 = a[0],
     a01 = a[1],

@@ -7,6 +7,11 @@ import './Radio.css';
 
 const RadioContext = createContext(null);
 
+/**
+ * Renders the RadioGroup component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function RadioGroup({
   children,
   value,
@@ -39,6 +44,11 @@ export function RadioGroup({
   );
 }
 
+/**
+ * Renders the Radio component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Radio({ children, value, disabled = false, className = '', style, ...props }) {
   const context = useContext(RadioContext);
   const checked = context ? context.value === value : props.checked;

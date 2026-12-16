@@ -17,15 +17,29 @@ import PropTypes from 'prop-types';
  *   package manifest is persistently invalid
  */
 class ErrorBoundary extends React.Component {
+  /**
+   * Creates a new ErrorBoundary instance.
+   * @param {Object} props - Props.
+   */
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null, errorInfo: null };
   }
 
+  /**
+   * Derives updated error boundary state from a thrown error.
+   * @param {Error} error - Error.
+   * @returns {Object}
+   */
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
   }
 
+  /**
+   * Handles uncaught errors thrown by descendant components.
+   * @param {Error} error - Error.
+   * @param {Object} errorInfo - Error info.
+   */
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
     this.setState({ errorInfo });
@@ -44,6 +58,10 @@ class ErrorBoundary extends React.Component {
     window.location.reload();
   };
 
+  /**
+   * Renders the ErrorBoundary component.
+   * @returns {JSX.Element}
+   */
   render() {
     if (this.state.hasError) {
       const errorMsg = this.state.error ? this.state.error.toString() : 'Unknown error';

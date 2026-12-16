@@ -150,6 +150,12 @@ export async function generateMusic(prompt, options = {}) {
   });
 }
 
+/**
+ * Encodes pcm16 wav.
+ * @param {*} samples - Samples.
+ * @param {*} sampleRate - Sample rate.
+ * @returns {Uint8Array}
+ */
 function encodePcm16Wav(samples, sampleRate) {
   const numSamples = samples.length;
   const dataBytes = numSamples * 2;
@@ -180,6 +186,11 @@ function encodePcm16Wav(samples, sampleRate) {
   return new Uint8Array(buffer);
 }
 
+/**
+ * Handles midi to hz.
+ * @param {*} midi - Midi.
+ * @returns {number}
+ */
 function midiToHz(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
@@ -187,6 +198,8 @@ function midiToHz(midi) {
 /**
  * Tier 2 (Always Available Offline): Synthesize a seamless looping multi-track BGM WAV
  * (square lead + triangle bass + noise hi-hat/kick) with exact loop metadata.
+ * @param {Object} [spec] - Spec.
+ * @returns {Object}
  */
 export function synthesizeScoreToWav(spec = {}) {
   const sampleRate = spec.sampleRate ?? 22050;
@@ -252,6 +265,9 @@ export function synthesizeScoreToWav(spec = {}) {
 /**
  * Tier 2 (Always Available Offline): Synthesize crisp SFX WAV (< 5ms leading silence).
  * Presets: 'hit', 'slash', 'magic', 'heal', 'select', 'cancel', 'explosion', 'levelup'.
+ * @param {string} [preset] - Preset.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
  */
 export function synthesizeSfxToWav(preset = 'hit', options = {}) {
   const sampleRate = options.sampleRate ?? 22050;

@@ -16,10 +16,18 @@
  */
 
 let autoId = 0;
+/**
+ * Handles next ID.
+ * @param {string} [prefix] - Prefix.
+ * @returns {string}
+ */
 function nextId(prefix = 'n') {
   autoId += 1;
   return `${prefix}${autoId}`;
 }
+/**
+ * Resets ID counter.
+ */
 export function resetIdCounter() {
   autoId = 0;
 }
@@ -65,7 +73,11 @@ export function normalizeCutsceneGraph(input = {}) {
   return { nodes: unique, entryId: unique.length > 0 ? unique[0].id : null };
 }
 
-/** ids reachable from the entry node (BFS). */
+/**
+ * ids reachable from the entry node (BFS).
+ * @param {*} graph - Graph.
+ * @returns {*}
+ */
 export function reachableIds(graph) {
   const byId = new Map(graph.nodes.map(n => [n.id, n]));
   const seen = new Set();
@@ -83,6 +95,7 @@ export function reachableIds(graph) {
 /**
  * Typed validation: unreachable nodes, missing targets, duplicate ids.
  * @returns {Array<{severity:string, code:string, message:string, nodeId?:string}>}
+ * @param {*} graph - Graph.
  */
 export function validateCutsceneGraph(graph) {
   const issues = [];
@@ -125,7 +138,11 @@ export function validateCutsceneGraph(graph) {
   return issues;
 }
 
-/** Linear playback order following `next[0]` links (for the linear player). */
+/**
+ * Linear playback order following `next[0]` links (for the linear player).
+ * @param {*} graph - Graph.
+ * @returns {*}
+ */
 export function linearOrder(graph) {
   const byId = new Map(graph.nodes.map(n => [n.id, n]));
   const order = [];

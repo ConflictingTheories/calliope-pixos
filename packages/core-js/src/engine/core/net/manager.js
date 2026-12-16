@@ -156,6 +156,7 @@ export default class NetworkManager {
   /**
    * Safely stringify an object for logging (avoids circular refs).
    * @param {any} obj
+   * @returns {string}
    */
   safeStringify(obj) {
     try {
@@ -190,6 +191,9 @@ export default class NetworkManager {
     return Boolean(this.ws && this.ws.readyState === WebSocket.OPEN);
   }
 
+  /**
+   * Closes the connection.
+   */
   disconnect() {
     if (this.ws) {
       this.ws.onopen = null;
@@ -406,6 +410,7 @@ export default class NetworkManager {
   /**
    * Current live session state, or null.
    * @type {object|null}
+   * @returns {*}
    */
   get session() {
     return this._session || null;
@@ -424,6 +429,11 @@ export default class NetworkManager {
     (this._sessionListeners[event] = this._sessionListeners[event] || []).push(cb);
   }
 
+  /**
+   * Emits session event.
+   * @param {Event} event - Event.
+   * @param {Object} payload - Payload.
+   */
   emitSessionEvent(event, payload) {
     const listeners = (this._sessionListeners || {})[event] || [];
     for (const cb of listeners) {
@@ -435,12 +445,19 @@ export default class NetworkManager {
     }
   }
 
-  /** Host creates a live session. */
+  /**
+   * Host creates a live session.
+   * @param {Object} options - Options object.
+   */
   createSession({ zoneId, title, description }) {
     this.send('create-session', { zoneId, title, description });
   }
 
-  /** Join a session as player or spectator. */
+  /**
+   * Join a session as player or spectator.
+   * @param {string} sessionId - Session ID.
+   * @param {string} [role] - Role.
+   */
   joinSession(sessionId, role = 'player') {
     this.send('join-session', { sessionId, role });
   }
@@ -455,17 +472,27 @@ export default class NetworkManager {
     this.send('end-session', {});
   }
 
-  /** Host broadcasts commentary text. */
+  /**
+   * Host broadcasts commentary text.
+   * @param {string} text - Text.
+   */
   sendSessionCommentary(text) {
     this.send('session-commentary', { text });
   }
 
-  /** Host triggers a world cue (live art). */
+  /**
+   * Host triggers a world cue (live art).
+   * @param {*} cue - Cue.
+   */
   sendSessionCue(cue) {
     this.send('session-cue', { cue });
   }
 
-  /** Host changes a participant's role. */
+  /**
+   * Host changes a participant's role.
+   * @param {string} targetClientId - Target client ID.
+   * @param {*} role - Role.
+   */
   setSessionRole(targetClientId, role) {
     this.send('session-role', { targetClientId, role });
   }
@@ -475,46 +502,86 @@ export default class NetworkManager {
     this.send('list-sessions', {});
   }
 
+  /**
+   * Handles session created.
+   * @param {Object} payload - Payload.
+   */
   handleSessionCreated(payload) {
     this._session = { ...payload, participants: [] };
     this.emitSessionEvent('session-created', payload);
   }
 
+  /**
+   * Handles session joined.
+   * @param {Object} payload - Payload.
+   */
   handleSessionJoined(payload) {
     this._session = { ...payload, participants: [] };
     this.emitSessionEvent('session-joined', payload);
   }
 
+  /**
+   * Handles session left.
+   * @param {Object} payload - Payload.
+   */
   handleSessionLeft(payload) {
     this._session = null;
     this.emitSessionEvent('session-left', payload);
   }
 
+  /**
+   * Handles session ended.
+   * @param {Object} payload - Payload.
+   */
   handleSessionEnded(payload) {
     this._session = null;
     this.emitSessionEvent('session-ended', payload);
   }
 
+  /**
+   * Handles session list.
+   * @param {Object} payload - Payload.
+   */
   handleSessionList(payload) {
     this.emitSessionEvent('session-list', payload);
   }
 
+  /**
+   * Handles session participant joined.
+   * @param {Object} payload - Payload.
+   */
   handleSessionParticipantJoined(payload) {
     this.emitSessionEvent('session-participant-joined', payload);
   }
 
+  /**
+   * Handles session participant left.
+   * @param {Object} payload - Payload.
+   */
   handleSessionParticipantLeft(payload) {
     this.emitSessionEvent('session-participant-left', payload);
   }
 
+  /**
+   * Handles session commentary.
+   * @param {Object} payload - Payload.
+   */
   handleSessionCommentary(payload) {
     this.emitSessionEvent('session-commentary', payload);
   }
 
+  /**
+   * Handles session cue.
+   * @param {Object} payload - Payload.
+   */
   handleSessionCue(payload) {
     this.emitSessionEvent('session-cue', payload);
   }
 
+  /**
+   * Handles session role changed.
+   * @param {Object} payload - Payload.
+   */
   handleSessionRoleChanged(payload) {
     this.emitSessionEvent('session-role-changed', payload);
   }
@@ -601,6 +668,11 @@ export default class NetworkManager {
     this.send('zone-state-request', { zoneId: payload?.zoneId });
   }
 
+  /**
+   * Gets zone sprites.
+   * @param {string} zoneId - Zone ID.
+   * @returns {Array}
+   */
   getZoneSprites(zoneId) {
     const world = this.engine.spritz.world;
     if (!world) return [];
@@ -981,6 +1053,7 @@ export default class NetworkManager {
   /**
    * Sends a deterministic turn command batch for lockstep multiplayer replay.
    * @param {object} batch - { turn, playerId, seed, commands: Array<object> }
+   * @returns {*}
    */
   sendTurnCommandBatch(batch) {
     const payload = {
@@ -1000,6 +1073,7 @@ export default class NetworkManager {
   /**
    * Commits a turn batch for deterministic lockstep multiplayer sync.
    * @param {object} batch
+   * @returns {*}
    */
   sendTurnCommit(batch) {
     const payload = {
@@ -1019,6 +1093,7 @@ export default class NetworkManager {
   /**
    * Handles incoming turn commits from peers and dispatches them to engine/UI listeners.
    * @param {object} payload
+   * @returns {*}
    */
   handleTurnCommit(payload) {
     this.lastTurnBatch = payload;
@@ -1034,6 +1109,7 @@ export default class NetworkManager {
    * @param {string} topicId - Game-defined ballot/poll identifier.
    * @param {string} choice - Voter choice (e.g., 'yes', 'no', or option ID).
    * @param {object} [meta] - Optional game-specific metadata.
+   * @returns {*}
    */
   sendVote(topicId, choice, meta = {}) {
     const payload = {
@@ -1053,6 +1129,7 @@ export default class NetworkManager {
   /**
    * Handles incoming votes during multiplayer sessions.
    * @param {object} payload
+   * @returns {*}
    */
   handleVote(payload) {
     this.engine?.eventSystem?.emit?.('net:vote', payload);
@@ -1067,6 +1144,7 @@ export default class NetworkManager {
    * to a named collection and caches it locally.
    * @param {string} collection - Game-defined collection key.
    * @param {object} record - Serializable payload object.
+   * @returns {*}
    */
   uploadSharedData(collection, record) {
     const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1092,6 +1170,11 @@ export default class NetworkManager {
     return entry;
   }
 
+  /**
+   * Gets shared storage key.
+   * @param {*} safeCollection - Safe collection.
+   * @returns {string}
+   */
   _getSharedStorageKey(safeCollection) {
     const gameId = String(this.engine?.spritz?.manifest?.id || 'default').replace(
       /[^a-zA-Z0-9_-]/g,
@@ -1103,6 +1186,7 @@ export default class NetworkManager {
   /**
    * Handles incoming shared-data broadcasts from peers.
    * @param {object} payload
+   * @returns {*}
    */
   handleSharedDataUpload(payload) {
     this.engine?.eventSystem?.emit?.('net:shared-data-upload', payload);
@@ -1127,6 +1211,7 @@ export default class NetworkManager {
   /**
    * Handles incoming persisted shared-data lists from the server and caches them locally.
    * @param {object} payload
+   * @returns {*}
    */
   handleSharedDataList(payload) {
     const safeCollection = String(payload?.collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1171,6 +1256,7 @@ export default class NetworkManager {
    * Sends a game-defined custom event to peers in the current zone.
    * @param {string} eventType - Game-defined event name.
    * @param {object} [data={}] - Serializable payload.
+   * @returns {*}
    */
   sendCustomEvent(eventType, data = {}) {
     const payload = {
@@ -1188,6 +1274,7 @@ export default class NetworkManager {
   /**
    * Handles incoming game-defined custom events from peers.
    * @param {object} payload
+   * @returns {*}
    */
   handleCustomEvent(payload) {
     this.engine?.eventSystem?.emit?.('net:custom-event', payload);

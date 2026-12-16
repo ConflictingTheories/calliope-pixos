@@ -23,6 +23,11 @@ import HudLayoutPanel from './HudLayoutPanel.jsx';
 import HudStagePreview from './HudStagePreview.jsx';
 import './hud-editor.css';
 
+/**
+ * Renders the HudEditorTool component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function HudEditorTool({
   manifest = null,
   onSaveManifest = null,

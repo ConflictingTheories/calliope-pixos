@@ -23,6 +23,11 @@ export const SaveStatus = Object.freeze({
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 750;
 
+/**
+ * Handles sleep.
+ * @param {number} ms - Ms.
+ * @returns {Promise}
+ */
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -37,6 +42,10 @@ function sleep(ms) {
  * @property {number} [retryDelayMs]
  */
 export class SaveCoordinator {
+  /**
+   * Creates a new SaveCoordinator instance.
+   * @param {Object} options - Options.
+   */
   constructor(options) {
     const { store, repository, registry = null, detectConflict = null } = options || {};
     if (!store) throw new Error('SaveCoordinator: ProjectStore is required');
@@ -52,12 +61,23 @@ export class SaveCoordinator {
     this.autosaveTimer = null;
   }
 
+  /**
+   * Handles the value.
+   * @param {Event} event - Event.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
+   */
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
     this.listeners.get(event).add(fn);
     return () => this.listeners.get(event).delete(fn);
   }
 
+  /**
+   * Emits an event.
+   * @param {Event} event - Event.
+   * @param {Object} payload - Payload.
+   */
   emit(event, payload) {
     for (const fn of [...(this.listeners.get(event) || [])]) {
       try {
@@ -68,10 +88,21 @@ export class SaveCoordinator {
     }
   }
 
+  /**
+   * Handles status of.
+   * @param {string} path - Path.
+   * @returns {*}
+   */
   statusOf(path) {
     return this.statusByPath.get(path) || SaveStatus.IDLE;
   }
 
+  /**
+   * Sets status.
+   * @param {string} path - Path.
+   * @param {string} status - Status.
+   * @param {Object} [extra] - Extra.
+   */
   _setStatus(path, status, extra = {}) {
     this.statusByPath.set(path, status);
     this.emit('status', { path, status, ...extra });
@@ -80,6 +111,7 @@ export class SaveCoordinator {
   /**
    * Validate-then-write one document.  Returns { ok, revision?, error? }.
    * @param {string} path
+   * @returns {Promise<Object>}
    */
   async save(path) {
     const doc = this.store.getDocument(path);
@@ -193,7 +225,10 @@ export class SaveCoordinator {
     }
   }
 
-  /** Save every dirty open document. */
+  /**
+   * Save every dirty open document.
+   * @returns {Promise<*>}
+   */
   async saveAll() {
     const results = [];
     for (const path of this.store.dirtyDocuments()) {
@@ -214,6 +249,7 @@ export class SaveCoordinator {
    * @param {number} [options.intervalMs=30000]
    * @param {() => boolean} [options.hasExternalDirty]
    * @param {() => (void|Promise<void>)} [options.onAutosaveExternal]
+   * @returns {Function}
    */
   enableAutosave({ intervalMs = 30000, hasExternalDirty = null, onAutosaveExternal = null } = {}) {
     this.disableAutosave();
@@ -239,6 +275,9 @@ export class SaveCoordinator {
     return () => this.disableAutosave();
   }
 
+  /**
+   * Disables autosave.
+   */
   disableAutosave() {
     if (this.autosaveTimer) {
       clearInterval(this.autosaveTimer);

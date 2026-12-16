@@ -258,6 +258,7 @@ export default class SpriteLayerStack {
    * Loads an array of layer definitions into the stack.
    * @param {Array<object>} layerList
    * @param {object|null} [zip=null]
+   * @returns {Promise<void>}
    */
   async loadLayers(layerList = [], zip = null) {
     if (!Array.isArray(layerList)) return;
@@ -334,6 +335,7 @@ export default class SpriteLayerStack {
    * Replaces stack contents from serialized layer entries.
    * @param {Array<object>} data
    * @param {object|null} [zip=null]
+   * @returns {Promise<void>}
    */
   async deserialize(data = [], zip = null) {
     this.clearLayers();

@@ -4,6 +4,11 @@ import PropTypes from 'prop-types';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Renders the AccountModal component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function AccountModal({
   open,
   accountSession,

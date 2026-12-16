@@ -5,6 +5,11 @@ import PropTypes from 'prop-types';
 import { Button } from './Button';
 import './IconButton.css';
 
+/**
+ * Renders the IconButton component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function IconButton({ icon, circle = false, className = '', children, ...props }) {
   const classes = ['px-icon-btn', circle && 'px-icon-btn-circle', className]
     .filter(Boolean)

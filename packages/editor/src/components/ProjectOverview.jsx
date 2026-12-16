@@ -30,6 +30,11 @@ import { Button } from '@pixospritz/ui/studio';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import './ProjectOverview.css';
 
+/**
+ * Renders the ProjectOverview component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function ProjectOverview({
   zip,
   onOpenMap,
@@ -57,6 +62,10 @@ export default function ProjectOverview({
   useEffect(() => {
     let active = true;
 
+    /**
+     * Handles analyze project.
+     * @returns {Promise<void>}
+     */
     async function analyzeProject() {
       if (!zip) {
         setManifest(null);

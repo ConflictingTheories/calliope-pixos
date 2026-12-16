@@ -32,18 +32,24 @@ struct GLEngine;
 /**
  * Read entire file into a string.
  * Caller must free the returned pointer.
+ * @param filepath Filepath.
+ * @return char* result.
  */
 char* json_load_file(const char* filepath);
 
 /**
  * Parse JSON string into cJSON object.
  * Caller must call cJSON_Delete when done.
+ * @param json_string Json string.
+ * @return cJSON* result.
  */
 cJSON* json_parse(const char* json_string);
 
 /**
  * Parse JSON file into cJSON object.
  * Caller must call cJSON_Delete when done.
+ * @param filepath Filepath.
+ * @return cJSON* result.
  */
 cJSON* json_parse_file(const char* filepath);
 
@@ -53,31 +59,55 @@ cJSON* json_parse_file(const char* filepath);
 
 /**
  * Get string value from JSON object, with default.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return char* result.
  */
 const char* json_get_string(cJSON* obj, const char* key, const char* default_value);
 
 /**
  * Get integer value from JSON object, with default.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return int result.
  */
 int json_get_int(cJSON* obj, const char* key, int default_value);
 
 /**
  * Get float value from JSON object, with default.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return float result.
  */
 float json_get_float(cJSON* obj, const char* key, float default_value);
 
 /**
  * Get boolean value from JSON object, with default.
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return bool result.
  */
 bool json_get_bool(cJSON* obj, const char* key, bool default_value);
 
 /**
  * Get vec3 from JSON object (expects {x, y, z} or [x, y, z]).
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return vec3 result.
  */
 vec3 json_get_vec3(cJSON* obj, const char* key, vec3 default_value);
 
 /**
  * Get vec2 from JSON object (expects {x, y} or [x, y]).
+ * @param obj Obj.
+ * @param key Key.
+ * @param default_value Default value.
+ * @return vec2 result.
  */
 vec2 json_get_vec2(cJSON* obj, const char* key, vec2 default_value);
 
@@ -136,11 +166,14 @@ typedef struct ZoneDefinition {
 /**
  * Load zone definition from JSON file.
  * Caller must call zone_definition_free when done.
+ * @param filepath Filepath.
+ * @return ZoneDefinition* result.
  */
 ZoneDefinition* zone_definition_load(const char* filepath);
 
 /**
  * Free zone definition.
+ * @param def Def.
  */
 void zone_definition_free(ZoneDefinition* def);
 
@@ -203,11 +236,14 @@ typedef struct SpriteDefinition {
 /**
  * Load sprite definition from JSON file.
  * Caller must call sprite_definition_free when done.
+ * @param filepath Filepath.
+ * @return SpriteDefinition* result.
  */
 SpriteDefinition* sprite_definition_load(const char* filepath);
 
 /**
  * Free sprite definition.
+ * @param def Def.
  */
 void sprite_definition_free(SpriteDefinition* def);
 
@@ -245,11 +281,14 @@ typedef struct TilesetDefinition {
 
 /**
  * Load tileset definition from JSON file.
+ * @param filepath Filepath.
+ * @return TilesetDefinition* result.
  */
 TilesetDefinition* tileset_definition_load(const char* filepath);
 
 /**
  * Free tileset definition.
+ * @param def Def.
  */
 void tileset_definition_free(TilesetDefinition* def);
 
@@ -290,11 +329,14 @@ typedef struct GameManifest {
 
 /**
  * Load game manifest from JSON file.
+ * @param filepath Filepath.
+ * @return GameManifest* result.
  */
 GameManifest* manifest_load(const char* filepath);
 
 /**
  * Free game manifest.
+ * @param manifest Manifest.
  */
 void manifest_free(GameManifest* manifest);
 

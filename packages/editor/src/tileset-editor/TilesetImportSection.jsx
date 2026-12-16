@@ -14,6 +14,11 @@ import { importThirdPartyTileset, autoSliceFullSheet } from './tilesetImporters.
 
 const SUPPORTED_FORMATS = ['Tiled .tsx', 'Tiled .tsj', 'Aseprite .json', 'TexturePacker .json'];
 
+/**
+ * Renders the TilesetImportSection component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function TilesetImportSection({
   sheetW,
   sheetH,

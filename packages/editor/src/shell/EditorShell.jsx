@@ -55,6 +55,11 @@ import ToolCoach from './ToolCoach.jsx';
 import HistoryPopover from './HistoryPopover.jsx';
 import { STUDIO_WORKSPACES, getWorkspaceForTool, normalizeToolId } from './perspectives.js';
 
+/**
+ * Formats bytes.
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @returns {string|null}
+ */
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return null;
   return bytes >= 1024 * 1024
@@ -62,6 +67,11 @@ function formatBytes(bytes) {
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+/**
+ * Renders the EditorShell component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function EditorShell({
   children,
   className = '',

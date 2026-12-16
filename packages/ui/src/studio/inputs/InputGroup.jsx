@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './InputGroup.css';
 
+/**
+ * Renders the InputGroup component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function InputGroup({ children, inside = false, size, className = '', style, ...props }) {
   const classes = [
     'px-input-group',

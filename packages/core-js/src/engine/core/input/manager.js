@@ -272,6 +272,9 @@ export default class InputManager {
     }
   }
 
+  /**
+   * Handles prune suppressed keyboard.
+   */
   _pruneSuppressedKeyboard() {
     if (this._suppressedKeys?.size && this.keyboard) {
       for (const k of Array.from(this._suppressedKeys)) {
@@ -289,6 +292,9 @@ export default class InputManager {
     }
   }
 
+  /**
+   * Updates the current state.
+   */
   update() {
     this._pruneSuppressedKeyboard();
     if (this.engine?.isGameplayLocked?.()) {

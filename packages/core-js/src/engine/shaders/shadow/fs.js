@@ -15,6 +15,7 @@
  * Shadow depth pass fragment shader.
  * Discards transparent pixels on alpha-tested sprites and tiles so billboarding
  * pixel-art sprites cast crisp silhouette shadows.
+ * @returns {string}
  */
 export default function fs() {
   return `

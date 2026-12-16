@@ -23,7 +23,10 @@
 
 /* eslint-disable no-console */
 
-// Check for debug mode via global variable, localStorage, URL query, or environment
+/**
+ * Check for debug mode via global variable, localStorage, URL query, or environment.
+ * @returns {boolean}
+ */
 const isDebugMode = () => {
   if (typeof window !== 'undefined') {
     const storageEnabled =
@@ -93,6 +96,11 @@ export function removeLogListener(callback) {
   }
 }
 
+/**
+ * Handles safe format arg.
+ * @param {*} value - Value.
+ * @returns {string}
+ */
 function safeFormatArg(value) {
   if (value === null || value === undefined || typeof value !== 'object') {
     return String(value);
@@ -122,6 +130,12 @@ function safeFormatArg(value) {
   }
 }
 
+/**
+ * Handles notify listeners.
+ * @param {number} level - Level.
+ * @param {*} component - Component.
+ * @param {Array} args - Args.
+ */
 function notifyListeners(level, component, args) {
   if (listeners.length > 0) {
     const message = {

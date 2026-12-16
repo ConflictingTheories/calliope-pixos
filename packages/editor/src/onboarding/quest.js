@@ -45,6 +45,10 @@ export const QUEST_STEPS = [
   { id: 'exported', stage: 3, label: 'Export your cartridge', hint: 'Ship a .pxz you can share.' },
 ];
 
+/**
+ * Handles empty quest.
+ * @returns {Object}
+ */
 export function emptyQuest() {
   return {
     openedMap: false,
@@ -59,6 +63,10 @@ export function emptyQuest() {
   };
 }
 
+/**
+ * Loads quest.
+ * @returns {Object}
+ */
 export function loadQuest() {
   try {
     const saved = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}');
@@ -68,6 +76,10 @@ export function loadQuest() {
   }
 }
 
+/**
+ * Saves quest.
+ * @param {*} quest - Quest.
+ */
 export function saveQuest(quest) {
   try {
     localStorage.setItem(QUEST_KEY, JSON.stringify(quest));
@@ -76,6 +88,13 @@ export function saveQuest(quest) {
   }
 }
 
+/**
+ * Handles advance quest.
+ * @param {*} quest - Quest.
+ * @param {number} step - Step.
+ * @param {*} [now] - Now.
+ * @returns {*}
+ */
 export function advanceQuest(quest, step, now = Date.now()) {
   if (!step || quest[step] || !QUEST_STEPS.some(s => s.id === step)) return quest;
   const startedAt = Number.isFinite(quest.startedAt) ? quest.startedAt : now;
@@ -85,10 +104,20 @@ export function advanceQuest(quest, step, now = Date.now()) {
   return next;
 }
 
+/**
+ * Handles quest progress.
+ * @param {*} quest - Quest.
+ * @returns {*}
+ */
 export function questProgress(quest) {
   return QUEST_STEPS.filter(step => quest[step.id]).length;
 }
 
+/**
+ * Handles time to first export ms.
+ * @param {*} quest - Quest.
+ * @returns {number|null}
+ */
 export function timeToFirstExportMs(quest) {
   if (
     !quest?.exported ||
@@ -100,6 +129,11 @@ export function timeToFirstExportMs(quest) {
   return Math.max(0, quest.completedAt - quest.startedAt);
 }
 
+/**
+ * Formats quest duration.
+ * @param {number} ms - Ms.
+ * @returns {string|null}
+ */
 export function formatQuestDuration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return null;
   const totalSec = Math.round(ms / 1000);
@@ -109,6 +143,12 @@ export function formatQuestDuration(ms) {
   return secs > 0 ? `${mins}m ${String(secs).padStart(2, '0')}s` : `${mins}m`;
 }
 
+/**
+ * Checks whether under target promise.
+ * @param {*} quest - Quest.
+ * @param {*} [targetMinutes] - Target minutes.
+ * @returns {boolean}
+ */
 export function isUnderTargetPromise(quest, targetMinutes = TARGET_PROMISE_MINUTES) {
   const ms = timeToFirstExportMs(quest);
   return ms !== null && ms <= targetMinutes * 60 * 1000;

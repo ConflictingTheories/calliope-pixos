@@ -4,6 +4,11 @@ import { resolveAssetPath } from '../../map-editor/model/mapDocument.js';
 import { debug } from '../../shared/debug-logger.js';
 import { getZipEntries } from '../zipHelpers.js';
 
+/**
+ * Opens map editor entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openMapEditorEntry({
   entry,
   zip,

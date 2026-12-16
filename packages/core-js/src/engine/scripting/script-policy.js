@@ -114,6 +114,9 @@ export function resolvePolicy(declared = [], hostGrants = {}) {
 /**
  * Check whether a single capability would be granted under the policy.
  * Convenience wrapper for host UIs (e.g. "this spritz wants network").
+ * @param {*} capability - Capability.
+ * @param {Object} [hostGrants] - Host grants.
+ * @returns {Object}
  */
 export function wouldGrant(capability, hostGrants = {}) {
   const tier = POLICY_TIERS[capability];
@@ -157,6 +160,9 @@ const PRIVATE_HOST_RE =
 /**
  * Checks whether `url` is allowed by a `host:fetch` grant allowlist and blocks
  * private/LAN/loopback hosts unless explicitly permitted via `allowPrivate: true`.
+ * @param {string} url - URL.
+ * @param {*} [grant] - Grant.
+ * @returns {Object}
  */
 export function isUrlAllowedByGrant(url, grant = null) {
   if (!grant || !Array.isArray(grant.allowlist) || grant.allowlist.length === 0) {
@@ -184,6 +190,8 @@ export function isUrlAllowedByGrant(url, grant = null) {
 
 /**
  * Computes lowercase hex SHA-256 digest of a Uint8Array / ArrayBuffer / string.
+ * @param {*} input - Input.
+ * @returns {Promise<string>}
  */
 export async function computeSha256Hex(input) {
   const bytes =
@@ -200,6 +208,9 @@ export async function computeSha256Hex(input) {
 
 /**
  * Verifies `.pxz` package bytes against an expected SHA-256 hex digest (with optional `sha256:` prefix).
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @param {*} expectedDigest - Expected digest.
+ * @returns {Promise<Object>}
  */
 export async function verifyPackageIntegrity(bytes, expectedDigest) {
   const expected = String(expectedDigest || '')

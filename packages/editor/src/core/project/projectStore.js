@@ -57,6 +57,8 @@ export class ProjectStore {
 
   /**
    * Ensures a SaveCoordinator is attached to this store for validated writes.
+   * @param {*} registry - Registry.
+   * @returns {*}
    */
   getSaveCoordinator(registry) {
     if (!this.saveCoordinator && registry) {
@@ -70,12 +72,23 @@ export class ProjectStore {
   }
 
   // ---------------------------------------------------------- events
+  /**
+   * Handles the value.
+   * @param {Event} event - Event.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
+   */
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
     this.listeners.get(event).add(fn);
     return () => this.listeners.get(event).delete(fn);
   }
 
+  /**
+   * Emits an event.
+   * @param {Event} event - Event.
+   * @param {Object} payload - Payload.
+   */
   emit(event, payload) {
     const set = this.listeners.get(event);
     if (!set) return;
@@ -117,11 +130,21 @@ export class ProjectStore {
     return doc;
   }
 
+  /**
+   * Gets document.
+   * @param {string} path - Path.
+   * @returns {*}
+   */
   getDocument(path) {
     return this.documents.get(path) || null;
   }
 
-  /** Record an edit; marks the document dirty. Returns the new editCount. */
+  /**
+   * Record an edit; marks the document dirty. Returns the new editCount.
+   * @param {string} path - Path.
+   * @param {Object} data - Data.
+   * @returns {*}
+   */
   touchDocument(path, data) {
     const doc = this.documents.get(path);
     if (!doc) throw new Error(`ProjectStore: document not open: ${path}`);
@@ -137,6 +160,8 @@ export class ProjectStore {
   /**
    * Mark a document saved at a new revision.  Failed writes must NOT
    * call this — the document stays dirty (P2-07).
+   * @param {string} path - Path.
+   * @returns {*}
    */
   markSaved(path) {
     const doc = this.documents.get(path);
@@ -149,6 +174,11 @@ export class ProjectStore {
     return doc.revision;
   }
 
+  /**
+   * Handles mark save error.
+   * @param {string} path - Path.
+   * @param {Error} error - Error.
+   */
   markSaveError(path, error) {
     this.emit('save-error', { path, error });
     // Deliberately leaves dirty === true.
@@ -158,11 +188,18 @@ export class ProjectStore {
    * Conflict: the backing store changed under us (or a forked recovery
    * journal produced a competing revision).  The document stays open;
    * the caller decides merge/overwrite/fork.
+   * @param {string} path - Path.
+   * @param {*} detail - Detail.
    */
   markConflict(path, detail) {
     this.emit('conflict', { path, detail });
   }
 
+  /**
+   * Closes document.
+   * @param {string} path - Path.
+   * @returns {boolean}
+   */
   closeDocument(path) {
     const doc = this.documents.get(path);
     if (!doc) return false;
@@ -222,10 +259,18 @@ export class ProjectStore {
     return Array.from(new Set([...this.dirtyDocuments(), ...this.externalDirtyPaths]));
   }
 
+  /**
+   * Checks whether dirty.
+   * @returns {boolean}
+   */
   get isDirty() {
     return this.dirtyDocuments().length > 0;
   }
 
+  /**
+   * Checks whether any dirty.
+   * @returns {boolean}
+   */
   get hasAnyDirty() {
     return this.isDirty || this.externalDirtyPaths.size > 0;
   }
@@ -240,6 +285,10 @@ export class ProjectStore {
     }
   }
 
+  /**
+   * Handles snapshot.
+   * @returns {Object}
+   */
   snapshot() {
     return {
       projectId: this.projectId,

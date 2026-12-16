@@ -55,6 +55,10 @@ export default class ScriptBoundary {
     this.disposed = false;
   }
 
+  /**
+   * Handles ensure worker.
+   * @returns {*}
+   */
   _ensureWorker() {
     if (this.disposed) throw new Error('ScriptBoundary is disposed');
     if (!this.worker) {
@@ -72,6 +76,10 @@ export default class ScriptBoundary {
     return this.worker;
   }
 
+  /**
+   * Handles message.
+   * @param {Event} e - E.
+   */
   _onMessage(e) {
     const msg = e.data;
     if (!msg || typeof msg !== 'object') return;
@@ -93,6 +101,11 @@ export default class ScriptBoundary {
     }
   }
 
+  /**
+   * Handles capability.
+   * @param {string} msg - Msg.
+   * @returns {Promise<void>}
+   */
   async _handleCapability(msg) {
     const { reqId, name, args, id } = msg;
     const worker = this.worker;
@@ -174,7 +187,10 @@ export default class ScriptBoundary {
     });
   }
 
-  /** Terminate the worker and release all pending runs. */
+  /**
+   * Terminate the worker and release all pending runs.
+   * @returns {Promise<void>}
+   */
   async dispose() {
     this.disposed = true;
     for (const [id, p] of this.pending) {

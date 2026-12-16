@@ -3,6 +3,8 @@ import DeclarativeHudManager from '@Engine/core/ui/DeclarativeHudManager.js';
 /**
  * PixoScript bindings for HUD overlays, tactical HUD events,
  * damage popups, banners, and the declarative `pixos.ui` API.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function createHudBindings({ engine, pixoscript, toPlainVal }) {
   const emitHudEvent = (type, payload) => {

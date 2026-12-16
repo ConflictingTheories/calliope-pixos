@@ -56,6 +56,8 @@ const MODALITIES = [
 
 /**
  * Asset Card Component
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function AssetCard({ asset, onSave, saving }) {
   const [objectUrl, setObjectUrl] = useState(null);
@@ -132,6 +134,8 @@ function AssetCard({ asset, onSave, saving }) {
  *
  * Local-first: works with Ollama / llama.cpp / LM Studio out of the box —
  * no API key, no account, no subscription. Cloud providers are opt-in.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function AIGenerator({
   writeFile,

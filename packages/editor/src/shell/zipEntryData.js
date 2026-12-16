@@ -1,3 +1,9 @@
+/**
+ * Reads ZIP entry data.
+ * @param {Object} entry - Entry.
+ * @param {boolean} [asText] - As text.
+ * @returns {Promise<Uint8Array|null>}
+ */
 export async function readZipEntryData(entry, asText = false) {
   if (!entry) return null;
 

@@ -12,6 +12,9 @@
 import { keymap, parseShortcut } from './keymap.js';
 
 export class CommandRegistry {
+  /**
+   * Creates a new CommandRegistry instance.
+   */
   constructor() {
     /** @type {Map<string, Array<{def: Object, offKey: Function|null}>>} */
     this.commands = new Map();
@@ -21,6 +24,7 @@ export class CommandRegistry {
    * @param {{id:string, title:string, shortcut?:string, when?:Function,
    *          run:(ctx:any)=>any, undoHint?:string, group?:string}} def
    * @param {{allowMultiple?: boolean}} [options]
+   * @returns {Function}
    */
   register(def, options = {}) {
     if (!def || typeof def.id !== 'string' || typeof def.run !== 'function') {
@@ -44,6 +48,11 @@ export class CommandRegistry {
     return () => this._unregisterRecord(def.id, record);
   }
 
+  /**
+   * Unregisters record.
+   * @param {string} id - ID.
+   * @param {Object} record - Record.
+   */
   _unregisterRecord(id, record) {
     const list = this.commands.get(id);
     if (!list) return;
@@ -55,6 +64,10 @@ export class CommandRegistry {
     if (list.length === 0) this.commands.delete(id);
   }
 
+  /**
+   * Unregisters the value.
+   * @param {string} id - ID.
+   */
   unregister(id) {
     const list = this.commands.get(id);
     if (!list) return;
@@ -64,13 +77,22 @@ export class CommandRegistry {
     this.commands.delete(id);
   }
 
+  /**
+   * Gets the value.
+   * @param {string} id - ID.
+   * @returns {null}
+   */
   get(id) {
     const list = this.commands.get(id);
     if (!list || list.length === 0) return null;
     return list[list.length - 1].def;
   }
 
-  /** @returns {boolean} true when the command ran */
+  /**
+   * @returns {boolean} true when the command ran
+   * @param {string} id - ID.
+   * @param {Object} [ctx] - Ctx.
+   */
   execute(id, ctx = {}) {
     const list = this.commands.get(id);
     if (!list || list.length === 0) return false;
@@ -83,7 +105,11 @@ export class CommandRegistry {
     return false;
   }
 
-  /** Palette listing, optionally filtered. */
+  /**
+   * Palette listing, optionally filtered.
+   * @param {string} [filter] - Filter.
+   * @returns {*}
+   */
   list(filter = '') {
     const q = filter.trim().toLowerCase();
     const all = [];

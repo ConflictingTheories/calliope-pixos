@@ -29,9 +29,11 @@ import {
   paintTileTriangles,
 } from '../tileset-editor/tileGeometry.js';
 
-// Isometric tile preview with Z-up coordinate system (matching engine)
-// Renders real atlas-textured triangles when tilesetData + atlasImage are
-// available, and falls back to layer wireframes otherwise.
+/**
+ * Isometric tile preview with Z-up coordinate system (matching engine) Renders real atlas-textured triangles when tilesetData + atlasImage are available, and falls back to layer wireframes otherwise.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function TilePreview({
   components,
   geometryData,
@@ -296,6 +298,8 @@ function TilePreview({
 /**
  * Parse a tile array into components (triplets of [geometry, texture, zOffset])
  * Some tiles may have an extra 4th value (flags)
+ * @param {Array} arr - Arr.
+ * @returns {*}
  */
 function parseTileComponents(arr) {
   const components = [];
@@ -322,6 +326,8 @@ function parseTileComponents(arr) {
 
 /**
  * Convert components back to the flat array format
+ * @param {*} components - Components.
+ * @returns {*}
  */
 function componentsToArray(components) {
   const arr = [];
@@ -337,6 +343,10 @@ function componentsToArray(components) {
 /**
  * Remap a multi-selection across a tile rename. Pure helper so the
  * selection never keeps the stale (deleted) old name after renaming.
+ * @param {*} names - Names.
+ * @param {string} oldName - Old name.
+ * @param {string} newName - New name.
+ * @returns {Array}
  */
 export function remapSelectionAfterRename(names, oldName, newName) {
   return names.map(n => (n === oldName ? newName : n));
@@ -346,6 +356,9 @@ export function remapSelectionAfterRename(names, oldName, newName) {
  * Coalesce rapid successive edits of the same tile field into a single
  * undo step: undo restores the value from before the first keystroke,
  * redo applies the latest value.
+ * @param {*} prev - Prev.
+ * @param {Function} next - Next.
+ * @returns {Object}
  */
 export function coalesceTileEdit(prev, next) {
   return {
@@ -358,6 +371,11 @@ export function coalesceTileEdit(prev, next) {
   };
 }
 
+/**
+ * Renders the AtlasTextureThumb component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function AtlasTextureThumb({ atlasImage, tilesetData, textureName, selected, onClick }) {
   const canvasRef = useRef(null);
   useEffect(() => {
@@ -414,6 +432,11 @@ const LAYER_FLAG_PRESETS = [
   { value: '8', label: '8 — Stairs / Climbable' },
 ];
 
+/**
+ * Renders the GeometryShapeThumb component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function GeometryShapeThumb({ geometryData, geometryName }) {
   const canvasRef = useRef(null);
   useEffect(() => {
@@ -484,6 +507,11 @@ function GeometryShapeThumb({ geometryData, geometryName }) {
   );
 }
 
+/**
+ * Renders the TileRowThumb component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 function TileRowThumb({ atlasImage, tilesetData, textureName }) {
   const canvasRef = useRef(null);
   useEffect(() => {
@@ -519,6 +547,11 @@ function TileRowThumb({ atlasImage, tilesetData, textureName }) {
   );
 }
 
+/**
+ * Renders the TileEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function TileEditor({
   content,
   onSave,
@@ -2234,6 +2267,7 @@ TilePreview.propTypes = {
   geometryData: PropTypes.object,
   tilesetData: tilesetDataPropType,
   atlasImage: PropTypes.object,
+  activeLayerIndex: PropTypes.number,
   size: PropTypes.number,
 };
 

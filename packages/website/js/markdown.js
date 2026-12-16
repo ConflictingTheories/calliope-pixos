@@ -7,6 +7,11 @@
  * - Automatic rewriting of relative `.md` links to `docs.html?doc=...`
  */
 (function () {
+  /**
+   * Escapes special characters HTML.
+   * @param {string} str - Str.
+   * @returns {string}
+   */
   function escHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -15,6 +20,11 @@
       .replace(/"/g, '&quot;');
   }
 
+  /**
+   * Converts a string into a URL-friendly slug.
+   * @param {string} text - Text.
+   * @returns {string}
+   */
   function slugify(text) {
     return String(text || '')
       .toLowerCase()
@@ -25,6 +35,12 @@
       .replace(/-+/g, '-');
   }
 
+  /**
+   * Handles safe URL.
+   * @param {*} rawHref - Raw href.
+   * @param {*} rewriteDocLink - Rewrite doc link.
+   * @returns {string}
+   */
   function safeUrl(rawHref, rewriteDocLink) {
     const href = String(rawHref || '').trim();
     if (!href) return '#';
@@ -35,6 +51,12 @@
     return href;
   }
 
+  /**
+   * Renders inline.
+   * @param {string} raw - Raw.
+   * @param {*} rewriteDocLink - Rewrite doc link.
+   * @returns {*}
+   */
   function renderInline(raw, rewriteDocLink) {
     const codeSpans = [];
     let text = String(raw || '').replace(/`([^`]+)`/g, (_, code) => {
@@ -64,10 +86,20 @@
     return text;
   }
 
+  /**
+   * Checks whether table divider.
+   * @param {*} line - Line.
+   * @returns {boolean}
+   */
   function isTableDivider(line) {
     return /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/.test(line);
   }
 
+  /**
+   * Splits table row.
+   * @param {*} line - Line.
+   * @returns {Array}
+   */
   function splitTableRow(line) {
     return line
       .trim()
@@ -77,6 +109,12 @@
       .map(cell => cell.trim());
   }
 
+  /**
+   * Renders markdown.
+   * @param {string} markdown - Markdown.
+   * @param {Object} [options] - Options.
+   * @returns {Object}
+   */
   function renderMarkdown(markdown, options = {}) {
     const rewriteDocLink = options.rewriteDocLink || null;
     const lines = String(markdown || '')

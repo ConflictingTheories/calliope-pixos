@@ -21,6 +21,7 @@ export async function loadPackFromBytes(bytes) {
  * Loads a `.pxpack` archive from a remote or same-origin URL (used by `?pack=<url>` deep-links).
  * @param {string} url
  * @param {typeof fetch} [fetchImpl=fetch]
+ * @returns {Promise<*>}
  */
 export async function loadPackFromUrl(url, fetchImpl = fetch) {
   const res = await fetchImpl(url);
@@ -52,6 +53,11 @@ export async function loadPack(files) {
   return finalizeLoadedPack(fileMap);
 }
 
+/**
+ * Handles finalize loaded pack.
+ * @param {*} fileMap - File map.
+ * @returns {Promise<Object>}
+ */
 async function finalizeLoadedPack(fileMap) {
   const raw = fileMap.get(PACK_MANIFEST_NAME);
   if (!raw) throw new Error(`Pack is missing ${PACK_MANIFEST_NAME}`);

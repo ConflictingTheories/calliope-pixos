@@ -61,15 +61,25 @@ typedef struct GltfModel {
     int material_count;
 } GltfModel;
 
-// Parse .gltf JSON text (with embedded base64 buffers)
-// Returns NULL on failure, caller must free with gltf_model_free
+/**
+ * Parse .gltf JSON text (with embedded base64 buffers) Returns NULL on failure, caller must free with gltf_model_free.
+ * @param json_text Json text.
+ * @return GltfModel* result.
+ */
 GltfModel* gltf_parse(const char* json_text);
 
-// Parse .glb binary (data + size)
-// Returns NULL on failure
+/**
+ * Parse .glb binary (data + size) Returns NULL on failure.
+ * @param data Data.
+ * @param size Size.
+ * @return GltfModel* result.
+ */
 GltfModel* gltf_parse_glb(const uint8_t* data, size_t size);
 
-// Free model
+/**
+ * Free model.
+ * @param model Model.
+ */
 void gltf_model_free(GltfModel* model);
 
 #endif // GLTF_LOADER_H

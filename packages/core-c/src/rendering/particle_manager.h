@@ -48,31 +48,42 @@ typedef struct {
 
 /**
  * Initializes the particle manager.
+ * @param pm Pm.
+ * @param engine Engine.
  */
 void particle_manager_init(ParticleManager* pm, struct GLEngine* engine);
 
 /**
  * Updates all active particles.
+ * @param pm Pm.
+ * @param delta_time Delta time.
  */
 void particle_manager_update(ParticleManager* pm, double delta_time);
 
 /**
  * Renders all active particles.
+ * @param pm Pm.
  */
 void particle_manager_render(ParticleManager* pm);
 
 /**
  * Emits particles at a position with a given configuration.
+ * @param pm Pm.
+ * @param pos Pos.
+ * @param config Config.
  */
 void particle_manager_emit(ParticleManager* pm, vec3 pos, ParticleConfig config);
 
 /**
  * Gets a preset configuration by name.
+ * @param name Name.
+ * @return ParticleConfig result.
  */
 ParticleConfig particle_get_preset(const char* name);
 
 /**
  * Destroys the particle manager.
+ * @param pm Pm.
  */
 void particle_manager_destroy(ParticleManager* pm);
 

@@ -267,18 +267,37 @@ export default class GLEngine {
     return this.pixelVfxRenderer.activeEffects;
   }
 
+  /**
+   * Handles active pixel effects.
+   * @param {*} value - Value.
+   */
   set _activePixelEffects(value) {
     this.pixelVfxRenderer.activeEffects = Array.isArray(value) ? value : [];
   }
 
+  /**
+   * Handles pixel VFX frame.
+   * @returns {*}
+   */
   get _pixelVfxFrame() {
     return this.pixelVfxRenderer.frame;
   }
 
+  /**
+   * Handles pixel VFX frame.
+   * @param {*} value - Value.
+   */
   set _pixelVfxFrame(value) {
     this.pixelVfxRenderer.frame = value;
   }
 
+  /**
+   * Resolves pixel VFX anchor.
+   * @param {Object} entry - Entry.
+   * @param {*} frameW - Frame w.
+   * @param {*} frameH - Frame h.
+   * @returns {*}
+   */
   _resolvePixelVfxAnchor(entry, frameW, frameH) {
     return this.pixelVfxRenderer.resolveAnchor(entry, frameW, frameH);
   }
@@ -300,6 +319,7 @@ export default class GLEngine {
    * and per-world flags to the active world & store.
    * @param {Uint8Array|ArrayBuffer} bytes
    * @param {{ universeId?: string, worldId?: string }} [context]
+   * @returns {Promise<Object>}
    */
   async loadByocAvatar(bytes, context = {}) {
     const loaded = await this.avatarBundleManager.loadFromBytes(bytes);
@@ -344,6 +364,7 @@ export default class GLEngine {
    * Play a `.vfx.json` timeline or `.pxc` cutaway directly on the engine.
    * Routes through CutsceneManager so playback shares the single owned PxcPlayer.
    * @param {string|object} vfxPathOrDef
+   * @returns {Promise<void>}
    */
   async playVfx(vfxPathOrDef) {
     if (typeof vfxPathOrDef === 'string') {
@@ -421,6 +442,7 @@ export default class GLEngine {
    * Spawns a native dual-buffer pixel-art VFX onto the engine overlay.
    * @param {string} kind
    * @param {object} [options]
+   * @returns {*}
    */
   playPixelVfx(kind, options = {}) {
     return this.pixelVfxRenderer.playPixelVfx(kind, options);
@@ -430,6 +452,7 @@ export default class GLEngine {
    * Plays a native pixel-art screen transition (`bayer_fade`, `iris_wipe`, `battle_shatter`, etc.).
    * @param {string} kind
    * @param {object} [options]
+   * @returns {*}
    */
   playPixelTransition(kind = 'bayer_fade', options = {}) {
     return this.pixelVfxRenderer.playPixelTransition(kind, options);
@@ -449,6 +472,7 @@ export default class GLEngine {
    * Spawns an ad-hoc VFX definition object (does not require pre-registration).
    * @param {object} definition
    * @param {object} [options]
+   * @returns {*}
    */
   playVfxDefinition(definition, options = {}) {
     return this.pixelVfxRenderer.playVfxDefinition(definition, options);
@@ -457,6 +481,7 @@ export default class GLEngine {
   /**
    * Lists available pixel VFX metadata, optionally filtered by category.
    * @param {string} [category]
+   * @returns {*}
    */
   listPixelVfx(category = null) {
     return this.pixelVfxRenderer.listVfx(category);
@@ -481,6 +506,7 @@ export default class GLEngine {
   /**
    * Clears all active pixel VFX & transitions immediately, for one kind or all.
    * @param {string} [kind]
+   * @returns {boolean}
    */
   clearPixelVfx(kind = null) {
     if (kind) return this.pixelVfxRenderer.clearKind(kind);
@@ -492,6 +518,7 @@ export default class GLEngine {
    * Switches the active skybox shader and optionally applies runtime uniforms.
    * @param {string} shaderName
    * @param {Record<string, number|number[]>} [params]
+   * @returns {Promise<boolean>}
    */
   async setSkybox(shaderName, params = {}) {
     const sky = this.renderManager?.skyboxManager;
@@ -513,6 +540,7 @@ export default class GLEngine {
    * Applies a named or explicit atmosphere preset to the active zone.
    * @param {string|object} presetOrConfig
    * @param {object} [overrides]
+   * @returns {boolean}
    */
   setAtmosphere(presetOrConfig = {}, overrides = {}) {
     const zone = this.spritz?.world?.currentZone;

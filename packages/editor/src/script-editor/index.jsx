@@ -571,6 +571,11 @@ function ScriptEditor({
   );
 }
 
+/**
+ * Renders the FlagQuickInsert component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function FlagQuickInsert({ content, onInsert }) {
   const flags = useMemo(() => {
     const found = new Set();

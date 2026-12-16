@@ -10,6 +10,7 @@
 import { useEffect, useRef } from 'react';
 
 /**
+ * React hook that manages tool undo registration.
  * @param {((handler: object|null) => void)|null|undefined} onRegisterUndoHandler
  * @param {object} config
  * @param {string} config.scopeLabel

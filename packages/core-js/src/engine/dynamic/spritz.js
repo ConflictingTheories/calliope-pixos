@@ -88,7 +88,11 @@ export default class ExampleDynamicSpritz extends Spritz {
       }
     };
 
-    // if no file don't go any further and prompt
+    /**
+     * if no file don't go any further and prompt.
+     * @param {Object} menu - Menu.
+     * @param {boolean} [skipClick] - Skip click.
+     */
     function loadZipFile(menu, skipClick = false) {
       if (!skipClick || engine.fileUpload.files.length === 0) {
         engine.fileUpload.click();

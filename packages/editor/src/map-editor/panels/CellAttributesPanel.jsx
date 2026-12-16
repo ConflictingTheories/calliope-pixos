@@ -24,6 +24,11 @@ const CELL_FILTERS = [
   { id: 'blocked', label: 'Blocked' },
 ];
 
+/**
+ * Handles classify cell.
+ * @param {*} attr - Attr.
+ * @returns {Array}
+ */
 function classifyCell(attr) {
   if (!attr || typeof attr !== 'object') return [];
   const tags = [];
@@ -47,6 +52,11 @@ function classifyCell(attr) {
   return tags;
 }
 
+/**
+ * Renders the CellAttributesPanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function CellAttributesPanel({
   cells,
   heights,

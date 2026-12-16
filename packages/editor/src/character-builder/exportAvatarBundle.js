@@ -9,6 +9,12 @@ import { validateAvatarBundle, isSafeAvatarAssetPath } from 'pixospritz-specs/by
 
 const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 
+/**
+ * Builds avatar document from sheet.
+ * @param {*} sheet - Sheet.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
+ */
 export function buildAvatarDocumentFromSheet(sheet, options = {}) {
   const id = String(sheet?.id || options.id || 'hero')
     .trim()
@@ -61,6 +67,7 @@ export function buildAvatarDocumentFromSheet(sheet, options = {}) {
  * Packs an avatar document and its local asset bytes into a deterministic `.pxa` Uint8Array.
  * @param {object} avatarDoc
  * @param {Record<string, Uint8Array>|Map<string, Uint8Array>} assetMap
+ * @returns {Promise<*>}
  */
 export async function exportAvatarArchive(avatarDoc, assetMap = {}) {
   const entries =

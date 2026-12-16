@@ -318,6 +318,9 @@ export const MODEL_CATALOG = [
 /**
  * Models for a tier + modality, ordered with the tier default first.
  * Falls back to the nearest lower tier when a tier has no entry.
+ * @param {*} tier - Tier.
+ * @param {*} modality - Modality.
+ * @returns {Array}
  */
 export function modelsForTier(tier, modality) {
   const order = [HARDWARE_TIERS.SMALL, HARDWARE_TIERS.MEDIUM, HARDWARE_TIERS.LARGE];
@@ -412,6 +415,11 @@ export function recommendSpecialistSuite(profile = null, ramBudgetGB = 16) {
   };
 }
 
+/**
+ * Gets model by ID.
+ * @param {string} id - ID.
+ * @returns {null}
+ */
 export function getModelById(id) {
   return MODEL_CATALOG.find(m => m.id === id) ?? null;
 }

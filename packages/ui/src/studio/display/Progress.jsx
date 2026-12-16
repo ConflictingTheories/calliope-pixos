@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './Progress.css';
 
+/**
+ * Renders the Progress component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Progress({
   percent = 0,
   status,

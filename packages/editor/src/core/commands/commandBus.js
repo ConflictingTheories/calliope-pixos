@@ -180,6 +180,7 @@ export class CommandBus {
 
   /**
    * Return newest-first inspection entries for the global CommandBus stack (ED-03).
+   * @returns {Object}
    */
   getStackEntries() {
     return {
@@ -196,26 +197,51 @@ export class CommandBus {
     };
   }
 
+  /**
+   * Handles the value.
+   * @param {Event} event - Event.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
+   */
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
     this.listeners.get(event).add(fn);
     return () => this.listeners.get(event).delete(fn);
   }
 
+  /**
+   * Emits an event.
+   * @param {Event} event - Event.
+   * @param {Object} payload - Payload.
+   */
   emit(event, payload) {
     for (const fn of [...(this.listeners.get(event) || [])]) fn(payload);
   }
 
-  /** Register a named precondition guard (P1-04 seam for cross-track guards). */
+  /**
+   * Register a named precondition guard (P1-04 seam for cross-track guards).
+   * @param {string} name - Name.
+   * @param {Function} fn - Fn.
+   * @returns {*}
+   */
   registerGuard(name, fn) {
     this.guards.set(name, fn);
     return this;
   }
 
+  /**
+   * Handles ctx.
+   * @returns {Object}
+   */
   ctx() {
     return { store: this.store, services: this.services };
   }
 
+  /**
+   * Checks preconditions.
+   * @param {string} command - Command.
+   * @returns {string|null}
+   */
   checkPreconditions(command) {
     if (typeof command.canExecute === 'function') {
       const reason = command.canExecute(this.ctx());
@@ -233,6 +259,7 @@ export class CommandBus {
   /**
    * Execute a command.  Returns { ok, reason?, result? }.
    * @param {EditorCommand} command
+   * @returns {Object}
    */
   execute(command) {
     if (
@@ -262,7 +289,10 @@ export class CommandBus {
     return { ok: true, result };
   }
 
-  /** Undo strictly on the global CommandBus stack (bypassing focused tool handler). */
+  /**
+   * Undo strictly on the global CommandBus stack (bypassing focused tool handler).
+   * @returns {boolean}
+   */
   undoBusStack() {
     const entry = this.undoStack.pop();
     if (!entry) return false;
@@ -277,7 +307,10 @@ export class CommandBus {
     return true;
   }
 
-  /** Redo strictly on the global CommandBus stack (bypassing focused tool handler). */
+  /**
+   * Redo strictly on the global CommandBus stack (bypassing focused tool handler).
+   * @returns {boolean}
+   */
   redoBusStack() {
     const entry = this.redoStack.pop();
     if (!entry) return false;
@@ -328,6 +361,7 @@ export class CommandBus {
    * is rejected, the already-executed ones are undone in reverse order.
    * @param {string} name
    * @param {EditorCommand[]} commands
+   * @returns {Object}
    */
   transaction(name, commands) {
     const done = [];
@@ -361,6 +395,12 @@ export class CommandBus {
     return { ok: true };
   }
 
+  /**
+   * Registers service.
+   * @param {string} name - Name.
+   * @param {*} value - Value.
+   * @returns {*}
+   */
   registerService(name, value) {
     if (!this.services) this.services = new Map();
     if (this.services instanceof Map) {
@@ -371,6 +411,10 @@ export class CommandBus {
     return this;
   }
 
+  /**
+   * Unregisters service.
+   * @param {string} name - Name.
+   */
   unregisterService(name) {
     if (!this.services) return;
     if (this.services instanceof Map) {
@@ -380,6 +424,11 @@ export class CommandBus {
     }
   }
 
+  /**
+   * Gets service.
+   * @param {string} name - Name.
+   * @returns {*}
+   */
   getService(name) {
     if (!this.services) return undefined;
     return this.services instanceof Map ? this.services.get(name) : this.services[name];
@@ -392,6 +441,7 @@ export class CommandBus {
    * routes directly to the owning editor tool.
    * @param {string} assetPath
    * @param {object} [options]
+   * @returns {boolean}
    */
   openAssetReference(assetPath, options = {}) {
     if (!assetPath || typeof assetPath !== 'string') return false;
@@ -406,16 +456,28 @@ export class CommandBus {
     return true;
   }
 
+  /**
+   * Handles peek undo timestamp.
+   * @returns {number}
+   */
   peekUndoTimestamp() {
     const top = this.undoStack[this.undoStack.length - 1];
     return top?.timestamp ?? 0;
   }
 
+  /**
+   * Handles peek redo timestamp.
+   * @returns {number}
+   */
   peekRedoTimestamp() {
     const top = this.redoStack[this.redoStack.length - 1];
     return top?.timestamp ?? 0;
   }
 
+  /**
+   * Checks whether undo.
+   * @returns {boolean}
+   */
   get canUndo() {
     const handler = this.getActiveUndoHandler();
     if (handler && typeof handler.canUndo === 'function' && handler.canUndo()) {
@@ -423,6 +485,10 @@ export class CommandBus {
     }
     return this.undoStack.length > 0;
   }
+  /**
+   * Checks whether redo.
+   * @returns {boolean}
+   */
   get canRedo() {
     const handler = this.getActiveUndoHandler();
     if (handler && typeof handler.canRedo === 'function' && handler.canRedo()) {
@@ -430,6 +496,9 @@ export class CommandBus {
     }
     return this.redoStack.length > 0;
   }
+  /**
+   * Clears the current state.
+   */
   clear() {
     this.undoStack.length = 0;
     this.redoStack.length = 0;

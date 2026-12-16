@@ -33,6 +33,11 @@ const IMAGE_MIME = {
   webp: 'image/webp',
 };
 
+/**
+ * Handles guess image mime.
+ * @param {string} path - Path.
+ * @returns {*}
+ */
 function guessImageMime(path) {
   const ext = String(path || '')
     .split('.')
@@ -63,6 +68,8 @@ const SIM_PRESETS = [
  * previews embedded visual layers and wardrobe items, inspects per-world save
  * states & State DB save links, and simulates how the avatar projects under
  * any spritz's `manifest.byoc` policy.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 export default function AvatarArchiveViewer({
   onClose,
@@ -944,6 +951,11 @@ AvatarArchiveViewer.propTypes = {
   onOpenByocSettings: PropTypes.func,
 };
 
+/**
+ * Renders the SectionCard component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function SectionCard({ title, children }) {
   return (
     <div

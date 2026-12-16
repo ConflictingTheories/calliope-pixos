@@ -45,14 +45,66 @@ type Format =
   | 'Z'; // [string] locale-dependent time zone name or abbreviation (e.g. UTC)
 
 const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string> = {
+  /**
+   * Handles %.
+   * @returns {string}
+   */
   '%': () => '%',
+  /**
+   * Handles y.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {string}
+   */
   Y: (date, utc) => `${utc ? date.getUTCFullYear() : date.getFullYear()}`,
+  /**
+   * Handles y.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   y: (date, utc) => DATE_FORMAT_HANDLERS.Y(date, utc).substr(-2),
+  /**
+   * Handles b.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   b: (date, utc) => DATE_FORMAT_HANDLERS.B(date, utc).substr(0, 3),
+  /**
+   * Handles b.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   B: (date, utc) => MONTHS[utc ? date.getUTCMonth() : date.getMonth()],
+  /**
+   * Handles m.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   m: (date, utc) => `0${(utc ? date.getUTCMonth() : date.getMonth()) + 1}`.substr(-2),
+  /**
+   * Handles u.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   U: (date, utc) => getWeekOfYear(date, 0, utc),
+  /**
+   * Handles w.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   W: (date, utc) => getWeekOfYear(date, 1, utc),
+  /**
+   * Handles j.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   j: (date, utc) => {
     let result = utc ? date.getUTCDate() : date.getDate();
     const month = utc ? date.getUTCMonth() : date.getMonth();
@@ -66,28 +118,106 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
 
     return `00${result}`.substr(-3);
   },
+  /**
+   * Handles d.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   d: (date, utc) => `0${utc ? date.getUTCDate() : date.getDate()}`.substr(-2),
+  /**
+   * Handles a.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   a: (date, utc) => DATE_FORMAT_HANDLERS.A(date, utc).substr(0, 3),
+  /**
+   * Handles a.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   A: (date, utc) => DAYS[utc ? date.getUTCDay() : date.getDay()],
+  /**
+   * Handles w.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {string}
+   */
   w: (date, utc) => `${utc ? date.getUTCDay() : date.getDay()}`,
+  /**
+   * Handles h.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   H: (date, utc) => `0${utc ? date.getUTCHours() : date.getHours()}`.substr(-2),
+  /**
+   * Handles i.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   I: (date, utc) => `0${(utc ? date.getUTCHours() : date.getHours()) % 12 || 12}`.substr(-2),
+  /**
+   * Handles m.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   M: (date, utc) => `0${utc ? date.getUTCMinutes() : date.getMinutes()}`.substr(-2),
+  /**
+   * Handles s.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   S: (date, utc) => `0${utc ? date.getUTCSeconds() : date.getSeconds()}`.substr(-2),
+  /**
+   * Handles c.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {*}
+   */
   c: (date, utc) => date.toLocaleString(undefined, utc ? { timeZone: 'UTC' } : undefined),
+  /**
+   * Handles x.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {string}
+   */
   x: (date, utc) => {
     const m = DATE_FORMAT_HANDLERS.m(date, utc);
     const d = DATE_FORMAT_HANDLERS.d(date, utc);
     const y = DATE_FORMAT_HANDLERS.y(date, utc);
     return `${m}/${d}/${y}`;
   },
+  /**
+   * Handles x.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {string}
+   */
   X: (date, utc) => {
     const h = DATE_FORMAT_HANDLERS.H(date, utc);
     const m = DATE_FORMAT_HANDLERS.M(date, utc);
     const s = DATE_FORMAT_HANDLERS.S(date, utc);
     return `${h}:${m}:${s}`;
   },
+  /**
+   * Handles p.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {string}
+   */
   p: (date, utc) => ((utc ? date.getUTCHours() : date.getHours()) < 12 ? 'AM' : 'PM'),
+  /**
+   * Handles z.
+   * @param {*} date - Date.
+   * @param {*} utc - Utc.
+   * @returns {string}
+   */
   Z: (date, utc) => {
     if (utc) return 'UTC';
     const match = date.toString().match(/[A-Z][A-Z][A-Z]/);
@@ -95,6 +225,11 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
   },
 };
 
+/**
+ * Checks whether dst.
+ * @param {*} date - Date.
+ * @returns {boolean}
+ */
 function isDST(date: Date): boolean {
   const year = date.getFullYear();
   const jan = new Date(year, 0);
@@ -103,6 +238,13 @@ function isDST(date: Date): boolean {
   return date.getTimezoneOffset() !== jan.getTimezoneOffset();
 }
 
+/**
+ * Gets week of year.
+ * @param {*} date - Date.
+ * @param {*} firstDay - First day.
+ * @param {*} utc - Utc.
+ * @returns {*}
+ */
 function getWeekOfYear(date: Date, firstDay: number, utc: boolean): string {
   const dayOfYear = parseInt(DATE_FORMAT_HANDLERS.j(date, utc), 10);
   const jan1 = new Date(date.getFullYear(), 0, 1, 12);
@@ -111,6 +253,12 @@ function getWeekOfYear(date: Date, firstDay: number, utc: boolean): string {
   return `0${Math.floor((dayOfYear - offset) / 7) + 1}`.substr(-2);
 }
 
+/**
+ * Handles date.
+ * @param {string} [input] - Input.
+ * @param {number} time - Time.
+ * @returns {Table|string}
+ */
 function date(input = '%c', time?: number): string | Table {
   const utc = input.substr(0, 1) === '!';
   const string = utc ? input.substr(1) : input;
@@ -142,6 +290,12 @@ function date(input = '%c', time?: number): string | Table {
 const SUPPORTED_CATEGORIES = new Set(['all', 'collate', 'ctype', 'monetary', 'numeric', 'time']);
 let currentLocale = 'C';
 
+/**
+ * Handles setlocale.
+ * @param {string} locale - Locale.
+ * @param {string} [category] - Category.
+ * @returns {null}
+ */
 function setlocale(locale?: string | null, category = 'all'): string | null {
   if (!SUPPORTED_CATEGORIES.has(category)) {
     throw new LuaError(`bad argument #2 to 'setlocale' (invalid option '${category}')`);
@@ -156,6 +310,11 @@ function setlocale(locale?: string | null, category = 'all'): string | null {
   return null;
 }
 
+/**
+ * Handles time.
+ * @param {Object} table - Table.
+ * @returns {number}
+ */
 function time(table?: Table): number {
   if (!table) return Math.floor(Date.now() / 1000);
 
@@ -172,17 +331,36 @@ function time(table?: Table): number {
   return Math.floor(new Date(year, month - 1, day, hour, min, sec).getTime() / 1000);
 }
 
+/**
+ * Handles clock.
+ * @returns {number}
+ */
 function clock(): number {
   return typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000;
 }
 
+/**
+ * Handles difftime.
+ * @param {*} t2 - T2.
+ * @param {*} t1 - T1.
+ * @returns {number}
+ */
 function difftime(t2: LuaType, t1: LuaType): number {
   const T2 = coerceArgToNumber(t2, 'difftime', 1);
   const T1 = coerceArgToNumber(t1, 'difftime', 2);
   return T2 - T1;
 }
 
+/**
+ * Gets lib OS.
+ * @param {Object} cfg - Cfg.
+ * @returns {Table}
+ */
 const getLibOS = (cfg: Config): Table => {
+  /**
+   * Handles exit.
+   * @param {string} code - Code.
+   */
   function exit(code: LuaType): void {
     if (!cfg.osExit) throw new LuaError('os.exit requires the config.osExit function');
 

@@ -11,6 +11,11 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+/**
+ * Initializes the instance.
+ * @param {*} shaderProgram - Shader program.
+ * @returns {*}
+ */
 export default function init(shaderProgram) {
   const { gl } = this.engine;
   const self = this;

@@ -51,6 +51,11 @@ export class Coroutine {
   /** Static reference to currently running coroutine */
   private static currentCoroutine: Coroutine | null = null;
 
+  /**
+   * Creates a new Coroutine instance.
+   * @param {Function} fn - Fn.
+   * @param {string} id - ID.
+   */
   constructor(fn: Function, id?: string) {
     this.id = id || `co_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
     this.status = 'suspended';
@@ -88,6 +93,8 @@ export class Coroutine {
 
   /**
    * Creates a new coroutine from a function.
+   * @param {Function} fn - Fn.
+   * @returns {Coroutine}
    */
   static create(fn: LuaType): Coroutine {
     if (typeof fn !== 'function') {
@@ -99,6 +106,9 @@ export class Coroutine {
   /**
    * Resumes execution of a coroutine.
    * Returns [success, ...values] where success is true if no error occurred.
+   * @param {*} co - Co.
+   * @param {...*} args - Args.
+   * @returns {Array}
    */
   static resume(co: LuaType, ...args: LuaType[]): LuaType[] {
     if (!(co instanceof Coroutine)) {
@@ -156,6 +166,7 @@ export class Coroutine {
   /**
    * Yields from the currently running coroutine.
    * Returns the values passed to the next resume call.
+   * @param {...*} values - Values.
    */
   static yield(...values: LuaType[]): LuaType[] {
     // This is a placeholder - actual yield happens via generator yield
@@ -165,6 +176,8 @@ export class Coroutine {
 
   /**
    * Returns the status of a coroutine.
+   * @param {*} co - Co.
+   * @returns {*}
    */
   static status(co: LuaType): CoroutineStatus {
     if (!(co instanceof Coroutine)) {
@@ -175,6 +188,7 @@ export class Coroutine {
 
   /**
    * Returns the running coroutine plus a boolean indicating if it's the main thread.
+   * @returns {Array}
    */
   static running(): [Coroutine | null, boolean] {
     return [Coroutine.currentCoroutine, Coroutine.currentCoroutine === null];
@@ -182,6 +196,7 @@ export class Coroutine {
 
   /**
    * Returns true if the coroutine can yield (is not in the main thread).
+   * @returns {boolean}
    */
   static isyieldable(): boolean {
     return Coroutine.currentCoroutine !== null;
@@ -190,6 +205,8 @@ export class Coroutine {
   /**
    * Wraps a function so that each call resumes it as a coroutine.
    * Returns a function that, when called, resumes the coroutine.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
    */
   static wrap(fn: LuaType): Function {
     if (typeof fn !== 'function') {
@@ -218,6 +235,8 @@ export class Coroutine {
 
   /**
    * Closes a coroutine, transitioning it to dead status.
+   * @param {*} co - Co.
+   * @returns {Array}
    */
   static close(co: LuaType): [boolean, string?] {
     if (!(co instanceof Coroutine)) {
@@ -237,6 +256,8 @@ export class Coroutine {
 /**
  * Creates a coroutine-enabled function that can yield.
  * This is a helper for creating generator-based coroutines.
+ * @param {Function} fn - Fn.
+ * @returns {Array}
  */
 export function* yieldable(fn: Function): Generator<LuaType[], LuaType[], LuaType[]> {
   const result = fn();

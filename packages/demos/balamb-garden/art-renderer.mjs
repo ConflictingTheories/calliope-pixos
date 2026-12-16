@@ -13,11 +13,22 @@ for (let n = 0; n < 256; n++) {
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   CRC_TABLE[n] = c >>> 0;
 }
+/**
+ * Handles CRC32.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @returns {number}
+ */
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
+/**
+ * Handles PNG chunk.
+ * @param {string} type - Type.
+ * @param {Object} data - Data.
+ * @returns {Array}
+ */
 function pngChunk(type, data) {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length, 0);
@@ -26,6 +37,13 @@ function pngChunk(type, data) {
   crc.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
   return Buffer.concat([len, t, data, crc]);
 }
+/**
+ * Encodes PNG.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {*} rgba - RGBA.
+ * @returns {Array}
+ */
 export function encodePng(width, height, rgba) {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
@@ -50,12 +68,32 @@ export function encodePng(width, height, rgba) {
 // ---------------------------------------------------------------------------
 // Canvas & Math Primitives
 // ---------------------------------------------------------------------------
+/**
+ * Handles clamp255.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 function clamp255(v) {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
+/**
+ * Linearly interpolates the value.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {number} t - T.
+ * @returns {*}
+ */
 function lerp(a, b, t) {
   return a + (b - a) * t;
 }
+/**
+ * Handles mix color.
+ * @param {*} c1 - C1.
+ * @param {*} c2 - C2.
+ * @param {number} t - T.
+ * @param {number} [alpha] - Alpha.
+ * @returns {Array}
+ */
 function mixColor(c1, c2, t, alpha = null) {
   return [
     clamp255(lerp(c1[0], c2[0], t)),
@@ -64,6 +102,12 @@ function mixColor(c1, c2, t, alpha = null) {
     alpha !== null ? alpha : clamp255(lerp(c1[3] ?? 255, c2[3] ?? 255, t)),
   ];
 }
+/**
+ * Handles shade color.
+ * @param {*} c - C.
+ * @param {*} factor - Factor.
+ * @returns {Array}
+ */
 function shadeColor(c, factor) {
   const r = factor < 1 ? c[0] * factor * 0.96 : c[0] + (255 - c[0]) * (factor - 1) * 0.9;
   const g = factor < 1 ? c[1] * factor * 0.98 : c[1] + (255 - c[1]) * (factor - 1) * 0.88;
@@ -71,6 +115,13 @@ function shadeColor(c, factor) {
     factor < 1 ? c[2] * Math.min(1, factor * 1.07) : c[2] + (255 - c[2]) * (factor - 1) * 0.82;
   return [clamp255(r), clamp255(g), clamp255(b), c[3] ?? 255];
 }
+/**
+ * Handles hash2.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @returns {number}
+ */
 function hash2(x, y, seed = 17) {
   let n =
     Math.imul(Math.floor(x) + 131, 374761393) +
@@ -79,6 +130,13 @@ function hash2(x, y, seed = 17) {
   n = (n ^ (n >>> 13)) * 1274126177;
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
+/**
+ * Handles value noise.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @returns {*}
+ */
 function valueNoise(x, y, seed = 17) {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
@@ -92,6 +150,14 @@ function valueNoise(x, y, seed = 17) {
   const d = hash2(ix + 1, iy + 1, seed);
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
+/**
+ * Handles fbm.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @param {number} [octaves] - Octaves.
+ * @returns {number}
+ */
 function fbm(x, y, seed = 17, octaves = 3) {
   let sum = 0;
   let amp = 0.5;
@@ -106,9 +172,22 @@ function fbm(x, y, seed = 17, octaves = 3) {
   return sum / norm;
 }
 
+/**
+ * Creates canvas.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @returns {Object}
+ */
 export function createCanvas(w, h) {
   return { w, h, data: new Uint8Array(w * h * 4) };
 }
+/**
+ * Sets px.
+ * @param {*} cv - Cv.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} c - C.
+ */
 function setPx(cv, x, y, c) {
   const ix = Math.round(x);
   const iy = Math.round(y);
@@ -119,6 +198,13 @@ function setPx(cv, x, y, c) {
   cv.data[idx + 2] = clamp255(c[2]);
   cv.data[idx + 3] = clamp255(c[3] ?? 255);
 }
+/**
+ * Handles blend px.
+ * @param {*} cv - Cv.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} c - C.
+ */
 function blendPx(cv, x, y, c) {
   const ix = Math.round(x);
   const iy = Math.round(y);
@@ -138,6 +224,16 @@ function blendPx(cv, x, y, c) {
   cv.data[idx + 2] = clamp255((c[2] * sa + cv.data[idx + 2] * da * (1 - sa)) / oa);
   cv.data[idx + 3] = clamp255(oa * 255);
 }
+/**
+ * Handles fill rect.
+ * @param {*} cv - Cv.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @param {*} c - C.
+ * @param {boolean} [blend] - Blend.
+ */
 function fillRect(cv, x, y, w, h, c, blend = false) {
   const x0 = Math.max(0, Math.round(x));
   const y0 = Math.max(0, Math.round(y));
@@ -150,6 +246,15 @@ function fillRect(cv, x, y, w, h, c, blend = false) {
     }
   }
 }
+/**
+ * Draws circle.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {number} r - R.
+ * @param {*} c - C.
+ * @param {boolean} [blend] - Blend.
+ */
 function drawCircle(cv, cx, cy, r, c, blend = true) {
   const x0 = Math.floor(cx - r);
   const x1 = Math.ceil(cx + r);
@@ -165,6 +270,15 @@ function drawCircle(cv, cx, cy, r, c, blend = true) {
     }
   }
 }
+/**
+ * Draws ellipse.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} colorFn - Color fn.
+ */
 function drawEllipse(cv, cx, cy, rx, ry, colorFn) {
   const x0 = Math.floor(cx - rx - 1);
   const x1 = Math.ceil(cx + rx + 1);
@@ -182,6 +296,16 @@ function drawEllipse(cv, cx, cy, rx, ry, colorFn) {
     }
   }
 }
+/**
+ * Draws line.
+ * @param {*} cv - Cv.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} c - C.
+ * @param {number} [thickness] - Thickness.
+ */
 function drawLine(cv, x0, y0, x1, y1, c, thickness = 1) {
   const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
   for (let i = 0; i <= steps; i++) {
@@ -192,6 +316,11 @@ function drawLine(cv, x0, y0, x1, y1, c, thickness = 1) {
     else drawCircle(cv, x, y, thickness * 0.5, c, true);
   }
 }
+/**
+ * Applies outline.
+ * @param {*} cv - Cv.
+ * @param {Array} [outlineColor] - Outline color.
+ */
 function applyOutline(cv, outlineColor = [22, 26, 38, 255]) {
   const src = new Uint8Array(cv.data);
   const alphaAt = (x, y) =>
@@ -214,6 +343,13 @@ function applyOutline(cv, outlineColor = [22, 26, 38, 255]) {
 // ---------------------------------------------------------------------------
 // 1. Tileset Atlases (512x512 = 8 cols x 8 rows of 64x64 painterly tiles)
 // ---------------------------------------------------------------------------
+/**
+ * Draws tile.
+ * @param {*} atlas - Atlas.
+ * @param {number} col - Col.
+ * @param {number} row - Row.
+ * @param {*} painter - Painter.
+ */
 function drawTile(atlas, col, row, painter) {
   const ox = col * 64;
   const oy = row * 64;
@@ -225,6 +361,13 @@ function drawTile(atlas, col, row, painter) {
   }
 }
 
+/**
+ * Creates stair tile.
+ * @param {*} baseC - Base c.
+ * @param {*} stripeC - Stripe c.
+ * @param {string} dir - Dir.
+ * @returns {Function}
+ */
 function makeStairTile(baseC, stripeC, dir) {
   return (x, y) => {
     const pos = dir === 'N' ? 63 - y : dir === 'S' ? y : dir === 'W' ? 63 - x : x;
@@ -238,6 +381,10 @@ function makeStairTile(baseC, stripeC, dir) {
   };
 }
 
+/**
+ * Handles generate balamb garden atlas.
+ * @returns {*}
+ */
 export function generateBalambGardenAtlas() {
   const cv = createCanvas(512, 512);
   const marbleLight = [228, 224, 214, 255];
@@ -379,6 +526,10 @@ export function generateBalambGardenAtlas() {
   return encodePng(cv.w, cv.h, cv.data);
 }
 
+/**
+ * Handles generate balamb overworld atlas.
+ * @returns {*}
+ */
 export function generateBalambOverworldAtlas() {
   const cv = createCanvas(512, 512);
 
@@ -476,6 +627,10 @@ export function generateBalambOverworldAtlas() {
   return encodePng(cv.w, cv.h, cv.data);
 }
 
+/**
+ * Handles generate fire cavern atlas.
+ * @returns {*}
+ */
 export function generateFireCavernAtlas() {
   const cv = createCanvas(512, 512);
 
@@ -556,6 +711,15 @@ export function generateFireCavernAtlas() {
 // ---------------------------------------------------------------------------
 // 2. FF8 Character Sprites (48x64 cells x 4 cols x 4 rows = 192x256)
 // ---------------------------------------------------------------------------
+/**
+ * Draws humanoid cell.
+ * @param {*} cv - Cv.
+ * @param {*} ox - Ox.
+ * @param {*} oy - Oy.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ * @param {Object} cfg - Cfg.
+ */
 function drawHumanoidCell(cv, ox, oy, dir, frame, cfg) {
   const walkSin = Math.sin((frame / 4) * Math.PI * 2);
   const bob = frame % 2 === 1 ? -1 : 0;
@@ -730,6 +894,11 @@ const CHAR_CONFIGS = {
   },
 };
 
+/**
+ * Handles generate ff8 character sheet.
+ * @param {string} id - ID.
+ * @returns {*}
+ */
 export function generateFF8CharacterSheet(id) {
   const cfg = CHAR_CONFIGS[id] || CHAR_CONFIGS.cadet_m;
   const cv = createCanvas(192, 256);
@@ -761,6 +930,11 @@ export function generateFF8CharacterSheet(id) {
 // ---------------------------------------------------------------------------
 // 3. FF8 Monster & GF Ifrit Sprite Sheets
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate ff8 monster sheet.
+ * @param {string} kind - Kind.
+ * @returns {*}
+ */
 export function generateFF8MonsterSheet(kind) {
   if (kind === 'ifrit') {
     const cv = createCanvas(384, 448); // 4 cols x 4 rows of 96x112
@@ -866,6 +1040,11 @@ export function generateFF8MonsterSheet(kind) {
 // ---------------------------------------------------------------------------
 // 4. Illustrated 96x96 FF8 Portraits (Metallic Silver-Cyan SeeD HUD Frame)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate ff8 portrait.
+ * @param {string} id - ID.
+ * @returns {*}
+ */
 export function generateFF8Portrait(id) {
   const cv = createCanvas(96, 96);
   // Dark cool-slate steel background gradient
@@ -934,6 +1113,11 @@ export function generateFF8Portrait(id) {
 // ---------------------------------------------------------------------------
 // 5. Animated FF8 Interactive Props (96x64 = 2 frames of 48x64)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate ff8 prop sheet.
+ * @param {string} kind - Kind.
+ * @returns {*}
+ */
 export function generateFF8PropSheet(kind) {
   const cv = createCanvas(96, 64);
   for (let f = 0; f < 2; f++) {

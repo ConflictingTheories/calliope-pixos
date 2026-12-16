@@ -99,6 +99,9 @@ export class RateLimiter {
  * Ensures messages conform to expected schemas.
  */
 export class MessageValidator {
+  /**
+   * Creates a new MessageValidator instance.
+   */
   constructor() {
     // Define expected message schemas
     this.schemas = {
@@ -271,6 +274,11 @@ export class MessageValidator {
     // Remove any prototype pollution attempts
     const dangerous = ['__proto__', 'constructor', 'prototype'];
 
+    /**
+     * Handles clean object.
+     * @param {Object} obj - OBJ.
+     * @returns {*}
+     */
     function cleanObject(obj) {
       if (typeof obj !== 'object' || obj === null) return obj;
 

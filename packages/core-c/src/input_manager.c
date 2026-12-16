@@ -54,7 +54,11 @@ static bool soft_reset_select_held = false;
 static double soft_reset_combo_start_time = 0.0;
 #define SOFT_RESET_HOLD_TIME 2.0
 
-// ARM platform input callback - processes evdev events
+/**
+ * ARM platform input callback - processes evdev events.
+ * @param event Event.
+ * @param user_data User data.
+ */
 static void arm_input_callback(PlatformInputEvent* event, void* user_data) {
     (void)user_data;
     if (!arm_action_manager_initialized) return;
@@ -63,7 +67,12 @@ static void arm_input_callback(PlatformInputEvent* event, void* user_data) {
 #endif
 
 #ifdef USE_GLFW
-// GLFW scroll callback
+/**
+ * GLFW scroll callback.
+ * @param window Window.
+ * @param xoffset Xoffset.
+ * @param yoffset Yoffset.
+ */
 static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
     (void)window;
     scroll_accumulator_x += xoffset;
@@ -71,6 +80,10 @@ static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) 
 }
 #endif
 
+/**
+ * Input manager setup default bindings.
+ * @param input_manager Input manager.
+ */
 void input_manager_setup_default_bindings(InputManager* input_manager) {
     // Clear existing bindings
     input_manager->binding_count = 0;
@@ -113,6 +126,12 @@ void input_manager_setup_default_bindings(InputManager* input_manager) {
 #endif
 }
 
+/**
+ * Bind key for input manager.
+ * @param input_manager Input manager.
+ * @param key Key.
+ * @param action Action.
+ */
 void input_manager_bind_key(InputManager* input_manager, int key, ActionType action) {
     if (!input_manager || input_manager->binding_count >= MAX_ACTIONS) return;
     
@@ -121,6 +140,11 @@ void input_manager_bind_key(InputManager* input_manager, int key, ActionType act
     binding->action = action;
 }
 
+/**
+ * Initializes input manager.
+ * @param input_manager Input manager.
+ * @param engine Engine.
+ */
 void init_input_manager(InputManager* input_manager, struct GLEngine* engine) {
     memset(input_manager, 0, sizeof(InputManager));
     input_manager->engine = engine;
@@ -156,6 +180,10 @@ void init_input_manager(InputManager* input_manager, struct GLEngine* engine) {
     printf("InputManager initialized with %d key bindings\n", input_manager->binding_count);
 }
 
+/**
+ * Updates input manager.
+ * @param input_manager Input manager.
+ */
 void update_input_manager(InputManager* input_manager) {
     if (!input_manager || !input_manager->engine) return;
     
@@ -288,49 +316,102 @@ void update_input_manager(InputManager* input_manager) {
 #endif
 }
 
+/**
+ * Is action held for input manager.
+ * @param input_manager Input manager.
+ * @param action Action.
+ * @return bool result.
+ */
 bool input_manager_is_action_held(InputManager* input_manager, ActionType action) {
     if (!input_manager || action < 0 || action >= ACTION_COUNT) return false;
     return input_manager->action_states[action];
 }
 
+/**
+ * Is action pressed for input manager.
+ * @param input_manager Input manager.
+ * @param action Action.
+ * @return bool result.
+ */
 bool input_manager_is_action_pressed(InputManager* input_manager, ActionType action) {
     if (!input_manager || action < 0 || action >= ACTION_COUNT) return false;
     return input_manager->action_pressed[action];
 }
 
+/**
+ * Is action released for input manager.
+ * @param input_manager Input manager.
+ * @param action Action.
+ * @return bool result.
+ */
 bool input_manager_is_action_released(InputManager* input_manager, ActionType action) {
     if (!input_manager || action < 0 || action >= ACTION_COUNT) return false;
     return input_manager->action_released[action];
 }
 
+/**
+ * Get mouse delta for input manager.
+ * @param input_manager Input manager.
+ * @param dx Dx.
+ * @param dy Dy.
+ */
 void input_manager_get_mouse_delta(InputManager* input_manager, double* dx, double* dy) {
     if (!input_manager) return;
     if (dx) *dx = input_manager->mouse_dx;
     if (dy) *dy = input_manager->mouse_dy;
 }
 
+/**
+ * Get mouse position for input manager.
+ * @param input_manager Input manager.
+ * @param x X.
+ * @param y Y.
+ */
 void input_manager_get_mouse_position(InputManager* input_manager, double* x, double* y) {
     if (!input_manager) return;
     if (x) *x = input_manager->mouse_x;
     if (y) *y = input_manager->mouse_y;
 }
 
+/**
+ * Get scroll for input manager.
+ * @param input_manager Input manager.
+ * @param sx Sx.
+ * @param sy Sy.
+ */
 void input_manager_get_scroll(InputManager* input_manager, double* sx, double* sy) {
     if (!input_manager) return;
     if (sx) *sx = input_manager->scroll_x;
     if (sy) *sy = input_manager->scroll_y;
 }
 
+/**
+ * Is mouse button held for input manager.
+ * @param input_manager Input manager.
+ * @param button Button.
+ * @return bool result.
+ */
 bool input_manager_is_mouse_button_held(InputManager* input_manager, int button) {
     if (!input_manager || button < 0 || button >= 8) return false;
     return input_manager->mouse_buttons[button];
 }
 
+/**
+ * Is mouse button pressed for input manager.
+ * @param input_manager Input manager.
+ * @param button Button.
+ * @return bool result.
+ */
 bool input_manager_is_mouse_button_pressed(InputManager* input_manager, int button) {
     if (!input_manager || button < 0 || button >= 8) return false;
     return input_manager->mouse_buttons[button] && !input_manager->prev_mouse_buttons[button];
 }
 
+/**
+ * Get action name for input manager.
+ * @param action Action.
+ * @return char* result.
+ */
 const char* input_manager_get_action_name(ActionType action) {
     if (action < 0 || action >= ACTION_COUNT) return "unknown";
     return ACTION_NAMES[action];

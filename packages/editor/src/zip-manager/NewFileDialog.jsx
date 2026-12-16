@@ -522,6 +522,11 @@ const BINARY_FOLDERS = [
   { value: 'models/', label: 'models/ (OBJ, MTL, GLTF, GLB)' },
 ];
 
+/**
+ * Renders the NewFileDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function NewFileDialog({ open, onClose, onCreate, onImportFiles, initialTemplate = 'pxs' }) {
   const [template, setTemplate] = useState(initialTemplate);
 

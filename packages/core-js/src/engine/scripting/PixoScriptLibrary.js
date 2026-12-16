@@ -46,6 +46,11 @@ const KEY_NAME_ALIASES = {
   alt: 'Alt',
 };
 
+/**
+ * Normalizes key name.
+ * @param {string} key - Key.
+ * @returns {*}
+ */
 function normalizeKeyName(key) {
   if (!key || typeof key !== 'string') return key;
   const lower = key.toLowerCase();
@@ -57,6 +62,7 @@ export default class PixoScriptLibrary {
    * Constructor
    * @param {pixoscript} pixoscript - PixoScript Library
    * @constructor
+   * @param {string} [InterpreterClass] - Interpreter class.
    */
   constructor(pixoscript, InterpreterClass = null) {
     this.pixoscript = pixoscript;

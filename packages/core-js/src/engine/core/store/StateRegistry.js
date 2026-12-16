@@ -20,6 +20,10 @@
  * cleanly to `SaveManager` for deterministic save/load persistence.
  */
 export default class StateRegistry {
+  /**
+   * Creates a new StateRegistry instance.
+   * @param {Object} [engine] - Engine.
+   */
   constructor(engine = null) {
     this.engine = engine;
     this.flags = new Map(); // id -> flag definition
@@ -29,6 +33,9 @@ export default class StateRegistry {
     this.objectStates = new Map(); // id -> mutable runtime state object
   }
 
+  /**
+   * Clears the current state.
+   */
   clear() {
     this.flags.clear();
     this.objects.clear();
@@ -39,6 +46,8 @@ export default class StateRegistry {
 
   /**
    * Load registry tables from plain arrays/objects (useful in tests and direct boot).
+   * @param {Object} [options] - Options object.
+   * @returns {*}
    */
   loadTables({ flags = [], objects = [], items = [], saveBindings = [] } = {}) {
     this.clear();
@@ -75,6 +84,8 @@ export default class StateRegistry {
 
   /**
    * Load registry JSON files from a JSZip-like package archive (`zip.file(path)`).
+   * @param {*} zip - ZIP.
+   * @returns {Promise<*>}
    */
   async loadFromZip(zip) {
     if (!zip || typeof zip.file !== 'function') return this;
@@ -97,26 +108,56 @@ export default class StateRegistry {
     return this.loadTables({ flags, objects, items, saveBindings });
   }
 
+  /**
+   * Gets flag def.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   getFlagDef(id) {
     return this.flags.get(id) || null;
   }
 
+  /**
+   * Gets object def.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   getObjectDef(id) {
     return this.objects.get(id) || null;
   }
 
+  /**
+   * Gets item def.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   getItemDef(id) {
     return this.items.get(id) || null;
   }
 
+  /**
+   * Gets save bindings.
+   * @returns {Array}
+   */
   getSaveBindings() {
     return [...this.saveBindings];
   }
 
+  /**
+   * Gets object state.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   getObjectState(id) {
     return this.objectStates.get(id) || null;
   }
 
+  /**
+   * Sets object state.
+   * @param {string} id - ID.
+   * @param {*} patch - Patch.
+   * @returns {null}
+   */
   setObjectState(id, patch) {
     if (!id) return null;
     const cur = this.objectStates.get(id) || {};
@@ -130,6 +171,7 @@ export default class StateRegistry {
    * Produces a deterministic, save-ready snapshot of persisted object states
    * and bound flags/counters according to `data/state-schema.json` and per-entry
    * `persistInSave` flags.
+   * @returns {Object}
    */
   serializeForSave() {
     const persistedObjects = {};
@@ -156,6 +198,7 @@ export default class StateRegistry {
 
   /**
    * Restores object states and persisted flags from a saved snapshot.
+   * @param {Object} [snapshot] - Snapshot.
    */
   restoreFromSave(snapshot = {}) {
     if (!snapshot || typeof snapshot !== 'object') return;

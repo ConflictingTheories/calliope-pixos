@@ -229,11 +229,15 @@ struct CutsceneManager {
 
 /**
  * Initialize the cutscene manager
+ * @param cm Cm.
+ * @param engine Engine.
+ * @return int result.
  */
 int cutscene_manager_init(CutsceneManager* cm, struct GLEngine* engine);
 
 /**
  * Destroy the cutscene manager
+ * @param cm Cm.
  */
 void cutscene_manager_destroy(CutsceneManager* cm);
 
@@ -250,6 +254,9 @@ int cutscene_register(CutsceneManager* cm, const char* name,
 
 /**
  * Check if a cutscene is registered
+ * @param cm Cm.
+ * @param name Name.
+ * @return bool result.
  */
 bool cutscene_is_registered(CutsceneManager* cm, const char* name);
 
@@ -263,11 +270,14 @@ int cutscene_start(CutsceneManager* cm, const char* name);
 
 /**
  * Skip the currently playing cutscene
+ * @param cm Cm.
  */
 void cutscene_skip(CutsceneManager* cm);
 
 /**
  * Check if a cutscene is currently running
+ * @param cm Cm.
+ * @return bool result.
  */
 bool cutscene_is_running(CutsceneManager* cm);
 
@@ -281,6 +291,7 @@ void cutscene_manager_update(CutsceneManager* cm, double delta_time);
 /**
  * Render cutscene elements (backdrop, cutouts, transitions)
  * Called by HUD manager
+ * @param cm Cm.
  */
 void cutscene_render(CutsceneManager* cm);
 
@@ -290,11 +301,17 @@ void cutscene_render(CutsceneManager* cm);
 
 /**
  * Create a wait step
+ * @param ms Ms.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_wait(int ms);
 
 /**
  * Create a transition step
+ * @param effect Effect.
+ * @param direction Direction.
+ * @param duration_ms Duration ms.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_transition(TransitionEffect effect, 
                                        TransitionDirection direction, 
@@ -302,52 +319,78 @@ CutsceneStep cutscene_step_transition(TransitionEffect effect,
 
 /**
  * Create a load zone step
+ * @param zone_name Zone name.
+ * @param use_transition Use transition.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_load_zone(const char* zone_name, bool use_transition);
 
 /**
  * Create a dialogue step
+ * @param text Text.
+ * @param speaker Speaker.
+ * @param portrait_path Portrait path.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_dialogue(const char* text, const char* speaker,
                                      const char* portrait_path);
 
 /**
  * Create a set backdrop step
+ * @param texture_path Texture path.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_set_backdrop(const char* texture_path);
 
 /**
  * Create a show cutout step
+ * @param texture_path Texture path.
+ * @param position Position.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_show_cutout(const char* texture_path, int position);
 
 /**
  * Create a clear cutouts step
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_clear_cutouts(void);
 
 /**
  * Create a play sound step
+ * @param sound_path Sound path.
+ * @param volume Volume.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_play_sound(const char* sound_path, float volume);
 
 /**
  * Create a play music step
+ * @param music_path Music path.
+ * @param volume Volume.
+ * @param loop Loop.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_play_music(const char* music_path, float volume, bool loop);
 
 /**
  * Create a set flag step
+ * @param flag_name Flag name.
+ * @param value Value.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_set_flag(const char* flag_name, int value);
 
 /**
  * Create a Lua action step
+ * @param callback_name Callback name.
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_action(const char* callback_name);
 
 /**
  * Create a wait for input step
+ * @return CutsceneStep result.
  */
 CutsceneStep cutscene_step_wait_input(void);
 
@@ -393,12 +436,20 @@ int cutscene_load_from_pxc_string(CutsceneManager* cm, const char* name,
 
 /**
  * Register a character definition
+ * @param cm Cm.
+ * @param name Name.
+ * @param sprite Sprite.
+ * @param portrait Portrait.
+ * @return int result.
  */
 int cutscene_register_character(CutsceneManager* cm, const char* name,
                                 const char* sprite, const char* portrait);
 
 /**
  * Get a character definition by name
+ * @param cm Cm.
+ * @param name Name.
+ * @return CharacterDefinition* result.
  */
 CharacterDefinition* cutscene_get_character(CutsceneManager* cm, const char* name);
 

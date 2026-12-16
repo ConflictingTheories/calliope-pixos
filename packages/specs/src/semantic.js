@@ -31,6 +31,11 @@ const ID_LIST_FIELDS = ['maps', 'tilesets', 'sprites', 'models', 'shaders'];
 const PATH_LIST_FIELDS = ['textures', 'audio', 'scripts', 'cutscenes', 'callbacks', 'triggers'];
 const SINGLE_PATH_FIELDS = ['thumbnail', 'icon', 'splash'];
 
+/**
+ * Checks whether unsafe path.
+ * @param {*} p - P.
+ * @returns {boolean}
+ */
 function isUnsafePath(p) {
   return (
     typeof p !== 'string' ||
@@ -41,11 +46,21 @@ function isUnsafePath(p) {
   );
 }
 
-/** Absolute URIs (e.g. https: bundle URLs) are not archive paths. */
+/**
+ * Absolute URIs (e.g. https: bundle URLs) are not archive paths.
+ * @param {*} p - P.
+ * @returns {boolean}
+ */
 function isAbsoluteUri(p) {
   return typeof p === 'string' && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(p);
 }
 
+/**
+ * Validates semantics.
+ * @param {Object} manifest - Manifest.
+ * @param {Object} [opts] - Opts.
+ * @returns {Object}
+ */
 export function validateSemantics(manifest, opts = {}) {
   const issues = [];
   const push = (code, path, severity, message) => issues.push({ code, path, severity, message });

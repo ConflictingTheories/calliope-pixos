@@ -37,15 +37,30 @@ const OPEN_DEFAULTS = {
   allowlist: [],
 };
 
+/**
+ * Handles perms of.
+ * @param {Object} manifest - Manifest.
+ * @returns {Object}
+ */
 function permsOf(manifest) {
   return { ...OPEN_DEFAULTS, ...(manifest?.permissions || {}) };
 }
 
+/**
+ * Handles identity ID.
+ * @param {*} identity - Identity.
+ * @returns {null}
+ */
 function identityId(identity) {
   if (!identity) return null;
   return typeof identity === 'string' ? identity : identity.id || null;
 }
 
+/**
+ * Handles author ID.
+ * @param {Object} manifest - Manifest.
+ * @returns {null}
+ */
 function authorId(manifest) {
   const a = manifest?.author;
   if (!a) return null;
@@ -60,24 +75,41 @@ export default class PermissionEvaluator {
     this.identity = identity;
   }
 
+  /**
+   * Sets identity.
+   * @param {*} identity - Identity.
+   */
   setIdentity(identity) {
     this.identity = identity;
   }
 
-  /** Package author always has full access. */
+  /**
+   * Package author always has full access.
+   * @param {Object} manifest - Manifest.
+   * @returns {boolean}
+   */
   isOwner(manifest) {
     const iid = identityId(this.identity);
     const aid = authorId(manifest);
     return !!iid && !!aid && iid === aid;
   }
 
+  /**
+   * Handles in allowlist.
+   * @param {Object} manifest - Manifest.
+   * @returns {boolean}
+   */
   inAllowlist(manifest) {
     const iid = identityId(this.identity);
     if (!iid) return false;
     return permsOf(manifest).allowlist.includes(iid);
   }
 
-  /** Who can discover and load this package. */
+  /**
+   * Who can discover and load this package.
+   * @param {Object} manifest - Manifest.
+   * @returns {boolean}
+   */
   canView(manifest) {
     if (this.isOwner(manifest)) return true;
     const { visibility } = permsOf(manifest);
@@ -85,7 +117,11 @@ export default class PermissionEvaluator {
     return this.inAllowlist(manifest); // private
   }
 
-  /** Who can merge this world's content into another spritz. */
+  /**
+   * Who can merge this world's content into another spritz.
+   * @param {Object} manifest - Manifest.
+   * @returns {boolean}
+   */
   canMerge(manifest) {
     if (this.isOwner(manifest)) return true;
     const { merge } = permsOf(manifest);
@@ -94,7 +130,11 @@ export default class PermissionEvaluator {
     return false; // private
   }
 
-  /** Who can fork/branch this package into a derivative. */
+  /**
+   * Who can fork/branch this package into a derivative.
+   * @param {Object} manifest - Manifest.
+   * @returns {boolean}
+   */
   canFork(manifest) {
     if (this.isOwner(manifest)) return true;
     const { fork } = permsOf(manifest);
@@ -103,7 +143,11 @@ export default class PermissionEvaluator {
     return false; // private
   }
 
-  /** Who can join live sessions hosted in this package's zones. */
+  /**
+   * Who can join live sessions hosted in this package's zones.
+   * @param {Object} manifest - Manifest.
+   * @returns {boolean}
+   */
   canJoinLiveSession(manifest) {
     if (this.isOwner(manifest)) return true;
     const { liveSession } = permsOf(manifest);
@@ -115,6 +159,7 @@ export default class PermissionEvaluator {
   /**
    * Evaluate all permissions at once — useful for UI gating.
    * @returns {{view, merge, fork, joinLiveSession, isOwner}}
+   * @param {Object} manifest - Manifest.
    */
   evaluateAll(manifest) {
     return {

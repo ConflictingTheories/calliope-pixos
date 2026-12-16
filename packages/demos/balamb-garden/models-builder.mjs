@@ -10,6 +10,11 @@
 
 import { encodePng } from './art-renderer.mjs';
 
+/**
+ * Creates palette texture.
+ * @param {*} colors - Colors.
+ * @returns {*}
+ */
 function makePaletteTexture(colors) {
   const w = Math.max(64, colors.length * 32);
   const h = 64;
@@ -34,6 +39,11 @@ function makePaletteTexture(colors) {
 }
 
 class ObjMeshBuilder {
+  /**
+   * Creates a new ObjMeshBuilder instance.
+   * @param {Object} name - Name.
+   * @param {*} materials - Materials.
+   */
   constructor(name, materials) {
     this.name = name;
     this.materials = materials;
@@ -46,6 +56,15 @@ class ObjMeshBuilder {
     }
   }
 
+  /**
+   * Adds tri.
+   * @param {*} mat - Mat.
+   * @param {number} a - A.
+   * @param {number} b - B.
+   * @param {*} c - C.
+   * @param {number} [uvU] - UV u.
+   * @param {number} [uvV] - UV v.
+   */
   _addTri(mat, a, b, c, uvU = 0.5, uvV = 0.5) {
     const ux = b[0] - a[0];
     const uy = b[1] - a[1];
@@ -76,11 +95,32 @@ class ObjMeshBuilder {
     ]);
   }
 
+  /**
+   * Adds quad.
+   * @param {*} mat - Mat.
+   * @param {number} a - A.
+   * @param {number} b - B.
+   * @param {*} c - C.
+   * @param {*} d - D.
+   * @param {number} [uvU] - UV u.
+   * @param {number} [uvV] - UV v.
+   */
   addQuad(mat, a, b, c, d, uvU = 0.5, uvV = 0.5) {
     this._addTri(mat, a, b, c, uvU, uvV);
     this._addTri(mat, a, c, d, uvU, uvV);
   }
 
+  /**
+   * Adds box.
+   * @param {*} mat - Mat.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {*} cz - Cz.
+   * @param {*} sx - Sx.
+   * @param {*} sy - Sy.
+   * @param {*} sz - Sz.
+   * @param {number} [uvU] - UV u.
+   */
   addBox(mat, cx, cy, cz, sx, sy, sz, uvU = 0.5) {
     const hx = sx / 2;
     const hy = sy / 2;
@@ -99,6 +139,20 @@ class ObjMeshBuilder {
     this.addQuad(mat, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], uvU);
   }
 
+  /**
+   * Adds cylinder frustum.
+   * @param {*} mat - Mat.
+   * @param {*} cx - Cx.
+   * @param {*} y0 - Y0.
+   * @param {*} cz - Cz.
+   * @param {*} r0 - R0.
+   * @param {*} r1 - R1.
+   * @param {number} height - Height.
+   * @param {number} [segments] - Segments.
+   * @param {number} [uvU] - UV u.
+   * @param {boolean} [capTop] - Cap top.
+   * @param {boolean} [capBot] - Cap bot.
+   */
   addCylinderFrustum(mat, cx, y0, cz, r0, r1, height, segments = 16, uvU = 0.5, capTop = true, capBot = true) {
     const y1 = y0 + height;
     for (let i = 0; i < segments; i += 1) {
@@ -122,6 +176,18 @@ class ObjMeshBuilder {
     }
   }
 
+  /**
+   * Adds ring.
+   * @param {*} mat - Mat.
+   * @param {*} cx - Cx.
+   * @param {*} y0 - Y0.
+   * @param {*} cz - Cz.
+   * @param {*} rInner - R inner.
+   * @param {*} rOuter - R outer.
+   * @param {number} height - Height.
+   * @param {number} [segments] - Segments.
+   * @param {number} [uvU] - UV u.
+   */
   addRing(mat, cx, y0, cz, rInner, rOuter, height, segments = 20, uvU = 0.5) {
     const y1 = y0 + height;
     for (let i = 0; i < segments; i += 1) {
@@ -146,6 +212,10 @@ class ObjMeshBuilder {
     }
   }
 
+  /**
+   * Handles to outputs.
+   * @returns {Object}
+   */
   toOutputs() {
     const mtlName = `${this.name}.mtl`;
     const texName = `${this.name}_tex.png`;
@@ -194,6 +264,10 @@ class ObjMeshBuilder {
   }
 }
 
+/**
+ * Builds balamb garden ext.
+ * @returns {*}
+ */
 function buildBalambGardenExt() {
   const m = new ObjMeshBuilder('balamb_garden_ext', {
     steel_white: { rgb: [222, 232, 240] },
@@ -223,6 +297,10 @@ function buildBalambGardenExt() {
   return m.toOutputs();
 }
 
+/**
+ * Builds garden directory ring.
+ * @returns {*}
+ */
 function buildGardenDirectoryRing() {
   const m = new ObjMeshBuilder('garden_directory_ring', {
     plinth_marble: { rgb: [212, 224, 234] },
@@ -237,6 +315,10 @@ function buildGardenDirectoryRing() {
   return m.toOutputs();
 }
 
+/**
+ * Builds balamb town ext.
+ * @returns {*}
+ */
 function buildBalambTownExt() {
   const m = new ObjMeshBuilder('balamb_town_ext', {
     stucco_wall: { rgb: [236, 228, 212] },
@@ -255,6 +337,10 @@ function buildBalambTownExt() {
   return m.toOutputs();
 }
 
+/**
+ * Builds fire cavern arch.
+ * @returns {*}
+ */
 function buildFireCavernArch() {
   const m = new ObjMeshBuilder('fire_cavern_arch', {
     basalt_dark: { rgb: [64, 52, 54] },
@@ -270,6 +356,10 @@ function buildFireCavernArch() {
   return m.toOutputs();
 }
 
+/**
+ * Builds world pine.
+ * @returns {*}
+ */
 function buildWorldPine() {
   const m = new ObjMeshBuilder('world_pine', {
     trunk_bark: { rgb: [92, 64, 42] },
@@ -283,6 +373,10 @@ function buildWorldPine() {
   return m.toOutputs();
 }
 
+/**
+ * Builds balamb harbor ship.
+ * @returns {*}
+ */
 function buildBalambHarborShip() {
   // Multi-tiered Octopath-inspired caravel docked at Balamb Harbor pier
   const m = new ObjMeshBuilder('balamb_harbor_ship', {
@@ -319,6 +413,10 @@ function buildBalambHarborShip() {
   return m.toOutputs();
 }
 
+/**
+ * Handles generate ff8 models.
+ * @returns {Array}
+ */
 export function generateFF8Models() {
   return [
     buildBalambGardenExt(),

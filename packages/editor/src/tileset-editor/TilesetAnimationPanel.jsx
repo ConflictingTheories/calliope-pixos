@@ -7,7 +7,11 @@ import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { CellSwatch } from './TilesetPreviews.jsx';
 
-/** Plays an animated sequence of tileset frames at the configured FPS. */
+/**
+ * Plays an animated sequence of tileset frames at the configured FPS.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function AnimatedCellPreview({
   frames = [],
   fps = 4,
@@ -56,7 +60,11 @@ AnimatedCellPreview.propTypes = {
   rows: PropTypes.number,
 };
 
-/** Visual frame-strip and UV-scroll inspector for an animated tileset texture. */
+/**
+ * Visual frame-strip and UV-scroll inspector for an animated tileset texture.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function TilesetAnimationPanel({
   selectedTexture,
   animation,

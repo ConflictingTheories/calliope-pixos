@@ -195,6 +195,11 @@ main {
   },
 ];
 
+/**
+ * Normalizes shader.
+ * @param {*} shader - Shader.
+ * @returns {Object|null}
+ */
 function normalizeShader(shader) {
   if (typeof shader === 'string') {
     const path = shader;
@@ -221,6 +226,11 @@ function normalizeShader(shader) {
   };
 }
 
+/**
+ * Renders the ShaderEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function ShaderEditor({
   shader,
   shaders = [],

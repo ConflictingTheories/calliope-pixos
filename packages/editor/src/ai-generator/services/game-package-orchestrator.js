@@ -29,10 +29,16 @@ import { debug } from '../../shared/debug-logger.js';
  * Asset tracking for validation
  */
 class AssetTracker {
+  /**
+   * Creates a new AssetTracker instance.
+   */
   constructor() {
     this.reset();
   }
 
+  /**
+   * Resets state to defaults.
+   */
   reset() {
     this.required = {
       playerSpriteConfig: false,
@@ -49,6 +55,11 @@ class AssetTracker {
     this.failed = [];
   }
 
+  /**
+   * Handles mark generated.
+   * @param {string} assetType - Asset type.
+   * @param {string} path - Path.
+   */
   markGenerated(assetType, path) {
     this.generated.push({ type: assetType, path });
 
@@ -64,10 +75,19 @@ class AssetTracker {
     if (assetType === 'manifest') this.required.manifest = true;
   }
 
+  /**
+   * Handles mark failed.
+   * @param {string} assetType - Asset type.
+   * @param {Error} error - Error.
+   */
   markFailed(assetType, error) {
     this.failed.push({ type: assetType, error });
   }
 
+  /**
+   * Gets missing requirements.
+   * @returns {*}
+   */
   getMissingRequirements() {
     const missing = [];
     if (!this.required.playerSpriteConfig) missing.push('Player sprite config (.json)');
@@ -82,10 +102,18 @@ class AssetTracker {
     return missing;
   }
 
+  /**
+   * Checks whether complete.
+   * @returns {boolean}
+   */
   isComplete() {
     return Object.values(this.required).every(v => v === true);
   }
 
+  /**
+   * Gets stats.
+   * @returns {Object}
+   */
   getStats() {
     const total = Object.keys(this.required).length;
     const completed = Object.values(this.required).filter(v => v).length;
@@ -97,6 +125,10 @@ class AssetTracker {
  * Game concept analysis result
  */
 export class GameConcept {
+  /**
+   * Creates a new GameConcept instance.
+   * @param {Object} data - Data.
+   */
   constructor(data) {
     this.title = data.title || 'Untitled Game';
     this.genre = data.genre || 'rpg';
@@ -112,6 +144,7 @@ export class GameConcept {
 
   /**
    * Validate that the concept has minimum required elements
+   * @returns {Object}
    */
   validate() {
     const errors = [];
@@ -165,6 +198,10 @@ export class GameConcept {
  * Generates complete game packages from high-level descriptions
  */
 export class GamePackageOrchestrator {
+  /**
+   * Creates a new GamePackageOrchestrator instance.
+   * @param {Object} [options] - Options.
+   */
   constructor(options = {}) {
     this.writeFile = options.writeFile;
     this.onProgress = options.onProgress || (() => {});
@@ -183,6 +220,9 @@ export class GamePackageOrchestrator {
    * Dispatch a model interaction through the shared tool layer.
    * Mirrors AssetOrchestrator.callTool: uniform {ok, result|error} envelope,
    * throws on tool failure, wires rate-limit retries to status updates.
+   * @param {string} name - Name.
+   * @param {Array} args - Args.
+   * @returns {Promise<*>}
    */
   async callTool(name, args) {
     const res = await runTool(name, args, {
@@ -736,6 +776,11 @@ export class GamePackageOrchestrator {
 
   /**
    * Generate character assets with retry logic
+   * @param {Object} character - Character.
+   * @param {*} folder - Folder.
+   * @param {Object} [options] - Options.
+   * @param {string} [charType] - Char type.
+   * @returns {Promise<Object>}
    */
   async generateCharacterAssetsWithRetry(character, folder, options = {}, charType = 'character') {
     let lastError = null;
@@ -801,6 +846,9 @@ export class GamePackageOrchestrator {
 
   /**
    * Generate cutscene with retry logic (via the generate_cutscene tool)
+   * @param {*} cutscene - Cutscene.
+   * @param {*} concept - Concept.
+   * @returns {Promise<*>}
    */
   async generateCutsceneWithRetry(cutscene, concept) {
     let lastError = null;
@@ -835,6 +883,10 @@ export class GamePackageOrchestrator {
 
   /**
    * Generate all assets for a character
+   * @param {Object} character - Character.
+   * @param {*} folder - Folder.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
    */
   async generateCharacterAssets(character, folder, options = {}) {
     const results = { assets: [], errors: [] };
@@ -987,6 +1039,9 @@ export class GamePackageOrchestrator {
 
   /**
    * Generate zone configuration
+   * @param {*} location - Location.
+   * @param {*} concept - Concept.
+   * @returns {Object}
    */
   generateZoneConfig(location, concept) {
     const playerChar = concept.characters.find(c => c.type === 'player') || concept.characters[0];
@@ -1083,6 +1138,7 @@ export class GamePackageOrchestrator {
   /**
    * Generate a complete tileset with all required files
    * Returns tileset.json, geometry.json, and tiles.json
+   * @returns {Object}
    */
   generateCompleteTileset() {
     // ============================================
@@ -1358,6 +1414,9 @@ export class GamePackageOrchestrator {
 
   /**
    * Generate simple cells grid
+   * @param {number} width - Width.
+   * @param {number} height - Height.
+   * @returns {*}
    */
   generateSimpleCells(width, height) {
     const cells = [];
@@ -1390,6 +1449,8 @@ export class GamePackageOrchestrator {
 
   /**
    * Sanitize a name for use as filename/ID
+   * @param {string} name - Name.
+   * @returns {string}
    */
   sanitizeName(name) {
     if (!name) return 'unnamed';
@@ -1403,6 +1464,8 @@ export class GamePackageOrchestrator {
 
 /**
  * Factory function to create orchestrator
+ * @param {Object} [options] - Options.
+ * @returns {GamePackageOrchestrator}
  */
 export function createGamePackageOrchestrator(options = {}) {
   return new GamePackageOrchestrator(options);

@@ -90,6 +90,12 @@
     'state-database': 'mental-models',
   };
 
+  /**
+   * Finds doc by topic or file.
+   * @param {*} rawTopic - Raw topic.
+   * @param {*} rawFile - Raw file.
+   * @returns {*}
+   */
   function findDocByTopicOrFile(rawTopic, rawFile) {
     if (rawFile) {
       const clean = rawFile.replace(/^\/?docs\//i, '').replace(/^\.\//, '');
@@ -100,6 +106,12 @@
     return FLAT_DOCS.find(d => d.topic === key) || null;
   }
 
+  /**
+   * Rewrites doc link.
+   * @param {string} href - Href.
+   * @param {*} currentFile - Current file.
+   * @returns {string}
+   */
   function rewriteDocLink(href, currentFile) {
     const [pathPart, hashPart] = href.split('#');
     if (!pathPart || !/\.md$/i.test(pathPart)) return href;
@@ -126,6 +138,10 @@
     return `docs.html?doc=${encodeURIComponent(normalized)}${hash}`;
   }
 
+  /**
+   * Renders sidebar.
+   * @param {*} activeTopic - Active topic.
+   */
   function renderSidebar(activeTopic) {
     const navEl = document.getElementById('docsSidebar');
     if (!navEl) return;
@@ -151,6 +167,10 @@
     ).join('');
   }
 
+  /**
+   * Renders TOC.
+   * @param {Array} toc - TOC.
+   */
   function renderToc(toc) {
     const tocEl = document.getElementById('docsToc');
     if (!tocEl) return;
@@ -173,6 +193,10 @@
       </ul>`;
   }
 
+  /**
+   * Renders pager.
+   * @param {*} activeTopic - Active topic.
+   */
   function renderPager(activeTopic) {
     const pagerEl = document.getElementById('docsPager');
     if (!pagerEl) return;
@@ -186,6 +210,10 @@
     `;
   }
 
+  /**
+   * Initializes docs.
+   * @returns {Promise<void>}
+   */
   async function initDocs() {
     const contentEl = document.getElementById('doc-content');
     if (!contentEl) return;

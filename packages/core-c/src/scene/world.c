@@ -21,6 +21,12 @@
 
 static int next_world_obj_id = 1;
 
+/**
+ * Init for world.
+ * @param world World.
+ * @param id Id.
+ * @param engine Engine.
+ */
 void world_init(World* world, const char* id, struct GLEngine* engine) {
     memset(world, 0, sizeof(World));
     world->obj_id = next_world_obj_id++;
@@ -32,6 +38,12 @@ void world_init(World* world, const char* id, struct GLEngine* engine) {
     printf("World initialized: %s\n", id);
 }
 
+/**
+ * Create zone for world.
+ * @param world World.
+ * @param zone_id Zone id.
+ * @return Zone* result.
+ */
 Zone* world_create_zone(World* world, const char* zone_id) {
     if (!world || world->zone_count >= MAX_WORLD_ZONES) {
         return NULL;
@@ -54,6 +66,12 @@ Zone* world_create_zone(World* world, const char* zone_id) {
     return zone;
 }
 
+/**
+ * Add zone for world.
+ * @param world World.
+ * @param zone Zone.
+ * @return bool result.
+ */
 bool world_add_zone(World* world, Zone* zone) {
     if (!world || !zone || world->zone_count >= MAX_WORLD_ZONES) {
         return false;
@@ -69,6 +87,12 @@ bool world_add_zone(World* world, Zone* zone) {
     return true;
 }
 
+/**
+ * Get zone for world.
+ * @param world World.
+ * @param zone_id Zone id.
+ * @return Zone* result.
+ */
 Zone* world_get_zone(World* world, const char* zone_id) {
     if (!world || !zone_id) return NULL;
     
@@ -80,6 +104,11 @@ Zone* world_get_zone(World* world, const char* zone_id) {
     return NULL;
 }
 
+/**
+ * Set active zone for world.
+ * @param world World.
+ * @param zone Zone.
+ */
 void world_set_active_zone(World* world, Zone* zone) {
     if (!world || !zone) return;
     
@@ -95,6 +124,13 @@ void world_set_active_zone(World* world, Zone* zone) {
            zone->id);
 }
 
+/**
+ * Load tileset for world.
+ * @param world World.
+ * @param texture_path Texture path.
+ * @param tile_size Tile size.
+ * @return Tileset* result.
+ */
 Tileset* world_load_tileset(World* world, const char* texture_path, int tile_size) {
     if (!world || !texture_path || world->tileset_count >= MAX_WORLD_TILESETS) {
         return NULL;
@@ -121,6 +157,12 @@ Tileset* world_load_tileset(World* world, const char* texture_path, int tile_siz
     return tileset;
 }
 
+/**
+ * Get tileset for world.
+ * @param world World.
+ * @param texture_path Texture path.
+ * @return Tileset* result.
+ */
 Tileset* world_get_tileset(World* world, const char* texture_path) {
     if (!world || !texture_path) return NULL;
     
@@ -133,6 +175,12 @@ Tileset* world_get_tileset(World* world, const char* texture_path) {
     return NULL;
 }
 
+/**
+ * Create sprite for world.
+ * @param world World.
+ * @param def Def.
+ * @return Sprite* result.
+ */
 Sprite* world_create_sprite(World* world, SpriteDefinition* def) {
     if (!world || !def || world->sprite_count >= MAX_WORLD_SPRITES) {
         return NULL;
@@ -153,6 +201,12 @@ Sprite* world_create_sprite(World* world, SpriteDefinition* def) {
     return sprite;
 }
 
+/**
+ * Get sprite for world.
+ * @param world World.
+ * @param sprite_id Sprite id.
+ * @return Sprite* result.
+ */
 Sprite* world_get_sprite(World* world, const char* sprite_id) {
     if (!world || !sprite_id) return NULL;
     
@@ -164,16 +218,33 @@ Sprite* world_get_sprite(World* world, const char* sprite_id) {
     return NULL;
 }
 
+/**
+ * Set avatar for world.
+ * @param world World.
+ * @param avatar Avatar.
+ */
 void world_set_avatar(World* world, Sprite* avatar) {
     if (world) {
         world->avatar = avatar;
     }
 }
 
+/**
+ * Get avatar for world.
+ * @param world World.
+ * @return Sprite* result.
+ */
 Sprite* world_get_avatar(World* world) {
     return world ? world->avatar : NULL;
 }
 
+/**
+ * World zone containing.
+ * @param world World.
+ * @param x X.
+ * @param y Y.
+ * @return Zone* result.
+ */
 Zone* world_zone_containing(World* world, float x, float y) {
     if (!world) return NULL;
     
@@ -188,6 +259,11 @@ Zone* world_zone_containing(World* world, float x, float y) {
     return NULL;
 }
 
+/**
+ * Update for world.
+ * @param world World.
+ * @param timestamp Timestamp.
+ */
 void world_update(World* world, double timestamp) {
     if (!world || world->is_paused) return;
     
@@ -205,6 +281,11 @@ void world_update(World* world, double timestamp) {
     }
 }
 
+/**
+ * Render for world.
+ * @param world World.
+ * @param render_manager Render manager.
+ */
 void world_render(World* world, struct RenderManager* render_manager) {
     if (!world || !render_manager) return;
     
@@ -218,6 +299,12 @@ void world_render(World* world, struct RenderManager* render_manager) {
     particle_manager_render(&render_manager->particle_manager);
 }
 
+/**
+ * Load zone for world.
+ * @param world World.
+ * @param zone_name Zone name.
+ * @return Zone* result.
+ */
 Zone* world_load_zone(World* world, const char* zone_name) {
     if (!world || !zone_name) return NULL;
     
@@ -239,6 +326,10 @@ Zone* world_load_zone(World* world, const char* zone_name) {
     return zone;
 }
 
+/**
+ * Destroy for world.
+ * @param world World.
+ */
 void world_destroy(World* world) {
     if (!world) return;
     

@@ -11,8 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Fragment shader for a horizontal cross‑blur wipe. Progress moves the edge
-// across X; we soften with smoothstep. uDirection > 0.5 = IN (wipe recedes).
+/**
+ * Fragment shader for a horizontal cross‑blur wipe. Progress moves the edge across X; we soften with smoothstep. uDirection > 0.5 = IN (wipe recedes).
+ * @returns {string}
+ */
 
 export default function fs() {
   return `

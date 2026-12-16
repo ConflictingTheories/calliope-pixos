@@ -45,13 +45,24 @@ typedef struct GltfRenderer {
     int material_count;
 } GltfRenderer;
 
-// Initialize from parsed model (creates GPU buffers)
+/**
+ * Initialize from parsed model (creates GPU buffers).
+ * @param renderer Renderer.
+ * @param model Model.
+ * @return bool result.
+ */
 bool gltf_renderer_init(GltfRenderer* renderer, const GltfModel* model);
 
-// Draw all meshes (assumes shader is bound)
+/**
+ * Draw all meshes (assumes shader is bound).
+ * @param renderer Renderer.
+ */
 void gltf_renderer_draw(GltfRenderer* renderer);
 
-// Free GPU resources
+/**
+ * Free GPU resources.
+ * @param renderer Renderer.
+ */
 void gltf_renderer_free(GltfRenderer* renderer);
 
 #endif // GLTF_RENDERER_H

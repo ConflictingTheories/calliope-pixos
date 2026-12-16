@@ -15,6 +15,11 @@ type Block =
   | luaparse.ForGenericStatement
   | luaparse.Chunk;
 
+/**
+ * Checks whether block.
+ * @param {HTMLElement} node - Node.
+ * @returns {boolean}
+ */
 const isBlock = (node: luaparse.Node): node is Block =>
   node.type === 'IfClause' ||
   node.type === 'ElseifClause' ||
@@ -31,28 +36,54 @@ class MemExpr extends String {
   public base: string | MemExpr;
   public property: string | MemExpr;
 
+  /**
+   * Creates a new MemExpr instance.
+   * @param {*} base - Base.
+   * @param {*} property - Property.
+   */
   public constructor(base: string | MemExpr, property: string | MemExpr) {
     super();
     this.base = base;
     this.property = property;
   }
 
+  /**
+   * Gets the value.
+   * @returns {string}
+   */
   public get(): string {
     return `__lua.get(${this.base}, ${this.property})`;
   }
 
+  /**
+   * Sets the value.
+   * @param {*} value - Value.
+   * @returns {string}
+   */
   public set(value: string | MemExpr): string {
     return `${this.base}.set(${this.property}, ${value})`;
   }
 
+  /**
+   * Sets fn.
+   * @returns {string}
+   */
   public setFn(): string {
     return `${this.base}.setFn(${this.property})`;
   }
 
+  /**
+   * Returns a string representation of this instance.
+   * @returns {*}
+   */
   public toString(): string {
     return this.get();
   }
 
+  /**
+   * Handles value of.
+   * @returns {*}
+   */
   public valueOf(): string {
     return this.get();
   }
@@ -89,6 +120,11 @@ const BIN_OP_MAP = {
 
 let asyncMode = false;
 
+/**
+ * Handles generate.
+ * @param {HTMLElement} node - Node.
+ * @returns {string|MemExpr}
+ */
 const generate = (node: luaparse.Node): string | MemExpr => {
   switch (node.type) {
     case 'LabelStatement': {
@@ -401,6 +437,12 @@ const generate = (node: luaparse.Node): string | MemExpr => {
   }
 };
 
+/**
+ * Parses body.
+ * @param {HTMLElement} node - Node.
+ * @param {string} [header] - Header.
+ * @returns {string}
+ */
 const parseBody = (node: Block, header = ''): string => {
   const scope = nodeToScope.get(node);
   const scopeDef =
@@ -421,12 +463,22 @@ const parseBody = (node: Block, header = ''): string => {
   return `${scopeDef}\n${gotoHeader}\n${headerDef}\n${bodyDef}\n${footer}`;
 };
 
+/**
+ * Handles expression.
+ * @param {HTMLElement} node - Node.
+ * @returns {string}
+ */
 const expression = (node: luaparse.Expression): string | MemExpr => {
   const v = generate(node);
   if (ExpressionReturnsArray(node)) return asyncMode ? `(${v})[0]` : `${v}[0]`;
   return v;
 };
 
+/**
+ * Parses expressions.
+ * @param {*} expressions - Expressions.
+ * @returns {string}
+ */
 const parseExpressions = (expressions: luaparse.Expression[]): string | MemExpr => {
   // return the `array` directly instead of `[...array]`
   if (expressions.length === 1 && ExpressionReturnsArray(expressions[0])) {
@@ -436,6 +488,11 @@ const parseExpressions = (expressions: luaparse.Expression[]): string | MemExpr 
   return `[${parseExpressionList(expressions).join(', ')}]`;
 };
 
+/**
+ * Parses expression list.
+ * @param {*} expressions - Expressions.
+ * @returns {Array}
+ */
 const parseExpressionList = (expressions: luaparse.Expression[]): (string | MemExpr)[] => {
   return expressions.map((node, index, arr) => {
     const value = generate(node);
@@ -447,6 +504,11 @@ const parseExpressionList = (expressions: luaparse.Expression[]): (string | MemE
   });
 };
 
+/**
+ * Parses assignments.
+ * @param {HTMLElement} node - Node.
+ * @returns {string}
+ */
 const parseAssignments = (node: luaparse.LocalStatement | luaparse.AssignmentStatement): string => {
   const lines: (string | MemExpr)[] = [];
   const valFns: string[] = [];
@@ -500,6 +562,11 @@ const parseAssignments = (node: luaparse.LocalStatement | luaparse.AssignmentSta
   return lines.join(';\n');
 };
 
+/**
+ * Checks whether call expression.
+ * @param {HTMLElement} node - Node.
+ * @returns {boolean}
+ */
 const isCallExpression = (
   node: luaparse.Expression
 ): node is
@@ -513,10 +580,20 @@ const isCallExpression = (
   );
 };
 
+/**
+ * Handles expression returns array.
+ * @param {HTMLElement} node - Node.
+ * @returns {boolean}
+ */
 const ExpressionReturnsArray = (node: luaparse.Expression): boolean => {
   return isCallExpression(node) || node.type === 'VarargLiteral';
 };
 
+/**
+ * Checks whether literal.
+ * @param {HTMLElement} node - Node.
+ * @returns {boolean}
+ */
 const isLiteral = (node: luaparse.Expression): boolean => {
   return (
     node.type === 'StringLiteral' ||
@@ -527,6 +604,10 @@ const isLiteral = (node: luaparse.Expression): boolean => {
   );
 };
 
+/**
+ * Checks goto.
+ * @param {*} ast - AST.
+ */
 const checkGoto = (ast: luaparse.Chunk): void => {
   const gotoInfo: {
     type: 'local' | 'label' | 'goto';
@@ -603,11 +684,17 @@ const checkGoto = (ast: luaparse.Chunk): void => {
   };
   check(ast);
 
+  /**
+   * Creates goto scope.
+   */
   function createGotoScope(): void {
     const parent = gotoScope;
     gotoScope = getNextGotoScope();
     gotoScopeMap.set(gotoScope, parent);
   }
+  /**
+   * Handles destroy goto scope.
+   */
   function destroyGotoScope(): void {
     gotoScope = gotoScopeMap.get(gotoScope);
   }
@@ -641,6 +728,14 @@ const checkGoto = (ast: luaparse.Chunk): void => {
   }
 };
 
+/**
+ * Handles visit node.
+ * @param {HTMLElement} node - Node.
+ * @param {*} visitProp - Visit prop.
+ * @param {*} nextScope - Next scope.
+ * @param {boolean} isNewScope - Is new scope.
+ * @param {*} nextGoto - Next goto.
+ */
 const visitNode = (
   node: luaparse.Node,
   visitProp: (node: luaparse.Node, prevScope: number, prevGoto: number) => void,
@@ -757,6 +852,10 @@ const nodeToScope = new Map<luaparse.Node, number>();
 const gotoToParentGoto = new Map<number, number>();
 const nodeToGoto = new Map<luaparse.Node, number>();
 
+/**
+ * Sets extra info.
+ * @param {*} ast - AST.
+ */
 const setExtraInfo = (ast: luaparse.Chunk): void => {
   let scopeID = 0;
   let gotoID = 0;

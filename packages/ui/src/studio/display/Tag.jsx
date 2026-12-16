@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './Tag.css';
 
+/**
+ * Renders the Tag component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Tag({
   children,
   color,

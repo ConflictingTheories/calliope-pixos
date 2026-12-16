@@ -20,6 +20,11 @@ const FLOATING_POINT_PATTERN = /^[-+]?[0-9]*\.?([0-9]+([eE][-+]?[0-9]+)?)?$/;
 /** Pattern to identify a hex string value that can validly be converted to a number in Lua */
 const HEXIDECIMAL_CONSTANT_PATTERN = /^(-)?0x([0-9a-fA-F]*)\.?([0-9a-fA-F]*)$/;
 
+/**
+ * Handles type.
+ * @param {number} v - V.
+ * @returns {string}
+ */
 function type(v: LuaType): 'string' | 'number' | 'boolean' | 'function' | 'nil' | 'table' {
   const t = typeof v;
 
@@ -39,6 +44,11 @@ function type(v: LuaType): 'string' | 'number' | 'boolean' | 'function' | 'nil' 
   }
 }
 
+/**
+ * Handles tostring.
+ * @param {number} v - V.
+ * @returns {*}
+ */
 function tostring(v: LuaType): string {
   if (v instanceof Table) {
     const mm = v.getMetaMethod('__tostring');
@@ -53,6 +63,12 @@ function tostring(v: LuaType): string {
 
   return coerceToString(v);
 
+  /**
+   * Handles val to str.
+   * @param {number} v - V.
+   * @param {string} prefix - Prefix.
+   * @returns {*}
+   */
   function valToStr(v: LuaType, prefix: string): string {
     const s = v.toString();
     if (s.indexOf(prefix) > -1) return s;
@@ -64,6 +80,12 @@ function tostring(v: LuaType): string {
 }
 
 /* translate a relative string position: negative means back from end */
+/**
+ * Handles posrelat.
+ * @param {*} pos - Pos.
+ * @param {*} len - Len.
+ * @returns {number}
+ */
 function posrelat(pos: number, len: number): number {
   if (pos >= 0) return pos;
   if (-pos > len) return 0;
@@ -75,6 +97,7 @@ function posrelat(pos: number, len: number): number {
  * @param {Object} val The value whise type is to be inspected.
  * @param {String} errorMessage The error message to throw.
  * @throws {LuaError}
+ * @returns {*}
  */
 function throwCoerceError(val: LuaType, errorMessage?: string): undefined {
   if (!errorMessage) return undefined;
@@ -159,6 +182,15 @@ function coerceToString(val: LuaType, errorMessage?: string): string {
   throwCoerceError(val, errorMessage);
 }
 
+/**
+ * Handles coerce arg.
+ * @param {*} value - Value.
+ * @param {*} coerceFunc - Coerce func.
+ * @param {*} typ - Typ.
+ * @param {string} funcName - Func name.
+ * @param {number} index - Index.
+ * @returns {*}
+ */
 function coerceArg<T>(
   value: LuaType,
   coerceFunc: (val: LuaType, errorMessage?: string) => T,
@@ -169,14 +201,35 @@ function coerceArg<T>(
   return coerceFunc(value, `bad argument #${index} to '${funcName}' (${typ} expected, got %type)`);
 }
 
+/**
+ * Handles coerce arg to number.
+ * @param {*} value - Value.
+ * @param {string} funcName - Func name.
+ * @param {number} index - Index.
+ * @returns {*}
+ */
 function coerceArgToNumber(value: LuaType, funcName: string, index: number): number {
   return coerceArg<number>(value, coerceToNumber, 'number', funcName, index);
 }
 
+/**
+ * Handles coerce arg to string.
+ * @param {*} value - Value.
+ * @param {string} funcName - Func name.
+ * @param {number} index - Index.
+ * @returns {*}
+ */
 function coerceArgToString(value: LuaType, funcName: string, index: number): string {
   return coerceArg<string>(value, coerceToString, 'string', funcName, index);
 }
 
+/**
+ * Handles coerce arg to table.
+ * @param {*} value - Value.
+ * @param {string} funcName - Func name.
+ * @param {number} index - Index.
+ * @returns {*}
+ */
 function coerceArgToTable(value: LuaType, funcName: string, index: number): Table {
   if (value instanceof Table) {
     return value;
@@ -186,6 +239,13 @@ function coerceArgToTable(value: LuaType, funcName: string, index: number): Tabl
   }
 }
 
+/**
+ * Handles coerce arg to function.
+ * @param {*} value - Value.
+ * @param {string} funcName - Func name.
+ * @param {number} index - Index.
+ * @returns {*}
+ */
 function coerceArgToFunction(value: LuaType, funcName: string, index: number): Function {
   if (value instanceof Function) {
     return value;
@@ -195,8 +255,19 @@ function coerceArgToFunction(value: LuaType, funcName: string, index: number): F
   }
 }
 
+/**
+ * Handles ensure array.
+ * @param {*} value - Value.
+ * @returns {Array}
+ */
 const ensureArray = <T>(value: T | T[]): T[] => (value instanceof Array ? value : [value]);
 
+/**
+ * Checks whether own property.
+ * @param {Object} obj - OBJ.
+ * @param {string} key - Key.
+ * @returns {*}
+ */
 const hasOwnProperty = (obj: Record<string, unknown> | unknown[], key: string | number): boolean =>
   Object.prototype.hasOwnProperty.call(obj, key);
 

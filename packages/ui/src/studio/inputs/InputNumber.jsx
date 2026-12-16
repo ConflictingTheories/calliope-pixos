@@ -5,6 +5,11 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import './InputNumber.css';
 
+/**
+ * Renders the InputNumber component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function InputNumber({
   value: controlledValue,
   defaultValue = 0,

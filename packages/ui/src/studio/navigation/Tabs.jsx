@@ -21,11 +21,22 @@ import { useRef } from 'react';
 import PropTypes from 'prop-types';
 import './Tabs.css';
 
+/**
+ * Normalizes tab.
+ * @param {Object} tab - Tab.
+ * @param {number} index - Index.
+ * @returns {Object}
+ */
 function normaliseTab(tab, index) {
   if (typeof tab === 'string') return { key: tab, label: tab, index };
   return { key: tab.key ?? tab.id ?? String(index), label: tab.label ?? tab.key, ...tab };
 }
 
+/**
+ * Renders the Tabs component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Tabs({
   tabs = [],
   activeKey,

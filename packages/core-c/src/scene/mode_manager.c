@@ -14,10 +14,21 @@
 #include "mode_manager.h"
 #include <string.h>
 
+/**
+ * Init for mode manager.
+ * @param mm Mm.
+ */
 void mode_manager_init(ModeManager* mm) {
     memset(mm, 0, sizeof(ModeManager));
 }
 
+/**
+ * Register for mode manager.
+ * @param mm Mm.
+ * @param name Name.
+ * @param handlers Handlers.
+ * @return bool result.
+ */
 bool mode_manager_register(ModeManager* mm, const char* name,
                            ModeHandlers* handlers) {
     if (mm->count >= MAX_MODES) return false;
@@ -34,6 +45,14 @@ bool mode_manager_register(ModeManager* mm, const char* name,
     return true;
 }
 
+/**
+ * Register LUA for mode manager.
+ * @param mm Mm.
+ * @param name Name.
+ * @param setupScript SetupScript.
+ * @param updateScript UpdateScript.
+ * @return bool result.
+ */
 bool mode_manager_register_lua(ModeManager* mm, const char* name,
                                const char* setupScript,
                                const char* updateScript) {
@@ -52,6 +71,14 @@ bool mode_manager_register_lua(ModeManager* mm, const char* name,
     return true;
 }
 
+/**
+ * Set for mode manager.
+ * @param mm Mm.
+ * @param world World.
+ * @param name Name.
+ * @param params Params.
+ * @return bool result.
+ */
 bool mode_manager_set(ModeManager* mm, struct World* world,
                       const char* name, void* params) {
     // Find mode
@@ -82,6 +109,12 @@ bool mode_manager_set(ModeManager* mm, struct World* world,
     return true;
 }
 
+/**
+ * Update for mode manager.
+ * @param mm Mm.
+ * @param world World.
+ * @param dt Dt.
+ */
 void mode_manager_update(ModeManager* mm, struct World* world, float dt) {
     if (!mm->current) return;
 
@@ -91,6 +124,12 @@ void mode_manager_update(ModeManager* mm, struct World* world, float dt) {
     // TODO: If Lua, call updateScript
 }
 
+/**
+ * Handle input for mode manager.
+ * @param mm Mm.
+ * @param world World.
+ * @return bool result.
+ */
 bool mode_manager_handle_input(ModeManager* mm, struct World* world) {
     if (!mm->current) return false;
 
@@ -100,6 +139,11 @@ bool mode_manager_handle_input(ModeManager* mm, struct World* world) {
     return false;
 }
 
+/**
+ * Mode manager current.
+ * @param mm Mm.
+ * @return char* result.
+ */
 const char* mode_manager_current(const ModeManager* mm) {
     return mm->current ? mm->current->name : NULL;
 }

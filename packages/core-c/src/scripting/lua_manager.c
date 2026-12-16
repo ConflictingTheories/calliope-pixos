@@ -41,7 +41,11 @@ static LuaManager* g_current_lua_manager = NULL;
 // Internal Helper Functions
 // ============================================
 
-// Get engine from Lua state upvalue
+/**
+ * Get engine from Lua state upvalue.
+ * @param L L.
+ * @return Engine* result.
+ */
 static Engine* get_engine(lua_State* L) {
     if (g_current_lua_manager && g_current_lua_manager->current_context.engine) {
         return g_current_lua_manager->current_context.engine;
@@ -53,14 +57,22 @@ static Engine* get_engine(lua_State* L) {
 // Pixos API: Game State
 // ============================================
 
-// pixos.log(message)
+/**
+ * pixos.log(message).
+ * @param L L.
+ * @return int result.
+ */
 static int l_log(lua_State* L) {
     const char* msg = luaL_checkstring(L, 1);
     printf("[Lua] %s\n", msg);
     return 0;
 }
 
-// pixos.get_flag(key) -> value
+/**
+ * pixos.get_flag(key) -> value.
+ * @param L L.
+ * @return int result.
+ */
 static int l_get_flag(lua_State* L) {
     const char* key = luaL_checkstring(L, 1);
     Engine* engine = get_engine(L);
@@ -86,7 +98,11 @@ static int l_get_flag(lua_State* L) {
     return 1;
 }
 
-// pixos.set_flag(key, value)
+/**
+ * pixos.set_flag(key, value).
+ * @param L L.
+ * @return int result.
+ */
 static int l_set_flag(lua_State* L) {
     const char* key = luaL_checkstring(L, 1);
     Engine* engine = get_engine(L);
@@ -106,7 +122,11 @@ static int l_set_flag(lua_State* L) {
     return 0;
 }
 
-// pixos.has_flag(key) -> boolean
+/**
+ * pixos.has_flag(key) -> boolean.
+ * @param L L.
+ * @return int result.
+ */
 static int l_has_flag(lua_State* L) {
     const char* key = luaL_checkstring(L, 1);
     Engine* engine = get_engine(L);
@@ -115,7 +135,11 @@ static int l_has_flag(lua_State* L) {
     return 1;
 }
 
-// pixos.save(slot_id, name?) -> boolean
+/**
+ * pixos.save(slot_id, name?) -> boolean.
+ * @param L L.
+ * @return int result.
+ */
 static int l_save(lua_State* L) {
     int slot_id = (int)luaL_optinteger(L, 1, 1);
     const char* name = luaL_optstring(L, 2, "Save Slot");
@@ -136,7 +160,11 @@ static int l_save(lua_State* L) {
     return 1;
 }
 
-// pixos.load(slot_id) -> boolean
+/**
+ * pixos.load(slot_id) -> boolean.
+ * @param L L.
+ * @return int result.
+ */
 static int l_load(lua_State* L) {
     int slot_id = (int)luaL_optinteger(L, 1, 1);
     Engine* engine = get_engine(L);
@@ -151,7 +179,11 @@ static int l_load(lua_State* L) {
     return 1;
 }
 
-// pixos.has_save(slot_id) -> boolean
+/**
+ * pixos.has_save(slot_id) -> boolean.
+ * @param L L.
+ * @return int result.
+ */
 static int l_has_save(lua_State* L) {
     int slot_id = (int)luaL_optinteger(L, 1, 1);
     const char* saves_dir = getenv("PIXOS_SAVES_DIR");
@@ -164,7 +196,11 @@ static int l_has_save(lua_State* L) {
 // Pixos API: Zone/World
 // ============================================
 
-// pixos.get_caller() -> entity userdata
+/**
+ * pixos.get_caller() -> entity userdata.
+ * @param L L.
+ * @return int result.
+ */
 static int l_get_caller(lua_State* L) {
     if (g_current_lua_manager) {
         Sprite* caller = g_current_lua_manager->current_context.caller;
@@ -178,7 +214,11 @@ static int l_get_caller(lua_State* L) {
     return 1;
 }
 
-// pixos.get_subject() -> entity userdata
+/**
+ * pixos.get_subject() -> entity userdata.
+ * @param L L.
+ * @return int result.
+ */
 static int l_get_subject(lua_State* L) {
     if (g_current_lua_manager) {
         Sprite* subject = g_current_lua_manager->current_context.subject;
@@ -191,7 +231,11 @@ static int l_get_subject(lua_State* L) {
     return 1;
 }
 
-// pixos.get_zone() -> zone userdata
+/**
+ * pixos.get_zone() -> zone userdata.
+ * @param L L.
+ * @return int result.
+ */
 static int l_get_zone(lua_State* L) {
     if (g_current_lua_manager) {
         Zone* zone = g_current_lua_manager->current_context.zone;
@@ -208,7 +252,11 @@ static int l_get_zone(lua_State* L) {
 // Pixos API: Camera
 // ============================================
 
-// pixos.set_camera_position(x, y, z)
+/**
+ * pixos.set_camera_position(x, y, z).
+ * @param L L.
+ * @return int result.
+ */
 static int l_set_camera_position(lua_State* L) {
     float x = (float)luaL_checknumber(L, 1);
     float y = (float)luaL_checknumber(L, 2);
@@ -222,7 +270,11 @@ static int l_set_camera_position(lua_State* L) {
     return 0;
 }
 
-// pixos.look_at(px, py, pz, tx, ty, tz, ux, uy, uz)
+/**
+ * pixos.look_at(px, py, pz, tx, ty, tz, ux, uy, uz).
+ * @param L L.
+ * @return int result.
+ */
 static int l_look_at(lua_State* L) {
     float px = (float)luaL_checknumber(L, 1);
     float py = (float)luaL_checknumber(L, 2);
@@ -248,7 +300,11 @@ static int l_look_at(lua_State* L) {
 // Pixos API: Input
 // ============================================
 
-// pixos.is_action_active(action_name) -> boolean
+/**
+ * pixos.is_action_active(action_name) -> boolean.
+ * @param L L.
+ * @return int result.
+ */
 static int l_is_action_active(lua_State* L) {
     const char* action_name = luaL_checkstring(L, 1);
     Engine* engine = get_engine(L);
@@ -288,7 +344,11 @@ static int l_is_action_active(lua_State* L) {
 // ============================================
 
 #ifdef ENABLE_AUDIO
-// pixos.play_bgm(path, loop, fade_in)
+/**
+ * pixos.play_bgm(path, loop, fade_in).
+ * @param L L.
+ * @return int result.
+ */
 static int l_play_bgm(lua_State* L) {
     const char* path = luaL_checkstring(L, 1);
     bool loop = lua_toboolean(L, 2);
@@ -301,7 +361,11 @@ static int l_play_bgm(lua_State* L) {
     return 0;
 }
 
-// pixos.stop_bgm(fade_out)
+/**
+ * pixos.stop_bgm(fade_out).
+ * @param L L.
+ * @return int result.
+ */
 static int l_stop_bgm(lua_State* L) {
     float fade_out = (float)luaL_optnumber(L, 1, 0.0);
     
@@ -312,7 +376,11 @@ static int l_stop_bgm(lua_State* L) {
     return 0;
 }
 
-// pixos.play_sfx(path, volume)
+/**
+ * pixos.play_sfx(path, volume).
+ * @param L L.
+ * @return int result.
+ */
 static int l_play_sfx(lua_State* L) {
     const char* path = luaL_checkstring(L, 1);
     float volume = (float)luaL_optnumber(L, 2, 1.0);
@@ -324,7 +392,11 @@ static int l_play_sfx(lua_State* L) {
     return 0;
 }
 
-// pixos.set_master_volume(volume)
+/**
+ * pixos.set_master_volume(volume).
+ * @param L L.
+ * @return int result.
+ */
 static int l_set_master_volume(lua_State* L) {
     float volume = (float)luaL_checknumber(L, 1);
     
@@ -335,7 +407,11 @@ static int l_set_master_volume(lua_State* L) {
     return 0;
 }
 
-// pixos.set_bgm_volume(volume)
+/**
+ * pixos.set_bgm_volume(volume).
+ * @param L L.
+ * @return int result.
+ */
 static int l_set_bgm_volume(lua_State* L) {
     float volume = (float)luaL_checknumber(L, 1);
     
@@ -346,7 +422,11 @@ static int l_set_bgm_volume(lua_State* L) {
     return 0;
 }
 
-// pixos.set_sfx_volume(volume)
+/**
+ * pixos.set_sfx_volume(volume).
+ * @param L L.
+ * @return int result.
+ */
 static int l_set_sfx_volume(lua_State* L) {
     float volume = (float)luaL_checknumber(L, 1);
     
@@ -362,7 +442,11 @@ static int l_set_sfx_volume(lua_State* L) {
 // Pixos API: Sprite/Entity
 // ============================================
 
-// pixos.move_sprite(sprite_id, x, y, z, running)
+/**
+ * pixos.move_sprite(sprite_id, x, y, z, running).
+ * @param L L.
+ * @return int result.
+ */
 static int l_move_sprite(lua_State* L) {
     const char* sprite_id = luaL_checkstring(L, 1);
     float x = (float)luaL_checknumber(L, 2);
@@ -379,7 +463,11 @@ static int l_move_sprite(lua_State* L) {
     return 0;
 }
 
-// pixos.sprite_dialogue(sprite_id, dialogue_key)
+/**
+ * pixos.sprite_dialogue(sprite_id, dialogue_key).
+ * @param L L.
+ * @return int result.
+ */
 static int l_sprite_dialogue(lua_State* L) {
     const char* sprite_id = luaL_checkstring(L, 1);
     const char* dialogue = luaL_checkstring(L, 2);
@@ -396,8 +484,11 @@ static int l_sprite_dialogue(lua_State* L) {
 // Pixos API: Utility
 // ============================================
 
-// pixos.wait(seconds)
-// Returns a coroutine yield, caller should handle timing
+/**
+ * pixos.wait(seconds) Returns a coroutine yield, caller should handle timing.
+ * @param L L.
+ * @return int result.
+ */
 static int l_wait(lua_State* L) {
     float seconds = (float)luaL_checknumber(L, 1);
     
@@ -452,7 +543,11 @@ static const luaL_Reg pixos_lib[] = {
     {NULL, NULL}
 };
 
-// Register the pixos table as a global
+/**
+ * Register the pixos table as a global.
+ * @param L L.
+ * @return int result.
+ */
 static int luaopen_pixos(lua_State* L) {
     luaL_newlib(L, pixos_lib);
     return 1;
@@ -462,6 +557,12 @@ static int luaopen_pixos(lua_State* L) {
 // Public API Implementation
 // ============================================
 
+/**
+ * Init for LUA manager.
+ * @param lm Lm.
+ * @param engine Engine.
+ * @return int result.
+ */
 int lua_manager_init(LuaManager* lm, Engine* engine) {
     if (lm == NULL) {
         return -1;
@@ -495,6 +596,10 @@ int lua_manager_init(LuaManager* lm, Engine* engine) {
     return 0;
 }
 
+/**
+ * Destroy for LUA manager.
+ * @param lm Lm.
+ */
 void lua_manager_destroy(LuaManager* lm) {
     if (lm == NULL || !lm->initialized) {
         return;
@@ -513,6 +618,13 @@ void lua_manager_destroy(LuaManager* lm) {
     printf("[Lua] Lua manager destroyed\n");
 }
 
+/**
+ * Run file for LUA manager.
+ * @param lm Lm.
+ * @param path Path.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 int lua_manager_run_file(LuaManager* lm, const char* path, ScriptContext* ctx) {
     if (lm == NULL || !lm->initialized || path == NULL) {
         return -1;
@@ -535,6 +647,13 @@ int lua_manager_run_file(LuaManager* lm, const char* path, ScriptContext* ctx) {
     return 0;
 }
 
+/**
+ * Run string for LUA manager.
+ * @param lm Lm.
+ * @param script Script.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 int lua_manager_run_string(LuaManager* lm, const char* script, ScriptContext* ctx) {
     if (lm == NULL || !lm->initialized || script == NULL) {
         return -1;
@@ -557,6 +676,13 @@ int lua_manager_run_string(LuaManager* lm, const char* script, ScriptContext* ct
     return 0;
 }
 
+/**
+ * Call function for LUA manager.
+ * @param lm Lm.
+ * @param func_name Func name.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 int lua_manager_call_function(LuaManager* lm, const char* func_name, ScriptContext* ctx) {
     if (lm == NULL || !lm->initialized || func_name == NULL) {
         return -1;
@@ -587,6 +713,12 @@ int lua_manager_call_function(LuaManager* lm, const char* func_name, ScriptConte
     return 0;
 }
 
+/**
+ * Register function for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param func Func.
+ */
 void lua_manager_register_function(LuaManager* lm, const char* name, lua_CFunction func) {
     if (lm == NULL || !lm->initialized || name == NULL || func == NULL) {
         return;
@@ -596,6 +728,12 @@ void lua_manager_register_function(LuaManager* lm, const char* name, lua_CFuncti
     lua_setglobal(lm->L, name);
 }
 
+/**
+ * Set global int for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
+ */
 void lua_manager_set_global_int(LuaManager* lm, const char* name, int value) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return;
@@ -604,6 +742,12 @@ void lua_manager_set_global_int(LuaManager* lm, const char* name, int value) {
     lua_setglobal(lm->L, name);
 }
 
+/**
+ * Set global number for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
+ */
 void lua_manager_set_global_number(LuaManager* lm, const char* name, double value) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return;
@@ -612,6 +756,12 @@ void lua_manager_set_global_number(LuaManager* lm, const char* name, double valu
     lua_setglobal(lm->L, name);
 }
 
+/**
+ * Set global string for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
+ */
 void lua_manager_set_global_string(LuaManager* lm, const char* name, const char* value) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return;
@@ -624,6 +774,12 @@ void lua_manager_set_global_string(LuaManager* lm, const char* name, const char*
     lua_setglobal(lm->L, name);
 }
 
+/**
+ * Set global bool for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param value Value.
+ */
 void lua_manager_set_global_bool(LuaManager* lm, const char* name, bool value) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return;
@@ -632,6 +788,13 @@ void lua_manager_set_global_bool(LuaManager* lm, const char* name, bool value) {
     lua_setglobal(lm->L, name);
 }
 
+/**
+ * Get global int for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param default_val Default val.
+ * @return int result.
+ */
 int lua_manager_get_global_int(LuaManager* lm, const char* name, int default_val) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return default_val;
@@ -646,6 +809,13 @@ int lua_manager_get_global_int(LuaManager* lm, const char* name, int default_val
     return default_val;
 }
 
+/**
+ * Get global number for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param default_val Default val.
+ * @return double result.
+ */
 double lua_manager_get_global_number(LuaManager* lm, const char* name, double default_val) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return default_val;
@@ -660,6 +830,12 @@ double lua_manager_get_global_number(LuaManager* lm, const char* name, double de
     return default_val;
 }
 
+/**
+ * Get global string for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @return char* result.
+ */
 const char* lua_manager_get_global_string(LuaManager* lm, const char* name) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return NULL;
@@ -674,6 +850,13 @@ const char* lua_manager_get_global_string(LuaManager* lm, const char* name) {
     return NULL;
 }
 
+/**
+ * Get global bool for LUA manager.
+ * @param lm Lm.
+ * @param name Name.
+ * @param default_val Default val.
+ * @return bool result.
+ */
 bool lua_manager_get_global_bool(LuaManager* lm, const char* name, bool default_val) {
     if (lm == NULL || !lm->initialized || name == NULL) {
         return default_val;

@@ -32,6 +32,12 @@ export class GLResourceRegistry {
     this.lost = false;
   }
 
+  /**
+   * Handles key.
+   * @param {string} kind - Kind.
+   * @param {string} name - Name.
+   * @returns {string}
+   */
   _key(kind, name) {
     return `${kind}:${name}`;
   }
@@ -39,6 +45,11 @@ export class GLResourceRegistry {
   /**
    * Get or create a resource.  `create(gl)` builds it, `dispose(gl, handle)`
    * releases it.  Concurrent requesters share one instance (refcounted).
+   * @param {string} kind - Kind.
+   * @param {string} name - Name.
+   * @param {*} create - Create.
+   * @param {*} dispose - Dispose.
+   * @returns {*}
    */
   acquire(kind, name, create, dispose) {
     const key = this._key(kind, name);
@@ -52,7 +63,12 @@ export class GLResourceRegistry {
     return entry.handle;
   }
 
-  /** Release one reference; destroys the GL object at zero refs. */
+  /**
+   * Release one reference; destroys the GL object at zero refs.
+   * @param {string} kind - Kind.
+   * @param {string} name - Name.
+   * @returns {boolean}
+   */
   release(kind, name) {
     const key = this._key(kind, name);
     const entry = this.resources.get(key);
@@ -68,19 +84,28 @@ export class GLResourceRegistry {
     return true;
   }
 
-  /** Number of live cached resources (instrumentation for P3-11). */
+  /**
+   * Number of live cached resources (instrumentation for P3-11).
+   * @returns {*}
+   */
   get liveCount() {
     return this.resources.size;
   }
 
-  /** Total outstanding references (instrumentation). */
+  /**
+   * Total outstanding references (instrumentation).
+   * @returns {*}
+   */
   get refCount() {
     let n = 0;
     for (const e of this.resources.values()) n += e.refs;
     return n;
   }
 
-  /** Release everything, e.g. on editor teardown. Returns released count. */
+  /**
+   * Release everything, e.g. on editor teardown. Returns released count.
+   * @returns {*}
+   */
   releaseAll() {
     const names = [...this.resources.keys()];
     for (const key of names) {
@@ -104,12 +129,19 @@ export class GLResourceRegistry {
     this.resources.clear();
   }
 
+  /**
+   * Handles context restored.
+   * @param {WebGLRenderingContext} gl - GL.
+   */
   handleContextRestored(gl) {
     this.gl = gl || this.gl;
     this.lost = false;
   }
 
-  /** Debug snapshot: kind -> count. */
+  /**
+   * Debug snapshot: kind -> count.
+   * @returns {*}
+   */
   census() {
     const out = {};
     for (const e of this.resources.values()) {

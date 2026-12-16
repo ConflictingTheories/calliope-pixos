@@ -4,6 +4,10 @@
 #include <string.h>
 #include <stdbool.h>
 
+/**
+ * Prints usage.
+ * @param progname Progname.
+ */
 static void print_usage(const char* progname) {
     printf("Usage: %s [options]\n", progname);
     printf("Options:\n");
@@ -13,6 +17,12 @@ static void print_usage(const char* progname) {
     printf("  --help, -h      Show this help message\n");
 }
 
+/**
+ * Application entry point.
+ * @param argc Argc.
+ * @param argv Argv.
+ * @return int result.
+ */
 int main(int argc, char* argv[]) {
     GLEngine engine;
     bool headless = false;

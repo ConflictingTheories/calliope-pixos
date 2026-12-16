@@ -7,6 +7,9 @@
  * RenderManager.getStats().
  */
 export class RenderStats {
+  /**
+   * Creates a new RenderStats instance.
+   */
   constructor() {
     this.programs = 0;
     this.buffers = 0;
@@ -18,27 +21,51 @@ export class RenderStats {
     this.contextRecoveries = 0;
   }
 
+  /**
+   * Handles track program.
+   */
   trackProgram() {
     this.programs++;
   }
+  /**
+   * Handles track buffer.
+   */
   trackBuffer() {
     this.buffers++;
   }
+  /**
+   * Handles track texture.
+   */
   trackTexture() {
     this.textures++;
   }
+  /**
+   * Handles track clear.
+   */
   trackClear() {
     this.clears++;
   }
+  /**
+   * Handles track cache hit.
+   */
   trackCacheHit() {
     this.cacheHits++;
   }
+  /**
+   * Handles track cache miss.
+   */
   trackCacheMiss() {
     this.cacheMisses++;
   }
+  /**
+   * Handles track context lost.
+   */
   trackContextLost() {
     this.contextLosses++;
   }
+  /**
+   * Handles track context restored.
+   */
   trackContextRestored() {
     this.contextRecoveries++;
   }
@@ -48,7 +75,10 @@ export class RenderStats {
     this.clears = 0;
   }
 
-  /** Copy suitable for HUD display / tests. */
+  /**
+   * Copy suitable for HUD display / tests.
+   * @returns {Object}
+   */
   snapshot() {
     return {
       programs: this.programs,

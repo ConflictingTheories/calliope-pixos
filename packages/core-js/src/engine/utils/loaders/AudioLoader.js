@@ -17,13 +17,22 @@ import { RealTimeBPMAnalyzer } from 'realtime-bpm-analyzer';
 
 // Loads Audio
 export class AudioLoader {
+  /**
+   * Creates a new AudioLoader instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.definitions = [];
     this.instances = {};
   }
 
-  // Load Audio Track
+  /**
+   * Load Audio Track.
+   * @param {string} src - Src.
+   * @param {boolean} [loop] - Loop.
+   * @returns {*}
+   */
   load(src, loop = false) {
     const audioUrl = Resources.audioRequestUrl(src);
     if (this.instances[audioUrl]) {
@@ -47,7 +56,13 @@ export class AudioLoader {
     return instance;
   }
 
-  // Load Audio Track
+  /**
+   * Load Audio Track.
+   * @param {*} zip - ZIP.
+   * @param {string} src - Src.
+   * @param {boolean} [loop] - Loop.
+   * @returns {Promise<*>}
+   */
   async loadFromZip(zip, src, loop = false) {
     if (this.instances[src]) {
       return this.instances[src];
@@ -81,6 +96,9 @@ export class AudioLoader {
     return instance;
   }
 
+  /**
+   * Releases resources and cleans up state.
+   */
   dispose() {
     for (const track of Object.values(this.instances)) {
       track?.dispose?.();
@@ -90,6 +108,11 @@ export class AudioLoader {
 }
 
 export class AudioTrack {
+  /**
+   * Creates a new AudioTrack instance.
+   * @param {string} src - Src.
+   * @param {boolean} [loop] - Loop.
+   */
   constructor(src, loop = false) {
     this.src = src;
     this.playing = false;
@@ -130,6 +153,9 @@ export class AudioTrack {
     }
     this.audio.load();
   }
+  /**
+   * Releases resources and cleans up state.
+   */
   dispose() {
     if (this._onEnded && this.audio) {
       this.audio.removeEventListener('ended', this._onEnded, false);
@@ -170,9 +196,16 @@ export class AudioTrack {
     }
     this.playing = false;
   }
+  /**
+   * Checks whether playing.
+   * @returns {*}
+   */
   isPlaying() {
     return this.playing;
   }
+  /**
+   * Plays audio.
+   */
   playAudio() {
     const audioPromise = this.audio.play();
     this.playing = true;
@@ -187,6 +220,9 @@ export class AudioTrack {
         });
     }
   }
+  /**
+   * Pauses audio.
+   */
   pauseAudio() {
     const audioPromise = this.audio.pause();
     this.playing = false;

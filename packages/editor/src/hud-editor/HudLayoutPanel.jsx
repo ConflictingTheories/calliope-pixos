@@ -15,6 +15,11 @@ import {
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import { Button, Input } from '@pixospritz/ui/studio';
 
+/**
+ * Renders the HudLayoutPanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function HudLayoutPanel({
   layout,
   onChange,

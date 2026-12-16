@@ -6,11 +6,21 @@ import {
   themeToCssVars,
 } from 'pixospritz-core/components/hudThemes.js';
 
+/**
+ * Resolves theme preset.
+ * @param {Object} manifest - Manifest.
+ * @returns {string}
+ */
 export function resolveThemePreset(manifest) {
   const preset = resolveHudTheme(manifest?.theme).preset;
   return HUD_THEME_PRESETS[preset] ? preset : 'cobalt-filigree';
 }
 
+/**
+ * Renders the StartMenuOverlay component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function StartMenuOverlay({
   manifest,
   unlockedCount = 0,

@@ -46,6 +46,7 @@ const TYPE_SIZES = {
 /**
  * Parse a .glb binary container into { json, buffers }.
  * @param {ArrayBuffer} data
+ * @returns {Object}
  */
 export function parseGLB(data) {
   const view = new DataView(data);
@@ -85,6 +86,8 @@ export function parseGLB(data) {
 
 /**
  * Decode a base64 data URI into an ArrayBuffer.
+ * @param {string} uri - Uri.
+ * @returns {*}
  */
 function decodeDataURI(uri) {
   const base64 = uri.split(',')[1];
@@ -98,6 +101,10 @@ function decodeDataURI(uri) {
 
 /**
  * Get accessor data as a typed array.
+ * @param {*} gltf - GLTF.
+ * @param {*} buffers - Buffers.
+ * @param {number} accessorIndex - Accessor index.
+ * @returns {ComponentType}
  */
 function getAccessorData(gltf, buffers, accessorIndex) {
   const accessor = gltf.accessors[accessorIndex];
@@ -170,6 +177,9 @@ export async function loadGLTFFromZip(zip, basePath) {
 
 /**
  * Parse GLTF JSON + buffers into engine-ready mesh data.
+ * @param {*} gltf - GLTF.
+ * @param {*} buffers - Buffers.
+ * @returns {Object}
  */
 export function parseGLTF(gltf, buffers) {
   const meshes = [];
@@ -301,6 +311,10 @@ export function parseGLTF(gltf, buffers) {
 
 /**
  * Sample a single animation sampler at time `t`.
+ * @param {*} sampler - Sampler.
+ * @param {number} t - T.
+ * @param {*} stride - Stride.
+ * @returns {null}
  */
 function sampleGLTFTrack(sampler, t, stride) {
   const { input, output, interpolation } = sampler;

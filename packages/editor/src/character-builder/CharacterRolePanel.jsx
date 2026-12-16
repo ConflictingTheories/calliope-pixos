@@ -10,6 +10,11 @@ import {
   inferCharacterRole,
 } from './characterModel.js';
 
+/**
+ * Renders the CharacterRolePanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function CharacterRolePanel({
   charData,
   playerConfig,

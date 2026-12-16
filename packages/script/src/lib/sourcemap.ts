@@ -37,6 +37,8 @@ interface SourceMap {
 
 /**
  * Encode a single VLQ value
+ * @param {*} value - Value.
+ * @returns {*}
  */
 function encodeVLQ(value: number): string {
   let encoded = '';
@@ -56,6 +58,9 @@ function encodeVLQ(value: number): string {
 
 /**
  * Decode a VLQ value from a string
+ * @param {*} encoded - Encoded.
+ * @param {number} index - Index.
+ * @returns {Object}
  */
 function decodeVLQ(encoded: string, index: number): { value: number; rest: number } {
   let value = 0;
@@ -93,6 +98,10 @@ export class SourceMapGenerator {
   private names: string[] = [];
   private mappings: Mapping[] = [];
 
+  /**
+   * Creates a new SourceMapGenerator instance.
+   * @param {Object} [options] - Options.
+   */
   constructor(options: { file?: string; sourceRoot?: string } = {}) {
     this.file = options.file || '';
     this.sourceRoot = options.sourceRoot || '';
@@ -100,6 +109,9 @@ export class SourceMapGenerator {
 
   /**
    * Add a source file to the source map
+   * @param {string} source - Source.
+   * @param {React.ReactNode} [content] - Content.
+   * @returns {*}
    */
   addSource(source: string, content: string | null = null): number {
     let index = this.sources.indexOf(source);
@@ -113,6 +125,8 @@ export class SourceMapGenerator {
 
   /**
    * Add a name (identifier) to the source map
+   * @param {string} name - Name.
+   * @returns {*}
    */
   addName(name: string): number {
     let index = this.names.indexOf(name);
@@ -125,6 +139,7 @@ export class SourceMapGenerator {
 
   /**
    * Add a mapping from generated code to source code
+   * @param {*} mapping - Mapping.
    */
   addMapping(mapping: {
     generated: { line: number; column: number };
@@ -151,6 +166,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate VLQ-encoded mappings string
+   * @returns {*}
    */
   private encodeMappings(): string {
     // Sort mappings by generated position
@@ -212,6 +228,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate the source map object
+   * @returns {Object}
    */
   toJSON(): SourceMap {
     return {
@@ -227,6 +244,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate source map as JSON string
+   * @returns {string}
    */
   toString(): string {
     return JSON.stringify(this.toJSON());
@@ -234,6 +252,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate inline source map data URL
+   * @returns {string}
    */
   toDataURL(): string {
     const json = this.toString();
@@ -243,6 +262,7 @@ export class SourceMapGenerator {
 
   /**
    * Generate source map comment to append to generated code
+   * @returns {string}
    */
   toComment(): string {
     return '//# ' + 'sourceMappingURL=' + this.toDataURL();
@@ -256,6 +276,10 @@ export class SourceMapConsumer {
   private sourceMap: SourceMap;
   private decodedMappings: Mapping[] = [];
 
+  /**
+   * Creates a new SourceMapConsumer instance.
+   * @param {*} sourceMap - Source map.
+   */
   constructor(sourceMap: SourceMap | string) {
     this.sourceMap = typeof sourceMap === 'string' ? JSON.parse(sourceMap) : sourceMap;
     this.decodeMappings();
@@ -335,6 +359,8 @@ export class SourceMapConsumer {
 
   /**
    * Find the original position for a generated position
+   * @param {*} generated - Generated.
+   * @returns {Object}
    */
   originalPositionFor(generated: { line: number; column: number }): {
     source: string | null;
@@ -361,6 +387,8 @@ export class SourceMapConsumer {
 
   /**
    * Find the generated position for an original position
+   * @param {*} original - Original.
+   * @returns {Object}
    */
   generatedPositionFor(original: { source: string; line: number; column: number }): {
     line: number | null;
@@ -390,6 +418,7 @@ export class SourceMapConsumer {
 
   /**
    * Get all sources
+   * @returns {*}
    */
   get sources(): string[] {
     return this.sourceMap.sources;
@@ -397,6 +426,8 @@ export class SourceMapConsumer {
 
   /**
    * Get source content for a source file
+   * @param {string} source - Source.
+   * @returns {null}
    */
   sourceContentFor(source: string): string | null {
     const index = this.sourceMap.sources.indexOf(source);

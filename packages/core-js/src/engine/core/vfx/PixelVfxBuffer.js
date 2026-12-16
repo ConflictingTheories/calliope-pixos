@@ -16,6 +16,7 @@ export const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
  * @param {number} h - Logical pixel height (e.g. 110 or 180)
  * @param {number} [ox=0] - World X origin offset
  * @param {number} [oy=0] - World Y origin offset
+ * @returns {Object}
  */
 export function createPixelFrame(w = 280, h = 110, ox = 0, oy = 0) {
   const width = Math.max(1, Math.floor(w));
@@ -30,13 +31,20 @@ export function createPixelFrame(w = 280, h = 110, ox = 0, oy = 0) {
   };
 }
 
-/** Clears both color and light buffers. */
+/**
+ * Clears both color and light buffers.
+ * @param {number} frame - Frame.
+ */
 export function clearPixelFrame(frame) {
   frame.color.fill(0);
   frame.light.fill(0);
 }
 
-/** Deterministic Mulberry32 PRNG. */
+/**
+ * Deterministic Mulberry32 PRNG.
+ * @param {number} [seed] - Seed.
+ * @returns {Function}
+ */
 export function createRng(seed = 1337) {
   let a = Number(seed) >>> 0 || 1;
   return () => {
@@ -48,7 +56,14 @@ export function createRng(seed = 1337) {
   };
 }
 
-/** Packs 8-bit RGBA into little-endian ABGR Uint32. */
+/**
+ * Packs 8-bit RGBA into little-endian ABGR Uint32.
+ * @param {number} r - R.
+ * @param {number} g - G.
+ * @param {number} b - B.
+ * @param {number} [a] - A.
+ * @returns {number}
+ */
 export function packRgba(r, g, b, a = 255) {
   return (
     (((Math.max(0, Math.min(255, a | 0)) & 0xff) << 24) |
@@ -59,7 +74,12 @@ export function packRgba(r, g, b, a = 255) {
   );
 }
 
-/** Parses `#rgb` or `#rrggbb` hex into packed ABGR Uint32 with optional alpha (0-255). */
+/**
+ * Parses `#rgb` or `#rrggbb` hex into packed ABGR Uint32 with optional alpha (0-255).
+ * @param {string} [hex] - Hex.
+ * @param {number} [alpha] - Alpha.
+ * @returns {*}
+ */
 export function parseHexColor(hex = '#ffffff', alpha = 255) {
   const s = String(hex || '#ffffff')
     .trim()
@@ -79,7 +99,13 @@ export function parseHexColor(hex = '#ffffff', alpha = 255) {
   return packRgba(r, g, b, alpha);
 }
 
-/** Returns true if pixel `(x, y)` passes a 4x4 ordered Bayer threshold `t` in `[0, 1]`. */
+/**
+ * Returns true if pixel `(x, y)` passes a 4x4 ordered Bayer threshold `t` in `[0, 1]`.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} t - T.
+ * @returns {boolean}
+ */
 export function bayerTest(x, y, t) {
   if (t <= 0) return false;
   if (t >= 1) return true;
@@ -87,7 +113,12 @@ export function bayerTest(x, y, t) {
   return t > BAYER_4X4[idx] / 16;
 }
 
-/** Alpha-over blends src onto dst (both packed ABGR). */
+/**
+ * Alpha-over blends src onto dst (both packed ABGR).
+ * @param {*} dst - Dst.
+ * @param {string} src - Src.
+ * @returns {*}
+ */
 function blendOver(dst, src) {
   const sa = (src >>> 24) & 0xff;
   if (sa === 0) return dst;
@@ -102,7 +133,12 @@ function blendOver(dst, src) {
   return packRgba(r, g, b, a);
 }
 
-/** Additive blend for the emissive light buffer. */
+/**
+ * Additive blend for the emissive light buffer.
+ * @param {*} dst - Dst.
+ * @param {string} src - Src.
+ * @returns {*}
+ */
 function blendAdd(dst, src) {
   const sa = (src >>> 24) & 0xff;
   if (sa === 0) return dst;
@@ -114,7 +150,14 @@ function blendAdd(dst, src) {
   return packRgba(r, g, b, a);
 }
 
-/** Plots a single integer-snapped pixel into color and optional light buffers. */
+/**
+ * Plots a single integer-snapped pixel into color and optional light buffers.
+ * @param {number} frame - Frame.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} colorAbgr - Color abgr.
+ * @param {number} [lightAbgr] - Light abgr.
+ */
 export function plotPixel(frame, x, y, colorAbgr, lightAbgr = 0) {
   const px = Math.floor(x) - frame.ox;
   const py = Math.floor(y) - frame.oy;
@@ -124,7 +167,16 @@ export function plotPixel(frame, x, y, colorAbgr, lightAbgr = 0) {
   if (lightAbgr) frame.light[idx] = blendAdd(frame.light[idx], lightAbgr);
 }
 
-/** Draws a filled integer-snapped rectangle. */
+/**
+ * Draws a filled integer-snapped rectangle.
+ * @param {number} frame - Frame.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @param {*} colorAbgr - Color abgr.
+ * @param {number} [lightAbgr] - Light abgr.
+ */
 export function drawPixelRect(frame, x, y, w, h, colorAbgr, lightAbgr = 0) {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
@@ -137,7 +189,15 @@ export function drawPixelRect(frame, x, y, w, h, colorAbgr, lightAbgr = 0) {
   }
 }
 
-/** Draws a filled pixel circle. */
+/**
+ * Draws a filled pixel circle.
+ * @param {number} frame - Frame.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {number} r - R.
+ * @param {*} colorAbgr - Color abgr.
+ * @param {number} [lightAbgr] - Light abgr.
+ */
 export function drawPixelCircle(frame, cx, cy, r, colorAbgr, lightAbgr = 0) {
   const ri = Math.max(0, Math.round(r));
   const r2 = ri * ri;
@@ -150,7 +210,17 @@ export function drawPixelCircle(frame, cx, cy, r, colorAbgr, lightAbgr = 0) {
   }
 }
 
-/** Draws an elliptical pixel ring (isometric-friendly when yScale < 1). */
+/**
+ * Draws an elliptical pixel ring (isometric-friendly when yScale < 1).
+ * @param {number} frame - Frame.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} colorAbgr - Color abgr.
+ * @param {number} [lightAbgr] - Light abgr.
+ * @param {number} [thickness] - Thickness.
+ */
 export function drawPixelRing(frame, cx, cy, rx, ry, colorAbgr, lightAbgr = 0, thickness = 1) {
   const steps = Math.max(16, Math.ceil(Math.max(rx, ry) * 6));
   for (let i = 0; i < steps; i++) {
@@ -163,7 +233,17 @@ export function drawPixelRing(frame, cx, cy, rx, ry, colorAbgr, lightAbgr = 0, t
   }
 }
 
-/** Draws a Bresenham integer pixel line. */
+/**
+ * Draws a Bresenham integer pixel line.
+ * @param {number} frame - Frame.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} colorAbgr - Color abgr.
+ * @param {number} [lightAbgr] - Light abgr.
+ * @param {number} [width] - Width.
+ */
 export function drawPixelLine(frame, x0, y0, x1, y1, colorAbgr, lightAbgr = 0, width = 1) {
   let ix0 = Math.round(x0);
   let iy0 = Math.round(y0);
@@ -194,7 +274,15 @@ export function drawPixelLine(frame, x0, y0, x1, y1, colorAbgr, lightAbgr = 0, w
   }
 }
 
-/** Draws a 4-point pixel sparkle / glint star. */
+/**
+ * Draws a 4-point pixel sparkle / glint star.
+ * @param {number} frame - Frame.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} armLen - Arm len.
+ * @param {*} colorAbgr - Color abgr.
+ * @param {number} [lightAbgr] - Light abgr.
+ */
 export function drawPixelSparkle(frame, cx, cy, armLen, colorAbgr, lightAbgr = 0) {
   const n = Math.max(1, Math.round(armLen));
   plotPixel(frame, cx, cy, colorAbgr, lightAbgr);
@@ -209,6 +297,10 @@ export function drawPixelSparkle(frame, cx, cy, armLen, colorAbgr, lightAbgr = 0
 /**
  * Composites `frame.color` and pixel-snapped additive `frame.light` halo
  * into a Uint32Array (or ImageData.data) of matching dimensions.
+ * @param {number} frame - Frame.
+ * @param {*} [outUint32] - Out uint32.
+ * @param {Object} [options] - Options object.
+ * @returns {*}
  */
 export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 0.45 } = {}) {
   const len = frame.w * frame.h;
@@ -262,6 +354,12 @@ export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 
 
 /**
  * Blits a PixelFrame onto a 2D canvas context with crisp nearest-neighbor scaling.
+ * @param {number} frame - Frame.
+ * @param {Object} ctx - Ctx.
+ * @param {number} [destX] - Dest x.
+ * @param {number} [destY] - Dest y.
+ * @param {*} [destW] - Dest w.
+ * @param {*} [destH] - Dest h.
  */
 export function blitPixelFrameToCanvas(
   frame,

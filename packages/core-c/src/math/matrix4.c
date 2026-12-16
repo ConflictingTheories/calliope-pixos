@@ -4,6 +4,10 @@
 
 #define EPSILON 0.000001f
 
+/**
+ * MAT4 identity.
+ * @return mat4 result.
+ */
 mat4 mat4_identity(void) {
     mat4 out;
     memset(out.m, 0, sizeof(float) * 16);
@@ -14,6 +18,14 @@ mat4 mat4_identity(void) {
     return out;
 }
 
+/**
+ * MAT4 perspective.
+ * @param fovy Fovy.
+ * @param aspect Aspect.
+ * @param near Near.
+ * @param far Far.
+ * @return mat4 result.
+ */
 mat4 mat4_perspective(float fovy, float aspect, float near, float far) {
     mat4 out = mat4_identity();
     float f = 1.0f / tanf(fovy / 2.0f);
@@ -26,6 +38,13 @@ mat4 mat4_perspective(float fovy, float aspect, float near, float far) {
     return out;
 }
 
+/**
+ * Look at for MAT4.
+ * @param eye Eye.
+ * @param center Center.
+ * @param up Up.
+ * @return mat4 result.
+ */
 mat4 mat4_look_at(vec3 eye, vec3 center, vec3 up) {
     mat4 out;
     
@@ -59,6 +78,12 @@ mat4 mat4_look_at(vec3 eye, vec3 center, vec3 up) {
     return out;
 }
 
+/**
+ * Translate for MAT4.
+ * @param m M.
+ * @param v V.
+ * @return mat4 result.
+ */
 mat4 mat4_translate(mat4 m, vec3 v) {
     mat4 out = m;
     out.m[12] = m.m[0] * v.x + m.m[4] * v.y + m.m[8] * v.z + m.m[12];
@@ -68,6 +93,13 @@ mat4 mat4_translate(mat4 m, vec3 v) {
     return out;
 }
 
+/**
+ * Rotate for MAT4.
+ * @param m M.
+ * @param rad Rad.
+ * @param axis Axis.
+ * @return mat4 result.
+ */
 mat4 mat4_rotate(mat4 m, float rad, vec3 axis) {
     mat4 out;
     float len = vec3_length(axis);
@@ -111,6 +143,12 @@ mat4 mat4_rotate(mat4 m, float rad, vec3 axis) {
     return out;
 }
 
+/**
+ * Multiply for MAT4.
+ * @param a A.
+ * @param b B.
+ * @return mat4 result.
+ */
 mat4 mat4_multiply(mat4 a, mat4 b) {
     mat4 out;
     for (int i = 0; i < 4; i++) {
@@ -124,10 +162,25 @@ mat4 mat4_multiply(mat4 a, mat4 b) {
     return out;
 }
 
+/**
+ * Set for MAT4.
+ * @param dest Dest.
+ * @param src Src.
+ */
 void mat4_set(mat4* dest, mat4 src) {
     memcpy(dest->m, src.m, sizeof(float) * 16);
 }
 
+/**
+ * MAT4 ortho.
+ * @param left Left.
+ * @param right Right.
+ * @param bottom Bottom.
+ * @param top Top.
+ * @param near Near.
+ * @param far Far.
+ * @return mat4 result.
+ */
 mat4 mat4_ortho(float left, float right, float bottom, float top, float near, float far) {
     mat4 out = mat4_identity();
     
@@ -146,6 +199,12 @@ mat4 mat4_ortho(float left, float right, float bottom, float top, float near, fl
     return out;
 }
 
+/**
+ * Scale for MAT4.
+ * @param m M.
+ * @param v V.
+ * @return mat4 result.
+ */
 mat4 mat4_scale(mat4 m, vec3 v) {
     mat4 out = m;
     out.m[0] *= v.x;

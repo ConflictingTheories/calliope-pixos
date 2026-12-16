@@ -753,6 +753,11 @@ export function normalizeVfxStepsToTracks(steps) {
   });
 }
 
+/**
+ * Compiles VFX to PXC.
+ * @param {*} vfxDef - VFX def.
+ * @returns {string}
+ */
 export function compileVfxToPxc(vfxDef) {
   if (!vfxDef || typeof vfxDef !== 'object') return '@end';
   const name = vfxDef.name || vfxDef.id || 'VFX';

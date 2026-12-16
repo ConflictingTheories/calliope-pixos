@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './ButtonToolbar.css';
 
+/**
+ * Renders the ButtonToolbar component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function ButtonToolbar({ children, className = '', style, ...props }) {
   return (
     <div className={`px-btn-toolbar ${className}`} style={style} {...props}>

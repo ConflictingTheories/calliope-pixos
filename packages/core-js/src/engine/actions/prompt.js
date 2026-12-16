@@ -12,7 +12,13 @@
 \*                                                 */
 
 export default {
-  // Initialize Dialogue Object
+  /**
+   * Initialize Dialogue Object.
+   * @param {Object} menu - Menu.
+   * @param {*} activeMenus - Active menus.
+   * @param {boolean} [scrolling] - Scrolling.
+   * @param {Object} [options] - Options.
+   */
   init: function (menu, activeMenus, scrolling = true, options = {}) {
     this.engine = this.sprite.engine;
     this.text = '';
@@ -29,7 +35,11 @@ export default {
     this.selectedMenuId = null;
     this.isTouched = false;
   },
-  // Update & Scroll
+  /**
+   * Update & Scroll.
+   * @param {number} time - Time.
+   * @returns {*}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     // Check for autoclose (manual triggers and sections implemented in dialogue.js)
@@ -76,12 +86,19 @@ export default {
     return this.completed;
   },
 
+  /**
+   * Handles unhook listener.
+   */
   unhookListener: function () {
     // remove listener
     this.engine.inputManager.gamepad.removeListener(this.listenerId);
     this.listenerId = null;
   },
 
+  /**
+   * Handles hook listener.
+   * @returns {Object}
+   */
   hookListener: function () {
     /**
      * Normalize event to extract touches array.
@@ -178,7 +195,10 @@ export default {
       mouseup,
     };
   },
-  // Handle Keyboard & Mouse & Touch
+  /**
+   * Handle Keyboard & Mouse & Touch.
+   * @param {number} time - Time.
+   */
   checkInput: function (time) {
     // Mouse / touch: tap to submit the prompt (virtual keyboard handled by OS)
     // Touch state is tracked via hookListener() touchstart/touchend handlers.

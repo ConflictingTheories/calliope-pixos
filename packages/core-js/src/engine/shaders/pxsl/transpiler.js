@@ -38,6 +38,10 @@ const TokenType = {
  * PXSL Lexer - Tokenizes PXSL source code
  */
 class PXSLLexer {
+  /**
+   * Creates a new PXSLLexer instance.
+   * @param {string} source - Source.
+   */
   constructor(source) {
     this.source = source;
     this.pos = 0;
@@ -46,10 +50,19 @@ class PXSLLexer {
     this.tokens = [];
   }
 
+  /**
+   * Handles peek.
+   * @param {number} [offset] - Offset.
+   * @returns {*}
+   */
   peek(offset = 0) {
     return this.source[this.pos + offset];
   }
 
+  /**
+   * Handles advance.
+   * @returns {*}
+   */
   advance() {
     const char = this.source[this.pos++];
     if (char === '\n') {
@@ -61,32 +74,63 @@ class PXSLLexer {
     return char;
   }
 
+  /**
+   * Checks whether at end.
+   * @returns {boolean}
+   */
   isAtEnd() {
     return this.pos >= this.source.length;
   }
 
+  /**
+   * Checks whether alpha.
+   * @param {*} char - Char.
+   * @returns {boolean}
+   */
   isAlpha(char) {
     return /[a-zA-Z_]/.test(char);
   }
 
+  /**
+   * Checks whether alpha numeric.
+   * @param {*} char - Char.
+   * @returns {boolean}
+   */
   isAlphaNumeric(char) {
     return /[a-zA-Z0-9_]/.test(char);
   }
 
+  /**
+   * Checks whether digit.
+   * @param {*} char - Char.
+   * @returns {boolean}
+   */
   isDigit(char) {
     return /[0-9]/.test(char);
   }
 
+  /**
+   * Checks whether whitespace.
+   * @param {*} char - Char.
+   * @returns {boolean}
+   */
   isWhitespace(char) {
     return /[ \t\r]/.test(char);
   }
 
+  /**
+   * Handles skip whitespace.
+   */
   skipWhitespace() {
     while (!this.isAtEnd() && this.isWhitespace(this.peek())) {
       this.advance();
     }
   }
 
+  /**
+   * Reads string.
+   * @returns {Object}
+   */
   readString() {
     const quote = this.advance(); // consume opening quote
     let value = '';
@@ -102,6 +146,10 @@ class PXSLLexer {
     return { type: TokenType.STRING, value, line: this.line, col: this.col };
   }
 
+  /**
+   * Reads number.
+   * @returns {Object}
+   */
   readNumber() {
     let value = '';
     const startCol = this.col;
@@ -129,6 +177,10 @@ class PXSLLexer {
     return { type: TokenType.NUMBER, value, line: this.line, col: startCol };
   }
 
+  /**
+   * Reads identifier.
+   * @returns {Object}
+   */
   readIdentifier() {
     let value = '';
     const startCol = this.col;
@@ -164,6 +216,10 @@ class PXSLLexer {
     return { type: TokenType.IDENTIFIER, value, line: this.line, col: startCol };
   }
 
+  /**
+   * Reads directive.
+   * @returns {Object}
+   */
   readDirective() {
     this.advance(); // consume @
     let value = '@';
@@ -173,6 +229,10 @@ class PXSLLexer {
     return { type: TokenType.DIRECTIVE, value, line: this.line, col: this.col };
   }
 
+  /**
+   * Reads line comment.
+   * @returns {Object}
+   */
   readLineComment() {
     let value = '';
     this.advance(); // consume first /
@@ -183,6 +243,10 @@ class PXSLLexer {
     return { type: TokenType.COMMENT, value: '//' + value, line: this.line, col: this.col };
   }
 
+  /**
+   * Reads block comment.
+   * @returns {Object}
+   */
   readBlockComment() {
     let value = '';
     this.advance(); // consume /
@@ -197,6 +261,10 @@ class PXSLLexer {
     return { type: TokenType.COMMENT, value: '/*' + value + '*/', line: this.line, col: this.col };
   }
 
+  /**
+   * Handles tokenize.
+   * @returns {*}
+   */
   tokenize() {
     while (!this.isAtEnd()) {
       this.skipWhitespace();
@@ -298,6 +366,10 @@ class PXSLLexer {
  * PXSL Parser - Parses tokens into an AST
  */
 class PXSLParser {
+  /**
+   * Creates a new PXSLParser instance.
+   * @param {Array} tokens - Tokens.
+   */
   constructor(tokens) {
     this.tokens = tokens.filter(t => t.type !== TokenType.NEWLINE && t.type !== TokenType.COMMENT);
     this.pos = 0;
@@ -309,18 +381,37 @@ class PXSLParser {
     };
   }
 
+  /**
+   * Handles peek.
+   * @param {number} [offset] - Offset.
+   * @returns {*}
+   */
   peek(offset = 0) {
     return this.tokens[this.pos + offset];
   }
 
+  /**
+   * Handles advance.
+   * @returns {*}
+   */
   advance() {
     return this.tokens[this.pos++];
   }
 
+  /**
+   * Checks whether at end.
+   * @returns {boolean}
+   */
   isAtEnd() {
     return this.pos >= this.tokens.length || this.peek().type === TokenType.EOF;
   }
 
+  /**
+   * Handles expect.
+   * @param {string} type - Type.
+   * @param {*} [value] - Value.
+   * @returns {*}
+   */
   expect(type, value = null) {
     const token = this.peek();
     if (token.type !== type || (value !== null && token.value !== value)) {
@@ -331,6 +422,12 @@ class PXSLParser {
     return this.advance();
   }
 
+  /**
+   * Handles match.
+   * @param {string} type - Type.
+   * @param {*} [value] - Value.
+   * @returns {null}
+   */
   match(type, value = null) {
     const token = this.peek();
     if (token.type === type && (value === null || token.value === value)) {
@@ -339,6 +436,10 @@ class PXSLParser {
     return null;
   }
 
+  /**
+   * Parses the input.
+   * @returns {*}
+   */
   parse() {
     while (!this.isAtEnd()) {
       const token = this.peek();
@@ -354,6 +455,9 @@ class PXSLParser {
     return this.ast;
   }
 
+  /**
+   * Parses directive.
+   */
   parseDirective() {
     const directive = this.advance();
 
@@ -379,6 +483,11 @@ class PXSLParser {
     }
   }
 
+  /**
+   * Parses shader block.
+   * @param {string} type - Type.
+   * @returns {*}
+   */
   parseShaderBlock(type) {
     const block = {
       type,
@@ -430,6 +539,10 @@ class PXSLParser {
     return block;
   }
 
+  /**
+   * Handles expect identifier name.
+   * @returns {*}
+   */
   expectIdentifierName() {
     const token = this.peek();
     // Allow semantic type aliases (e.g. `normal`, `color`, `texture`) as variable names
@@ -441,6 +554,11 @@ class PXSLParser {
     );
   }
 
+  /**
+   * Parses variable decl.
+   * @param {string} kind - Kind.
+   * @returns {Object}
+   */
   parseVariableDecl(kind) {
     this.advance(); // consume keyword (input/output/uniform/let)
     const name = this.expectIdentifierName().value;
@@ -464,6 +582,10 @@ class PXSLParser {
     return { kind, name, type, arraySize, defaultValue };
   }
 
+  /**
+   * Parses const decl.
+   * @returns {Object}
+   */
   parseConstDecl() {
     this.advance(); // consume 'const'
     const name = this.expectIdentifierName().value;
@@ -472,6 +594,10 @@ class PXSLParser {
     return { name, value };
   }
 
+  /**
+   * Parses main block.
+   * @returns {string}
+   */
   parseMainBlock() {
     this.advance(); // consume 'main'
     this.expect(TokenType.PUNCTUATION, '{');
@@ -504,6 +630,10 @@ class PXSLParser {
     return lines.join('\n');
   }
 
+  /**
+   * Parses expression.
+   * @returns {string}
+   */
   parseExpression() {
     // Simple expression parser - collects tokens until we hit a statement terminator
     let expr = '';
@@ -537,6 +667,10 @@ class PXSLParser {
     return expr.trim();
   }
 
+  /**
+   * Parses effect block.
+   * @returns {Object}
+   */
   parseEffectBlock() {
     const name = this.expect(TokenType.STRING).value;
     this.expect(TokenType.PUNCTUATION, '{');
@@ -570,11 +704,19 @@ class PXSLParser {
  * PXSL Code Generator - Generates GLSL from AST
  */
 class PXSLCodeGenerator {
+  /**
+   * Creates a new PXSLCodeGenerator instance.
+   * @param {*} ast - AST.
+   */
   constructor(ast) {
     this.ast = ast;
     this.usedBuiltins = new Set();
   }
 
+  /**
+   * Handles generate.
+   * @returns {*}
+   */
   generate() {
     const result = {
       name: this.ast.shaderName,
@@ -593,6 +735,12 @@ class PXSLCodeGenerator {
     return result;
   }
 
+  /**
+   * Handles generate shader.
+   * @param {boolean} block - Block.
+   * @param {string} type - Type.
+   * @returns {string}
+   */
   generateShader(block, type) {
     const lines = [];
     this.usedBuiltins.clear();
@@ -670,6 +818,10 @@ class PXSLCodeGenerator {
     return lines.join('\n');
   }
 
+  /**
+   * Handles scan for builtins.
+   * @param {string} code - Code.
+   */
   scanForBuiltins(code) {
     // List of PXSL builtin function names
     const builtinNames = Object.keys(PXSL_BUILTINS);
@@ -691,6 +843,10 @@ class PXSLCodeGenerator {
     }
   }
 
+  /**
+   * Handles generate builtins.
+   * @returns {string}
+   */
   generateBuiltins() {
     const code = [];
 
@@ -710,6 +866,11 @@ class PXSLCodeGenerator {
     return code.join('\n\n');
   }
 
+  /**
+   * Handles strip outer parens.
+   * @param {*} expr - Expr.
+   * @returns {*}
+   */
   _stripOuterParens(expr) {
     let s = String(expr || '').trim();
     while (s.startsWith('(') && s.endsWith(')')) {
@@ -729,6 +890,12 @@ class PXSLCodeGenerator {
     return s;
   }
 
+  /**
+   * Splits top level.
+   * @param {*} expr - Expr.
+   * @param {*} matcher - Matcher.
+   * @returns {Array}
+   */
   _splitTopLevel(expr, matcher) {
     const parts = [];
     let depth = 0;
@@ -746,6 +913,11 @@ class PXSLCodeGenerator {
     return parts.filter(Boolean);
   }
 
+  /**
+   * Handles promote type.
+   * @param {*} types - Types.
+   * @returns {*}
+   */
   _promoteType(types) {
     const rank = {
       float: 1,
@@ -771,6 +943,12 @@ class PXSLCodeGenerator {
     return best;
   }
 
+  /**
+   * Handles infer local type.
+   * @param {*} expression - Expression.
+   * @param {*} valueTypes - Value types.
+   * @returns {string}
+   */
   _inferLocalType(expression, valueTypes) {
     const expr = this._stripOuterParens(expression);
     if (!expr) return 'float';
@@ -856,6 +1034,13 @@ class PXSLCodeGenerator {
     );
   }
 
+  /**
+   * Transforms main body.
+   * @param {*} body - Body.
+   * @param {boolean} block - Block.
+   * @param {string} type - Type.
+   * @returns {string}
+   */
   transformMainBody(body, block, type) {
     const valueTypes = new Map();
     for (const d of [...block.inputs, ...block.outputs, ...block.uniforms, ...block.locals]) {

@@ -6,6 +6,11 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import './Panel.css';
 
+/**
+ * Renders the Panel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Panel({
   header,
   children,

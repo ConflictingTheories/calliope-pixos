@@ -10,6 +10,12 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const outputPath = path.join(root, 'elemental-trials.pxz');
 const zip = new JSZip();
 
+/**
+ * Lists files.
+ * @param {*} directory - Directory.
+ * @param {Function} [predicate] - Predicate.
+ * @returns {Array}
+ */
 function listFiles(directory, predicate = () => true) {
   const absolute = path.join(root, directory);
   if (!fs.existsSync(absolute)) return [];
@@ -21,6 +27,12 @@ function listFiles(directory, predicate = () => true) {
   });
 }
 
+/**
+ * Handles ids from directories.
+ * @param {*} directory - Directory.
+ * @param {*} requiredFile - Required file.
+ * @returns {*}
+ */
 function idsFromDirectories(directory, requiredFile) {
   return fs
     .readdirSync(path.join(root, directory), { withFileTypes: true })
@@ -32,10 +44,21 @@ function idsFromDirectories(directory, requiredFile) {
     .sort();
 }
 
+/**
+ * Handles image path.
+ * @param {*} file - File.
+ * @returns {boolean}
+ */
 function imagePath(file) {
   return /\.(?:bmp|gif|jpe?g|png|svg|webp)$/i.test(file);
 }
 
+/**
+ * Handles paths with extension.
+ * @param {*} directory - Directory.
+ * @param {*} extension - Extension.
+ * @returns {*}
+ */
 function pathsWithExtension(directory, extension) {
   return listFiles(directory, file => path.extname(file).toLowerCase() === extension).sort();
 }

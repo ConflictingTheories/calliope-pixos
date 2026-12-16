@@ -139,10 +139,18 @@ export default class CharacterSheet {
     }
   }
 
+  /**
+   * Handles notify change.
+   */
   _notifyChange() {
     this._onChange?.(this);
   }
 
+  /**
+   * Resolves item instance.
+   * @param {string} itemOrId - Item or ID.
+   * @returns {Item|null}
+   */
   _resolveItemInstance(itemOrId) {
     if (!itemOrId) return null;
     if (itemOrId instanceof Item) return itemOrId;
@@ -186,6 +194,9 @@ export default class CharacterSheet {
 
   /**
    * Adds an item to the character's inventory.
+   * @param {*} itemIdOrDef - Item ID or def.
+   * @param {number} [quantity] - Quantity.
+   * @returns {boolean}
    */
   giveItem(itemIdOrDef, quantity = 1) {
     const def =
@@ -198,12 +209,24 @@ export default class CharacterSheet {
     return ok;
   }
 
+  /**
+   * Removes item.
+   * @param {string} itemId - Item ID.
+   * @param {number} [quantity] - Quantity.
+   * @returns {*}
+   */
   removeItem(itemId, quantity = 1) {
     const ok = this.inventory.removeItem(itemId, quantity);
     if (ok) this._notifyChange();
     return ok;
   }
 
+  /**
+   * Checks whether item.
+   * @param {string} itemId - Item ID.
+   * @param {number} [quantity] - Quantity.
+   * @returns {*}
+   */
   hasItem(itemId, quantity = 1) {
     return this.inventory.hasItem(itemId, quantity);
   }
@@ -310,18 +333,40 @@ export default class CharacterSheet {
     return true;
   }
 
+  /**
+   * Applies status.
+   * @param {*} statusIdOrDef - Status ID or def.
+   * @param {Object} [opts] - Opts.
+   * @returns {*}
+   */
   applyStatus(statusIdOrDef, opts = {}) {
     return this.statuses.apply(statusIdOrDef, opts);
   }
 
+  /**
+   * Removes status.
+   * @param {string} statusId - Status ID.
+   * @returns {*}
+   */
   removeStatus(statusId) {
     return this.statuses.remove(statusId);
   }
 
+  /**
+   * Checks whether status.
+   * @param {string} statusId - Status ID.
+   * @returns {boolean}
+   */
   hasStatus(statusId) {
     return this.statuses.has(statusId);
   }
 
+  /**
+   * Handles modify resource.
+   * @param {string} resourceId - Resource ID.
+   * @param {number} delta - Delta.
+   * @returns {*}
+   */
   modifyResource(resourceId, delta) {
     const derived = this.getDerivedStats();
     const resDef = (this.schema.resources || []).find(r => r.id === resourceId);
@@ -332,6 +377,9 @@ export default class CharacterSheet {
     return next;
   }
 
+  /**
+   * Clamps resources.
+   */
   clampResources() {
     const derived = this.getDerivedStats();
     for (const res of this.schema.resources || []) {
@@ -344,6 +392,10 @@ export default class CharacterSheet {
     }
   }
 
+  /**
+   * Handles tick turn.
+   * @returns {*}
+   */
   tickTurn() {
     const res = this.statuses.tickTurn((resourceId, delta) => {
       this.modifyResource(resourceId, delta);
@@ -351,6 +403,11 @@ export default class CharacterSheet {
     return res;
   }
 
+  /**
+   * Handles tick time.
+   * @param {*} dtSec - Dt sec.
+   * @returns {*}
+   */
   tickTime(dtSec) {
     return this.statuses.tickTime(dtSec, (resourceId, delta) => {
       this.modifyResource(resourceId, delta);
@@ -381,6 +438,9 @@ export default class CharacterSheet {
     }
   }
 
+  /**
+   * Clears modifiers.
+   */
   clearModifiers() {
     if (this.statModifiers.length > 0) {
       this.statModifiers = [];
@@ -389,6 +449,11 @@ export default class CharacterSheet {
     }
   }
 
+  /**
+   * Handles exp for next level.
+   * @param {number} [level] - Level.
+   * @returns {number}
+   */
   expForNextLevel(level = this.level) {
     return Math.round(25 * Math.pow(Math.max(1, level), 1.35));
   }
@@ -578,6 +643,7 @@ export default class CharacterSheet {
   /**
    * Pushes resolved appearance + equipment + status overlays onto a live Sprite.
    * @param {import('../scene/sprite.js').default} sprite
+   * @returns {Promise<void>}
    */
   async syncToSprite(sprite) {
     if (!sprite) return;
@@ -595,6 +661,10 @@ export default class CharacterSheet {
     }
   }
 
+  /**
+   * Handles serialize.
+   * @returns {Object}
+   */
   serialize() {
     const serializedEquip = {};
     for (const [slotId, item] of Object.entries(this.equipment)) {
@@ -629,6 +699,14 @@ export default class CharacterSheet {
     };
   }
 
+  /**
+   * Handles deserialize.
+   * @param {Object} data - Data.
+   * @param {Object} [schema] - Schema.
+   * @param {*} [itemCatalog] - Item catalog.
+   * @param {Function} [onChange] - On change.
+   * @returns {*}
+   */
   static deserialize(data, schema = null, itemCatalog = null, onChange = null) {
     const sheet = new CharacterSheet(
       {

@@ -52,6 +52,7 @@ export default class Action {
   /**
    * Initializes the action on load.
    * @param {*} args - Initialization arguments.
+   * @returns {Promise<void>}
    */
   async onLoad(args) {
     await this.init.apply(this, args);

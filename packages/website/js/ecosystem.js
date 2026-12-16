@@ -33,10 +33,18 @@
     gameUniverse: initialUniverse,
   };
 
+  /**
+   * Returns the current site configuration.
+   * @returns {*}
+   */
   function site() {
     return window.PixoSpritzSite;
   }
 
+  /**
+   * Loads session.
+   * @returns {null}
+   */
   function loadSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
@@ -51,6 +59,11 @@
     }
   }
 
+  /**
+   * Saves session.
+   * @param {Object} session - Session.
+   * @param {Object} [options] - Options object.
+   */
   function saveSession(session, { isPreview = false } = {}) {
     state.session = session;
     try {
@@ -68,6 +81,10 @@
     }
   }
 
+  /**
+   * Loads local overlay.
+   * @returns {Object}
+   */
   function loadLocalOverlay() {
     try {
       const raw = localStorage.getItem(LOCAL_STATE_KEY);
@@ -77,6 +94,10 @@
     }
   }
 
+  /**
+   * Saves local overlay.
+   * @param {Object} overlay - Overlay.
+   */
   function saveLocalOverlay(overlay) {
     try {
       localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(overlay));
@@ -85,6 +106,12 @@
     }
   }
 
+  /**
+   * Handles API fetch.
+   * @param {string} path - Path.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
+   */
   async function apiFetch(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (state.session?.token) {
@@ -96,6 +123,10 @@
     return data;
   }
 
+  /**
+   * Loads catalog metadata.
+   * @returns {Promise<void>}
+   */
   async function loadCatalogMetadata() {
     try {
       const res = await fetch('catalog.json');
@@ -112,6 +143,10 @@
     }
   }
 
+  /**
+   * Loads ecosystem data.
+   * @returns {Promise<void>}
+   */
   async function loadEcosystemData() {
     await loadCatalogMetadata();
 
@@ -145,6 +180,10 @@
     renderAll();
   }
 
+  /**
+   * Gets owned ids.
+   * @returns {*}
+   */
   function getOwnedIds() {
     const set = new Set();
     if (state.session?.user?.purchasedItemIds) {
@@ -155,6 +194,11 @@
     return set;
   }
 
+  /**
+   * Handles universe stats.
+   * @param {string} universeId - Universe ID.
+   * @returns {Object}
+   */
   function universeStats(universeId) {
     let spritzCount = 0;
     let packCount = 0;
@@ -168,6 +212,9 @@
 
   /* ---------- Homepage Hero Cartridge Showcase ---------- */
 
+  /**
+   * Renders hero showcase.
+   */
   function renderHeroShowcase() {
     const stage = document.getElementById('heroCartridgeStage');
     if (!stage) return;
@@ -251,6 +298,11 @@
 
   /* ---------- Shared Card Builders ---------- */
 
+  /**
+   * Builds game card.
+   * @param {Object} item - Item.
+   * @returns {string}
+   */
   function buildGameCard(item) {
     const { esc, formatPrice, consolePlayUrl, studioRemixUrl, resolveSitePath, worldArtworkUrl } =
       site();
@@ -299,6 +351,11 @@
       </article>`;
   }
 
+  /**
+   * Builds asset card.
+   * @param {Object} item - Item.
+   * @returns {string}
+   */
   function buildAssetCard(item) {
     const { esc, formatPrice, resolveSitePath, studioPackImportUrl, packArtworkUrl } = site();
     const uni = state.universes.find(u => u.id === item.universeId);
@@ -346,6 +403,9 @@
 
   /* ---------- Homepage Featured Grids ---------- */
 
+  /**
+   * Renders home previews.
+   */
   function renderHomePreviews() {
     const homeGames = document.getElementById('homeFeaturedGames');
     if (homeGames) {
@@ -360,6 +420,9 @@
     }
   }
 
+  /**
+   * Renders announcements.
+   */
   function renderAnnouncements() {
     const el = document.getElementById('announcementsGrid');
     if (!el) return;
@@ -379,6 +442,9 @@
       .join('');
   }
 
+  /**
+   * Renders tutorials.
+   */
   function renderTutorials() {
     const el = document.getElementById('tutorialsGrid');
     if (!el) return;
@@ -401,6 +467,9 @@
 
   /* ---------- Universes ---------- */
 
+  /**
+   * Renders universes.
+   */
   function renderUniverses() {
     const el = document.getElementById('universesGrid');
     if (el) {
@@ -466,6 +535,9 @@
     syncGameUniversePills();
   }
 
+  /**
+   * Synchronizes game universe pills.
+   */
   function syncGameUniversePills() {
     const pillsEl = document.getElementById('gameUniversePills');
     if (!pillsEl) return;
@@ -493,6 +565,9 @@
 
   /* ---------- Asset Library & Game Gallery ---------- */
 
+  /**
+   * Renders asset store.
+   */
   function renderAssetStore() {
     const el = document.getElementById('assetStoreGrid');
     if (!el) return;
@@ -524,6 +599,9 @@
     el.innerHTML = assets.map(buildAssetCard).join('');
   }
 
+  /**
+   * Renders game store.
+   */
   function renderGameStore() {
     const el = document.getElementById('gameStoreGrid');
     if (!el) return;
@@ -556,6 +634,9 @@
 
   /* ---------- Creator Portal ---------- */
 
+  /**
+   * Renders creator dashboard.
+   */
   function renderCreatorDashboard() {
     const navAccountBtn = document.getElementById('navAccountLink');
     if (navAccountBtn) {
@@ -668,6 +749,9 @@
     }
   }
 
+  /**
+   * Renders all.
+   */
   function renderAll() {
     renderHeroShowcase();
     renderHomePreviews();
@@ -679,6 +763,9 @@
     renderCreatorDashboard();
   }
 
+  /**
+   * Wires events.
+   */
   function wireEvents() {
     document.getElementById('assetSearchInput')?.addEventListener('input', e => {
       state.assetQuery = e.target.value;
@@ -981,6 +1068,10 @@
     });
   }
 
+  /**
+   * Refreshes dashboard from API.
+   * @returns {Promise<void>}
+   */
   async function refreshDashboardFromApi() {
     if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
       state.dashboardStats = null;

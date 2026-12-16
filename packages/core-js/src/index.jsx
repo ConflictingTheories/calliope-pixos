@@ -20,6 +20,11 @@ import SpritzProvider from '@Spritz/player.js';
 // Style Plugin
 import './css/pixos.css';
 
+/**
+ * Renders the Pixos component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function Pixos({
   zipData,
   preValidatedArchive,

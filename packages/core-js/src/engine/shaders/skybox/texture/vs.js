@@ -11,6 +11,10 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+/**
+ * Handles vs.
+ * @returns {string}
+ */
 export default function vs() {
   return `#version 300 es
 in vec3 aVertexPosition;

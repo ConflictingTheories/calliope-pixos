@@ -26,6 +26,11 @@ import { AtmosphereAndLensPanel } from './AtmosphereAndLensPanel.jsx';
 import { ProceduralZonePanel } from './ProceduralZonePanel.jsx';
 import { CellAttributesPanel } from './CellAttributesPanel.jsx';
 
+/**
+ * Renders the MapLayerInspector component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function MapLayerInspector({
   editorMode,
   editorModeMachine,

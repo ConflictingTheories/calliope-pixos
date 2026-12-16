@@ -10,6 +10,11 @@ import { useCallback } from 'react';
 import { paintStart, paintMove, paintEnd } from '../mapEditorMachines.js';
 import { screenToCell } from '../render/mapWebGLRenderer.js';
 
+/**
+ * React hook that manages map viewport interaction.
+ * @param {Object} options - Options object.
+ * @returns {Object}
+ */
 export function useMapViewportInteraction({
   cells,
   heights,

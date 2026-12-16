@@ -24,6 +24,11 @@ const DEFAULT_MATERIAL = {
   metallic: 0.0,
 };
 
+/**
+ * Renders the UvSlider component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function UvSlider({ label, value, min, max, step = 0.05, onChange }) {
   const num = Number.isFinite(Number(value)) ? Number(value) : min;
   return (
@@ -54,6 +59,11 @@ UvSlider.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+/**
+ * Renders the TileUvMaterialPanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function TileUvMaterialPanel({
   image,
   tileSize,

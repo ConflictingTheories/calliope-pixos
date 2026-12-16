@@ -48,6 +48,11 @@ static const char* BLOCKED_IO[] = {
     NULL
 };
 
+/**
+ * Removes globals.
+ * @param L L.
+ * @param names Names.
+ */
 static void remove_globals(lua_State* L, const char** names) {
     for (int i = 0; names[i]; i++) {
         lua_pushnil(L);
@@ -55,6 +60,12 @@ static void remove_globals(lua_State* L, const char** names) {
     }
 }
 
+/**
+ * Removes table funcs.
+ * @param L L.
+ * @param table Table.
+ * @param funcs Funcs.
+ */
 static void remove_table_funcs(lua_State* L, const char* table,
                                const char** funcs) {
     lua_getglobal(L, table);
@@ -69,6 +80,10 @@ static void remove_table_funcs(lua_State* L, const char* table,
     lua_pop(L, 1);
 }
 
+/**
+ * Apply for LUA sandbox.
+ * @param L L.
+ */
 void lua_sandbox_apply(lua_State* L) {
     // Remove dangerous globals
     remove_globals(L, BLOCKED_GLOBALS);
@@ -99,6 +114,11 @@ void lua_sandbox_apply(lua_State* L) {
     lua_setglobal(L, "debug");
 }
 
+/**
+ * Is allowed for LUA sandbox.
+ * @param func_name Func name.
+ * @return bool result.
+ */
 bool lua_sandbox_is_allowed(const char* func_name) {
     if (!func_name) return false;
     for (int i = 0; BLOCKED_GLOBALS[i]; i++) {
@@ -121,6 +141,10 @@ bool lua_sandbox_is_allowed(const char* func_name) {
     return true;
 }
 
+/**
+ * New for LUA sandbox.
+ * @return lua_State* result.
+ */
 lua_State* lua_sandbox_new(void) {
     lua_State* L = luaL_newstate();
     if (!L) return NULL;

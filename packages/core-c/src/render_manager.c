@@ -24,6 +24,10 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/**
+ * Renders manager init shaders.
+ * @param render_manager Render manager.
+ */
 void render_manager_init_shaders(RenderManager* render_manager) {
     // Main shader
     render_manager->main_shader = shader_create(MAIN_VERTEX_SHADER, MAIN_FRAGMENT_SHADER);
@@ -49,6 +53,11 @@ void render_manager_init_shaders(RenderManager* render_manager) {
     render_manager->current_shader = &render_manager->main_shader;
 }
 
+/**
+ * Initializes render manager.
+ * @param render_manager Render manager.
+ * @param engine Engine.
+ */
 void init_render_manager(RenderManager* render_manager, GLEngine* engine) {
     memset(render_manager, 0, sizeof(RenderManager));
     render_manager->engine = engine;
@@ -121,12 +130,22 @@ void init_render_manager(RenderManager* render_manager, GLEngine* engine) {
     printf("RenderManager initialized\n");
 }
 
+/**
+ * Renders manager update projection.
+ * @param render_manager Render manager.
+ * @param width Width.
+ * @param height Height.
+ */
 void render_manager_update_projection(RenderManager* render_manager, int width, int height) {
     float aspect = (float)width / (float)height;
     render_manager->projection_matrix = mat4_perspective(M_PI / 4.0f, aspect, 0.1f, 100.0f);
     glViewport(0, 0, width, height);
 }
 
+/**
+ * Renders manager clear screen.
+ * @param render_manager Render manager.
+ */
 void render_manager_clear_screen(RenderManager* render_manager) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     
@@ -141,6 +160,10 @@ void render_manager_clear_screen(RenderManager* render_manager) {
     render_manager->model_matrix = mat4_identity();
 }
 
+/**
+ * Renders manager activate main shader.
+ * @param render_manager Render manager.
+ */
 void render_manager_activate_main_shader(RenderManager* render_manager) {
     render_manager->current_shader = &render_manager->main_shader;
     render_manager->is_picker_pass = false;
@@ -151,6 +174,10 @@ void render_manager_activate_main_shader(RenderManager* render_manager) {
     light_manager_set_uniforms(&render_manager->light_manager, &render_manager->main_shader);
 }
 
+/**
+ * Renders manager activate sprite shader.
+ * @param render_manager Render manager.
+ */
 void render_manager_activate_sprite_shader(RenderManager* render_manager) {
     render_manager->current_shader = &render_manager->sprite_shader;
     render_manager->is_picker_pass = false;
@@ -158,6 +185,10 @@ void render_manager_activate_sprite_shader(RenderManager* render_manager) {
     render_manager_set_matrix_uniforms(render_manager);
 }
 
+/**
+ * Renders manager activate tile shader.
+ * @param render_manager Render manager.
+ */
 void render_manager_activate_tile_shader(RenderManager* render_manager) {
     render_manager->current_shader = &render_manager->tile_shader;
     render_manager->is_picker_pass = false;
@@ -169,6 +200,10 @@ void render_manager_activate_tile_shader(RenderManager* render_manager) {
                     render_manager->light_manager.ambient_strength);
 }
 
+/**
+ * Renders manager activate picker shader.
+ * @param render_manager Render manager.
+ */
 void render_manager_activate_picker_shader(RenderManager* render_manager) {
     render_manager->current_shader = &render_manager->picker_shader;
     render_manager->is_picker_pass = true;
@@ -176,6 +211,10 @@ void render_manager_activate_picker_shader(RenderManager* render_manager) {
     render_manager_set_matrix_uniforms(render_manager);
 }
 
+/**
+ * Renders manager set matrix uniforms.
+ * @param render_manager Render manager.
+ */
 void render_manager_set_matrix_uniforms(RenderManager* render_manager) {
     Shader* shader = render_manager->current_shader;
     if (!shader) return;
@@ -195,6 +234,10 @@ void render_manager_set_matrix_uniforms(RenderManager* render_manager) {
                    render_manager->camera.position.z);
 }
 
+/**
+ * Renders manager push matrix.
+ * @param render_manager Render manager.
+ */
 void render_manager_push_matrix(RenderManager* render_manager) {
     if (render_manager->matrix_stack_index >= MATRIX_STACK_SIZE - 1) {
         fprintf(stderr, "Matrix stack overflow!\n");
@@ -203,6 +246,10 @@ void render_manager_push_matrix(RenderManager* render_manager) {
     render_manager->model_matrix_stack[render_manager->matrix_stack_index++] = render_manager->model_matrix;
 }
 
+/**
+ * Renders manager pop matrix.
+ * @param render_manager Render manager.
+ */
 void render_manager_pop_matrix(RenderManager* render_manager) {
     if (render_manager->matrix_stack_index <= 0) {
         fprintf(stderr, "Matrix stack underflow!\n");
@@ -211,14 +258,30 @@ void render_manager_pop_matrix(RenderManager* render_manager) {
     render_manager->model_matrix = render_manager->model_matrix_stack[--render_manager->matrix_stack_index];
 }
 
+/**
+ * Renders manager translate.
+ * @param render_manager Render manager.
+ * @param translation Translation.
+ */
 void render_manager_translate(RenderManager* render_manager, vec3 translation) {
     render_manager->model_matrix = mat4_translate(render_manager->model_matrix, translation);
 }
 
+/**
+ * Renders manager rotate.
+ * @param render_manager Render manager.
+ * @param angle Angle.
+ * @param axis Axis.
+ */
 void render_manager_rotate(RenderManager* render_manager, float angle, vec3 axis) {
     render_manager->model_matrix = mat4_rotate(render_manager->model_matrix, angle, axis);
 }
 
+/**
+ * Renders manager scale.
+ * @param render_manager Render manager.
+ * @param scale Scale.
+ */
 void render_manager_scale(RenderManager* render_manager, vec3 scale) {
     // Manual scaling (mat4_scale would need to be added to matrix4.c)
     mat4 scale_mat = mat4_identity();
@@ -228,10 +291,22 @@ void render_manager_scale(RenderManager* render_manager, vec3 scale) {
     render_manager->model_matrix = mat4_multiply(render_manager->model_matrix, scale_mat);
 }
 
+/**
+ * Renders manager reset model matrix.
+ * @param render_manager Render manager.
+ */
 void render_manager_reset_model_matrix(RenderManager* render_manager) {
     render_manager->model_matrix = mat4_identity();
 }
 
+/**
+ * Renders manager create buffer.
+ * @param render_manager Render manager.
+ * @param data Data.
+ * @param size Size.
+ * @param usage Usage.
+ * @return GLuint result.
+ */
 GLuint render_manager_create_buffer(RenderManager* render_manager, const float* data, size_t size, GLenum usage) {
     (void)render_manager;  // Unused for now
     GLuint buffer;
@@ -242,11 +317,19 @@ GLuint render_manager_create_buffer(RenderManager* render_manager, const float* 
     return buffer;
 }
 
+/**
+ * Renders manager reset debug counters.
+ * @param render_manager Render manager.
+ */
 void render_manager_reset_debug_counters(RenderManager* render_manager) {
     render_manager->debug_tiles_count = 0;
     render_manager->debug_sprites_count = 0;
 }
 
+/**
+ * Renders manager destroy.
+ * @param render_manager Render manager.
+ */
 void render_manager_destroy(RenderManager* render_manager) {
     if (!render_manager) return;
     

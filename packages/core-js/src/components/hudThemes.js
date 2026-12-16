@@ -365,6 +365,11 @@ export const HUD_THEME_PRESET_ALIASES = {
   'minimalist-modern': 'tactical-slate',
 };
 
+/**
+ * Resolves preset key.
+ * @param {string} presetId - Preset ID.
+ * @returns {null}
+ */
 function resolvePresetKey(presetId) {
   if (typeof presetId !== 'string') return null;
   if (HUD_THEME_PRESETS[presetId]) return presetId;
@@ -434,6 +439,12 @@ export const HUD_THEME_OPTIONS = {
   ],
 };
 
+/**
+ * Handles to px.
+ * @param {*} val - Val.
+ * @param {string} fallback - Fallback.
+ * @returns {string}
+ */
 function toPx(val, fallback) {
   if (val === undefined || val === null || val === '') return fallback;
   return typeof val === 'number' ? `${val}px` : String(val);
@@ -638,6 +649,14 @@ export const HUD_LAYOUT_OPTIONS = {
   ],
 };
 
+/**
+ * Clamps num.
+ * @param {*} val - Val.
+ * @param {number} min - Min.
+ * @param {number} max - Max.
+ * @param {string} fallback - Fallback.
+ * @returns {number}
+ */
 function clampNum(val, min, max, fallback) {
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;

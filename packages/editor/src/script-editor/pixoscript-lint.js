@@ -37,6 +37,8 @@ const BLOCK_CLOSER = /\bend\b/g;
  * Strip strings and comments so structural checks don't trip on
  * `-- end` inside a comment or `"("` inside a string.
  * Best-effort: handles -- comments, --[[ ]] blocks, '...' "..." strings.
+ * @param {string} src - Src.
+ * @returns {string}
  */
 function stripNoise(src) {
   return src
@@ -161,6 +163,7 @@ export function lintPixoScript(source) {
  * Convert linter diagnostics to Monaco marker format.
  * @param {Array} diagnostics from lintPixoScript
  * @param {object} monacoInstance the monaco module
+ * @returns {Array}
  */
 export function toMonacoMarkers(diagnostics, monacoInstance) {
   const Severity = monacoInstance.MarkerSeverity;

@@ -51,6 +51,11 @@
         /* For simplicity, provide no-op stubs - VBOs still work */
         #define PIXOS_NO_VAO 1
         #ifndef glGenVertexArrays
+            /**
+             * Glgenvertexarrays.
+             * @param n N.
+             * @param arrays Arrays.
+             */
             static inline void glGenVertexArrays(GLsizei n, GLuint* arrays) { 
                 for (GLsizei i = 0; i < n; i++) arrays[i] = 0; 
             }
@@ -123,6 +128,10 @@ typedef GLuint PixosVertexArray;
 #define PIXOS_ATTRIB_COLOR 3
 
 /* Check for GL errors (debug helper) */
+/**
+ * Check GL error for pixos.
+ * @param op Op.
+ */
 static inline void pixos_check_gl_error(const char* op) {
 #ifndef NDEBUG
     GLenum error;

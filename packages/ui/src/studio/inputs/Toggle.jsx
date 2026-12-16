@@ -5,6 +5,11 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import './Toggle.css';
 
+/**
+ * Renders the Toggle component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Toggle({
   checked,
   defaultChecked,

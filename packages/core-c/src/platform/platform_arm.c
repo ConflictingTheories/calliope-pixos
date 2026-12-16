@@ -121,6 +121,9 @@ static void init_input_devices(PlatformContext* ctx);
 static void mount_filesystems(void);
 
 /* Mount essential filesystems (when running as init/PID 1) */
+/**
+ * Mount filesystems.
+ */
 static void mount_filesystems(void) {
     mkdir("/proc", 0755);
     mkdir("/sys", 0755);
@@ -134,6 +137,11 @@ static void mount_filesystems(void) {
 }
 
 /* Find and open DRM device */
+/**
+ * Opens drm device.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int open_drm_device(PlatformContext* ctx) {
     const char* cards[] = {
         "/dev/dri/card0",
@@ -155,6 +163,11 @@ static int open_drm_device(PlatformContext* ctx) {
 }
 
 /* Initialize DRM/KMS */
+/**
+ * Initializes drm.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int init_drm(PlatformContext* ctx) {
     if (open_drm_device(ctx) < 0) return -1;
     
@@ -237,6 +250,11 @@ static int init_drm(PlatformContext* ctx) {
 }
 
 /* Initialize GBM (Generic Buffer Management) */
+/**
+ * Initializes gbm.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int init_gbm(PlatformContext* ctx) {
     ctx->gbm_dev = gbm_create_device(ctx->drm_fd);
     if (!ctx->gbm_dev) {
@@ -262,6 +280,11 @@ static int init_gbm(PlatformContext* ctx) {
 }
 
 /* Initialize EGL */
+/**
+ * Initializes egl.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int init_egl(PlatformContext* ctx) {
     static const EGLint config_attribs[] = {
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
@@ -345,6 +368,11 @@ static int init_egl(PlatformContext* ctx) {
 }
 
 /* Initialize EGL with software rendering (for QEMU/testing) */
+/**
+ * Initializes software egl.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int init_software_egl(PlatformContext* ctx) {
     static const EGLint config_attribs[] = {
         EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
@@ -434,6 +462,11 @@ static int init_software_egl(PlatformContext* ctx) {
 
 /* Initialize DRM dumb buffer for software rendering with visible output */
 /* This works in QEMU without Mesa drivers */
+/**
+ * Initializes dumb buffer.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int init_dumb_buffer(PlatformContext* ctx) {
     /* DRM should already be initialized */
     if (ctx->drm_fd < 0) {
@@ -504,6 +537,11 @@ static int init_dumb_buffer(PlatformContext* ctx) {
 }
 
 /* Initialize Linux framebuffer as fallback for QEMU */
+/**
+ * Initializes linux fb.
+ * @param ctx Ctx.
+ * @return int result.
+ */
 static int init_linux_fb(PlatformContext* ctx) {
     printf("[Platform] Trying Linux framebuffer (/dev/fb0)...\n");
     
@@ -562,6 +600,10 @@ static int init_linux_fb(PlatformContext* ctx) {
 }
 
 /* Initialize input devices (evdev) */
+/**
+ * Initializes input devices.
+ * @param ctx Ctx.
+ */
 static void init_input_devices(PlatformContext* ctx) {
     ctx->input_fd_count = 0;
     
@@ -592,6 +634,11 @@ static void init_input_devices(PlatformContext* ctx) {
 }
 
 /* DRM framebuffer callbacks */
+/**
+ * Destroy callback for drm fb.
+ * @param bo Bo.
+ * @param data Data.
+ */
 static void drm_fb_destroy_callback(struct gbm_bo* bo, void* data) {
     DrmFramebuffer* fb = (DrmFramebuffer*)data;
     if (fb->fb_id) {
@@ -601,6 +648,12 @@ static void drm_fb_destroy_callback(struct gbm_bo* bo, void* data) {
     free(fb);
 }
 
+/**
+ * Get for drm fb.
+ * @param ctx Ctx.
+ * @param bo Bo.
+ * @return DrmFramebuffer* result.
+ */
 static DrmFramebuffer* drm_fb_get(PlatformContext* ctx, struct gbm_bo* bo) {
     DrmFramebuffer* fb = (DrmFramebuffer*)gbm_bo_get_user_data(bo);
     if (fb) return fb;
@@ -627,6 +680,14 @@ static DrmFramebuffer* drm_fb_get(PlatformContext* ctx, struct gbm_bo* bo) {
 }
 
 /* Page flip handler */
+/**
+ * Page flip handler.
+ * @param fd Fd.
+ * @param frame Frame.
+ * @param sec Sec.
+ * @param usec Usec.
+ * @param data Data.
+ */
 static void page_flip_handler(int fd, unsigned int frame,
                               unsigned int sec, unsigned int usec,
                               void* data) {
@@ -640,6 +701,14 @@ static void page_flip_handler(int fd, unsigned int frame,
 
 /* Public API implementation */
 
+/**
+ * Init for platform.
+ * @param width Width.
+ * @param height Height.
+ * @param title Title.
+ * @param fullscreen Fullscreen.
+ * @return PlatformContext* result.
+ */
 PlatformContext* platform_init(int width, int height, const char* title, bool fullscreen) {
     (void)title;   /* No window title on framebuffer */
     (void)fullscreen; /* Always fullscreen */
@@ -785,6 +854,12 @@ PlatformContext* platform_init(int width, int height, const char* title, bool fu
 }
 
 /* Headless mode - no graphics at all, for testing game logic */
+/**
+ * Init headless for platform.
+ * @param width Width.
+ * @param height Height.
+ * @return PlatformContext* result.
+ */
 PlatformContext* platform_init_headless(int width, int height) {
     PlatformContext* ctx = (PlatformContext*)calloc(1, sizeof(PlatformContext));
     if (!ctx) {
@@ -823,6 +898,10 @@ PlatformContext* platform_init_headless(int width, int height) {
     return ctx;
 }
 
+/**
+ * Platform shutdown.
+ * @param ctx Ctx.
+ */
 void platform_shutdown(PlatformContext* ctx) {
     if (!ctx) return;
     
@@ -914,6 +993,11 @@ void platform_shutdown(PlatformContext* ctx) {
     free(ctx);
 }
 
+/**
+ * Get display info for platform.
+ * @param ctx Ctx.
+ * @param info Info.
+ */
 void platform_get_display_info(PlatformContext* ctx, PlatformDisplayInfo* info) {
     if (!ctx || !info) return;
     
@@ -924,6 +1008,10 @@ void platform_get_display_info(PlatformContext* ctx, PlatformDisplayInfo* info) 
     info->refresh_rate = (ctx->software_mode || ctx->headless_mode) ? 60 : ctx->drm_mode.vrefresh;
 }
 
+/**
+ * Swap buffers for platform.
+ * @param ctx Ctx.
+ */
 void platform_swap_buffers(PlatformContext* ctx) {
     if (!ctx || !ctx->initialized) return;
     
@@ -1092,6 +1180,10 @@ void platform_swap_buffers(PlatformContext* ctx) {
     ctx->prev_bo = ctx->current_bo;
 }
 
+/**
+ * Poll events for platform.
+ * @param ctx Ctx.
+ */
 void platform_poll_events(PlatformContext* ctx) {
     if (!ctx) return;
     
@@ -1132,17 +1224,33 @@ void platform_poll_events(PlatformContext* ctx) {
     }
 }
 
+/**
+ * Close for platform should.
+ * @param ctx Ctx.
+ * @return bool result.
+ */
 bool platform_should_close(PlatformContext* ctx) {
     if (!ctx) return true;
     return ctx->should_close;
 }
 
+/**
+ * Set input callback for platform.
+ * @param ctx Ctx.
+ * @param callback Callback.
+ * @param user_data User data.
+ */
 void platform_set_input_callback(PlatformContext* ctx, PlatformInputCallback callback, void* user_data) {
     if (!ctx) return;
     ctx->input_callback = callback;
     ctx->input_user_data = user_data;
 }
 
+/**
+ * Get time for platform.
+ * @param ctx Ctx.
+ * @return double result.
+ */
 double platform_get_time(PlatformContext* ctx) {
     if (!ctx) return 0.0;
     
@@ -1154,25 +1262,51 @@ double platform_get_time(PlatformContext* ctx) {
     return elapsed;
 }
 
+/**
+ * Platform sleep.
+ * @param ms Ms.
+ */
 void platform_sleep(int ms) {
     usleep(ms * 1000);
 }
 
+/**
+ * Platform make current.
+ * @param ctx Ctx.
+ */
 void platform_make_current(PlatformContext* ctx) {
     if (!ctx) return;
     eglMakeCurrent(ctx->egl_display, ctx->egl_surface, ctx->egl_surface, ctx->egl_context);
 }
 
+/**
+ * Set vsync for platform.
+ * @param ctx Ctx.
+ * @param enabled Enabled.
+ */
 void platform_set_vsync(PlatformContext* ctx, bool enabled) {
     if (!ctx) return;
     if (ctx->dumb_mode || ctx->headless_mode) return;  /* No EGL in these modes */
     eglSwapInterval(ctx->egl_display, enabled ? 1 : 0);
 }
 
+/**
+ * Is dumb mode for platform.
+ * @param ctx Ctx.
+ * @return bool result.
+ */
 bool platform_is_dumb_mode(PlatformContext* ctx) {
     return ctx && ctx->dumb_mode;
 }
 
+/**
+ * Get dumb buffer for platform.
+ * @param ctx Ctx.
+ * @param width Width.
+ * @param height Height.
+ * @param pitch Pitch.
+ * @return uint32_t* result.
+ */
 uint32_t* platform_get_dumb_buffer(PlatformContext* ctx, int* width, int* height, int* pitch) {
     if (!ctx || !ctx->dumb_mode || !ctx->dumb_buffer) {
         return NULL;

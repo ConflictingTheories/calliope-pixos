@@ -23,12 +23,20 @@ export default class SharedDataStore {
     }
   }
 
+  /**
+   * Sanitizes key.
+   * @param {*} collection - Collection.
+   * @returns {*}
+   */
   _sanitizeKey(collection) {
     return String(collection || 'default')
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .slice(0, 64);
   }
 
+  /**
+   * Loads from disk.
+   */
   _loadFromDisk() {
     try {
       if (this.filePath && fs.existsSync(this.filePath)) {
@@ -44,6 +52,9 @@ export default class SharedDataStore {
     }
   }
 
+  /**
+   * Saves to disk.
+   */
   _saveToDisk() {
     if (!this.filePath) return;
     try {

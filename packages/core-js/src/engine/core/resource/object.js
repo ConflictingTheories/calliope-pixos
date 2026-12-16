@@ -936,6 +936,7 @@ export default class ModelObject extends Loadable {
   /**
    * Add Action to Queue
    * @param {*} action
+   * @returns {Promise<void>}
    */
   async addAction(action) {
     action = await Promise.resolve(action);

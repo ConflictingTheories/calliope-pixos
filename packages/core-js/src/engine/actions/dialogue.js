@@ -26,7 +26,12 @@
  *   - onComplete: function - Callback when all dialogue completes
  */
 export default {
-  // Initialize Dialogue Object
+  /**
+   * Initialize Dialogue Object.
+   * @param {string} text - Text.
+   * @param {boolean} [scrolling] - Scrolling.
+   * @param {Object} [options] - Options.
+   */
   init: function (text, scrolling = true, options = {}) {
     this.engine = this.sprite.engine;
     this.text = text; // holds queue of dialogue
@@ -107,7 +112,11 @@ export default {
     return false;
   },
 
-  // Update & Scroll
+  /**
+   * Update & Scroll.
+   * @param {number} time - Time.
+   * @returns {*}
+   */
   tick: function (time) {
     if (!this.loaded) return;
 
@@ -159,7 +168,10 @@ export default {
     this.sprite.speak(this.displayText, false, this);
   },
 
-  // Handle Keyboard
+  /**
+   * Handle Keyboard.
+   * @param {number} time - Time.
+   */
   checkInput: function (time) {
     if (time <= this.lastKey + 60) return;
     const keyCode = this.engine.inputManager.keyboard.lastPressedCode();

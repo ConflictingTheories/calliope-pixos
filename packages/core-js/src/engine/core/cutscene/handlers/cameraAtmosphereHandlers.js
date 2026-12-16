@@ -4,6 +4,12 @@ import {
   resolveAtmosphereConfig,
 } from '../../scene/atmospherePresets.js';
 
+/**
+ * Parses vec.
+ * @param {string} raw - Raw.
+ * @param {string} fallback - Fallback.
+ * @returns {Array}
+ */
 export function parseVec(raw, fallback) {
   if (Array.isArray(raw)) return raw.map(Number);
   if (typeof raw === 'string') {
@@ -21,6 +27,14 @@ export function parseVec(raw, fallback) {
   return fallback;
 }
 
+/**
+ * Handles camera command.
+ * @param {Object} player - Player.
+ * @param {*} subcmd - Subcmd.
+ * @param {Array} [params] - Params.
+ * @param {Object} [args] - Args.
+ * @returns {Promise<void>}
+ */
 export async function handleCameraCommand(player, subcmd, params = [], args = {}) {
   const cam = player.engine?.renderManager?.camera;
   const ce = player.engine?.renderManager?.cameraEffects;
@@ -186,6 +200,13 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
   }
 }
 
+/**
+ * Handles effect command.
+ * @param {Object} player - Player.
+ * @param {*} subcmd - Subcmd.
+ * @param {Array} [params] - Params.
+ * @param {Object} [args] - Args.
+ */
 export function handleEffectCommand(player, subcmd, params = [], args = {}) {
   const em = player.engine?.renderManager?.effectManager;
   const ce = player.engine?.renderManager?.cameraEffects;
@@ -234,6 +255,12 @@ export function handleEffectCommand(player, subcmd, params = [], args = {}) {
 
 export { ATMOSPHERE_PRESETS, ATMOSPHERE_ALIASES };
 
+/**
+ * Handles fog command.
+ * @param {Object} player - Player.
+ * @param {*} enabled - Enabled.
+ * @param {Object} [args] - Args.
+ */
 export function handleFogCommand(player, enabled, args = {}) {
   const rm = player.engine?.renderManager;
   if (!rm) return;
@@ -249,6 +276,12 @@ export function handleFogCommand(player, enabled, args = {}) {
   };
 }
 
+/**
+ * Handles bloom command.
+ * @param {Object} player - Player.
+ * @param {*} enabled - Enabled.
+ * @param {Object} [args] - Args.
+ */
 export function handleBloomCommand(player, enabled, args = {}) {
   const em = player.engine?.renderManager?.effectManager;
   if (!em) return;
@@ -269,6 +302,12 @@ export function handleBloomCommand(player, enabled, args = {}) {
   }
 }
 
+/**
+ * Handles focal command.
+ * @param {Object} player - Player.
+ * @param {*} enabled - Enabled.
+ * @param {Object} [args] - Args.
+ */
 export function handleFocalCommand(player, enabled, args = {}) {
   const em = player.engine?.renderManager?.effectManager;
   if (!em) return;
@@ -291,6 +330,12 @@ export function handleFocalCommand(player, enabled, args = {}) {
   }
 }
 
+/**
+ * Handles atmosphere command.
+ * @param {Object} player - Player.
+ * @param {*} preset - Preset.
+ * @param {Object} [args] - Args.
+ */
 export function handleAtmosphereCommand(player, preset, args = {}) {
   const zone = player.engine?.spritz?.world?.currentZone;
   const rm = player.engine?.renderManager;
@@ -335,6 +380,13 @@ export function handleAtmosphereCommand(player, preset, args = {}) {
   }
 }
 
+/**
+ * Handles skybox command.
+ * @param {Object} player - Player.
+ * @param {string} shaderName - Shader name.
+ * @param {Object} [args] - Args.
+ * @returns {Promise<void>}
+ */
 export async function handleSkyboxCommand(player, shaderName, args = {}) {
   const sky = player.engine?.renderManager?.skyboxManager;
   if (!sky || typeof sky.setSkyboxShader !== 'function') return;
@@ -350,6 +402,13 @@ export async function handleSkyboxCommand(player, shaderName, args = {}) {
   }
 }
 
+/**
+ * Handles light command.
+ * @param {Object} player - Player.
+ * @param {*} subcmd - Subcmd.
+ * @param {string} id - ID.
+ * @param {Object} [args] - Args.
+ */
 export function handleLightCommand(player, subcmd, id, args = {}) {
   const lm = player.engine?.renderManager?.lightManager;
   if (!lm) return;

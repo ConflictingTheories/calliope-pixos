@@ -46,6 +46,8 @@ const DEFAULT_HUD_STATE = {
  * Renders optional HUD primitives configured by the game and manifest.hud:
  * Action Menus, Entity Status Cards, Queue Ribbon, Interaction Prompts,
  * Dialogue/Choice boxes (when renderDialogue=true), Summary Cards, Timer, and Controls Legend.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 export default function TacticalHudOverlay({
   renderDialogue = false,

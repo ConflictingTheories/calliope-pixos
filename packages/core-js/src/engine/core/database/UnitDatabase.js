@@ -18,6 +18,10 @@ import { resolveCharacterSchema } from '../character/CharacterSchema.js';
 const LEGACY_STAT_KEYS = ['HP', 'SP', 'ATK', 'DEF', 'INT', 'RES', 'HIT', 'SPD'];
 const LEGACY_EQUIP_SLOTS = ['weapon', 'armor_1', 'armor_2', 'armor_3'];
 
+/**
+ * Creates default unit schema.
+ * @returns {Object}
+ */
 function createDefaultUnitSchema() {
   const base = resolveCharacterSchema('classic-rpg');
   return {
@@ -286,10 +290,20 @@ export default class UnitDatabase {
     return unit;
   }
 
+  /**
+   * Gets unit.
+   * @param {string} uid - Uid.
+   * @returns {*}
+   */
   getUnit(uid) {
     return this.party.find(u => u.uid === uid) || null;
   }
 
+  /**
+   * Gets sheet.
+   * @param {string} uid - Uid.
+   * @returns {*}
+   */
   getSheet(uid) {
     return this.sheets.get(uid) || null;
   }
@@ -338,12 +352,21 @@ export default class UnitDatabase {
     return result;
   }
 
+  /**
+   * Handles exp for next level.
+   * @param {number} level - Level.
+   * @returns {number}
+   */
   expForNextLevel(level) {
     return Math.round(25 * Math.pow(level, 1.35));
   }
 
   /**
    * Resets a unit to Lv.1 (prestige/class-change), banking storedLevels and boosting baseStats.
+   * @param {string} uid - Uid.
+   * @param {string} [newClassId] - New class ID.
+   * @param {number} [bonusPoints] - Bonus points.
+   * @returns {boolean}
    */
   prestigeReset(uid, newClassId = null, bonusPoints = 10) {
     const unit = this.getUnit(uid);
@@ -372,6 +395,10 @@ export default class UnitDatabase {
     return true;
   }
 
+  /**
+   * Handles serialize.
+   * @returns {Object}
+   */
   serialize() {
     return {
       schema: this.schema,
@@ -392,6 +419,10 @@ export default class UnitDatabase {
     };
   }
 
+  /**
+   * Handles deserialize.
+   * @param {Object} data - Data.
+   */
   deserialize(data) {
     if (!data) return;
     if (data.schema) this.setSchema(data.schema);

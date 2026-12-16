@@ -99,6 +99,7 @@ int archive_open(ArchiveHandle* archive, const char* path);
 
 /**
  * Close an archive and free resources
+ * @param archive Archive.
  */
 void archive_close(ArchiveHandle* archive);
 

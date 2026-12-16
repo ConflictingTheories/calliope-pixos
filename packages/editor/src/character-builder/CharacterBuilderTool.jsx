@@ -55,6 +55,14 @@ const RANDOM_PALETTE = [
   '#e2e8f0',
 ];
 
+/**
+ * Creates default character.
+ * @param {Object} schema - Schema.
+ * @param {string} [id] - ID.
+ * @param {string} [name] - Name.
+ * @param {string} [role] - Role.
+ * @returns {Object}
+ */
 function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Character', role = 'npc') {
   const stats = {};
   for (const st of schema?.stats || []) {
@@ -90,6 +98,12 @@ function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Characte
   };
 }
 
+/**
+ * Finds entry in ZIP.
+ * @param {*} zip - ZIP.
+ * @param {string} targetPath - Target path.
+ * @returns {null}
+ */
 function findEntryInZip(zip, targetPath) {
   if (!zip || !targetPath) return null;
   const clean = targetPath.replace(/^\/+/, '');
@@ -114,6 +128,11 @@ function findEntryInZip(zip, targetPath) {
   return node;
 }
 
+/**
+ * Handles collect ZIP paths.
+ * @param {*} zip - ZIP.
+ * @returns {Array}
+ */
 function collectZipPaths(zip) {
   if (!zip) return [];
   if (typeof zip.file === 'function' && zip.files) {
@@ -132,6 +151,12 @@ function collectZipPaths(zip) {
   return paths;
 }
 
+/**
+ * Reads ZIP JSON.
+ * @param {*} zip - ZIP.
+ * @param {string} targetPath - Target path.
+ * @returns {Promise<null>}
+ */
 async function readZipJson(zip, targetPath) {
   if (!zip || !targetPath) return null;
   try {
@@ -147,6 +172,13 @@ async function readZipJson(zip, targetPath) {
   }
 }
 
+/**
+ * Reads ZIP image.
+ * @param {*} zip - ZIP.
+ * @param {string} srcPath - Src path.
+ * @param {Object} cache - Cache.
+ * @returns {Promise<null>}
+ */
 async function readZipImage(zip, srcPath, cache) {
   if (!zip || !srcPath) return null;
   const clean = srcPath.replace(/^\/+/, '');
@@ -187,6 +219,11 @@ async function readZipImage(zip, srcPath, cache) {
   return null;
 }
 
+/**
+ * Renders the CharacterBuilderTool component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function CharacterBuilderTool({
   documentPath = 'characters/hero.json',
   filePath = '',

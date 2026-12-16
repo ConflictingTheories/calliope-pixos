@@ -19,6 +19,12 @@ import { keymap } from '../shell/commands/keymap.js';
 import './sprite-editor.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+/**
+ * Gets anim frames.
+ * @param {*} anim - Anim.
+ * @param {string} dir - Dir.
+ * @returns {Array}
+ */
 const getAnimFrames = (anim, dir) => {
   if (!anim || !anim.frames) return [];
   if (Array.isArray(anim.frames)) return anim.frames;
@@ -38,12 +44,26 @@ const DIRECTION_LABEL = {
   SE: 'South-East',
 };
 
+/**
+ * Clamps int.
+ * @param {*} value - Value.
+ * @param {number} min - Min.
+ * @param {number} max - Max.
+ * @returns {number}
+ */
 const clampInt = (value, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return min;
   return Math.max(min, Math.min(max, Math.trunc(n)));
 };
 
+/**
+ * Paints checker.
+ * @param {Object} ctx - Ctx.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @param {number} [cell] - Cell.
+ */
 function paintChecker(ctx, w, h, cell = 8) {
   for (let y = 0; y < h; y += cell) {
     for (let x = 0; x < w; x += cell) {
@@ -53,7 +73,16 @@ function paintChecker(ctx, w, h, cell = 8) {
   }
 }
 
-/** Draw a single cropped frame (and optional onion-skin previous frame) into a canvas. */
+/**
+ * Draw a single cropped frame (and optional onion-skin previous frame) into a canvas.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {*} image - Image.
+ * @param {number} frame - Frame.
+ * @param {*} tile - Tile.
+ * @param {number} boxScale - Box scale.
+ * @param {*} anchor - Anchor.
+ * @param {*} [onionFrame] - Onion frame.
+ */
 function drawFramePreview(canvas, image, frame, tile, boxScale, anchor, onionFrame = null) {
   if (!canvas) return;
   const size = canvas.width;
@@ -112,6 +141,11 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor, onionFra
   paintOne(frame, 1);
 }
 
+/**
+ * Renders the SpriteEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function SpriteEditor({
   content,
   onSave,
@@ -1876,7 +1910,11 @@ export default function SpriteEditor({
   );
 }
 
-/** A tiny cropped thumbnail of a frame for the frame strip. */
+/**
+ * A tiny cropped thumbnail of a frame for the frame strip.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function FrameThumb({ image, frame, tile }) {
   const ref = useRef(null);
   useEffect(() => {

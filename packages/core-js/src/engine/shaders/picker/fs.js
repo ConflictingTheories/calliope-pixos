@@ -11,7 +11,10 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-/** referenced from https://webgl2fundamentals.org/webgl/lessons/webgl-picking.html */
+/**
+ * referenced from https://webgl2fundamentals.org/webgl/lessons/webgl-picking.html
+ * @returns {string}
+ */
 export default function fs() {
   return `
     precision highp float;

@@ -38,20 +38,46 @@ typedef struct PortalManager {
     int count;
 } PortalManager;
 
-// Initialize portal manager
+/**
+ * Initialize portal manager.
+ * @param pm Pm.
+ */
 void portal_manager_init(PortalManager* pm);
 
-// Add a portal (returns false if full or duplicate ID)
+/**
+ * Add a portal (returns false if full or duplicate ID).
+ * @param pm Pm.
+ * @param id Id.
+ * @param x X.
+ * @param y Y.
+ * @param targetMap TargetMap.
+ * @param targetPortal TargetPortal.
+ * @return bool result.
+ */
 bool portal_manager_add(PortalManager* pm, const char* id, int x, int y,
                         const char* targetMap, const char* targetPortal);
 
-// Find portal by ID (returns NULL if not found)
+/**
+ * Find portal by ID (returns NULL if not found).
+ * @param pm Pm.
+ * @param id Id.
+ * @return Portal* result.
+ */
 Portal* portal_manager_find(PortalManager* pm, const char* id);
 
-// Find portal at tile position (returns NULL if none)
+/**
+ * Find portal at tile position (returns NULL if none).
+ * @param pm Pm.
+ * @param x X.
+ * @param y Y.
+ * @return Portal* result.
+ */
 Portal* portal_manager_at(PortalManager* pm, int x, int y);
 
-// Clear all portals
+/**
+ * Clear all portals.
+ * @param pm Pm.
+ */
 void portal_manager_clear(PortalManager* pm);
 
 #endif // PORTAL_H

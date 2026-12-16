@@ -16,6 +16,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Init for resource manager.
+ * @param rm Rm.
+ * @param engine Engine.
+ * @param base_path Base path.
+ */
 void resource_manager_init(ResourceManager* rm, struct GLEngine* engine, const char* base_path) {
     rm->engine = engine;
     rm->texture_count = 0;
@@ -34,6 +40,12 @@ void resource_manager_init(ResourceManager* rm, struct GLEngine* engine, const c
     printf("ResourceManager initialized with base path: %s\n", rm->base_path);
 }
 
+/**
+ * Load texture for resource manager.
+ * @param rm Rm.
+ * @param path Path.
+ * @return Texture* result.
+ */
 Texture* resource_manager_load_texture(ResourceManager* rm, const char* path) {
     // Check if already cached
     Texture* cached = resource_manager_get_texture(rm, path);
@@ -82,6 +94,12 @@ Texture* resource_manager_load_texture(ResourceManager* rm, const char* path) {
     return &rm->texture_cache[slot].texture;
 }
 
+/**
+ * Get texture for resource manager.
+ * @param rm Rm.
+ * @param path Path.
+ * @return Texture* result.
+ */
 Texture* resource_manager_get_texture(ResourceManager* rm, const char* path) {
     for (int i = 0; i < MAX_TEXTURES; i++) {
         if (rm->texture_cache[i].in_use && 
@@ -92,12 +110,22 @@ Texture* resource_manager_get_texture(ResourceManager* rm, const char* path) {
     return NULL;
 }
 
+/**
+ * Resource manager preload textures.
+ * @param rm Rm.
+ * @param paths Paths.
+ * @param count Count.
+ */
 void resource_manager_preload_textures(ResourceManager* rm, const char** paths, int count) {
     for (int i = 0; i < count; i++) {
         resource_manager_load_texture(rm, paths[i]);
     }
 }
 
+/**
+ * Clear textures for resource manager.
+ * @param rm Rm.
+ */
 void resource_manager_clear_textures(ResourceManager* rm) {
     for (int i = 0; i < MAX_TEXTURES; i++) {
         if (rm->texture_cache[i].in_use) {
@@ -109,6 +137,10 @@ void resource_manager_clear_textures(ResourceManager* rm) {
     rm->texture_count = 0;
 }
 
+/**
+ * Destroy for resource manager.
+ * @param rm Rm.
+ */
 void resource_manager_destroy(ResourceManager* rm) {
     resource_manager_clear_textures(rm);
     printf("ResourceManager destroyed\n");

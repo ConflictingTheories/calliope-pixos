@@ -175,6 +175,12 @@ const LEGACY_TABLE_ALIASES = {
   senators: 'factions',
 };
 
+/**
+ * Handles detect table key.
+ * @param {string} filePath - File path.
+ * @param {*} initialData - Initial data.
+ * @returns {string}
+ */
 function detectTableKey(filePath, initialData) {
   const lower = String(filePath || '').toLowerCase();
   for (const key of Object.keys(TABLE_SCHEMAS)) {
@@ -194,6 +200,11 @@ function detectTableKey(filePath, initialData) {
   return 'flags';
 }
 
+/**
+ * Renders the StructuredObjectEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STAT_KEYS }) {
   const [rawMode, setRawMode] = useState(false);
   const [rawDraft, setRawDraft] = useState('');
@@ -536,6 +547,11 @@ StructuredObjectEditor.propTypes = {
   statKeys: PropTypes.arrayOf(PropTypes.string),
 };
 
+/**
+ * Renders the RPGDatabaseEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function RPGDatabaseEditor({
   documentPath = null,
   filePath = 'data/classes.json',

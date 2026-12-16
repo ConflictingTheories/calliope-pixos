@@ -23,6 +23,10 @@ const MODE_IDS = [
   'skybox',
 ];
 
+/**
+ * React hook that manages map commands.
+ * @param {Object} options - Options object.
+ */
 export function useMapCommands({
   rootRef,
   editorModeMachine,

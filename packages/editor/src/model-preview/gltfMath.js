@@ -6,6 +6,11 @@
  * GLTF 2.0 / WebGL convention.
  */
 
+/**
+ * Handles quat from euler deg.
+ * @param {Array} [deg] - Deg.
+ * @returns {Array}
+ */
 export function quatFromEulerDeg(deg = [0, 0, 0]) {
   const rx = ((Number(deg[0]) || 0) * Math.PI) / 360;
   const ry = ((Number(deg[1]) || 0) * Math.PI) / 360;
@@ -24,6 +29,11 @@ export function quatFromEulerDeg(deg = [0, 0, 0]) {
   ];
 }
 
+/**
+ * Handles mat4 identity.
+ * @param {Float32Array} [out] - Out.
+ * @returns {*}
+ */
 export function mat4Identity(out = new Float32Array(16)) {
   out.fill(0);
   out[0] = 1;
@@ -33,6 +43,13 @@ export function mat4Identity(out = new Float32Array(16)) {
   return out;
 }
 
+/**
+ * Handles mat4 multiply.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {Float32Array} [out] - Out.
+ * @returns {*}
+ */
 export function mat4Multiply(a, b, out = new Float32Array(16)) {
   const a00 = a[0],
     a01 = a[1],
@@ -65,6 +82,14 @@ export function mat4Multiply(a, b, out = new Float32Array(16)) {
   return out;
 }
 
+/**
+ * Handles mat4 from trs.
+ * @param {number} t - T.
+ * @param {*} q - Q.
+ * @param {*} s - S.
+ * @param {Float32Array} [out] - Out.
+ * @returns {*}
+ */
 export function mat4FromTRS(t, q, s, out = new Float32Array(16)) {
   const x = q[0],
     y = q[1],
@@ -108,6 +133,14 @@ export function mat4FromTRS(t, q, s, out = new Float32Array(16)) {
   return out;
 }
 
+/**
+ * Handles mat4 perspective.
+ * @param {*} fovRad - Fov rad.
+ * @param {number} aspect - Aspect.
+ * @param {number} near - Near.
+ * @param {number} far - Far.
+ * @returns {*}
+ */
 export function mat4Perspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2);
   const nf = 1 / (near - far);
@@ -120,6 +153,13 @@ export function mat4Perspective(fovRad, aspect, near, far) {
   return out;
 }
 
+/**
+ * Handles mat4 look at.
+ * @param {*} eye - Eye.
+ * @param {*} target - Target.
+ * @param {*} up - Up.
+ * @returns {*}
+ */
 export function mat4LookAt(eye, target, up) {
   let zx = eye[0] - target[0],
     zy = eye[1] - target[1],
@@ -161,6 +201,13 @@ export function mat4LookAt(eye, target, up) {
   return out;
 }
 
+/**
+ * Handles quat slerp.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {number} t - T.
+ * @returns {Array}
+ */
 export function quatSlerp(a, b, t) {
   let ax = a[0],
     ay = a[1],

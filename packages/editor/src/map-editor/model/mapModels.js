@@ -19,6 +19,8 @@ const FORMAT_PRIORITY = { glb: 3, gltf: 2, obj: 1, sprite: 0 };
  *
  * `type` matches the engine ObjectLoader contract:
  *   models/<type>.{glb,gltf,obj}  or  sprites/<type>.json
+ * @param {Array} [entries] - Entries.
+ * @returns {*}
  */
 export function discoverPackageModels(entries = []) {
   const mtlByDirAndStem = new Map();
@@ -88,6 +90,9 @@ export function discoverPackageModels(entries = []) {
 
 /**
  * Decode JSON root from either .gltf text/bytes or .glb binary bytes.
+ * @param {string} bytesOrText - Bytes or text.
+ * @param {boolean} [isGlb] - Is GLB.
+ * @returns {null}
  */
 export function decodeGltfJson(bytesOrText, isGlb = false) {
   try {
@@ -118,6 +123,9 @@ export function decodeGltfJson(bytesOrText, isGlb = false) {
 /**
  * Extract animation clip metadata from a .gltf or .glb file without needing external .bin buffers.
  * Returns [{ index, name, channels, duration }].
+ * @param {string} bytesOrText - Bytes or text.
+ * @param {boolean} [isGlb] - Is GLB.
+ * @returns {Array}
  */
 export function extractGltfAnimations(bytesOrText, isGlb = false) {
   const json = decodeGltfJson(bytesOrText, isGlb);
@@ -143,6 +151,8 @@ export function extractGltfAnimations(bytesOrText, isGlb = false) {
 /**
  * Normalize an array of triangle vertex positions (x, y, z) from Y-up 3D model space
  * into the map editor's Z-up tile space centered at (0, 0) resting on z = 0.
+ * @param {*} rawPositions - Raw positions.
+ * @returns {Object|null}
  */
 function normalizeToMapTile(rawPositions) {
   if (!rawPositions || rawPositions.length < 9) return null;
@@ -217,6 +227,8 @@ function normalizeToMapTile(rawPositions) {
 
 /**
  * Parse a Wavefront .obj text string into normalized preview triangle buffers.
+ * @param {string} objText - OBJ text.
+ * @returns {null}
  */
 export function parseObjPreviewMesh(objText) {
   if (typeof objText !== 'string' || !objText.trim()) return null;
@@ -261,6 +273,10 @@ export function parseObjPreviewMesh(objText) {
 /**
  * Parse a .glb or self-contained .gltf (or .gltf with resolved external buffers)
  * into normalized preview triangle buffers + parsed glTF nodes/animations.
+ * @param {string} bytesOrText - Bytes or text.
+ * @param {boolean} [isGlb] - Is GLB.
+ * @param {Array} [externalBuffers] - External buffers.
+ * @returns {Object|null}
  */
 export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers = []) {
   try {

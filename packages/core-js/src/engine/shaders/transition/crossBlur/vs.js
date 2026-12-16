@@ -11,7 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Vertex shader for full‑screen transitions (used by fade/blur/cross/crossBlur).
+/**
+ * Vertex shader for full‑screen transitions (used by fade/blur/cross/crossBlur).
+ * @returns {string}
+ */
 
 export default function vs() {
   return `

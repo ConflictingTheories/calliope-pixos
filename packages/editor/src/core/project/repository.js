@@ -56,11 +56,17 @@ export function normalizeText(text) {
  * Subclasses must implement every method.
  */
 export class ProjectRepository {
-  /** @returns {Promise<string[]>} sorted list of all paths, or those under prefix */
+  /**
+   * @returns {Promise<string[]>} sorted list of all paths, or those under prefix
+   * @param {string} [_prefix] - Prefix.
+   */
   async list(_prefix = '') {
     throw new Error('ProjectRepository.list: not implemented');
   }
-  /** @returns {Promise<boolean>} */
+  /**
+   * @returns {Promise<boolean>}
+   * @param {string} _path - Path.
+   */
   async exists(_path) {
     throw new Error('ProjectRepository.exists: not implemented');
   }
@@ -80,7 +86,10 @@ export class ProjectRepository {
   async write(_path, _data) {
     throw new Error('ProjectRepository.write: not implemented');
   }
-  /** @returns {Promise<void>} */
+  /**
+   * @returns {Promise<void>}
+   * @param {string} _path - Path.
+   */
   async delete(_path) {
     throw new Error('ProjectRepository.delete: not implemented');
   }
@@ -91,7 +100,11 @@ export class ProjectRepository {
   async exportProject() {
     throw new Error('ProjectRepository.exportProject: not implemented');
   }
-  /** Replace the entire project contents from exported bytes. */
+  /**
+   * Replace the entire project contents from exported bytes.
+   * @param {*} _bytes - Bytes.
+   * @returns {Promise<void>}
+   */
   async importProject(_bytes) {
     throw new Error('ProjectRepository.importProject: not implemented');
   }
@@ -101,6 +114,10 @@ export class ProjectRepository {
   }
 }
 
+/**
+ * Handles assert path.
+ * @param {string} path - Path.
+ */
 function assertPath(path) {
   if (typeof path !== 'string' || path.length === 0) {
     throw new Error(`ProjectRepository: invalid path ${JSON.stringify(path)}`);
@@ -110,6 +127,11 @@ function assertPath(path) {
   }
 }
 
+/**
+ * Handles to bytes.
+ * @param {Object} data - Data.
+ * @returns {Promise<Uint8Array>}
+ */
 async function toBytes(data) {
   if (ArrayBuffer.isView(data))
     return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
@@ -119,6 +141,11 @@ async function toBytes(data) {
   throw new Error('ProjectRepository: unsupported data type for write()');
 }
 
+/**
+ * Handles SHA256 hex.
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @returns {Promise<string>}
+ */
 async function sha256Hex(bytes) {
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -138,12 +165,20 @@ async function sha256Hex(bytes) {
  * staging.  Fully deterministic.
  */
 export class InMemoryProjectRepository extends ProjectRepository {
+  /**
+   * Creates a new InMemoryProjectRepository instance.
+   */
   constructor() {
     super();
     /** @type {Map<string, Uint8Array>} */
     this.files = new Map();
   }
 
+  /**
+   * Lists the value.
+   * @param {string} [prefix] - Prefix.
+   * @returns {Promise<*>}
+   */
   async list(prefix = '') {
     const out = [];
     for (const p of this.files.keys()) {
@@ -154,11 +189,22 @@ export class InMemoryProjectRepository extends ProjectRepository {
     return out.sort();
   }
 
+  /**
+   * Handles exists.
+   * @param {string} path - Path.
+   * @returns {Promise<boolean>}
+   */
   async exists(path) {
     assertPath(path);
     return this.files.has(path);
   }
 
+  /**
+   * Reads the value.
+   * @param {string} path - Path.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<Uint8Array>}
+   */
   async read(path, options = {}) {
     assertPath(path);
     const bytes = this.files.get(path);
@@ -167,6 +213,12 @@ export class InMemoryProjectRepository extends ProjectRepository {
     return new TextDecoder().decode(bytes);
   }
 
+  /**
+   * Writes the value.
+   * @param {string} path - Path.
+   * @param {Object} data - Data.
+   * @returns {Promise<void>}
+   */
   async write(path, data) {
     assertPath(path);
     let bytes = await toBytes(data);
@@ -182,11 +234,20 @@ export class InMemoryProjectRepository extends ProjectRepository {
     this.files.set(path, bytes);
   }
 
+  /**
+   * Deletes the value.
+   * @param {string} path - Path.
+   * @returns {Promise<void>}
+   */
   async delete(path) {
     assertPath(path);
     this.files.delete(path);
   }
 
+  /**
+   * Handles export project.
+   * @returns {Promise<Object>}
+   */
   async exportProject() {
     const names = [...this.files.keys()].sort();
     const parts = [];
@@ -211,6 +272,11 @@ export class InMemoryProjectRepository extends ProjectRepository {
     return { bytes: out, hash: await sha256Hex(out) };
   }
 
+  /**
+   * Handles import project.
+   * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+   * @returns {Promise<void>}
+   */
   async importProject(bytes) {
     const data = await toBytes(bytes);
     const dec = new TextDecoder();
@@ -250,6 +316,10 @@ export class InMemoryProjectRepository extends ProjectRepository {
     }
   }
 
+  /**
+   * Gets info.
+   * @returns {Promise<Object>}
+   */
   async getInfo() {
     return { adapter: 'memory', deterministic: true, streaming: false };
   }
@@ -260,23 +330,39 @@ export class InMemoryProjectRepository extends ProjectRepository {
  * for the editor, P3-13).  Export is deterministic per P3-15.
  */
 export class ZipProjectRepository extends ProjectRepository {
+  /**
+   * Creates a new ZipProjectRepository instance.
+   */
   constructor() {
     super();
     this.zip = new JSZip();
     this.loaded = false;
   }
 
+  /**
+   * Handles ensure loaded.
+   * @returns {Promise<void>}
+   */
   async _ensureLoaded() {
     // Fresh instance starts empty; importProject replaces it.
     this.loaded = true;
   }
 
+  /**
+   * Handles all paths.
+   * @returns {*}
+   */
   _allPaths() {
     return Object.keys(this.zip.files)
       .filter(p => !this.zip.files[p].dir)
       .sort();
   }
 
+  /**
+   * Lists the value.
+   * @param {string} [prefix] - Prefix.
+   * @returns {Promise<Array>}
+   */
   async list(prefix = '') {
     await this._ensureLoaded();
     const all = this._allPaths();
@@ -285,6 +371,11 @@ export class ZipProjectRepository extends ProjectRepository {
     return all.filter(p => p === prefix || p.startsWith(withSlash));
   }
 
+  /**
+   * Handles exists.
+   * @param {string} path - Path.
+   * @returns {Promise<boolean>}
+   */
   async exists(path) {
     assertPath(path);
     await this._ensureLoaded();
@@ -292,6 +383,12 @@ export class ZipProjectRepository extends ProjectRepository {
     return !!f && !f.dir;
   }
 
+  /**
+   * Reads the value.
+   * @param {string} path - Path.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<Uint8Array>}
+   */
   async read(path, options = {}) {
     assertPath(path);
     await this._ensureLoaded();
@@ -301,6 +398,12 @@ export class ZipProjectRepository extends ProjectRepository {
     return f.async('string');
   }
 
+  /**
+   * Writes the value.
+   * @param {string} path - Path.
+   * @param {Object} data - Data.
+   * @returns {Promise<void>}
+   */
   async write(path, data) {
     assertPath(path);
     await this._ensureLoaded();
@@ -327,12 +430,21 @@ export class ZipProjectRepository extends ProjectRepository {
     this.zip.file(path, payload, { date: DETERMINISTIC_DATE, createFolders: false });
   }
 
+  /**
+   * Deletes the value.
+   * @param {string} path - Path.
+   * @returns {Promise<void>}
+   */
   async delete(path) {
     assertPath(path);
     await this._ensureLoaded();
     this.zip.remove(path);
   }
 
+  /**
+   * Handles export project.
+   * @returns {Promise<Object>}
+   */
   async exportProject() {
     await this._ensureLoaded();
     // Deterministic: entries are already date-fixed on write; regenerate
@@ -352,12 +464,21 @@ export class ZipProjectRepository extends ProjectRepository {
     return { bytes, hash: await sha256Hex(bytes) };
   }
 
+  /**
+   * Handles import project.
+   * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+   * @returns {Promise<void>}
+   */
   async importProject(bytes) {
     const data = await toBytes(bytes);
     this.zip = await JSZip.loadAsync(data);
     this.loaded = true;
   }
 
+  /**
+   * Gets info.
+   * @returns {Promise<Object>}
+   */
   async getInfo() {
     return { adapter: 'zip(jszip)', deterministic: true, streaming: true };
   }
@@ -380,15 +501,31 @@ export class BridgedProjectRepository extends ProjectRepository {
     this.delegates = delegates;
   }
 
+  /**
+   * Lists the value.
+   * @param {string} [prefix] - Prefix.
+   * @returns {Promise<*>}
+   */
   async list(prefix = '') {
     return this.delegates.list(prefix);
   }
 
+  /**
+   * Handles exists.
+   * @param {string} path - Path.
+   * @returns {Promise<*>}
+   */
   async exists(path) {
     assertPath(path);
     return this.delegates.exists(path);
   }
 
+  /**
+   * Reads the value.
+   * @param {string} path - Path.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<Uint8Array>}
+   */
   async read(path, options = {}) {
     assertPath(path);
     const result = await this.delegates.read(path, options);
@@ -399,23 +536,43 @@ export class BridgedProjectRepository extends ProjectRepository {
     return result;
   }
 
+  /**
+   * Writes the value.
+   * @param {string} path - Path.
+   * @param {Object} data - Data.
+   * @returns {Promise<*>}
+   */
   async write(path, data) {
     assertPath(path);
     return this.delegates.write(path, data);
   }
 
+  /**
+   * Deletes the value.
+   * @param {string} path - Path.
+   * @returns {Promise<*>}
+   */
   async delete(path) {
     assertPath(path);
     if (!this.delegates.remove) throw new Error('BridgedProjectRepository.delete: not implemented');
     return this.delegates.remove(path);
   }
 
+  /**
+   * Handles export project.
+   * @returns {Promise<void>}
+   */
   async exportProject() {
     throw new Error(
       'BridgedProjectRepository.exportProject: import the session into ZipProjectRepository first (P3-15)'
     );
   }
 
+  /**
+   * Handles import project.
+   * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+   * @returns {Promise<void>}
+   */
   async importProject(bytes) {
     const data = await toBytes(bytes);
     const archive = await JSZip.loadAsync(data);
@@ -439,6 +596,10 @@ export class BridgedProjectRepository extends ProjectRepository {
     }
   }
 
+  /**
+   * Gets info.
+   * @returns {Promise<Object>}
+   */
   async getInfo() {
     return {
       adapter: 'bridged(session)',

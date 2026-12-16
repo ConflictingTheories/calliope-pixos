@@ -9,6 +9,11 @@
 
 /**
  * Bresenham line rasterization returning integer `[x, y]` grid coordinates.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @returns {*}
  */
 export function lineCells(x0, y0, x1, y1) {
   const out = [];
@@ -38,6 +43,13 @@ export function lineCells(x0, y0, x1, y1) {
 /**
  * Resolve an autotile edge/corner variant name for `(x, y)` based on
  * matching cardinal neighbours in `grid`.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} baseTile - Base tile.
+ * @param {string} grid - Grid.
+ * @param {Array} tiles - Tiles.
+ * @param {*} autotileEnabled - Autotile enabled.
+ * @returns {*}
  */
 export function resolveAutotileVariant(x, y, baseTile, grid, tiles, autotileEnabled) {
   if (!autotileEnabled || !baseTile || !tiles) return baseTile;
@@ -67,6 +79,13 @@ export function resolveAutotileVariant(x, y, baseTile, grid, tiles, autotileEnab
 /**
  * Recompute autotile variants for the four cardinal neighbours of `(cx, cy)`.
  * Mutates `grid` in place (expected to be a freshly cloned grid).
+ * @param {string} grid - Grid.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} stem - Stem.
+ * @param {Array} tiles - Tiles.
+ * @param {*} autotileEnabled - Autotile enabled.
+ * @returns {*}
  */
 export function refreshAutotileNeighbors(grid, cx, cy, stem, tiles, autotileEnabled) {
   if (!autotileEnabled || !tiles || !stem) return grid;
@@ -89,6 +108,11 @@ export function refreshAutotileNeighbors(grid, cx, cy, stem, tiles, autotileEnab
 
 /**
  * Compute the next cell height for the active height brush operation.
+ * @param {string} grid - Grid.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {Object} options - Options object.
+ * @returns {number}
  */
 export function computeHeightOpAt(grid, x, y, { op, currentHeight, inBounds }) {
   if (!inBounds(x, y)) return grid[y]?.[x] ?? 0;

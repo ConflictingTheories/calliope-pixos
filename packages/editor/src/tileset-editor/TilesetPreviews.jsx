@@ -11,7 +11,13 @@ import {
 const CHECKER_DARK = '#1b1f2a';
 const CHECKER_LIGHT = '#232a38';
 
-/** Draw the transparency checkerboard in device pixels. */
+/**
+ * Draw the transparency checkerboard in device pixels.
+ * @param {Object} ctx - Ctx.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} [cell] - Cell.
+ */
 export function paintChecker(ctx, width, height, cell = 8) {
   for (let y = 0; y < height; y += cell) {
     for (let x = 0; x < width; x += cell) {
@@ -21,7 +27,11 @@ export function paintChecker(ctx, width, height, cell = 8) {
   }
 }
 
-/** A small atlas-cell swatch; renders nothing (checker) when the sheet is absent. */
+/**
+ * A small atlas-cell swatch; renders nothing (checker) when the sheet is absent.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -41,7 +51,11 @@ export function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) 
   return <canvas ref={ref} className={large ? 'is-large' : ''} aria-hidden="true" />;
 }
 
-/** Faithful 3D tile preview. */
+/**
+ * Faithful 3D tile preview.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 }) {
   const ref = useRef(null);
   const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });

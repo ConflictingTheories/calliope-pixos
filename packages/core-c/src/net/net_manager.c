@@ -18,6 +18,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Copys str.
+ * @param dst Dst.
+ * @param dst_size Dst size.
+ * @param src Src.
+ */
 static void copy_str(char* dst, size_t dst_size, const char* src) {
     if (!dst || dst_size == 0) return;
     if (!src) {
@@ -27,6 +33,12 @@ static void copy_str(char* dst, size_t dst_size, const char* src) {
     snprintf(dst, dst_size, "%s", src);
 }
 
+/**
+ * Sends JSON object.
+ * @param nm Nm.
+ * @param root Root.
+ * @return bool result.
+ */
 static bool send_json_object(NetManager* nm, cJSON* root) {
     if (!nm || !root || !nm->connected || !nm->send_fn) {
         if (root) cJSON_Delete(root);
@@ -40,6 +52,13 @@ static bool send_json_object(NetManager* nm, cJSON* root) {
     return ok;
 }
 
+/**
+ * Emits NET event.
+ * @param nm Nm.
+ * @param ev Ev.
+ * @param type_name Type name.
+ * @param payload_json Payload json.
+ */
 static void emit_net_event(NetManager* nm, EventType ev, const char* type_name,
                            const char* payload_json) {
     if (nm && nm->on_event_fn) {
@@ -48,6 +67,12 @@ static void emit_net_event(NetManager* nm, EventType ev, const char* type_name,
     }
 }
 
+/**
+ * Init for NET manager.
+ * @param nm Nm.
+ * @param server_url Server url.
+ * @param client_id Client id.
+ */
 void net_manager_init(NetManager* nm, const char* server_url, const char* client_id) {
     if (!nm) return;
     memset(nm, 0, sizeof(NetManager));
@@ -56,18 +81,35 @@ void net_manager_init(NetManager* nm, const char* server_url, const char* client
     nm->last_facing = DIR_S;
 }
 
+/**
+ * Set transport for NET manager.
+ * @param nm Nm.
+ * @param send_fn Send fn.
+ * @param user_data User data.
+ */
 void net_manager_set_transport(NetManager* nm, NetSendFn send_fn, void* user_data) {
     if (!nm) return;
     nm->send_fn = send_fn;
     nm->send_user_data = user_data;
 }
 
+/**
+ * Set event callback for NET manager.
+ * @param nm Nm.
+ * @param on_event_fn On event fn.
+ * @param user_data User data.
+ */
 void net_manager_set_event_callback(NetManager* nm, NetEventFn on_event_fn, void* user_data) {
     if (!nm) return;
     nm->on_event_fn = on_event_fn;
     nm->event_user_data = user_data;
 }
 
+/**
+ * Set connected for NET manager.
+ * @param nm Nm.
+ * @param connected Connected.
+ */
 void net_manager_set_connected(NetManager* nm, bool connected) {
     if (!nm) return;
     bool was = nm->connected;
@@ -82,6 +124,12 @@ void net_manager_set_connected(NetManager* nm, bool connected) {
     }
 }
 
+/**
+ * NET manager join zone.
+ * @param nm Nm.
+ * @param zone_id Zone id.
+ * @return bool result.
+ */
 bool net_manager_join_zone(NetManager* nm, const char* zone_id) {
     if (!nm || !zone_id || zone_id[0] == '\0') return false;
     copy_str(nm->current_zone, sizeof(nm->current_zone), zone_id);
@@ -94,6 +142,15 @@ bool net_manager_join_zone(NetManager* nm, const char* zone_id) {
     return send_json_object(nm, root);
 }
 
+/**
+ * Send avatar update for NET manager.
+ * @param nm Nm.
+ * @param x X.
+ * @param y Y.
+ * @param z Z.
+ * @param facing Facing.
+ * @return bool result.
+ */
 bool net_manager_send_avatar_update(NetManager* nm, float x, float y, float z, Direction facing) {
     if (!nm || !nm->connected) return false;
     const float eps = 0.001f;
@@ -129,6 +186,14 @@ bool net_manager_send_avatar_update(NetManager* nm, float x, float y, float z, D
     return sent;
 }
 
+/**
+ * Send turn commit for NET manager.
+ * @param nm Nm.
+ * @param session_id Session id.
+ * @param turn_number Turn number.
+ * @param actions_json Actions json.
+ * @return bool result.
+ */
 bool net_manager_send_turn_commit(NetManager* nm, const char* session_id, int turn_number,
                                   const char* actions_json) {
     if (!nm || !session_id) return false;
@@ -146,6 +211,13 @@ bool net_manager_send_turn_commit(NetManager* nm, const char* session_id, int tu
     return send_json_object(nm, root);
 }
 
+/**
+ * Send vote for NET manager.
+ * @param nm Nm.
+ * @param session_id Session id.
+ * @param choice_id Choice id.
+ * @return bool result.
+ */
 bool net_manager_send_vote(NetManager* nm, const char* session_id, const char* choice_id) {
     if (!nm || !session_id || !choice_id) return false;
     cJSON* root = cJSON_CreateObject();
@@ -156,6 +228,14 @@ bool net_manager_send_vote(NetManager* nm, const char* session_id, const char* c
     return send_json_object(nm, root);
 }
 
+/**
+ * Upload shared data for NET manager.
+ * @param nm Nm.
+ * @param category Category.
+ * @param key Key.
+ * @param payload_json Payload json.
+ * @return bool result.
+ */
 bool net_manager_upload_shared_data(NetManager* nm, const char* category, const char* key,
                                     const char* payload_json) {
     if (!nm || !category || !key) return false;
@@ -171,6 +251,13 @@ bool net_manager_upload_shared_data(NetManager* nm, const char* category, const 
     return send_json_object(nm, root);
 }
 
+/**
+ * Send custom event for NET manager.
+ * @param nm Nm.
+ * @param event_name Event name.
+ * @param payload_json Payload json.
+ * @return bool result.
+ */
 bool net_manager_send_custom_event(NetManager* nm, const char* event_name,
                                    const char* payload_json) {
     if (!nm || !event_name) return false;
@@ -186,6 +273,12 @@ bool net_manager_send_custom_event(NetManager* nm, const char* event_name,
     return send_json_object(nm, root);
 }
 
+/**
+ * Handle message for NET manager.
+ * @param nm Nm.
+ * @param json_frame Json frame.
+ * @return bool result.
+ */
 bool net_manager_handle_message(NetManager* nm, const char* json_frame) {
     if (!nm || !json_frame) return false;
     cJSON* root = cJSON_Parse(json_frame);

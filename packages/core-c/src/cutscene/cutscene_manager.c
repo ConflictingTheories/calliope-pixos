@@ -31,7 +31,11 @@
 #include <math.h>
 #include <ctype.h>
 
-// Helper to trim whitespace
+/**
+ * Helper to trim whitespace.
+ * @param str Str.
+ * @return char* result.
+ */
 static char* trim(char* str) {
     if (!str) return NULL;
     while (isspace((unsigned char)*str)) str++;
@@ -46,6 +50,12 @@ static char* trim(char* str) {
 // Cutscene Manager Implementation
 // ============================================
 
+/**
+ * Init for cutscene manager.
+ * @param cm Cm.
+ * @param engine Engine.
+ * @return int result.
+ */
 int cutscene_manager_init(struct CutsceneManager* cm, struct GLEngine* engine) {
     if (!cm || !engine) return -1;
     
@@ -57,6 +67,10 @@ int cutscene_manager_init(struct CutsceneManager* cm, struct GLEngine* engine) {
     return 0;
 }
 
+/**
+ * Destroy for cutscene manager.
+ * @param cm Cm.
+ */
 void cutscene_manager_destroy(struct CutsceneManager* cm) {
     if (!cm || !cm->initialized) return;
     
@@ -77,6 +91,14 @@ void cutscene_manager_destroy(struct CutsceneManager* cm) {
     printf("Cutscene Manager destroyed\n");
 }
 
+/**
+ * Register for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @param steps Steps.
+ * @param step_count Step count.
+ * @return int result.
+ */
 int cutscene_register(struct CutsceneManager* cm, const char* name, 
                       CutsceneStep* steps, int step_count) {
     if (!cm || !name || !steps || step_count <= 0) return -1;
@@ -111,6 +133,12 @@ int cutscene_register(struct CutsceneManager* cm, const char* name,
     return 0;
 }
 
+/**
+ * Is registered for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @return bool result.
+ */
 bool cutscene_is_registered(struct CutsceneManager* cm, const char* name) {
     if (!cm || !name) return false;
     
@@ -122,6 +150,12 @@ bool cutscene_is_registered(struct CutsceneManager* cm, const char* name) {
     return false;
 }
 
+/**
+ * Start for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @return int result.
+ */
 int cutscene_start(struct CutsceneManager* cm, const char* name) {
     if (!cm || !name) return -1;
     
@@ -156,6 +190,10 @@ int cutscene_start(struct CutsceneManager* cm, const char* name) {
     return 0;
 }
 
+/**
+ * Cutscene skip.
+ * @param cm Cm.
+ */
 void cutscene_skip(struct CutsceneManager* cm) {
     if (!cm) return;
     
@@ -171,6 +209,11 @@ void cutscene_skip(struct CutsceneManager* cm) {
     printf("Cutscene skipped\n");
 }
 
+/**
+ * Is running for cutscene.
+ * @param cm Cm.
+ * @return bool result.
+ */
 bool cutscene_is_running(struct CutsceneManager* cm) {
     return cm && cm->active;
 }
@@ -179,6 +222,11 @@ bool cutscene_is_running(struct CutsceneManager* cm) {
 // Step Execution
 // ============================================
 
+/**
+ * Step for execute.
+ * @param cm Cm.
+ * @param step Step.
+ */
 static void execute_step(struct CutsceneManager* cm, CutsceneStep* step) {
     switch (step->type) {
         case CUTSCENE_STEP_WAIT:
@@ -315,6 +363,12 @@ static void execute_step(struct CutsceneManager* cm, CutsceneStep* step) {
     }
 }
 
+/**
+ * Checks step complete.
+ * @param cm Cm.
+ * @param step Step.
+ * @return bool result.
+ */
 static bool check_step_complete(struct CutsceneManager* cm, CutsceneStep* step) {
     double elapsed = cm->engine->time - cm->step_start_time;
     
@@ -355,6 +409,11 @@ static bool check_step_complete(struct CutsceneManager* cm, CutsceneStep* step) 
     }
 }
 
+/**
+ * Update for cutscene manager.
+ * @param cm Cm.
+ * @param delta_time Delta time.
+ */
 void cutscene_manager_update(struct CutsceneManager* cm, double delta_time) {
     if (!cm || !cm->active) return;
     
@@ -399,6 +458,10 @@ void cutscene_manager_update(struct CutsceneManager* cm, double delta_time) {
     }
 }
 
+/**
+ * Render for cutscene.
+ * @param cm Cm.
+ */
 void cutscene_render(struct CutsceneManager* cm) {
     if (!cm || !cm->engine->hud) return;
     
@@ -437,6 +500,11 @@ void cutscene_render(struct CutsceneManager* cm) {
 // Step Builder Functions
 // ============================================
 
+/**
+ * Step wait for cutscene.
+ * @param ms Ms.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_wait(int ms) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_WAIT;
@@ -444,6 +512,13 @@ CutsceneStep cutscene_step_wait(int ms) {
     return step;
 }
 
+/**
+ * Step transition for cutscene.
+ * @param effect Effect.
+ * @param direction Direction.
+ * @param duration_ms Duration ms.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_transition(TransitionEffect effect, 
                                        TransitionDirection direction, 
                                        int duration_ms) {
@@ -455,6 +530,12 @@ CutsceneStep cutscene_step_transition(TransitionEffect effect,
     return step;
 }
 
+/**
+ * Step load zone for cutscene.
+ * @param zone_name Zone name.
+ * @param use_transition Use transition.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_load_zone(const char* zone_name, bool use_transition) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_LOAD_ZONE;
@@ -465,6 +546,13 @@ CutsceneStep cutscene_step_load_zone(const char* zone_name, bool use_transition)
     return step;
 }
 
+/**
+ * Step dialogue for cutscene.
+ * @param text Text.
+ * @param speaker Speaker.
+ * @param portrait_path Portrait path.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_dialogue(const char* text, const char* speaker,
                                      const char* portrait_path) {
     CutsceneStep step = {0};
@@ -481,6 +569,11 @@ CutsceneStep cutscene_step_dialogue(const char* text, const char* speaker,
     return step;
 }
 
+/**
+ * Step set backdrop for cutscene.
+ * @param texture_path Texture path.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_set_backdrop(const char* texture_path) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_SET_BACKDROP;
@@ -490,6 +583,12 @@ CutsceneStep cutscene_step_set_backdrop(const char* texture_path) {
     return step;
 }
 
+/**
+ * Step show cutout for cutscene.
+ * @param texture_path Texture path.
+ * @param position Position.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_show_cutout(const char* texture_path, int position) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_SHOW_CUTOUT;
@@ -500,12 +599,22 @@ CutsceneStep cutscene_step_show_cutout(const char* texture_path, int position) {
     return step;
 }
 
+/**
+ * Step clear cutouts for cutscene.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_clear_cutouts(void) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_CLEAR_CUTOUTS;
     return step;
 }
 
+/**
+ * Step play sound for cutscene.
+ * @param sound_path Sound path.
+ * @param volume Volume.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_play_sound(const char* sound_path, float volume) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_PLAY_SOUND;
@@ -517,6 +626,13 @@ CutsceneStep cutscene_step_play_sound(const char* sound_path, float volume) {
     return step;
 }
 
+/**
+ * Step play music for cutscene.
+ * @param music_path Music path.
+ * @param volume Volume.
+ * @param loop Loop.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_play_music(const char* music_path, float volume, bool loop) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_PLAY_MUSIC;
@@ -528,6 +644,12 @@ CutsceneStep cutscene_step_play_music(const char* music_path, float volume, bool
     return step;
 }
 
+/**
+ * Step set flag for cutscene.
+ * @param flag_name Flag name.
+ * @param value Value.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_set_flag(const char* flag_name, int value) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_SET_FLAG;
@@ -538,6 +660,11 @@ CutsceneStep cutscene_step_set_flag(const char* flag_name, int value) {
     return step;
 }
 
+/**
+ * Step action for cutscene.
+ * @param callback_name Callback name.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_action(const char* callback_name) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_ACTION;
@@ -547,6 +674,10 @@ CutsceneStep cutscene_step_action(const char* callback_name) {
     return step;
 }
 
+/**
+ * Step wait input for cutscene.
+ * @return CutsceneStep result.
+ */
 CutsceneStep cutscene_step_wait_input(void) {
     CutsceneStep step = {0};
     step.type = CUTSCENE_STEP_WAIT_INPUT;
@@ -557,6 +688,11 @@ CutsceneStep cutscene_step_wait_input(void) {
 // JSON Loading
 // ============================================
 
+/**
+ * Parses step type.
+ * @param type_str Type str.
+ * @return CutsceneStepType result.
+ */
 static CutsceneStepType parse_step_type(const char* type_str) {
     if (!type_str) return CUTSCENE_STEP_NONE;
     
@@ -576,6 +712,11 @@ static CutsceneStepType parse_step_type(const char* type_str) {
     return CUTSCENE_STEP_NONE;
 }
 
+/**
+ * Parses transition effect.
+ * @param effect_str Effect str.
+ * @return TransitionEffect result.
+ */
 static TransitionEffect parse_transition_effect(const char* effect_str) {
     if (!effect_str) return TRANSITION_FADE;
     
@@ -590,6 +731,13 @@ static TransitionEffect parse_transition_effect(const char* effect_str) {
     return TRANSITION_FADE;
 }
 
+/**
+ * Load from JSON string for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @param json_string Json string.
+ * @return int result.
+ */
 int cutscene_load_from_json_string(struct CutsceneManager* cm, const char* name, 
                                    const char* json_string) {
     if (!cm || !name || !json_string) return -1;
@@ -730,6 +878,12 @@ int cutscene_load_from_json_string(struct CutsceneManager* cm, const char* name,
     return cutscene_register(cm, name, steps, step_count);
 }
 
+/**
+ * Load from JSON for cutscene.
+ * @param cm Cm.
+ * @param json_path Json path.
+ * @return int result.
+ */
 int cutscene_load_from_json(struct CutsceneManager* cm, const char* json_path) {
     if (!cm || !json_path) return -1;
     
@@ -774,6 +928,14 @@ int cutscene_load_from_json(struct CutsceneManager* cm, const char* json_path) {
 // Character Registration
 // ============================================
 
+/**
+ * Register character for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @param sprite Sprite.
+ * @param portrait Portrait.
+ * @return int result.
+ */
 int cutscene_register_character(CutsceneManager* cm, const char* name,
                                 const char* sprite, const char* portrait) {
     if (!cm || !name) return -1;
@@ -798,6 +960,12 @@ int cutscene_register_character(CutsceneManager* cm, const char* name,
     return 0;
 }
 
+/**
+ * Get character for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @return CharacterDefinition* result.
+ */
 CharacterDefinition* cutscene_get_character(CutsceneManager* cm, const char* name) {
     if (!cm || !name) return NULL;
     for (int i = 0; i < cm->character_count; i++) {
@@ -812,6 +980,15 @@ CharacterDefinition* cutscene_get_character(CutsceneManager* cm, const char* nam
 // PXC DSL Parsing
 // ============================================
 
+/**
+ * Parses PXC brackets.
+ * @param bracket_content Bracket content.
+ * @param effect Effect.
+ * @param duration Duration.
+ * @param voice Voice.
+ * @param sprite Sprite.
+ * @param portrait Portrait.
+ */
 static void parse_pxc_brackets(const char* bracket_content, char* effect, int* duration, char* voice, char* sprite, char* portrait) {
     if (!bracket_content) return;
     
@@ -839,6 +1016,13 @@ static void parse_pxc_brackets(const char* bracket_content, char* effect, int* d
     }
 }
 
+/**
+ * Load from PXC string for cutscene.
+ * @param cm Cm.
+ * @param name Name.
+ * @param pxc_string Pxc string.
+ * @return int result.
+ */
 int cutscene_load_from_pxc_string(CutsceneManager* cm, const char* name, const char* pxc_string) {
     if (!cm || !name || !pxc_string) return -1;
 
@@ -952,6 +1136,12 @@ int cutscene_load_from_pxc_string(CutsceneManager* cm, const char* name, const c
     return cutscene_register(cm, name, steps, step_count);
 }
 
+/**
+ * Load from PXC for cutscene.
+ * @param cm Cm.
+ * @param pxc_path Pxc path.
+ * @return int result.
+ */
 int cutscene_load_from_pxc(CutsceneManager* cm, const char* pxc_path) {
     if (!cm || !pxc_path) return -1;
     

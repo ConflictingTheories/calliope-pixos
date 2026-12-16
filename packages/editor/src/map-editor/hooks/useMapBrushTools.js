@@ -16,6 +16,11 @@ import {
   computeHeightOpAt,
 } from '../model/mapBrushOps.js';
 
+/**
+ * React hook that manages map brush tools.
+ * @param {Object} options - Options object.
+ * @returns {Object}
+ */
 export function useMapBrushTools({
   map,
   setMap,
@@ -53,6 +58,12 @@ export function useMapBrushTools({
     [tiles, autotileEnabled]
   );
 
+  /**
+   * Paints cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {Object} [options] - Options.
+   */
   function paintCell(x, y, options = {}) {
     const newCells = cells.map(row => [...row]);
     if (inBounds(newCells, x, y)) {
@@ -79,6 +90,15 @@ export function useMapBrushTools({
     heightBrushOp === 'ladder' ||
     heightBrushOp === 'clear_structure';
 
+  /**
+   * Builds next structure attr.
+   * @param {*} prevAttr - Prev attr.
+   * @param {*} groundZ - Ground z.
+   * @param {*} cellX - Cell x.
+   * @param {*} cellY - Cell y.
+   * @param {string} [attrGrid] - Attr grid.
+   * @returns {*}
+   */
   function buildNextStructureAttr(prevAttr, groundZ, cellX, cellY, attrGrid = attributes) {
     const base = { ...(prevAttr || {}) };
     if (heightBrushOp === 'clear_structure') {
@@ -143,6 +163,13 @@ export function useMapBrushTools({
     return base;
   }
 
+  /**
+   * Applies height op at.
+   * @param {string} grid - Grid.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @returns {*}
+   */
   function applyHeightOpAt(grid, x, y) {
     return computeHeightOpAt(grid, x, y, {
       op: heightBrushOp,
@@ -151,6 +178,12 @@ export function useMapBrushTools({
     });
   }
 
+  /**
+   * Paints height cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {Object} [options] - Options.
+   */
   function paintHeightCell(x, y, options = {}) {
     if (!inBounds(cells, x, y)) return;
     if (isStructureOp) {
@@ -174,6 +207,14 @@ export function useMapBrushTools({
     pushHistory(cells, newHeights, attributes, {}, options);
   }
 
+  /**
+   * Paints height line.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   * @param {Object} [options] - Options.
+   */
   function paintHeightLine(x0, y0, x1, y1, options = {}) {
     if (isStructureOp) {
       const newAttrs = attributes.map(row => [...row]);
@@ -195,6 +236,14 @@ export function useMapBrushTools({
     pushHistory(cells, newHeights, attributes, {}, options);
   }
 
+  /**
+   * Paints line.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   * @param {Object} [options] - Options.
+   */
   function paintLine(x0, y0, x1, y1, options = {}) {
     const newCells = cells.map(row => [...row]);
     const newHeights = preserveHeight ? heights : heights.map(row => [...row]);
@@ -214,6 +263,14 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
+  /**
+   * Handles erase line.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   * @param {Object} [options] - Options.
+   */
   function eraseLine(x0, y0, x1, y1, options = {}) {
     const newCells = cells.map(row => [...row]);
     const newHeights = heights.map(row => [...row]);
@@ -228,6 +285,12 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
+  /**
+   * Handles erase cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {Object} [options] - Options.
+   */
   function eraseCell(x, y, options = {}) {
     const prevTile = cells[y]?.[x];
     const newCells = cells.map((row, rowIdx) =>
@@ -245,6 +308,11 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
+  /**
+   * Handles fill cell.
+   * @param {*} startX - Start x.
+   * @param {*} startY - Start y.
+   */
   function fillCell(startX, startY) {
     if (!inBounds(cells, startX, startY)) return;
     const targetTile = cells[startY][startX];
@@ -278,6 +346,13 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, attributes);
   }
 
+  /**
+   * Paints rect.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   */
   function paintRect(x0, y0, x1, y1) {
     const minX = Math.max(0, Math.min(x0, x1));
     const maxX = Math.min((cells[0]?.length || 1) - 1, Math.max(x0, x1));
@@ -309,6 +384,11 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, attributes);
   }
 
+  /**
+   * Handles pick cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   */
   function pickCell(x, y) {
     const pickedTile = cells[y]?.[x];
     if (pickedTile && pickedTile !== 'EMPTY') {
@@ -318,6 +398,11 @@ export function useMapBrushTools({
     }
   }
 
+  /**
+   * Handles resize map.
+   * @param {number} width - Width.
+   * @param {number} height - Height.
+   */
   function resizeMap(width, height) {
     const newCells = [];
     const newHeights = [];
@@ -353,6 +438,9 @@ export function useMapBrushTools({
     }
   }
 
+  /**
+   * Clears map.
+   */
   function clearMap() {
     const newCells = cells.map(row => row.map(() => 'EMPTY'));
     const newHeights = heights.map(row => row.map(() => 0));
@@ -364,6 +452,9 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, newAttributes);
   }
 
+  /**
+   * Copies cell.
+   */
   function copyCell() {
     const target = selectedCell || hoveredCell;
     if (!target || !inBounds(cells, target.x, target.y)) return;
@@ -375,6 +466,9 @@ export function useMapBrushTools({
     toast.info(`Copied cell (${target.x}, ${target.y})`);
   }
 
+  /**
+   * Handles paste cell.
+   */
   function pasteCell() {
     if (!copiedCell) return;
     const target = hoveredCell || selectedCell;

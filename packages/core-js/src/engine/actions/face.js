@@ -12,9 +12,18 @@
 \*                                                 */
 
 export default {
+  /**
+   * Initializes the instance.
+   * @param {*} facing - Facing.
+   */
   init: function (facing) {
     this.facing = facing;
   },
+  /**
+   * Advances by one tick.
+   * @param {number} time - Time.
+   * @returns {boolean}
+   */
   tick: function (time) {
     if (this.facing && this.facing !== this.sprite.facing) this.sprite.setFacing(this.facing);
     return true;

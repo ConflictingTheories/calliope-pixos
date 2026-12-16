@@ -30,11 +30,22 @@ export class ChunkManager {
     this.stats = { built: 0, uploaded: 0, culled: 0, released: 0 };
   }
 
+  /**
+   * Handles key.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @returns {string}
+   */
   static key(cx, cy) {
     return `${cx},${cy}`;
   }
 
-  /** Chunk coords containing a cell. */
+  /**
+   * Chunk coords containing a cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @returns {Object}
+   */
   chunkOfCell(x, y) {
     return {
       cx: Math.floor(x / this.chunkCells),
@@ -42,7 +53,14 @@ export class ChunkManager {
     };
   }
 
-  /** Mark the chunks intersecting a cell range dirty. Returns touched keys. */
+  /**
+   * Mark the chunks intersecting a cell range dirty. Returns touched keys.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   * @returns {*}
+   */
   dirtyRange(x0, y0, x1, y1) {
     const a = this.chunkOfCell(Math.min(x0, x1), Math.min(y0, y1));
     const b = this.chunkOfCell(Math.max(x0, x1), Math.max(y0, y1));
@@ -63,6 +81,12 @@ export class ChunkManager {
     return touched;
   }
 
+  /**
+   * Handles dirty cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @returns {*}
+   */
   dirtyCell(x, y) {
     return this.dirtyRange(x, y, x, y);
   }
@@ -132,6 +156,10 @@ export class ChunkManager {
     this.chunks.clear();
   }
 
+  /**
+   * Handles loaded chunk count.
+   * @returns {*}
+   */
   get loadedChunkCount() {
     return this.chunks.size;
   }

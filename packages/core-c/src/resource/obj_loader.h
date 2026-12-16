@@ -62,13 +62,25 @@ typedef struct ObjModel {
     int material_count;
 } ObjModel;
 
-// Parse OBJ text (returns NULL on failure, caller must free with obj_model_free)
+/**
+ * Parse OBJ text (returns NULL on failure, caller must free with obj_model_free).
+ * @param text Text.
+ * @return ObjModel* result.
+ */
 ObjModel* obj_parse(const char* text);
 
-// Parse MTL text into model materials
+/**
+ * Parse MTL text into model materials.
+ * @param model Model.
+ * @param text Text.
+ * @return bool result.
+ */
 bool obj_parse_mtl(ObjModel* model, const char* text);
 
-// Free model memory
+/**
+ * Free model memory.
+ * @param model Model.
+ */
 void obj_model_free(ObjModel* model);
 
 #endif // OBJ_LOADER_H

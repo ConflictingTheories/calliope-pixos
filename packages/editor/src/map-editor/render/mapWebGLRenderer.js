@@ -46,6 +46,11 @@ const GEO_COLOR_RGB = {
   null: [0.78, 0.78, 0.84],
 };
 
+/**
+ * Checks whether portal sprite.
+ * @param {Object} sprite - Sprite.
+ * @returns {boolean}
+ */
 export function isPortalSprite(sprite) {
   return (
     Boolean(sprite) &&
@@ -53,6 +58,13 @@ export function isPortalSprite(sprite) {
   );
 }
 
+/**
+ * Handles face normal.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {*} c - C.
+ * @returns {Array}
+ */
 export function faceNormal(a, b, c) {
   const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -65,7 +77,10 @@ export function faceNormal(a, b, c) {
   return [n[0] / len, n[1] / len, n[2] / len];
 }
 
-/** Unit cube (36 verts) used to draw placement markers/hover highlight. */
+/**
+ * Unit cube (36 verts) used to draw placement markers/hover highlight.
+ * @returns {Object}
+ */
 export function buildUnitCube() {
   const s = 0.5;
   const faces = [
@@ -124,6 +139,10 @@ export function buildUnitCube() {
 
 const MARKER_CUBE = buildUnitCube();
 
+/**
+ * Creates map GL state.
+ * @returns {Object}
+ */
 export function createMapGLState() {
   return {
     gl: null,
@@ -150,6 +169,10 @@ export function createMapGLState() {
   };
 }
 
+/**
+ * Handles dispose map GL state.
+ * @param {Object} state - State.
+ */
 export function disposeMapGLState(state) {
   if (!state) return;
   const gl = state.gl;
@@ -181,6 +204,13 @@ export function disposeMapGLState(state) {
   state.programInfo = null;
 }
 
+/**
+ * Loads map GL atlas texture.
+ * @param {Object} state - State.
+ * @param {*} textureAtlas - Texture atlas.
+ * @param {Function} onAtlasLoaded - On atlas loaded.
+ * @returns {Function}
+ */
 export function loadMapGLAtlasTexture(state, textureAtlas, onAtlasLoaded) {
   if (!textureAtlas) return () => {};
   let cancelled = false;
@@ -204,6 +234,13 @@ export function loadMapGLAtlasTexture(state, textureAtlas, onAtlasLoaded) {
   };
 }
 
+/**
+ * Initializes map GL program.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} textureAtlas - Texture atlas.
+ * @param {Function} onAtlasLoaded - On atlas loaded.
+ */
 export function initMapGLProgram(state, gl, textureAtlas, onAtlasLoaded) {
   debug('MapEditor3D', ' WebGL initialized');
   const prevGl = state.gl;
@@ -239,6 +276,13 @@ export function initMapGLProgram(state, gl, textureAtlas, onAtlasLoaded) {
   }
 }
 
+/**
+ * Gets program info.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} program - Program.
+ * @returns {*}
+ */
 function getProgramInfo(state, gl, program) {
   if (state.programInfo && state.programInfo.program === program) {
     return state.programInfo;
@@ -291,6 +335,12 @@ function getProgramInfo(state, gl, program) {
   return info;
 }
 
+/**
+ * Handles ensure buffers.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @returns {*}
+ */
 function ensureBuffers(state, gl) {
   const s = state.scratch;
   if (s.buffers && s.gl === gl) return s.buffers;
@@ -303,6 +353,12 @@ function ensureBuffers(state, gl) {
   return s.buffers;
 }
 
+/**
+ * Handles ensure static buffers.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @returns {*}
+ */
 function ensureStaticBuffers(state, gl) {
   const sm = state.staticMesh;
   if (sm.buffers && sm.gl === gl) return sm.buffers;
@@ -315,6 +371,12 @@ function ensureStaticBuffers(state, gl) {
   return sm.buffers;
 }
 
+/**
+ * Binds buffer set.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {Object} info - Info.
+ * @param {*} buffers - Buffers.
+ */
 function bindBufferSet(gl, info, buffers) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
   gl.enableVertexAttribArray(info.aPosition);
@@ -329,6 +391,15 @@ function bindBufferSet(gl, info, buffers) {
   gl.vertexAttribPointer(info.aTexCoord, 2, gl.FLOAT, false, 0, 0);
 }
 
+/**
+ * Binds triangle buffers.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {Object} info - Info.
+ * @param {*} positions - Positions.
+ * @param {*} normals - Normals.
+ * @param {*} uvs - Uvs.
+ */
 function bindTriangleBuffers(state, gl, info, positions, normals, uvs) {
   const buffers = ensureBuffers(state, gl);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
@@ -347,6 +418,11 @@ function bindTriangleBuffers(state, gl, info, positions, normals, uvs) {
   gl.vertexAttribPointer(info.aTexCoord, 2, gl.FLOAT, false, 0, 0);
 }
 
+/**
+ * Handles ensure scratch capacity.
+ * @param {Object} state - State.
+ * @param {*} requiredVerts - Required verts.
+ */
 function ensureScratchCapacity(state, requiredVerts) {
   const scratch = state.scratch;
   const currentCap = scratch.positions.length / 3;
@@ -367,6 +443,12 @@ function ensureScratchCapacity(state, requiredVerts) {
   scratch.uvs = nextUvs;
 }
 
+/**
+ * Gets geometry max z.
+ * @param {*} geometry - Geometry.
+ * @param {string} geomName - Geom name.
+ * @returns {number}
+ */
 export function getGeometryMaxZ(geometry, geomName) {
   const geom = geometry?.[geomName];
   if (!geom || !Array.isArray(geom.vertices) || geom.vertices.length === 0) return 0;
@@ -381,6 +463,16 @@ export function getGeometryMaxZ(geometry, geomName) {
   return Number.isFinite(maxZ) ? maxZ : 0;
 }
 
+/**
+ * Gets effective cell top z.
+ * @param {*} cells - Cells.
+ * @param {*} heights - Heights.
+ * @param {Array} tiles - Tiles.
+ * @param {*} geometry - Geometry.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @returns {number}
+ */
 export function getEffectiveCellTopZ(cells, heights, tiles, geometry, cx, cy) {
   if (cy < 0 || cy >= cells.length || cx < 0 || cx >= (cells[cy]?.length || 0)) return -2.0;
   const { tileType, inlineHeight } = extractCellTile(cells[cy]?.[cx]);
@@ -402,6 +494,12 @@ export function getEffectiveCellTopZ(cells, heights, tiles, geometry, cx, cy) {
   return Number.isFinite(maxTop) ? maxTop : h;
 }
 
+/**
+ * Handles lookup tileset tex key.
+ * @param {*} texMap - Tex map.
+ * @param {string} key - Key.
+ * @returns {null}
+ */
 function lookupTilesetTexKey(texMap, key) {
   if (!texMap || !key) return null;
   if (Object.prototype.hasOwnProperty.call(texMap, key)) return key;
@@ -412,6 +510,14 @@ function lookupTilesetTexKey(texMap, key) {
   return null;
 }
 
+/**
+ * Resolves side UV.
+ * @param {*} tileset - Tileset.
+ * @param {number} atlasSize - Atlas size.
+ * @param {string} tileType - Tile type.
+ * @param {string} fallbackTexName - Fallback tex name.
+ * @returns {null}
+ */
 function resolveSideUV(tileset, atlasSize, tileType, fallbackTexName) {
   const texMap = tileset?.textures || {};
   const sideKey =
@@ -435,6 +541,13 @@ function resolveSideUV(tileset, atlasSize, tileType, fallbackTexName) {
   return null;
 }
 
+/**
+ * Handles subtract covered intervals.
+ * @param {*} zBottom - Z bottom.
+ * @param {*} zTop - Z top.
+ * @param {*} ranges - Ranges.
+ * @returns {Array}
+ */
 function subtractCoveredIntervals(zBottom, zTop, ranges) {
   if (zTop <= zBottom + 0.001) return [];
   if (!ranges || ranges.length === 0) return [[zBottom, zTop]];
@@ -457,6 +570,17 @@ function subtractCoveredIntervals(zBottom, zTop, ranges) {
   return out;
 }
 
+/**
+ * Emits skirt side.
+ * @param {Object} state - State.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} zTop - Z top.
+ * @param {*} zBottom - Z bottom.
+ * @param {*} side - Side.
+ * @param {*} uv - UV.
+ * @param {*} [coveredRanges] - Covered ranges.
+ */
 function emitSkirtSide(state, x, y, zTop, zBottom, side, uv, coveredRanges = null) {
   if (!uv) return;
   const segments = subtractCoveredIntervals(zBottom, zTop, coveredRanges);
@@ -527,6 +651,15 @@ function emitSkirtSide(state, x, y, zTop, zBottom, side, uv, coveredRanges = nul
   }
 }
 
+/**
+ * Emits tile.
+ * @param {Object} state - State.
+ * @param {Object} scene - Scene.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {string} tileType - Tile type.
+ * @param {number} cellHeight - Cell height.
+ */
 function emitTile(state, scene, x, y, tileType, cellHeight) {
   const { cells, heights, tiles, geometry, tileset } = scene;
   const tileData = tiles?.[tileType];
@@ -646,7 +779,17 @@ function emitTile(state, scene, x, y, tileType, cellHeight) {
   if (zTop > zE) emitSkirtSide(state, x, y, zTop, zE, 'E', sideUV, coveredWalls.E);
 }
 
-/** Emit a textured axis-aligned box into the WebGL static terrain scratch buffer. */
+/**
+ * Emit a textured axis-aligned box into the WebGL static terrain scratch buffer.
+ * @param {Object} state - State.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} z0 - Z0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} z1 - Z1.
+ * @param {*} uv - UV.
+ */
 function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
   const scratch = state.scratch;
   ensureScratchCapacity(state, scratch.vertexCount + 36);
@@ -738,6 +881,15 @@ function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
   }
 }
 
+/**
+ * Resolves structure UV.
+ * @param {*} tileset - Tileset.
+ * @param {number} atlasSize - Atlas size.
+ * @param {Array} tiles - Tiles.
+ * @param {*} preferredTile - Preferred tile.
+ * @param {*} fallbackTile - Fallback tile.
+ * @returns {Object}
+ */
 function resolveStructureUV(tileset, atlasSize, tiles, preferredTile, fallbackTile) {
   const texMap = tileset?.textures || {};
   const candidates = [];
@@ -767,6 +919,14 @@ function resolveStructureUV(tileset, atlasSize, tiles, preferredTile, fallbackTi
  * Emit 3D multi-level structures (overpasses, bridges, stairs, ladders) from cell
  * attributes directly into the WebGL static terrain mesh so the editor viewport
  * matches the runtime engine.
+ * @param {Object} state - State.
+ * @param {Object} scene - Scene.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} groundZ - Ground z.
+ * @param {*} attr - Attr.
+ * @param {string} [cellTileType] - Cell tile type.
+ * @returns {number}
  */
 export function emitMultiLevelStructure(state, scene, x, y, groundZ, attr, cellTileType = null) {
   const type = attr?.elevationType;
@@ -845,6 +1005,15 @@ export function emitMultiLevelStructure(state, scene, x, y, groundZ, attr, cellT
   return state.scratch.vertexCount - startVerts;
 }
 
+/**
+ * Renders marker.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {Object} info - Info.
+ * @param {*} pos - Pos.
+ * @param {string} color - Color.
+ * @param {*} sizeOpts - Size opts.
+ */
 function renderMarker(state, gl, info, pos, color, sizeOpts) {
   const [x = 0, y = 0, z = 0] = Array.isArray(pos) ? pos : [];
   const size = sizeOpts?.size ?? 0.3;
@@ -874,6 +1043,15 @@ function renderMarker(state, gl, info, pos, color, sizeOpts) {
   gl.drawArrays(gl.TRIANGLES, 0, vCount);
 }
 
+/**
+ * Renders model preview mesh.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {Object} info - Info.
+ * @param {Object} obj - OBJ.
+ * @param {*} mesh - Mesh.
+ * @param {boolean} isSelected - Is selected.
+ */
 function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected) {
   const [x = 0, y = 0, z = 0] = Array.isArray(obj.pos) ? obj.pos : [];
   const vCount = mesh.vertexCount;
@@ -988,6 +1166,17 @@ function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected) {
   gl.drawArrays(gl.TRIANGLES, 0, vCount);
 }
 
+/**
+ * Renders map GL frame.
+ * @param {Object} state - State.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} projectionMatrix - Projection matrix.
+ * @param {*} viewMatrix - View matrix.
+ * @param {*} _camera - Camera.
+ * @param {boolean} showGridFlag - Show grid flag.
+ * @param {*} cameraPos - Camera pos.
+ * @param {Object} scene - Scene.
+ */
 export function renderMapGLFrame(
   state,
   gl,
@@ -1441,6 +1630,15 @@ export function renderMapGLFrame(
   );
 }
 
+/**
+ * Handles screen to cell.
+ * @param {*} screenX - Screen x.
+ * @param {*} screenY - Screen y.
+ * @param {Object} camera - Camera.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {Object} scene - Scene.
+ * @returns {Object|null}
+ */
 export function screenToCell(screenX, screenY, camera, canvas, scene) {
   const { cells, heights, tiles, geometry, viewMode } = scene;
   if (!cells || cells.length === 0 || !canvas) return null;

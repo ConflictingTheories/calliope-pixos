@@ -1,5 +1,10 @@
 import { getZipEntries } from '../zipHelpers.js';
 
+/**
+ * Gets entry path.
+ * @param {*} ent - Ent.
+ * @returns {string}
+ */
 function getEntryPath(ent) {
   if (ent.fullName) return ent.fullName;
   const parts = [];
@@ -11,6 +16,11 @@ function getEntryPath(ent) {
   return parts.join('/');
 }
 
+/**
+ * Checks whether external ref.
+ * @param {string} uri - Uri.
+ * @returns {boolean}
+ */
 function isExternalRef(uri) {
   return (
     typeof uri === 'string' &&
@@ -20,6 +30,11 @@ function isExternalRef(uri) {
   );
 }
 
+/**
+ * Normalizes path.
+ * @param {*} p - P.
+ * @returns {string}
+ */
 function normalizePath(p) {
   const out = [];
   for (const part of p.split('/')) {
@@ -33,6 +48,11 @@ function normalizePath(p) {
   return out.join('/');
 }
 
+/**
+ * Handles guess image mime.
+ * @param {*} ref - Ref.
+ * @returns {string}
+ */
 function guessImageMime(ref) {
   const ext = ref.split('?')[0].split('.').pop().toLowerCase();
   const lookup = {
@@ -49,6 +69,8 @@ function guessImageMime(ref) {
 /**
  * Opens an `.obj`, `.gltf`, `.glb`, or `.mtl` model asset into a `ModelPreview` tab,
  * resolving companion textures, `.mtl` materials, and external glTF buffer/image URIs.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
  */
 export async function openModelPreviewEntry({
   entry,

@@ -4,6 +4,11 @@ import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { NPC_BEHAVIOR_OPTIONS, NPC_FACING_OPTIONS, buildNewNpcPlan } from './newNpcIntent.js';
 import './NewNpcIntentDialog.css';
 
+/**
+ * Renders the NewNpcIntentDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function NewNpcIntentDialog({
   open,
   onClose,

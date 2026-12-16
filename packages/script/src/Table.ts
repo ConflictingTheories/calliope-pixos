@@ -36,6 +36,10 @@ class Table {
   public keys: string[] = [];
   public values: LuaType[] = [];
   public metatable: Table | null = null;
+  /**
+   * Creates a new Table instance.
+   * @param {*} initialiser - Initialiser.
+   */
   public constructor(initialiser?: Record<string, LuaType> | LuaType[] | ((t: Table) => void)) {
     if (initialiser === undefined) return;
 
@@ -58,6 +62,11 @@ class Table {
     }
   }
 
+  /**
+   * Gets the value.
+   * @param {string} key - Key.
+   * @returns {*}
+   */
   public get(key: LuaType): LuaType {
     const value = this.rawget(key);
 
@@ -77,6 +86,11 @@ class Table {
     return value;
   }
 
+  /**
+   * Handles rawget.
+   * @param {string} key - Key.
+   * @returns {*}
+   */
   public rawget(key: LuaType): LuaType {
     switch (typeof key) {
       case 'string':
@@ -94,10 +108,21 @@ class Table {
     return index === -1 ? undefined : this.values[index];
   }
 
+  /**
+   * Gets meta method.
+   * @param {string} name - Name.
+   * @returns {*}
+   */
   public getMetaMethod(name: MetaMethods): Function {
     return this.metatable && (this.metatable.rawget(name) as Function);
   }
 
+  /**
+   * Sets the value.
+   * @param {string} key - Key.
+   * @param {*} value - Value.
+   * @returns {*}
+   */
   public set(key: LuaType, value: LuaType): LuaType {
     const mm = this.metatable && this.metatable.get('__newindex');
     if (mm) {
@@ -116,10 +141,20 @@ class Table {
     this.rawset(key, value);
   }
 
+  /**
+   * Sets fn.
+   * @param {string} key - Key.
+   * @returns {Function}
+   */
   public setFn(key: string): (v: LuaType) => void {
     return v => this.set(key, v);
   }
 
+  /**
+   * Handles rawset.
+   * @param {string} key - Key.
+   * @param {*} value - Value.
+   */
   public rawset(key: LuaType, value: LuaType): void {
     switch (typeof key) {
       case 'string':
@@ -155,10 +190,19 @@ class Table {
     this.keys.push(K);
   }
 
+  /**
+   * Handles insert.
+   * @param {...*} values - Values.
+   */
   public insert(...values: LuaType[]): void {
     this.numValues.push(...values);
   }
 
+  /**
+   * Handles to object.
+   * @param {WeakSet} [seen] - Seen.
+   * @returns {Object}
+   */
   public toObject(seen = new WeakSet<Table>()): unknown[] | Record<string, unknown> {
     if (seen.has(this)) return {};
     seen.add(this);
@@ -192,6 +236,10 @@ class Table {
     return result;
   }
 
+  /**
+   * Handles getn.
+   * @returns {*}
+   */
   public getn(): number {
     const vals = this.numValues;
     const keys: boolean[] = [];

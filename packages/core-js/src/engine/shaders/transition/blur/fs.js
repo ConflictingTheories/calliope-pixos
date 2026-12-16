@@ -11,8 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Fragment shader for a radial blur‑mask transition. The edge is softened
-// with smoothstep. uDirection > 0.5 = IN (mask shrinks), else OUT (mask grows).
+/**
+ * Fragment shader for a radial blur‑mask transition. The edge is softened with smoothstep. uDirection > 0.5 = IN (mask shrinks), else OUT (mask grows).
+ * @returns {string}
+ */
 
 export default function fs() {
   return `

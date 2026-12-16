@@ -14,11 +14,17 @@ export const to = '1.1.0';
 export const description =
   'Stamp manifests as spritz format 1.1.0 and normalize the playables array (no-op for packages without playable embeds).';
 
+/**
+ * Handles deep clone.
+ * @param {*} value - Value.
+ * @returns {*}
+ */
 function deepClone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
 /**
+ * Handles migrate.
  * @param {object} manifest - format 1.0.0 manifest document
  * @returns {object} migrated manifest at format 1.1.0
  */

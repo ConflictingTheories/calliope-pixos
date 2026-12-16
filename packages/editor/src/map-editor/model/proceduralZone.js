@@ -42,6 +42,11 @@ export const PROCEDURAL_PRESETS = [
   },
 ];
 
+/**
+ * Handles hash seed.
+ * @param {number} seed - Seed.
+ * @returns {number}
+ */
 function hashSeed(seed) {
   const str = String(seed ?? 'pixospritz');
   let h = 2166136261 >>> 0;
@@ -52,6 +57,11 @@ function hashSeed(seed) {
   return h >>> 0;
 }
 
+/**
+ * Handles mulberry32.
+ * @param {*} seedNum - Seed num.
+ * @returns {Function}
+ */
 function mulberry32(seedNum) {
   let a = seedNum >>> 0;
   return function next() {
@@ -63,6 +73,13 @@ function mulberry32(seedNum) {
   };
 }
 
+/**
+ * Handles pick tile key.
+ * @param {*} tileKeys - Tile keys.
+ * @param {*} patterns - Patterns.
+ * @param {string} fallback - Fallback.
+ * @returns {*}
+ */
 function pickTileKey(tileKeys, patterns, fallback) {
   for (const pat of patterns) {
     const found = tileKeys.find(k => pat.test(k));
@@ -71,6 +88,11 @@ function pickTileKey(tileKeys, patterns, fallback) {
   return fallback;
 }
 
+/**
+ * Resolves palette.
+ * @param {Array} [availableTiles] - Available tiles.
+ * @returns {Object}
+ */
 function resolvePalette(availableTiles = []) {
   const keys = Array.isArray(availableTiles)
     ? availableTiles
@@ -96,6 +118,8 @@ function resolvePalette(availableTiles = []) {
 /**
  * Generates a complete procedural zone payload:
  * { cells, heights, attributes, lights, sprites }
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
  */
 export function generateProceduralZone({
   preset = 'dungeon',
@@ -422,6 +446,9 @@ export function generateProceduralZone({
 
 /**
  * Applies a generated procedural zone into UnifiedMapEditor state with undo history.
+ * @param {Object} opts - Opts.
+ * @param {Object} ctx - Ctx.
+ * @returns {*}
  */
 export function applyProceduralZoneToEditor(opts, ctx) {
   const gen = generateProceduralZone({

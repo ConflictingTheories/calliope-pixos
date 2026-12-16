@@ -73,10 +73,20 @@ const CANONICAL_ACTION_RULES = [
 
 const CORE_RPG_ACTION_ORDER = ['idle', 'walk', 'run', 'attack', 'skill', 'jump', 'die'];
 
+/**
+ * Gets direction list.
+ * @param {number} [dirCount] - Dir count.
+ * @returns {*}
+ */
 export function getDirectionList(dirCount = 4) {
   return Number(dirCount) === 8 ? DIRECTIONS_8 : DIRECTIONS_4;
 }
 
+/**
+ * Sanitizes sprite ID.
+ * @param {string} raw - Raw.
+ * @returns {string}
+ */
 export function sanitizeSpriteId(raw) {
   return (
     String(raw || 'baked_character')
@@ -91,6 +101,8 @@ export function sanitizeSpriteId(raw) {
 /**
  * Resolves a raw 3D animation clip name (e.g. "attack-melee-right", "sprint")
  * to its canonical PixoSpritz action key (e.g. "attack", "run") or null.
+ * @param {string} clipName - Clip name.
+ * @returns {Object|null}
  */
 export function mapClipToCanonicalAction(clipName) {
   const clean = String(clipName || '').trim();
@@ -108,6 +120,9 @@ export function mapClipToCanonicalAction(clipName) {
  * picks the best core RPG animation subset (`idle`, `walk`, `run`, `attack`,
  * `jump`, `die`) so creators don't accidentally bake 32 redundant clips or
  * a T-pose `'static'` clip.
+ * @param {Array} [clipNames] - Clip names.
+ * @param {number} [maxClips] - Max clips.
+ * @returns {Array}
  */
 export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
   const list = Array.isArray(clipNames) ? clipNames.filter(Boolean) : [];
@@ -148,6 +163,11 @@ export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
  *  - Optional ambient ground shadow ellipse
  *
  * Pure function operating on Uint8ClampedArray / Uint8Array (testable in Node).
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {Object} [opts] - Opts.
+ * @returns {*}
  */
 export function stylizeSpriteFrame(rgba, width, height, opts = {}) {
   const {
@@ -254,6 +274,11 @@ export function stylizeSpriteFrame(rgba, width, height, opts = {}) {
   return out;
 }
 
+/**
+ * Builds rig profile.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
+ */
 export function buildRigProfile({
   cellWidth = 96,
   cellHeight = 128,
@@ -280,6 +305,8 @@ export function buildRigProfile({
  * Generates a complete PixoSpritz v2 sprite definition JSON for a baked sheet,
  * automatically linking discovered 3D clips into canonical PixoSpritz actions
  * (`idle`, `walk`, `run`, `attack`, `skill`, `jump`, `hit`, `die`).
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function buildBakedSpriteDefinition({
   spriteId,
@@ -406,6 +433,9 @@ export function buildBakedSpriteDefinition({
  * Generates a PixoScript declaration file (`scripts/sprites/<id>.pxs`) that
  * registers the baked sprite's linked action animations so gameplay scripts
  * and cutscenes can trigger canonical actions cleanly.
+ * @param {string} spriteId - Sprite ID.
+ * @param {*} spriteJson - Sprite JSON.
+ * @returns {string}
  */
 export function buildSpritePixoscriptDeclaration(spriteId, spriteJson) {
   const id = sanitizeSpriteId(spriteId);
@@ -446,6 +476,8 @@ export function buildSpritePixoscriptDeclaration(spriteId, spriteJson) {
 /**
  * Builds the exact copy-pasteable headless Blender CLI command matching the
  * current Sprite Baker configuration.
+ * @param {Object} [options] - Options object.
+ * @returns {string}
  */
 export function buildBlenderCommand({
   blendFile = 'character.blend',
@@ -503,6 +535,11 @@ export function buildBlenderCommand({
  * Draws a captured source image (HTMLImageElement or HTMLCanvasElement) into a
  * cell canvas at exact cellWidth x cellHeight using nearest-neighbor sampling
  * and runs the 2.5HD stylizeSpriteFrame filter.
+ * @param {*} sourceImage - Source image.
+ * @param {number} cellWidth - Cell width.
+ * @param {number} cellHeight - Cell height.
+ * @param {Object} [filterOpts] - Filter opts.
+ * @returns {*}
  */
 export function processCapturedFrame(sourceImage, cellWidth, cellHeight, filterOpts = {}) {
   const cellCanvas = document.createElement('canvas');
@@ -534,6 +571,9 @@ export function processCapturedFrame(sourceImage, cellWidth, cellHeight, filterO
  * offline WebGL2 `createGltfWebGLViewer` instance with transparent alpha,
  * applies the 2.5HD pixelation/outline filter, and stitches them into a
  * single RGBA PNG sprite sheet canvas.
+ * @param {*} viewer - Viewer.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<*>}
  */
 export async function bakeFromGltfViewer(viewer, options = {}) {
   const {
@@ -625,6 +665,9 @@ export async function bakeFromGltfViewer(viewer, options = {}) {
  * Bakes a set of modular interchangeable sprite layers from a single 3D rig +
  * attached 3D equipment/hair/outfit models while locking camera bounds so every
  * layer sheet aligns pixel-for-pixel.
+ * @param {*} viewer - Viewer.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<Object>}
  */
 export async function bakeModularLayerSet(viewer, options = {}) {
   const {

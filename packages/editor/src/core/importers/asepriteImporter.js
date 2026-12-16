@@ -16,6 +16,9 @@
  * Supports both Hash (`frames: { "hero 0.ase": { frame, duration } }`) and
  * Array (`frames: [{ filename, frame, duration }]`) Aseprite JSON export formats,
  * preserving `meta.frameTags` as named PixoSpritz animations.
+ * @param {string} name - Name.
+ * @param {string} [fallback] - Fallback.
+ * @returns {*}
  */
 
 function slugify(name, fallback = 'aseprite_sprite') {

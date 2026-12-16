@@ -8,6 +8,8 @@ const LFH_SIG = 0x04034b50;
 /**
  * Minimal, dependency-free ZIP inspector built on Node's `node:zlib`.
  * Lists entry filenames, rejects path-traversal entries, and extracts `manifest.json`.
+ * @param {*} zipBuf - ZIP buf.
+ * @returns {Object}
  */
 export function extractManifestFromZipBuffer(zipBuf) {
   if (!Buffer.isBuffer(zipBuf) || zipBuf.length < 22) {
@@ -116,6 +118,9 @@ export function extractManifestFromZipBuffer(zipBuf) {
 
 /**
  * Validates an uploaded `.pxz` cartridge archive and its `manifest.json` against `@pixospritz/specs`.
+ * @param {*} zipBuf - ZIP buf.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
  */
 export function validateUploadedCartridge(zipBuf, { maxBytes = 16 * 1024 * 1024 } = {}) {
   if (!Buffer.isBuffer(zipBuf) || zipBuf.length === 0) {

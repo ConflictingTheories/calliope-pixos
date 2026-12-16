@@ -2,6 +2,11 @@ import PropTypes from 'prop-types';
 
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 
+/**
+ * Renders the CornerSvg component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 function CornerSvg({ ornament, corner }) {
   switch (ornament) {
     case 'filigree':
@@ -87,6 +92,8 @@ CornerSvg.propTypes = {
 
 /**
  * Renders 4 decorative corner SVG ornaments inside themed RPG menu/dialogue frames.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
  */
 export default function PanelOrnaments({ ornament = 'none' }) {
   if (!ornament || ornament === 'none') return null;

@@ -48,6 +48,10 @@ import {
  * Finds a matching 3D model (.glb / .gltf / .obj) in the project repository for a
  * sprite description or explicit modelPath, allowing the AI flow to bake
  * deterministically with zero LLM/image-gen tokens.
+ * @param {*} repo - Repo.
+ * @param {string} modelPath - Model path.
+ * @param {string} [hint] - Hint.
+ * @returns {Promise<null>}
  */
 async function findMatchingProjectModel(repo, modelPath, hint = '') {
   if (!repo || typeof repo.list !== 'function') return null;
@@ -76,6 +80,9 @@ async function findMatchingProjectModel(repo, modelPath, hint = '') {
  * Minimal JSON-schema validation for tool args: required fields
  * plus primitive type checks. This is a gate, not a full validator —
  * generation handlers do their own deep validation.
+ * @param {Object} schema - Schema.
+ * @param {Array} args - Args.
+ * @returns {Object}
  */
 export function validateToolArgs(schema, args) {
   const errors = [];
@@ -109,6 +116,14 @@ export function validateToolArgs(schema, args) {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Handles tool.
+ * @param {string} name - Name.
+ * @param {*} description - Description.
+ * @param {*} inputSchema - Input schema.
+ * @param {Function} handler - Handler.
+ * @returns {Object}
+ */
 const tool = (name, description, inputSchema, handler) => ({
   name,
   description,
@@ -1068,10 +1083,19 @@ RESPOND WITH ONLY VALID JSON, NO MARKDOWN, NO EXPLANATION.`;
   ),
 ];
 
+/**
+ * Gets tool.
+ * @param {string} name - Name.
+ * @returns {null}
+ */
 export function getTool(name) {
   return AI_TOOLS.find(t => t.name === name) ?? null;
 }
 
+/**
+ * Lists tools.
+ * @returns {Array}
+ */
 export function listTools() {
   return AI_TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 }
@@ -1079,6 +1103,10 @@ export function listTools() {
 /**
  * Validate args against the tool schema, then run the handler.
  * Returns a uniform result envelope.
+ * @param {string} name - Name.
+ * @param {Array} args - Args.
+ * @param {Object} [ctx] - Ctx.
+ * @returns {Promise<Object>}
  */
 export async function runTool(name, args, ctx = {}) {
   const t = getTool(name);

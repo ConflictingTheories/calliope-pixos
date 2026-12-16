@@ -65,6 +65,13 @@ export function basenameOf(filePath) {
   );
 }
 
+/**
+ * Fetches with progress.
+ * @param {string} url - URL.
+ * @param {Function} onProgress - On progress.
+ * @param {boolean} [asBinary] - As binary.
+ * @returns {Promise<*>}
+ */
 async function fetchWithProgress(url, onProgress, asBinary = false) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Fetch failed: ${res.status} ${res.statusText}`);
@@ -96,6 +103,7 @@ async function fetchWithProgress(url, onProgress, asBinary = false) {
  * Manages cartridge/manifest loading state, streaming progress, validation, and error reporting.
  *
  * @param {{ engineRef: import('react').MutableRefObject<any> }} options
+ * @returns {Object}
  */
 export function useCartridgeLoader({ engineRef }) {
   const [phase, setPhase] = useState(PHASE.IDLE);

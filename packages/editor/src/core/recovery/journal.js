@@ -17,7 +17,10 @@
 const STORE = 'journal';
 const META = 'meta';
 
-/** In-memory backend (tests, SSR, environments without IndexedDB). */
+/**
+ * In-memory backend (tests, SSR, environments without IndexedDB).
+ * @returns {Object}
+ */
 export function createMemoryBackend() {
   const batches = new Map(); // projectId -> Array<entry>
   const meta = new Map(); // projectId -> { savedRevision }
@@ -44,11 +47,19 @@ export function createMemoryBackend() {
   };
 }
 
-/** IndexedDB backend. Resolves to memory backend when unavailable. */
+/**
+ * IndexedDB backend. Resolves to memory backend when unavailable.
+ * @param {string} [dbName] - Db name.
+ * @returns {Object}
+ */
 export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   if (typeof indexedDB === 'undefined') return createMemoryBackend();
   let dbPromise = null;
 
+  /**
+   * Handles db.
+   * @returns {*}
+   */
   function db() {
     if (!dbPromise) {
       dbPromise = new Promise((resolve, reject) => {
@@ -67,6 +78,13 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
     return dbPromise;
   }
 
+  /**
+   * Handles tx.
+   * @param {Object} store - Store.
+   * @param {string} mode - Mode.
+   * @param {Function} fn - Fn.
+   * @returns {*}
+   */
   function tx(store, mode, fn) {
     return db().then(
       d =>
@@ -107,6 +125,10 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   };
 }
 
+/**
+ * Handles default backend.
+ * @returns {*}
+ */
 export function defaultBackend() {
   return createIndexedDBBackend();
 }
@@ -127,6 +149,7 @@ export class RecoveryJournal {
    * @param {string} projectId
    * @param {Array<{name:string, documents:string[], label?:string, payload?:*}>} batch
    * @param {number} baseRevision  store revision the batch applies to
+   * @returns {Promise<void>}
    */
   async journalBatch(projectId, batch, baseRevision) {
     if (!Array.isArray(batch) || batch.length === 0) return;
@@ -138,7 +161,12 @@ export class RecoveryJournal {
     await this.backend.append(projectId, { batch, baseRevision });
   }
 
-  /** Record a successful save so recovery can distinguish saved vs lost work. */
+  /**
+   * Record a successful save so recovery can distinguish saved vs lost work.
+   * @param {string} projectId - Project ID.
+   * @param {*} savedRevision - Saved revision.
+   * @returns {Promise<void>}
+   */
   async markSaved(projectId, savedRevision) {
     await this.backend.setMeta(projectId, { savedRevision });
   }
@@ -146,6 +174,7 @@ export class RecoveryJournal {
   /**
    * Inspect recovery state after a (re)load.
    * @returns {Promise<{hasRecovery: boolean, forkId: string|null, batches: Array, savedRevision: number}>}
+   * @param {string} projectId - Project ID.
    */
   async inspect(projectId) {
     const [entries, meta] = await Promise.all([
@@ -169,7 +198,11 @@ export class RecoveryJournal {
     };
   }
 
-  /** Discard the journal (call after the user saves or explicitly drops recovery). */
+  /**
+   * Discard the journal (call after the user saves or explicitly drops recovery).
+   * @param {string} projectId - Project ID.
+   * @returns {Promise<void>}
+   */
   async discard(projectId) {
     await this.backend.clear(projectId);
   }

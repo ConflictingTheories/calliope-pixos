@@ -224,36 +224,52 @@ typedef struct HudManager {
 
 /**
  * Initialize the HUD manager
+ * @param hud Hud.
+ * @param engine Engine.
+ * @return int result.
  */
 int hud_manager_init(HudManager* hud, struct GLEngine* engine);
 
 /**
  * Destroy the HUD manager and free resources
+ * @param hud Hud.
  */
 void hud_manager_destroy(HudManager* hud);
 
 /**
  * Handle window resize
+ * @param hud Hud.
+ * @param width Width.
+ * @param height Height.
  */
 void hud_manager_handle_resize(HudManager* hud, int width, int height);
 
 /**
  * Load a font from TTF file
+ * @param hud Hud.
+ * @param font Font.
+ * @param path Path.
+ * @param size Size.
+ * @return int result.
  */
 int hud_manager_load_font(HudManager* hud, FontData* font, const char* path, float size);
 
 /**
  * Update HUD state (called each frame)
+ * @param hud Hud.
+ * @param delta_time Delta time.
  */
 void hud_manager_update(HudManager* hud, double delta_time);
 
 /**
  * Render all HUD elements
+ * @param hud Hud.
  */
 void hud_manager_render(HudManager* hud);
 
 /**
  * Clear the HUD overlay
+ * @param hud Hud.
  */
 void hud_manager_clear(HudManager* hud);
 
@@ -263,39 +279,77 @@ void hud_manager_clear(HudManager* hud);
 
 /**
  * Draw a filled rectangle
+ * @param hud Hud.
+ * @param x X.
+ * @param y Y.
+ * @param w W.
+ * @param h H.
+ * @param color Color.
  */
 void hud_draw_rect(HudManager* hud, float x, float y, float w, float h, HudColor color);
 
 /**
  * Draw a rectangle outline
+ * @param hud Hud.
+ * @param x X.
+ * @param y Y.
+ * @param w W.
+ * @param h H.
+ * @param line_width Line width.
+ * @param color Color.
  */
 void hud_draw_rect_outline(HudManager* hud, float x, float y, float w, float h, 
                            float line_width, HudColor color);
 
 /**
  * Draw a button with gradient effect
+ * @param hud Hud.
+ * @param button Button.
  */
 void hud_draw_button(HudManager* hud, HudButton* button);
 
 /**
  * Draw text at position
+ * @param hud Hud.
+ * @param text Text.
+ * @param x X.
+ * @param y Y.
+ * @param size Size.
+ * @param color Color.
  */
 void hud_draw_text(HudManager* hud, const char* text, float x, float y, 
                    float size, HudColor color);
 
 /**
  * Draw text centered at position
+ * @param hud Hud.
+ * @param text Text.
+ * @param x X.
+ * @param y Y.
+ * @param size Size.
+ * @param color Color.
  */
 void hud_draw_text_centered(HudManager* hud, const char* text, float x, float y,
                             float size, HudColor color);
 
 /**
  * Measure text width
+ * @param hud Hud.
+ * @param text Text.
+ * @param size Size.
+ * @return float result.
  */
 float hud_measure_text(HudManager* hud, const char* text, float size);
 
 /**
  * Draw a textured quad (for portraits, backdrops)
+ * @param hud Hud.
+ * @param texture Texture.
+ * @param x X.
+ * @param y Y.
+ * @param w W.
+ * @param h H.
+ * @param flip_x Flip x.
  */
 void hud_draw_textured_quad(HudManager* hud, unsigned int texture,
                             float x, float y, float w, float h, bool flip_x);
@@ -306,39 +360,67 @@ void hud_draw_textured_quad(HudManager* hud, unsigned int texture,
 
 /**
  * Initialize a text scroll box
+ * @param box Box.
+ * @param text Text.
+ * @param x X.
+ * @param y Y.
+ * @param width Width.
+ * @param height Height.
  */
 void textbox_init(TextScrollBox* box, const char* text, float x, float y, 
                   float width, float height);
 
 /**
  * Set text scroll box options
+ * @param box Box.
+ * @param speaker Speaker.
  */
 void textbox_set_speaker(TextScrollBox* box, const char* speaker);
+/**
+ * Set portrait for textbox.
+ * @param box Box.
+ * @param texture Texture.
+ */
 void textbox_set_portrait(TextScrollBox* box, unsigned int texture);
+/**
+ * Set typewriter for textbox.
+ * @param box Box.
+ * @param enabled Enabled.
+ * @param speed Speed.
+ */
 void textbox_set_typewriter(TextScrollBox* box, bool enabled, float speed);
 
 /**
  * Update text scroll box (for typewriter effect)
+ * @param box Box.
+ * @param delta_time Delta time.
  */
 void textbox_update(TextScrollBox* box, double delta_time);
 
 /**
  * Render text scroll box
+ * @param hud Hud.
+ * @param box Box.
  */
 void textbox_render(HudManager* hud, TextScrollBox* box);
 
 /**
  * Skip typewriter animation
+ * @param box Box.
  */
 void textbox_skip_typewriter(TextScrollBox* box);
 
 /**
  * Check if typewriter is complete
+ * @param box Box.
+ * @return bool result.
  */
 bool textbox_is_complete(TextScrollBox* box);
 
 /**
  * Scroll the text box
+ * @param box Box.
+ * @param amount Amount.
  */
 void textbox_scroll(TextScrollBox* box, float amount);
 
@@ -348,26 +430,38 @@ void textbox_scroll(TextScrollBox* box, float amount);
 
 /**
  * Initialize a menu
+ * @param menu Menu.
+ * @param title Title.
  */
 void menu_init(HudMenu* menu, const char* title);
 
 /**
  * Add a button to the menu
+ * @param menu Menu.
+ * @param text Text.
+ * @param id Id.
+ * @return int result.
  */
 int menu_add_button(HudMenu* menu, const char* text, int id);
 
 /**
  * Navigate menu selection
+ * @param menu Menu.
+ * @param direction Direction.
  */
 void menu_navigate(HudMenu* menu, int direction);
 
 /**
  * Get currently selected button ID
+ * @param menu Menu.
+ * @return int result.
  */
 int menu_get_selected_id(HudMenu* menu);
 
 /**
  * Render a menu
+ * @param hud Hud.
+ * @param menu Menu.
  */
 void menu_render(HudManager* hud, HudMenu* menu);
 
@@ -377,26 +471,34 @@ void menu_render(HudManager* hud, HudMenu* menu);
 
 /**
  * Set backdrop image for cutscenes
+ * @param hud Hud.
+ * @param texture Texture.
  */
 void hud_set_backdrop(HudManager* hud, unsigned int texture);
 
 /**
  * Clear backdrop
+ * @param hud Hud.
  */
 void hud_clear_backdrop(HudManager* hud);
 
 /**
  * Add cutout image (character portrait)
+ * @param hud Hud.
+ * @param texture Texture.
+ * @param position Position.
  */
 void hud_add_cutout(HudManager* hud, unsigned int texture, int position);
 
 /**
  * Clear all cutouts
+ * @param hud Hud.
  */
 void hud_clear_cutouts(HudManager* hud);
 
 /**
  * Draw cutscene elements (backdrop + cutouts)
+ * @param hud Hud.
  */
 void hud_draw_cutscene_elements(HudManager* hud);
 
@@ -406,27 +508,37 @@ void hud_draw_cutscene_elements(HudManager* hud);
 
 /**
  * Show dialogue with text (creates/reuses dialogue textbox)
+ * @param hud Hud.
+ * @param text Text.
+ * @param speaker Speaker.
+ * @param portrait_texture Portrait texture.
  */
 void hud_show_dialogue(HudManager* hud, const char* text, const char* speaker,
                        unsigned int portrait_texture);
 
 /**
  * Update dialogue (typewriter, etc.)
+ * @param hud Hud.
+ * @param delta_time Delta time.
  */
 void hud_update_dialogue(HudManager* hud, double delta_time);
 
 /**
  * Check if current dialogue is complete
+ * @param hud Hud.
+ * @return bool result.
  */
 bool hud_is_dialogue_complete(HudManager* hud);
 
 /**
  * Skip current dialogue animation
+ * @param hud Hud.
  */
 void hud_skip_dialogue(HudManager* hud);
 
 /**
  * Close current dialogue
+ * @param hud Hud.
  */
 void hud_close_dialogue(HudManager* hud);
 
@@ -436,11 +548,15 @@ void hud_close_dialogue(HudManager* hud);
 
 /**
  * Set the mode label (displayed in top-left)
+ * @param hud Hud.
+ * @param mode Mode.
  */
 void hud_set_mode_label(HudManager* hud, const char* mode);
 
 /**
  * Show/hide mode label
+ * @param hud Hud.
+ * @param show Show.
  */
 void hud_show_mode_label(HudManager* hud, bool show);
 

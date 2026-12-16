@@ -3,6 +3,8 @@ import { normalizeZoneLight } from '../../core/render/light.js';
 /**
  * PixoScript bindings for camera controls, lighting, atmosphere, fog,
  * post-processing effects, particles, and time scaling.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
   return {

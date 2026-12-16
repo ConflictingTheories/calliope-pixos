@@ -281,6 +281,8 @@ export default class EffectManager {
   /**
    * Extracts uniform declarations (`{ type, name }`) from GLSL source.
    * @private
+   * @param {string} source - Source.
+   * @returns {*}
    */
   _extractUniforms(source) {
     const uniforms = [];
@@ -422,6 +424,7 @@ export default class EffectManager {
 
   /**
    * Snapshots active effects and params for cutscene/mode teardown restoration.
+   * @returns {Object}
    */
   snapshot() {
     const paramsCopy = {};
@@ -546,6 +549,8 @@ export default class EffectManager {
   /**
    * Sets effect-specific uniforms by merging co-located registry defaults with runtime overrides.
    * @private
+   * @param {string} effectId - Effect ID.
+   * @param {*} program - Program.
    */
   _setEffectUniforms(effectId, program) {
     const gl = this.gl;
@@ -581,6 +586,8 @@ export default class EffectManager {
 
   /**
    * Handles resize events by recreating framebuffers.
+   * @param {number} width - Width.
+   * @param {number} height - Height.
    */
   handleResize(width, height) {
     this.width = Math.max(1, Math.floor(width || 1));

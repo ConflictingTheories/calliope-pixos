@@ -15,6 +15,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+/**
+ * Gets active tool handler.
+ * @param {*} bus - Bus.
+ * @returns {null}
+ */
 function getActiveToolHandler(bus) {
   if (!bus) return null;
   if (typeof bus.getActiveUndoHandler === 'function') {
@@ -29,6 +34,7 @@ function getActiveToolHandler(bus) {
  * @param {object} params
  * @param {import('../../core/commands/commandBus.js').CommandBus|null} params.bus
  * @param {object|null} params.intentTx
+ * @returns {Object}
  */
 export function resolveUnifiedHistoryState({ bus, intentTx }) {
   const toolHandler = getActiveToolHandler(bus);
@@ -109,6 +115,8 @@ export function resolveUnifiedHistoryState({ bus, intentTx }) {
 /**
  * Pure unified stack snapshot across all three scopes (Active Tool, Global
  * Commands, Creator Intents) for the unified History panel (ED-03).
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function resolveUnifiedHistoryStacks({ bus, intentTx }) {
   const top = resolveUnifiedHistoryState({ bus, intentTx });
@@ -209,6 +217,7 @@ export function resolveUnifiedHistoryStacks({ bus, intentTx }) {
  * @param {() => Promise<boolean>|boolean} params.onRedoIntent
  * @param {object} [params.commands]       Shell command registry for Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y
  * @param {Function} [params.toast]        Optional toast notification function
+ * @returns {Object}
  */
 export function useUnifiedHistory({
   bus,

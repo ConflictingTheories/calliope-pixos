@@ -14,6 +14,12 @@
 import { debug } from '@Engine/utils/debug-logger.js';
 
 export default {
+  /**
+   * Initializes the instance.
+   * @param {string} triggerId - Trigger ID.
+   * @param {Object} zone - Zone.
+   * @param {Function} [onCompleted] - On completed.
+   */
   init: function (triggerId, zone, onCompleted = null) {
     this.zone = zone;
     this.world = zone.world;
@@ -26,7 +32,9 @@ export default {
     // Trigger
     this.triggerScript();
   },
-  // Trigger interactions in sprites
+  /**
+   * Trigger interactions in sprites.
+   */
   triggerScript: function () {
     if (!this.triggerId) this.completed = true;
     Promise.all(
@@ -37,7 +45,11 @@ export default {
       this.completed = true;
     });
   },
-  // check input and completion
+  /**
+   * check input and completion.
+   * @param {number} time - Time.
+   * @returns {*}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     if (this.completed) this.onCompleted();

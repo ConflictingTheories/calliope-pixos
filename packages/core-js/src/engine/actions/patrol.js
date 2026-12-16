@@ -16,6 +16,14 @@ import { Direction } from '@Engine/utils/enums.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
 
 export default {
+  /**
+   * Initializes the instance.
+   * @param {*} from - From.
+   * @param {*} to - To.
+   * @param {number} moveLength - Move length.
+   * @param {Object} zone - Zone.
+   * @returns {Promise<void>}
+   */
   init: async function (from, to, moveLength, zone) {
     this.zone = zone;
     this.from = new Vector(...from);
@@ -56,6 +64,9 @@ export default {
     if (this.zone.audio) this.zone.audio.pauseAudio();
     if (this.audio) this.audio.playAudio();
   },
+  /**
+   * Stops patrol audio.
+   */
   _stopPatrolAudio: function () {
     if (this._audioTrackId && this.zone?.engine?.audioSystem?.stop) {
       this.zone.engine.audioSystem.stop(this._audioTrackId);
@@ -64,6 +75,11 @@ export default {
     if (this.audio) this.audio.pauseAudio();
     if (this.zone?.audio) this.zone.audio.playAudio();
   },
+  /**
+   * Advances by one tick.
+   * @param {number} time - Time.
+   * @returns {*}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     this.checkInput(time);
@@ -129,7 +145,11 @@ export default {
     }
     return this.completed; // loop
   },
-  // Handle Keyboard
+  /**
+   * Handle Keyboard.
+   * @param {number} time - Time.
+   * @returns {null}
+   */
   checkInput: function (time) {
     if (time > this.lastKey + Math.max(this.moveLength, 200)) {
       const kb = this.sprite.engine.inputManager?.keyboard;

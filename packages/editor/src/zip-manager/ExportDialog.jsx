@@ -44,6 +44,11 @@ const FORMATS = [
   },
 ];
 
+/**
+ * Renders the ExportDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function ExportDialog({
   open,
   onClose,

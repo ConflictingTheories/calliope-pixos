@@ -8,6 +8,8 @@ import { commands } from '../../shell/commands/commands.js';
  * Manages multi-document workspace tabs, dirty-tab close confirmation,
  * per-tab preview Blob URL cleanup, active tool / Studio Perspective sync,
  * asset drawer visibility, recent assets, and keyboard tab cycling (ED-01).
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
  */
 export function useWorkspaceTabs({
   dirtyPathsRef,

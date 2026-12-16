@@ -11,11 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Fragment shader for a simple fade transition. The entire screen is
-// covered by a black overlay whose alpha is controlled by `uProgress`
-// and `uDirection`. When `uDirection` is 0.0 (out), the alpha increases
-// from 0 to 1 as progress goes from 0 to 1. When `uDirection` is 1.0 (in),
-// the alpha decreases from 1 to 0.
+/**
+ * Fragment shader for a simple fade transition. The entire screen is covered by a black overlay whose alpha is controlled by `uProgress` and `uDirection`. When `uDirection` is 0.0 (out), the alpha increases from 0 to 1 as progress goes from 0 to 1. When `uDirection` is 1.0 (in), the alpha decreases from 1 to 0.
+ * @returns {string}
+ */
 
 export default function fs() {
   return `

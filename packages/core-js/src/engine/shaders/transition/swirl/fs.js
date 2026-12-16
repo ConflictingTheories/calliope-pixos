@@ -11,10 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Fragment shader for a radial “swirl” transition. This effect creates a
-// growing or shrinking circular wipe based on the distance from the
-// screen center. While not a true rotational swirl, it produces an
-// interesting radial transition and avoids sampling textures.
+/**
+ * Fragment shader for a radial “swirl” transition. This effect creates a growing or shrinking circular wipe based on the distance from the screen center. While not a true rotational swirl, it produces an interesting radial transition and avoids sampling textures.
+ * @returns {string}
+ */
 
 export default function fs() {
   return `

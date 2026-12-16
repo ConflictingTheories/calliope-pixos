@@ -16,7 +16,11 @@
 
 export const DEFAULT_STEP_HZ = 60;
 
-/** Deterministic seeded PRNG (mulberry32). */
+/**
+ * Deterministic seeded PRNG (mulberry32).
+ * @param {number} seed - Seed.
+ * @returns {Function}
+ */
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -28,6 +32,11 @@ export function mulberry32(seed) {
   };
 }
 
+/**
+ * Handles fnv1a.
+ * @param {string} str - Str.
+ * @returns {*}
+ */
 function fnv1a(str) {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
@@ -40,6 +49,8 @@ function fnv1a(str) {
 /**
  * Deterministic state hash over physics bodies.
  * Rounds to 1e-6 to absorb float noise; sorts by stable body id when present.
+ * @param {*} bodies - Bodies.
+ * @returns {*}
  */
 export function hashState(bodies) {
   const parts = bodies.map(b => {
@@ -70,6 +81,9 @@ export default class FixedStepper {
     this.tick = 0;
   }
 
+  /**
+   * Resets state to defaults.
+   */
   reset() {
     this.accumulator = 0;
     this.stepsThisFrame = 0;

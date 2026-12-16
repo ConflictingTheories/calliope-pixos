@@ -28,6 +28,8 @@ const TABS = [
  * In-Player DevTools Drawer for Studio SceneTest playtest sessions.
  * Provides live Flag inspection/editing, Lua REPL console, walkability/height/hitbox overlays,
  * draw-call/frame-time profiler, and save-slot state viewer.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 export default function PlaytestDevTools({ engineRef, fps, onClose }) {
   const [activeTab, setActiveTab] = useState('flags');

@@ -54,6 +54,9 @@ export default class ModeManager {
    * Normalizes legacy PixoScript mode shapes (`onStart`/`onUpdate`/`onTeardown` or bare function)
    * to the canonical `{ setup, update, teardown }` Mode Contract and logs a one-time deprecation warning.
    * @private
+   * @param {string} name - Name.
+   * @param {*} handlers - Handlers.
+   * @returns {Object}
    */
   _normalizeHandlers(name, handlers) {
     if (typeof handlers === 'function') {
@@ -143,6 +146,12 @@ export default class ModeManager {
     return next;
   }
 
+  /**
+   * Applies set.
+   * @param {string} name - Name.
+   * @param {Object} [params] - Params.
+   * @returns {Promise<void>}
+   */
   async _applySet(name, params = {}) {
     // Teardown previous mode
     if (this.currentMode && this.currentMode.handlers?.teardown) {

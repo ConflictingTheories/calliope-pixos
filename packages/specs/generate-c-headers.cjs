@@ -28,7 +28,10 @@ const path = require('path');
 // Default output directory
 const DEFAULT_OUTPUT_DIR = path.join(__dirname, '..', 'core-c', 'src', 'generated');
 
-// Parse command line arguments
+/**
+ * Parse command line arguments.
+ * @returns {Object}
+ */
 function parseArgs() {
     const args = process.argv.slice(2);
     let outputDir = DEFAULT_OUTPUT_DIR;
@@ -49,7 +52,12 @@ function parseArgs() {
     return { outputDir };
 }
 
-// Generate C header preamble
+/**
+ * Generate C header preamble.
+ * @param {string} filename - Filename.
+ * @param {*} description - Description.
+ * @returns {string}
+ */
 function headerPreamble(filename, description) {
     const guard = `PIXOS_GENERATED_${filename.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_H`;
     return `/*
@@ -69,6 +77,11 @@ function headerPreamble(filename, description) {
 `;
 }
 
+/**
+ * Handles header postamble.
+ * @param {string} filename - Filename.
+ * @returns {string}
+ */
 function headerPostamble(filename) {
     const guard = `PIXOS_GENERATED_${filename.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_H`;
     return `
@@ -76,7 +89,11 @@ function headerPostamble(filename) {
 `;
 }
 
-// Generate C code from directions.json
+/**
+ * Generate C code from directions.json.
+ * @param {Object} spec - Spec.
+ * @returns {*}
+ */
 function generateDirections(spec) {
     let output = headerPreamble('directions', 'Direction constants for 8-directional movement');
     
@@ -189,7 +206,11 @@ function generateDirections(spec) {
     return output;
 }
 
-// Generate C code from events.json
+/**
+ * Generate C code from events.json.
+ * @param {Object} spec - Spec.
+ * @returns {*}
+ */
 function generateEvents(spec) {
     let output = headerPreamble('events', 'Event type constants for engine events');
     
@@ -233,7 +254,11 @@ function generateEvents(spec) {
     return output;
 }
 
-// Generate C code from shader-types.json
+/**
+ * Generate C code from shader-types.json.
+ * @param {Object} spec - Spec.
+ * @returns {*}
+ */
 function generateShaderTypes(spec) {
     let output = headerPreamble('shader_types', 'Shader type constants');
     
@@ -261,7 +286,11 @@ function generateShaderTypes(spec) {
     return output;
 }
 
-// Read and parse JSON file
+/**
+ * Read and parse JSON file.
+ * @param {string} filePath - File path.
+ * @returns {null}
+ */
 function readSpec(filePath) {
     try {
         const content = fs.readFileSync(filePath, 'utf8');
@@ -272,7 +301,13 @@ function readSpec(filePath) {
     }
 }
 
-// Write generated header file
+/**
+ * Write generated header file.
+ * @param {*} outputDir - Output dir.
+ * @param {string} filename - Filename.
+ * @param {React.ReactNode} content - Content.
+ * @returns {boolean}
+ */
 function writeHeader(outputDir, filename, content) {
     const filePath = path.join(outputDir, filename);
     try {
@@ -285,7 +320,9 @@ function writeHeader(outputDir, filename, content) {
     }
 }
 
-// Main generation function
+/**
+ * Main generation function.
+ */
 function main() {
     const { outputDir } = parseArgs();
     

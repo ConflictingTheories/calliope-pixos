@@ -105,6 +105,10 @@ const TIPS = {
   },
 };
 
+/**
+ * Reads seen.
+ * @returns {Object}
+ */
 function readSeen() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
@@ -113,6 +117,11 @@ function readSeen() {
   }
 }
 
+/**
+ * Renders the ToolCoach component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function ToolCoach({ toolId, enabled = true, replayKey = 0 }) {
   const canonicalToolId = normalizeToolId(toolId) || toolId;
   const [visible, setVisible] = useState(false);

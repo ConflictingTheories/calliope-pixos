@@ -14,6 +14,9 @@ typedef struct {
 
 /**
  * Creates a new AABB from min and max points.
+ * @param min Min.
+ * @param max Max.
+ * @return AABB result.
  */
 static inline AABB aabb_new(vec3 min, vec3 max) {
     AABB aabb = {min, max};
@@ -22,6 +25,9 @@ static inline AABB aabb_new(vec3 min, vec3 max) {
 
 /**
  * Checks if two AABBs intersect.
+ * @param a A.
+ * @param b B.
+ * @return bool result.
  */
 static inline bool aabb_intersects(AABB a, AABB b) {
     return (a.min.x <= b.max.x && a.max.x >= b.min.x) &&
@@ -31,6 +37,9 @@ static inline bool aabb_intersects(AABB a, AABB b) {
 
 /**
  * Checks if a point is inside an AABB.
+ * @param aabb Aabb.
+ * @param point Point.
+ * @return bool result.
  */
 static inline bool aabb_contains_point(AABB aabb, vec3 point) {
     return (point.x >= aabb.min.x && point.x <= aabb.max.x) &&
@@ -40,6 +49,8 @@ static inline bool aabb_contains_point(AABB aabb, vec3 point) {
 
 /**
  * Calculates the center of an AABB.
+ * @param aabb Aabb.
+ * @return vec3 result.
  */
 static inline vec3 aabb_center(AABB aabb) {
     return vec3_scale(vec3_add(aabb.min, aabb.max), 0.5f);
@@ -47,6 +58,8 @@ static inline vec3 aabb_center(AABB aabb) {
 
 /**
  * Calculates the size of an AABB.
+ * @param aabb Aabb.
+ * @return vec3 result.
  */
 static inline vec3 aabb_size(AABB aabb) {
     return vec3_sub(aabb.max, aabb.min);
@@ -54,6 +67,9 @@ static inline vec3 aabb_size(AABB aabb) {
 
 /**
  * Merges two AABBs into one that contains both.
+ * @param a A.
+ * @param b B.
+ * @return AABB result.
  */
 static inline AABB aabb_merge(AABB a, AABB b) {
     AABB result;

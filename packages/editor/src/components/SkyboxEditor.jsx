@@ -16,6 +16,11 @@ const PRESETS = SKYBOX_PRESETS.map(p => ({
 
 const PREVIEW_BG = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
 
+/**
+ * Renders the CUSTOM_SKYBOX_STARTER component.
+ * @param {string} [name] - Name.
+ * @returns {string}
+ */
 const CUSTOM_SKYBOX_STARTER = (name = 'custom_skybox') => `@shader "${name}"
 
 @vertex
@@ -49,6 +54,11 @@ main {
   fragColor = vec4(color, 1.0)
 }`;
 
+/**
+ * Handles norm RGB to hex.
+ * @param {*} rgb - RGB.
+ * @returns {string}
+ */
 function normRgbToHex(rgb) {
   if (!Array.isArray(rgb) || rgb.length < 3) return '#ffffff';
   return `#${rgb
@@ -61,6 +71,11 @@ function normRgbToHex(rgb) {
     .join('')}`;
 }
 
+/**
+ * Handles hex to norm RGB.
+ * @param {*} hex - Hex.
+ * @returns {Array}
+ */
 function hexToNormRgb(hex) {
   const clean = String(hex || '#ffffff').replace('#', '');
   if (clean.length !== 6) return [1, 1, 1];
@@ -71,6 +86,11 @@ function hexToNormRgb(hex) {
   ];
 }
 
+/**
+ * Renders the SkyboxEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function SkyboxEditor({
   maps = [],
   shaders = [],

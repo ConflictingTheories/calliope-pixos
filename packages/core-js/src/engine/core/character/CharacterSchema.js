@@ -48,18 +48,42 @@ export function resolveCharacterSchema(schemaOrPreset = 'classic-rpg') {
   };
 }
 
+/**
+ * Gets layer slot def.
+ * @param {Object} schema - Schema.
+ * @param {string} slotId - Slot ID.
+ * @returns {*}
+ */
 export function getLayerSlotDef(schema, slotId) {
   return (schema?.layerSlots || []).find(s => s.id === slotId) || null;
 }
 
+/**
+ * Gets equip slot def.
+ * @param {Object} schema - Schema.
+ * @param {string} slotId - Slot ID.
+ * @returns {*}
+ */
 export function getEquipSlotDef(schema, slotId) {
   return (schema?.equipmentSlots || []).find(s => s.id === slotId) || null;
 }
 
+/**
+ * Gets status template.
+ * @param {Object} schema - Schema.
+ * @param {string} statusId - Status ID.
+ * @returns {*}
+ */
 export function getStatusTemplate(schema, statusId) {
   return (schema?.statuses || []).find(s => s.id === statusId) || null;
 }
 
+/**
+ * Checks whether item allowed in equip slot.
+ * @param {*} slotDef - Slot def.
+ * @param {Object} item - Item.
+ * @returns {boolean}
+ */
 export function isItemAllowedInEquipSlot(slotDef, item) {
   if (!slotDef || !item) return false;
   if (item.equipSlot && item.equipSlot === slotDef.id) return true;

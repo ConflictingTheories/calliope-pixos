@@ -419,6 +419,7 @@ export class RedisStore {
 
   /**
    * Graceful shutdown
+   * @returns {Promise<void>}
    */
   async destroy() {
     clearInterval(this.cleanupInterval);

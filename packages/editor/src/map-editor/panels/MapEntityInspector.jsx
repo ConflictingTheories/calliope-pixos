@@ -22,6 +22,11 @@ import {
 } from '../model/placementSnap.js';
 import { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS, isPortalSprite } from '../render/mapWebGLRenderer.js';
 
+/**
+ * Renders the MapEntityInspector component.
+ * @param {Object} props - Component props.
+ * @returns {*}
+ */
 export function MapEntityInspector({
   editorMode,
   cells,

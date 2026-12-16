@@ -14,6 +14,13 @@
 import { lerp, Vector } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
 
+/**
+ * Linearly interpolates num.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {number} t - T.
+ * @returns {*}
+ */
 const lerpNum = (a, b, t) => a + (b - a) * t;
 
 /**

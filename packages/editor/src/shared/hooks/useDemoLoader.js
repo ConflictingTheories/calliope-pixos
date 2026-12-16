@@ -77,6 +77,11 @@ export const DEMO_CATALOG = Object.freeze([
   },
 ]);
 
+/**
+ * Finds demo entry.
+ * @param {string} demoId - Demo ID.
+ * @returns {null}
+ */
 export function findDemoEntry(demoId) {
   const key = String(demoId || '')
     .trim()
@@ -90,6 +95,8 @@ export function findDemoEntry(demoId) {
 
 /**
  * Validate and normalize a remote cartridge URL. Returns `{ ok, url?, error? }`.
+ * @param {string} rawUrl - Raw URL.
+ * @returns {Object}
  */
 export function resolveSafeCartridgeUrl(rawUrl) {
   const trimmed = String(rawUrl || '').trim();
@@ -114,6 +121,8 @@ export function resolveSafeCartridgeUrl(rawUrl) {
 
 /**
  * Controller hook for loading demos, remote cartridges, and boot query links.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function useDemoLoader({ handleLoadPackageFile, toast, onPackLoaded }) {
   const [remixSource, setRemixSource] = useState(null);

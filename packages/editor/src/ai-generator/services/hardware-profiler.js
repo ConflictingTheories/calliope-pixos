@@ -43,6 +43,11 @@ export function tierForHardware({ ramGB, discreteGpu }) {
   return HARDWARE_TIERS.SMALL;
 }
 
+/**
+ * Handles detect ram gb.
+ * @param {Object} [env] - Env.
+ * @returns {number|null}
+ */
 function detectRamGB(env = {}) {
   try {
     // Explicit override (tests, advanced users)
@@ -86,6 +91,11 @@ function detectRamGB(env = {}) {
   return null;
 }
 
+/**
+ * Handles detect cpu cores.
+ * @param {Object} [env] - Env.
+ * @returns {null}
+ */
 function detectCpuCores(env = {}) {
   try {
     if (typeof env.cpuCores === 'number') return env.cpuCores;
@@ -106,6 +116,11 @@ function detectCpuCores(env = {}) {
   return null;
 }
 
+/**
+ * Handles detect gpu.
+ * @param {Object} [env] - Env.
+ * @returns {Promise<*>}
+ */
 async function detectGpu(env = {}) {
   const result = { webgpu: false, discrete: null, info: null };
   try {

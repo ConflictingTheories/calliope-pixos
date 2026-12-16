@@ -17,6 +17,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Copys str.
+ * @param dst Dst.
+ * @param dst_size Dst size.
+ * @param src Src.
+ */
 static void copy_str(char* dst, size_t dst_size, const char* src) {
     if (!dst || dst_size == 0) return;
     if (!src) {
@@ -26,6 +32,10 @@ static void copy_str(char* dst, size_t dst_size, const char* src) {
     snprintf(dst, dst_size, "%s", src);
 }
 
+/**
+ * Trim inplace.
+ * @param s S.
+ */
 static void trim_inplace(char* s) {
     if (!s) return;
     size_t len = strlen(s);
@@ -41,6 +51,12 @@ static void trim_inplace(char* s) {
     }
 }
 
+/**
+ * Finds label.
+ * @param player Player.
+ * @param label Label.
+ * @return int result.
+ */
 static int find_label(const PxcPlayer* player, const char* label) {
     if (!player || !label) return -1;
     for (int i = 0; i < player->label_count; i++) {
@@ -51,6 +67,12 @@ static int find_label(const PxcPlayer* player, const char* label) {
     return -1;
 }
 
+/**
+ * Evaluates flag truthy.
+ * @param flags Flags.
+ * @param key Key.
+ * @return bool result.
+ */
 static bool eval_flag_truthy(const GameFlags* flags, const char* key) {
     if (!flags || !key || !game_flags_has(flags, key)) return false;
     switch (game_flags_get_type(flags, key)) {
@@ -67,6 +89,11 @@ static bool eval_flag_truthy(const GameFlags* flags, const char* key) {
     }
 }
 
+/**
+ * Init for PXC player.
+ * @param player Player.
+ * @param flags Flags.
+ */
 void pxc_player_init(PxcPlayer* player, GameFlags* flags) {
     if (!player) return;
     memset(player, 0, sizeof(PxcPlayer));
@@ -74,6 +101,12 @@ void pxc_player_init(PxcPlayer* player, GameFlags* flags) {
     player->state = PXC_STATE_IDLE;
 }
 
+/**
+ * Load script for PXC player.
+ * @param player Player.
+ * @param script_text Script text.
+ * @return bool result.
+ */
 bool pxc_player_load_script(PxcPlayer* player, const char* script_text) {
     if (!player || !script_text) return false;
     GameFlags* saved_flags = player->flags;
@@ -252,6 +285,10 @@ bool pxc_player_load_script(PxcPlayer* player, const char* script_text) {
     return player->node_count > 0;
 }
 
+/**
+ * Pause for execute until.
+ * @param player Player.
+ */
 static void execute_until_pause(PxcPlayer* player) {
     int guard = 0;
     while (player->state == PXC_STATE_RUNNING && player->pc < player->node_count && guard++ < 512) {
@@ -343,6 +380,10 @@ static void execute_until_pause(PxcPlayer* player) {
     }
 }
 
+/**
+ * Start for PXC player.
+ * @param player Player.
+ */
 void pxc_player_start(PxcPlayer* player) {
     if (!player) return;
     player->pc = 0;
@@ -350,6 +391,11 @@ void pxc_player_start(PxcPlayer* player) {
     execute_until_pause(player);
 }
 
+/**
+ * Step for PXC player.
+ * @param player Player.
+ * @param delta_ms Delta ms.
+ */
 void pxc_player_step(PxcPlayer* player, int delta_ms) {
     if (!player) return;
     if (player->state == PXC_STATE_WAITING_TIME) {
@@ -362,6 +408,11 @@ void pxc_player_step(PxcPlayer* player, int delta_ms) {
     }
 }
 
+/**
+ * PXC player advance input.
+ * @param player Player.
+ * @return bool result.
+ */
 bool pxc_player_advance_input(PxcPlayer* player) {
     if (!player || player->state != PXC_STATE_WAITING_INPUT) return false;
     player->state = PXC_STATE_RUNNING;
@@ -369,6 +420,12 @@ bool pxc_player_advance_input(PxcPlayer* player) {
     return true;
 }
 
+/**
+ * PXC player choose.
+ * @param player Player.
+ * @param choice_index Choice index.
+ * @return bool result.
+ */
 bool pxc_player_choose(PxcPlayer* player, int choice_index) {
     if (!player || player->state != PXC_STATE_WAITING_CHOICE) return false;
     if (choice_index < 0 || choice_index >= player->active_choice_count) return false;
@@ -383,6 +440,11 @@ bool pxc_player_choose(PxcPlayer* player, int choice_index) {
     return true;
 }
 
+/**
+ * Is finished for PXC player.
+ * @param player Player.
+ * @return bool result.
+ */
 bool pxc_player_is_finished(const PxcPlayer* player) {
     return !player || player->state == PXC_STATE_FINISHED;
 }

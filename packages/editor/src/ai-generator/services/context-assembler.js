@@ -21,6 +21,13 @@ export const CONTEXT_BUDGETS = {
   maxSummaryChars: 12000,
 };
 
+/**
+ * Handles truncate.
+ * @param {string} str - Str.
+ * @param {number} max - Max.
+ * @param {string} label - Label.
+ * @returns {string}
+ */
 function truncate(str, max, label) {
   if (typeof str !== 'string') return '';
   if (str.length <= max) return str;
@@ -136,6 +143,8 @@ export async function assembleContext(opts = {}) {
 
 /**
  * Describe what will be included, for the UI toggle labels.
+ * @param {*} flags - Flags.
+ * @returns {string}
  */
 export function describeInclusion(flags) {
   const parts = [];

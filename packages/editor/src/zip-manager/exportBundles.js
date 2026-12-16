@@ -1,6 +1,11 @@
 import JSZip from 'jszip';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 
+/**
+ * Escapes HTML.
+ * @param {string} text - Text.
+ * @returns {string}
+ */
 function escapeHtml(text) {
   return String(text).replace(
     /[<>&"]/g,
@@ -10,6 +15,8 @@ function escapeHtml(text) {
 
 /**
  * Packages a `.pxz` cartridge into a Standalone Web / itch.io launchable ZIP archive.
+ * @param {Object} options - Options object.
+ * @returns {*}
  */
 export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
   const bundle = new JSZip();
@@ -54,6 +61,8 @@ export function buildItchWebBundle({ name, meta = {}, pxzBytes }) {
 
 /**
  * Packages a `.pxz` cartridge into a Desktop / Steam release configuration ZIP bundle.
+ * @param {Object} options - Options object.
+ * @returns {*}
  */
 export function buildDesktopReleaseBundle({ name, meta = {}, pxzBytes }) {
   const bundle = new JSZip();

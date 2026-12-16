@@ -17,6 +17,13 @@ import { Vector } from './vector.js';
  * Represents a plane in 3D space (ax + by + cz + d = 0)
  */
 export class Plane {
+  /**
+   * Creates a new Plane instance.
+   * @param {number} [a] - A.
+   * @param {number} [b] - B.
+   * @param {number} [c] - C.
+   * @param {number} [d] - D.
+   */
   constructor(a = 0, b = 0, c = 0, d = 0) {
     this.a = a;
     this.b = b;
@@ -26,6 +33,7 @@ export class Plane {
 
   /**
    * Normalize the plane equation
+   * @returns {*}
    */
   normalize() {
     const length = Math.sqrt(this.a * this.a + this.b * this.b + this.c * this.c);
@@ -52,6 +60,11 @@ export class Plane {
  * Axis-Aligned Bounding Box
  */
 export class AABB {
+  /**
+   * Creates a new AABB instance.
+   * @param {Vector} [min] - Min.
+   * @param {Vector} [max] - Max.
+   */
   constructor(min = new Vector(0, 0, 0), max = new Vector(0, 0, 0)) {
     this.min = min;
     this.max = max;
@@ -59,6 +72,7 @@ export class AABB {
 
   /**
    * Get the center of the bounding box
+   * @returns {Vector}
    */
   getCenter() {
     return new Vector(
@@ -70,6 +84,7 @@ export class AABB {
 
   /**
    * Get the half-extents (size from center to edge)
+   * @returns {Vector}
    */
   getHalfExtents() {
     return new Vector(
@@ -113,6 +128,9 @@ export class AABB {
 
   /**
    * Create AABB from center and size
+   * @param {*} center - Center.
+   * @param {string} size - Size.
+   * @returns {AABB}
    */
   static fromCenterSize(center, size) {
     const halfSize = new Vector(size.x / 2, size.y / 2, size.z / 2);
@@ -127,6 +145,11 @@ export class AABB {
  * Bounding Sphere
  */
 export class BoundingSphere {
+  /**
+   * Creates a new BoundingSphere instance.
+   * @param {Vector} [center] - Center.
+   * @param {number} [radius] - Radius.
+   */
   constructor(center = new Vector(0, 0, 0), radius = 0) {
     this.center = center;
     this.radius = radius;
@@ -134,6 +157,8 @@ export class BoundingSphere {
 
   /**
    * Check if this sphere intersects with another
+   * @param {*} other - Other.
+   * @returns {boolean}
    */
   intersects(other) {
     const dx = this.center.x - other.center.x;
@@ -146,6 +171,8 @@ export class BoundingSphere {
 
   /**
    * Create bounding sphere from AABB
+   * @param {*} aabb - AABB.
+   * @returns {BoundingSphere}
    */
   static fromAABB(aabb) {
     const center = aabb.getCenter();

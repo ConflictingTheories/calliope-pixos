@@ -34,6 +34,10 @@ static vec3 DIR_VECTORS[DIR_COUNT] = {
 
 static int next_obj_id = 100;
 
+/**
+ * Create for sprite definition.
+ * @return SpriteDefinition result.
+ */
 SpriteDefinition sprite_definition_create(void) {
     SpriteDefinition def = {0};
     strcpy(def.id, "default");
@@ -62,6 +66,10 @@ SpriteDefinition sprite_definition_create(void) {
     return def;
 }
 
+/**
+ * Init for sprite.
+ * @param sprite Sprite.
+ */
 void sprite_init(Sprite* sprite) {
     memset(sprite, 0, sizeof(Sprite));
     sprite->obj_id = next_obj_id++;
@@ -73,6 +81,13 @@ void sprite_init(Sprite* sprite) {
     strcpy(sprite->current_state, "idle");
 }
 
+/**
+ * Create for sprite.
+ * @param sprite Sprite.
+ * @param def Def.
+ * @param rm Rm.
+ * @return bool result.
+ */
 bool sprite_create(Sprite* sprite, SpriteDefinition* def, struct ResourceManager* rm) {
     sprite_init(sprite);
     sprite->definition = def;
@@ -136,6 +151,14 @@ bool sprite_create(Sprite* sprite, SpriteDefinition* def, struct ResourceManager
     return true;
 }
 
+/**
+ * Load for sprite.
+ * @param sprite Sprite.
+ * @param zone Zone.
+ * @param id Id.
+ * @param pos Pos.
+ * @param facing Facing.
+ */
 void sprite_load(Sprite* sprite, struct Zone* zone, const char* id, vec3 pos, Direction facing) {
     sprite->zone = zone;
     strncpy(sprite->id, id, MAX_SPRITE_ID - 1);
@@ -144,6 +167,11 @@ void sprite_load(Sprite* sprite, struct Zone* zone, const char* id, vec3 pos, Di
     sprite_update_aabb(sprite);
 }
 
+/**
+ * Update for sprite.
+ * @param sprite Sprite.
+ * @param delta_time Delta time.
+ */
 void sprite_update(Sprite* sprite, float delta_time) {
     if (!sprite || !sprite->loaded || !sprite->definition) return;
     
@@ -161,6 +189,10 @@ void sprite_update(Sprite* sprite, float delta_time) {
     sprite_update_aabb(sprite);
 }
 
+/**
+ * Update AABB for sprite.
+ * @param sprite Sprite.
+ */
 void sprite_update_aabb(Sprite* sprite) {
     if (!sprite || !sprite->definition) return;
     SpriteDefinition* def = sprite->definition;
@@ -181,6 +213,12 @@ void sprite_update_aabb(Sprite* sprite) {
     sprite->aabb.max = vec3_new(sprite->pos.x + half_w, sprite->pos.z + height, sprite->pos.y + half_d);
 }
 
+/**
+ * Get tex coords for sprite.
+ * @param sprite Sprite.
+ * @param camera_dir Camera dir.
+ * @param out_coords Out coords.
+ */
 void sprite_get_tex_coords(Sprite* sprite, Direction camera_dir, float* out_coords) {
     if (!sprite || !sprite->definition || !out_coords) return;
     
@@ -212,6 +250,11 @@ void sprite_get_tex_coords(Sprite* sprite, Direction camera_dir, float* out_coor
     out_coords[10] = u0; out_coords[11] = v1;
 }
 
+/**
+ * Draw for sprite.
+ * @param sprite Sprite.
+ * @param render_manager Render manager.
+ */
 void sprite_draw(Sprite* sprite, struct RenderManager* render_manager) {
     if (!sprite || !sprite->loaded) return;
     
@@ -219,6 +262,11 @@ void sprite_draw(Sprite* sprite, struct RenderManager* render_manager) {
     // This will be filled in when we integrate with the render system
 }
 
+/**
+ * Get picking ID for sprite.
+ * @param sprite Sprite.
+ * @param out_color Out color.
+ */
 void sprite_get_picking_id(Sprite* sprite, float* out_color) {
     if (!sprite || !out_color) return;
     
@@ -229,6 +277,13 @@ void sprite_get_picking_id(Sprite* sprite, float* out_color) {
     out_color[3] = 1.0f;
 }
 
+/**
+ * Sprite move.
+ * @param sprite Sprite.
+ * @param direction Direction.
+ * @param speed Speed.
+ * @param delta_time Delta time.
+ */
 void sprite_move(Sprite* sprite, Direction direction, float speed, float delta_time) {
     if (!sprite) return;
     
@@ -239,12 +294,21 @@ void sprite_move(Sprite* sprite, Direction direction, float speed, float delta_t
     sprite_update_aabb(sprite);
 }
 
+/**
+ * Set facing for sprite.
+ * @param sprite Sprite.
+ * @param direction Direction.
+ */
 void sprite_set_facing(Sprite* sprite, Direction direction) {
     if (sprite) {
         sprite->facing = direction;
     }
 }
 
+/**
+ * Destroy for sprite.
+ * @param sprite Sprite.
+ */
 void sprite_destroy(Sprite* sprite) {
     if (!sprite) return;
     
@@ -263,6 +327,11 @@ void sprite_destroy(Sprite* sprite) {
     memset(sprite, 0, sizeof(Sprite));
 }
 
+/**
+ * Direction to vector.
+ * @param dir Dir.
+ * @return vec3 result.
+ */
 vec3 direction_to_vector(Direction dir) {
     if (dir >= 0 && dir < DIR_COUNT) {
         return DIR_VECTORS[dir];
@@ -270,6 +339,11 @@ vec3 direction_to_vector(Direction dir) {
     return vec3_new(0.0f, 0.0f, 0.0f);
 }
 
+/**
+ * Vector to direction.
+ * @param movement Movement.
+ * @return Direction result.
+ */
 Direction vector_to_direction(vec3 movement) {
     if (movement.x == 0.0f && movement.y == 0.0f) {
         return DIR_S;  // Default
@@ -287,6 +361,12 @@ Direction vector_to_direction(vec3 movement) {
     return dirs[sector];
 }
 
+/**
+ * Get render direction for sprite.
+ * @param facing Facing.
+ * @param camera_dir Camera dir.
+ * @return Direction result.
+ */
 Direction sprite_get_render_direction(Direction facing, Direction camera_dir) {
     // Calculate the relative direction based on camera angle
     // This creates a billboarding effect where sprites appear to face the camera

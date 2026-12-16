@@ -378,16 +378,29 @@ export default class Sprite extends Loadable {
    * Falls back gracefully on v1 sprites.
    * @param {string} name
    * @param {object} [opts]
+   * @returns {*}
    */
   get carriedUnit() {
     return this.carrying;
   }
+  /**
+   * Handles carried unit.
+   * @param {*} val - Val.
+   */
   set carriedUnit(val) {
     this.carrying = val;
   }
+  /**
+   * Handles carrier unit.
+   * @returns {*}
+   */
   get carrierUnit() {
     return this.carriedBy;
   }
+  /**
+   * Handles carrier unit.
+   * @param {*} val - Val.
+   */
   set carrierUnit(val) {
     this.carriedBy = val;
   }

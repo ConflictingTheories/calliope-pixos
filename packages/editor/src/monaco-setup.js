@@ -17,6 +17,12 @@ import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 // Omitting unused CSS, HTML, and TypeScript workers keeps the build and PWA
 // precache several megabytes lighter.
 self.MonacoEnvironment = {
+  /**
+   * Gets worker.
+   * @param {*} _ - Input parameter.
+   * @param {string} label - Label.
+   * @returns {jsonWorker|editorWorker}
+   */
   getWorker(_, label) {
     if (label === 'json') {
       return new jsonWorker();

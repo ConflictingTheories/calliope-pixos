@@ -112,6 +112,11 @@ export const OBJECT_CONTACT_MODES = [
   },
 ];
 
+/**
+ * Handles round3.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 const round3 = v => Math.round(v * 1000) / 1000;
 
 /**
@@ -211,6 +216,8 @@ export function computeSnappedPlacement({
 
 /**
  * Returns a human-readable badge label for a snap preset or mount surface.
+ * @param {*} presetOrSurface - Preset or surface.
+ * @returns {string}
  */
 export function snapPresetLabel(presetOrSurface) {
   const found = SURFACE_SNAP_PRESETS.find(

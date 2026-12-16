@@ -118,6 +118,11 @@ const FIELD_DEFS = [
   },
 ];
 
+/**
+ * Renders the ProjectSettings component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function ProjectSettings({
   manifest,
   initialSection = 'general',
@@ -1311,6 +1316,11 @@ ProjectSettings.propTypes = {
   onOpenAvatarViewer: PropTypes.func,
 };
 
+/**
+ * Renders the ListEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function ListEditor({ items, onChange, onBlur, hasError }) {
   const [input, setInput] = useState('');
 
@@ -1367,6 +1377,11 @@ ListEditor.propTypes = {
   hasError: PropTypes.bool,
 };
 
+/**
+ * Renders the StatMapEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function StatMapEditor({ map, onChange }) {
   const [statKey, setStatKey] = useState('');
   const [statVal, setStatVal] = useState('');

@@ -94,6 +94,7 @@ export function verifyStripeSignature(rawBody, signatureHeader, webhookSecret, o
  * Encodes nested key-value params for Stripe's `application/x-www-form-urlencoded` API.
  * @param {Array<{ title: string, description?: string, priceCents: number }>} items
  * @param {object} opts
+ * @returns {string}
  */
 function buildCheckoutFormBody(items, opts) {
   const params = new URLSearchParams();
@@ -136,6 +137,7 @@ function buildCheckoutFormBody(items, opts) {
  * @param {string} params.cancelUrl
  * @param {object} [params.metadata]
  * @param {typeof fetch} [params.fetchImpl]
+ * @returns {Promise<Object>}
  */
 export async function createStripeCheckoutSession({
   secretKey,

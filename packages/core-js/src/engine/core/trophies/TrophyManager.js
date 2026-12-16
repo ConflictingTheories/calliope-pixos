@@ -59,10 +59,12 @@ export const TROPHY_RARITIES = ['common', 'rare', 'epic', 'legendary'];
  */
 
 /**
+ * Checks whether browser storage available.
  * @typedef {object} TrophyState
  * @property {TrophyDefinition} def - The trophy definition.
  * @property {boolean} unlocked - Whether it is unlocked.
  * @property {string|null} unlockedAt - ISO timestamp of unlock, or null.
+ * @returns {boolean}
  */
 
 function isBrowserStorageAvailable() {
@@ -139,6 +141,10 @@ export default class TrophyManager {
     }
   }
 
+  /**
+   * Validates definition.
+   * @param {*} def - Def.
+   */
   _validateDefinition(def) {
     if (!def || typeof def.id !== 'string' || def.id.length === 0) {
       throw new Error('TrophyManager: trophy definition requires a non-empty string id');
@@ -194,7 +200,10 @@ export default class TrophyManager {
     return { ok: true, trophy, alreadyUnlocked: false, unlockedAt };
   }
 
-  /** @param {string} id */
+  /**
+   * @param {string} id
+   * @returns {boolean}
+   */
   isUnlocked(id) {
     return this.unlocked.has(id);
   }
@@ -234,6 +243,11 @@ export default class TrophyManager {
     this._scheduleSync();
   }
 
+  /**
+   * Handles state for.
+   * @param {*} def - Def.
+   * @returns {Object}
+   */
   _stateFor(def) {
     const unlockedAt = this.unlocked.get(def.id) || null;
     return { def, unlocked: unlockedAt !== null, unlockedAt };
@@ -243,10 +257,17 @@ export default class TrophyManager {
   // Persistence (localStorage metadata pattern, like SaveManager)
   // ---------------------------------------------------------------
 
+  /**
+   * Handles storage key.
+   * @returns {*}
+   */
   _storageKey() {
     return TROPHY_STORAGE_PREFIX + this.gameId;
   }
 
+  /**
+   * Handles persist.
+   */
   _persist() {
     if (!this.storage) return;
     try {
@@ -257,6 +278,9 @@ export default class TrophyManager {
     }
   }
 
+  /**
+   * Loads persisted.
+   */
   _loadPersisted() {
     if (!this.storage) return;
     try {
@@ -282,6 +306,9 @@ export default class TrophyManager {
     this.syncProvider = provider;
   }
 
+  /**
+   * Handles schedule sync.
+   */
   _scheduleSync() {
     if (this._syncTimer) clearTimeout(this._syncTimer);
     this._syncTimer = setTimeout(() => {

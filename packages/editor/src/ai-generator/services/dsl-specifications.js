@@ -633,6 +633,9 @@ game-package/
 
 /**
  * Get the complete system prompt for a specific generation type
+ * @param {string} type - Type.
+ * @param {Object} [context] - Context.
+ * @returns {string}
  */
 export function getSystemPrompt(type, context = {}) {
   switch (type) {
@@ -833,6 +836,8 @@ export const SPRITESHEET_LAYOUTS = {
 
 /**
  * Calculate exact frame coordinates for a spritesheet layout
+ * @param {*} layout - Layout.
+ * @returns {*}
  */
 export function calculateFrameCoordinates(layout) {
   const { directions, framesPerDirection, tileSize } = layout;
@@ -854,6 +859,10 @@ export function calculateFrameCoordinates(layout) {
 
 /**
  * Generate complete sprite config from layout
+ * @param {string} layoutName - Layout name.
+ * @param {string} spriteName - Sprite name.
+ * @param {Object} [options] - Options.
+ * @returns {*}
  */
 export function generateSpriteConfigFromLayout(layoutName, spriteName, options = {}) {
   const layout = SPRITESHEET_LAYOUTS[layoutName];

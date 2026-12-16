@@ -92,6 +92,11 @@ export default class WorldMerger {
 
   /**
    * Merges a single zone from a source zip under a namespaced ID.
+   * @param {*} zip - ZIP.
+   * @param {string} sourceZoneId - Source zone ID.
+   * @param {string} namespacedId - Namespaced ID.
+   * @param {Object} options - Options object.
+   * @returns {Promise<*>}
    */
   async mergeZone(zip, sourceZoneId, namespacedId, { onConflict, namespace }) {
     const world = this.world;

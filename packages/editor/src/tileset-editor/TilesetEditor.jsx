@@ -31,13 +31,24 @@ import { TilesetLightingVfxPanel } from './TilesetLightingVfxPanel.jsx';
 import { CellSwatch, paintChecker, Tile3DPreview } from './TilesetPreviews.jsx';
 import './tileset-editor.css';
 
+/**
+ * Clamps the value.
+ * @param {*} value - Value.
+ * @param {number} min - Min.
+ * @param {number} max - Max.
+ * @returns {number}
+ */
 const clamp = (value, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return min;
   return Math.max(min, Math.min(max, Math.trunc(n)));
 };
 
-/** "3 layers · FLOOR, WALL" — a compact summary of a tile's geometry stack. */
+/**
+ * "3 layers · FLOOR, WALL" — a compact summary of a tile's geometry stack.
+ * @param {*} tileDef - Tile def.
+ * @returns {string}
+ */
 function tileLayersLabel(tileDef) {
   if (!Array.isArray(tileDef)) return '';
   const names = [];
@@ -66,6 +77,10 @@ const EMITTER_PRESETS = Array.from(
 /**
  * Atomically rename a texture key across all dependent tileset maps
  * (textures, animations, sideTextures, tileMetadata, emissive, tileLights, tileEmitters).
+ * @param {*} current - Current.
+ * @param {*} from - From.
+ * @param {*} clean - Clean.
+ * @returns {Object}
  */
 export function renameTextureInTileset(current, from, clean) {
   if (!current?.textures?.[from] || !clean || clean === from || clean in current.textures) {
@@ -132,6 +147,11 @@ export function renameTextureInTileset(current, from, clean) {
   };
 }
 
+/**
+ * Renders the TilesetEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function TilesetEditor({
   content,
   documentPath = null,

@@ -628,6 +628,10 @@ export default class AudioSystem {
    * Starts a synchronized group of interactive music stems (e.g. `{ base, combat, melody }`).
    * All stems start at the exact same WebAudio timestamp with shared loop points so they stay
    * phase-locked when mixed dynamically via `setStemWeight()`.
+   * @param {string} groupId - Group ID.
+   * @param {Object} [stems] - Stems.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<boolean>}
    */
   async playStems(groupId, stems = {}, options = {}) {
     if (!groupId || !stems || typeof stems !== 'object') return false;
@@ -695,6 +699,11 @@ export default class AudioSystem {
 
   /**
    * Smoothly adjusts a single interactive music stem's volume weight (0..1).
+   * @param {string} groupId - Group ID.
+   * @param {string} stemName - Stem name.
+   * @param {*} weight - Weight.
+   * @param {number} [fadeSec] - Fade sec.
+   * @returns {boolean}
    */
   setStemWeight(groupId, stemName, weight, fadeSec = 0.5) {
     const group = this.stemGroups.get(groupId);
@@ -715,6 +724,8 @@ export default class AudioSystem {
 
   /**
    * Stops all stems in a group with optional fade-out.
+   * @param {string} groupId - Group ID.
+   * @param {number} [fadeOut] - Fade out.
    */
   stopStems(groupId, fadeOut = 1.0) {
     const group = this.stemGroups.get(groupId);

@@ -15,6 +15,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Dup str.
+ * @param s S.
+ * @return char* result.
+ */
 static char* dup_str(const char* s) {
     if (!s) return NULL;
     size_t len = strlen(s);
@@ -24,6 +29,11 @@ static char* dup_str(const char* s) {
     return copy;
 }
 
+/**
+ * Fnv1a hash.
+ * @param key Key.
+ * @return size_t result.
+ */
 static size_t fnv1a_hash(const char* key) {
     size_t h = 2166136261u;
     for (const unsigned char* p = (const unsigned char*)key; *p; p++) {
@@ -33,6 +43,10 @@ static size_t fnv1a_hash(const char* key) {
     return h;
 }
 
+/**
+ * Frees entry.
+ * @param e E.
+ */
 static void free_entry(GameFlagEntry* e) {
     free(e->key);
     free(e->str_val);
@@ -45,6 +59,12 @@ static void free_entry(GameFlagEntry* e) {
     e->tombstone = false;
 }
 
+/**
+ * Game flags grow.
+ * @param flags Flags.
+ * @param new_cap New cap.
+ * @return bool result.
+ */
 static bool game_flags_grow(GameFlags* flags, size_t new_cap) {
     GameFlagEntry* next = (GameFlagEntry*)calloc(new_cap, sizeof(GameFlagEntry));
     if (!next) return false;
@@ -65,6 +85,13 @@ static bool game_flags_grow(GameFlags* flags, size_t new_cap) {
     return true;
 }
 
+/**
+ * Finds slot.
+ * @param flags Flags.
+ * @param key Key.
+ * @param for_insert For insert.
+ * @return GameFlagEntry* result.
+ */
 static GameFlagEntry* find_slot(const GameFlags* flags, const char* key, bool for_insert) {
     if (!flags || !flags->entries || !key || flags->capacity == 0) return NULL;
     size_t mask = flags->capacity - 1;
@@ -87,6 +114,12 @@ static GameFlagEntry* find_slot(const GameFlags* flags, const char* key, bool fo
     return for_insert ? first_tombstone : NULL;
 }
 
+/**
+ * Ensure slot.
+ * @param flags Flags.
+ * @param key Key.
+ * @return GameFlagEntry* result.
+ */
 static GameFlagEntry* ensure_slot(GameFlags* flags, const char* key) {
     if (!flags || !key) return NULL;
     if ((flags->count + 1) * 10 >= flags->capacity * 7) {
@@ -107,6 +140,11 @@ static GameFlagEntry* ensure_slot(GameFlags* flags, const char* key) {
     return slot;
 }
 
+/**
+ * Create for game flags.
+ * @param initial_capacity Initial capacity.
+ * @return GameFlags* result.
+ */
 GameFlags* game_flags_create(size_t initial_capacity) {
     size_t cap = 32;
     while (cap < initial_capacity) cap *= 2;
@@ -122,6 +160,10 @@ GameFlags* game_flags_create(size_t initial_capacity) {
     return flags;
 }
 
+/**
+ * Clear for game flags.
+ * @param flags Flags.
+ */
 void game_flags_clear(GameFlags* flags) {
     if (!flags || !flags->entries) return;
     for (size_t i = 0; i < flags->capacity; i++) {
@@ -130,6 +172,10 @@ void game_flags_clear(GameFlags* flags) {
     flags->count = 0;
 }
 
+/**
+ * Destroy for game flags.
+ * @param flags Flags.
+ */
 void game_flags_destroy(GameFlags* flags) {
     if (!flags) return;
     game_flags_clear(flags);
@@ -137,6 +183,13 @@ void game_flags_destroy(GameFlags* flags) {
     free(flags);
 }
 
+/**
+ * Set bool for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @param value Value.
+ * @return bool result.
+ */
 bool game_flags_set_bool(GameFlags* flags, const char* key, bool value) {
     GameFlagEntry* slot = ensure_slot(flags, key);
     if (!slot) return false;
@@ -146,6 +199,13 @@ bool game_flags_set_bool(GameFlags* flags, const char* key, bool value) {
     return true;
 }
 
+/**
+ * Set number for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @param value Value.
+ * @return bool result.
+ */
 bool game_flags_set_number(GameFlags* flags, const char* key, double value) {
     GameFlagEntry* slot = ensure_slot(flags, key);
     if (!slot) return false;
@@ -155,6 +215,13 @@ bool game_flags_set_number(GameFlags* flags, const char* key, double value) {
     return true;
 }
 
+/**
+ * Set string for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @param value Value.
+ * @return bool result.
+ */
 bool game_flags_set_string(GameFlags* flags, const char* key, const char* value) {
     GameFlagEntry* slot = ensure_slot(flags, key);
     if (!slot) return false;
@@ -165,6 +232,12 @@ bool game_flags_set_string(GameFlags* flags, const char* key, const char* value)
     return slot->str_val != NULL;
 }
 
+/**
+ * Delete for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @return bool result.
+ */
 bool game_flags_delete(GameFlags* flags, const char* key) {
     GameFlagEntry* slot = find_slot(flags, key, false);
     if (!slot || !slot->occupied) return false;
@@ -174,38 +247,80 @@ bool game_flags_delete(GameFlags* flags, const char* key) {
     return true;
 }
 
+/**
+ * Has for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @return bool result.
+ */
 bool game_flags_has(const GameFlags* flags, const char* key) {
     GameFlagEntry* slot = find_slot(flags, key, false);
     return slot != NULL && slot->occupied;
 }
 
+/**
+ * Get type for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @return GameFlagType result.
+ */
 GameFlagType game_flags_get_type(const GameFlags* flags, const char* key) {
     GameFlagEntry* slot = find_slot(flags, key, false);
     return (slot && slot->occupied) ? slot->type : FLAG_TYPE_NONE;
 }
 
+/**
+ * Get bool for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @param default_val Default val.
+ * @return bool result.
+ */
 bool game_flags_get_bool(const GameFlags* flags, const char* key, bool default_val) {
     GameFlagEntry* slot = find_slot(flags, key, false);
     if (!slot || !slot->occupied) return default_val;
     return slot->bool_val;
 }
 
+/**
+ * Get number for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @param default_val Default val.
+ * @return double result.
+ */
 double game_flags_get_number(const GameFlags* flags, const char* key, double default_val) {
     GameFlagEntry* slot = find_slot(flags, key, false);
     if (!slot || !slot->occupied) return default_val;
     return slot->num_val;
 }
 
+/**
+ * Get string for game flags.
+ * @param flags Flags.
+ * @param key Key.
+ * @return char* result.
+ */
 const char* game_flags_get_string(const GameFlags* flags, const char* key) {
     GameFlagEntry* slot = find_slot(flags, key, false);
     if (!slot || !slot->occupied || slot->type != FLAG_TYPE_STRING) return NULL;
     return slot->str_val;
 }
 
+/**
+ * Game flags size.
+ * @param flags Flags.
+ * @return size_t result.
+ */
 size_t game_flags_size(const GameFlags* flags) {
     return flags ? flags->count : 0;
 }
 
+/**
+ * Game flags to JSON.
+ * @param flags Flags.
+ * @return cJSON* result.
+ */
 cJSON* game_flags_to_json(const GameFlags* flags) {
     cJSON* obj = cJSON_CreateObject();
     if (!obj || !flags || !flags->entries) return obj;
@@ -229,6 +344,12 @@ cJSON* game_flags_to_json(const GameFlags* flags) {
     return obj;
 }
 
+/**
+ * Game flags from JSON.
+ * @param flags Flags.
+ * @param obj Obj.
+ * @return bool result.
+ */
 bool game_flags_from_json(GameFlags* flags, const cJSON* obj) {
     if (!flags || !obj || !cJSON_IsObject(obj)) return false;
     game_flags_clear(flags);

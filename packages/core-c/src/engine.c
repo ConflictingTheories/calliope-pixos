@@ -35,6 +35,12 @@
 
 // Callback for when the framebuffer is resized (desktop only)
 #ifdef USE_GLFW
+/**
+ * Framebuffer size callback.
+ * @param window Window.
+ * @param width Width.
+ * @param height Height.
+ */
 static void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     GLEngine* engine = (GLEngine*)glfwGetWindowUserPointer(window);
     if (engine) {
@@ -43,6 +49,13 @@ static void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 }
 #endif
 
+/**
+ * Initializes engine.
+ * @param engine Engine.
+ * @param width Width.
+ * @param height Height.
+ * @return int result.
+ */
 int init_engine(GLEngine* engine, int width, int height) {
     memset(engine, 0, sizeof(GLEngine));
     engine->lifecycle = ENGINE_INITIALIZING;
@@ -213,6 +226,13 @@ int init_engine(GLEngine* engine, int width, int height) {
 }
 
 /* Headless mode initialization - no graphics, for testing game logic */
+/**
+ * Initializes engine headless.
+ * @param engine Engine.
+ * @param width Width.
+ * @param height Height.
+ * @return int result.
+ */
 int init_engine_headless(GLEngine* engine, int width, int height) {
     memset(engine, 0, sizeof(GLEngine));
     engine->lifecycle = ENGINE_INITIALIZING;
@@ -288,6 +308,10 @@ int init_engine_headless(GLEngine* engine, int width, int height) {
     return 0;
 }
 
+/**
+ * Updates engine.
+ * @param engine Engine.
+ */
 void update_engine(GLEngine* engine) {
     // Update timing
     double current_time = platform_get_time(engine->platform);
@@ -379,6 +403,10 @@ void update_engine(GLEngine* engine) {
     }
 }
 
+/**
+ * Renders engine.
+ * @param engine Engine.
+ */
 void render_engine(GLEngine* engine) {
     engine->frame_count++;
     
@@ -443,6 +471,12 @@ void render_engine(GLEngine* engine) {
     }
 }
 
+/**
+ * Handle resize for engine.
+ * @param engine Engine.
+ * @param width Width.
+ * @param height Height.
+ */
 void engine_handle_resize(GLEngine* engine, int width, int height) {
     engine->width = width;
     engine->height = height;
@@ -454,11 +488,21 @@ void engine_handle_resize(GLEngine* engine, int width, int height) {
     printf("Window resized to %dx%d\n", width, height);
 }
 
+/**
+ * Get screen size for engine.
+ * @param engine Engine.
+ * @param width Width.
+ * @param height Height.
+ */
 void engine_get_screen_size(GLEngine* engine, int* width, int* height) {
     if (width) *width = engine->width;
     if (height) *height = engine->height;
 }
 
+/**
+ * Closes engine.
+ * @param engine Engine.
+ */
 void close_engine(GLEngine* engine) {
     printf("Closing Pixos Engine...\n");
     engine->running = 0;

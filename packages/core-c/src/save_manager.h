@@ -31,6 +31,12 @@ typedef struct {
 /**
  * Resolves the portable save directory (uses base_dir if provided, else
  * `$HOME/.local/share/pixospritz/saves/<game_id>`).
+ * @param base_dir Base dir.
+ * @param game_id Game id.
+ * @param slot_id Slot id.
+ * @param out_path Out path.
+ * @param out_size Out size.
+ * @return bool result.
  */
 bool save_manager_slot_path(
     const char* base_dir,
@@ -42,6 +48,10 @@ bool save_manager_slot_path(
 
 /**
  * Writes a SaveManager v1 JSON file (`format: "pxsave"`) containing player state + flags.
+ * @param base_dir Base dir.
+ * @param payload Payload.
+ * @param flags Flags.
+ * @return bool result.
  */
 bool save_manager_write_slot(
     const char* base_dir,
@@ -51,6 +61,12 @@ bool save_manager_write_slot(
 
 /**
  * Reads a SaveManager v1 JSON file into `out_payload` and populates `out_flags`.
+ * @param base_dir Base dir.
+ * @param game_id Game id.
+ * @param slot_id Slot id.
+ * @param out_payload Out payload.
+ * @param out_flags Out flags.
+ * @return bool result.
  */
 bool save_manager_read_slot(
     const char* base_dir,
@@ -62,6 +78,10 @@ bool save_manager_read_slot(
 
 /**
  * Returns true if the specified save slot file exists on disk.
+ * @param base_dir Base dir.
+ * @param game_id Game id.
+ * @param slot_id Slot id.
+ * @return bool result.
  */
 bool save_manager_has_slot(const char* base_dir, const char* game_id, int slot_id);
 

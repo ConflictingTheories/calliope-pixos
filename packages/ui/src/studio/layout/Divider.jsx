@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './Divider.css';
 
+/**
+ * Renders the Divider component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Divider({ vertical = false, className = '', style, children, ...props }) {
   const classes = [
     'px-divider',

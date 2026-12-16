@@ -18,6 +18,7 @@
 import React from 'react';
 
 /**
+ * Handles define tool.
  * @typedef {Object} ToolDefinition
  * @property {string} id
  * @property {string} title
@@ -25,6 +26,8 @@ import React from 'react';
  * @property {React.LazyExoticComponent} component
  * @property {(fileName: string) => boolean} matches
  * @property {string} [chunk]  vite chunk hint (documentation)
+ * @param {*} def - Def.
+ * @returns {Object}
  */
 
 function defineTool(def) {
@@ -277,6 +280,11 @@ const TOOL_ID_ALIASES = {
   'geometry-editor-3d': 'geometry-editor',
 };
 
+/**
+ * Gets tool.
+ * @param {string} id - ID.
+ * @returns {*}
+ */
 export function getTool(id) {
   const canonical = TOOL_ID_ALIASES[id] || id;
   return TOOLS.find(t => t.id === canonical) || null;
@@ -289,6 +297,9 @@ export function getTool(id) {
  * requiring a provider that isn't configured. `isProviderConfigured` is
  * injected by the shell (which owns the ai-service import) to avoid a
  * registry -> service dependency cycle.
+ * @param {string} id - ID.
+ * @param {Object} [options] - Options object.
+ * @returns {boolean}
  */
 export function isToolAvailable(id, { isProviderConfigured = false } = {}) {
   const tool = getTool(id);
@@ -298,7 +309,10 @@ export function isToolAvailable(id, { isProviderConfigured = false } = {}) {
   return true;
 }
 
-/** Build-time flag, exported for tests and the shell. */
+/**
+ * Build-time flag, exported for tests and the shell.
+ * @returns {*}
+ */
 export function isAiGeneratorEnabled() {
   return AI_GENERATOR_ENABLED;
 }
@@ -318,7 +332,11 @@ export function resolveToolForFile(fileName) {
   return null;
 }
 
-/** Preload a tool's chunk (e.g. on hover) without rendering it. Best-effort. */
+/**
+ * Preload a tool's chunk (e.g. on hover) without rendering it. Best-effort.
+ * @param {string} id - ID.
+ * @returns {*}
+ */
 export function preloadTool(id) {
   const tool = getTool(id);
   if (!tool) return Promise.resolve();

@@ -17,6 +17,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+/**
+ * Loads libs.
+ * @returns {Promise<Object>}
+ */
 async function loadLibs() {
   const validator = await import('../src/validator.js');
   const migrations = await import('../src/migrations/index.js');
@@ -25,6 +29,11 @@ async function loadLibs() {
   return { validator, migrations, semantic, graph };
 }
 
+/**
+ * Reads JSON.
+ * @param {*} p - P.
+ * @returns {*}
+ */
 function readJson(p) {
   try {
     return JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -33,11 +42,20 @@ function readJson(p) {
   }
 }
 
+/**
+ * Reports an error and exits.
+ * @param {string} code - Code.
+ * @param {string} message - Message.
+ */
 function fail(code, message) {
   process.stderr.write(`spritz: error: ${message}\n`);
   process.exit(code);
 }
 
+/**
+ * Emits issues.
+ * @param {Object} result - Result.
+ */
 function emitIssues(result) {
   process.stdout.write(JSON.stringify({ valid: result.valid, issues: result.issues }, null, 2) + '\n');
   const errors = result.issues.filter(i => i.severity === 'error').length;
@@ -48,6 +66,10 @@ function emitIssues(result) {
   process.exit(result.valid ? 0 : 1);
 }
 
+/**
+ * Handles lazy jszip.
+ * @returns {Promise<*>}
+ */
 async function lazyJszip() {
   try {
     return require('jszip');
@@ -56,6 +78,13 @@ async function lazyJszip() {
   }
 }
 
+/**
+ * Lists dir recursive.
+ * @param {string} dir - Dir.
+ * @param {*} [base] - Base.
+ * @param {Array} [out] - Out.
+ * @returns {*}
+ */
 function listDirRecursive(dir, base = dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -65,6 +94,12 @@ function listDirRecursive(dir, base = dir, out = []) {
   return out.sort();
 }
 
+/**
+ * Handles cmd validate.
+ * @param {Array} args - Args.
+ * @param {Object} libs - Libs.
+ * @returns {Promise<*>}
+ */
 async function cmdValidate(args, libs) {
   const file = args[0];
   if (!file) fail(2, 'validate <manifest.json> [--semantic] [--archive <dir>]');
@@ -88,6 +123,12 @@ async function cmdValidate(args, libs) {
   return emitIssues(structural);
 }
 
+/**
+ * Handles cmd migrate.
+ * @param {Array} args - Args.
+ * @param {Object} libs - Libs.
+ * @returns {Promise<void>}
+ */
 async function cmdMigrate(args, libs) {
   const file = args[0];
   if (!file) fail(2, 'migrate <manifest.json> [--to <version>]');
@@ -106,6 +147,11 @@ async function cmdMigrate(args, libs) {
   process.stdout.write(JSON.stringify(result.manifest, null, 2) + '\n');
 }
 
+/**
+ * Handles cmd pack.
+ * @param {Array} args - Args.
+ * @returns {Promise<void>}
+ */
 async function cmdPack(args) {
   const dir = args[0];
   const oi = args.indexOf('-o');
@@ -122,6 +168,11 @@ async function cmdPack(args) {
   process.stderr.write(`spritz: packed ${root} -> ${out}\n`);
 }
 
+/**
+ * Handles cmd unpack.
+ * @param {Array} args - Args.
+ * @returns {Promise<void>}
+ */
 async function cmdUnpack(args) {
   const pxz = args[0];
   const di = args.indexOf('-d');
@@ -147,6 +198,12 @@ async function cmdUnpack(args) {
   process.stderr.write(`spritz: unpacked ${pxz} -> ${dest} (${names.length} entries)\n`);
 }
 
+/**
+ * Handles cmd hash.
+ * @param {Array} args - Args.
+ * @param {Object} libs - Libs.
+ * @returns {Promise<void>}
+ */
 async function cmdHash(args, libs) {
   const target = args[0];
   if (!target) fail(2, 'hash <package.pxz|dir>');
@@ -179,6 +236,12 @@ async function cmdHash(args, libs) {
   process.stdout.write(g.hash + '\n');
 }
 
+/**
+ * Handles cmd inspect.
+ * @param {Array} args - Args.
+ * @param {Object} libs - Libs.
+ * @returns {Promise<void>}
+ */
 async function cmdInspect(args, libs) {
   // Inspect a .pxz without executing scripts: validate + migrate + asset list.
   const pxz = args[0];
@@ -227,6 +290,10 @@ async function cmdInspect(args, libs) {
   process.exit(report.validation.valid ? 0 : 1);
 }
 
+/**
+ * Handles main.
+ * @returns {Promise<*>}
+ */
 async function main() {
   const [, , cmd, ...args] = process.argv;
   const libs = await loadLibs();

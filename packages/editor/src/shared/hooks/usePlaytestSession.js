@@ -3,6 +3,8 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 /**
  * Manages live playtest / SceneTest session state, spawn overrides,
  * mode previews, and scene-rendered quest telemetry (ED-01).
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
  */
 export function usePlaytestSession({
   flushDirtySavesRef,

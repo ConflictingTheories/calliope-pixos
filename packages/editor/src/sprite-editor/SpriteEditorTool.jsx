@@ -13,6 +13,12 @@
 import SpriteEditor from './index.jsx';
 import { createMigratedTool } from '../shell/migrateTool.jsx';
 
+/**
+ * Handles bytes to data uri.
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @param {*} mime - Mime.
+ * @returns {string}
+ */
 function bytesToDataUri(bytes, mime) {
   let binary = '';
   const chunk = 0x8000;

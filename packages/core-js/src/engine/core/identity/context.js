@@ -70,7 +70,10 @@ export default class IdentityContext {
     this.modeListeners = [];
   }
 
-  /** Set or replace the identity (login/logout/switch). */
+  /**
+   * Set or replace the identity (login/logout/switch).
+   * @param {*} identity - Identity.
+   */
   setIdentity(identity) {
     this.identity = identity;
     this.permissions.setIdentity(identity);
@@ -78,11 +81,19 @@ export default class IdentityContext {
     if (!identity) this.setMode(IdentityModes.CONSUMER, { silent: false });
   }
 
+  /**
+   * Gets identity ID.
+   * @returns {null}
+   */
   getIdentityId() {
     if (!this.identity) return null;
     return typeof this.identity === 'string' ? this.identity : this.identity.id || null;
   }
 
+  /**
+   * Gets display name.
+   * @returns {string}
+   */
   getDisplayName() {
     if (!this.identity) return 'Guest';
     return typeof this.identity === 'string'
@@ -90,6 +101,10 @@ export default class IdentityContext {
       : this.identity.displayName || this.identity.id || 'Guest';
   }
 
+  /**
+   * Checks whether anonymous.
+   * @returns {boolean}
+   */
   isAnonymous() {
     return !this.getIdentityId();
   }
@@ -97,6 +112,9 @@ export default class IdentityContext {
   /**
    * Switch mode. Modes are fluid — no auth ceremony, just intent.
    * Capability gates still apply (mode + package permissions).
+   * @param {string} mode - Mode.
+   * @param {Object} [options] - Options object.
+   * @returns {*}
    */
   setMode(mode, { silent = false } = {}) {
     if (!Object.values(IdentityModes).includes(mode)) {
@@ -116,6 +134,11 @@ export default class IdentityContext {
     return this.mode;
   }
 
+  /**
+   * Handles mode change.
+   * @param {Function} cb - Cb.
+   * @returns {Function}
+   */
   onModeChange(cb) {
     this.modeListeners.push(cb);
     return () => {
@@ -123,12 +146,19 @@ export default class IdentityContext {
     };
   }
 
-  /** Capabilities unlocked by the current mode. */
+  /**
+   * Capabilities unlocked by the current mode.
+   * @returns {Array}
+   */
   modeCapabilities() {
     return MODE_CAPABILITIES[this.mode] || [];
   }
 
-  /** Does the current mode unlock this capability? */
+  /**
+   * Does the current mode unlock this capability?
+   * @param {*} capability - Capability.
+   * @returns {boolean}
+   */
   can(capability) {
     return this.modeCapabilities().includes(capability);
   }
@@ -136,28 +166,53 @@ export default class IdentityContext {
   /**
    * Full gate: mode capability AND package permission.
    * e.g. canMergeWorld(manifest) = mode allows 'merge' AND package allows this identity.
+   * @param {Object} manifest - Manifest.
+   * @returns {*}
    */
   canMergeWorld(manifest) {
     return this.can('merge') && this.permissions.canMerge(manifest);
   }
 
+  /**
+   * Checks whether fork package.
+   * @param {Object} manifest - Manifest.
+   * @returns {*}
+   */
   canForkPackage(manifest) {
     return this.can('fork') && this.permissions.canFork(manifest);
   }
 
+  /**
+   * Checks whether host session.
+   * @param {Object} manifest - Manifest.
+   * @returns {*}
+   */
   canHostSession(manifest) {
     // Hosting is a mode capability; joining is gated by package liveSession policy
     return this.can('host-session');
   }
 
+  /**
+   * Checks whether join session.
+   * @param {Object} manifest - Manifest.
+   * @returns {*}
+   */
   canJoinSession(manifest) {
     return this.permissions.canJoinLiveSession(manifest);
   }
 
+  /**
+   * Checks whether commentate.
+   * @returns {*}
+   */
   canCommentate() {
     return this.can('commentate');
   }
 
+  /**
+   * Checks whether live art.
+   * @returns {*}
+   */
   canLiveArt() {
     return this.can('live-art') || this.can('build');
   }

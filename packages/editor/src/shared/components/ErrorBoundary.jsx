@@ -21,15 +21,29 @@ import { Button } from '@pixospritz/ui/studio';
 import './ErrorBoundary.css';
 
 export class ErrorBoundary extends React.Component {
+  /**
+   * Creates a new ErrorBoundary instance.
+   * @param {Object} props - Props.
+   */
   constructor(props) {
     super(props);
     this.state = { error: null, errorInfo: null };
   }
 
+  /**
+   * Derives updated error boundary state from a thrown error.
+   * @param {Error} error - Error.
+   * @returns {Object}
+   */
   static getDerivedStateFromError(error) {
     return { error };
   }
 
+  /**
+   * Handles uncaught errors thrown by descendant components.
+   * @param {Error} error - Error.
+   * @param {Object} errorInfo - Error info.
+   */
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo });
     // Report to the debug logger; the app stays alive.
@@ -48,6 +62,10 @@ export class ErrorBoundary extends React.Component {
     }
   };
 
+  /**
+   * Renders the ErrorBoundary component.
+   * @returns {JSX.Element}
+   */
   render() {
     const { error, errorInfo } = this.state;
     if (!error) return this.props.children;

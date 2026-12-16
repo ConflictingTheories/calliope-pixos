@@ -36,6 +36,10 @@ const LEGAL = {
   unloading: ['unloaded'],
 };
 
+/**
+ * Handles dispose handle.
+ * @param {*} handle - Handle.
+ */
 function disposeHandle(handle) {
   const { kind, ref } = handle;
   try {
@@ -71,6 +75,9 @@ function disposeHandle(handle) {
 
 /** Collects heterogeneous handles and disposes them all. */
 export class LifecycleTracker {
+  /**
+   * Creates a new LifecycleTracker instance.
+   */
   constructor() {
     this.handles = new Set();
   }
@@ -80,33 +87,67 @@ export class LifecycleTracker {
     return this.handles.size;
   }
 
+  /**
+   * Handles track.
+   * @param {string} kind - Kind.
+   * @param {*} ref - Ref.
+   * @returns {*}
+   */
   track(kind, ref) {
     const handle = { kind, ref };
     this.handles.add(handle);
     return handle;
   }
 
+  /**
+   * Handles untrack.
+   * @param {*} handle - Handle.
+   */
   untrack(handle) {
     this.handles.delete(handle);
   }
 
+  /**
+   * Handles track subscription.
+   * @param {*} sub - Sub.
+   * @returns {*}
+   */
   trackSubscription(sub) {
     return this.track('subscription', sub);
   }
 
+  /**
+   * Handles track timer.
+   * @param {string} id - ID.
+   * @param {boolean} [interval] - Interval.
+   * @returns {*}
+   */
   trackTimer(id, interval = false) {
     return this.track('timer', { id, interval });
   }
 
+  /**
+   * Handles track gpu.
+   * @param {*} resource - Resource.
+   * @returns {*}
+   */
   trackGpu(resource) {
     return this.track('gpu', resource);
   }
 
+  /**
+   * Handles track audio.
+   * @param {*} resource - Resource.
+   * @returns {*}
+   */
   trackAudio(resource) {
     return this.track('audio', resource);
   }
 
-  /** Dispose every tracked handle. Returns the number disposed. */
+  /**
+   * Dispose every tracked handle. Returns the number disposed.
+   * @returns {*}
+   */
   disposeAll() {
     let n = 0;
     for (const handle of this.handles) {
@@ -120,12 +161,20 @@ export class LifecycleTracker {
 
 /** Canonical scene state machine with handle collection. */
 export class SceneLifecycle {
+  /**
+   * Creates a new SceneLifecycle instance.
+   */
   constructor() {
     this.state = 'unloaded';
     this.tracker = new LifecycleTracker();
     this.listeners = new Set();
   }
 
+  /**
+   * Handles transition.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
+   */
   onTransition(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -134,6 +183,8 @@ export class SceneLifecycle {
   /**
    * Move to a new lifecycle state.
    * @throws {Error} on illegal transitions.
+   * @param {*} to - To.
+   * @returns {*}
    */
   transition(to) {
     if (!LEGAL[this.state].includes(to)) {
@@ -154,27 +205,54 @@ export class SceneLifecycle {
     return this.state;
   }
 
-  // Convenience wrappers -------------------------------------------------
+  /**
+   * Convenience wrappers -------------------------------------------------.
+   * @returns {*}
+   */
   load() {
     return this.transition('loading');
   }
+  /**
+   * Handles ready.
+   * @returns {*}
+   */
   ready() {
     return this.transition('ready');
   }
+  /**
+   * Starts execution.
+   * @returns {*}
+   */
   start() {
     return this.transition('running');
   }
+  /**
+   * Pauses execution.
+   * @returns {*}
+   */
   pause() {
     return this.transition('paused');
   }
+  /**
+   * Resumes execution.
+   * @returns {*}
+   */
   resume() {
     return this.transition('running');
   }
+  /**
+   * Handles unload.
+   * @returns {*}
+   */
   unload() {
     this.transition('unloading');
     return this.transition('unloaded');
   }
 
+  /**
+   * Handles tracked handles.
+   * @returns {*}
+   */
   get trackedHandles() {
     return this.tracker.count();
   }

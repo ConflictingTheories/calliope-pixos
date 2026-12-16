@@ -485,6 +485,11 @@ const SHAPE_PRESETS = {
   },
 };
 
+/**
+ * Handles round coord.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 const roundCoord = v => Math.round(v * 1000) / 1000;
 
 const GEOMETRY_TYPE_OPTIONS = [
@@ -500,7 +505,11 @@ const WALKABILITY_BITS = [
   { bit: 8, label: 'S (Down)', short: 'S' },
 ];
 
-/** Extract upward-facing triangles from shape vertices to build a default walkPoly. */
+/**
+ * Extract upward-facing triangles from shape vertices to build a default walkPoly.
+ * @param {Array} [vertices] - Vertices.
+ * @returns {Array}
+ */
 export function deriveWalkPolyFromVertices(vertices = []) {
   if (!Array.isArray(vertices)) return [];
   const walkTris = [];
@@ -524,6 +533,11 @@ export function deriveWalkPolyFromVertices(vertices = []) {
   return walkTris;
 }
 
+/**
+ * Handles auto box uvs.
+ * @param {Array} vertices - Vertices.
+ * @returns {Array}
+ */
 function autoBoxUvs(vertices) {
   return vertices.map(tri => {
     if (!Array.isArray(tri) || tri.length < 3) {
@@ -552,6 +566,8 @@ function autoBoxUvs(vertices) {
 /**
  * Generate a clean Z-up block, ramp, or stepped geometry mesh from parametric sliders
  * with automatic box-projected UVs so creators do not need to edit raw vertices.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
  */
 export function buildParametricShape({
   mode = 'box',
@@ -669,6 +685,15 @@ export function buildParametricShape({
   return { vertices, surfaces: autoBoxUvs(vertices), type: 2 };
 }
 
+/**
+ * Handles point in triangle2 d.
+ * @param {number} px - Px.
+ * @param {number} py - Py.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {*} c - C.
+ * @returns {boolean}
+ */
 function pointInTriangle2D(px, py, a, b, c) {
   const d1 = (px - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (py - b[1]);
   const d2 = (px - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (py - c[1]);
@@ -678,6 +703,11 @@ function pointInTriangle2D(px, py, a, b, c) {
   return !(hasNeg && hasPos);
 }
 
+/**
+ * Formats tri summary.
+ * @param {*} tri - Tri.
+ * @returns {string}
+ */
 function formatTriSummary(tri) {
   if (!Array.isArray(tri)) return '';
   return tri
@@ -686,6 +716,11 @@ function formatTriSummary(tri) {
     .join(' ');
 }
 
+/**
+ * Renders the GeometryPreview component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function GeometryPreview({
   shape,
   highlightedTriangle = null,
@@ -1032,7 +1067,11 @@ function GeometryPreview({
 const PRIMITIVE_PRESET_KEYS = ['FLAT_ALL', 'BLOCK', 'RAMP_N', 'WALL_N'];
 const ARCH_PRESET_KEYS = ['STAIRS_N', 'OVERPASS_SLAB', 'LADDER_N', 'PILLAR', 'HALF_SLAB'];
 
-/** Live 2D wireframe preview of the shape's 0..1 surface UV layout. */
+/**
+ * Live 2D wireframe preview of the shape's 0..1 surface UV layout.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
   const canvasRef = useRef(null);
 
@@ -1093,7 +1132,11 @@ function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
   );
 }
 
-/** Edit the package geometry JSON while previewing its triangles in 3D. */
+/**
+ * Edit the package geometry JSON while previewing its triangles in 3D.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function GeometryEditor3D({
   content,
   documentPath = null,
@@ -1978,6 +2021,11 @@ export default function GeometryEditor3D({
   );
 }
 
+/**
+ * Renders the ParametricShapeBuilder component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function ParametricShapeBuilder({ onApply }) {
   const [mode, setMode] = useState('box');
   const [widthX, setWidthX] = useState(1);

@@ -24,6 +24,11 @@
  *   console.log(machine.state); // 'running'
  */
 
+/**
+ * Creates machine.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
+ */
 export function createMachine({ initial, context = {}, states } = {}) {
   if (!initial) throw new Error('createMachine: initial state is required');
   if (!states || typeof states !== 'object') {
@@ -37,6 +42,11 @@ export function createMachine({ initial, context = {}, states } = {}) {
   let ctx = { ...context };
   const listeners = new Set();
 
+  /**
+   * Resolves the value.
+   * @param {string} eventName - Event name.
+   * @returns {null}
+   */
   function resolve(eventName) {
     const stateDef = states[current];
     if (!stateDef) return null;
@@ -55,6 +65,12 @@ export function createMachine({ initial, context = {}, states } = {}) {
     }
   }
 
+  /**
+   * Sends a message or event.
+   * @param {Event} event - Event.
+   * @param {Object} payload - Payload.
+   * @returns {Object}
+   */
   function send(event, payload) {
     const eventName = typeof event === 'string' ? event : event.type;
     const prevState = current;
@@ -123,14 +139,29 @@ export function createMachine({ initial, context = {}, states } = {}) {
     return { state: current, prevState, handled: true, ctx };
   }
 
+  /**
+   * Checks whether send.
+   * @param {string} eventName - Event name.
+   * @returns {boolean}
+   */
   function canSend(eventName) {
     return !!resolve(eventName);
   }
 
+  /**
+   * Handles matches.
+   * @param {Object} state - State.
+   * @returns {boolean}
+   */
   function matches(state) {
     return current === state;
   }
 
+  /**
+   * Sets context.
+   * @param {*} partial - Partial.
+   * @returns {*}
+   */
   function setContext(partial) {
     if (partial && typeof partial === 'object') {
       ctx = { ...ctx, ...partial };
@@ -138,6 +169,11 @@ export function createMachine({ initial, context = {}, states } = {}) {
     return ctx;
   }
 
+  /**
+   * Handles the value.
+   * @param {Function} listener - Listener.
+   * @returns {Function}
+   */
   function on(listener) {
     if (typeof listener !== 'function') {
       throw new Error('state-machine: listener must be a function');
@@ -146,6 +182,10 @@ export function createMachine({ initial, context = {}, states } = {}) {
     return () => listeners.delete(listener);
   }
 
+  /**
+   * Serializes this instance to a plain JSON-compatible object.
+   * @returns {Object}
+   */
   function toJSON() {
     return { state: current, ctx: { ...ctx } };
   }

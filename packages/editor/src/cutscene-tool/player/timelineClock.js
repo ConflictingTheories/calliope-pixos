@@ -21,7 +21,12 @@ export const ClockState = Object.freeze({
   ENDED: 'ended',
 });
 
-/** Default per-type durations (seconds) when an event omits one. */
+/**
+ * Default per-type durations (seconds) when an event omits one.
+ * @param {Event} event - Event.
+ * @param {number} [defaultDuration] - Default duration.
+ * @returns {number}
+ */
 export function eventDuration(event, defaultDuration = 2) {
   if (event.type === 'wait') return event.duration ?? 1;
   if (typeof event.duration === 'number') return event.duration;
@@ -40,6 +45,10 @@ export class TimelineClock {
     this.setNodes(nodes);
   }
 
+  /**
+   * Sets nodes.
+   * @param {Array} nodes - Nodes.
+   */
   setNodes(nodes) {
     this.nodes = [...nodes];
     // Precompute the deterministic schedule: [{node, start, end}].
@@ -58,6 +67,9 @@ export class TimelineClock {
     this.reset();
   }
 
+  /**
+   * Resets state to defaults.
+   */
   reset() {
     this.time = 0;
     this.state = ClockState.IDLE;
@@ -65,16 +77,30 @@ export class TimelineClock {
     this.accumulator = 0;
   }
 
+  /**
+   * Handles the value.
+   * @param {Event} event - Event.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
+   */
   on(event, fn) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
     this.listeners.get(event).add(fn);
     return () => this.listeners.get(event).delete(fn);
   }
 
+  /**
+   * Emits an event.
+   * @param {Event} event - Event.
+   * @param {Object} payload - Payload.
+   */
   emit(event, payload) {
     for (const fn of [...(this.listeners.get(event) || [])]) fn(payload);
   }
 
+  /**
+   * Starts playback.
+   */
   play() {
     if (this.state === ClockState.ENDED) this.seek(0);
     if (this.nodes.length === 0) return;
@@ -82,12 +108,18 @@ export class TimelineClock {
     this.emit('state', { state: this.state });
   }
 
+  /**
+   * Pauses execution.
+   */
   pause() {
     if (this.state !== ClockState.PLAYING) return;
     this.state = ClockState.PAUSED;
     this.emit('state', { state: this.state });
   }
 
+  /**
+   * Stops execution.
+   */
   stop() {
     this.reset();
     this.emit('state', { state: this.state });
@@ -97,6 +129,7 @@ export class TimelineClock {
   /**
    * Seek to an absolute time.  Deterministic: recomputes the active
    * slot from the schedule and emits enter/exit as needed.
+   * @param {number} time - Time.
    */
   seek(time) {
     const clamped = Math.max(0, Math.min(time, this.totalDuration));
@@ -136,6 +169,7 @@ export class TimelineClock {
   /**
    * Advance the clock by dt seconds using a fixed timestep
    * accumulator (deterministic regardless of rAF jitter).
+   * @param {number} dt - Dt.
    */
   advance(dt) {
     if (this.state !== ClockState.PLAYING) return;
@@ -149,7 +183,10 @@ export class TimelineClock {
     }
   }
 
-  /** Current render-adapter state snapshot. */
+  /**
+   * Current render-adapter state snapshot.
+   * @returns {Object}
+   */
   frame() {
     const slot = this.slotIndex >= 0 ? this.schedule[this.slotIndex] : null;
     return {

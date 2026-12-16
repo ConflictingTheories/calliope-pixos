@@ -11,8 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Vertex shader for cross‑wipe transition. Shares the same logic as
-// other transitions: compute UVs and forward the clip‑space position.
+/**
+ * Vertex shader for cross‑wipe transition. Shares the same logic as other transitions: compute UVs and forward the clip‑space position.
+ * @returns {string}
+ */
 
 export default function vs() {
   return `

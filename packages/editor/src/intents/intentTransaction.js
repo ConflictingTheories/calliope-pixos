@@ -4,6 +4,8 @@
  * Captures pre-mutation snapshots of all files touched by an intent
  * (New NPC, New Room, New Portal, New Quest), rolls back automatically if
  * execution fails partway through, and supports atomic single-step Undo / Redo.
+ * @param {Object} [options] - Options object.
+ * @returns {Object}
  */
 
 export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
@@ -12,6 +14,9 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   const listeners = new Set();
   let seq = 0;
 
+  /**
+   * Handles notify.
+   */
   function notify() {
     const snapshot = {
       canUndo: undoStack.length > 0,
@@ -28,6 +33,12 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
     }
   }
 
+  /**
+   * Handles restore changes.
+   * @param {*} changes - Changes.
+   * @param {Object} options - Options object.
+   * @returns {Promise<void>}
+   */
   async function restoreChanges(changes, { writeFile, removeFile }) {
     for (let i = changes.length - 1; i >= 0; i -= 1) {
       const change = changes[i];
@@ -39,6 +50,12 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
     }
   }
 
+  /**
+   * Handles replay changes.
+   * @param {*} changes - Changes.
+   * @param {Object} options - Options object.
+   * @returns {Promise<void>}
+   */
   async function replayChanges(changes, { writeFile, removeFile }) {
     for (const change of changes) {
       if (change.nextContent !== null && change.nextContent !== undefined) {

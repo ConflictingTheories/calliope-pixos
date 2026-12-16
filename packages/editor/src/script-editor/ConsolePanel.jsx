@@ -37,6 +37,7 @@ export const ConsoleMessageType = {
  * @param {boolean} props.isRunning - Whether a script is currently executing
  * @param {function():void} props.onClear - Callback to clear console
  * @param {function():void} props.onStop - Callback to stop script execution
+ * @returns {JSX.Element}
  */
 export default function ConsolePanel({
   messages = [],
@@ -284,6 +285,7 @@ export default function ConsolePanel({
 
 /**
  * Hook for managing console state
+ * @returns {*}
  */
 export function useConsole() {
   const [messages, setMessages] = useState([]);

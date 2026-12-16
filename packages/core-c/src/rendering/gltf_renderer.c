@@ -15,6 +15,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Init for GLTF renderer.
+ * @param renderer Renderer.
+ * @param model Model.
+ * @return bool result.
+ */
 bool gltf_renderer_init(GltfRenderer* renderer, const GltfModel* model) {
     memset(renderer, 0, sizeof(GltfRenderer));
 
@@ -83,6 +89,10 @@ bool gltf_renderer_init(GltfRenderer* renderer, const GltfModel* model) {
     return true;
 }
 
+/**
+ * Draw for GLTF renderer.
+ * @param renderer Renderer.
+ */
 void gltf_renderer_draw(GltfRenderer* renderer) {
     for (int i = 0; i < renderer->mesh_count; i++) {
         GltfGpuMesh* mesh = &renderer->meshes[i];
@@ -104,6 +114,10 @@ void gltf_renderer_draw(GltfRenderer* renderer) {
     }
 }
 
+/**
+ * Free for GLTF renderer.
+ * @param renderer Renderer.
+ */
 void gltf_renderer_free(GltfRenderer* renderer) {
     for (int i = 0; i < renderer->mesh_count; i++) {
         GltfGpuMesh* mesh = &renderer->meshes[i];

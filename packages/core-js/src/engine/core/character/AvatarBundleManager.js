@@ -27,6 +27,10 @@ const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
  * exporter for Bring Your Own Character (BYOC) Universal Avatars.
  */
 export default class AvatarBundleManager {
+  /**
+   * Creates a new AvatarBundleManager instance.
+   * @param {Object} [engine] - Engine.
+   */
   constructor(engine = null) {
     this.engine = engine;
     this.avatarDoc = null;
@@ -38,6 +42,7 @@ export default class AvatarBundleManager {
    * Loads and validates a `.pxa` ZIP archive from binary bytes.
    * Rejects unsafe paths (`..`, absolute, URI schemes) and invalid schemas.
    * @param {Uint8Array|ArrayBuffer} bytes
+   * @returns {Promise<Object>}
    */
   async loadFromBytes(bytes) {
     const zip = await JSZip.loadAsync(bytes);
@@ -80,6 +85,7 @@ export default class AvatarBundleManager {
    * Checks compatibility and projects the loaded `.pxa` avatar for a target game manifest.
    * @param {object} gameManifest
    * @param {{ universeId?: string, worldId?: string }} [context]
+   * @returns {Object}
    */
   projectForGame(gameManifest, context = {}) {
     if (!this.avatarDoc) {
@@ -102,6 +108,7 @@ export default class AvatarBundleManager {
    * @param {object} gameManifest
    * @param {object} worldSaveState
    * @param {{ universeId?: string, worldId?: string, timestamp?: string, earnedAssets?: Record<string, Uint8Array>|Map<string, Uint8Array> }} [context]
+   * @returns {*}
    */
   commitSave(gameManifest, worldSaveState, context = {}) {
     if (!this.avatarDoc) {
@@ -123,6 +130,7 @@ export default class AvatarBundleManager {
   /**
    * Exports the current `.pxa` avatar document + bundled local assets as a
    * deterministic ZIP `Uint8Array`.
+   * @returns {Promise<*>}
    */
   async exportToBytes() {
     if (!this.avatarDoc) {

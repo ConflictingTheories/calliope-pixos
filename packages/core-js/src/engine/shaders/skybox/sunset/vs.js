@@ -11,6 +11,10 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+/**
+ * Handles vs.
+ * @returns {string}
+ */
 export default function vs() {
   return `
   attribute vec4 aPosition;

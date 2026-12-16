@@ -5,6 +5,12 @@ const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0
 const IDENTITY_3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const VERTEX_STRIDE = 12 * Float32Array.BYTES_PER_ELEMENT;
 
+/**
+ * Handles to web gl2.
+ * @param {string} source - Source.
+ * @param {*} stage - Stage.
+ * @returns {string}
+ */
 function toWebGL2(source, stage) {
   let glsl = source
     .replace(/^\s*precision\s+\w+\s+float\s*;?/gm, '')
@@ -22,6 +28,11 @@ function toWebGL2(source, stage) {
   return `#version 300 es\nprecision highp float;\n${glsl}`;
 }
 
+/**
+ * Handles transpile PXSL.
+ * @param {string} source - Source.
+ * @returns {Object}
+ */
 export function transpilePxsl(source) {
   const startedAt = performance.now();
   const result = PXSLTranspiler.transpile(source);
@@ -37,6 +48,13 @@ export function transpilePxsl(source) {
   };
 }
 
+/**
+ * Compiles program.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} vertexSource - Vertex source.
+ * @param {*} fragmentSource - Fragment source.
+ * @returns {*}
+ */
 function compileProgram(gl, vertexSource, fragmentSource) {
   const compileStage = (type, source, label) => {
     const shader = gl.createShader(type);
@@ -74,6 +92,11 @@ function compileProgram(gl, vertexSource, fragmentSource) {
   }
 }
 
+/**
+ * Creates preview texture.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @returns {*}
+ */
 function createPreviewTexture(gl) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -98,6 +121,12 @@ function createPreviewTexture(gl) {
   return texture;
 }
 
+/**
+ * Handles uniform default.
+ * @param {string} name - Name.
+ * @param {string} type - Type.
+ * @returns {number|Array|null}
+ */
 function uniformDefault(name, type) {
   const lowerName = name.toLowerCase();
   if (type === 'mat4') return IDENTITY_4;
@@ -122,6 +151,14 @@ function uniformDefault(name, type) {
   return null;
 }
 
+/**
+ * Sets uniform.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} program - Program.
+ * @param {string} name - Name.
+ * @param {string} type - Type.
+ * @param {*} value - Value.
+ */
 function setUniform(gl, program, name, type, value) {
   const location = gl.getUniformLocation(program, name);
   if (location === null) return;
@@ -135,6 +172,13 @@ function setUniform(gl, program, name, type, value) {
   else if (type === 'float') gl.uniform1f(location, value);
 }
 
+/**
+ * Sets constant attribute.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} program - Program.
+ * @param {string} name - Name.
+ * @param {*} values - Values.
+ */
 function setConstantAttribute(gl, program, name, values) {
   const location = gl.getAttribLocation(program, name);
   if (location < 0) return;
@@ -144,7 +188,13 @@ function setConstantAttribute(gl, program, name, values) {
   else gl.vertexAttrib4fv(location, values);
 }
 
-/** Create a live, animated PXSL preview using the WebGL2 render loop. */
+/**
+ * Create a live, animated PXSL preview using the WebGL2 render loop.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {string} source - Source.
+ * @param {*} [uniformOverridesRef] - Uniform overrides ref.
+ * @returns {Object}
+ */
 export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
   const compiled = transpilePxsl(source);
   const runtime = flow(canvas);

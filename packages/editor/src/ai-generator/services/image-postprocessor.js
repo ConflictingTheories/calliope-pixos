@@ -13,6 +13,10 @@ import { ASSET_LAYOUTS } from 'pixospritz-specs/asset-layouts';
 
 /**
  * Convert RGB [0..255] to HSV (h in [0..360), s in [0..1], v in [0..1]).
+ * @param {number} r - R.
+ * @param {number} g - G.
+ * @param {number} b - B.
+ * @returns {Object}
  */
 export function rgbToHsv(r, g, b) {
   const rn = r / 255;
@@ -31,6 +35,12 @@ export function rgbToHsv(r, g, b) {
   return { h, s, v: max };
 }
 
+/**
+ * Handles hue distance.
+ * @param {*} h1 - H1.
+ * @param {*} h2 - H2.
+ * @returns {number}
+ */
 function hueDistance(h1, h2) {
   const diff = Math.abs(h1 - h2);
   return Math.min(diff, 360 - diff);
@@ -39,6 +49,11 @@ function hueDistance(h1, h2) {
 /**
  * Adaptive border flood-fill chroma removal + edge despill on an RGBA pixel buffer.
  * Returns a new Uint8ClampedArray.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {Object} [options] - Options.
+ * @returns {*}
  */
 export function removeChromaKey(rgba, width, height, options = {}) {
   const out = new Uint8ClampedArray(rgba);
@@ -166,6 +181,12 @@ export function removeChromaKey(rgba, width, height, options = {}) {
 /**
  * Alpha-projection valley detection to slice a spritesheet into `count` cells along `axis` ('x' | 'y').
  * Returns an array of `count + 1` integer cut coordinates `[0, cut1, ..., size]`.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} count - Count.
+ * @param {string} [axis] - Axis.
+ * @returns {*}
  */
 export function findAlphaValleys(rgba, width, height, count, axis = 'x') {
   const size = axis === 'x' ? width : height;
@@ -204,6 +225,11 @@ export function findAlphaValleys(rgba, width, height, count, axis = 'x') {
 
 /**
  * Slice, normalize height to Frame 0, center horizontally, and pin feet to exact `footBaselineY`.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
  */
 export function normalizeAndPinFrames(rgba, width, height, options = {}) {
   const layout = options.layout || ASSET_LAYOUTS.tacticalUnitSprite;
@@ -315,6 +341,13 @@ export function normalizeAndPinFrames(rgba, width, height, options = {}) {
 /**
  * Quantize an RGBA spritesheet to a shared N-color palette seeded from Frame 0
  * (default 32 colors) using 5-bit RGB bucketing + nearest-palette mapping.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {number} [maxColors] - Max colors.
+ * @param {number} [frameWidth] - Frame width.
+ * @param {number} [frameHeight] - Frame height.
+ * @returns {Object}
  */
 export function quantizePalette(
   rgba,
@@ -387,6 +420,11 @@ export function quantizePalette(
 
 /**
  * Compute pixel-level validation metrics for a processed spritesheet.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
  */
 export function measureSpritesheetMetrics(rgba, width, height, options = {}) {
   const cols = options.cols ?? 4;
@@ -430,6 +468,11 @@ export function measureSpritesheetMetrics(rgba, width, height, options = {}) {
 
 /**
  * Full deterministic post-processing pipeline for an RGBA spritesheet buffer.
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
  */
 export function postProcessSpritesheetBuffer(rgba, width, height, options = {}) {
   const layout = options.layout || ASSET_LAYOUTS.tacticalUnitSprite;

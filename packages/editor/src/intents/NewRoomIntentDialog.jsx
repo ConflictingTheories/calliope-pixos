@@ -4,6 +4,11 @@ import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { ROOM_MODE_OPTIONS, buildNewRoomPlan } from './worldIntents.js';
 import './NewNpcIntentDialog.css';
 
+/**
+ * Renders the NewRoomIntentDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function NewRoomIntentDialog({
   open,
   onClose,

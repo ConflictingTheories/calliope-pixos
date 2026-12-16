@@ -2,6 +2,11 @@
  * High level Zone Manager - handles zone management logic - handling transitions, events, and players.
  */
 export default class ZoneHandler {
+  /**
+   * Creates a new ZoneHandler instance.
+   * @param {*} clientManager - Client manager.
+   * @param {Object} [opts] - Opts.
+   */
   constructor(clientManager, opts = {}) {
     /** @type {Map<string, Set<string>>} */
     this.zones = new Map();
@@ -22,15 +27,31 @@ export default class ZoneHandler {
     this.clientManager = clientManager;
   }
 
+  /**
+   * Gets zone.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   getZone(id) {
     if (!this.zones.has(id)) return;
     return this.zones.get(id);
   }
 
+  /**
+   * Sets zone.
+   * @param {string} id - ID.
+   * @param {*} zoneData - Zone data.
+   * @returns {*}
+   */
   setZone(id, zoneData) {
     return this.zones.set(id, zoneData);
   }
 
+  /**
+   * Builds zone sprites.
+   * @param {string} zoneId - Zone ID.
+   * @returns {Array}
+   */
   _buildZoneSprites(zoneId) {
     const zone = this.getZone(zoneId);
     if (!zone) return [];
@@ -60,6 +81,11 @@ export default class ZoneHandler {
     return sprites;
   }
 
+  /**
+   * Sends authoritative zone state.
+   * @param {*} client - Client.
+   * @param {string} zoneId - Zone ID.
+   */
   _sendAuthoritativeZoneState(client, zoneId) {
     if (!client || !client.isReady()) return;
     const snapshot = this.getRoomSnapshot(zoneId);
@@ -67,6 +93,10 @@ export default class ZoneHandler {
     client.sendMessage('zone-state', { zoneId, version: snapshot.version, sprites });
   }
 
+  /**
+   * Handles persist zone snapshot.
+   * @param {string} zoneId - Zone ID.
+   */
   _persistZoneSnapshot(zoneId) {
     if (!this.stateStore || typeof this.stateStore.saveZoneState !== 'function') return;
     const snap = this.roomSnapshots.get(zoneId);
@@ -83,6 +113,11 @@ export default class ZoneHandler {
       .catch(() => {});
   }
 
+  /**
+   * Handles load zone.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
+   */
   handleLoadZone(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
     if (!client) return;
@@ -100,6 +135,11 @@ export default class ZoneHandler {
     console.info(`Client ${clientId} loaded zone ${zoneId}`);
   }
 
+  /**
+   * Handles join zone.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
+   */
   handleJoinZone(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
     if (!client) return;
@@ -282,6 +322,12 @@ export default class ZoneHandler {
     }
   }
 
+  /**
+   * Handles broadcast to zone.
+   * @param {string} zoneId - Zone ID.
+   * @param {string} message - Message.
+   * @param {string} [excludeClientId] - Exclude client ID.
+   */
   broadcastToZone(zoneId, message, excludeClientId = null) {
     const zone = this.getZone(zoneId);
     if (zone) {
@@ -300,6 +346,12 @@ export default class ZoneHandler {
     }
   }
 
+  /**
+   * Validates zone state payload.
+   * @param {Object} payload - Payload.
+   * @param {string} zoneId - Zone ID.
+   * @returns {Object}
+   */
   _validateZoneStatePayload(payload, zoneId) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       return { valid: false, reason: 'invalid-payload' };
@@ -335,6 +387,12 @@ export default class ZoneHandler {
     return { valid: true };
   }
 
+  /**
+   * Handles zone state.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
+   * @returns {Object}
+   */
   handleZoneState(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
     if (!client || !client.getZoneId()) {
@@ -367,6 +425,11 @@ export default class ZoneHandler {
     return { accepted: true, version: snap.version };
   }
 
+  /**
+   * Handles zone state request.
+   * @param {string} clientId - Client ID.
+   * @param {Object} payload - Payload.
+   */
   handleZoneStateRequest(clientId, payload) {
     const client = this.clientManager.getClient(clientId);
     if (!client || !client.getZoneId()) return;
@@ -379,6 +442,11 @@ export default class ZoneHandler {
     this._sendAuthoritativeZoneState(client, zoneId);
   }
 
+  /**
+   * Gets room snapshot.
+   * @param {string} zoneId - Zone ID.
+   * @returns {*}
+   */
   getRoomSnapshot(zoneId) {
     if (!this.roomSnapshots.has(zoneId)) {
       this.roomSnapshots.set(zoneId, { version: 0, entities: new Map(), bounds: null });
@@ -386,11 +454,22 @@ export default class ZoneHandler {
     return this.roomSnapshots.get(zoneId);
   }
 
+  /**
+   * Sets zone bounds.
+   * @param {string} zoneId - Zone ID.
+   * @param {Object} bounds - Bounds.
+   */
   setZoneBounds(zoneId, bounds) {
     const snap = this.getRoomSnapshot(zoneId);
     snap.bounds = Array.isArray(bounds) && bounds.length >= 4 ? bounds : null;
   }
 
+  /**
+   * Computes avatar delta.
+   * @param {*} prev - Prev.
+   * @param {Function} next - Next.
+   * @returns {Object}
+   */
   computeAvatarDelta(prev, next) {
     if (!prev) return { ...next };
     const delta = {};
@@ -402,6 +481,13 @@ export default class ZoneHandler {
     return delta;
   }
 
+  /**
+   * Handles avatar update.
+   * @param {string} clientId - Client ID.
+   * @param {Object} [payload] - Payload.
+   * @param {*} [nowMs] - Now ms.
+   * @returns {Object}
+   */
   handleAvatarUpdate(clientId, payload = {}, nowMs = Date.now()) {
     const client = this.clientManager.getClient(clientId);
     if (!client || !client.getZoneId()) {
@@ -485,6 +571,9 @@ export default class ZoneHandler {
     return { accepted: true, version: snap.version, delta };
   }
 
+  /**
+   * Releases resources and cleans up state.
+   */
   destroy() {
     this.roomSnapshots?.clear?.();
   }

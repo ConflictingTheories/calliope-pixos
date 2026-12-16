@@ -48,6 +48,11 @@ let activeMode =
  */
 const allowedLocalPaths = new Set();
 
+/**
+ * Authorizes local path.
+ * @param {string} filePath - File path.
+ * @returns {null}
+ */
 function authorizeLocalPath(filePath) {
   if (!filePath) return null;
   const resolved = path.resolve(String(filePath));
@@ -57,6 +62,10 @@ function authorizeLocalPath(filePath) {
   return resolved;
 }
 
+/**
+ * Finds bundled game.
+ * @returns {null}
+ */
 function findBundledGame() {
   const candidates = [
     process.env.PIXOS_BUNDLED_GAME,
@@ -103,12 +112,24 @@ function resolveModeEntry(packagedDir, workspacePkg, envUrlVar) {
   return null;
 }
 
+/**
+ * Resolves entry for mode.
+ * @param {string} mode - Mode.
+ * @returns {*}
+ */
 function resolveEntryForMode(mode) {
   return mode === 'studio'
     ? resolveModeEntry('studio', 'editor', 'PIXOS_STUDIO_URL')
     : resolveModeEntry('player', 'console', 'PIXOS_CONSOLE_URL');
 }
 
+/**
+ * Loads entry into window.
+ * @param {Object} win - Win.
+ * @param {string} mode - Mode.
+ * @param {*} [queryParams] - Query params.
+ * @returns {boolean}
+ */
 function loadEntryIntoWindow(win, mode, queryParams = null) {
   const entry = resolveEntryForMode(mode);
   const query =
@@ -145,6 +166,11 @@ function loadEntryIntoWindow(win, mode, queryParams = null) {
 
 let pendingStudioPath = null;
 
+/**
+ * Delivers file to renderer.
+ * @param {string} filePath - File path.
+ * @param {Object} [options] - Options object.
+ */
 function deliverFileToRenderer(filePath, { trustPath = true } = {}) {
   const resolved = filePath ? path.resolve(String(filePath)) : null;
   const authorized = trustPath
@@ -176,6 +202,11 @@ function deliverFileToRenderer(filePath, { trustPath = true } = {}) {
   }
 }
 
+/**
+ * Extracts argv file.
+ * @param {Array} argv - Argv.
+ * @returns {null}
+ */
 function extractArgvFile(argv) {
   for (const arg of argv.slice(1)) {
     if (!arg || arg.startsWith('-')) continue;
@@ -185,23 +216,42 @@ function extractArgvFile(argv) {
   return null;
 }
 
+/**
+ * Sanitizes ID.
+ * @param {string} raw - Raw.
+ * @param {string} [fallback] - Fallback.
+ * @returns {string}
+ */
 function sanitizeId(raw, fallback = 'slot0') {
   const cleaned = String(raw || fallback).replace(/[^a-zA-Z0-9._-]/g, '_');
   return cleaned.replace(/^\.+/, '_') || fallback;
 }
 
+/**
+ * Gets saves dir.
+ * @returns {*}
+ */
 function getSavesDir() {
   const dir = path.join(app.getPath('userData'), 'saves');
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
 
+/**
+ * Gets avatars dir.
+ * @returns {*}
+ */
 function getAvatarsDir() {
   const dir = path.join(app.getPath('userData'), 'avatars');
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
 
+/**
+ * Locks down window navigation.
+ * @param {Object} win - Win.
+ * @param {string} getMode - Get mode.
+ */
 function lockDownWindowNavigation(win, getMode) {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event, targetUrl) => {
@@ -225,6 +275,10 @@ function lockDownWindowNavigation(win, getMode) {
   });
 }
 
+/**
+ * Gets target window.
+ * @returns {null}
+ */
 function getTargetWindow() {
   const focused = BrowserWindow.getFocusedWindow();
   if (focused && !focused.isDestroyed()) return focused;
@@ -233,6 +287,10 @@ function getTargetWindow() {
   return null;
 }
 
+/**
+ * Attaches fullscreen events.
+ * @param {Object} win - Win.
+ */
 function attachFullscreenEvents(win) {
   if (!win || win.isDestroyed()) return;
   win.on('enter-full-screen', () => {
@@ -243,6 +301,10 @@ function attachFullscreenEvents(win) {
   });
 }
 
+/**
+ * Builds app menu.
+ * @param {*} bundledGame - Bundled game.
+ */
 function buildAppMenu(bundledGame) {
   if (bundledGame) {
     Menu.setApplicationMenu(null);
@@ -323,6 +385,11 @@ function buildAppMenu(bundledGame) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+/**
+ * Switches window mode.
+ * @param {string} mode - Mode.
+ * @returns {*}
+ */
 function switchWindowMode(mode) {
   const next = mode === 'studio' ? 'studio' : 'console';
   activeMode = next;
@@ -335,6 +402,12 @@ function switchWindowMode(mode) {
   return activeMode;
 }
 
+/**
+ * Opens studio window.
+ * @param {Object} [options] - Options.
+ * @param {Object} [options2] - Options object.
+ * @returns {boolean}
+ */
 function openStudioWindow(options = null, { trustPath = false } = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const query = {};
@@ -388,6 +461,9 @@ function openStudioWindow(options = null, { trustPath = false } = {}) {
   return true;
 }
 
+/**
+ * Creates window.
+ */
 function createWindow() {
   const bundledGame = findBundledGame();
   if (bundledGame) activeMode = 'console';

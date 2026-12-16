@@ -57,7 +57,10 @@ export const DEFAULT_CAPABILITIES = Object.freeze([
   'lib:coroutine',
 ]);
 
-/** All known capability names (for validation / diagnostics). */
+/**
+ * All known capability names (for validation / diagnostics).
+ * @returns {Array}
+ */
 export function knownCapabilities() {
   return Object.keys(CAPABILITIES);
 }
@@ -171,6 +174,11 @@ export const FORBIDDEN_PATTERNS = [
   /\brequire\s*\(/,
 ];
 
+/**
+ * Handles scan script for forbidden.
+ * @param {string} source - Source.
+ * @returns {Object}
+ */
 export function scanScriptForForbidden(source) {
   const hits = [];
   for (const re of FORBIDDEN_PATTERNS) {

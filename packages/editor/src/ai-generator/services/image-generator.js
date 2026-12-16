@@ -16,6 +16,9 @@ import { processPortraitImage, processSpritesheetImage } from './asset-validatio
 /**
  * Strict portrait generation prompt builder
  * Ensures clean, usable portraits without extra elements
+ * @param {*} description - Description.
+ * @param {Object} [options] - Options.
+ * @returns {string}
  */
 function buildStrictPortraitPrompt(description, options = {}) {
   const style = options.style || 'pixel art';
@@ -37,6 +40,9 @@ CRITICAL REQUIREMENTS:
 /**
  * Strict spritesheet generation prompt builder
  * Ensures proper grid layout for animation frames
+ * @param {*} description - Description.
+ * @param {Object} config - Config.
+ * @returns {string}
  */
 function buildStrictSpritesheetPrompt(description, config) {
   const { tileSize, directions, framesPerDirection, style } = config;

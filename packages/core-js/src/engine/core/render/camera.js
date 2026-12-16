@@ -32,12 +32,26 @@ const DEFAULT_DISTANCE = 16.5;
 const MIN_FOV = 15;
 const MAX_FOV = 90;
 
+/**
+ * Clamps the value.
+ * @param {*} val - Val.
+ * @param {number} min - Min.
+ * @param {number} max - Max.
+ * @param {string} fallback - Fallback.
+ * @returns {number}
+ */
 function clamp(val, min, max, fallback) {
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
 }
 
+/**
+ * Handles finite or.
+ * @param {*} val - Val.
+ * @param {string} fallback - Fallback.
+ * @returns {*}
+ */
 function finiteOr(val, fallback) {
   const n = Number(val);
   return Number.isFinite(n) ? n : fallback;

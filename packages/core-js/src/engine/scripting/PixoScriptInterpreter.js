@@ -25,6 +25,11 @@ const IN_PROCESS_FORBIDDEN_PATTERNS = FORBIDDEN_PATTERNS.filter(
   re => String(re) !== String(/\brequire\s*\(/)
 );
 
+/**
+ * Handles scan host escape patterns.
+ * @param {string} source - Source.
+ * @returns {Object}
+ */
 function scanHostEscapePatterns(source) {
   const hits = [];
   for (const re of IN_PROCESS_FORBIDDEN_PATTERNS) {
@@ -34,6 +39,10 @@ function scanHostEscapePatterns(source) {
 }
 
 export default class PixoScriptInterpreter {
+  /**
+   * Creates a new PixoScriptInterpreter instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.pixoscript = pixoscript;

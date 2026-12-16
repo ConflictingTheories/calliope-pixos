@@ -44,6 +44,8 @@ const ToastContext = createContext(null);
 
 /**
  * ToastProvider - Provides toast functionality to children
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -123,6 +125,7 @@ export function ToastProvider({ children }) {
 
 /**
  * useToast - Hook to access toast functionality
+ * @returns {*}
  */
 export function useToast() {
   const context = useContext(ToastContext);
@@ -134,7 +137,10 @@ export function useToast() {
   return context.toast;
 }
 
-// Standalone toast for use without provider
+/**
+ * Standalone toast for use without provider.
+ * @returns {*}
+ */
 function createStandaloneToast() {
   const toast = (message, options = {}) => {
     console.info(`[Toast ${options.type || 'info'}]: ${message}`);
@@ -149,6 +155,8 @@ function createStandaloneToast() {
 
 /**
  * ToastContainer - Renders all active toasts
+ * @param {Object} props - Component props.
+ * @returns {null}
  */
 function ToastContainer({ toasts = [], onClose }) {
   if (toasts.length === 0) return null;
@@ -165,6 +173,8 @@ function ToastContainer({ toasts = [], onClose }) {
 
 /**
  * ToastItem - Individual toast notification
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function ToastItem({ toast, onClose }) {
   const [isExiting, setIsExiting] = useState(false);
@@ -193,7 +203,11 @@ function ToastItem({ toast, onClose }) {
   );
 }
 
-// Toast icons
+/**
+ * Toast icons.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function ToastIcon({ type }) {
   switch (type) {
     case 'success':
@@ -224,6 +238,10 @@ function ToastIcon({ type }) {
   }
 }
 
+/**
+ * Renders the CloseIcon component.
+ * @returns {JSX.Element}
+ */
 function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 
+/**
+ * Formats timestamp.
+ * @param {number} ts - TS.
+ * @returns {string}
+ */
 function formatTimestamp(ts) {
   if (!ts) return 'Empty';
   try {
@@ -10,6 +15,11 @@ function formatTimestamp(ts) {
   }
 }
 
+/**
+ * Renders the SaveAvatarDrawer component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function SaveAvatarDrawer({
   slots,
   maxSlots,

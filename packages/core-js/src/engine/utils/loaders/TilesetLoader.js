@@ -18,11 +18,20 @@ import RemotePackage from '../RemotePackage.js';
 
 // Helps Loads New Tileset Instance
 export class TilesetLoader {
+  /**
+   * Creates a new TilesetLoader instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.tilesets = {};
   }
 
+  /**
+   * Loads the resource.
+   * @param {string} type - Type.
+   * @returns {Promise<*>}
+   */
   async load(type) {
     const cached = this.tilesets[type];
     if (cached) return cached;
@@ -41,7 +50,13 @@ export class TilesetLoader {
     return instance;
   }
 
-  // load from zip
+  /**
+   * load from zip.
+   * @param {*} zip - ZIP.
+   * @param {string} type - Type.
+   * @param {string} spritzName - Spritz name.
+   * @returns {Promise<*>}
+   */
   async loadFromZip(zip, type, spritzName) {
     debug('Loader', 'loading tileset from zip: ' + type + ' for ' + spritzName);
     let tileset = this.tilesets[type];
@@ -58,7 +73,12 @@ export class TilesetLoader {
     return instance;
   }
 
-  // load tileset data components and merge into config
+  /**
+   * load tileset data components and merge into config.
+   * @param {*} tilesetJson - Tileset JSON.
+   * @param {*} zip - ZIP.
+   * @returns {Promise<Object>}
+   */
   async loadTilesetData(tilesetJson, zip) {
     const tilesetName = tilesetJson.name || 'common';
 

@@ -10,6 +10,10 @@
 ** Commercial use requires a purchased license.    **
 ** ----------------------------------------------- **
 \*                                                 */
+/**
+ * Handles fs.
+ * @returns {string}
+ */
 export default function fs() {
   return `
   precision mediump float;

@@ -19,6 +19,10 @@ import { create, set } from '../../utils/math/matrix4.js';
 import { Vector } from '../../utils/math/vector.js';
 import { debug as debugLog } from '../../utils/debug-logger.js';
 
+/**
+ * Updates debug information.
+ * @param {*} self - Self.
+ */
 export const updateDebugInformation = self => {
   updateWebglDebugInformation(self);
   updateFlagDebugInformation(self);

@@ -34,12 +34,26 @@
  * Simple vec3 math utilities
  */
 const vec3 = {
+  /**
+   * Handles sub.
+   * @param {number} a - A.
+   * @param {number} b - B.
+   * @param {Array} [out] - Out.
+   * @returns {*}
+   */
   sub: (a, b, out = [0, 0, 0]) => {
     out[0] = a[0] - b[0];
     out[1] = a[1] - b[1];
     out[2] = a[2] - b[2];
     return out;
   },
+  /**
+   * Handles cross.
+   * @param {number} a - A.
+   * @param {number} b - B.
+   * @param {Array} [out] - Out.
+   * @returns {*}
+   */
   cross: (a, b, out = [0, 0, 0]) => {
     const ax = a[0],
       ay = a[1],
@@ -52,7 +66,18 @@ const vec3 = {
     out[2] = ax * by - ay * bx;
     return out;
   },
+  /**
+   * Handles length.
+   * @param {number} v - V.
+   * @returns {number}
+   */
   length: v => Math.hypot(v[0], v[1], v[2]),
+  /**
+   * Normalizes the value.
+   * @param {number} v - V.
+   * @param {Array} [out] - Out.
+   * @returns {*}
+   */
   normalize: (v, out = [0, 0, 0]) => {
     const len = vec3.length(v);
     if (len === 0) return out;

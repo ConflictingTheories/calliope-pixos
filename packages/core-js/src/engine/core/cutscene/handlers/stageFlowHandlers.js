@@ -2,6 +2,12 @@ import { debug } from '../../../utils/debug-logger.js';
 import { resolveTransition } from '../../render/TransitionManager.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 
+/**
+ * Evaluates condition.
+ * @param {Object} player - Player.
+ * @param {string} [expr] - Expr.
+ * @returns {boolean}
+ */
 export function evaluateCondition(player, expr = '') {
   const vars = player._vars || player.variables || {};
   const world =
@@ -125,6 +131,13 @@ export function evaluateCondition(player, expr = '') {
   }
 }
 
+/**
+ * Handles zone command.
+ * @param {Object} player - Player.
+ * @param {string} zoneId - Zone ID.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<void>}
+ */
 export async function handleZoneCommand(player, zoneId, options = {}) {
   if (!zoneId) return;
   const world = player.engine?.getContext?.()?.world || player.engine?.spritz?.world;
@@ -147,6 +160,15 @@ export async function handleZoneCommand(player, zoneId, options = {}) {
   }
 }
 
+/**
+ * Handles sprite command.
+ * @param {Object} player - Player.
+ * @param {string} targetId - Target ID.
+ * @param {*} subcmd - Subcmd.
+ * @param {Array} [params] - Params.
+ * @param {Object} [args] - Args.
+ * @returns {Promise<void>}
+ */
 export async function handleSpriteCommand(player, targetId, subcmd, params = [], args = {}) {
   const world = player.engine?.getContext?.()?.world || player.engine?.spritz?.world;
   const zone = world?.currentZone;
@@ -216,12 +238,23 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
   }
 }
 
+/**
+ * Handles parallel.
+ * @param {Object} player - Player.
+ * @param {*} events - Events.
+ * @returns {Promise<void>}
+ */
 export async function handleParallel(player, events) {
   if (!Array.isArray(events) || events.length === 0) return;
   const promises = events.map(evt => player.handleEvent(evt));
   await Promise.allSettled(promises);
 }
 
+/**
+ * Handles hitstop.
+ * @param {Object} player - Player.
+ * @param {number} duration - Duration.
+ */
 export function handleHitstop(player, duration) {
   const ms = Number(duration) || 150;
   if (ms > 0 && player.engine?.hitStop) {
@@ -230,6 +263,13 @@ export function handleHitstop(player, duration) {
   }
 }
 
+/**
+ * Handles stage mode.
+ * @param {Object} player - Player.
+ * @param {string} unitId - Unit ID.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<void>}
+ */
 export async function handleStageMode(player, unitId, options = {}) {
   const cam = player.engine?.renderManager?.camera;
   const ce = player.engine?.renderManager?.cameraEffects;
@@ -259,6 +299,11 @@ export async function handleStageMode(player, unitId, options = {}) {
   await player.wait(duration);
 }
 
+/**
+ * Handles live3d.
+ * @param {Object} player - Player.
+ * @param {*} enabled - Enabled.
+ */
 export function handleLive3d(player, enabled) {
   const cam = player.engine?.renderManager?.camera;
   if (!cam) return;
@@ -281,6 +326,14 @@ export function handleLive3d(player, enabled) {
   }
 }
 
+/**
+ * Handles do action.
+ * @param {Object} player - Player.
+ * @param {*} actor - Actor.
+ * @param {*} verb - Verb.
+ * @param {Object} [args] - Args.
+ * @returns {Promise<void>}
+ */
 export async function doAction(player, actor, verb, args = {}) {
   debug('PxcPlayer', 'Action:', actor, verb, args);
 
@@ -329,6 +382,13 @@ export async function doAction(player, actor, verb, args = {}) {
   }
 }
 
+/**
+ * Handles do hook.
+ * @param {Object} player - Player.
+ * @param {string} action - Action.
+ * @param {Array} args - Args.
+ * @returns {Promise<void>}
+ */
 export async function doHook(player, action, args) {
   debug('PxcPlayer', 'Hook:', action, args);
 
@@ -391,6 +451,13 @@ export async function doHook(player, action, args) {
   }
 }
 
+/**
+ * Handles do transition.
+ * @param {Object} player - Player.
+ * @param {*} effect - Effect.
+ * @param {Object} [options] - Options.
+ * @returns {Promise<void>}
+ */
 export async function doTransition(player, effect, options = {}) {
   debug('PxcPlayer', 'Transition:', effect, options);
   const resolved = resolveTransition(effect, options);

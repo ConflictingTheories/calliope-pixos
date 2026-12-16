@@ -25,6 +25,8 @@ export const DEFAULT_COALESCE_WINDOW_MS = 800;
  * @property {string} [coalesceKey]  merges with the top entry when equal
  * @property {(prev: HistoryEntry, next: HistoryEntry) => HistoryEntry} [coalesce]
  *   combine two entries that share a coalesceKey
+ * @param {Object} entry - Entry.
+ * @returns {number}
  */
 
 function estimateBytes(entry) {
@@ -51,15 +53,26 @@ export class CommandHistory {
     this.listeners = new Set();
   }
 
+  /**
+   * Handles change.
+   * @param {Function} fn - Fn.
+   * @returns {Function}
+   */
   onChange(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
 
+  /**
+   * Handles notify.
+   */
   _notify() {
     for (const fn of [...this.listeners]) fn({ canUndo: this.canUndo, canRedo: this.canRedo });
   }
 
+  /**
+   * Handles evict.
+   */
   _evict() {
     while (this.undoStack.length > 0 && this.usedBytes > this.byteCap) {
       const dropped = this.undoStack.shift();
@@ -129,6 +142,9 @@ export class CommandHistory {
     return true;
   }
 
+  /**
+   * Clears the current state.
+   */
   clear() {
     this.undoStack.length = 0;
     this.redoStack.length = 0;
@@ -136,12 +152,24 @@ export class CommandHistory {
     this._notify();
   }
 
+  /**
+   * Checks whether undo.
+   * @returns {boolean}
+   */
   get canUndo() {
     return this.undoStack.length > 0;
   }
+  /**
+   * Checks whether redo.
+   * @returns {boolean}
+   */
   get canRedo() {
     return this.redoStack.length > 0;
   }
+  /**
+   * Handles depth.
+   * @returns {*}
+   */
   get depth() {
     return this.undoStack.length;
   }
@@ -152,6 +180,7 @@ export class CommandHistory {
  * emit a single bounded command whose inverse restores prior values.
  * Usage: const s = createStrokeAccumulator(); onMove -> s.add(cells);
  * onUp -> history.push(s.toCommand(apply, map)).
+ * @returns {Object}
  */
 export function createStrokeAccumulator() {
   /** @type {Map<string, {x:number,y:number,layer:number,before:*,after:*}>} */

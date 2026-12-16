@@ -100,6 +100,8 @@ const BAND_LABELS = {
 /**
  * Compute fixed viewport coordinates beside a rail button so the flyout
  * escapes `.editor-shell__rail`'s scroll container cleanly.
+ * @param {*} buttonEl - Button el.
+ * @returns {Object}
  */
 function measureFlyoutPosition(buttonEl) {
   if (!buttonEl || typeof buttonEl.getBoundingClientRect !== 'function') {
@@ -120,6 +122,7 @@ function measureFlyoutPosition(buttonEl) {
  * @param {Function} [props.onSelectWorkspace] - Called with workspace ID to switch workspace (restoring last tool)
  * @param {boolean} props.assetsOpen - Whether assets panel is open
  * @param {Function} props.onToggleAssets - Toggle assets panel
+ * @returns {JSX.Element}
  */
 export function IconRail({
   activeTool,

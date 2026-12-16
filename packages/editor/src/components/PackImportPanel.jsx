@@ -20,6 +20,7 @@ const IMAGE_RE = /\.(png|jpe?g|webp|gif)$/i;
  * @param {string[]} [props.existingPaths] - Paths already in the open project.
  * @param {(files: Record<string, Blob|Uint8Array|string>) => Promise<void>} props.onWriteFiles
  * @param {(patchFn: (prev: object) => object) => Promise<void>} props.onManifestPatch
+ * @returns {JSX.Element}
  */
 export default function PackImportPanel({
   existingPaths = [],

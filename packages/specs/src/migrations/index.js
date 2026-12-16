@@ -34,10 +34,21 @@ export const MIGRATIONS = [
 /** Highest format version this runner knows how to produce. */
 export const LATEST_FORMAT_VERSION = MIGRATIONS[MIGRATIONS.length - 1].to;
 
+/**
+ * Handles current version.
+ * @param {Object} manifest - Manifest.
+ * @returns {string}
+ */
 function currentVersion(manifest) {
   return manifest && typeof manifest.formatVersion === 'string' ? manifest.formatVersion : '0.0.0';
 }
 
+/**
+ * Handles compare semver.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @returns {number}
+ */
 function compareSemver(a, b) {
   const pa = a.split('.').map(Number);
   const pb = b.split('.').map(Number);
@@ -100,7 +111,10 @@ export function migrateManifest(manifest, opts = {}) {
   return { manifest: doc, applied, from, to: currentVersion(doc) };
 }
 
-/** List registered migrations (for CLI / diagnostics). */
+/**
+ * List registered migrations (for CLI / diagnostics).
+ * @returns {Array}
+ */
 export function listMigrations() {
   return MIGRATIONS.map(m => ({ from: m.from, to: m.to, description: m.description }));
 }

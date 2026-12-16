@@ -131,22 +131,51 @@ export default class World {
     return this.engine.modeManager;
   }
 
+  /**
+   * Adds remote avatar.
+   * @param {string} clientId - Client ID.
+   * @param {*} avatarData - Avatar data.
+   * @returns {*}
+   */
   addRemoteAvatar(clientId, avatarData) {
     return this.networkAvatars.addRemoteAvatar(clientId, avatarData);
   }
 
+  /**
+   * Removes remote avatar.
+   * @param {string} clientId - Client ID.
+   * @returns {*}
+   */
   removeRemoteAvatar(clientId) {
     return this.networkAvatars.removeRemoteAvatar(clientId);
   }
 
+  /**
+   * Updates remote avatar.
+   * @param {string} clientId - Client ID.
+   * @param {*} avatarData - Avatar data.
+   * @returns {*}
+   */
   updateRemoteAvatar(clientId, avatarData) {
     return this.networkAvatars.updateRemoteAvatar(clientId, avatarData);
   }
 
+  /**
+   * Applies remote action.
+   * @param {string} clientId - Client ID.
+   * @param {string} action - Action.
+   * @param {Object} params - Params.
+   * @param {string} spriteId - Sprite ID.
+   * @returns {*}
+   */
   applyRemoteAction(clientId, action, params, spriteId) {
     return this.networkAvatars.applyRemoteAction(clientId, action, params, spriteId);
   }
 
+  /**
+   * Handles remote avatars.
+   * @returns {*}
+   */
   get remoteAvatars() {
     return this.networkAvatars.remoteAvatars;
   }
@@ -1100,7 +1129,12 @@ export default class World {
       world = this,
       x = from[0],
       y = from[1];
-    // loop through tiles
+    /**
+     * loop through tiles.
+     * @param {*} neighbour - Neighbour.
+     * @param {string} path - Path.
+     * @returns {boolean|Array}
+     */
     function buildPath(neighbour, path) {
       let jsonNeighbour = JSON.stringify([neighbour[0], neighbour[1]]);
       if (found) return false; // ignore anything further

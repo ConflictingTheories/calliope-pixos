@@ -19,6 +19,11 @@ import PhysicsBody from './PhysicsBody.js';
 
 export { PhysicsBody, CollisionMask, SpatialHash };
 
+/**
+ * Gets cylinder bounds.
+ * @param {*} body - Body.
+ * @returns {Object|null}
+ */
 function getCylinderBounds(body) {
   if (typeof body.getCylinder === 'function') return body.getCylinder();
   const aabb = body.getAABB?.();
@@ -29,6 +34,12 @@ function getCylinderBounds(body) {
   return { x: cx, y: cy, zMin: aabb.min.z, zMax: aabb.max.z, radius };
 }
 
+/**
+ * Handles cylinders intersect.
+ * @param {*} cA - C a.
+ * @param {Function} cB - C b.
+ * @returns {boolean}
+ */
 function cylindersIntersect(cA, cB) {
   if (cA.zMax <= cB.zMin || cA.zMin >= cB.zMax) return false;
   const dx = cA.x - cB.x;
@@ -37,6 +48,12 @@ function cylindersIntersect(cA, cB) {
   return dx * dx + dy * dy < rSum * rSum;
 }
 
+/**
+ * Handles cylinder intersects AABB.
+ * @param {*} cyl - Cyl.
+ * @param {*} aabb - AABB.
+ * @returns {boolean}
+ */
 function cylinderIntersectsAABB(cyl, aabb) {
   if (cyl.zMax <= aabb.min.z || cyl.zMin >= aabb.max.z) return false;
   const closestX = Math.max(aabb.min.x, Math.min(cyl.x, aabb.max.x));
@@ -52,6 +69,10 @@ function cylinderIntersectsAABB(cyl, aabb) {
  * and scriptable trigger volumes (`onEnter`, `onStay`, `onExit`).
  */
 export default class PhysicsManager {
+  /**
+   * Creates a new PhysicsManager instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.bodies = [];
@@ -70,6 +91,11 @@ export default class PhysicsManager {
 
   /**
    * Adds a dynamic body to the physics simulation.
+   * @param {*} body - Body.
+   * @param {number} [width] - Width.
+   * @param {number} [height] - Height.
+   * @param {number} [layer] - Layer.
+   * @param {*} [mask] - Mask.
    */
   addBody(
     body,
@@ -89,6 +115,7 @@ export default class PhysicsManager {
 
   /**
    * Removes a dynamic body.
+   * @param {*} body - Body.
    */
   removeBody(body) {
     this.bodies = this.bodies.filter(b => b !== body);
@@ -101,6 +128,9 @@ export default class PhysicsManager {
 
   /**
    * Adds a static body (e.g., wall, floor, one-way ledge).
+   * @param {*} body - Body.
+   * @param {number} [layer] - Layer.
+   * @param {*} [mask] - Mask.
    */
   addStaticBody(body, layer = CollisionMask.Layers.WALL, mask = CollisionMask.Layers.ALL) {
     if (!this.staticBodies.includes(body)) {
@@ -114,6 +144,7 @@ export default class PhysicsManager {
 
   /**
    * Removes a static body (e.g., when a 3D object is picked up, destroyed, or its zone deactivates).
+   * @param {*} body - Body.
    */
   removeStaticBody(body) {
     this.staticBodies = this.staticBodies.filter(b => b !== body);
@@ -124,6 +155,7 @@ export default class PhysicsManager {
   /**
    * Registers a moving platform that patrols waypoints and carries standing bodies.
    * @param {object} platform - `{ id, position|pos, waypoints: [Vector|number[]], speed, loop?, isOneWay?, getAABB() }`
+   * @returns {null}
    */
   addMovingPlatform(platform) {
     if (!platform) return null;
@@ -143,6 +175,10 @@ export default class PhysicsManager {
     return platform;
   }
 
+  /**
+   * Removes moving platform.
+   * @param {*} platform - Platform.
+   */
   removeMovingPlatform(platform) {
     this.movingPlatforms = this.movingPlatforms.filter(p => p !== platform);
     this.staticBodies = this.staticBodies.filter(b => b !== platform);
@@ -152,6 +188,7 @@ export default class PhysicsManager {
   /**
    * Registers a scriptable 2.5D trigger volume (`onEnter`, `onStay`, `onExit`).
    * @param {object} spec
+   * @returns {*}
    */
   addTriggerVolume(spec = {}) {
     const id = String(spec.id || `trigger_${Date.now()}_${this.triggerVolumes.size + 1}`);
@@ -202,12 +239,22 @@ export default class PhysicsManager {
     return trigger;
   }
 
+  /**
+   * Removes trigger volume.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   removeTriggerVolume(id) {
     const key = String(id);
     this._triggerOccupancy.delete(key);
     return this.triggerVolumes.delete(key);
   }
 
+  /**
+   * Removes trigger volumes by prefix.
+   * @param {string} prefix - Prefix.
+   * @returns {number}
+   */
   removeTriggerVolumesByPrefix(prefix) {
     const p = String(prefix || '');
     if (!p) return 0;
@@ -237,6 +284,7 @@ export default class PhysicsManager {
   /**
    * Updates moving platforms and carries any bodies standing on top of them.
    * @private
+   * @param {number} deltaTime - Delta time.
    */
   _updateMovingPlatforms(deltaTime) {
     if (this.movingPlatforms.length === 0 || deltaTime <= 0) return;
@@ -332,6 +380,7 @@ export default class PhysicsManager {
    * Collects dynamic physics bodies plus active zone sprites (so contact zones
    * and trigger volumes fire reliably for avatars/NPCs without manual addBody).
    * @private
+   * @returns {*}
    */
   _getTriggerCandidates() {
     const candidates = this.bodies.filter(b => b && !b.removed && b.visible !== false);
@@ -441,6 +490,9 @@ export default class PhysicsManager {
   /**
    * Shape-aware overlap check supporting AABB and elevation-aware Cylinder colliders.
    * @private
+   * @param {*} bodyA - Body a.
+   * @param {*} bodyB - Body b.
+   * @returns {boolean}
    */
   _bodiesOverlap(bodyA, bodyB) {
     const aIsCyl = bodyA.shape === 'cylinder';
@@ -527,6 +579,8 @@ export default class PhysicsManager {
   /**
    * Detects collisions for a body using spatial hashing.
    * @private
+   * @param {*} body - Body.
+   * @returns {Set}
    */
   _detectCollisions(body) {
     if (!body.getAABB) return new Set();
@@ -560,6 +614,9 @@ export default class PhysicsManager {
   /**
    * Resolves collisions for a given body.
    * @private
+   * @param {*} body - Body.
+   * @param {*} collisions - Collisions.
+   * @param {Object} [prevInfo] - Prev info.
    */
   _resolveCollisions(body, collisions, prevInfo = {}) {
     if (!body.getAABB || !collisions) return;
@@ -622,6 +679,10 @@ export default class PhysicsManager {
   /**
    * Resolves a collision between two AABBs by pushing the body out.
    * @private
+   * @param {*} body - Body.
+   * @param {*} aabb - AABB.
+   * @param {*} other - Other.
+   * @param {*} otherAABB - Other AABB.
    */
   _resolveAABBCollision(body, aabb, other, otherAABB) {
     if (
@@ -707,6 +768,9 @@ export default class PhysicsManager {
 
   /**
    * Raycast against all bodies.
+   * @param {*} origin - Origin.
+   * @param {*} direction - Direction.
+   * @returns {*}
    */
   raycast(origin, direction) {
     let closestHit = null;
@@ -735,6 +799,10 @@ export default class PhysicsManager {
   /**
    * Internal ray-AABB intersection test.
    * @private
+   * @param {*} origin - Origin.
+   * @param {*} direction - Direction.
+   * @param {*} aabb - AABB.
+   * @returns {null}
    */
   _intersectRayAABB(origin, direction, aabb) {
     let tmin = (aabb.min.x - origin.x) / direction.x;
@@ -768,6 +836,7 @@ export default class PhysicsManager {
   /**
    * Emits collision events (onCollisionEnter, onCollisionStay, onCollisionExit).
    * @private
+   * @param {*} newCollisions - New collisions.
    */
   _emitCollisionEvents(newCollisions) {
     for (const [body, collisions] of newCollisions.entries()) {

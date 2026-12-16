@@ -17,11 +17,22 @@ for (let n = 0; n < 256; n++) {
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
   CRC_TABLE[n] = c >>> 0;
 }
+/**
+ * Handles CRC32.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @returns {number}
+ */
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
+/**
+ * Handles PNG chunk.
+ * @param {string} type - Type.
+ * @param {Object} data - Data.
+ * @returns {Array}
+ */
 function pngChunk(type, data) {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length, 0);
@@ -30,6 +41,13 @@ function pngChunk(type, data) {
   crc.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
   return Buffer.concat([len, t, data, crc]);
 }
+/**
+ * Encodes PNG.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {*} rgba - RGBA.
+ * @returns {Array}
+ */
 export function encodePng(width, height, rgba) {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
@@ -61,12 +79,32 @@ const BAYER4 = [
   [15, 7, 13, 5],
 ];
 
+/**
+ * Handles clamp255.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 function clamp255(v) {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
+/**
+ * Linearly interpolates the value.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {number} t - T.
+ * @returns {*}
+ */
 function lerp(a, b, t) {
   return a + (b - a) * t;
 }
+/**
+ * Handles mix color.
+ * @param {*} c1 - C1.
+ * @param {*} c2 - C2.
+ * @param {number} t - T.
+ * @param {number} [alpha] - Alpha.
+ * @returns {Array}
+ */
 function mixColor(c1, c2, t, alpha = null) {
   const ct = Math.max(0, Math.min(1, t));
   return [
@@ -76,10 +114,25 @@ function mixColor(c1, c2, t, alpha = null) {
     alpha !== null ? alpha : clamp255(lerp(c1[3] ?? 255, c2[3] ?? 255, ct)),
   ];
 }
+/**
+ * Handles dither color.
+ * @param {*} c1 - C1.
+ * @param {*} c2 - C2.
+ * @param {number} t - T.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {*}
+ */
 function ditherColor(c1, c2, t, x, y) {
   const b = (BAYER4[((y % 4) + 4) % 4][((x % 4) + 4) % 4] + 0.5) / 16;
   return t > b ? c2 : c1;
 }
+/**
+ * Handles shade color.
+ * @param {*} c - C.
+ * @param {*} factor - Factor.
+ * @returns {Array}
+ */
 function shadeColor(c, factor) {
   const r = factor < 1 ? c[0] * factor * 0.94 : c[0] + (255 - c[0]) * (factor - 1) * 0.9;
   const g = factor < 1 ? c[1] * factor * 0.96 : c[1] + (255 - c[1]) * (factor - 1) * 0.88;
@@ -87,6 +140,13 @@ function shadeColor(c, factor) {
     factor < 1 ? c[2] * Math.min(1, factor * 1.1) : c[2] + (255 - c[2]) * (factor - 1) * 0.84;
   return [clamp255(r), clamp255(g), clamp255(b), c[3] ?? 255];
 }
+/**
+ * Handles hash2.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @returns {number}
+ */
 function hash2(x, y, seed = 29) {
   let n =
     Math.imul(Math.floor(x) + 131, 374761393) +
@@ -95,6 +155,13 @@ function hash2(x, y, seed = 29) {
   n = (n ^ (n >>> 13)) * 1274126177;
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
+/**
+ * Handles value noise.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @returns {*}
+ */
 function valueNoise(x, y, seed = 29) {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
@@ -108,6 +175,14 @@ function valueNoise(x, y, seed = 29) {
   const d = hash2(ix + 1, iy + 1, seed);
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
+/**
+ * Handles fbm.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @param {number} [octaves] - Octaves.
+ * @returns {number}
+ */
 function fbm(x, y, seed = 29, octaves = 3) {
   let sum = 0;
   let amp = 0.5;
@@ -122,9 +197,22 @@ function fbm(x, y, seed = 29, octaves = 3) {
   return sum / norm;
 }
 
+/**
+ * Creates canvas.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @returns {Object}
+ */
 export function createCanvas(w, h) {
   return { w, h, data: new Uint8Array(w * h * 4) };
 }
+/**
+ * Sets px.
+ * @param {*} cv - Cv.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} c - C.
+ */
 function setPx(cv, x, y, c) {
   const ix = Math.round(x);
   const iy = Math.round(y);
@@ -135,6 +223,13 @@ function setPx(cv, x, y, c) {
   cv.data[idx + 2] = clamp255(c[2]);
   cv.data[idx + 3] = clamp255(c[3] ?? 255);
 }
+/**
+ * Handles blend px.
+ * @param {*} cv - Cv.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} c - C.
+ */
 function blendPx(cv, x, y, c) {
   const ix = Math.round(x);
   const iy = Math.round(y);
@@ -154,6 +249,16 @@ function blendPx(cv, x, y, c) {
   cv.data[idx + 2] = clamp255((c[2] * sa + cv.data[idx + 2] * da * (1 - sa)) / oa);
   cv.data[idx + 3] = clamp255(oa * 255);
 }
+/**
+ * Handles fill rect.
+ * @param {*} cv - Cv.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @param {*} c - C.
+ * @param {boolean} [blend] - Blend.
+ */
 function fillRect(cv, x, y, w, h, c, blend = false) {
   const x0 = Math.max(0, Math.round(x));
   const y0 = Math.max(0, Math.round(y));
@@ -166,6 +271,15 @@ function fillRect(cv, x, y, w, h, c, blend = false) {
     }
   }
 }
+/**
+ * Draws circle.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {number} r - R.
+ * @param {*} c - C.
+ * @param {boolean} [blend] - Blend.
+ */
 function drawCircle(cv, cx, cy, r, c, blend = true) {
   const x0 = Math.floor(cx - r);
   const x1 = Math.ceil(cx + r);
@@ -181,6 +295,15 @@ function drawCircle(cv, cx, cy, r, c, blend = true) {
     }
   }
 }
+/**
+ * Draws ellipse.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} colorFn - Color fn.
+ */
 function drawEllipse(cv, cx, cy, rx, ry, colorFn) {
   const x0 = Math.floor(cx - rx - 1);
   const x1 = Math.ceil(cx + rx + 1);
@@ -198,6 +321,16 @@ function drawEllipse(cv, cx, cy, rx, ry, colorFn) {
     }
   }
 }
+/**
+ * Draws ring.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} thickness - Thickness.
+ * @param {*} c - C.
+ */
 function drawRing(cv, cx, cy, rx, ry, thickness, c) {
   const steps = Math.max(64, Math.ceil(Math.max(rx, ry) * 6));
   for (let i = 0; i < steps; i++) {
@@ -208,6 +341,16 @@ function drawRing(cv, cx, cy, rx, ry, thickness, c) {
     else drawCircle(cv, x, y, thickness * 0.5, c, true);
   }
 }
+/**
+ * Draws line.
+ * @param {*} cv - Cv.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} c - C.
+ * @param {number} [thickness] - Thickness.
+ */
 function drawLine(cv, x0, y0, x1, y1, c, thickness = 1) {
   const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1) * 2;
   for (let i = 0; i <= steps; i++) {
@@ -218,6 +361,15 @@ function drawLine(cv, x0, y0, x1, y1, c, thickness = 1) {
     else drawCircle(cv, x, y, thickness * 0.5, c, true);
   }
 }
+/**
+ * Draws diamond.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} c - C.
+ */
 function drawDiamond(cv, cx, cy, rx, ry, c) {
   for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
     const frac = 1 - Math.abs(dy) / ry;
@@ -226,6 +378,11 @@ function drawDiamond(cv, cx, cy, rx, ry, c) {
     fillRect(cv, cx - hw, cy + dy, hw * 2, 1, c, true);
   }
 }
+/**
+ * Applies outline.
+ * @param {*} cv - Cv.
+ * @param {Array} [outlineColor] - Outline color.
+ */
 function applyOutline(cv, outlineColor = [14, 12, 26, 255]) {
   const src = new Uint8Array(cv.data);
   const alphaAt = (x, y) =>
@@ -244,6 +401,13 @@ function applyOutline(cv, outlineColor = [14, 12, 26, 255]) {
     }
   }
 }
+/**
+ * Handles blit cell.
+ * @param {*} dst - Dst.
+ * @param {string} src - Src.
+ * @param {*} ox - Ox.
+ * @param {*} oy - Oy.
+ */
 function blitCell(dst, src, ox, oy) {
   for (let py = 0; py < src.h; py++) {
     for (let px = 0; px < src.w; px++) {
@@ -263,6 +427,13 @@ function blitCell(dst, src, ox, oy) {
 // ---------------------------------------------------------------------------
 // 1. Obsidian & Gold Star-Temple Tileset Atlas (512x512 = 8x8 of 64x64)
 // ---------------------------------------------------------------------------
+/**
+ * Draws tile.
+ * @param {*} atlas - Atlas.
+ * @param {number} col - Col.
+ * @param {number} row - Row.
+ * @param {*} painter - Painter.
+ */
 function drawTile(atlas, col, row, painter) {
   const ox = col * 64;
   const oy = row * 64;
@@ -274,6 +445,13 @@ function drawTile(atlas, col, row, painter) {
   }
 }
 
+/**
+ * Creates stair tile.
+ * @param {*} baseC - Base c.
+ * @param {*} goldC - Gold c.
+ * @param {string} dir - Dir.
+ * @returns {Function}
+ */
 function makeStairTile(baseC, goldC, dir) {
   return (x, y) => {
     const pos = dir === 'N' ? 63 - y : dir === 'S' ? y : dir === 'W' ? 63 - x : x;
@@ -286,6 +464,10 @@ function makeStairTile(baseC, goldC, dir) {
   };
 }
 
+/**
+ * Handles generate astral sanctum atlas.
+ * @returns {*}
+ */
 export function generateAstralSanctumAtlas() {
   const cv = createCanvas(512, 512);
   const obsidian = [32, 30, 52, 255];
@@ -423,6 +605,20 @@ export function generateAstralSanctumAtlas() {
 // 2. FFIV/FFV/FFVI-Inspired 128x128 Boss: Aurelion, Sovereign of the Eclipse
 //    (512x512 sheet = 4 cols x 4 rows of 128x128 frames)
 // ---------------------------------------------------------------------------
+/**
+ * Draws wing.
+ * @param {*} cv - Cv.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} side - Side.
+ * @param {*} angleDeg - Angle deg.
+ * @param {*} len - Len.
+ * @param {*} spread - Spread.
+ * @param {*} phase - Phase.
+ * @param {*} cBase - C base.
+ * @param {string} cMid - C mid.
+ * @param {*} cTip - C tip.
+ */
 function drawWing(cv, cx, cy, side, angleDeg, len, spread, phase, cBase, cMid, cTip) {
   const rad = (angleDeg * Math.PI) / 180;
   const feathers = 7;
@@ -449,6 +645,10 @@ function drawWing(cv, cx, cy, side, angleDeg, len, spread, phase, cBase, cMid, c
   }
 }
 
+/**
+ * Handles generate aurelion boss sheet.
+ * @returns {*}
+ */
 export function generateAurelionBossSheet() {
   const cv = createCanvas(512, 512);
   const goldBright = [255, 228, 120, 255];
@@ -556,6 +756,10 @@ export function generateAurelionBossSheet() {
 // 3. FFV/FFVI-Inspired 128x128 Summon Eidolon: Bahamut Astralis
 //    (512x512 sheet = 4 cols x 4 rows of 128x128 frames)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate bahamut summon sheet.
+ * @returns {*}
+ */
 export function generateBahamutSummonSheet() {
   const cv = createCanvas(512, 512);
   const scaleDark = [24, 42, 106, 255];
@@ -654,6 +858,11 @@ const HERO_CONFIGS = {
   },
 };
 
+/**
+ * Handles generate astral hero sheet.
+ * @param {string} id - ID.
+ * @returns {*}
+ */
 export function generateAstralHeroSheet(id) {
   const cfg = HERO_CONFIGS[id] || HERO_CONFIGS.lyra_valkyrie;
   const cv = createCanvas(192, 256);
@@ -721,6 +930,11 @@ export function generateAstralHeroSheet(id) {
 // ---------------------------------------------------------------------------
 // 5. Ornate 96x96 Astral Portraits
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate astral portrait.
+ * @param {string} id - ID.
+ * @returns {*}
+ */
 export function generateAstralPortrait(id) {
   const cv = createCanvas(96, 96);
   const gold = [242, 204, 96, 255];
@@ -780,6 +994,11 @@ export function generateAstralPortrait(id) {
 // ---------------------------------------------------------------------------
 // 6. Animated Astral Props (128x80 = 2 frames of 64x80)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate astral prop sheet.
+ * @param {string} kind - Kind.
+ * @returns {*}
+ */
 export function generateAstralPropSheet(kind) {
   const cv = createCanvas(128, 80);
   for (let f = 0; f < 2; f++) {
@@ -813,6 +1032,10 @@ export function generateAstralPropSheet(kind) {
 // ---------------------------------------------------------------------------
 // 7. Stained-Glass Eclipse Altar Cutaway Backdrop (320x180)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate eclipse backdrop.
+ * @returns {*}
+ */
 export function generateEclipseBackdrop() {
   const cv = createCanvas(320, 180);
   for (let y = 0; y < 180; y++) {

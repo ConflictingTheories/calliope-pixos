@@ -115,69 +115,101 @@ typedef struct InputActionManager {
 
 /**
  * Initialize the input action manager with default bindings.
+ * @param manager Manager.
  */
 void input_action_init(InputActionManager* manager);
 
 /**
  * Update action states based on current input.
  * Call this at the start of each frame.
+ * @param manager Manager.
  */
 void input_action_update(InputActionManager* manager);
 
 /**
  * Process a raw input event and update action states.
+ * @param manager Manager.
+ * @param event Event.
  */
 void input_action_process_event(InputActionManager* manager, PlatformInputEvent* event);
 
 /**
  * Check if an action is currently held.
+ * @param manager Manager.
+ * @param action Action.
+ * @return bool result.
  */
 bool input_action_pressed(InputActionManager* manager, GameAction action);
 
 /**
  * Check if an action was just pressed this frame.
+ * @param manager Manager.
+ * @param action Action.
+ * @return bool result.
  */
 bool input_action_just_pressed(InputActionManager* manager, GameAction action);
 
 /**
  * Check if an action was just released this frame.
+ * @param manager Manager.
+ * @param action Action.
+ * @return bool result.
  */
 bool input_action_just_released(InputActionManager* manager, GameAction action);
 
 /**
  * Get analog value for an action (-1 to 1).
+ * @param manager Manager.
+ * @param action Action.
+ * @return float result.
  */
 float input_action_value(InputActionManager* manager, GameAction action);
 
 /**
  * Get movement vector from directional inputs.
  * Returns normalized vec2 for WASD/D-pad style movement.
+ * @param manager Manager.
+ * @param x X.
+ * @param y Y.
  */
 void input_action_get_movement(InputActionManager* manager, float* x, float* y);
 
 /**
  * Get camera movement from right stick or mouse drag.
+ * @param manager Manager.
+ * @param x X.
+ * @param y Y.
  */
 void input_action_get_camera(InputActionManager* manager, float* x, float* y);
 
 /**
  * Add a binding to an action.
+ * @param manager Manager.
+ * @param action Action.
+ * @param type Type.
+ * @param code Code.
  */
 void input_action_bind(InputActionManager* manager, GameAction action, 
                        InputBindingType type, int code);
 
 /**
  * Clear all bindings for an action.
+ * @param manager Manager.
+ * @param action Action.
  */
 void input_action_clear_bindings(InputActionManager* manager, GameAction action);
 
 /**
  * Load key bindings from configuration.
+ * @param manager Manager.
+ * @param filepath Filepath.
  */
 void input_action_load_config(InputActionManager* manager, const char* filepath);
 
 /**
  * Save key bindings to configuration.
+ * @param manager Manager.
+ * @param filepath Filepath.
  */
 void input_action_save_config(InputActionManager* manager, const char* filepath);
 

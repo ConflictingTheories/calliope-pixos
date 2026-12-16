@@ -6,6 +6,11 @@ import { resolveCharacterSchema } from 'pixospritz-core/engine/core/character/in
 import { Button, Input } from '@pixospritz/ui';
 import { BYOC_TARGET_MODES, PLAYER_PARTY_MODES } from './characterModel.js';
 
+/**
+ * Renders the CharacterSchemaEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function CharacterSchemaEditor({
   schema,
   schemaDirty,

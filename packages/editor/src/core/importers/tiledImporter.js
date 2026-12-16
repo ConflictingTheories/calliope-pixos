@@ -32,6 +32,12 @@ const FLIPPED_VERTICALLY_FLAG = 0x40000000;
 const FLIPPED_DIAGONALLY_FLAG = 0x20000000;
 const FLIP_MASK = 0x1fffffff; // Strip Tiled flip flags (bits 29-31)
 
+/**
+ * Converts a string into a URL-friendly slug.
+ * @param {string} name - Name.
+ * @param {string} [fallback] - Fallback.
+ * @returns {*}
+ */
 function slugify(name, fallback = 'tiled_map') {
   const s = String(name || '')
     .toLowerCase()
@@ -64,6 +70,11 @@ export function parseTiledTsx(tsxXml) {
   };
 }
 
+/**
+ * Handles prop map.
+ * @param {Object} props - Props.
+ * @returns {*}
+ */
 function propMap(props) {
   const out = {};
   for (const p of props || []) {
@@ -72,6 +83,11 @@ function propMap(props) {
   return out;
 }
 
+/**
+ * Decodes base64 to bytes.
+ * @param {*} b64 - B64.
+ * @returns {Uint8Array}
+ */
 function decodeBase64ToBytes(b64) {
   const clean = String(b64 || '').replace(/\s+/g, '');
   if (typeof Buffer !== 'undefined' && typeof Buffer.from === 'function') {
@@ -87,6 +103,14 @@ function decodeBase64ToBytes(b64) {
   throw new Error('Tiled importer: base64 decoder unavailable in this runtime.');
 }
 
+/**
+ * Decodes layer data.
+ * @param {*} rawData - Raw data.
+ * @param {*} encoding - Encoding.
+ * @param {*} compression - Compression.
+ * @param {string} [layerName] - Layer name.
+ * @returns {Array}
+ */
 function decodeLayerData(rawData, encoding, compression, layerName = 'tilelayer') {
   if (Array.isArray(rawData)) {
     return rawData;
@@ -116,6 +140,11 @@ function decodeLayerData(rawData, encoding, compression, layerName = 'tilelayer'
   return [];
 }
 
+/**
+ * Decodes flip flags.
+ * @param {string} rawGid - Raw gid.
+ * @returns {Object|null}
+ */
 function decodeFlipFlags(rawGid) {
   const unsigned = rawGid >>> 0;
   const flipX = Boolean(unsigned & FLIPPED_HORIZONTALLY_FLAG);
@@ -125,6 +154,14 @@ function decodeFlipFlags(rawGid) {
   return { flipX, flipY, flipD };
 }
 
+/**
+ * Resolves tilesets.
+ * @param {*} tmj - Tmj.
+ * @param {string} mapId - Map ID.
+ * @param {*} tileW - Tile w.
+ * @param {*} tsxFiles - Tsx files.
+ * @returns {*}
+ */
 function resolveTilesets(tmj, mapId, tileW, tsxFiles) {
   const rawList = Array.isArray(tmj.tilesets) && tmj.tilesets.length > 0 ? tmj.tilesets : [{}];
   const usedNames = new Set();
@@ -168,6 +205,12 @@ function resolveTilesets(tmj, mapId, tileW, tsxFiles) {
     .sort((a, b) => a.firstgid - b.firstgid);
 }
 
+/**
+ * Finds tileset for gid.
+ * @param {*} sortedTilesets - Sorted tilesets.
+ * @param {string} gid - Gid.
+ * @returns {*}
+ */
 function findTilesetForGid(sortedTilesets, gid) {
   let matched = null;
   for (const ts of sortedTilesets) {

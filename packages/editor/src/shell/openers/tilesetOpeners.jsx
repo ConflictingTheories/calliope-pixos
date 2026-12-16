@@ -2,6 +2,12 @@ import { reportSaveOk, reportSaveError } from '../saveStatus.js';
 import { resolveAssetPath } from '../../map-editor/model/mapDocument.js';
 import { getZipEntries } from '../zipHelpers.js';
 
+/**
+ * Builds tileset siblings for path.
+ * @param {string} filePath - File path.
+ * @param {string} findEntryByPath - Find entry by path.
+ * @returns {Array}
+ */
 export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
   const idx = filePath.lastIndexOf('/');
   const prefix = idx >= 0 ? `${filePath.substring(0, idx)}/` : '';
@@ -19,6 +25,11 @@ export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
   ];
 }
 
+/**
+ * Loads tileset atlas for dir.
+ * @param {Object} options - Options object.
+ * @returns {Promise<Object>}
+ */
 async function loadTilesetAtlasForDir({
   parentPath,
   zip,
@@ -52,6 +63,11 @@ async function loadTilesetAtlasForDir({
   return { tilesetData, textureList, atlasSrc };
 }
 
+/**
+ * Opens tile editor entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openTileEditorEntry({
   entry,
   zip,
@@ -113,6 +129,11 @@ export async function openTileEditorEntry({
   );
 }
 
+/**
+ * Opens geometry editor entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openGeometryEditorEntry({
   entry,
   zip,
@@ -175,6 +196,11 @@ export async function openGeometryEditorEntry({
   );
 }
 
+/**
+ * Opens tileset editor entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openTilesetEditorEntry({
   entry,
   zip,

@@ -12,14 +12,22 @@
 \*                                                 */
 
 export default {
-  // Initialize Dialogue Object
+  /**
+   * Initialize Dialogue Object.
+   * @param {*} greeting - Greeting.
+   * @param {Object} [options] - Options.
+   */
   init: function (greeting, options = {}) {
     this.engine = this.sprite.engine;
     this.greeting = greeting;
     this.options = options;
     this.completed = false;
   },
-  // Update & Scroll
+  /**
+   * Update & Scroll.
+   * @param {number} time - Time.
+   * @returns {boolean}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     this.sprite.setGreeting(this.text);

@@ -9,6 +9,10 @@ const ALLOW_DEMO_AUTH = Boolean(
   import.meta.env?.DEV || import.meta.env?.VITE_ALLOW_DEMO_AUTH === 'true'
 );
 
+/**
+ * Reads creator session.
+ * @returns {null}
+ */
 export function readCreatorSession() {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
@@ -18,6 +22,10 @@ export function readCreatorSession() {
   }
 }
 
+/**
+ * Writes creator session.
+ * @param {Object} session - Session.
+ */
 export function writeCreatorSession(session) {
   try {
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -27,6 +35,10 @@ export function writeCreatorSession(session) {
   }
 }
 
+/**
+ * Checks whether demo query mode.
+ * @returns {boolean}
+ */
 export function isDemoQueryMode() {
   if (typeof window === 'undefined') return false;
   try {
@@ -43,6 +55,8 @@ export function isDemoQueryMode() {
  * - Local Offline Mode: anyone can author, playtest, and export `.pxz` cartridges locally without logging in.
  * - Full Creator Mode: signing into a PixoSpritz Account links publishing, cloud exports,
  *   and store listings to the user's Creator Dashboard (synced via `pixospritz_account_session`).
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
  */
 export default function CreatorAccountGate({
   open,

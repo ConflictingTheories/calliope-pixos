@@ -15,6 +15,9 @@
  * Lossless LDtk (.ldtk JSON) project importer for PixoSpritz.
  * Converts every LDtk level into PixoSpritz maps/<levelId>/map.json, cells.json,
  * heights.json (from IntGrid values), and tilesets/<id>/tileset.json + tiles.json + geometry.json.
+ * @param {string} name - Name.
+ * @param {string} [fallback] - Fallback.
+ * @returns {*}
  */
 
 function slugify(name, fallback = 'ldtk_map') {
@@ -25,6 +28,11 @@ function slugify(name, fallback = 'ldtk_map') {
   return s || fallback;
 }
 
+/**
+ * Extracts fields.
+ * @param {*} fieldInstances - Field instances.
+ * @returns {*}
+ */
 function extractFields(fieldInstances) {
   const out = {};
   for (const f of fieldInstances || []) {

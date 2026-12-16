@@ -246,6 +246,12 @@ export const ATMOSPHERE_LOOK_PRESETS = [
   },
 ];
 
+/**
+ * Handles norm RGB to hex.
+ * @param {*} rgb - RGB.
+ * @param {string} [fallback] - Fallback.
+ * @returns {string}
+ */
 export function normRgbToHex(rgb, fallback = '#ffffff') {
   if (!Array.isArray(rgb) || rgb.length < 3) return fallback;
   return `#${rgb
@@ -258,6 +264,11 @@ export function normRgbToHex(rgb, fallback = '#ffffff') {
     .join('')}`;
 }
 
+/**
+ * Handles hex to norm RGB.
+ * @param {*} hex - Hex.
+ * @returns {Array}
+ */
 export function hexToNormRgb(hex) {
   const clean = String(hex || '#ffffff').replace('#', '');
   if (clean.length !== 6) return [1, 1, 1];
@@ -268,6 +279,11 @@ export function hexToNormRgb(hex) {
   ];
 }
 
+/**
+ * Renders the SliderField component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function SliderField({ label, value, min, max, step = 0.05, suffix = '', onChange }) {
   const num = Number.isFinite(Number(value)) ? Number(value) : min;
   const formatted = step < 0.01 ? num.toFixed(3) : step < 0.1 ? num.toFixed(2) : num.toFixed(1);
@@ -303,6 +319,11 @@ SliderField.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+/**
+ * Renders the ColorSwatchField component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function ColorSwatchField({ label, value, fallback, onChange }) {
   return (
     <label className="map-color-field">
@@ -325,6 +346,11 @@ ColorSwatchField.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+/**
+ * Renders the AtmosphereAndLensPanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
   const atmo = resolveAtmosphereConfig(map?.atmosphere);
   const pp = map?.postProcessing || {};

@@ -98,12 +98,48 @@ typedef struct {
     GameFlags* flags;
 } PxcPlayer;
 
+/**
+ * Init for PXC player.
+ * @param player Player.
+ * @param flags Flags.
+ */
 void pxc_player_init(PxcPlayer* player, GameFlags* flags);
+/**
+ * Load script for PXC player.
+ * @param player Player.
+ * @param script_text Script text.
+ * @return bool result.
+ */
 bool pxc_player_load_script(PxcPlayer* player, const char* script_text);
+/**
+ * Start for PXC player.
+ * @param player Player.
+ */
 void pxc_player_start(PxcPlayer* player);
+/**
+ * Step for PXC player.
+ * @param player Player.
+ * @param delta_ms Delta ms.
+ */
 void pxc_player_step(PxcPlayer* player, int delta_ms);
+/**
+ * PXC player advance input.
+ * @param player Player.
+ * @return bool result.
+ */
 bool pxc_player_advance_input(PxcPlayer* player);
+/**
+ * PXC player choose.
+ * @param player Player.
+ * @param choice_index Choice index.
+ * @return bool result.
+ */
 bool pxc_player_choose(PxcPlayer* player, int choice_index);
+/**
+ * Is finished for PXC player.
+ * @param player Player.
+ * @return bool result.
+ */
 bool pxc_player_is_finished(const PxcPlayer* player);
 
 #endif /* PXC_PLAYER_H */

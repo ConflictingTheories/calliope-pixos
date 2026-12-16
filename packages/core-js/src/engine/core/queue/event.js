@@ -52,6 +52,7 @@ export default class Event {
   /**
    * Initializes the event on load.
    * @param {*} args - Initialization arguments.
+   * @returns {Promise<void>}
    */
   async onLoad(args) {
     await this.init.apply(this, args);

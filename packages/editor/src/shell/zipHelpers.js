@@ -6,6 +6,11 @@ export const DEFAULT_PROJECT_MANIFEST = {
   modes: ['battle'],
 };
 
+/**
+ * Gets ZIP entries.
+ * @param {*} zipFs - ZIP fs.
+ * @returns {Array}
+ */
 export const getZipEntries = zipFs => {
   if (!zipFs) return [];
   if (typeof zipFs.entries === 'function') return Array.from(zipFs.entries());
@@ -28,6 +33,11 @@ export const getZipEntries = zipFs => {
   return list;
 };
 
+/**
+ * Handles strip map sidecars.
+ * @param {*} mapObj - Map OBJ.
+ * @returns {Object}
+ */
 export const stripMapSidecars = mapObj => {
   if (!mapObj || typeof mapObj !== 'object') return {};
   const rest = { ...mapObj };
@@ -42,6 +52,8 @@ export const stripMapSidecars = mapObj => {
  * `range`, `intensity`/`density`, `type`, `direction`, `angle`, `castShadow`,
  * `flicker`, and `scatteringCoefficients`. Legacy 0-255 colors and `radius`
  * are normalized on read and serialized back in canonical schema-valid 0-1 RGB.
+ * @param {string} color - Color.
+ * @returns {Array}
  */
 const normalizeRgb01 = color => {
   if (!Array.isArray(color) || color.length < 3) return [1, 1, 1];
@@ -50,6 +62,11 @@ const normalizeRgb01 = color => {
   return nums.map(v => Math.max(0, Math.min(1, isByte ? v / 255 : v)));
 };
 
+/**
+ * Handles to light editor.
+ * @param {*} light - Light.
+ * @returns {Object}
+ */
 export const toLightEditor = light => {
   const source = light && typeof light === 'object' ? light : {};
   const radius =
@@ -88,6 +105,12 @@ export const toLightEditor = light => {
   };
 };
 
+/**
+ * Handles to map light.
+ * @param {*} light - Light.
+ * @param {*} [baseLight] - Base light.
+ * @returns {Object}
+ */
 export const toMapLight = (light, baseLight = null) => {
   const merged = { ...(baseLight || {}), ...(light || {}) };
   const color = normalizeRgb01(Array.isArray(light?.color) ? light.color : merged.color);

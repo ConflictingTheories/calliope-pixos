@@ -32,6 +32,13 @@ export function pickCell(viewport, clientX, clientY, mapSize = null) {
 /**
  * Pick along a pointer drag: returns every cell the segment passes
  * through (Bresenham), each resolved via the O(1) transform.
+ * @param {*} viewport - Viewport.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {number} [mapSize] - Map size.
+ * @returns {*}
  */
 export function pickCellLine(viewport, x0, y0, x1, y1, mapSize = null) {
   const a = viewport.screenToCell(x0, y0);
@@ -69,6 +76,8 @@ export function pickCellLine(viewport, x0, y0, x1, y1, mapSize = null) {
  * This module owns the encode/decode math only — the render pass
  * itself stays in the map renderer (P3-03/P3-04), which already owns
  * the GL objects.
+ * @param {string} id - ID.
+ * @returns {Array}
  */
 export function encodePickId(id) {
   if (!Number.isInteger(id) || id < 1 || id > 0xffffff) {
@@ -77,6 +86,13 @@ export function encodePickId(id) {
   return [(id >> 16) & 0xff, (id >> 8) & 0xff, id & 0xff, 255];
 }
 
+/**
+ * Decodes pick ID.
+ * @param {number} r - R.
+ * @param {number} g - G.
+ * @param {number} b - B.
+ * @returns {null}
+ */
 export function decodePickId(r, g, b) {
   const id = (r << 16) | (g << 8) | b;
   return id === 0 ? null : id; // 0 = background / no hit
@@ -86,12 +102,21 @@ export function decodePickId(r, g, b) {
  * Bidirectional registry between pick ids and scene objects.
  */
 export class PickRegistry {
+  /**
+   * Creates a new PickRegistry instance.
+   */
   constructor() {
     this.nextId = 1;
     /** @type {Map<number, {kind:string, ref:*}>} */
     this.entries = new Map();
   }
 
+  /**
+   * Registers the value.
+   * @param {string} kind - Kind.
+   * @param {*} ref - Ref.
+   * @returns {*}
+   */
   register(kind, ref) {
     const id = this.nextId++;
     if (id > 0xffffff) throw new Error('pick: id space exhausted');
@@ -99,14 +124,27 @@ export class PickRegistry {
     return id;
   }
 
+  /**
+   * Unregisters the value.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   unregister(id) {
     return this.entries.delete(id);
   }
 
+  /**
+   * Handles lookup.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   lookup(id) {
     return this.entries.get(id) || null;
   }
 
+  /**
+   * Clears the current state.
+   */
   clear() {
     this.entries.clear();
     this.nextId = 1;

@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './Badge.css';
 
+/**
+ * Renders the Badge component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Badge({
   children,
   content,

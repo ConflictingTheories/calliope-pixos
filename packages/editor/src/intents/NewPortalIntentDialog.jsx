@@ -4,6 +4,11 @@ import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { buildNewPortalPlan } from './worldIntents.js';
 import './NewNpcIntentDialog.css';
 
+/**
+ * Renders the NewPortalIntentDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function NewPortalIntentDialog({
   open,
   onClose,

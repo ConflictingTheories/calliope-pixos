@@ -25,6 +25,11 @@ const PXZ_OUT = path.join(ROOT, 'balamb-garden.pxz');
 // ---------------------------------------------------------------------------
 // 1. Procedural WAV Audio Encoder (Zero native dependencies)
 // ---------------------------------------------------------------------------
+/**
+ * Encodes wav.
+ * @param {Object} options - Options object.
+ * @returns {*}
+ */
 function encodeWav({ durationSec = 2.0, sampleRate = 22050, renderSample }) {
   const numSamples = Math.floor(durationSec * sampleRate);
   const dataSize = numSamples * 2;
@@ -51,16 +56,32 @@ function encodeWav({ durationSec = 2.0, sampleRate = 22050, renderSample }) {
 }
 
 const writtenFiles = [];
+/**
+ * Handles put file.
+ * @param {*} rel - Rel.
+ * @param {React.ReactNode} content - Content.
+ */
 function putFile(rel, content) {
   const full = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content);
   if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
 }
+/**
+ * Handles put JSON.
+ * @param {*} rel - Rel.
+ * @param {Object} obj - OBJ.
+ */
 function putJson(rel, obj) {
   putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
 }
 
+/**
+ * Loads art or fallback.
+ * @param {string} relArtPath - Rel art path.
+ * @param {*} fallbackFn - Fallback fn.
+ * @returns {*}
+ */
 function loadArtOrFallback(relArtPath, fallbackFn) {
   const candidate = path.join(ROOT, 'assets', 'art', relArtPath);
   if (fs.existsSync(candidate)) {
@@ -72,10 +93,28 @@ function loadArtOrFallback(relArtPath, fallbackFn) {
 // ---------------------------------------------------------------------------
 // 2. Shared 3D Tile Geometry Builder
 // ---------------------------------------------------------------------------
+/**
+ * Handles r3.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 function r3(v) {
   return Math.round(v * 1000) / 1000;
 }
 
+/**
+ * Pushes quad.
+ * @param {*} verts - Verts.
+ * @param {*} surfs - Surfs.
+ * @param {*} p0 - P0.
+ * @param {*} p1 - P1.
+ * @param {*} p2 - P2.
+ * @param {*} p3 - P3.
+ * @param {number} [u0] - U0.
+ * @param {number} [v0] - V0.
+ * @param {number} [u1] - U1.
+ * @param {number} [v1] - V1.
+ */
 function pushQuad(verts, surfs, p0, p1, p2, p3, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
   const a = p0.map(r3);
   const b = p1.map(r3);
@@ -96,6 +135,18 @@ function pushQuad(verts, surfs, p0, p1, p2, p3, u0 = 0, v0 = 0, u1 = 1, v1 = 1) 
   );
 }
 
+/**
+ * Adds box.
+ * @param {*} verts - Verts.
+ * @param {*} surfs - Surfs.
+ * @param {*} x0 - X0.
+ * @param {*} y0 - Y0.
+ * @param {*} z0 - Z0.
+ * @param {*} x1 - X1.
+ * @param {*} y1 - Y1.
+ * @param {*} z1 - Z1.
+ * @param {boolean} [skipBottom] - Skip bottom.
+ */
 function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, skipBottom = true) {
   const uMax = Math.min(1, Math.max(0.15, x1 - x0));
   const vMax = Math.min(1, Math.max(0.15, y1 - y0));
@@ -121,6 +172,12 @@ function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, skipBottom = true) {
   }
 }
 
+/**
+ * Builds stair geometry.
+ * @param {string} dir - Dir.
+ * @param {number} [steps] - Steps.
+ * @returns {Object}
+ */
 function buildStairGeometry(dir, steps = 4) {
   const verts = [];
   const surfs = [];
@@ -136,6 +193,10 @@ function buildStairGeometry(dir, steps = 4) {
   return { type: 15, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds bridge deck geometry.
+ * @returns {Object}
+ */
 function buildBridgeDeckGeometry() {
   // Flat traversable stone/timber span (z=0.01) flanked by raised 2.5HD side parapets (z=0..0.28)
   const verts = [];
@@ -146,6 +207,10 @@ function buildBridgeDeckGeometry() {
   return { type: 15, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds parapet geometry.
+ * @returns {Object}
+ */
 function buildParapetGeometry() {
   // Octopath-style sculpted stone curb / planter balustrade (type: 0 = blocking)
   const verts = [];
@@ -155,6 +220,10 @@ function buildParapetGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds pillar geometry.
+ * @returns {Object}
+ */
 function buildPillarGeometry() {
   // Architectural fluted column / cavern basalt spire (type: 0 = blocking)
   const verts = [];
@@ -165,6 +234,10 @@ function buildPillarGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds fountain stone geometry.
+ * @returns {Object}
+ */
 function buildFountainStoneGeometry() {
   const verts = [];
   const surfs = [];
@@ -178,6 +251,10 @@ function buildFountainStoneGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds fountain water geometry.
+ * @returns {Object}
+ */
 function buildFountainWaterGeometry() {
   const verts = [];
   const surfs = [];
@@ -200,6 +277,10 @@ function buildFountainWaterGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds lamp post geometry.
+ * @returns {Object}
+ */
 function buildLampPostGeometry() {
   const verts = [];
   const surfs = [];
@@ -209,6 +290,10 @@ function buildLampPostGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Builds lamp glow geometry.
+ * @returns {Object}
+ */
 function buildLampGlowGeometry() {
   const verts = [];
   const surfs = [];
@@ -216,6 +301,10 @@ function buildLampGlowGeometry() {
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
+/**
+ * Creates standard geometry.
+ * @returns {Object}
+ */
 function makeStandardGeometry() {
   const flatVerts = [
     [
@@ -334,6 +423,11 @@ function makeStandardGeometry() {
   };
 }
 
+/**
+ * Handles wall block.
+ * @param {*} tex - Tex.
+ * @returns {Array}
+ */
 const wallBlock = tex => [
   'WALL_T',
   tex,
@@ -641,6 +735,12 @@ putJson('tilesets/volcanic_cavern/tiles.json', {
 // ---------------------------------------------------------------------------
 // 4. Sprites, Portraits, & Interactive Props
 // ---------------------------------------------------------------------------
+/**
+ * Creates grid frames.
+ * @param {*} cw - Cw.
+ * @param {*} ch - Ch.
+ * @returns {Object}
+ */
 const makeGridFrames = (cw, ch) => {
   const row = y => [
     [0, y],
@@ -1012,6 +1112,9 @@ putFile(
 // ---------------------------------------------------------------------------
 // 7. Maps: Balamb Garden Main Hall, Overworld, Balamb Town Harbor, Fire Cavern
 // ---------------------------------------------------------------------------
+/**
+ * Builds balamb garden map.
+ */
 function buildBalambGardenMap() {
   const W = 22;
   const H = 20;
@@ -1305,6 +1408,9 @@ function buildBalambGardenMap() {
   });
 }
 
+/**
+ * Builds balamb overworld map.
+ */
 function buildBalambOverworldMap() {
   const W = 24;
   const H = 18;
@@ -1508,6 +1614,9 @@ function buildBalambOverworldMap() {
   });
 }
 
+/**
+ * Builds balamb town map.
+ */
 function buildBalambTownMap() {
   const W = 20;
   const H = 16;
@@ -1700,6 +1809,9 @@ function buildBalambTownMap() {
   });
 }
 
+/**
+ * Builds fire cavern map.
+ */
 function buildFireCavernMap() {
   const W = 20;
   const H = 16;
@@ -2971,6 +3083,11 @@ pixos.reset_hud()
 // ---------------------------------------------------------------------------
 // 10. Zone & Interaction Triggers
 // ---------------------------------------------------------------------------
+/**
+ * Handles put trigger.
+ * @param {string} name - Name.
+ * @param {string} code - Code.
+ */
 function putTrigger(name, code) {
   putFile(`triggers/${name}.pxs`, code);
 }

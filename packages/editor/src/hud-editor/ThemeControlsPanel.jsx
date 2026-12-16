@@ -47,6 +47,11 @@ const COLOR_FIELDS = [
   ['dangerColor', 'Danger'],
 ];
 
+/**
+ * Renders the ThemeControlsPanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function ThemeControlsPanel({ value, onChange }) {
   const draft = value || DEFAULT_HUD_THEME;
   const patch = partial => onChange({ ...draft, ...partial });

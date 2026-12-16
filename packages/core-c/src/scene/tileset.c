@@ -18,12 +18,24 @@
 #include <stdlib.h>
 #include <string.h>
 
+/**
+ * Init for tileset.
+ * @param tileset Tileset.
+ */
 void tileset_init(Tileset* tileset) {
     memset(tileset, 0, sizeof(Tileset));
     tileset->tile_size = 32;
     tileset->loaded = false;
 }
 
+/**
+ * Load simple for tileset.
+ * @param tileset Tileset.
+ * @param texture_path Texture path.
+ * @param tile_size Tile size.
+ * @param rm Rm.
+ * @return bool result.
+ */
 bool tileset_load_simple(Tileset* tileset, const char* texture_path, int tile_size, struct ResourceManager* rm) {
     tileset_init(tileset);
     tileset->tile_size = tile_size;
@@ -68,6 +80,12 @@ bool tileset_load_simple(Tileset* tileset, const char* texture_path, int tile_si
     return true;
 }
 
+/**
+ * Get tile uvs for tileset.
+ * @param tileset Tileset.
+ * @param tile_index Tile index.
+ * @param out_coords Out coords.
+ */
 void tileset_get_tile_uvs(Tileset* tileset, int tile_index, float* out_coords) {
     if (!tileset || !tileset->loaded || !out_coords) return;
     
@@ -89,6 +107,12 @@ void tileset_get_tile_uvs(Tileset* tileset, int tile_index, float* out_coords) {
     out_coords[6] = u0; out_coords[7] = v1;  // TL
 }
 
+/**
+ * Get tile for tileset.
+ * @param tileset Tileset.
+ * @param index Index.
+ * @return TileDefinition* result.
+ */
 TileDefinition* tileset_get_tile(Tileset* tileset, int index) {
     if (!tileset || index < 0 || index >= tileset->tile_count) {
         return NULL;
@@ -96,6 +120,12 @@ TileDefinition* tileset_get_tile(Tileset* tileset, int index) {
     return &tileset->tiles[index];
 }
 
+/**
+ * Get tile by name for tileset.
+ * @param tileset Tileset.
+ * @param name Name.
+ * @return TileDefinition* result.
+ */
 TileDefinition* tileset_get_tile_by_name(Tileset* tileset, const char* name) {
     if (!tileset || !name) return NULL;
     
@@ -107,6 +137,10 @@ TileDefinition* tileset_get_tile_by_name(Tileset* tileset, const char* name) {
     return NULL;
 }
 
+/**
+ * Tileset generate mesh data.
+ * @param tileset Tileset.
+ */
 void tileset_generate_mesh_data(Tileset* tileset) {
     if (!tileset) return;
     
@@ -183,8 +217,13 @@ void tileset_generate_mesh_data(Tileset* tileset) {
     tileset->flat_texcoords = flat_texcoords;
 }
 
-// JSON loading would require a JSON parser library (e.g., cJSON)
-// For now, using the simple loader above
+/**
+ * JSON loading would require a JSON parser library (e.g., cJSON) For now, using the simple loader above.
+ * @param tileset Tileset.
+ * @param json_path Json path.
+ * @param rm Rm.
+ * @return bool result.
+ */
 bool tileset_load(Tileset* tileset, const char* json_path, struct ResourceManager* rm) {
     // TODO: Implement JSON parsing with cJSON or similar
     // For now, just return false and use tileset_load_simple
@@ -195,6 +234,10 @@ bool tileset_load(Tileset* tileset, const char* json_path, struct ResourceManage
     return false;
 }
 
+/**
+ * Destroy for tileset.
+ * @param tileset Tileset.
+ */
 void tileset_destroy(Tileset* tileset) {
     if (!tileset) return;
     

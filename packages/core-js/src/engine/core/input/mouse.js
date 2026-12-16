@@ -74,6 +74,9 @@ export default class Mouse {
     return Mouse._instance;
   }
 
+  /**
+   * Resets buttons.
+   */
   _resetButtons() {
     this.buttons = [false, false, false];
     this.justClicked = [false, false, false];
@@ -123,6 +126,10 @@ export default class Mouse {
     this.clickedTile = null;
   }
 
+  /**
+   * Checks whether UI locked.
+   * @returns {boolean}
+   */
   _isUiLocked() {
     return Boolean(
       this.engine?.isGameplayLocked?.() ||
@@ -131,6 +138,10 @@ export default class Mouse {
     );
   }
 
+  /**
+   * Updates picked tile.
+   * @param {Event} e - E.
+   */
   _updatePickedTile(e) {
     const cam = this.engine?.renderManager?.camera;
     const zone = this.engine?.spritz?.world?.currentZone;

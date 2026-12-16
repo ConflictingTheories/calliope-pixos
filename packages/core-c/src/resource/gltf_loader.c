@@ -21,12 +21,22 @@
 static const char b64_table[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+/**
+ * B64 decode char.
+ * @param c C.
+ * @return int result.
+ */
 static int b64_decode_char(char c) {
     const char* p = strchr(b64_table, c);
     return p ? (p - b64_table) : -1;
 }
 
-// Decode base64 to binary. Returns size, or 0 on failure.
+/**
+ * Decode base64 to binary. Returns size, or 0 on failure.
+ * @param input Input.
+ * @param output Output.
+ * @return size_t result.
+ */
 static size_t b64_decode(const char* input, uint8_t** output) {
     size_t len = strlen(input);
     // Skip data: prefix if present
@@ -59,7 +69,14 @@ static size_t b64_decode(const char* input, uint8_t** output) {
     return out_pos;
 }
 
-// Get float from accessor (handles VEC3, VEC2, SCALAR)
+/**
+ * Get float from accessor (handles VEC3, VEC2, SCALAR).
+ * @param accessors Accessors.
+ * @param bufferViews BufferViews.
+ * @param bin_data Bin data.
+ * @param accessor_idx Accessor idx.
+ * @param out Out.
+ */
 static void accessor_get_vec3(cJSON* accessors, cJSON* bufferViews,
                                uint8_t* bin_data, int accessor_idx, float* out) {
     cJSON* acc = cJSON_GetArrayItem(accessors, accessor_idx);
@@ -83,6 +100,11 @@ static void accessor_get_vec3(cJSON* accessors, cJSON* bufferViews,
     out[2] = data[2];
 }
 
+/**
+ * Parse for GLTF.
+ * @param json_text Json text.
+ * @return GltfModel* result.
+ */
 GltfModel* gltf_parse(const char* json_text) {
     cJSON* root = cJSON_Parse(json_text);
     if (!root) return NULL;
@@ -266,6 +288,12 @@ GltfModel* gltf_parse(const char* json_text) {
     return model;
 }
 
+/**
+ * Parse GLB for GLTF.
+ * @param data Data.
+ * @param size Size.
+ * @return GltfModel* result.
+ */
 GltfModel* gltf_parse_glb(const uint8_t* data, size_t size) {
     // GLB header: magic(4) + version(4) + length(4)
     if (size < 12) return NULL;
@@ -286,6 +314,10 @@ GltfModel* gltf_parse_glb(const uint8_t* data, size_t size) {
     return model;
 }
 
+/**
+ * Free for GLTF model.
+ * @param model Model.
+ */
 void gltf_model_free(GltfModel* model) {
     if (!model) return;
     for (int i = 0; i < model->mesh_count; i++) {

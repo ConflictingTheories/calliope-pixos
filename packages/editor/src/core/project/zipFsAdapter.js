@@ -14,6 +14,11 @@ import JSZip from 'jszip';
 const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 let nextEntryId = 1;
 
+/**
+ * Handles data uri to uint8 array.
+ * @param {*} dataUri - Data uri.
+ * @returns {*}
+ */
 function dataUriToUint8Array(dataUri) {
   const str = String(dataUri || '');
   const commaIdx = str.indexOf(',');
@@ -29,6 +34,11 @@ function dataUriToUint8Array(dataUri) {
   return new TextEncoder().encode(decodeURIComponent(payload));
 }
 
+/**
+ * Handles uint8 array to base64.
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @returns {*}
+ */
 function uint8ArrayToBase64(bytes) {
   let bin = '';
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -36,6 +46,13 @@ function uint8ArrayToBase64(bytes) {
 }
 
 export class ZipFileEntry {
+  /**
+   * Creates a new ZipFileEntry instance.
+   * @param {Object} name - Name.
+   * @param {*} parent - Parent.
+   * @param {*} rawData - Raw data.
+   * @param {string} [mimeType] - Mime type.
+   */
   constructor(name, parent, rawData, mimeType = 'application/octet-stream') {
     this.id = nextEntryId++;
     this.name = name;
@@ -46,22 +63,42 @@ export class ZipFileEntry {
     this._fullName = null;
   }
 
+  /**
+   * Handles full name.
+   * @returns {*}
+   */
   get fullName() {
     return this._fullName || this.getFullname();
   }
 
+  /**
+   * Handles full name.
+   * @param {*} value - Value.
+   */
   set fullName(value) {
     this._fullName = value ? String(value) : null;
   }
 
+  /**
+   * Handles fullname.
+   * @returns {*}
+   */
   get fullname() {
     return this.fullName;
   }
 
+  /**
+   * Handles fullname.
+   * @param {*} value - Value.
+   */
   set fullname(value) {
     this.fullName = value;
   }
 
+  /**
+   * Gets fullname.
+   * @returns {string}
+   */
   getFullname() {
     const parts = [];
     let cur = this;
@@ -72,6 +109,10 @@ export class ZipFileEntry {
     return parts.join('/');
   }
 
+  /**
+   * Gets uint8 array.
+   * @returns {Promise<Promise|Uint8Array>}
+   */
   async getUint8Array() {
     if (ArrayBuffer.isView(this.data)) {
       return Uint8Array.from(
@@ -101,6 +142,10 @@ export class ZipFileEntry {
     return new Uint8Array(0);
   }
 
+  /**
+   * Gets text.
+   * @returns {Promise<*>}
+   */
   async getText() {
     if (typeof this.data === 'string') return this.data;
     if (this.data && typeof this.data.text === 'function') {
@@ -109,6 +154,11 @@ export class ZipFileEntry {
     return new TextDecoder().decode(await this.getUint8Array());
   }
 
+  /**
+   * Gets blob.
+   * @param {string} mimeType - Mime type.
+   * @returns {Promise<Blob>}
+   */
   async getBlob(mimeType) {
     const type = mimeType || this.mimeType || 'application/octet-stream';
     if (typeof Blob !== 'undefined' && this.data instanceof Blob) {
@@ -120,6 +170,11 @@ export class ZipFileEntry {
     return new Blob([bytes], { type });
   }
 
+  /**
+   * Gets data64 uri.
+   * @param {string} mimeType - Mime type.
+   * @returns {Promise<string>}
+   */
   async getData64URI(mimeType) {
     const type = mimeType || this.mimeType || 'application/octet-stream';
     const bytes = await this.getUint8Array();
@@ -128,6 +183,11 @@ export class ZipFileEntry {
 }
 
 export class ZipDirEntry {
+  /**
+   * Creates a new ZipDirEntry instance.
+   * @param {Object} [name] - Name.
+   * @param {*} [parent] - Parent.
+   */
   constructor(name = '', parent = null) {
     this.id = nextEntryId++;
     this.name = name;
@@ -137,22 +197,42 @@ export class ZipDirEntry {
     this._fullName = null;
   }
 
+  /**
+   * Handles full name.
+   * @returns {*}
+   */
   get fullName() {
     return this._fullName || this.getFullname();
   }
 
+  /**
+   * Handles full name.
+   * @param {*} value - Value.
+   */
   set fullName(value) {
     this._fullName = value ? String(value) : null;
   }
 
+  /**
+   * Handles fullname.
+   * @returns {*}
+   */
   get fullname() {
     return this.fullName;
   }
 
+  /**
+   * Handles fullname.
+   * @param {*} value - Value.
+   */
   set fullname(value) {
     this.fullName = value;
   }
 
+  /**
+   * Gets fullname.
+   * @returns {string}
+   */
   getFullname() {
     const parts = [];
     let cur = this;
@@ -163,10 +243,20 @@ export class ZipDirEntry {
     return parts.join('/');
   }
 
+  /**
+   * Gets child by name.
+   * @param {string} name - Name.
+   * @returns {*}
+   */
   getChildByName(name) {
     return this.children.find(c => c.name === name) || null;
   }
 
+  /**
+   * Handles replace or append.
+   * @param {Object} entry - Entry.
+   * @returns {*}
+   */
   _replaceOrAppend(entry) {
     const idx = this.children.findIndex(
       c => c.name === entry.name && Boolean(c.directory) === Boolean(entry.directory)
@@ -176,31 +266,65 @@ export class ZipDirEntry {
     return entry;
   }
 
+  /**
+   * Adds directory.
+   * @param {string} name - Name.
+   * @returns {*}
+   */
   addDirectory(name) {
     const existing = this.children.find(c => c.directory && c.name === name);
     if (existing) return existing;
     return this._replaceOrAppend(new ZipDirEntry(name, this));
   }
 
+  /**
+   * Adds text.
+   * @param {string} name - Name.
+   * @param {string} [text] - Text.
+   * @returns {*}
+   */
   addText(name, text = '') {
     return this._replaceOrAppend(new ZipFileEntry(name, this, String(text), 'text/plain'));
   }
 
+  /**
+   * Adds blob.
+   * @param {string} name - Name.
+   * @param {*} blob - Blob.
+   * @returns {*}
+   */
   addBlob(name, blob) {
     const type = blob?.type || 'application/octet-stream';
     return this._replaceOrAppend(new ZipFileEntry(name, this, blob, type));
   }
 
+  /**
+   * Adds file.
+   * @param {*} file - File.
+   * @returns {*}
+   */
   addFile(file) {
     const name = file?.name || 'untitled';
     return this.addBlob(name, file);
   }
 
+  /**
+   * Adds uint8 array.
+   * @param {string} name - Name.
+   * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+   * @returns {*}
+   */
   addUint8Array(name, bytes) {
     const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
     return this._replaceOrAppend(new ZipFileEntry(name, this, arr, 'application/octet-stream'));
   }
 
+  /**
+   * Adds data64 uri.
+   * @param {string} name - Name.
+   * @param {*} dataUri - Data uri.
+   * @returns {*}
+   */
   addData64URI(name, dataUri) {
     const m = String(dataUri || '').match(/^data:([^;,]+)/i);
     const mime = m ? m[1] : 'application/octet-stream';
@@ -209,14 +333,25 @@ export class ZipDirEntry {
 }
 
 export class ZipFileSystem {
+  /**
+   * Creates a new ZipFileSystem instance.
+   */
   constructor() {
     this.root = new ZipDirEntry('', null);
   }
 
+  /**
+   * Handles children.
+   * @returns {*}
+   */
   get children() {
     return this.root.children;
   }
 
+  /**
+   * Handles entries.
+   * @returns {*}
+   */
   get entries() {
     const list = [this.root];
     const walk = dir => {
@@ -229,10 +364,20 @@ export class ZipFileSystem {
     return list;
   }
 
+  /**
+   * Gets by ID.
+   * @param {string} id - ID.
+   * @returns {*}
+   */
   getById(id) {
     return this.entries.find(e => e.id === id) || null;
   }
 
+  /**
+   * Finds the value.
+   * @param {string} fullName - Full name.
+   * @returns {null}
+   */
   find(fullName) {
     const clean = String(fullName || '').replace(/^\/+|\/+$/g, '');
     if (!clean) return this.root;
@@ -250,6 +395,11 @@ export class ZipFileSystem {
     return node;
   }
 
+  /**
+   * Removes the value.
+   * @param {Object} entry - Entry.
+   * @returns {boolean}
+   */
   remove(entry) {
     if (!entry || !entry.parent || !Array.isArray(entry.parent.children)) return false;
     const idx = entry.parent.children.indexOf(entry);
@@ -259,6 +409,11 @@ export class ZipFileSystem {
     return true;
   }
 
+  /**
+   * Handles import uint8 array.
+   * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+   * @returns {Promise<*>}
+   */
   async importUint8Array(bytes) {
     const archive = await JSZip.loadAsync(bytes);
     this.root = new ZipDirEntry('', null);
@@ -290,6 +445,11 @@ export class ZipFileSystem {
     return this;
   }
 
+  /**
+   * Handles import blob.
+   * @param {*} blob - Blob.
+   * @returns {Promise<*>}
+   */
   async importBlob(blob) {
     if (!blob) throw new Error('importBlob requires a Blob or File');
     let bytes;
@@ -305,6 +465,10 @@ export class ZipFileSystem {
     return this.importUint8Array(bytes);
   }
 
+  /**
+   * Builds JS ZIP.
+   * @returns {Promise<*>}
+   */
   async _buildJSZip() {
     const archive = new JSZip();
     const collected = [];
@@ -332,6 +496,10 @@ export class ZipFileSystem {
     return archive;
   }
 
+  /**
+   * Handles export uint8 array.
+   * @returns {Promise<*>}
+   */
   async exportUint8Array() {
     const archive = await this._buildJSZip();
     return archive.generateAsync({
@@ -341,12 +509,20 @@ export class ZipFileSystem {
     });
   }
 
+  /**
+   * Handles export blob.
+   * @returns {Promise<Blob>}
+   */
   async exportBlob() {
     const bytes = await this.exportUint8Array();
     return new Blob([bytes], { type: 'application/zip' });
   }
 }
 
+/**
+ * Creates ZIP file system.
+ * @returns {ZipFileSystem}
+ */
 export function createZipFileSystem() {
   return new ZipFileSystem();
 }

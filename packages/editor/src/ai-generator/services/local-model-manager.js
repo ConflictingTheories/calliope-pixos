@@ -13,22 +13,39 @@ export const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
 export const DEFAULT_SIDECAR_URL = 'http://localhost:11435';
 
 export class LocalModelManager {
+  /**
+   * Creates a new LocalModelManager instance.
+   * @param {Object} [options] - Options.
+   */
   constructor(options = {}) {
     this.ramBudgetGB = options.ramBudgetGB ?? 16;
     this.autoUnload = options.autoUnload ?? true;
     this.activeModel = null; // { id, runtime, ramGB }
   }
 
+  /**
+   * Sets ram budget.
+   * @param {*} gb - Gb.
+   */
   setRamBudget(gb) {
     this.ramBudgetGB = Math.max(4, Number(gb) || 16);
   }
 
+  /**
+   * Sets auto unload.
+   * @param {*} enabled - Enabled.
+   */
   setAutoUnload(enabled) {
     this.autoUnload = Boolean(enabled);
   }
 
   // ---- Ollama REST helpers ----
 
+  /**
+   * Lists ollama models.
+   * @param {string} [baseUrl] - Base URL.
+   * @returns {Promise<Object>}
+   */
   async listOllamaModels(baseUrl = DEFAULT_OLLAMA_URL) {
     try {
       const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/tags`, { method: 'GET' });
@@ -45,6 +62,11 @@ export class LocalModelManager {
     }
   }
 
+  /**
+   * Lists running ollama models.
+   * @param {string} [baseUrl] - Base URL.
+   * @returns {Promise<Object>}
+   */
   async listRunningOllamaModels(baseUrl = DEFAULT_OLLAMA_URL) {
     try {
       const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/ps`, { method: 'GET' });
@@ -63,6 +85,13 @@ export class LocalModelManager {
     }
   }
 
+  /**
+   * Handles pull ollama model.
+   * @param {*} modelTag - Model tag.
+   * @param {Function} [onProgress] - On progress.
+   * @param {string} [baseUrl] - Base URL.
+   * @returns {Promise<Object>}
+   */
   async pullOllamaModel(modelTag, onProgress = null, baseUrl = DEFAULT_OLLAMA_URL) {
     const url = `${baseUrl.replace(/\/$/, '')}/api/pull`;
     const res = await fetch(url, {
@@ -101,6 +130,12 @@ export class LocalModelManager {
     return { ok: true, model: modelTag };
   }
 
+  /**
+   * Handles unload ollama model.
+   * @param {*} modelTag - Model tag.
+   * @param {string} [baseUrl] - Base URL.
+   * @returns {Promise<Object>}
+   */
   async unloadOllamaModel(modelTag, baseUrl = DEFAULT_OLLAMA_URL) {
     if (!modelTag) return { ok: true };
     try {
@@ -116,6 +151,12 @@ export class LocalModelManager {
     }
   }
 
+  /**
+   * Deletes ollama model.
+   * @param {*} modelTag - Model tag.
+   * @param {string} [baseUrl] - Base URL.
+   * @returns {Promise<Object>}
+   */
   async deleteOllamaModel(modelTag, baseUrl = DEFAULT_OLLAMA_URL) {
     const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/delete`, {
       method: 'DELETE',
@@ -129,6 +170,11 @@ export class LocalModelManager {
 
   // ---- Local AI Sidecar helpers ----
 
+  /**
+   * Checks sidecar health.
+   * @param {string} [sidecarUrl] - Sidecar URL.
+   * @returns {Promise<Object>}
+   */
   async checkSidecarHealth(sidecarUrl = DEFAULT_SIDECAR_URL) {
     try {
       const res = await fetch(`${sidecarUrl.replace(/\/$/, '')}/health`, { method: 'GET' });
@@ -140,6 +186,11 @@ export class LocalModelManager {
     }
   }
 
+  /**
+   * Lists sidecar models.
+   * @param {string} [sidecarUrl] - Sidecar URL.
+   * @returns {Promise<Object>}
+   */
   async listSidecarModels(sidecarUrl = DEFAULT_SIDECAR_URL) {
     try {
       const res = await fetch(`${sidecarUrl.replace(/\/$/, '')}/models`, { method: 'GET' });
@@ -151,6 +202,13 @@ export class LocalModelManager {
     }
   }
 
+  /**
+   * Handles pull sidecar model.
+   * @param {string} modelId - Model ID.
+   * @param {Function} [onProgress] - On progress.
+   * @param {string} [sidecarUrl] - Sidecar URL.
+   * @returns {Promise<*>}
+   */
   async pullSidecarModel(modelId, onProgress = null, sidecarUrl = DEFAULT_SIDECAR_URL) {
     const res = await fetch(`${sidecarUrl.replace(/\/$/, '')}/models/pull`, {
       method: 'POST',
@@ -166,6 +224,11 @@ export class LocalModelManager {
     return data;
   }
 
+  /**
+   * Handles unload sidecar model.
+   * @param {string} [sidecarUrl] - Sidecar URL.
+   * @returns {Promise<Object>}
+   */
   async unloadSidecarModel(sidecarUrl = DEFAULT_SIDECAR_URL) {
     try {
       const res = await fetch(`${sidecarUrl.replace(/\/$/, '')}/models/unload`, {
@@ -185,6 +248,9 @@ export class LocalModelManager {
   /**
    * Selects the best available model for `task` given user overrides, installed
    * Ollama/Sidecar models, and `ramBudgetGB`.
+   * @param {*} task - Task.
+   * @param {Object} [options] - Options object.
+   * @returns {Object}
    */
   selectModelForTask(
     task,
@@ -258,6 +324,10 @@ export class LocalModelManager {
   /**
    * Unloads the previously active model when switching specialists so active
    * model memory never exceeds `ramBudgetGB`.
+   * @param {string} nextModelId - Next model ID.
+   * @param {string} [nextRuntime] - Next runtime.
+   * @param {Object} [options] - Options object.
+   * @returns {Promise<*>}
    */
   async prepareForModel(
     nextModelId,

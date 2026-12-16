@@ -36,6 +36,12 @@ import PlaytestDevTools from './PlaytestDevTools.jsx';
 import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
 
+/**
+ * Reads package text.
+ * @param {*} zip - ZIP.
+ * @param {string} path - Path.
+ * @returns {Promise<null>}
+ */
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
   if (entry?.async) return entry.async('string');
@@ -64,6 +70,11 @@ async function readPackageText(zip, path) {
   return null;
 }
 
+/**
+ * Renders the SceneTest component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function SceneTest({
   mapId,
   mode,
@@ -261,6 +272,10 @@ export default function SceneTest({
       }
     };
 
+    /**
+     * Initializes the instance.
+     * @returns {Promise<void>}
+     */
     async function init() {
       try {
         setStatus('loading');

@@ -22,17 +22,62 @@ import { Vector } from '../../utils/math/vector.js';
  * Easing functions for smooth animations
  */
 const Easing = {
+  /**
+   * Handles linear.
+   * @param {number} t - T.
+   * @returns {*}
+   */
   linear: t => t,
+  /**
+   * Handles ease in quad.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeInQuad: t => t * t,
+  /**
+   * Handles ease out quad.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeOutQuad: t => t * (2 - t),
+  /**
+   * Handles ease in out quad.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeInOutQuad: t => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
+  /**
+   * Handles ease in cubic.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeInCubic: t => t * t * t,
+  /**
+   * Handles ease out cubic.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeOutCubic: t => --t * t * t + 1,
+  /**
+   * Handles ease in out cubic.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeInOutCubic: t => (t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1),
+  /**
+   * Handles ease out elastic.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeOutElastic: t => {
     const p = 0.3;
     return Math.pow(2, -10 * t) * Math.sin(((t - p / 4) * (2 * Math.PI)) / p) + 1;
   },
+  /**
+   * Handles ease out bounce.
+   * @param {number} t - T.
+   * @returns {number}
+   */
   easeOutBounce: t => {
     if (t < 1 / 2.75) return 7.5625 * t * t;
     if (t < 2 / 2.75) return 7.5625 * (t -= 1.5 / 2.75) * t + 0.75;
@@ -169,6 +214,10 @@ export default class CameraEffects {
     return this._shakeState.offset;
   }
 
+  /**
+   * Updates shake.
+   * @param {number} deltaTime - Delta time.
+   */
   _updateShake(deltaTime) {
     if (!this._shakeState.active) return;
 
@@ -257,6 +306,10 @@ export default class CameraEffects {
         );
   }
 
+  /**
+   * Updates follow.
+   * @param {number} deltaTime - Delta time.
+   */
   _updateFollow(deltaTime) {
     if (!this._followState.active || !this._followState.target) return;
 
@@ -338,6 +391,10 @@ export default class CameraEffects {
     return Number.isFinite(z) && z > 0 ? Math.max(0.25, Math.min(4.0, z)) : 1.0;
   }
 
+  /**
+   * Updates zoom.
+   * @param {number} deltaTime - Delta time.
+   */
   _updateZoom(deltaTime) {
     if (!this._zoomState.active) return;
 
@@ -378,6 +435,10 @@ export default class CameraEffects {
     return [this._flashState.color[0], this._flashState.color[1], this._flashState.color[2], alpha];
   }
 
+  /**
+   * Updates flash.
+   * @param {number} deltaTime - Delta time.
+   */
   _updateFlash(deltaTime) {
     if (!this._flashState.active) return;
 
@@ -411,6 +472,8 @@ export default class CameraEffects {
 
   /**
    * Convenience method for fade to black
+   * @param {number} [duration] - Duration.
+   * @param {Function} [onComplete] - On complete.
    */
   fadeToBlack(duration = 1, onComplete = null) {
     this.fadeTo({ targetAlpha: 1, duration, color: [0, 0, 0, 1], onComplete });
@@ -418,6 +481,8 @@ export default class CameraEffects {
 
   /**
    * Convenience method for fade from black
+   * @param {number} [duration] - Duration.
+   * @param {Function} [onComplete] - On complete.
    */
   fadeFromBlack(duration = 1, onComplete = null) {
     this._fadeState.currentAlpha = 1;
@@ -438,6 +503,10 @@ export default class CameraEffects {
     ];
   }
 
+  /**
+   * Updates fade.
+   * @param {number} deltaTime - Delta time.
+   */
   _updateFade(deltaTime) {
     if (!this._fadeState.active) return;
 
@@ -495,6 +564,10 @@ export default class CameraEffects {
     );
   }
 
+  /**
+   * Updates punch.
+   * @param {number} deltaTime - Delta time.
+   */
   _updatePunch(deltaTime) {
     if (!this._punchState.active) return;
 

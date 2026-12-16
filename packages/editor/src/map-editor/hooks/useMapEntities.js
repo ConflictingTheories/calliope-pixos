@@ -13,6 +13,11 @@ import { normalizeLight } from '../model/mapDocument.js';
 import { isPortalSprite } from '../render/mapWebGLRenderer.js';
 import { computeSnappedPlacement } from '../model/placementSnap.js';
 
+/**
+ * React hook that manages map entities.
+ * @param {Object} options - Options object.
+ * @returns {Object}
+ */
 export function useMapEntities({
   cells,
   heights,
@@ -146,6 +151,13 @@ export function useMapEntities({
     [editorModeMachine, setSelectedCell]
   );
 
+  /**
+   * Handles snap for cell.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {*} [presetOverride] - Preset override.
+   * @returns {*}
+   */
   function snapForCell(x, y, presetOverride = null) {
     const cellAttr = attributes?.[y]?.[x];
     const groundZ = currentHeight || heights?.[y]?.[x] || 0;
@@ -160,6 +172,11 @@ export function useMapEntities({
     });
   }
 
+  /**
+   * Adds sprite.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   */
   function addSprite(x, y) {
     const id = spriteIdInput.trim() || `sprite_${sprites.length + 1}`;
     const type = spriteTypeInput || availableSprites[0] || 'characters/male';
@@ -185,6 +202,11 @@ export function useMapEntities({
     toast.success(`Sprite "${id}" placed at [${snapped.pos.join(', ')}]`);
   }
 
+  /**
+   * Adds portal.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   */
   function addPortal(x, y) {
     const portalCount = sprites.filter(isPortalSprite).length;
     const id = spriteIdInput.trim() || `portal_${portalCount + 1}`;
@@ -213,6 +235,10 @@ export function useMapEntities({
     toast.success(`Portal "${id}" placed at [${snapped.pos.join(', ')}]`);
   }
 
+  /**
+   * Removes sprite.
+   * @param {number} index - Index.
+   */
   function removeSprite(index) {
     const newSprites = sprites.filter((_, i) => i !== index);
     setSprites(newSprites);
@@ -220,6 +246,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { sprites: newSprites });
   }
 
+  /**
+   * Updates sprite.
+   * @param {number} index - Index.
+   * @param {*} updates - Updates.
+   */
   function updateSprite(index, updates) {
     const newSprites = [...sprites];
     newSprites[index] = { ...newSprites[index], ...updates };
@@ -227,6 +258,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { sprites: newSprites });
   }
 
+  /**
+   * Adds object.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   */
   function addObject(x, y) {
     const id = spriteIdInput.trim() || `object_${objects.length + 1}`;
     const type =
@@ -258,6 +294,10 @@ export function useMapEntities({
     toast.success(`Object "${id}" placed at [${x}, ${y}, ${currentHeight}]`);
   }
 
+  /**
+   * Removes object.
+   * @param {number} index - Index.
+   */
   function removeObject(index) {
     const newObjects = objects.filter((_, i) => i !== index);
     setObjects(newObjects);
@@ -265,6 +305,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { objects: newObjects });
   }
 
+  /**
+   * Updates object.
+   * @param {number} index - Index.
+   * @param {*} updates - Updates.
+   */
   function updateObject(index, updates) {
     const newObjects = [...objects];
     newObjects[index] = { ...newObjects[index], ...updates };
@@ -272,6 +317,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { objects: newObjects });
   }
 
+  /**
+   * Adds animated tile.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   */
   function addAnimatedTile(x, y) {
     const type = spriteTypeInput || availableSprites[0] || 'effects/fire';
     const snapped = snapForCell(x, y);
@@ -294,6 +344,10 @@ export function useMapEntities({
     toast.success(`Animated "${type}" placed at [${snapped.pos.join(', ')}]`);
   }
 
+  /**
+   * Removes animated tile.
+   * @param {number} index - Index.
+   */
   function removeAnimatedTile(index) {
     const newTiles = animatedTiles.filter((_, i) => i !== index);
     setAnimatedTiles(newTiles);
@@ -301,6 +355,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { animatedTiles: newTiles });
   }
 
+  /**
+   * Updates animated tile.
+   * @param {number} index - Index.
+   * @param {*} updates - Updates.
+   */
   function updateAnimatedTile(index, updates) {
     const newTiles = [...animatedTiles];
     newTiles[index] = { ...newTiles[index], ...updates };
@@ -308,6 +367,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { animatedTiles: newTiles });
   }
 
+  /**
+   * Adds light.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   */
   function addLight(x, y) {
     const newLight = normalizeLight(
       {
@@ -327,6 +391,10 @@ export function useMapEntities({
     toast.success(`Light "${newLight.id}" added at [${x}, ${y}, ${currentHeight}]`);
   }
 
+  /**
+   * Removes light.
+   * @param {number} index - Index.
+   */
   function removeLight(index) {
     const newLights = lights.filter((_, i) => i !== index);
     setLights(newLights);
@@ -334,6 +402,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { lights: newLights });
   }
 
+  /**
+   * Updates light.
+   * @param {number} index - Index.
+   * @param {*} updates - Updates.
+   */
   function updateLight(index, updates) {
     const newLights = [...lights];
     newLights[index] = { ...newLights[index], ...updates };
@@ -341,6 +414,11 @@ export function useMapEntities({
     pushHistory(cells, heights, attributes, { lights: newLights });
   }
 
+  /**
+   * Handles duplicate entity.
+   * @param {Object} item - Item.
+   * @param {string} kind - Kind.
+   */
   function duplicateEntity(item, kind) {
     const pos = Array.isArray(item.pos) ? item.pos : [0, 0, 0];
     const cloned = JSON.parse(JSON.stringify(item));

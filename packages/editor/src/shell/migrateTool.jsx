@@ -23,13 +23,20 @@ import PropTypes from 'prop-types';
 import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
 
 /**
+ * Creates migrated tool.
  * @param {Object} spec
  * @param {string} spec.kind            registry kind for the document
  * @param {React.ComponentType} spec.View  the legacy view component
  * @param {Array} [spec.commands]       shell command defs
  * @param {(ctx) => Object} [spec.mapProps]  ctx -> extra view props
+ * @returns {*}
  */
 export function createMigratedTool({ kind, View, commands: commandDefs = [], mapProps }) {
+  /**
+   * Renders the MigratedTool component.
+   * @param {Object} props - Component props.
+   * @returns {JSX.Element}
+   */
   function MigratedTool({ documentPath, core, bytes, text, mime, initialProps = {} }) {
     const { registry, commands, bus, store, repository } = core;
     const urlRef = useRef('');

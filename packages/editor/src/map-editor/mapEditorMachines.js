@@ -36,7 +36,10 @@ const EDITOR_MODES = [
   'skybox',
 ];
 
-/** Build an editor-mode machine for one map editor instance. */
+/**
+ * Build an editor-mode machine for one map editor instance.
+ * @returns {*}
+ */
 export function createEditorModeMachine() {
   const states = {};
   for (const mode of EDITOR_MODES) {
@@ -63,6 +66,7 @@ export function createEditorModeMachine() {
  * Convenience: send a mode-change event.
  * @param {import('../shared/state-machine.js').ReturnType<typeof createMachine>} machine
  * @param {string} mode
+ * @returns {Object}
  */
 export function setEditorMode(machine, mode) {
   if (!EDITOR_MODES.includes(mode)) {
@@ -76,7 +80,10 @@ export function setEditorMode(machine, mode) {
 // Tool machine (nested within tiles mode)
 // ------------------------------------------------------------------
 
-/** Build a tool machine. */
+/**
+ * Build a tool machine.
+ * @returns {*}
+ */
 export function createToolMachine() {
   const toolStates = ['select', 'paint', 'erase', 'pick', 'fill', 'rect', 'line', 'height'];
   const states = {};
@@ -95,6 +102,12 @@ export function createToolMachine() {
   });
 }
 
+/**
+ * Sets tool.
+ * @param {*} machine - Machine.
+ * @param {*} tool - Tool.
+ * @returns {Object}
+ */
 export function setTool(machine, tool) {
   if (!['select', 'paint', 'erase', 'pick', 'fill', 'rect', 'line', 'height'].includes(tool)) {
     console.warn(`[mapEditorMachines] unknown tool "${tool}"`);
@@ -119,6 +132,7 @@ export function setTool(machine, tool) {
  *  - PAINT_END    : end the stroke (painting -> idle)
  *  - TOOL_CHANGE  : tool changed mid-stroke -> end stroke (painting -> idle)
  *  - MODE_CHANGE  : left tiles mode -> end stroke (painting -> idle)
+ * @returns {*}
  */
 export function createPaintingMachine() {
   return createMachine({
@@ -166,22 +180,49 @@ export function createPaintingMachine() {
   });
 }
 
+/**
+ * Paints start.
+ * @param {*} machine - Machine.
+ * @param {*} cell - Cell.
+ * @returns {*}
+ */
 export function paintStart(machine, cell) {
   return machine.send({ type: 'PAINT_START' }, cell);
 }
 
+/**
+ * Paints move.
+ * @param {*} machine - Machine.
+ * @param {*} cell - Cell.
+ * @returns {*}
+ */
 export function paintMove(machine, cell) {
   return machine.send({ type: 'PAINT_MOVE' }, cell);
 }
 
+/**
+ * Paints end.
+ * @param {*} machine - Machine.
+ * @returns {*}
+ */
 export function paintEnd(machine) {
   return machine.send({ type: 'PAINT_END' });
 }
 
+/**
+ * Paints tool change.
+ * @param {*} machine - Machine.
+ * @returns {*}
+ */
 export function paintToolChange(machine) {
   return machine.send({ type: 'TOOL_CHANGE' });
 }
 
+/**
+ * Paints mode change.
+ * @param {*} machine - Machine.
+ * @returns {*}
+ */
 export function paintModeChange(machine) {
   return machine.send({ type: 'MODE_CHANGE' });
 }

@@ -64,6 +64,9 @@ const INPUT_ALLOWED_GLOBAL_CHORDS = new Set([
 ]);
 
 export class KeymapRegistry {
+  /**
+   * Creates a new KeymapRegistry instance.
+   */
   constructor() {
     /** @type {Map<string, Array<{id:string, when?:Function, run:Function}>>} */
     this.bindings = new Map();
@@ -81,6 +84,7 @@ export class KeymapRegistry {
    *     uses a positive priority so its local bindings win over shell
    *     commands while its panel has focus. Ties keep registration
    *     order, so existing bindings are unaffected.
+   * @returns {Function}
    */
   register(id, shortcut, run, options = {}) {
     const chord = parseShortcut(shortcut);
@@ -89,6 +93,11 @@ export class KeymapRegistry {
     return () => this.unregister(id, chord);
   }
 
+  /**
+   * Unregisters the value.
+   * @param {string} id - ID.
+   * @param {*} chord - Chord.
+   */
   unregister(id, chord) {
     const list = this.bindings.get(chord);
     if (!list) return;
@@ -101,6 +110,7 @@ export class KeymapRegistry {
    * The ONE keydown handler the shell installs.  Returns true when a
    * binding consumed the event.
    * @param {KeyboardEvent} event
+   * @returns {boolean}
    */
   handleKeyDown(event) {
     const chord = chordOf(event);
@@ -132,7 +142,10 @@ export class KeymapRegistry {
     return false;
   }
 
-  /** Human-readable list for the palette/help UI. */
+  /**
+   * Human-readable list for the palette/help UI.
+   * @returns {*}
+   */
   describe() {
     const out = [];
     for (const [chord, list] of this.bindings) {

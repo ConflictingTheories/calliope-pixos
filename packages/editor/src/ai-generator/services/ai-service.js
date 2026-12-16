@@ -207,6 +207,9 @@ function isRateLimitError(response, errorBody) {
  * AI Service class for managing AI provider connections and requests
  */
 export class AIService {
+  /**
+   * Creates a new AIService instance.
+   */
   constructor() {
     this.config = {
       provider: AI_PROVIDERS.OLLAMA, // local-first: no key, no account needed
@@ -401,6 +404,11 @@ export class AIService {
   /**
    * Local chat completion via an OpenAI-compatible endpoint
    * (Ollama /v1, llama.cpp server /v1, LM Studio /v1).
+   * @param {*} prompt - Prompt.
+   * @param {*} systemPrompt - System prompt.
+   * @param {Object} schema - Schema.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
    */
   async localChatCompletion(prompt, systemPrompt, schema, options = {}) {
     const meta = PROVIDER_META[this.config.provider];
@@ -492,6 +500,11 @@ export class AIService {
 
   /**
    * OpenAI Chat Completion
+   * @param {*} prompt - Prompt.
+   * @param {*} systemPrompt - System prompt.
+   * @param {Object} schema - Schema.
+   * @param {Object} options - Options.
+   * @returns {Promise<*>}
    */
   async openAIChatCompletion(prompt, systemPrompt, schema, options) {
     const messages = [];
@@ -566,6 +579,11 @@ export class AIService {
 
   /**
    * Anthropic Chat Completion
+   * @param {*} prompt - Prompt.
+   * @param {*} systemPrompt - System prompt.
+   * @param {Object} schema - Schema.
+   * @param {Object} options - Options.
+   * @returns {Promise<*>}
    */
   async anthropicChatCompletion(prompt, systemPrompt, schema, options) {
     const messages = [{ role: 'user', content: prompt }];
@@ -618,6 +636,11 @@ export class AIService {
 
   /**
    * Google Chat Completion (Gemini)
+   * @param {*} prompt - Prompt.
+   * @param {*} systemPrompt - System prompt.
+   * @param {Object} schema - Schema.
+   * @param {Object} options - Options.
+   * @returns {Promise<*>}
    */
   async googleChatCompletion(prompt, systemPrompt, schema, options) {
     const model = options.model || this.config.models.chat || 'gemini-2.5-flash';
@@ -673,6 +696,11 @@ export class AIService {
 
   /**
    * Custom endpoint chat completion
+   * @param {*} prompt - Prompt.
+   * @param {*} systemPrompt - System prompt.
+   * @param {Object} schema - Schema.
+   * @param {Object} options - Options.
+   * @returns {Promise<*>}
    */
   async customChatCompletion(prompt, systemPrompt, schema, options) {
     if (!this.config.customEndpoint) {
@@ -825,6 +853,10 @@ export class AIService {
   /**
    * Image generation against a user-configured local endpoint.
    * Accepts OpenAI-style `{ data: [{ b64_json | url }] }` responses.
+   * @param {*} endpoint - Endpoint.
+   * @param {*} prompt - Prompt.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
    */
   async localGenerateImage(endpoint, prompt, options = {}) {
     const body = {
@@ -965,6 +997,9 @@ export class AIService {
   /**
    * Routes a 3D object (.glb) generation request to the local sidecar if available;
    * callers fall back to procedural GLB synthesis when unavailable.
+   * @param {*} prompt - Prompt.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
    */
   async generate3DObject(prompt, options = {}) {
     const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
@@ -988,6 +1023,9 @@ export class AIService {
 
   /**
    * Routes an SFX generation request to the local sidecar if available.
+   * @param {*} prompt - Prompt.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
    */
   async generateSfx(prompt, options = {}) {
     const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
@@ -1012,6 +1050,9 @@ export class AIService {
 
   /**
    * Routes a BGM music generation request to the local sidecar if available.
+   * @param {*} prompt - Prompt.
+   * @param {Object} [options] - Options.
+   * @returns {Promise<*>}
    */
   async generateMusic(prompt, options = {}) {
     const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');

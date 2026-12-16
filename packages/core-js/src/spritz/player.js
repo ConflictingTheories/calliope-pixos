@@ -33,6 +33,11 @@ import RemotePackage from '../engine/utils/RemotePackage.js';
  * never with partial scene state.
  */
 export class PackageValidationError extends Error {
+  /**
+   * Creates a new PackageValidationError instance.
+   * @param {string} message - Message.
+   * @param {Array} [issues] - Issues.
+   */
   constructor(message, issues = []) {
     super(message);
     this.name = 'PackageValidationError';
@@ -66,6 +71,12 @@ function findZipEntry(zip, target) {
   return walk(zip.root);
 }
 
+/**
+ * Reads ZIP entry.
+ * @param {Object} entry - Entry.
+ * @param {string} [type] - Type.
+ * @returns {Promise<*>}
+ */
 async function readZipEntry(entry, type = 'string') {
   if (!entry || !entry.data || typeof entry.data.getData !== 'function') {
     throw new Error('readZipEntry: entry missing data.getData');
@@ -88,6 +99,11 @@ async function readZipEntry(entry, type = 'string') {
   return dataPromise;
 }
 
+/**
+ * Handles as package ZIP.
+ * @param {*} zip - ZIP.
+ * @returns {Object}
+ */
 function asPackageZip(zip) {
   if (zip && typeof zip.file === 'function') return zip;
   return {
@@ -102,6 +118,7 @@ function asPackageZip(zip) {
 /**
  * Canonical manifest lookup across all archive loading paths (CJ-02).
  * @param {object} zip - JSZip or package zip adapter
+ * @returns {*}
  */
 function getManifestEntry(zip) {
   return zip?.file?.('manifest.json') || null;

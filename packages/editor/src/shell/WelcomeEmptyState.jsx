@@ -4,6 +4,8 @@ import templatesData from '../data/templates.json';
 
 /**
  * Empty workbench start screen shown when no document tabs are open (ED-01).
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 export function WelcomeEmptyState({
   creatorSession,

@@ -35,6 +35,8 @@ export function parsePortalUri(uri) {
 
 /**
  * Formats a canonical federated portal URI (`pxz://universe-id/world-id#portal-id`).
+ * @param {Object} options - Options object.
+ * @returns {null}
  */
 export function formatPortalUri({ universeId, worldId, portalId = null }) {
   if (!universeId || !worldId) return null;
@@ -43,6 +45,9 @@ export function formatPortalUri({ universeId, worldId, portalId = null }) {
 
 /**
  * Builds the SaveManager namespace for a federated universe/world (`universe:<id>/world:<id>`).
+ * @param {string} universeId - Universe ID.
+ * @param {string} worldId - World ID.
+ * @returns {string}
  */
 export function getUniverseSaveNamespace(universeId, worldId) {
   return `universe:${universeId}/world:${worldId}`;
@@ -53,6 +58,10 @@ export function getUniverseSaveNamespace(universeId, worldId) {
  * via `universe.json` and `pxz://universe-id/world-id#portal-id` URIs.
  */
 export default class PortalManager {
+  /**
+   * Creates a new PortalManager instance.
+   * @param {Object} world - World.
+   */
   constructor(world) {
     this.world = world;
     this.portalsByMap = {}; // mapId -> [{id, x, y, targetMap, targetPortal, targetUri}]
@@ -111,6 +120,9 @@ export default class PortalManager {
 
   /**
    * Resolves explicit state-transfer rules when crossing from one `.pxz` world into another.
+   * @param {string} universeId - Universe ID.
+   * @param {string} targetWorldId - Target world ID.
+   * @returns {Object}
    */
   getTransferRules(universeId, targetWorldId) {
     const base = this.universe?.defaultTransfer || {
@@ -131,6 +143,8 @@ export default class PortalManager {
 
   /**
    * Register portals for a map (from map.json).
+   * @param {string} mapId - Map ID.
+   * @param {*} portals - Portals.
    */
   registerPortals(mapId, portals) {
     this.portalsByMap[mapId] = portals || [];
@@ -138,6 +152,8 @@ export default class PortalManager {
 
   /**
    * Get all portals for a map.
+   * @param {string} mapId - Map ID.
+   * @returns {Array}
    */
   getPortals(mapId) {
     return this.portalsByMap[mapId] || [];
@@ -145,6 +161,9 @@ export default class PortalManager {
 
   /**
    * Find a portal by ID in a map.
+   * @param {string} mapId - Map ID.
+   * @param {string} portalId - Portal ID.
+   * @returns {*}
    */
   findPortal(mapId, portalId) {
     return this.getPortals(mapId).find(p => p.id === portalId) || null;
@@ -152,6 +171,10 @@ export default class PortalManager {
 
   /**
    * Find which portal the avatar is standing on (if any).
+   * @param {string} mapId - Map ID.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @returns {*}
    */
   getPortalAt(mapId, x, y) {
     return (
@@ -171,6 +194,8 @@ export default class PortalManager {
   /**
    * Resolve where the avatar should appear when entering via a portal,
    * supporting both local map portals and federated `pxz://universe-id/world-id#portal-id` URIs.
+   * @param {*} portal - Portal.
+   * @returns {Object|null}
    */
   resolveDestination(portal) {
     if (!portal) return null;
@@ -278,6 +303,7 @@ export default class PortalManager {
 
   /**
    * Validate all portal links (local and federated). Returns list of broken links.
+   * @returns {*}
    */
   validate() {
     const broken = [];

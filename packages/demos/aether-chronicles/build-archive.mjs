@@ -11,6 +11,13 @@ const DUNGEON_OBJ = path.join(ASSETS_ROOT, '3D assets/Mini Dungeon/Models/OBJ fo
 const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
 const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
 
+/**
+ * Copies asset.
+ * @param {*} srcAbs - Src abs.
+ * @param {*} relDest - Rel dest.
+ * @param {string} [transformText] - Transform text.
+ * @returns {boolean}
+ */
 function copyAsset(srcAbs, relDest, transformText = null) {
   const destAbs = path.join(__dirname, relDest);
   try {
@@ -70,6 +77,12 @@ const includeDirs = [
   'triggers',
 ];
 
+/**
+ * Handles walk.
+ * @param {string} dir - Dir.
+ * @param {*} base - Base.
+ * @param {*} zip - ZIP.
+ */
 function walk(dir, base, zip) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith('.')) continue;

@@ -12,6 +12,11 @@ import PropTypes from 'prop-types';
 import { ExternalLink, Plus } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui/studio';
 
+/**
+ * Renders the AssetPicker component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function AssetPicker({
   label,
   value = '',

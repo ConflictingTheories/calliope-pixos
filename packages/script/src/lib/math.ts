@@ -8,72 +8,144 @@ const pi = Math.PI;
 
 let randomSeed = 1;
 
+/**
+ * Gets random.
+ * @returns {number}
+ */
 function getRandom(): number {
   randomSeed = (16807 * randomSeed) % 2147483647;
   return randomSeed / 2147483647;
 }
 
+/**
+ * Handles abs.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function abs(x: LuaType): number {
   const X = coerceArgToNumber(x, 'abs', 1);
   return Math.abs(X);
 }
 
+/**
+ * Handles acos.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function acos(x: LuaType): number {
   const X = coerceArgToNumber(x, 'acos', 1);
   return Math.acos(X);
 }
 
+/**
+ * Handles asin.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function asin(x: LuaType): number {
   const X = coerceArgToNumber(x, 'asin', 1);
   return Math.asin(X);
 }
 
+/**
+ * Handles atan.
+ * @param {number} y - Y.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function atan(y: LuaType, x?: LuaType): number {
   const Y = coerceArgToNumber(y, 'atan', 1);
   const X = x === undefined ? 1 : coerceArgToNumber(x, 'atan', 2);
   return Math.atan2(Y, X);
 }
 
+/**
+ * Handles atan2.
+ * @param {number} y - Y.
+ * @param {number} x - X.
+ * @returns {*}
+ */
 function atan2(y: LuaType, x: LuaType): number {
   return atan(y, x);
 }
 
+/**
+ * Handles ceil.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function ceil(x: LuaType): number {
   const X = coerceArgToNumber(x, 'ceil', 1);
   return Math.ceil(X);
 }
 
+/**
+ * Handles cos.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function cos(x: LuaType): number {
   const X = coerceArgToNumber(x, 'cos', 1);
   return Math.cos(X);
 }
 
+/**
+ * Handles cosh.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function cosh(x: LuaType): number {
   const X = coerceArgToNumber(x, 'cosh', 1);
   return (exp(X) + exp(-X)) / 2;
 }
 
+/**
+ * Handles deg.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function deg(x: LuaType): number {
   const X = coerceArgToNumber(x, 'deg', 1);
   return (X * 180) / Math.PI;
 }
 
+/**
+ * Handles exp.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function exp(x: LuaType): number {
   const X = coerceArgToNumber(x, 'exp', 1);
   return Math.exp(X);
 }
 
+/**
+ * Handles floor.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function floor(x: LuaType): number {
   const X = coerceArgToNumber(x, 'floor', 1);
   return Math.floor(X);
 }
 
+/**
+ * Handles fmod.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {number}
+ */
 function fmod(x: LuaType, y: LuaType): number {
   const X = coerceArgToNumber(x, 'fmod', 1);
   const Y = coerceArgToNumber(y, 'fmod', 2);
   return X % Y;
 }
 
+/**
+ * Handles frexp.
+ * @param {number} x - X.
+ * @returns {Array}
+ */
 function frexp(x: LuaType): number[] {
   let X = coerceArgToNumber(x, 'frexp', 1);
 
@@ -90,12 +162,24 @@ function frexp(x: LuaType): number[] {
   return [mantissa * delta, exponent];
 }
 
+/**
+ * Handles ldexp.
+ * @param {*} m - M.
+ * @param {Event} e - E.
+ * @returns {number}
+ */
 function ldexp(m: LuaType, e: LuaType): number {
   const M = coerceArgToNumber(m, 'ldexp', 1);
   const E = coerceArgToNumber(e, 'ldexp', 2);
   return M * Math.pow(2, E);
 }
 
+/**
+ * Logs the value.
+ * @param {number} x - X.
+ * @param {*} base - Base.
+ * @returns {number}
+ */
 function log(x: LuaType, base?: LuaType): number {
   const X = coerceArgToNumber(x, 'log', 1);
   if (base === undefined) {
@@ -106,22 +190,42 @@ function log(x: LuaType, base?: LuaType): number {
   }
 }
 
+/**
+ * Handles log10.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function log10(x: LuaType): number {
   const X = coerceArgToNumber(x, 'log10', 1);
   // v5.2: warn ('math.log10 is deprecated. Use math.log with 10 as its second argument instead.');
   return Math.log(X) / Math.log(10);
 }
 
+/**
+ * Handles max.
+ * @param {...*} args - Args.
+ * @returns {number}
+ */
 function max(...args: LuaType[]): number {
   const ARGS = args.map((n, i) => coerceArgToNumber(n, 'max', i + 1));
   return Math.max(...ARGS);
 }
 
+/**
+ * Handles min.
+ * @param {...*} args - Args.
+ * @returns {number}
+ */
 function min(...args: LuaType[]): number {
   const ARGS = args.map((n, i) => coerceArgToNumber(n, 'min', i + 1));
   return Math.min(...ARGS);
 }
 
+/**
+ * Handles modf.
+ * @param {number} x - X.
+ * @returns {Array}
+ */
 function modf(x: LuaType): number[] {
   const X = coerceArgToNumber(x, 'modf', 1);
   const intValue = Math.floor(X);
@@ -129,17 +233,34 @@ function modf(x: LuaType): number[] {
   return [intValue, mantissa];
 }
 
+/**
+ * Handles pow.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {number}
+ */
 function pow(x: LuaType, y: LuaType): number {
   const X = coerceArgToNumber(x, 'pow', 1);
   const Y = coerceArgToNumber(y, 'pow', 2);
   return Math.pow(X, Y);
 }
 
+/**
+ * Handles rad.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function rad(x: LuaType): number {
   const X = coerceArgToNumber(x, 'rad', 1);
   return (Math.PI / 180) * X;
 }
 
+/**
+ * Handles random.
+ * @param {number} min - Min.
+ * @param {number} max - Max.
+ * @returns {number}
+ */
 function random(min?: LuaType, max?: LuaType): number {
   if (min === undefined && max === undefined) return getRandom();
   const firstArg = coerceArgToNumber(min, 'random', 1);
@@ -150,41 +271,80 @@ function random(min?: LuaType, max?: LuaType): number {
   return Math.floor(getRandom() * (MAX - MIN + 1) + MIN);
 }
 
+/**
+ * Handles randomseed.
+ * @param {number} x - X.
+ */
 function randomseed(x: LuaType): void {
   randomSeed = coerceArgToNumber(x, 'randomseed', 1);
 }
 
+/**
+ * Handles sin.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function sin(x: LuaType): number {
   const X = coerceArgToNumber(x, 'sin', 1);
   return Math.sin(X);
 }
 
+/**
+ * Handles sinh.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function sinh(x: LuaType): number {
   const X = coerceArgToNumber(x, 'sinh', 1);
   return (exp(X) - exp(-X)) / 2;
 }
 
+/**
+ * Handles sqrt.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function sqrt(x: LuaType): number {
   const X = coerceArgToNumber(x, 'sqrt', 1);
   return Math.sqrt(X);
 }
 
+/**
+ * Handles tan.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function tan(x: LuaType): number {
   const X = coerceArgToNumber(x, 'tan', 1);
   return Math.tan(X);
 }
 
+/**
+ * Handles tanh.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function tanh(x: LuaType): number {
   const X = coerceArgToNumber(x, 'tanh', 1);
   return (exp(X) - exp(-X)) / (exp(X) + exp(-X));
 }
 
+/**
+ * Handles tointeger.
+ * @param {number} x - X.
+ * @returns {number}
+ */
 function tointeger(x: LuaType): number {
   const X = coerceToNumber(x);
   if (X === undefined) return undefined;
   return Math.floor(X);
 }
 
+/**
+ * Handles type.
+ * @param {number} x - X.
+ * @returns {string}
+ */
 function type(x: LuaType): string {
   const X = coerceToNumber(x);
   if (X === undefined) return undefined;
@@ -192,6 +352,12 @@ function type(x: LuaType): string {
   return 'float';
 }
 
+/**
+ * Handles ult.
+ * @param {*} m - M.
+ * @param {number} n - N.
+ * @returns {boolean}
+ */
 function ult(m: LuaType, n: LuaType): boolean {
   const M = coerceArgToNumber(m, 'ult', 1);
   const N = coerceArgToNumber(n, 'ult', 2);
@@ -200,6 +366,10 @@ function ult(m: LuaType, n: LuaType): boolean {
   return toUnsigned(M) < toUnsigned(N);
 }
 
+/**
+ * Creates lib math.
+ * @returns {Table}
+ */
 function createLibMath(): Table {
   let envSeed = 1;
 

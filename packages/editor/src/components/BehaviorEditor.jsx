@@ -70,6 +70,11 @@ const BUILT_IN_BEHAVIORS = [
 const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
 const VFX_HOOKS = ['onInteract', 'onEnter', 'onExit', 'ambient'];
 
+/**
+ * Renders the BehaviorEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function BehaviorEditor({
   object,
   objects = [],

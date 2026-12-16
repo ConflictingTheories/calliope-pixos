@@ -425,6 +425,10 @@ export default class ShadowManager {
   /**
    * Resolves a reasonable world focus point from Camera state.
    * @private
+   * @param {*} cam - Cam.
+   * @param {number} [fallbackX] - Fallback x.
+   * @param {number} [fallbackY] - Fallback y.
+   * @returns {Array}
    */
   _getCameraFocusPoint(cam, fallbackX = 0, fallbackY = 0) {
     if (!cam) return [fallbackX, fallbackY, 0];
@@ -574,6 +578,7 @@ export default class ShadowManager {
 
   /**
    * @private
+   * @param {WebGLRenderingContext} gl - GL.
    */
   _deleteBuffers(gl) {
     if (!gl) return;

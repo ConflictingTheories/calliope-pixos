@@ -87,6 +87,11 @@ const getLibPackage = (
     },
   ]);
 
+  /**
+   * Handles require.
+   * @param {string} modname - Modname.
+   * @returns {*}
+   */
   function _require(modname: LuaType): LuaType {
     const MODNAME = coerceArgToString(modname, 'require', 1);
 

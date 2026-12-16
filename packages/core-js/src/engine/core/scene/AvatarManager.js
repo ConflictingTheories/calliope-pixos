@@ -24,6 +24,10 @@
 import { debug } from '@Engine/utils/debug-logger.js';
 
 export default class AvatarManager {
+  /**
+   * Creates a new AvatarManager instance.
+   * @param {Object} world - World.
+   */
   constructor(world) {
     this.world = world;
     this.avatar = null;
@@ -54,6 +58,7 @@ export default class AvatarManager {
   /**
    * Initializes player, party, and default avatar rules from `manifest.player` & `manifest.byoc`.
    * @param {object} manifest
+   * @returns {*}
    */
   configureFromManifest(manifest = {}) {
     const p = manifest?.player || {};
@@ -84,6 +89,8 @@ export default class AvatarManager {
 
   /**
    * Create the avatar (once per game session).
+   * @param {string} [spriteType] - Sprite type.
+   * @returns {*}
    */
   createAvatar(spriteType = 'characters/male') {
     if (this.avatar) return this.avatar;
@@ -111,6 +118,7 @@ export default class AvatarManager {
    * (supports single hero, multi-protagonist switching, or promoting an NPC to playable).
    * @param {string} charId
    * @param {{ addToParty?: boolean, makeLeader?: boolean }} [opts]
+   * @returns {Promise<boolean>}
    */
   async setActiveCharacter(charId, opts = {}) {
     if (!charId) return false;
@@ -142,14 +150,26 @@ export default class AvatarManager {
     return true;
   }
 
+  /**
+   * Gets active character ID.
+   * @returns {*}
+   */
   getActiveCharacterId() {
     return this.activeCharacterId || this.party[0] || this.defaultCharacterId || null;
   }
 
+  /**
+   * Gets leader ID.
+   * @returns {*}
+   */
   getLeaderId() {
     return this.party[0] || this.activeCharacterId || this.defaultCharacterId || null;
   }
 
+  /**
+   * Gets followers.
+   * @returns {Array}
+   */
   getFollowers() {
     return this.party.length > 1 ? this.party.slice(1) : [];
   }
@@ -157,6 +177,7 @@ export default class AvatarManager {
   /**
    * Replaces the active party roster (`party[0]` becomes the leader).
    * @param {string[]} charIds
+   * @returns {Array}
    */
   setParty(charIds = []) {
     const unique = Array.from(new Set((Array.isArray(charIds) ? charIds : []).filter(Boolean)));
@@ -171,6 +192,7 @@ export default class AvatarManager {
   /**
    * Recruits a character into the party (if not already present and under `maxPartySize`).
    * @param {string} charId
+   * @returns {boolean}
    */
   addPartyMember(charId) {
     if (!charId) return false;
@@ -187,6 +209,7 @@ export default class AvatarManager {
   /**
    * Removes a character from the party. If the leader was removed, promotes the next member.
    * @param {string} charId
+   * @returns {boolean}
    */
   removePartyMember(charId) {
     const idx = this.party.indexOf(charId);
@@ -201,6 +224,7 @@ export default class AvatarManager {
   /**
    * Swaps the party leader by character ID or 0-based party index.
    * @param {string|number} charIdOrIndex
+   * @returns {boolean}
    */
   swapLeader(charIdOrIndex) {
     if (this.playerConfig?.allowLeaderSwap === false) return false;
@@ -223,6 +247,7 @@ export default class AvatarManager {
    * Applies a projected `.pxa` BYOC character onto the active avatar slot while
    * remembering the fallback character ID so the game can revert cleanly.
    * @param {object} projectedCharSpec
+   * @returns {Promise<boolean>}
    */
   async applyByocAvatar(projectedCharSpec) {
     if (!projectedCharSpec || typeof projectedCharSpec !== 'object') return false;
@@ -253,6 +278,7 @@ export default class AvatarManager {
 
   /**
    * Clears an active `.pxa` BYOC override and restores the game's default/previous character.
+   * @returns {Promise<boolean>}
    */
   async clearByocAvatar() {
     if (!this.byocApplied) return false;
@@ -275,6 +301,7 @@ export default class AvatarManager {
    * Place avatar in a map.
    * @param {string} mapId - Target map
    * @param {object} options - {x, y, facing} or {viaPortal}
+   * @returns {*}
    */
   placeInMap(mapId, options = {}) {
     const avatar = this.avatar;
@@ -340,6 +367,7 @@ export default class AvatarManager {
 
   /**
    * Remove avatar from current map (before loading new one).
+   * @param {string} mapId - Map ID.
    */
   removeFromMap(mapId) {
     const zone = this.world.getZone(mapId);
@@ -351,6 +379,8 @@ export default class AvatarManager {
 
   /**
    * Travel through a portal to another map or across a federated `pxz://` world boundary.
+   * @param {*} portal - Portal.
+   * @returns {Promise<null>}
    */
   async travelViaPortal(portal) {
     const dest = this.world?.portalManager?.resolveDestination?.(portal) || null;
@@ -402,6 +432,7 @@ export default class AvatarManager {
 
   /**
    * Save persistent state (for save games).
+   * @returns {Object}
    */
   serialize() {
     return {
@@ -420,6 +451,7 @@ export default class AvatarManager {
 
   /**
    * Restore persistent state (from save game).
+   * @param {Object} [data] - Data.
    */
   deserialize(data = {}) {
     this.state.inventory = data.inventory || [];

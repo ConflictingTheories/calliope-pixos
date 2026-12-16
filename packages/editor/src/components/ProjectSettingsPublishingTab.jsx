@@ -17,6 +17,11 @@ import { Badge, Button, Field, Input } from '@pixospritz/ui';
 
 const RARITY_OPTIONS = ['common', 'rare', 'epic', 'legendary'];
 
+/**
+ * Renders the ProjectSettingsPublishingTab component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function ProjectSettingsPublishingTab({
   values,
   onChange,

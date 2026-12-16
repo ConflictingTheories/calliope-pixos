@@ -62,6 +62,7 @@ export default class UiFocusManager {
   /**
    * Remove a modal focus lock by id.
    * @param {string} id
+   * @returns {boolean}
    */
   pop(id) {
     if (!id) return false;
@@ -91,6 +92,7 @@ export default class UiFocusManager {
 
   /**
    * Returns the topmost lock entry or null.
+   * @returns {null}
    */
   top() {
     return this._stack.length > 0 ? this._stack[this._stack.length - 1] : null;
@@ -157,6 +159,9 @@ export default class UiFocusManager {
     return () => this._listeners.delete(fn);
   }
 
+  /**
+   * Emits an event.
+   */
   _emit() {
     const state = {
       locked: this.isGameplayLocked(),

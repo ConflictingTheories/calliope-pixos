@@ -19,7 +19,11 @@ export const Mouse = {
   MOVE: 3,
 };
 
-// Degrees to Radians
+/**
+ * Degrees to Radians.
+ * @param {*} degrees - Degrees.
+ * @returns {number}
+ */
 function degToRad(degrees) {
   return (degrees * Math.PI) / 180;
 }
@@ -361,10 +365,21 @@ export const Direction = {
   },
 };
 
+/**
+ * Checks whether object.
+ * @param {Object} item - Item.
+ * @returns {boolean}
+ */
 export const isObject = item => {
   return item && typeof item === 'object' && !Array.isArray(item);
 };
 
+/**
+ * Merges deep.
+ * @param {*} target - Target.
+ * @param {...*} sources - Sources.
+ * @returns {*}
+ */
 export const mergeDeep = (target, ...sources) => {
   if (!sources.length) return target;
   const source = sources.shift();

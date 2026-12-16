@@ -18,6 +18,12 @@ import PropTypes from 'prop-types';
 import WebGL3DCanvas from '../../shared/WebGL3DCanvas.jsx';
 import './MapCanvas.css';
 
+/**
+ * Handles props equal.
+ * @param {*} prev - Prev.
+ * @param {Function} next - Next.
+ * @returns {boolean}
+ */
 function propsEqual(prev, next) {
   return (
     prev.viewMode === next.viewMode &&

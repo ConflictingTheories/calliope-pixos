@@ -15,6 +15,13 @@ import { Vector } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
 
 export default {
+  /**
+   * Initializes the instance.
+   * @param {*} from - From.
+   * @param {*} to - To.
+   * @param {number} length - Length.
+   * @param {Object} zone - Zone.
+   */
   init: function (from, to, length, zone) {
     this.zone = zone;
     this.from = new Vector(...from);
@@ -28,7 +35,11 @@ export default {
       sprite => sprite.pos.x === this.to.x && sprite.pos.y === this.to.y
     );
   },
-  // move
+  /**
+   * move.
+   * @param {number} time - Time.
+   * @returns {boolean}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     // Set facing & ensure walk animation is active
@@ -84,7 +95,10 @@ export default {
     }
     return false;
   },
-  // Trigger interactions in sprite when finished moving
+  /**
+   * Trigger interactions in sprite when finished moving.
+   * @returns {Promise<void>}
+   */
   onStep: async function () {
     if (this.spriteList.length === 0) this.completed = true;
     await Promise.all(

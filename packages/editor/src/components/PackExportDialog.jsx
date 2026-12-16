@@ -16,6 +16,11 @@ import {
   slugifyPackId,
 } from '../core/packs/packExporter.js';
 
+/**
+ * Renders the PackExportDialog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function PackExportDialog({
   open,
   onClose,

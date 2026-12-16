@@ -20,12 +20,24 @@ import RemotePackage from '../RemotePackage.js';
 
 // Helps Loads New Sprite Instance
 export class SpriteLoader {
+  /**
+   * Creates a new SpriteLoader instance.
+   * @param {Object} engine - Engine.
+   */
   constructor(engine) {
     this.engine = engine;
     this.definitions = [];
     this.instances = {};
   }
 
+  /**
+   * Loads the resource.
+   * @param {string} type - Type.
+   * @param {string} _spritzName - Spritz name.
+   * @param {*} afterLoad - After load.
+   * @param {*} runConfigure - Run configure.
+   * @returns {Promise<*>}
+   */
   async load(type, _spritzName, afterLoad, runConfigure) {
     debug('Loader', 'loading sprite from package: ' + type);
     const response = await RemotePackage.file(`sprites/${type}.json`).async('string');
@@ -59,7 +71,13 @@ export class SpriteLoader {
     return instance;
   }
 
-  // Load Sprite
+  /**
+   * Load Sprite.
+   * @param {*} zip - ZIP.
+   * @param {string} type - Type.
+   * @param {string} spritzName - Spritz name.
+   * @returns {Promise<*>}
+   */
   async loadFromZip(zip, type, spritzName) {
     debug('Loader', 'loading sprite from zip: ' + type + ' for ' + spritzName);
     let afterLoad = arguments[3];

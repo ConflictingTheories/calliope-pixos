@@ -51,6 +51,8 @@ export function resolveReferencePath(rawRef, fileSet) {
 
 /**
  * Normalizes a JSZip / zip.js filesystem / Map<string, string> into a flat list of { path, readText }.
+ * @param {string} source - Source.
+ * @returns {Array}
  */
 function normalizeSource(source) {
   if (!source) return [];

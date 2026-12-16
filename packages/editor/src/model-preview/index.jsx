@@ -60,6 +60,8 @@ function isMTLOnly(content, fileName) {
 /**
  * Decode GLTF JSON or GLB binary JSON chunk from a data URI so we can
  * inspect animations, skins, bone/joint hierarchies, meshes, and materials.
+ * @param {React.ReactNode} content - Content.
+ * @returns {Object|null}
  */
 function decodeGltfMetadata(content) {
   if (typeof content !== 'string' || !content.startsWith('data:')) return null;
@@ -157,6 +159,11 @@ function decodeGltfMetadata(content) {
   }
 }
 
+/**
+ * Renders the GltfPreview component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, onBakeToSprite }) {
   const canvasRef = useRef(null);
   const viewerRef = useRef(null);
@@ -705,6 +712,8 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
 /**
  * ModelPreview displays a 3D model using ObjModelViewer for OBJ files
  * or the offline WebGL2 renderer for GLTF/GLB.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function ModelPreview({
   content,

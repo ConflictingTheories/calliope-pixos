@@ -11,6 +11,12 @@
  *   • Full-Sheet Grid Auto-Slicer
  */
 
+/**
+ * Sanitizes texture key.
+ * @param {string} raw - Raw.
+ * @param {string} [fallback] - Fallback.
+ * @returns {*}
+ */
 function sanitizeTextureKey(raw, fallback = 'TILE') {
   const clean = String(raw || '')
     .replace(/\.[^.]+$/, '')
@@ -20,6 +26,12 @@ function sanitizeTextureKey(raw, fallback = 'TILE') {
   return clean || fallback;
 }
 
+/**
+ * Handles unique key.
+ * @param {*} base - Base.
+ * @param {Object} map - Map.
+ * @returns {string}
+ */
 function uniqueKey(base, map) {
   let key = sanitizeTextureKey(base);
   if (!(key in map)) return key;
@@ -30,6 +42,8 @@ function uniqueKey(base, map) {
 
 /**
  * Slice an entire tileset grid into named texture coordinates.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function autoSliceFullSheet({
   sheetWidth,
@@ -73,6 +87,8 @@ export function autoSliceFullSheet({
 
 /**
  * Parse Tiled JSON tileset (.tsj / .json) into PixoSpritz tileset fields.
+ * @param {string} jsonText - JSON text.
+ * @returns {Object}
  */
 export function parseTiledJson(jsonText) {
   const doc = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
@@ -165,6 +181,8 @@ export function parseTiledJson(jsonText) {
 /**
  * Parse Tiled XML tileset (.tsx) using lightweight regex/attribute extraction
  * so it works identically in browser and Node/Vitest environments.
+ * @param {string} xmlText - Xml text.
+ * @returns {Object}
  */
 export function parseTiledXml(xmlText) {
   const raw = String(xmlText || '');
@@ -251,6 +269,8 @@ export function parseTiledXml(xmlText) {
  * Parse Aseprite or TexturePacker JSON sprite/tileset atlas (.json).
  * Supports both hash (`frames: { name: { frame: {x,y,w,h} } }`) and
  * array (`frames: [ { filename, frame: {x,y,w,h} } ]`) formats.
+ * @param {string} jsonText - JSON text.
+ * @returns {Object}
  */
 export function parseAtlasJson(jsonText) {
   const doc = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
@@ -325,6 +345,8 @@ export function parseAtlasJson(jsonText) {
 /**
  * Auto-detect format (Tiled .tsx XML, Tiled .tsj JSON, Aseprite JSON,
  * or TexturePacker JSON) and parse into PixoSpritz tileset fields.
+ * @param {string} rawText - Raw text.
+ * @returns {*}
  */
 export function importThirdPartyTileset(rawText) {
   const trimmed = String(rawText || '').trim();

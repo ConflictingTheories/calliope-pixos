@@ -5,6 +5,11 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import './Message.css';
 
+/**
+ * Renders the Message component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function Message({
   type = 'info',
   showIcon = true,

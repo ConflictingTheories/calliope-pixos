@@ -41,6 +41,10 @@ import './onboarding/FirstTimeWizard.css';
 import './shell/EditorShell.css';
 import './shell/tabs.css';
 
+/**
+ * Renders the App component.
+ * @returns {JSX.Element}
+ */
 const App = () => {
   const toast = useToast();
   const { confirm, ConfirmDialog } = useConfirm();

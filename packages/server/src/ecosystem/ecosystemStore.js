@@ -14,17 +14,35 @@ import { createEmailTransport } from './emailTransport.js';
 
 const require = createRequire(import.meta.url);
 
+/**
+ * Handles HTTP error.
+ * @param {string} statusCode - Status code.
+ * @param {string} message - Message.
+ * @returns {*}
+ */
 function httpError(statusCode, message) {
   const err = new Error(message);
   err.statusCode = statusCode;
   return err;
 }
 
+/**
+ * Handles hash password.
+ * @param {*} password - Password.
+ * @param {string} [salt] - Salt.
+ * @returns {string}
+ */
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const derived = crypto.scryptSync(String(password), salt, 32).toString('hex');
   return `${salt}:${derived}`;
 }
 
+/**
+ * Verifies password.
+ * @param {*} password - Password.
+ * @param {*} stored - Stored.
+ * @returns {boolean}
+ */
 function verifyPassword(password, stored) {
   if (!stored || !stored.includes(':')) return false;
   const [salt, expectedHex] = stored.split(':');
@@ -45,6 +63,10 @@ const SHARED_ECOSYSTEM_JSON = path.resolve(
   'ecosystem.json'
 );
 
+/**
+ * Loads shared ecosystem seed.
+ * @returns {Object}
+ */
 function loadSharedEcosystemSeed() {
   try {
     if (fs.existsSync(SHARED_ECOSYSTEM_JSON)) {
@@ -69,6 +91,10 @@ const DEFAULT_UNIVERSES = SHARED_SEED.universes;
 const DEFAULT_CATALOG = SHARED_SEED.catalog;
 
 export class EcosystemStore {
+  /**
+   * Creates a new EcosystemStore instance.
+   * @param {Object} [options] - Options.
+   */
   constructor(options = {}) {
     this.filePath = options.filePath || null;
     this.storage =
@@ -94,6 +120,9 @@ export class EcosystemStore {
     }
   }
 
+  /**
+   * Initializes sqlite.
+   */
   _initSqlite() {
     const { DatabaseSync } = require('node:sqlite');
     if (this.filePath !== ':memory:') {
@@ -172,6 +201,11 @@ export class EcosystemStore {
     });
   }
 
+  /**
+   * Runs sqlite transaction.
+   * @param {Function} fn - Fn.
+   * @returns {*}
+   */
   _runSqliteTransaction(fn) {
     if (!this._db) return fn();
     this._db.exec('BEGIN');
@@ -189,6 +223,10 @@ export class EcosystemStore {
     }
   }
 
+  /**
+   * Handles upsert sqlite user.
+   * @param {*} user - User.
+   */
   _upsertSqliteUser(user) {
     if (!this._db || !user) return;
     this._db
@@ -196,6 +234,10 @@ export class EcosystemStore {
       .run(user.id, user.email, JSON.stringify(user));
   }
 
+  /**
+   * Handles upsert sqlite catalog.
+   * @param {Object} item - Item.
+   */
   _upsertSqliteCatalog(item) {
     if (!this._db || !item) return;
     this._db
@@ -203,6 +245,10 @@ export class EcosystemStore {
       .run(item.id, JSON.stringify(item));
   }
 
+  /**
+   * Handles upsert sqlite order.
+   * @param {*} order - Order.
+   */
   _upsertSqliteOrder(order) {
     if (!this._db || !order) return;
     this._db
@@ -210,6 +256,10 @@ export class EcosystemStore {
       .run(order.id, JSON.stringify(order));
   }
 
+  /**
+   * Handles upsert sqlite token.
+   * @param {*} tokenRecord - Token record.
+   */
   _upsertSqliteToken(tokenRecord) {
     if (!this._db || !tokenRecord) return;
     this._db
@@ -217,6 +267,10 @@ export class EcosystemStore {
       .run(tokenRecord.token, tokenRecord.orderId, JSON.stringify(tokenRecord));
   }
 
+  /**
+   * Handles upsert sqlite universe.
+   * @param {*} universe - Universe.
+   */
   _upsertSqliteUniverse(universe) {
     if (!this._db || !universe) return;
     this._db
@@ -224,6 +278,9 @@ export class EcosystemStore {
       .run(universe.id, JSON.stringify(universe));
   }
 
+  /**
+   * Closes and cleans up resources.
+   */
   close() {
     if (this._db) {
       this._db.close();
@@ -231,6 +288,9 @@ export class EcosystemStore {
     }
   }
 
+  /**
+   * Handles seed defaults.
+   */
   _seedDefaults() {
     for (const item of DEFAULT_CATALOG) {
       this.catalog.set(item.id, { ...item });
@@ -256,6 +316,9 @@ export class EcosystemStore {
     }
   }
 
+  /**
+   * Loads from disk.
+   */
   _loadFromDisk() {
     if (!this.filePath) return;
     try {
@@ -281,6 +344,9 @@ export class EcosystemStore {
     }
   }
 
+  /**
+   * Handles persist.
+   */
   _persist() {
     if (!this.filePath) return;
     if (this.storage === 'sqlite' && this._db) {
@@ -314,6 +380,11 @@ export class EcosystemStore {
     }
   }
 
+  /**
+   * Sanitizes user.
+   * @param {*} user - User.
+   * @returns {null}
+   */
   _sanitizeUser(user) {
     if (!user) return null;
     const safe = { ...user };
@@ -321,6 +392,11 @@ export class EcosystemStore {
     return safe;
   }
 
+  /**
+   * Dispatches receipt email.
+   * @param {*} receipt - Receipt.
+   * @param {*} [order] - Order.
+   */
   _dispatchReceiptEmail(receipt, order = null) {
     if (!this.emailTransport || typeof this.emailTransport.send !== 'function') {
       return;
@@ -346,6 +422,11 @@ export class EcosystemStore {
       .catch(() => {});
   }
 
+  /**
+   * Registers user.
+   * @param {Object} options - Options object.
+   * @returns {*}
+   */
   registerUser({ email, password, username, displayName, studioName = '' }) {
     const cleanEmail = String(email || '')
       .trim()
@@ -391,6 +472,11 @@ export class EcosystemStore {
     return this._sanitizeUser(record);
   }
 
+  /**
+   * Handles authenticate user.
+   * @param {Object} options - Options object.
+   * @returns {null}
+   */
   authenticateUser({ email, password }) {
     const cleanEmail = String(email || '')
       .trim()
@@ -406,10 +492,21 @@ export class EcosystemStore {
     return null;
   }
 
+  /**
+   * Gets user by ID.
+   * @param {string} userId - User ID.
+   * @returns {*}
+   */
   getUserById(userId) {
     return this._sanitizeUser(this.users.get(userId) || null);
   }
 
+  /**
+   * Updates creator profile.
+   * @param {string} userId - User ID.
+   * @param {Object} [patch] - Patch.
+   * @returns {*}
+   */
   updateCreatorProfile(userId, patch = {}) {
     const user = this.users.get(userId);
     if (!user) throw httpError(404, 'Account not found.');
@@ -430,6 +527,11 @@ export class EcosystemStore {
     return this._sanitizeUser(user);
   }
 
+  /**
+   * Searches catalog.
+   * @param {Object} [options] - Options object.
+   * @returns {Array}
+   */
   searchCatalog({ type = '', q = '', category = '', universe = '', featured = '' } = {}) {
     const query = String(q || '')
       .trim()
@@ -454,6 +556,12 @@ export class EcosystemStore {
     });
   }
 
+  /**
+   * Creates listing.
+   * @param {string} userId - User ID.
+   * @param {Object} [input] - Input.
+   * @returns {*}
+   */
   createListing(userId, input = {}) {
     const user = this.users.get(userId);
     if (!user) throw httpError(401, 'Creator account required to publish listings.');
@@ -535,6 +643,11 @@ export class EcosystemStore {
     return listing;
   }
 
+  /**
+   * Handles checkout.
+   * @param {Object} options - Options object.
+   * @returns {*}
+   */
   checkout({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
     const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
     if (uniqueIds.length === 0) {
@@ -652,6 +765,8 @@ export class EcosystemStore {
    * Creates a pending order for paid Stripe Checkout items. Entitlements and
    * download tokens are ONLY minted once `fulfillOrder()` is called from a
    * verified Stripe webhook.
+   * @param {Object} options - Options object.
+   * @returns {Object}
    */
   createPendingStripeOrder({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
     const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
@@ -710,6 +825,9 @@ export class EcosystemStore {
   /**
    * Marks a pending Stripe order as paid (idempotent) and issues signed
    * 24-hour download tokens + account entitlements.
+   * @param {string} orderId - Order ID.
+   * @param {Object} [stripeMeta] - Stripe meta.
+   * @returns {null}
    */
   fulfillOrder(orderId, stripeMeta = {}) {
     const order = this.orders.get(orderId);
@@ -789,6 +907,9 @@ export class EcosystemStore {
    * Revokes a refunded or disputed order: marks order status, invalidates all
    * download tokens tied to the order, and removes entitlements unless granted
    * by another active paid order.
+   * @param {string} orderId - Order ID.
+   * @param {string} [reason] - Reason.
+   * @returns {null}
    */
   revokeOrder(orderId, reason = 'refunded') {
     const order = this.orders.get(orderId);
@@ -835,6 +956,8 @@ export class EcosystemStore {
 
   /**
    * Marks an unpaid pending Stripe Checkout session as expired.
+   * @param {string} orderId - Order ID.
+   * @returns {*}
    */
   expireOrder(orderId) {
     const order = this.orders.get(orderId);
@@ -851,6 +974,8 @@ export class EcosystemStore {
 
   /**
    * Finds an order by Stripe payment intent ID or session ID.
+   * @param {Object} [options] - Options object.
+   * @returns {null}
    */
   findOrderByStripeRef({ orderId = null, paymentIntentId = null, stripeSessionId = null } = {}) {
     if (orderId && this.orders.has(orderId)) return this.orders.get(orderId);
@@ -861,6 +986,12 @@ export class EcosystemStore {
     return null;
   }
 
+  /**
+   * Resolves download token.
+   * @param {string} token - Token.
+   * @param {Object} [options] - Options object.
+   * @returns {Object|null}
+   */
   resolveDownloadToken(token, { incrementCount = true } = {}) {
     const record = this.downloadTokens.get(token);
     if (!record || record.revoked) return null;
@@ -898,6 +1029,13 @@ export class EcosystemStore {
     };
   }
 
+  /**
+   * Updates listing.
+   * @param {string} userId - User ID.
+   * @param {string} listingId - Listing ID.
+   * @param {Object} [patch] - Patch.
+   * @returns {*}
+   */
   updateListing(userId, listingId, patch = {}) {
     const user = this.users.get(userId);
     const listing = this.catalog.get(listingId);
@@ -932,6 +1070,12 @@ export class EcosystemStore {
     return listing;
   }
 
+  /**
+   * Deletes listing.
+   * @param {string} userId - User ID.
+   * @param {string} listingId - Listing ID.
+   * @returns {Object}
+   */
   deleteListing(userId, listingId) {
     const user = this.users.get(userId);
     const listing = this.catalog.get(listingId);
@@ -954,6 +1098,12 @@ export class EcosystemStore {
     return { ok: true, deletedId: listingId };
   }
 
+  /**
+   * Refreshes download token.
+   * @param {string} userId - User ID.
+   * @param {string} itemId - Item ID.
+   * @returns {Object}
+   */
   refreshDownloadToken(userId, itemId) {
     const user = this.users.get(userId);
     if (!user) {
@@ -990,6 +1140,11 @@ export class EcosystemStore {
     };
   }
 
+  /**
+   * Gets creator dashboard.
+   * @param {string} userId - User ID.
+   * @returns {Object}
+   */
   getCreatorDashboard(userId) {
     const user = this.users.get(userId);
     if (!user) throw httpError(404, 'Account not found.');
@@ -1044,10 +1199,20 @@ export class EcosystemStore {
     };
   }
 
+  /**
+   * Lists universes.
+   * @returns {Array}
+   */
   listUniverses() {
     return [...this.universes.values()];
   }
 
+  /**
+   * Creates universe.
+   * @param {string} userId - User ID.
+   * @param {Object} [input] - Input.
+   * @returns {*}
+   */
   createUniverse(userId, input = {}) {
     const user = this.users.get(userId);
     if (!user) throw httpError(401, 'Creator account required to found a shared universe.');
@@ -1076,10 +1241,18 @@ export class EcosystemStore {
     return universe;
   }
 
+  /**
+   * Lists announcements.
+   * @returns {*}
+   */
   listAnnouncements() {
     return this.announcements;
   }
 
+  /**
+   * Lists tutorials.
+   * @returns {*}
+   */
   listTutorials() {
     return this.tutorials;
   }

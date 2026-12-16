@@ -1,6 +1,7 @@
 import { getCellTopZ, updateAnimatedChunks } from '../ZoneMeshBuilder.js';
 import { resolveAtmosphereConfig } from '../atmospherePresets.js';
 
+/** Handles ensure sorted by y. @param {Array} arr - Arr. */
 function ensureSortedByY(arr) {
   for (let i = 1; i < arr.length; i++) {
     if (arr[i - 1].pos.y > arr[i].pos.y) {
@@ -10,6 +11,7 @@ function ensureSortedByY(arr) {
   }
 }
 
+/** Applies atmosphere. @param {Object} zone - Zone. @param {*} [atmOverride] - Atm override. */
 export function applyAtmosphere(zone, atmOverride = null) {
   const rm = zone.engine?.renderManager;
   if (!rm) return;
@@ -135,6 +137,7 @@ const POST_EFFECT_MAPPERS = [
   ],
 ];
 
+/** Applies post effects. @param {*} em - Em. @param {*} pp - Pp. @param {*} atm - Atm. @param {boolean} hasOverride - Has override. */
 function applyPostEffects(em, pp, atm, hasOverride) {
   if (!em || typeof em.clearEffects !== 'function' || typeof em.applyEffect !== 'function') return;
   const applyBloom = b => {
@@ -175,6 +178,7 @@ function applyPostEffects(em, pp, atm, hasOverride) {
   }
 }
 
+/** Handles trigger VFX hook. @param {Object} zone - Zone. @param {*} entity - Entity. @param {string} hookName - Hook name. @param {*} [fallbackPos] - Fallback pos. */
 export function triggerVfxHook(zone, entity, hookName, fallbackPos = null) {
   const ref = entity?.vfxHooks?.[hookName];
   if (!ref || typeof ref !== 'string') return;
@@ -203,6 +207,7 @@ export function triggerVfxHook(zone, entity, hookName, fallbackPos = null) {
   }
 }
 
+/** Handles spawn zone emitters. @param {Object} zone - Zone. */
 export function spawnZoneEmitters(zone) {
   const rm = zone.engine?.renderManager;
   const pm = rm?.particleManager;
@@ -305,6 +310,7 @@ export function spawnZoneEmitters(zone) {
   }
 }
 
+/** Resolves pass attrs. @param {*} rm - Rm. @param {*} shader - Shader. @param {*} picker - Picker. @param {*} shadow - Shadow. @returns {Object} */
 function resolvePassAttrs(rm, shader, picker, shadow) {
   const posAttr =
     rm.isShadowPass && shadow?.aVertexPosition >= 0
@@ -321,6 +327,7 @@ function resolvePassAttrs(rm, shader, picker, shadow) {
   return { posAttr, texAttr };
 }
 
+/** Resets flat normal. @param {WebGLRenderingContext} gl - GL. @param {*} rm - Rm. @param {*} shader - Shader. */
 function resetFlatNormal(gl, rm, shader) {
   if (
     !rm.isShadowPass &&
@@ -333,6 +340,7 @@ function resetFlatNormal(gl, rm, shader) {
   }
 }
 
+/** Draws row. @param {Object} zone - Zone. @param {number} row - Row. @param {*} selectedSet - Selected set. @param {*} highlight - Highlight. @param {*} rm - Rm. @param {*} shaderProgram - Shader program. @param {*} pickerProgram - Picker program. @param {WebGLRenderingContext} gl - GL. */
 export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pickerProgram, gl) {
   if (!zone.cellVertexPosBuf?.[row]) return;
   if (rm.isShadowPass && rm.shadowManager?.config?.castFromTerrain === false) return;
@@ -350,11 +358,9 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
     const vPos = vPosRow[cell];
     const vTex = vTexRow[cell];
     if (!vPos || !vTex || vPos.numItems === 0) continue;
-
     rm.bindBuffer(vPos, posAttr);
     rm.bindBuffer(vTex, texAttr);
     const id = pickingRow[cell];
-
     if (rm.isShadowPass && shadowProgram) {
       shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
     } else if (rm.isPickerPass) {
@@ -374,6 +380,7 @@ export function drawRow(zone, row, selectedSet, highlight, rm, shaderProgram, pi
   }
 }
 
+/** Draws cell. @param {Object} zone - Zone. @param {number} row - Row. @param {*} cell - Cell. */
 export function drawCell(zone, row, cell) {
   const rm = zone.engine.renderManager;
   const gl = zone.engine.gl;
@@ -406,6 +413,7 @@ export function drawCell(zone, row, cell) {
   gl.drawArrays(gl.TRIANGLES, 0, vPos.numItems);
 }
 
+/** Draws zone. @param {Object} zone - Zone. */
 export function drawZone(zone) {
   if (!zone.loaded) return;
 
@@ -446,7 +454,6 @@ export function drawZone(zone) {
   if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
     const isShadowPass = Boolean(rm.isShadowPass);
     const shadowProgram = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
-
     if (isShadowPass && shadowProgram) {
       if (rm.shadowManager?.config?.castFromTerrain !== false) {
         zone.tileset.texture.attach();
@@ -480,9 +487,7 @@ export function drawZone(zone) {
       rm.mvPopMatrix();
       return;
     }
-
     zone.tileset.texture.attach();
-
     if (zone.tileOverlay && shaderProgram.uUseTileOverlay) {
       const ovTex = zone.tileOverlay.syncToGL(gl);
       if (ovTex) {
@@ -497,13 +502,11 @@ export function drawZone(zone) {
         gl.activeTexture(gl.TEXTURE0);
       }
     }
-
     const timeSec =
       typeof performance !== 'undefined'
         ? performance.now() * 0.001
         : (zone.engine.time || 0) * 0.001;
     updateAnimatedChunks(zone.chunks, zone.tileset, timeSec, gl);
-
     for (const chunk of zone.chunks) {
       rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
       rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
@@ -536,7 +539,6 @@ export function drawZone(zone) {
       gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
       if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
     }
-
     if (shaderProgram.aVertexNormal !== -1 && shaderProgram.aVertexNormal !== undefined) {
       gl.disableVertexAttribArray(shaderProgram.aVertexNormal);
       gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
@@ -549,11 +551,9 @@ export function drawZone(zone) {
       gl.disableVertexAttribArray(shaderProgram.aVertexEmissive);
       gl.vertexAttrib1f(shaderProgram.aVertexEmissive, 0.0);
     }
-
     if (shaderProgram.uUseTileOverlay) {
       gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
     }
-
     for (let i = 0; i < zone.objectList.length; i++) {
       zone.objectList[i].draw();
     }

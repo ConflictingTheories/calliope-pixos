@@ -14,6 +14,11 @@ const DEFAULT_CONTROLS = [
   { action: 'Menu / Back', binding: 'Escape' },
 ];
 
+/**
+ * Formats binding value.
+ * @param {*} value - Value.
+ * @returns {string}
+ */
 function formatBindingValue(value) {
   if (Array.isArray(value)) return value.join(' / ');
   if (value && typeof value === 'object') {
@@ -24,6 +29,11 @@ function formatBindingValue(value) {
   return String(value ?? '');
 }
 
+/**
+ * Resolves controls list.
+ * @param {Object} manifest - Manifest.
+ * @returns {Array}
+ */
 export function resolveControlsList(manifest) {
   if (Array.isArray(manifest?.controls) && manifest.controls.length > 0) {
     return manifest.controls.map(item => ({
@@ -66,6 +76,11 @@ export function resolveControlsList(manifest) {
   return DEFAULT_CONTROLS;
 }
 
+/**
+ * Renders the PlayingView component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function PlayingView({
   frameRef,
   version,

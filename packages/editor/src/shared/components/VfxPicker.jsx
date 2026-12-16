@@ -28,6 +28,11 @@ const CATEGORY_COLORS = {
   custom: '#a78bfa',
 };
 
+/**
+ * Formats category label.
+ * @param {*} category - Category.
+ * @returns {string}
+ */
 function formatCategoryLabel(category) {
   return String(category || 'Other')
     .replace(/[_-]+/g, ' ')
@@ -38,6 +43,11 @@ function formatCategoryLabel(category) {
  * VfxPicker: unified picker for ambient particle emitters, all built-in
  * PixelVfxLibrary presets (grouped by category), and project `vfx/*.vfx.json`
  * files, with a lightweight live canvas particle preview.
+ */
+/**
+ * Renders the VfxPicker component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 export function VfxPicker({
   label = 'VFX / Emitter',

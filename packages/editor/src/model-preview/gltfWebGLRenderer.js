@@ -59,6 +59,11 @@ const MAX_JOINTS = 64;
 // Pure GLB / GLTF 2.0 Parser (Works in Browser & Node.js)
 // ---------------------------------------------------------------------------
 
+/**
+ * Decodes base64 to bytes.
+ * @param {*} b64 - B64.
+ * @returns {Uint8Array}
+ */
 function decodeBase64ToBytes(b64) {
   if (typeof Buffer !== 'undefined') {
     const buf = Buffer.from(b64, 'base64');
@@ -70,6 +75,11 @@ function decodeBase64ToBytes(b64) {
   return out;
 }
 
+/**
+ * Decodes data uri bytes.
+ * @param {string} uri - Uri.
+ * @returns {null}
+ */
 function decodeDataUriBytes(uri) {
   const comma = uri.indexOf(',');
   if (comma < 0) return null;
@@ -81,6 +91,13 @@ function decodeDataUriBytes(uri) {
   return new TextEncoder().encode(decodeURIComponent(payload));
 }
 
+/**
+ * Reads accessor.
+ * @param {string} json - JSON.
+ * @param {*} buffers - Buffers.
+ * @param {number} accessorIndex - Accessor index.
+ * @returns {TypedCtor|null}
+ */
 function readAccessor(json, buffers, accessorIndex) {
   const acc = json.accessors?.[accessorIndex];
   if (!acc) return null;
@@ -140,6 +157,13 @@ function readAccessor(json, buffers, accessorIndex) {
   return out;
 }
 
+/**
+ * Handles accessor to float32.
+ * @param {string} json - JSON.
+ * @param {*} buffers - Buffers.
+ * @param {number} accessorIndex - Accessor index.
+ * @returns {null}
+ */
 function accessorToFloat32(json, buffers, accessorIndex) {
   const raw = readAccessor(json, buffers, accessorIndex);
   if (!raw) return null;
@@ -157,6 +181,12 @@ function accessorToFloat32(json, buffers, accessorIndex) {
   return out;
 }
 
+/**
+ * Computes flat normals.
+ * @param {*} positions - Positions.
+ * @param {Array} indices - Indices.
+ * @returns {*}
+ */
 function computeFlatNormals(positions, indices) {
   const normals = new Float32Array(positions.length);
   const triCount = indices ? indices.length / 3 : positions.length / 9;
@@ -482,6 +512,8 @@ export function parseGltfAsset(source) {
 
 /**
  * Parses a Wavefront .mtl material library string into a map of material defs.
+ * @param {string} mtlText - Mtl text.
+ * @returns {*}
  */
 function parseMtlText(mtlText) {
   const materials = {};
@@ -517,6 +549,10 @@ function parseMtlText(mtlText) {
  * normalized asset structure as `parseGltfAsset`, so WebGL2 viewing,
  * orbit/zoom, wireframe, and 2.5HD sprite baking work identically for
  * .obj/.mtl, .glb, and .gltf.
+ * @param {string} objText - OBJ text.
+ * @param {string} [mtlText] - Mtl text.
+ * @param {Object} [texturesMap] - Textures map.
+ * @returns {*}
  */
 export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
   if (typeof objText !== 'string' || !objText.trim()) {
@@ -741,6 +777,9 @@ export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
 
 /**
  * Unified 3D model parser supporting .glb, .gltf, and .obj (+ optional .mtl & textures).
+ * @param {string} source - Source.
+ * @param {Object} [options] - Options.
+ * @returns {*}
  */
 export function parse3DModelAsset(source, options = {}) {
   const { fileName = '', mtlText = '', textures = {} } = options;
@@ -772,6 +811,10 @@ export function parse3DModelAsset(source, options = {}) {
 /**
  * Evaluates a GLTF asset's node world matrices and skin joint matrices at a given
  * animation clip and timestamp. Pure JS (runs in Browser and Node).
+ * @param {*} asset - Asset.
+ * @param {number} [clipNameOrIndex] - Clip name or index.
+ * @param {number} [timeSec] - Time sec.
+ * @returns {Object}
  */
 export function evaluateGltfPose(asset, clipNameOrIndex = null, timeSec = 0) {
   const nodeCount = asset.nodes.length;
@@ -900,6 +943,11 @@ export function evaluateGltfPose(asset, clipNameOrIndex = null, timeSec = 0) {
   return { worldMatrices, skinMatrices };
 }
 
+/**
+ * Computes asset bounds.
+ * @param {*} asset - Asset.
+ * @returns {Object}
+ */
 function computeAssetBounds(asset) {
   const pose = evaluateGltfPose(asset, null, 0);
   let minX = Infinity,
@@ -1140,6 +1188,13 @@ const FRAG_SHADER = `
   }
 `;
 
+/**
+ * Compiles shader.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {string} type - Type.
+ * @param {string} src - Src.
+ * @returns {*}
+ */
 function compileShader(gl, type, src) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, src);
@@ -1152,6 +1207,13 @@ function compileShader(gl, type, src) {
   return shader;
 }
 
+/**
+ * Creates program.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} vertSrc - Vert src.
+ * @param {*} fragSrc - Frag src.
+ * @returns {*}
+ */
 function createProgram(gl, vertSrc, fragSrc) {
   const vs = compileShader(gl, gl.VERTEX_SHADER, vertSrc);
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc);
@@ -1169,6 +1231,12 @@ function createProgram(gl, vertSrc, fragSrc) {
   return prog;
 }
 
+/**
+ * Creates texture from image.
+ * @param {WebGLRenderingContext} gl - GL.
+ * @param {*} img - Img.
+ * @returns {*}
+ */
 function createTextureFromImage(gl, img) {
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1182,6 +1250,12 @@ function createTextureFromImage(gl, img) {
   return tex;
 }
 
+/**
+ * Decodes image element.
+ * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * @param {string} mimeType - Mime type.
+ * @returns {Promise}
+ */
 function decodeImageElement(bytes, mimeType) {
   return new Promise((resolve, reject) => {
     const blob = new Blob([bytes], { type: mimeType || 'image/png' });
@@ -1202,6 +1276,10 @@ function decodeImageElement(bytes, mimeType) {
 /**
  * Creates a self-contained WebGL2 (with WebGL1 fallback) viewer & sprite baker
  * attached to a `<canvas>` element.
+ * @param {HTMLCanvasElement} canvas - Canvas.
+ * @param {*} asset - Asset.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
  */
 export function createGltfWebGLViewer(canvas, asset, options = {}) {
   const gl =

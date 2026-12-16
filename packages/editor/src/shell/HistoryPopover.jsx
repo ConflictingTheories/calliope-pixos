@@ -18,6 +18,11 @@ import { Button } from '@pixospritz/ui/studio';
 
 const MAX_VISIBLE_ENTRIES = 6;
 
+/**
+ * Renders the ScopeSection component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function ScopeSection({ title, scopeKey, undoEntries, redoEntries, onUndoScope, onRedoScope }) {
   const canUndo = undoEntries.length > 0;
   const canRedo = redoEntries.length > 0;
@@ -106,6 +111,11 @@ ScopeSection.propTypes = {
   onRedoScope: PropTypes.func,
 };
 
+/**
+ * Renders the HistoryPopover component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function HistoryPopover({
   disabled = false,
   historyStacks = null,

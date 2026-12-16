@@ -47,6 +47,14 @@ static void glfw_mouse_button_callback(GLFWwindow* window, int button, int actio
 static void glfw_cursor_pos_callback(GLFWwindow* window, double xpos, double ypos);
 static void glfw_framebuffer_size_callback(GLFWwindow* window, int width, int height);
 
+/**
+ * Init for platform.
+ * @param width Width.
+ * @param height Height.
+ * @param title Title.
+ * @param fullscreen Fullscreen.
+ * @return PlatformContext* result.
+ */
 PlatformContext* platform_init(int width, int height, const char* title, bool fullscreen) {
     PlatformContext* ctx = (PlatformContext*)calloc(1, sizeof(PlatformContext));
     if (!ctx) {
@@ -138,6 +146,10 @@ PlatformContext* platform_init(int width, int height, const char* title, bool fu
     return ctx;
 }
 
+/**
+ * Platform shutdown.
+ * @param ctx Ctx.
+ */
 void platform_shutdown(PlatformContext* ctx) {
     if (!ctx) return;
     
@@ -150,6 +162,11 @@ void platform_shutdown(PlatformContext* ctx) {
     free(ctx);
 }
 
+/**
+ * Get display info for platform.
+ * @param ctx Ctx.
+ * @param info Info.
+ */
 void platform_get_display_info(PlatformContext* ctx, PlatformDisplayInfo* info) {
     if (!ctx || !info) return;
     
@@ -167,32 +184,60 @@ void platform_get_display_info(PlatformContext* ctx, PlatformDisplayInfo* info) 
     }
 }
 
+/**
+ * Swap buffers for platform.
+ * @param ctx Ctx.
+ */
 void platform_swap_buffers(PlatformContext* ctx) {
     if (!ctx || !ctx->window) return;
     glfwSwapBuffers(ctx->window);
 }
 
+/**
+ * Poll events for platform.
+ * @param ctx Ctx.
+ */
 void platform_poll_events(PlatformContext* ctx) {
     if (!ctx) return;
     glfwPollEvents();
 }
 
+/**
+ * Close for platform should.
+ * @param ctx Ctx.
+ * @return bool result.
+ */
 bool platform_should_close(PlatformContext* ctx) {
     if (!ctx || !ctx->window) return true;
     return glfwWindowShouldClose(ctx->window);
 }
 
+/**
+ * Set input callback for platform.
+ * @param ctx Ctx.
+ * @param callback Callback.
+ * @param user_data User data.
+ */
 void platform_set_input_callback(PlatformContext* ctx, PlatformInputCallback callback, void* user_data) {
     if (!ctx) return;
     ctx->input_callback = callback;
     ctx->input_user_data = user_data;
 }
 
+/**
+ * Get time for platform.
+ * @param ctx Ctx.
+ * @return double result.
+ */
 double platform_get_time(PlatformContext* ctx) {
     if (!ctx) return 0.0;
     return glfwGetTime() - ctx->start_time;
 }
 
+/**
+ * Platform sleep.
+ * @param ms Ms.
+ */
 void platform_sleep(int ms) {
 #ifdef _WIN32
     Sleep(ms);
@@ -201,16 +246,30 @@ void platform_sleep(int ms) {
 #endif
 }
 
+/**
+ * Platform make current.
+ * @param ctx Ctx.
+ */
 void platform_make_current(PlatformContext* ctx) {
     if (!ctx || !ctx->window) return;
     glfwMakeContextCurrent(ctx->window);
 }
 
+/**
+ * Set vsync for platform.
+ * @param ctx Ctx.
+ * @param enabled Enabled.
+ */
 void platform_set_vsync(PlatformContext* ctx, bool enabled) {
     if (!ctx) return;
     glfwSwapInterval(enabled ? 1 : 0);
 }
 
+/**
+ * Get glfw window for platform.
+ * @param ctx Ctx.
+ * @return void* result.
+ */
 void* platform_get_glfw_window(PlatformContext* ctx) {
     if (!ctx) return NULL;
     return ctx->window;
@@ -218,6 +277,14 @@ void* platform_get_glfw_window(PlatformContext* ctx) {
 
 /* GLFW Callbacks */
 
+/**
+ * Glfw key callback.
+ * @param window Window.
+ * @param key Key.
+ * @param scancode Scancode.
+ * @param action Action.
+ * @param mods Mods.
+ */
 static void glfw_key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
     (void)scancode;
     (void)mods;
@@ -244,6 +311,13 @@ static void glfw_key_callback(GLFWwindow* window, int key, int scancode, int act
     ctx->input_callback(&event, ctx->input_user_data);
 }
 
+/**
+ * Glfw mouse button callback.
+ * @param window Window.
+ * @param button Button.
+ * @param action Action.
+ * @param mods Mods.
+ */
 static void glfw_mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
     (void)mods;
     
@@ -263,6 +337,12 @@ static void glfw_mouse_button_callback(GLFWwindow* window, int button, int actio
     ctx->input_callback(&event, ctx->input_user_data);
 }
 
+/**
+ * Glfw cursor pos callback.
+ * @param window Window.
+ * @param xpos Xpos.
+ * @param ypos Ypos.
+ */
 static void glfw_cursor_pos_callback(GLFWwindow* window, double xpos, double ypos) {
     PlatformContext* ctx = (PlatformContext*)glfwGetWindowUserPointer(window);
     if (!ctx || !ctx->input_callback) return;
@@ -280,6 +360,12 @@ static void glfw_cursor_pos_callback(GLFWwindow* window, double xpos, double ypo
     }
 }
 
+/**
+ * Glfw framebuffer size callback.
+ * @param window Window.
+ * @param width Width.
+ * @param height Height.
+ */
 static void glfw_framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     PlatformContext* ctx = (PlatformContext*)glfwGetWindowUserPointer(window);
     if (!ctx) return;

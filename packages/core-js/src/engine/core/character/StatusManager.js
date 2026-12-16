@@ -34,6 +34,10 @@ export default class StatusManager {
     }
   }
 
+  /**
+   * Registers template.
+   * @param {*} def - Def.
+   */
   registerTemplate(def) {
     if (def && def.id) this.catalog.set(def.id, def);
   }
@@ -91,12 +95,21 @@ export default class StatusManager {
     return entry;
   }
 
+  /**
+   * Removes the value.
+   * @param {string} statusId - Status ID.
+   * @returns {*}
+   */
   remove(statusId) {
     const removed = this.active.delete(statusId);
     if (removed) this.onChange?.();
     return removed;
   }
 
+  /**
+   * Clears the current state.
+   * @param {*} [category] - Category.
+   */
   clear(category = null) {
     let changed = false;
     if (!category) {
@@ -113,14 +126,28 @@ export default class StatusManager {
     if (changed) this.onChange?.();
   }
 
+  /**
+   * Checks whether the value.
+   * @param {string} statusId - Status ID.
+   * @returns {boolean}
+   */
   has(statusId) {
     return this.active.has(statusId);
   }
 
+  /**
+   * Gets the value.
+   * @param {string} statusId - Status ID.
+   * @returns {*}
+   */
   get(statusId) {
     return this.active.get(statusId) || null;
   }
 
+  /**
+   * Gets all.
+   * @returns {Array}
+   */
   getAll() {
     return Array.from(this.active.values());
   }
@@ -240,6 +267,10 @@ export default class StatusManager {
     return { overlays, tint };
   }
 
+  /**
+   * Handles serialize.
+   * @returns {Array}
+   */
   serialize() {
     return Array.from(this.active.values()).map(st => ({
       ...st,
@@ -247,6 +278,10 @@ export default class StatusManager {
     }));
   }
 
+  /**
+   * Handles deserialize.
+   * @param {Array} [list] - List.
+   */
   deserialize(list = []) {
     this.active.clear();
     if (!Array.isArray(list)) return;

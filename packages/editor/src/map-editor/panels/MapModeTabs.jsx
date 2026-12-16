@@ -22,6 +22,11 @@ const MODES = [
   { id: 'skybox', label: 'Sky & Mode', glyph: '☁', hint: 'Map skybox shader and game mode' },
 ];
 
+/**
+ * Renders the MapModeTabs component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function MapModeTabs({
   editorMode,
   onSelectMode,

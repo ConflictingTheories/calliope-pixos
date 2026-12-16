@@ -16,6 +16,15 @@ import { Direction } from '@Engine/utils/enums.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 
 export default {
+  /**
+   * Initializes the instance.
+   * @param {string} fromZoneId - From zone ID.
+   * @param {*} from - From.
+   * @param {string} toZoneId - To zone ID.
+   * @param {*} to - To.
+   * @param {number} length - Length.
+   * @returns {Promise<void>}
+   */
   init: async function (fromZoneId, from, toZoneId, to, length) {
     // When changing zones we fade out of the current zone, load the new zone(s)
     // and then fade back in. This makes the transition smoother and hides
@@ -94,6 +103,11 @@ export default {
       });
     }
   },
+  /**
+   * Advances by one tick.
+   * @param {number} time - Time.
+   * @returns {boolean}
+   */
   tick: function (time) {
     if (!this.toZone.loaded || !this.fromZone.loaded) return;
     // Set facing

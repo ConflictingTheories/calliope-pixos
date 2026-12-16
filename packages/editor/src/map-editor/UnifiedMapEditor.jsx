@@ -50,6 +50,7 @@ import {
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
 
+/** Renders the UnifiedMapEditor component. @param {Object} props - Component props. @returns {JSX.Element} */
 function UnifiedMapEditor({
   content,
   onSave,
@@ -141,6 +142,7 @@ function UnifiedMapEditor({
 
   const mapHistory = useMapHistory({ onRestore: restoreSnapshot, onRegisterUndoHandler });
 
+  /** Pushes history. @param {*} newCells - New cells. @param {*} newHeights - New heights. @param {*} newAttributes - New attributes. @param {Object} [extras] - Extras. @param {Object} [options] - Options. */
   function pushHistory(newCells, newHeights, newAttributes, extras = {}, options = {}) {
     const snapshot = {
       cells: JSON.parse(JSON.stringify(newCells)),
@@ -488,6 +490,7 @@ function UnifiedMapEditor({
     ]
   );
 
+  /** Handles save. @returns {Promise<void>} */
   async function handleSave() {
     const mapData = buildMapSaveDocument(map, {
       cells,

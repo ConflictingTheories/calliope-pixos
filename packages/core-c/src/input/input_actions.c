@@ -21,6 +21,13 @@
 #define DEFAULT_DEAD_ZONE 0.15f
 
 /* Helper to add a binding */
+/**
+ * Adds binding.
+ * @param manager Manager.
+ * @param action Action.
+ * @param type Type.
+ * @param code Code.
+ */
 static void add_binding(InputActionManager* manager, GameAction action, 
                         InputBindingType type, int code) {
     ActionMapping* mapping = &manager->mappings[action];
@@ -35,6 +42,10 @@ static void add_binding(InputActionManager* manager, GameAction action,
     binding->dead_zone = DEFAULT_DEAD_ZONE;
 }
 
+/**
+ * Init for input action.
+ * @param manager Manager.
+ */
 void input_action_init(InputActionManager* manager) {
     memset(manager, 0, sizeof(InputActionManager));
     
@@ -119,6 +130,10 @@ void input_action_init(InputActionManager* manager) {
     printf("[Input] Action manager initialized with default bindings\n");
 }
 
+/**
+ * Update for input action.
+ * @param manager Manager.
+ */
 void input_action_update(InputActionManager* manager) {
     /* Save previous state for edge detection */
     memcpy(manager->prev_actions, manager->actions, sizeof(manager->actions));
@@ -133,6 +148,11 @@ void input_action_update(InputActionManager* manager) {
     }
 }
 
+/**
+ * Input action process event.
+ * @param manager Manager.
+ * @param event Event.
+ */
 void input_action_process_event(InputActionManager* manager, PlatformInputEvent* event) {
     if (!manager || !event) return;
     
@@ -236,26 +256,56 @@ void input_action_process_event(InputActionManager* manager, PlatformInputEvent*
     }
 }
 
+/**
+ * Input action pressed.
+ * @param manager Manager.
+ * @param action Action.
+ * @return bool result.
+ */
 bool input_action_pressed(InputActionManager* manager, GameAction action) {
     if (!manager || action >= GAME_ACTION_COUNT) return false;
     return manager->actions[action].pressed;
 }
 
+/**
+ * Input action just pressed.
+ * @param manager Manager.
+ * @param action Action.
+ * @return bool result.
+ */
 bool input_action_just_pressed(InputActionManager* manager, GameAction action) {
     if (!manager || action >= GAME_ACTION_COUNT) return false;
     return manager->actions[action].just_pressed;
 }
 
+/**
+ * Input action just released.
+ * @param manager Manager.
+ * @param action Action.
+ * @return bool result.
+ */
 bool input_action_just_released(InputActionManager* manager, GameAction action) {
     if (!manager || action >= GAME_ACTION_COUNT) return false;
     return manager->actions[action].just_released;
 }
 
+/**
+ * Input action value.
+ * @param manager Manager.
+ * @param action Action.
+ * @return float result.
+ */
 float input_action_value(InputActionManager* manager, GameAction action) {
     if (!manager || action >= GAME_ACTION_COUNT) return 0.0f;
     return manager->actions[action].value;
 }
 
+/**
+ * Get movement for input action.
+ * @param manager Manager.
+ * @param x X.
+ * @param y Y.
+ */
 void input_action_get_movement(InputActionManager* manager, float* x, float* y) {
     if (!manager || !x || !y) return;
     
@@ -280,6 +330,12 @@ void input_action_get_movement(InputActionManager* manager, float* x, float* y) 
     }
 }
 
+/**
+ * Get camera for input action.
+ * @param manager Manager.
+ * @param x X.
+ * @param y Y.
+ */
 void input_action_get_camera(InputActionManager* manager, float* x, float* y) {
     if (!manager || !x || !y) return;
     
@@ -291,17 +347,34 @@ void input_action_get_camera(InputActionManager* manager, float* x, float* y) {
     }
 }
 
+/**
+ * Bind for input action.
+ * @param manager Manager.
+ * @param action Action.
+ * @param type Type.
+ * @param code Code.
+ */
 void input_action_bind(InputActionManager* manager, GameAction action,
                        InputBindingType type, int code) {
     if (!manager || action >= GAME_ACTION_COUNT) return;
     add_binding(manager, action, type, code);
 }
 
+/**
+ * Clear bindings for input action.
+ * @param manager Manager.
+ * @param action Action.
+ */
 void input_action_clear_bindings(InputActionManager* manager, GameAction action) {
     if (!manager || action >= GAME_ACTION_COUNT) return;
     manager->mappings[action].binding_count = 0;
 }
 
+/**
+ * Load config for input action.
+ * @param manager Manager.
+ * @param filepath Filepath.
+ */
 void input_action_load_config(InputActionManager* manager, const char* filepath) {
     (void)manager;
     (void)filepath;
@@ -309,6 +382,11 @@ void input_action_load_config(InputActionManager* manager, const char* filepath)
     printf("[Input] Config loading not yet implemented: %s\n", filepath);
 }
 
+/**
+ * Save config for input action.
+ * @param manager Manager.
+ * @param filepath Filepath.
+ */
 void input_action_save_config(InputActionManager* manager, const char* filepath) {
     (void)manager;
     (void)filepath;

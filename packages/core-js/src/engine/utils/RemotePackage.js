@@ -1,6 +1,11 @@
 import Resources from './resources.js';
 
 const RemotePackage = {
+  /**
+   * Handles file.
+   * @param {string} path - Path.
+   * @returns {Array|Object}
+   */
   file(path) {
     if (path instanceof RegExp) return [];
     if (typeof path !== 'string') {
@@ -34,6 +39,11 @@ const RemotePackage = {
     };
   },
 
+  /**
+   * Checks whether the value.
+   * @param {string} path - Path.
+   * @returns {Promise<boolean>}
+   */
   async has(path) {
     const response = await fetch(Resources.packageRequestUrl(path), { method: 'HEAD' });
     return response.ok && !response.headers.get('content-type')?.includes('text/html');

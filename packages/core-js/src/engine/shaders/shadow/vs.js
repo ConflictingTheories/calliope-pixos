@@ -14,6 +14,7 @@
 /**
  * Shadow depth pass vertex shader.
  * Projects vertices into directional light clip space for shadow map generation.
+ * @returns {string}
  */
 export default function vs() {
   return `

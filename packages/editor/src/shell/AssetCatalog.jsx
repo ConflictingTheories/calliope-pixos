@@ -36,6 +36,11 @@ import {
   Zap,
 } from 'lucide-react';
 
+/**
+ * Renders the CategoryIcon component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function CategoryIcon({ category, size = 15 }) {
   switch (category) {
     case 'maps':
@@ -70,16 +75,31 @@ function CategoryIcon({ category, size = 15 }) {
   }
 }
 
+/**
+ * Handles matches search.
+ * @param {string} search - Search.
+ * @param {...*} fields - Fields.
+ * @returns {boolean}
+ */
 const matchesSearch = (search, ...fields) =>
   !search || fields.join(' ').toLowerCase().includes(search);
 
-/** A small "modified since export" / "in sync" status dot. */
+/**
+ * A small "modified since export" / "in sync" status dot.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function SyncDot({ sync }) {
   const state = sync || 'ok';
   const label = state === 'warn' ? 'Modified since export' : 'In sync with export';
   return <span className={`asset-catalog__sync ${state}`} title={label} aria-label={label} />;
 }
 
+/**
+ * Renders the AssetCatalog component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function AssetCatalog({
   categories = [],
   recentPaths = [],

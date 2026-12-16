@@ -170,12 +170,20 @@ export const BYOC_TARGET_MODES = [
   },
 ];
 
+/**
+ * Gets role meta.
+ * @param {string} roleId - Role ID.
+ * @returns {*}
+ */
 export function getRoleMeta(roleId) {
   return CHARACTER_ROLES.find(r => r.id === roleId) || CHARACTER_ROLES.find(r => r.id === 'npc');
 }
 
 /**
  * Normalizes `manifest.player` and `manifest.byoc` into a predictable editor/runtime structure.
+ * @param {Object} [manifest] - Manifest.
+ * @param {Array} [rosterEntries] - Roster entries.
+ * @returns {Object}
  */
 export function normalizePlayerConfig(manifest = null, rosterEntries = []) {
   const rawPlayer = manifest?.player || {};
@@ -215,6 +223,12 @@ export function normalizePlayerConfig(manifest = null, rosterEntries = []) {
  * Infers a character's effective role cleanly even for legacy `characters/*.json` files
  * that predate the explicit `role` field.
  */
+/**
+ * Handles infer character role.
+ * @param {Object} [charData] - Char data.
+ * @param {*} [playerConfig] - Player config.
+ * @returns {string}
+ */
 export function inferCharacterRole(charData = {}, playerConfig = null) {
   if (charData?.role && CHARACTER_ROLES.some(r => r.id === charData.role)) {
     return charData.role;
@@ -244,6 +258,9 @@ export function inferCharacterRole(charData = {}, playerConfig = null) {
 /**
  * Groups roster entries into Playable & Party, NPCs & Cast, and Enemies & Bosses,
  * annotating each entry with live party/leader/BYOC badges.
+ * @param {Array} [rosterEntries] - Roster entries.
+ * @param {*} [playerConfig] - Player config.
+ * @returns {*}
  */
 export function groupRosterByRole(rosterEntries = [], playerConfig = null) {
   const cfg = playerConfig || normalizePlayerConfig(null, rosterEntries);
@@ -298,6 +315,9 @@ export function groupRosterByRole(rosterEntries = [], playerConfig = null) {
 
 /**
  * Generates concise, accurate PixoScript examples for controlling or recruiting this character.
+ * @param {Object} [charData] - Char data.
+ * @param {*} [playerConfig] - Player config.
+ * @returns {string}
  */
 export function buildCharacterScriptSnippet(charData = {}, playerConfig = null) {
   const id = charData?.id || 'hero';

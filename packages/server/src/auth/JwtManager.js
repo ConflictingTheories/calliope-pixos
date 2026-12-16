@@ -34,6 +34,7 @@ export class JwtManager {
   /**
    * Generate a random secret for development
    * @private
+   * @returns {string}
    */
   _generateDefaultSecret() {
     return crypto.randomBytes(32).toString('hex');
@@ -42,6 +43,8 @@ export class JwtManager {
   /**
    * Base64url encode
    * @private
+   * @param {Object} data - Data.
+   * @returns {string}
    */
   _base64UrlEncode(data) {
     const json = typeof data === 'string' ? data : JSON.stringify(data);
@@ -55,6 +58,8 @@ export class JwtManager {
   /**
    * Base64url decode
    * @private
+   * @param {string} str - Str.
+   * @returns {string}
    */
   _base64UrlDecode(str) {
     str = str.replace(/-/g, '+').replace(/_/g, '/');
@@ -65,6 +70,8 @@ export class JwtManager {
   /**
    * Create HMAC-SHA256 signature
    * @private
+   * @param {Object} data - Data.
+   * @returns {string}
    */
   _sign(data) {
     return crypto
@@ -198,6 +205,9 @@ export class JwtManager {
  * Token store for tracking active tokens (optional revocation support)
  */
 export class TokenStore {
+  /**
+   * Creates a new TokenStore instance.
+   */
   constructor() {
     /** @type {Set<string>} */
     this.revokedTokens = new Set();

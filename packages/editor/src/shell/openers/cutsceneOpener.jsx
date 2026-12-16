@@ -1,5 +1,10 @@
 import { reportSaveOk, reportSaveError } from '../saveStatus.js';
 
+/**
+ * Creates cutscene asset loader.
+ * @param {Object} options - Options object.
+ * @returns {Function}
+ */
 function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
   return async path => {
     try {
@@ -104,6 +109,11 @@ function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
   };
 }
 
+/**
+ * Opens cutscene tool entry.
+ * @param {Object} options - Options object.
+ * @returns {Promise<void>}
+ */
 export async function openCutsceneToolEntry({
   entry,
   zip,
@@ -155,6 +165,11 @@ export async function openCutsceneToolEntry({
   );
 }
 
+/**
+ * Saves VFX payload.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>}
+ */
 export async function saveVfxPayload({
   vfxData,
   currentPath = null,
@@ -190,6 +205,11 @@ export async function saveVfxPayload({
   return targetPath;
 }
 
+/**
+ * Saves new cutscene.
+ * @param {Object} options - Options object.
+ * @returns {Promise<*>}
+ */
 export async function saveNewCutscene({
   data,
   findEntryByPath,

@@ -15,6 +15,13 @@ import { Vector } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
 
 export default {
+  /**
+   * Initializes the instance.
+   * @param {*} from - From.
+   * @param {*} facing - Facing.
+   * @param {Object} world - World.
+   * @returns {Promise<void>}
+   */
   init: async function (from, facing, world) {
     this.world = world;
     this.from = new Vector(...from);
@@ -42,7 +49,10 @@ export default {
     // Trigger
     this.interact();
   },
-  // Trigger interactions in sprites
+  /**
+   * Trigger interactions in sprites.
+   * @returns {Promise<void>}
+   */
   interact: async function () {
     if (this.spriteList.length === 0 && this.objectList.length === 0) {
       this.completed = true;
@@ -77,17 +87,28 @@ export default {
       this.completed = true;
     }
   },
-  // Callback to clear interaction
+  /**
+   * Callback to clear interaction.
+   * @param {Object} result - Result.
+   */
   finish: function (result) {
     if (result) this.completed = true;
   },
-  // check input and completion
+  /**
+   * check input and completion.
+   * @param {number} time - Time.
+   * @returns {*}
+   */
   tick: function (time) {
     if (!this.loaded) return;
     this.checkInput(time);
     return this.completed; // loop
   },
-  // Handle Keyboard
+  /**
+   * Handle Keyboard.
+   * @param {number} time - Time.
+   * @returns {null}
+   */
   checkInput: function (time) {
     if (time > this.lastKey + Math.max(Number(this.length) || 0, 200)) {
       switch (this.sprite.engine.inputManager.keyboard.lastPressed('q')) {

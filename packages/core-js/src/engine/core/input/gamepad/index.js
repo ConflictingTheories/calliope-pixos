@@ -167,19 +167,29 @@ export class GamePad {
     this.initOptions();
   }
 
-  // initialize widget
+  /**
+   * initialize widget.
+   * @param {Object} [options] - Options.
+   */
   initOptions(options = {}) {
     this.setOptions(options);
     this.resize();
     this.loadCanvas();
   }
 
-  // attach external event listener (spliced into)
+  /**
+   * attach external event listener (spliced into).
+   * @param {Function} listener - Listener.
+   * @returns {*}
+   */
   attachListener(listener) {
     return this.listeners.push(listener);
   }
 
-  // removed an attached external event listener
+  /**
+   * removed an attached external event listener.
+   * @param {string} id - ID.
+   */
   removeListener(id) {
     this.listeners.splice(id - 1, 1);
   }
@@ -227,7 +237,9 @@ export class GamePad {
     this.controller.init();
   }
 
-  // setup canvas
+  /**
+   * setup canvas.
+   */
   loadCanvas() {
     let { controller, width, height } = this;
     if (this.engine?.gp) {
@@ -268,7 +280,10 @@ export class GamePad {
     this.ready = false;
   }
 
-  // Apply options
+  /**
+   * Apply options.
+   * @param {Object} options - Options.
+   */
   setOptions(options) {
     Object.keys(this).forEach(key => {
       if (options[key] !== undefined) {
@@ -278,7 +293,10 @@ export class GamePad {
     });
   }
 
-  // debounce
+  /**
+   * debounce.
+   * @returns {boolean}
+   */
   debounce() {
     let { controller, buttonsLayout } = this;
     let t = this.lastKey;
@@ -292,12 +310,20 @@ export class GamePad {
     return t < this.lastKey;
   }
 
-  // debounce and check key
+  /**
+   * debounce and check key.
+   * @param {string} key - Key.
+   * @returns {boolean}
+   */
   keyPressed(key) {
     return this.map[key] === 1 && this.debounce();
   }
 
-  // Event Listener
+  /**
+   * Event Listener.
+   * @param {Event} e - E.
+   * @returns {*}
+   */
   listen(e) {
     let { touches, controller, buttonsLayout } = this;
     if (e.type) {
@@ -597,7 +623,9 @@ export class GamePad {
     return this.map;
   }
 
-  // Draw
+  /**
+   * Draw.
+   */
   render() {
     // Don't clear the entire HUD canvas - menus and other HUD elements are already drawn
     // Only redraw the gamepad controls on top of existing HUD content
@@ -612,7 +640,9 @@ export class GamePad {
     this.controller.buttons.draw();
   }
 
-  // debug information
+  /**
+   * debug information.
+   */
   debug() {
     let { touches } = this;
     this.dy = 30;
@@ -630,7 +660,9 @@ export class GamePad {
     }
   }
 
-  // map trace output
+  /**
+   * map trace output.
+   */
   trace() {
     let { map } = this;
     this.dy = 30;
@@ -648,7 +680,11 @@ export class GamePad {
     }
   }
 
-  // get position with correct offset
+  /**
+   * get position with correct offset.
+   * @param {HTMLElement} element - Element.
+   * @returns {Object}
+   */
   getPosition(element) {
     let xPosition = 0;
     let yPosition = 0;
@@ -661,7 +697,9 @@ export class GamePad {
     return { x: xPosition, y: yPosition };
   }
 
-  // disable scroll while touching canvas
+  /**
+   * disable scroll while touching canvas.
+   */
   enableScroll() {
     document.body.removeEventListener('touchmove', this.preventDefault);
     if (this.engine.gp && this.engine.gp.canvas) {
@@ -670,7 +708,9 @@ export class GamePad {
     }
   }
 
-  // reenable once done
+  /**
+   * reenable once done.
+   */
   disableScroll() {
     document.body.addEventListener('touchmove', this.preventDefault, { passive: false });
     // Also prevent scrolling on the canvas itself
@@ -680,7 +720,10 @@ export class GamePad {
     }
   }
 
-  // stop event
+  /**
+   * stop event.
+   * @param {Event} e - E.
+   */
   preventDefault(e) {
     e.preventDefault();
     e.stopPropagation();

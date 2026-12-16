@@ -15,6 +15,14 @@ import Event from '@Engine/core/queue/event.js';
 
 // Helps Loads New Event Instance
 export class EventLoader {
+  /**
+   * Creates a new EventLoader instance.
+   * @param {Object} engine - Engine.
+   * @param {string} type - Type.
+   * @param {Array} args - Args.
+   * @param {Object} world - World.
+   * @param {Function} callback - Callback.
+   */
   constructor(engine, type, args, world, callback) {
     this.engine = engine;
     this.type = type;
@@ -37,7 +45,11 @@ export class EventLoader {
       }
     );
   }
-  // Load Internal Action
+  /**
+   * Load Internal Action.
+   * @param {string} type - Type.
+   * @returns {Promise<*>}
+   */
   async load(type) {
     let afterLoad = arguments[1];
     let runConfigure = arguments[2];

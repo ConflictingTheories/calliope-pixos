@@ -5,6 +5,11 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import './ButtonGroup.css';
 
+/**
+ * Renders the ButtonGroup component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function ButtonGroup({
   children,
   size,

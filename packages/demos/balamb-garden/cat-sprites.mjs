@@ -93,10 +93,23 @@ const PALETTES = {
 // ---------------------------------------------------------------------------
 // Pixel Buffer Helpers
 // ---------------------------------------------------------------------------
+/**
+ * Creates buf.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @returns {Object}
+ */
 function createBuf(width, height) {
   return { width, height, data: new Uint8ClampedArray(width * height * 4) };
 }
 
+/**
+ * Sets px.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} c - C.
+ */
 function setPx(buf, x, y, c) {
   const ix = Math.round(x);
   const iy = Math.round(y);
@@ -117,11 +130,27 @@ function setPx(buf, x, y, c) {
   buf.data[idx + 3] = Math.min(255, Math.round(buf.data[idx + 3] + (c[3] ?? 255) * (1 - buf.data[idx + 3] / 255)));
 }
 
+/**
+ * Gets alpha.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {number}
+ */
 function getAlpha(buf, x, y) {
   if (x < 0 || x >= buf.width || y < 0 || y >= buf.height) return 0;
   return buf.data[(y * buf.width + x) * 4 + 3];
 }
 
+/**
+ * Handles fill ellipse fn.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} colorFn - Color fn.
+ */
 function fillEllipseFn(buf, cx, cy, rx, ry, colorFn) {
   const minX = Math.floor(cx - rx - 1);
   const maxX = Math.ceil(cx + rx + 1);
@@ -140,6 +169,15 @@ function fillEllipseFn(buf, cx, cy, rx, ry, colorFn) {
   }
 }
 
+/**
+ * Draws rounded rect.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} w - W.
+ * @param {*} h - H.
+ * @param {string} color - Color.
+ */
 function drawRoundedRect(buf, x, y, w, h, color) {
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
@@ -154,6 +192,13 @@ function drawRoundedRect(buf, x, y, w, h, color) {
   }
 }
 
+/**
+ * Draws thick curve.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {Array} points - Points.
+ * @param {number} radius - Radius.
+ * @param {*} colorFn - Color fn.
+ */
 function drawThickCurve(buf, points, radius, colorFn) {
   const steps = Math.max(12, points.length * 10);
   for (let s = 0; s <= steps; s++) {
@@ -186,6 +231,17 @@ function drawThickCurve(buf, points, radius, colorFn) {
   }
 }
 
+/**
+ * Draws triangle ear.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {string} dir - Dir.
+ * @param {number} height - Height.
+ * @param {*} halfW - Half w.
+ * @param {*} outerColorFn - Outer color fn.
+ * @param {*} innerColorFn - Inner color fn.
+ */
 function drawTriangleEar(buf, cx, cy, dir, height, halfW, outerColorFn, innerColorFn) {
   for (let row = 0; row < height; row++) {
     const t = row / Math.max(1, height - 1);
@@ -201,6 +257,11 @@ function drawTriangleEar(buf, cx, cy, dir, height, halfW, outerColorFn, innerCol
   }
 }
 
+/**
+ * Applies pixel outline.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {string} outlineColor - Outline color.
+ */
 function applyPixelOutline(buf, outlineColor) {
   const { width, height, data } = buf;
   const copy = new Uint8ClampedArray(data);
@@ -223,6 +284,15 @@ function applyPixelOutline(buf, outlineColor) {
   }
 }
 
+/**
+ * Handles blit shadow.
+ * @param {*} dst - Dst.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {number} [alpha] - Alpha.
+ */
 function blitShadow(dst, cx, cy, rx, ry, alpha = 78) {
   const { width, height } = dst;
   for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
@@ -236,6 +306,13 @@ function blitShadow(dst, cx, cy, rx, ry, alpha = 78) {
   }
 }
 
+/**
+ * Handles blit cell.
+ * @param {*} sheet - Sheet.
+ * @param {*} cellX - Cell x.
+ * @param {*} cellY - Cell y.
+ * @param {*} cellBuf - Cell buf.
+ */
 function blitCell(sheet, cellX, cellY, cellBuf) {
   const ox = cellX * CELL;
   const oy = cellY * CELL;
@@ -258,6 +335,14 @@ function blitCell(sheet, cellX, cellY, cellBuf) {
 // ---------------------------------------------------------------------------
 // Feline Fur & Marking Shading Functions
 // ---------------------------------------------------------------------------
+/**
+ * Handles shade fur.
+ * @param {*} pal - Pal.
+ * @param {number} dx - Dx.
+ * @param {number} dy - Dy.
+ * @param {boolean} [isTabbyStripe] - Is tabby stripe.
+ * @returns {*}
+ */
 function shadeFur(pal, dx, dy, isTabbyStripe = false) {
   if (isTabbyStripe) return pal.stripeDark;
   const light = -dx * 0.45 - dy * 0.55;
@@ -267,6 +352,13 @@ function shadeFur(pal, dx, dy, isTabbyStripe = false) {
   return pal.coatDark;
 }
 
+/**
+ * Handles shade white.
+ * @param {*} pal - Pal.
+ * @param {number} dx - Dx.
+ * @param {number} dy - Dy.
+ * @returns {*}
+ */
 function shadeWhite(pal, dx, dy) {
   const light = -dx * 0.35 - dy * 0.55;
   if (light > 0.18) return pal.whiteHi;
@@ -274,6 +366,13 @@ function shadeWhite(pal, dx, dy) {
   return pal.whiteShadow;
 }
 
+/**
+ * Draws tail curve.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} pal - Pal.
+ * @param {Array} points - Points.
+ * @param {number} [rBase] - R base.
+ */
 function drawTailCurve(buf, pal, points, rBase = 2.4) {
   drawThickCurve(
     buf,
@@ -292,6 +391,14 @@ function drawTailCurve(buf, pal, points, rBase = 2.4) {
 // ---------------------------------------------------------------------------
 // Expressive Cat Face & Head Builder (reused cleanly across animations)
 // ---------------------------------------------------------------------------
+/**
+ * Draws cat head.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} pal - Pal.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {Object} [options] - Options object.
+ */
 function drawCatHead(
   buf,
   pal,
@@ -484,7 +591,15 @@ function drawCatHead(
   }
 }
 
-// Collar + Bow / Bandana + Bell
+/**
+ * Collar + Bow / Bandana + Bell.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} pal - Pal.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {number} [bellOffsetX] - Bell offset x.
+ * @param {string} [facing] - Facing.
+ */
 function drawCollar(buf, pal, cx, cy, bellOffsetX = 0, facing = 'S') {
   if (facing === 'N') {
     drawRoundedRect(buf, cx - 5, cy, 10, 2, pal.collarMain);
@@ -524,6 +639,13 @@ function drawCollar(buf, pal, cx, cy, bellOffsetX = 0, facing = 'S') {
 // ---------------------------------------------------------------------------
 // Floating Cute Pixel VFX Overlays (drawn cleanly AFTER body outline)
 // ---------------------------------------------------------------------------
+/**
+ * Draws heart.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {number} [scale] - Scale.
+ */
 function drawHeart(buf, cx, cy, scale = 1) {
   const cOuter = [232, 62, 118, 255];
   const cHi = [255, 174, 204, 255];
@@ -545,6 +667,12 @@ function drawHeart(buf, cx, cy, scale = 1) {
   }
 }
 
+/**
+ * Draws music note.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ */
 function drawMusicNote(buf, cx, cy) {
   const gold = [255, 224, 92, 255];
   const edge = [164, 96, 16, 255];
@@ -562,6 +690,13 @@ function drawMusicNote(buf, cx, cy) {
   }
 }
 
+/**
+ * Draws sleep z.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {boolean} [big] - Big.
+ */
 function drawSleepZ(buf, cx, cy, big = false) {
   const col = [245, 240, 255, 255];
   const rim = [42, 56, 108, 255];
@@ -581,6 +716,13 @@ function drawSleepZ(buf, cx, cy, big = false) {
 // ---------------------------------------------------------------------------
 // 12 Distinct Choreographed Cell Renderers
 // ---------------------------------------------------------------------------
+/**
+ * Renders walk cell.
+ * @param {*} pal - Pal.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderWalkCell(pal, dir, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -662,6 +804,12 @@ function renderWalkCell(pal, dir, frame) {
   return buf;
 }
 
+/**
+ * Renders idle cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderIdleCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -698,6 +846,12 @@ function renderIdleCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders sleep cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderSleepCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -737,6 +891,12 @@ function renderSleepCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders groom cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderGroomCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -771,6 +931,12 @@ function renderGroomCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders stretch cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderStretchCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -815,6 +981,12 @@ function renderStretchCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders pounce cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderPounceCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -865,6 +1037,12 @@ function renderPounceCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders happy cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderHappyCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -899,6 +1077,12 @@ function renderHappyCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders meow cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderMeowCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -931,6 +1115,12 @@ function renderMeowCell(pal, frame) {
   return buf;
 }
 
+/**
+ * Renders belly roll cell.
+ * @param {*} pal - Pal.
+ * @param {number} frame - Frame.
+ * @returns {*}
+ */
 function renderBellyRollCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
   const cx = 24;
@@ -976,6 +1166,11 @@ function renderBellyRollCell(pal, frame) {
 // ---------------------------------------------------------------------------
 // High-Detail 64x64 -> 128x128 Pixel Art Portrait Generator
 // ---------------------------------------------------------------------------
+/**
+ * Renders cat portrait buf.
+ * @param {*} pal - Pal.
+ * @returns {*}
+ */
 function renderCatPortraitBuf(pal) {
   const W = 64;
   const buf = createBuf(W, W);
@@ -1145,6 +1340,11 @@ function renderCatPortraitBuf(pal) {
 // ---------------------------------------------------------------------------
 // Public Sheet, Portrait & Sprite v2 Config Builders
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate cat sprite sheet.
+ * @param {string} [variant] - Variant.
+ * @returns {*}
+ */
 export function generateCatSpriteSheet(variant = 'tuxedo') {
   const pal = PALETTES[variant] || PALETTES.tuxedo;
   const sheet = createBuf(CELL * COLS, CELL * ROWS);
@@ -1167,11 +1367,21 @@ export function generateCatSpriteSheet(variant = 'tuxedo') {
   return encodePng(CELL * COLS, CELL * ROWS, sheet.data);
 }
 
+/**
+ * Handles generate cat portrait.
+ * @param {string} [variant] - Variant.
+ * @returns {*}
+ */
 export function generateCatPortrait(variant = 'tuxedo') {
   const pal = PALETTES[variant] || PALETTES.tuxedo;
   return renderCatPortraitBuf(pal);
 }
 
+/**
+ * Builds cat sprite config.
+ * @param {string} [variant] - Variant.
+ * @returns {Object}
+ */
 export function buildCatSpriteConfig(variant = 'tuxedo') {
   const pal = PALETTES[variant] || PALETTES.tuxedo;
   const row = r =>

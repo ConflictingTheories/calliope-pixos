@@ -39,6 +39,10 @@ const config = {
     production: { ...sharedUrls },
   },
 
+  /**
+   * Returns the active configuration.
+   * @returns {*}
+   */
   get current() {
     return this.urls[this.environment];
   },

@@ -5,6 +5,13 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/**
+ * Create for camera.
+ * @param position Position.
+ * @param target Target.
+ * @param up Up.
+ * @return Camera result.
+ */
 Camera camera_create(vec3 position, vec3 target, vec3 up) {
     Camera cam;
     cam.position = position;
@@ -25,11 +32,19 @@ Camera camera_create(vec3 position, vec3 target, vec3 up) {
     return cam;
 }
 
+/**
+ * Look at for camera.
+ * @param camera Camera.
+ */
 void camera_look_at(Camera* camera) {
     vec3 eye = vec3_add(camera->position, camera->shake_offset);
     camera->view_matrix = mat4_look_at(eye, camera->target, camera->up);
 }
 
+/**
+ * Update view from angles for camera.
+ * @param camera Camera.
+ */
 void camera_update_view_from_angles(Camera* camera) {
     float x = camera->target.x + camera->distance * cosf(camera->pitch) * cosf(camera->yaw);
     float y = camera->target.y + camera->distance * cosf(camera->pitch) * sinf(camera->yaw);
@@ -38,6 +53,12 @@ void camera_update_view_from_angles(Camera* camera) {
     camera_look_at(camera);
 }
 
+/**
+ * Rotate for camera.
+ * @param camera Camera.
+ * @param dx Dx.
+ * @param dy Dy.
+ */
 void camera_rotate(Camera* camera, float dx, float dy) {
     camera->yaw += dx;
     camera->pitch += dy;
@@ -53,6 +74,11 @@ void camera_rotate(Camera* camera, float dx, float dy) {
     camera_update_view_from_angles(camera);
 }
 
+/**
+ * Zoom for camera.
+ * @param camera Camera.
+ * @param delta Delta.
+ */
 void camera_zoom(Camera* camera, float delta) {
     camera->distance -= delta;
     if (camera->distance < 0.1f) {
@@ -61,6 +87,12 @@ void camera_zoom(Camera* camera, float delta) {
     camera_update_view_from_angles(camera);
 }
 
+/**
+ * Pan for camera.
+ * @param camera Camera.
+ * @param dx Dx.
+ * @param dy Dy.
+ */
 void camera_pan(Camera* camera, float dx, float dy) {
     vec3 right = vec3_normalize(vec3_cross(vec3_sub(camera->target, camera->position), camera->up));
     vec3 pan_up = vec3_normalize(vec3_cross(right, vec3_sub(camera->target, camera->position)));
@@ -74,18 +106,35 @@ void camera_pan(Camera* camera, float dx, float dy) {
     camera_update_view_from_angles(camera);
 }
 
+/**
+ * Start shake for camera.
+ * @param camera Camera.
+ * @param intensity Intensity.
+ * @param duration Duration.
+ */
 void camera_start_shake(Camera* camera, float intensity, float duration) {
     camera->shake_intensity = intensity;
     camera->shake_duration = duration;
     camera->shake_timer = duration;
 }
 
+/**
+ * Follow for camera.
+ * @param camera Camera.
+ * @param target Target.
+ * @param smooth Smooth.
+ */
 void camera_follow(Camera* camera, vec3* target, float smooth) {
     camera->follow_target = target;
     camera->follow_smooth = smooth;
     camera->is_following = (target != NULL);
 }
 
+/**
+ * Update for camera.
+ * @param camera Camera.
+ * @param delta_time Delta time.
+ */
 void camera_update(Camera* camera, float delta_time) {
     // Update follow
     if (camera->is_following && camera->follow_target) {

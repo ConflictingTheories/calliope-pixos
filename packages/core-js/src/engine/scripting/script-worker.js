@@ -26,6 +26,11 @@ const pendingCapabilities = new Map();
 let capSeq = 0;
 const CAPABILITY_TIMEOUT_MS = 10000;
 
+/**
+ * Handles serialize.
+ * @param {*} value - Value.
+ * @returns {string}
+ */
 function serialize(value) {
   try {
     return JSON.parse(JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? String(v) : v)));
@@ -34,7 +39,12 @@ function serialize(value) {
   }
 }
 
-/** Bridge for host-mediated capabilities: posts to the host and awaits reply. */
+/**
+ * Bridge for host-mediated capabilities: posts to the host and awaits reply.
+ * @param {string} runId - Run ID.
+ * @param {string} name - Name.
+ * @returns {Function}
+ */
 function makeHostBridge(runId, name) {
   return (...args) => {
     const reqId = `${runId}:${name}:${++capSeq}`;
@@ -58,6 +68,11 @@ function makeHostBridge(runId, name) {
   };
 }
 
+/**
+ * Handles run.
+ * @param {string} msg - Msg.
+ * @returns {Promise<void>}
+ */
 async function handleRun(msg) {
   const { id, script, capabilities = [] } = msg;
 

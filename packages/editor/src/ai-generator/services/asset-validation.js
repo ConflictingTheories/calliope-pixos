@@ -15,6 +15,9 @@ import { measureSpritesheetMetrics } from './image-postprocessor.js';
 /**
  * Validate sprite configuration JSON
  * Fixes common issues and ensures frame coordinates are correct
+ * @param {Object} config - Config.
+ * @param {string} [layoutName] - Layout name.
+ * @returns {Object}
  */
 export function validateSpriteConfig(config, layoutName = 'character4') {
   const errors = [];
@@ -124,6 +127,11 @@ export function validateSpriteConfig(config, layoutName = 'character4') {
  * Pre-commit pixel validation gate for processed spritesheets.
  * Checks dimensions, corner transparency (alpha===0), per-frame opaque ratio (3%-85%),
  * and foot-baseline Y variance (<= 2px).
+ * @param {*} rgba - RGBA.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {Object} [options] - Options.
+ * @returns {Object}
  */
 export function validateSpritesheetPixels(rgba, width, height, options = {}) {
   const layout = options.layout || ASSET_LAYOUTS.tacticalUnitSprite;
@@ -183,6 +191,8 @@ export function validateSpritesheetPixels(rgba, width, height, options = {}) {
 
 /**
  * Validate cutscene script content (SpritzCut 2.0 + VN & Live 3D Stage Mode).
+ * @param {React.ReactNode} content - Content.
+ * @returns {Object}
  */
 export function validateCutscene(content) {
   const errors = [];
@@ -260,6 +270,8 @@ export function validateCutscene(content) {
 
 /**
  * Validate PixosScript (Lua) content with block-balance & syntax verification.
+ * @param {React.ReactNode} content - Content.
+ * @returns {Object}
  */
 export function validateScript(content) {
   const errors = [];
@@ -338,6 +350,8 @@ export function validateScript(content) {
 
 /**
  * Validate manifest.json
+ * @param {Object} manifest - Manifest.
+ * @returns {Object}
  */
 export function validateManifest(manifest) {
   const errors = [];
@@ -372,6 +386,9 @@ export function validateManifest(manifest) {
  * Post-process portrait image to ensure clean result
  * - Center crop to square
  * - Remove any extra elements outside the portrait area
+ * @param {*} base64 - Base64.
+ * @param {number} [targetSize] - Target size.
+ * @returns {Promise<Promise>}
  */
 export async function processPortraitImage(base64, targetSize = 256) {
   return new Promise((resolve, reject) => {
@@ -411,6 +428,9 @@ export async function processPortraitImage(base64, targetSize = 256) {
 /**
  * Removes solid or checkerboard background from an AI-generated spritesheet
  * and packs each cell cleanly into exact grid-aligned target cells.
+ * @param {*} base64 - Base64.
+ * @param {*} layout - Layout.
+ * @returns {Promise<Promise>}
  */
 export async function processSpritesheetImage(base64, layout) {
   const { sheetSize, tileSize, directions, framesPerDirection } = layout;
@@ -486,6 +506,9 @@ export async function processSpritesheetImage(base64, layout) {
 
 /**
  * Analyze generated spritesheet for quality issues
+ * @param {*} base64 - Base64.
+ * @param {*} layout - Layout.
+ * @returns {Promise<Promise>}
  */
 export async function analyzeSpritesheet(base64, layout) {
   const issues = [];

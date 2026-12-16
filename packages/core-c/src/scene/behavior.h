@@ -58,16 +58,34 @@ typedef struct BehaviorSet {
     char onUpdate[256];
 } BehaviorSet;
 
-// Initialize empty behavior set
+/**
+ * Initialize empty behavior set.
+ * @param bs Bs.
+ */
 void behavior_set_init(BehaviorSet* bs);
 
-// Add a behavior (returns false if full)
+/**
+ * Add a behavior (returns false if full).
+ * @param bs Bs.
+ * @param type Type.
+ * @param id Id.
+ * @return bool result.
+ */
 bool behavior_set_add(BehaviorSet* bs, BehaviorType type, const char* id);
 
-// Find behavior by ID (returns NULL if not found)
+/**
+ * Find behavior by ID (returns NULL if not found).
+ * @param bs Bs.
+ * @param id Id.
+ * @return Behavior* result.
+ */
 Behavior* behavior_set_find(BehaviorSet* bs, const char* id);
 
-// Check if object has any behaviors or hooks
+/**
+ * Check if object has any behaviors or hooks.
+ * @param bs Bs.
+ * @return bool result.
+ */
 bool behavior_set_has_any(const BehaviorSet* bs);
 
 #endif // BEHAVIOR_H

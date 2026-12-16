@@ -7,6 +7,11 @@ import './Nav.css';
 
 const NavContext = createContext(null);
 
+/**
+ * Renders the Nav component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Nav({
   children,
   activeKey,

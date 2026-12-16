@@ -15,11 +15,15 @@
  */
 
 /**
+ * Handles empty map.
  * @typedef {Object} MapDocument
  * @property {Object} meta
  * @property {Array<Array<*>>} cells
  * @property {Array<Array<number>>} heights
  * @property {Array} attributes
+ * @param {number} [width] - Width.
+ * @param {number} [height] - Height.
+ * @returns {Object}
  */
 
 export function emptyMap(width = 16, height = 16) {
@@ -71,6 +75,9 @@ export function parseMapDocument(content) {
 /**
  * Attach the sidecar files (cells.json / heights.json) produced by
  * the app-level save path.
+ * @param {Object} doc - Doc.
+ * @param {Object} [options] - Options object.
+ * @returns {*}
  */
 export function attachSidecars(doc, { cellsJson, heightsJson } = {}) {
   if (typeof cellsJson === 'string') {
@@ -92,7 +99,11 @@ export function attachSidecars(doc, { cellsJson, heightsJson } = {}) {
   return normalizeMapDocument(doc);
 }
 
-/** Ensure rectangular grids and coherent dimensions. */
+/**
+ * Ensure rectangular grids and coherent dimensions.
+ * @param {Object} doc - Doc.
+ * @returns {*}
+ */
 export function normalizeMapDocument(doc) {
   const height = doc.cells.length;
   const width = height > 0 ? Math.max(...doc.cells.map(r => (Array.isArray(r) ? r.length : 0))) : 0;
@@ -121,6 +132,7 @@ export function normalizeMapDocument(doc) {
  * Typed semantic checks.  Malformed cells produce typed issues
  * instead of exceptions.
  * @returns {Array<{severity:string, code:string, message:string, at?:string}>}
+ * @param {Object} doc - Doc.
  */
 export function validateMapDocument(doc) {
   const issues = [];
@@ -175,7 +187,11 @@ export function validateMapDocument(doc) {
   return issues;
 }
 
-/** Split into the three-file save layout used by the app shell. */
+/**
+ * Split into the three-file save layout used by the app shell.
+ * @param {Object} doc - Doc.
+ * @returns {Object}
+ */
 export function serializeMapDocument(doc) {
   const { cells, heights, attributes, meta } = normalizeMapDocument({
     ...doc,
@@ -272,6 +288,9 @@ export function buildMapSaveDocument(meta, state = {}) {
  * fields it edits. Matches the engine light model (see scene/zone.js):
  * id, pos, color [r,g,b] 0-255, density (intensity), enabled.
  * Unknown extra fields are preserved.
+ * @param {*} light - Light.
+ * @param {number} [idx] - Idx.
+ * @returns {Object}
  */
 export function normalizeLight(light, idx = 0) {
   const source = light && typeof light === 'object' ? light : {};
@@ -307,7 +326,11 @@ export function normalizeLight(light, idx = 0) {
   };
 }
 
-/** `[r,g,b]` (0-255 or 0-1) -> `#rrggbb` for `<input type="color">`. */
+/**
+ * `[r,g,b]` (0-255 or 0-1) -> `#rrggbb` for `<input type="color">`.
+ * @param {*} rgb - RGB.
+ * @returns {string}
+ */
 export function rgbToHex(rgb) {
   const arr = Array.isArray(rgb) ? rgb : [];
   const isNorm =
@@ -319,7 +342,11 @@ export function rgbToHex(rgb) {
   return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
-/** `#rrggbb` -> `[r,g,b]` (0-255). */
+/**
+ * `#rrggbb` -> `[r,g,b]` (0-255).
+ * @param {*} hex - Hex.
+ * @returns {Array}
+ */
 export function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return [255, 255, 255];
@@ -372,7 +399,11 @@ export function resolveAssetPath(ref, paths = [], { fromPath = '' } = {}) {
   return null;
 }
 
-/** Collapse `.` / `..` / duplicate slashes in a package-relative path. */
+/**
+ * Collapse `.` / `..` / duplicate slashes in a package-relative path.
+ * @param {string} path - Path.
+ * @returns {string}
+ */
 export function normalizePackagePath(path) {
   const out = [];
   for (const part of String(path || '').split('/')) {
@@ -418,7 +449,11 @@ export function textureCellUV(tileset, name, { imageSize, inset = false } = {}) 
   };
 }
 
-/** Split the flat `[geom, tex, z, …]` tile triplet array into layer objects. */
+/**
+ * Split the flat `[geom, tex, z, …]` tile triplet array into layer objects.
+ * @param {*} tileArray - Tile array.
+ * @returns {*}
+ */
 export function tileLayers(tileArray) {
   const layers = [];
   if (!Array.isArray(tileArray)) return layers;
@@ -432,7 +467,11 @@ export function tileLayers(tileArray) {
   return layers;
 }
 
-/** Inverse of tileLayers — back to the flat triplet array. */
+/**
+ * Inverse of tileLayers — back to the flat triplet array.
+ * @param {Array} [layers] - Layers.
+ * @returns {*}
+ */
 export function layersToTileArray(layers = []) {
   const out = [];
   for (const layer of layers) {
@@ -441,7 +480,13 @@ export function layersToTileArray(layers = []) {
   return out;
 }
 
-/** True when a cell coordinate lies inside a row-major cells grid. */
+/**
+ * True when a cell coordinate lies inside a row-major cells grid.
+ * @param {*} cells - Cells.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {boolean}
+ */
 export function inBounds(cells, x, y) {
   return (
     Array.isArray(cells) &&
@@ -456,6 +501,8 @@ export function inBounds(cells, x, y) {
 /**
  * Extract the tile key and optional inline elevation from either a string cell
  * ("FLOOR") or a tuple cell ([height, tileKey, geoFlags]).
+ * @param {*} cell - Cell.
+ * @returns {Object}
  */
 export function extractCellTile(cell) {
   if (typeof cell === 'string') {
@@ -477,6 +524,8 @@ export function extractCellTile(cell) {
 /**
  * Merges legacy/template top-level `map.portals[]` entries into `map.sprites[]`
  * so template portals appear and edit cleanly in the Map Editor.
+ * @param {*} parsedMap - Parsed map.
+ * @returns {Array}
  */
 export function mergeMapPortalsIntoSprites(parsedMap) {
   const baseSprites = Array.isArray(parsedMap?.sprites) ? parsedMap.sprites : [];

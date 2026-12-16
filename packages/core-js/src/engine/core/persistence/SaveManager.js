@@ -65,10 +65,18 @@ export default class SaveManager {
     }
   }
 
+  /**
+   * Gets game ID.
+   * @returns {string}
+   */
   _getGameId() {
     return this.engine?.spritz?.manifest?.id || 'default';
   }
 
+  /**
+   * Gets metadata storage key.
+   * @returns {string}
+   */
   _getMetadataStorageKey() {
     return `${this.metadataKey}:${this._getGameId()}`;
   }
@@ -370,6 +378,7 @@ export default class SaveManager {
    * Loads game state from a slot.
    * @param {number} slotId - The ID of the slot to load from.
    * @returns {Promise<boolean>}
+   * @param {Object} [options] - Options.
    */
   async loadGame(slotId, options = {}) {
     try {

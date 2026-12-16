@@ -302,7 +302,11 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set([
   'network-editor',
 ]);
 
-/** Canonical tool ID resolution (normalizes known legacy aliases). */
+/**
+ * Canonical tool ID resolution (normalizes known legacy aliases).
+ * @param {string} toolId - Tool ID.
+ * @returns {string}
+ */
 export function normalizeToolId(toolId) {
   if (!toolId) return 'world-overview';
   if (toolId === 'project-overview') return 'world-overview';
@@ -310,13 +314,21 @@ export function normalizeToolId(toolId) {
   return toolId;
 }
 
-/** Look up one of the 7 Studio Workspaces by ID. */
+/**
+ * Look up one of the 7 Studio Workspaces by ID.
+ * @param {string} workspaceId - Workspace ID.
+ * @returns {null}
+ */
 export function getWorkspaceById(workspaceId) {
   if (!workspaceId) return null;
   return STUDIO_WORKSPACES.find(ws => ws.id === workspaceId) || null;
 }
 
-/** Resolve the cohesive Studio Workspace (one of 7) that owns a given tool ID. */
+/**
+ * Resolve the cohesive Studio Workspace (one of 7) that owns a given tool ID.
+ * @param {string} toolId - Tool ID.
+ * @returns {null}
+ */
 export function getWorkspaceForTool(toolId) {
   if (!toolId) return null;
   const canonical = normalizeToolId(toolId);
@@ -326,6 +338,8 @@ export function getWorkspaceForTool(toolId) {
 /**
  * Resolve the Studio Perspective (world | story | craft | code) that owns a given tool ID.
  * Returns null for unknown tool IDs so callers can handle them explicitly.
+ * @param {string} toolId - Tool ID.
+ * @returns {null}
  */
 export function getPerspectiveForTool(toolId) {
   if (!toolId) return null;
@@ -334,7 +348,11 @@ export function getPerspectiveForTool(toolId) {
   return found ? found.id : null;
 }
 
-/** Get the default tool ID to activate when switching to a perspective or workspace ID. */
+/**
+ * Get the default tool ID to activate when switching to a perspective or workspace ID.
+ * @param {string} perspectiveId - Perspective ID.
+ * @returns {string}
+ */
 export function getDefaultToolForPerspective(perspectiveId) {
   const fromPerspective = PERSPECTIVES.find(p => p.id === perspectiveId);
   if (fromPerspective) return fromPerspective.defaultTool;

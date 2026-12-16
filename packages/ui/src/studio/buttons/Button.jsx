@@ -4,6 +4,11 @@
 import PropTypes from 'prop-types';
 import './Button.css';
 
+/**
+ * Renders the Button component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function Button({
   children,
   appearance = 'default',

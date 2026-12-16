@@ -24,6 +24,9 @@ import { Plane, AABB, BoundingSphere } from '../../utils/math/collision.js';
  * Frustum defined by 6 planes (left, right, top, bottom, near, far)
  */
 class Frustum {
+  /**
+   * Creates a new Frustum instance.
+   */
   constructor() {
     this.planes = [
       new Plane(), // Left
@@ -313,6 +316,9 @@ export default class FrustumCuller {
   /**
    * Multiply two 4x4 matrices (column-major)
    * @private
+   * @param {number} a - A.
+   * @param {number} b - B.
+   * @returns {*}
    */
   _multiplyMatrices(a, b) {
     const result = new Float32Array(16);

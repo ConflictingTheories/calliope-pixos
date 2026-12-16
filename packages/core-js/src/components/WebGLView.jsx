@@ -22,6 +22,11 @@ import TacticalHudOverlay, { themeToCssVars } from './TacticalHudOverlay.jsx';
 
 const NARROW_VIEWPORT_QUERY = '(max-width: 900px)';
 
+/**
+ * Renders the WebGLView component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 const WebGLView = ({
   width,
   height,
@@ -107,7 +112,10 @@ const WebGLView = ({
       }
     };
 
-    // load fonts (best-effort — never block WebGL initialization if a font file is missing)
+    /**
+     * load fonts (best-effort — never block WebGL initialization if a font file is missing).
+     * @returns {Promise<void>}
+     */
     async function loadFonts() {
       if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
         return;

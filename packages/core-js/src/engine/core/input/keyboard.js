@@ -99,6 +99,8 @@ export default class Keyboard {
 
   /**
    * Checks whether an event target belongs to a UI text input or code editor.
+   * @param {*} target - Target.
+   * @returns {boolean}
    */
   _isEditableTarget(target) {
     if (!target || typeof target !== 'object') return false;
@@ -236,6 +238,11 @@ export default class Keyboard {
     return !!this.justPressedCodes && this.justPressedCodes.includes(code);
   }
 
+  /**
+   * Checks whether key pressed.
+   * @param {string} key - Key.
+   * @returns {boolean}
+   */
   isKeyPressed(key) {
     return this.activeKeys.includes(key.toLowerCase());
   }

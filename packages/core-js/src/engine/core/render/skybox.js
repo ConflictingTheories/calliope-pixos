@@ -64,6 +64,7 @@ export const SKYBOX_PRESETS = Object.freeze([
  * string or object `skybox`, and `skyboxParams`) to a SkyboxManager instance.
  * @param {SkyboxManager|null|undefined} skyboxManager
  * @param {object|null|undefined} zoneData
+ * @returns {Promise<void>}
  */
 export async function applyZoneSkybox(skyboxManager, zoneData) {
   if (!zoneData || !skyboxManager) return;
@@ -145,6 +146,7 @@ export default class SkyboxManager {
   /**
    * Applies a custom panoramic/equirectangular 2D texture from the cartridge zip.
    * @param {string} textureSrc
+   * @returns {Promise<void>}
    */
   async setSkyboxTexture(textureSrc) {
     if (!this.engine?.gl || !textureSrc) return;
@@ -195,6 +197,7 @@ export default class SkyboxManager {
    * Supports built-in presets ('cosmic', 'sunset', 'morning', 'sky', 'matrix', 'neon')
    * as well as custom cartridge PXSL shaders ('shaders/my_sky.pxsl').
    * @param {string} shaderName
+   * @returns {Promise<void>}
    */
   async setSkyboxShader(shaderName) {
     if (!this.engine?.gl) return;
@@ -302,6 +305,7 @@ export default class SkyboxManager {
    * @param {string|null} textureSrc - The texture source (loaded from bundle zip).
    * @param {string} shaderName - The shader name.
    * @param {number[]} centre - The skybox center [x, y, z].
+   * @returns {Promise<void>}
    */
   async init(textureSrc = null, shaderName = 'cosmic', centre = [0.0, 0.0, 0.0]) {
     if (!this.engine.gl) return;

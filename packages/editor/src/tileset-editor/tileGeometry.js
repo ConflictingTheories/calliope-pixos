@@ -24,7 +24,13 @@
  * the geometry the map editor and engine draw — not a generic cube.
  */
 
-/** UV rectangle of one atlas cell, matching mapDocument.textureCellUV. */
+/**
+ * UV rectangle of one atlas cell, matching mapDocument.textureCellUV.
+ * @param {*} tileset - Tileset.
+ * @param {string} textureName - Texture name.
+ * @param {number} imageSize - Image size.
+ * @returns {Object|null}
+ */
 export function atlasCellUV(tileset, textureName, imageSize) {
   const pos = tileset?.textures?.[textureName];
   if (!Array.isArray(pos)) return null;
@@ -101,7 +107,12 @@ export function buildTileTriangles(tileDef, geometry, tileset, { imageSize } = {
   return out;
 }
 
-/** An atlas cell in source pixels (for canvas image cropping). */
+/**
+ * An atlas cell in source pixels (for canvas image cropping).
+ * @param {*} tileset - Tileset.
+ * @param {string} textureName - Texture name.
+ * @returns {Object|null}
+ */
 export function atlasCellRect(tileset, textureName) {
   const pos = tileset?.textures?.[textureName];
   if (!Array.isArray(pos)) return null;
@@ -113,6 +124,7 @@ export function atlasCellRect(tileset, textureName) {
  * Camera matrices matching WebGL3DCanvas 3D mode: Z-up, polar camera.
  * angleY = yaw (rotation about +Z), angleX = pitch/elevation.
  * @returns {{ project: (p:[number,number,number]) => [number, number, number] }}
+ * @param {Object} options - Options object.
  */
 export function makeIsoCamera({ angleY, angleX, distance = 8 }) {
   const cz = Math.cos(angleX);
@@ -234,6 +246,11 @@ export function paintTileTriangles(ctx, triangles, { image, project, cx, cy, sca
  * Affine transform (canvas a,b,c,d,e,f) mapping the atlas pixel points
  * (u*aw, v*ah) onto the destination screen points. v is measured from the TOP
  * of the atlas (row-down), matching how the atlas is stored on the canvas.
+ * @param {*} uv - UV.
+ * @param {*} pts - Pts.
+ * @param {*} aw - Aw.
+ * @param {*} ah - Ah.
+ * @returns {Object|null}
  */
 function affineFromUV(uv, pts, aw, ah) {
   const S = [
@@ -260,7 +277,11 @@ function affineFromUV(uv, pts, aw, ah) {
   return { a, b, c, d, e, f };
 }
 
-/** Bounding box (world units) of a triangle list, for camera framing. */
+/**
+ * Bounding box (world units) of a triangle list, for camera framing.
+ * @param {Array} triangles - Triangles.
+ * @returns {Object|null}
+ */
 export function trianglesBounds(triangles) {
   let minX = Infinity,
     minY = Infinity,

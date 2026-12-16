@@ -29,16 +29,27 @@ void frustum_extract(Frustum* frustum, mat4 vp);
 
 /**
  * Checks if a point is inside the frustum.
+ * @param frustum Frustum.
+ * @param point Point.
+ * @return bool result.
  */
 bool frustum_contains_point(Frustum* frustum, vec3 point);
 
 /**
  * Checks if a bounding sphere is inside the frustum.
+ * @param frustum Frustum.
+ * @param center Center.
+ * @param radius Radius.
+ * @return bool result.
  */
 bool frustum_contains_sphere(Frustum* frustum, vec3 center, float radius);
 
 /**
  * Checks if a bounding box (AABB) is inside the frustum.
+ * @param frustum Frustum.
+ * @param min Min.
+ * @param max Max.
+ * @return bool result.
  */
 bool frustum_contains_aabb(Frustum* frustum, vec3 min, vec3 max);
 

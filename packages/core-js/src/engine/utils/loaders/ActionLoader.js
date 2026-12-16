@@ -16,6 +16,14 @@ import Action from '@Engine/core/queue/action.js';
 
 // Helps Loads New Action Instance
 export class ActionLoader {
+  /**
+   * Creates a new ActionLoader instance.
+   * @param {Object} engine - Engine.
+   * @param {string} type - Type.
+   * @param {Array} args - Args.
+   * @param {Object} sprite - Sprite.
+   * @param {Function} callback - Callback.
+   */
   constructor(engine, type, args, sprite, callback) {
     this.engine = engine;
     this.type = type;
@@ -38,7 +46,11 @@ export class ActionLoader {
       }
     );
   }
-  // Load Internal Action
+  /**
+   * Load Internal Action.
+   * @param {string} type - Type.
+   * @returns {Promise<null>}
+   */
   async load(type) {
     debug('Loader', 'Loading Action: ' + type);
 

@@ -24,6 +24,10 @@ import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import './menu-editor.css';
 
+/**
+ * Renders the BLANK_MENU component.
+ * @returns {Object}
+ */
 const BLANK_MENU = () => ({
   title: 'Main Menu',
   items: [
@@ -48,6 +52,11 @@ const ENGINE_ACTIONS = [
   { value: 'quit', label: 'Quit Game (quit)' },
 ];
 
+/**
+ * Renders the SLUG component.
+ * @param {*} value - Value.
+ * @returns {string}
+ */
 const SLUG = value =>
   String(value || '')
     .trim()
@@ -55,7 +64,11 @@ const SLUG = value =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'item';
 
-/** Normalise any accepted menu document into `{ menus: { [id]: menu } }`. */
+/**
+ * Normalise any accepted menu document into `{ menus: { [id]: menu } }`.
+ * @param {string} raw - Raw.
+ * @returns {Object}
+ */
 export function normalizeMenusDocument(raw) {
   if (!raw || typeof raw !== 'object') return { menus: { 'main-menu': BLANK_MENU() } };
   // Canonical shape.
@@ -117,7 +130,11 @@ export function normalizeMenusDocument(raw) {
   return { menus: { 'main-menu': BLANK_MENU() } };
 }
 
-/** Preserve menu-level metadata the engine understands (never drop fields). */
+/**
+ * Preserve menu-level metadata the engine understands (never drop fields).
+ * @param {Object} menu - Menu.
+ * @returns {*}
+ */
 function sanitizeMenuMeta(menu) {
   const meta = {};
   if (menu?.id && typeof menu.id === 'string') meta.id = menu.id;
@@ -126,6 +143,11 @@ function sanitizeMenuMeta(menu) {
   return meta;
 }
 
+/**
+ * Sanitizes items.
+ * @param {Array} items - Items.
+ * @returns {Array}
+ */
 function sanitizeItems(items) {
   if (!Array.isArray(items)) return [];
   return items.map((item, index) => ({
@@ -150,6 +172,11 @@ import 'pixospritz-core/components/TacticalHudOverlay.css';
 
 const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
 
+/**
+ * Renders the MenuEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function MenuEditor({
   content,
   onSave,
@@ -1018,6 +1045,12 @@ export default function MenuEditor({
   );
 }
 
+/**
+ * Handles unique item ID.
+ * @param {Array} items - Items.
+ * @param {*} base - Base.
+ * @returns {*}
+ */
 function uniqueItemId(items, base) {
   let id = base;
   let n = 1;
@@ -1030,6 +1063,8 @@ function uniqueItemId(items, base) {
  * A menu-id field that keeps its own draft while typing and only commits
  * (slugs + renames) on blur / Enter. Binding straight to the slugged key
  * made the field erase itself on every keystroke.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function MenuIdField({ value, onCommit }) {
   const [draft, setDraft] = useState(value);

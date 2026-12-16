@@ -13,12 +13,22 @@ import { Modal } from '@pixospritz/ui';
 
 const SEARCHABLE_EXTS = ['.pxs', '.pxc', '.pxsl', '.json', '.lua', '.txt', '.js', '.tile'];
 
+/**
+ * Checks whether searchable path.
+ * @param {string} path - Path.
+ * @returns {boolean}
+ */
 function isSearchablePath(path) {
   const lower = (path || '').toLowerCase();
   if (lower.includes('__macosx') || lower.split('/').some(p => p.startsWith('._'))) return false;
   return SEARCHABLE_EXTS.some(ext => lower.endsWith(ext));
 }
 
+/**
+ * Gets file icon.
+ * @param {string} path - Path.
+ * @returns {JSX.Element}
+ */
 function getFileIcon(path) {
   const lower = (path || '').toLowerCase();
   if (lower.endsWith('.pxs') || lower.endsWith('.lua') || lower.endsWith('.pxsl')) {
@@ -29,6 +39,11 @@ function getFileIcon(path) {
   return <FileText size={14} aria-hidden="true" />;
 }
 
+/**
+ * Renders the GlobalSearchModal component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function GlobalSearchModal({ open, onClose, zip, readText, onSelectPath }) {
   const [query, setQuery] = useState('');
   const [indexedFiles, setIndexedFiles] = useState([]);
@@ -50,6 +65,10 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
       return;
     }
     let cancelled = false;
+    /**
+     * Handles index package.
+     * @returns {Promise<void>}
+     */
     async function indexPackage() {
       setIndexing(true);
       const entries = [];

@@ -24,6 +24,10 @@ typedef struct {
     int pos_count, normal_count, uv_count;
 } ObjRaw;
 
+/**
+ * Init for OBJ raw.
+ * @param raw Raw.
+ */
 static void obj_raw_init(ObjRaw* raw) {
     raw->positions = malloc(sizeof(float) * 3 * MAX_OBJ_VERTICES);
     raw->normals = malloc(sizeof(float) * 3 * MAX_OBJ_VERTICES);
@@ -31,12 +35,21 @@ static void obj_raw_init(ObjRaw* raw) {
     raw->pos_count = raw->normal_count = raw->uv_count = 0;
 }
 
+/**
+ * Free for OBJ raw.
+ * @param raw Raw.
+ */
 static void obj_raw_free(ObjRaw* raw) {
     free(raw->positions);
     free(raw->normals);
     free(raw->uvs);
 }
 
+/**
+ * Parse for OBJ.
+ * @param text Text.
+ * @return ObjModel* result.
+ */
 ObjModel* obj_parse(const char* text) {
     ObjModel* model = calloc(1, sizeof(ObjModel));
     if (!model) return NULL;
@@ -149,6 +162,12 @@ ObjModel* obj_parse(const char* text) {
     return model;
 }
 
+/**
+ * Parse mtl for OBJ.
+ * @param model Model.
+ * @param text Text.
+ * @return bool result.
+ */
 bool obj_parse_mtl(ObjModel* model, const char* text) {
     model->materials = calloc(MAX_OBJ_MATERIALS, sizeof(ObjMaterial));
 
@@ -185,6 +204,10 @@ bool obj_parse_mtl(ObjModel* model, const char* text) {
     return true;
 }
 
+/**
+ * Free for OBJ model.
+ * @param model Model.
+ */
 void obj_model_free(ObjModel* model) {
     if (!model) return;
     for (int i = 0; i < model->mesh_count; i++) {

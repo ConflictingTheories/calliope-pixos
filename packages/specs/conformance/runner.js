@@ -26,10 +26,20 @@ const { default: PhysicsManager } =
 const { Vector } = await import('../../math/src/vector.js');
 const { AABB } = await import('../../core-js/src/engine/utils/math/collision.js');
 
+/**
+ * Loads JSON.
+ * @param {*} p - P.
+ * @returns {*}
+ */
 function loadJson(p) {
   return JSON.parse(readFileSync(p, 'utf8'));
 }
 
+/**
+ * Handles codes of.
+ * @param {Object} result - Result.
+ * @returns {*}
+ */
 function codesOf(result) {
   return [...new Set(result.issues.map(i => i.code))].sort();
 }
@@ -38,6 +48,12 @@ let pass = 0;
 let fail = 0;
 const failures = [];
 
+/**
+ * Checks the value.
+ * @param {string} id - ID.
+ * @param {*} cond - Cond.
+ * @param {string} [detail] - Detail.
+ */
 function check(id, cond, detail = '') {
   if (cond) {
     pass++;
@@ -47,6 +63,11 @@ function check(id, cond, detail = '') {
   }
 }
 
+/**
+ * Runs load.
+ * @param {string} dir - Dir.
+ * @returns {Promise<void>}
+ */
 async function runLoad(dir) {
   const corpus = loadJson(join(dir, 'load.json'));
   for (const c of corpus.cases) {
@@ -70,6 +91,11 @@ async function runLoad(dir) {
   }
 }
 
+/**
+ * Runs script.
+ * @param {string} dir - Dir.
+ * @returns {Promise<void>}
+ */
 async function runScript(dir) {
   const corpus = loadJson(join(dir, 'script.json'));
   check(
@@ -87,6 +113,11 @@ async function runScript(dir) {
   }
 }
 
+/**
+ * Runs save.
+ * @param {string} dir - Dir.
+ * @returns {Promise<void>}
+ */
 async function runSave(dir) {
   const corpus = loadJson(join(dir, 'save.json'));
   for (const c of corpus.cases) {
@@ -102,6 +133,11 @@ async function runSave(dir) {
   }
 }
 
+/**
+ * Runs cutscene.
+ * @param {string} dir - Dir.
+ * @returns {Promise<void>}
+ */
 async function runCutscene(dir) {
   const corpus = loadJson(join(dir, 'cutscene.json'));
   for (const c of corpus.cases) {
@@ -114,6 +150,11 @@ async function runCutscene(dir) {
   }
 }
 
+/**
+ * Runs physics.
+ * @param {string} dir - Dir.
+ * @returns {Promise<void>}
+ */
 async function runPhysics(dir) {
   const corpus = loadJson(join(dir, 'physics.json'));
   const { default: FixedStepper, hashState, mulberry32 } = FixedStep;

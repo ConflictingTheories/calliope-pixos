@@ -17,12 +17,23 @@ for (let n = 0; n < 256; n++) {
   CRC_TABLE[n] = c >>> 0;
 }
 
+/**
+ * Handles CRC32.
+ * @param {Uint8Array|ArrayBuffer} buf - Buf.
+ * @returns {number}
+ */
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/**
+ * Handles PNG chunk.
+ * @param {string} type - Type.
+ * @param {Object} data - Data.
+ * @returns {Array}
+ */
 function pngChunk(type, data) {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length, 0);
@@ -32,6 +43,13 @@ function pngChunk(type, data) {
   return Buffer.concat([len, t, data, crc]);
 }
 
+/**
+ * Encodes PNG.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {*} rgba - RGBA.
+ * @returns {Array}
+ */
 export function encodePng(width, height, rgba) {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
@@ -59,14 +77,34 @@ export function encodePng(width, height, rgba) {
 // ---------------------------------------------------------------------------
 // Color & Noise Utilities
 // ---------------------------------------------------------------------------
+/**
+ * Handles clamp255.
+ * @param {number} v - V.
+ * @returns {number}
+ */
 export function clamp255(v) {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
 
+/**
+ * Linearly interpolates the value.
+ * @param {number} a - A.
+ * @param {number} b - B.
+ * @param {number} t - T.
+ * @returns {*}
+ */
 export function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+/**
+ * Handles mix color.
+ * @param {*} c1 - C1.
+ * @param {*} c2 - C2.
+ * @param {number} t - T.
+ * @param {*} [alphaOverride] - Alpha override.
+ * @returns {Array}
+ */
 export function mixColor(c1, c2, t, alphaOverride = null) {
   return [
     clamp255(lerp(c1[0], c2[0], t)),
@@ -76,6 +114,12 @@ export function mixColor(c1, c2, t, alphaOverride = null) {
   ];
 }
 
+/**
+ * Handles shade color.
+ * @param {*} c - C.
+ * @param {*} factor - Factor.
+ * @returns {Array}
+ */
 export function shadeColor(c, factor) {
   // Subtle hue-shifted shading: darker -> slightly cooler/violet, lighter -> slightly warmer
   const r = factor < 1 ? c[0] * factor * 0.96 : c[0] + (255 - c[0]) * (factor - 1) * 0.9;
@@ -85,6 +129,13 @@ export function shadeColor(c, factor) {
   return [clamp255(r), clamp255(g), clamp255(b), c[3] ?? 255];
 }
 
+/**
+ * Handles hash2.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @returns {number}
+ */
 export function hash2(x, y, seed = 17) {
   let n =
     Math.imul(Math.floor(x) + 131, 374761393) +
@@ -94,6 +145,13 @@ export function hash2(x, y, seed = 17) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
+/**
+ * Handles value noise.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @returns {*}
+ */
 export function valueNoise(x, y, seed = 17) {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
@@ -108,6 +166,14 @@ export function valueNoise(x, y, seed = 17) {
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
 
+/**
+ * Handles fbm2.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {number} [seed] - Seed.
+ * @param {number} [octaves] - Octaves.
+ * @returns {number}
+ */
 export function fbm2(x, y, seed = 17, octaves = 3) {
   let val = 0;
   let amp = 0.5;
@@ -126,12 +192,23 @@ export function fbm2(x, y, seed = 17, octaves = 3) {
 // Layered Pixel-Art Canvas
 // ---------------------------------------------------------------------------
 export class ArtCanvas {
+  /**
+   * Creates a new ArtCanvas instance.
+   * @param {number} width - Width.
+   * @param {number} height - Height.
+   */
   constructor(width, height) {
     this.width = width;
     this.height = height;
     this.data = new Uint8Array(width * height * 4);
   }
 
+  /**
+   * Gets pixel.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @returns {Array}
+   */
   getPixel(x, y) {
     const ix = Math.floor(x);
     const iy = Math.floor(y);
@@ -140,6 +217,15 @@ export class ArtCanvas {
     return [this.data[i], this.data[i + 1], this.data[i + 2], this.data[i + 3]];
   }
 
+  /**
+   * Handles plot.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} r - R.
+   * @param {number} g - G.
+   * @param {number} b - B.
+   * @param {number} [a] - A.
+   */
   plot(x, y, r, g, b, a = 255) {
     const ix = Math.floor(x);
     const iy = Math.floor(y);
@@ -160,10 +246,24 @@ export class ArtCanvas {
     this.data[i + 3] = clamp255(Math.min(255, this.data[i + 3] + a * (1 - this.data[i + 3] / 255)));
   }
 
+  /**
+   * Handles plot col.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} col - Col.
+   */
   plotCol(x, y, col) {
     this.plot(x, y, col[0], col[1], col[2], col[3] ?? 255);
   }
 
+  /**
+   * Adds glow.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {number} radius - Radius.
+   * @param {number} col - Col.
+   * @param {number} [maxAlpha] - Max alpha.
+   */
   addGlow(cx, cy, radius, col, maxAlpha = 140) {
     for (let yy = Math.floor(cy - radius); yy <= Math.ceil(cy + radius); yy++) {
       for (let xx = Math.floor(cx - radius); xx <= Math.ceil(cx + radius); xx++) {
@@ -176,6 +276,14 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles fill rect.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} w - W.
+   * @param {*} h - H.
+   * @param {number} col - Col.
+   */
   fillRect(x, y, w, h, col) {
     const [r, g, b, a = 255] = col;
     const x0 = Math.floor(x);
@@ -187,6 +295,15 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles fill shaded rect.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} w - W.
+   * @param {*} h - H.
+   * @param {*} baseCol - Base col.
+   * @param {number} [lightDir] - Light dir.
+   */
   fillShadedRect(x, y, w, h, baseCol, lightDir = -0.35) {
     const x0 = Math.floor(x);
     const y0 = Math.floor(y);
@@ -202,6 +319,14 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles fill bevel rect.
+   * @param {number} x - X.
+   * @param {number} y - Y.
+   * @param {number} w - W.
+   * @param {*} h - H.
+   * @param {*} baseCol - Base col.
+   */
   fillBevelRect(x, y, w, h, baseCol) {
     this.fillShadedRect(x, y, w, h, baseCol);
     const hi = shadeColor(baseCol, 1.32);
@@ -212,6 +337,13 @@ export class ArtCanvas {
     this.fillRect(x + w - 1, y, 1, h, lo);
   }
 
+  /**
+   * Handles fill circle.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {number} radius - Radius.
+   * @param {number} col - Col.
+   */
   fillCircle(cx, cy, radius, col) {
     const [r, g, b, a = 255] = col;
     const r2 = radius * radius;
@@ -222,6 +354,16 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles fill shaded ellipse.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {*} rx - Rx.
+   * @param {*} ry - Ry.
+   * @param {*} baseCol - Base col.
+   * @param {number} [lightOffsetX] - Light offset x.
+   * @param {number} [lightOffsetY] - Light offset y.
+   */
   fillShadedEllipse(cx, cy, rx, ry, baseCol, lightOffsetX = -0.35, lightOffsetY = -0.38) {
     for (let yy = Math.floor(cy - ry); yy <= Math.ceil(cy + ry); yy++) {
       for (let xx = Math.floor(cx - rx); xx <= Math.ceil(cx + rx); xx++) {
@@ -237,6 +379,14 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles fill ellipse.
+   * @param {*} cx - Cx.
+   * @param {*} cy - Cy.
+   * @param {*} rx - Rx.
+   * @param {*} ry - Ry.
+   * @param {number} col - Col.
+   */
   fillEllipse(cx, cy, rx, ry, col) {
     const [r, g, b, a = 255] = col;
     for (let yy = Math.floor(cy - ry); yy <= Math.ceil(cy + ry); yy++) {
@@ -248,6 +398,15 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Draws line.
+   * @param {*} x0 - X0.
+   * @param {*} y0 - Y0.
+   * @param {*} x1 - X1.
+   * @param {*} y1 - Y1.
+   * @param {number} col - Col.
+   * @param {number} [thickness] - Thickness.
+   */
   drawLine(x0, y0, x1, y1, col, thickness = 1) {
     const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
     for (let s = 0; s <= steps; s++) {
@@ -259,6 +418,12 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles fill polygon.
+   * @param {Array} points - Points.
+   * @param {number} col - Col.
+   * @param {boolean} [shaded] - Shaded.
+   */
   fillPolygon(points, col, shaded = false) {
     if (!points || points.length < 3) return;
     let minY = Infinity;
@@ -304,6 +469,10 @@ export class ArtCanvas {
   /**
    * Blits a sub-canvas onto this canvas, applying a crisp dark hue-shifted
    * pixel-art outline around opaque sprite pixels (excluding ground shadows).
+   * @param {*} sub - Sub.
+   * @param {number} dx - Dx.
+   * @param {number} dy - Dy.
+   * @param {Array} [outlineColor] - Outline color.
    */
   blitWithOutline(sub, dx, dy, outlineColor = [18, 22, 32, 245]) {
     const w = sub.width;
@@ -333,6 +502,10 @@ export class ArtCanvas {
     }
   }
 
+  /**
+   * Handles to PNG.
+   * @returns {*}
+   */
   toPng() {
     return encodePng(this.width, this.height, this.data);
   }
@@ -341,6 +514,10 @@ export class ArtCanvas {
 // ---------------------------------------------------------------------------
 // 1. Painterly 64x64 2.5HD Tileset Generator (1024x512 = 16x8 atlas)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate garden tileset atlas.
+ * @returns {*}
+ */
 export function generateGardenTilesetAtlas() {
   const S = 64;
   const atlas = new ArtCanvas(1024, 512);
@@ -799,6 +976,10 @@ export function generateGardenTilesetAtlas() {
 /**
  * Draws a crisp 3-band anime cel-shaded polygon with optional colored-ink outline
  * and rim-light edge (Disgaea 2 / Disgaea 5 2.5HD style).
+ * @param {*} sub - Sub.
+ * @param {Array} points - Points.
+ * @param {*} baseCol - Base col.
+ * @param {Object} [opts] - Opts.
  */
 function fillCelPoly(sub, points, baseCol, opts = {}) {
   if (!points || points.length < 3) return;
@@ -859,6 +1040,13 @@ function fillCelPoly(sub, points, baseCol, opts = {}) {
 
 /**
  * Draws a crisp 3-band anime cel-shaded ellipse with optional dark-ink border.
+ * @param {*} sub - Sub.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} rx - Rx.
+ * @param {*} ry - Ry.
+ * @param {*} baseCol - Base col.
+ * @param {Object} [opts] - Opts.
  */
 function fillCelEllipse(sub, cx, cy, rx, ry, baseCol, opts = {}) {
   const { ink = [22, 20, 34, 255], rimCol = null } = opts;
@@ -892,6 +1080,11 @@ function fillCelEllipse(sub, cx, cy, rx, ry, baseCol, opts = {}) {
 /**
  * Expressive Disgaea-style anime eye (7x9px detail on 96x128 canvas):
  * curved upper eyelash, sclera shadow, 3-tone iris, pupil, twin catchlights.
+ * @param {*} sub - Sub.
+ * @param {*} cx - Cx.
+ * @param {*} cy - Cy.
+ * @param {*} irisCol - Iris col.
+ * @param {Object} [opts] - Opts.
  */
 function drawAnimeEye(sub, cx, cy, irisCol, opts = {}) {
   const { narrow = false, ink = [20, 18, 30, 255] } = opts;
@@ -920,6 +1113,11 @@ function drawAnimeEye(sub, cx, cy, irisCol, opts = {}) {
   sub.fillRect(x0 + 1, y0 + eh, ew - 2, 1, shadeColor(ink, 1.35));
 }
 
+/**
+ * Handles mirror canvas x.
+ * @param {string} src - Src.
+ * @returns {*}
+ */
 function mirrorCanvasX(src) {
   const out = new ArtCanvas(src.width, src.height);
   for (let y = 0; y < src.height; y++) {
@@ -938,6 +1136,10 @@ function mirrorCanvasX(src) {
 /**
  * Renders Disgaea-proportioned 2.5HD humanoid heroes & NPCs (Aurelia, Bramble, Elder Rowan)
  * natively at 96x128 with layered armor, billowing cape, weapons, and expressive anime faces.
+ * @param {*} sub - Sub.
+ * @param {Object} spec - Spec.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
  */
 function drawHiResHumanoid(sub, spec, dir, frame) {
   const cx = 48;
@@ -1635,6 +1837,12 @@ function drawHiResHumanoid(sub, spec, dir, frame) {
   }
 }
 
+/**
+ * Draws hi res wisp keeper.
+ * @param {*} sub - Sub.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ */
 function drawHiResWispKeeper(sub, dir, frame) {
   const cx = 48;
   const ink = [16, 36, 58, 255];
@@ -1720,6 +1928,12 @@ function drawHiResWispKeeper(sub, dir, frame) {
   fillCelEllipse(sub, orbX, orbY, 5.5, 5.5, [218, 255, 255], { ink });
 }
 
+/**
+ * Draws hi res thornstalker.
+ * @param {*} sub - Sub.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ */
 function drawHiResThornstalker(sub, dir, frame) {
   const cx = 48;
   const ink = [28, 12, 22, 255];
@@ -1851,6 +2065,12 @@ function drawHiResThornstalker(sub, dir, frame) {
   }
 }
 
+/**
+ * Draws hi res gilded golem.
+ * @param {*} sub - Sub.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ */
 function drawHiResGildedGolem(sub, dir, frame) {
   const cx = 48;
   const ink = [32, 22, 12, 255];
@@ -1996,6 +2216,12 @@ function drawHiResGildedGolem(sub, dir, frame) {
   fillCelEllipse(sub, cx, baseY - 110, 18, 4.5, [252, 224, 112], { ink });
 }
 
+/**
+ * Draws hi res blight moth.
+ * @param {*} sub - Sub.
+ * @param {string} dir - Dir.
+ * @param {number} frame - Frame.
+ */
 function drawHiResBlightMoth(sub, dir, frame) {
   const cx = 48;
   const ink = [30, 14, 42, 255];
@@ -2065,6 +2291,12 @@ function drawHiResBlightMoth(sub, dir, frame) {
   }
 }
 
+/**
+ * Handles generate character sheet.
+ * @param {string} id - ID.
+ * @param {Object} spec - Spec.
+ * @returns {*}
+ */
 export function generateCharacterSheet(id, spec) {
   const W = 96;
   const H = 128;
@@ -2099,6 +2331,12 @@ export function generateCharacterSheet(id, spec) {
 // ---------------------------------------------------------------------------
 // 3. Expressive 96x96 Framed 2.5HD Character Portraits
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate portrait.
+ * @param {string} id - ID.
+ * @param {Object} spec - Spec.
+ * @returns {*}
+ */
 export function generatePortrait(id, spec) {
   const p = new ArtCanvas(96, 96);
   // Atmospheric lit radial-gradient backdrop
@@ -2283,6 +2521,11 @@ export function generatePortrait(id, spec) {
 // ---------------------------------------------------------------------------
 // 4. High-Detail 2.5HD Prop Sprites (48x64, 2 animated frames)
 // ---------------------------------------------------------------------------
+/**
+ * Handles generate prop sheet.
+ * @param {string} kind - Kind.
+ * @returns {*}
+ */
 export function generatePropSheet(kind) {
   const sheet = new ArtCanvas(96, 64);
   for (let f = 0; f < 2; f++) {

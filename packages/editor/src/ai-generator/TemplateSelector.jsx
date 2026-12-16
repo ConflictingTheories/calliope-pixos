@@ -53,6 +53,8 @@ const CATEGORY_ICONS = {
 
 /**
  * Template Card Component
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function TemplateCard({ template, onSelect, isSelected }) {
   return (
@@ -95,6 +97,8 @@ function TemplateCard({ template, onSelect, isSelected }) {
 
 /**
  * Template Selector Component
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
  */
 function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
   const [searchQuery, setSearchQuery] = useState('');

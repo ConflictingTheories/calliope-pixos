@@ -1,6 +1,13 @@
 import { Direction } from '@Engine/utils/enums.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 
+/**
+ * Computes triangle barycentric UV.
+ * @param {number} t - T.
+ * @param {*} dp0 - Dp0.
+ * @param {*} dp1 - Dp1.
+ * @returns {Array}
+ */
 function computeTriangleBarycentricUV(t, dp0, dp1) {
   const ux = t[1][0] - t[0][0];
   const uy = t[1][1] - t[0][1];
@@ -18,10 +25,24 @@ function computeTriangleBarycentricUV(t, dp0, dp1) {
   return [px * t0 + py * t1, px * t2 + py * t3];
 }
 
+/**
+ * Checks whether in zone.
+ * @param {Object} zone - Zone.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {boolean}
+ */
 export function isInZone(zone, x, y) {
   return x >= zone.bounds[0] && y >= zone.bounds[1] && x < zone.bounds[2] && y < zone.bounds[3];
 }
 
+/**
+ * Gets cell attribute.
+ * @param {Object} zone - Zone.
+ * @param {*} localX - Local x.
+ * @param {*} localY - Local y.
+ * @returns {null}
+ */
 export function getCellAttribute(zone, localX, localY) {
   if (!zone.attributes) return null;
   if (Array.isArray(zone.attributes)) {
@@ -33,6 +54,11 @@ export function getCellAttribute(zone, localX, localY) {
   return null;
 }
 
+/**
+ * Gets object contact bounds.
+ * @param {*} o - O.
+ * @returns {Object}
+ */
 export function getObjectContactBounds(o) {
   const px = Array.isArray(o?.pos) ? (o.pos[0] ?? 0) : (o?.pos?.x ?? 0);
   const py = Array.isArray(o?.pos) ? (o.pos[1] ?? 0) : (o?.pos?.y ?? 0);
@@ -91,6 +117,13 @@ export function getObjectContactBounds(o) {
   };
 }
 
+/**
+ * Gets ground height.
+ * @param {Object} zone - Zone.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {number}
+ */
 export function getGroundHeight(zone, x, y) {
   if (!zone.isInZone(x, y)) {
     if (zone.engine?.debug) console.error(`Height out of bounds [${x}, ${y}]`);
@@ -162,6 +195,13 @@ export function getGroundHeight(zone, x, y) {
   return baseZ + heightOffset;
 }
 
+/**
+ * Gets elevation layers.
+ * @param {Object} zone - Zone.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @returns {Array}
+ */
 export function getElevationLayers(zone, x, y) {
   if (!zone.isInZone(x, y)) return [];
   const gx = Math.floor(x);
@@ -222,6 +262,17 @@ export function getElevationLayers(zone, x, y) {
   return layers;
 }
 
+/**
+ * Checks whether traverse elevation.
+ * @param {Object} zone - Zone.
+ * @param {*} fromX - From x.
+ * @param {*} fromY - From y.
+ * @param {*} fromZ - From z.
+ * @param {*} toX - To x.
+ * @param {*} toY - To y.
+ * @param {number} [maxStepHeight] - Max step height.
+ * @returns {Object}
+ */
 export function canTraverseElevation(zone, fromX, fromY, fromZ, toX, toY, maxStepHeight = 0.85) {
   const fromLayers = zone.getElevationLayers(fromX, fromY);
   const toLayers = zone.getElevationLayers(toX, toY);
@@ -243,6 +294,14 @@ export function canTraverseElevation(zone, fromX, fromY, fromZ, toX, toY, maxSte
   return { allowed: true, targetZ: best.z, layerType: best.type };
 }
 
+/**
+ * Gets height.
+ * @param {Object} zone - Zone.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} [currentZ] - Current z.
+ * @returns {number}
+ */
 export function getHeight(zone, x, y, currentZ = null) {
   if (!zone.isInZone(x, y)) {
     if (zone.engine?.debug) console.error(`Height out of bounds [${x}, ${y}]`);
@@ -298,6 +357,15 @@ export function getHeight(zone, x, y, currentZ = null) {
   return groundZ;
 }
 
+/**
+ * Checks whether walkable.
+ * @param {Object} zone - Zone.
+ * @param {number} x - X.
+ * @param {number} y - Y.
+ * @param {*} [direction] - Direction.
+ * @param {string} [ignoreSpriteId] - Ignore sprite ID.
+ * @returns {boolean|null}
+ */
 export function isWalkable(zone, x, y, direction = Direction.All, ignoreSpriteId = null) {
   if (!zone.isInZone(x, y)) return null;
 
@@ -350,6 +418,17 @@ export function isWalkable(zone, x, y, direction = Direction.All, ignoreSpriteId
   return (zone.walkability[localY * zone.size[0] + localX] & direction) !== 0;
 }
 
+/**
+ * Gets ao e tiles.
+ * @param {Object} zone - Zone.
+ * @param {*} originX - Origin x.
+ * @param {*} originY - Origin y.
+ * @param {*} targetX - Target x.
+ * @param {*} targetY - Target y.
+ * @param {string} [patternDef] - Pattern def.
+ * @param {*} [maxHeightDiff] - Max height diff.
+ * @returns {*}
+ */
 export function getAoETiles(
   zone,
   originX,

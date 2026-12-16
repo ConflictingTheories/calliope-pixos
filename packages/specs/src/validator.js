@@ -48,17 +48,34 @@ export const ISSUE_CODES = {
   NOT_AN_OBJECT: 'not-an-object',
 };
 
-/** Very small URI sanity check (full RFC3986 validation is out of scope). */
+/**
+ * Very small URI sanity check (full RFC3986 validation is out of scope).
+ * @param {*} value - Value.
+ * @returns {boolean}
+ */
 function looksLikeUri(value) {
   return typeof value === 'string' && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value);
 }
 
+/**
+ * Handles type of.
+ * @param {*} value - Value.
+ * @returns {string}
+ */
 function typeOf(value) {
   if (Array.isArray(value)) return 'array';
   if (value === null) return 'null';
   return typeof value;
 }
 
+/**
+ * Checks type.
+ * @param {*} value - Value.
+ * @param {*} expected - Expected.
+ * @param {string} path - Path.
+ * @param {*} issues - Issues.
+ * @returns {boolean}
+ */
 function checkType(value, expected, path, issues) {
   const actual = typeOf(value);
   if (Array.isArray(expected)) {
@@ -320,6 +337,13 @@ function validateNode(value, schema, path, issues, opts) {
   }
 }
 
+/**
+ * Compiles the input.
+ * @param {Object} schema - Schema.
+ * @param {string} name - Name.
+ * @param {Object} [compileOpts] - Compile opts.
+ * @returns {Function}
+ */
 function compile(schema, name, compileOpts = {}) {
   /**
    * @param {*} data - document to validate

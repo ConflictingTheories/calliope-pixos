@@ -13,6 +13,11 @@ export const NPC_BEHAVIOR_OPTIONS = [
   { value: 'wander', label: 'Wander (patrol around spawn)' },
 ];
 
+/**
+ * Converts text into a URL-safe slug NPC ID.
+ * @param {string} raw - Raw.
+ * @returns {string}
+ */
 export function slugifyNpcId(raw) {
   const cleaned = String(raw || '')
     .trim()
@@ -22,6 +27,11 @@ export function slugifyNpcId(raw) {
   return cleaned || 'npc';
 }
 
+/**
+ * Escapes pxs string.
+ * @param {*} value - Value.
+ * @returns {string}
+ */
 export function escapePxsString(value) {
   return String(value ?? '')
     .replace(/\\/g, '\\\\')
@@ -29,6 +39,11 @@ export function escapePxsString(value) {
     .replace(/\r?\n/g, '\\n');
 }
 
+/**
+ * Builds NPC script.
+ * @param {Object} options - Options object.
+ * @returns {string}
+ */
 export function buildNpcScript({ id, name, greeting }) {
   const speaker = escapePxsString(name || id || 'NPC');
   const line = escapePxsString(greeting || 'Hello, traveler!');
@@ -41,6 +56,11 @@ export function buildNpcScript({ id, name, greeting }) {
   ].join('\n');
 }
 
+/**
+ * Builds NPC sprite definition.
+ * @param {Object} options - Options object.
+ * @returns {Object}
+ */
 export function buildNpcSpriteDefinition({
   spriteType,
   imageSrc,
@@ -91,6 +111,7 @@ export function buildNpcSpriteDefinition({
  * @param {number} [input.x] - Map tile X
  * @param {number} [input.y] - Map tile Y
  * @param {number} [input.z] - Map elevation Z
+ * @returns {Object}
  */
 export function buildNewNpcPlan(input = {}) {
   const errors = [];
@@ -185,6 +206,9 @@ export function buildNewNpcPlan(input = {}) {
 
 /**
  * Merge a manifestPatch into a manifest.json object without duplicating entries.
+ * @param {Object} manifest - Manifest.
+ * @param {*} patch - Patch.
+ * @returns {Object}
  */
 export function applyManifestPatch(manifest, patch) {
   const base = manifest && typeof manifest === 'object' ? { ...manifest } : {};
@@ -212,6 +236,9 @@ export function applyManifestPatch(manifest, patch) {
 /**
  * Append a placed NPC sprite to a map.json object, auto-suffixing the sprite ID
  * if another sprite on that map already uses the same ID.
+ * @param {*} mapData - Map data.
+ * @param {*} placedSprite - Placed sprite.
+ * @returns {Object}
  */
 export function appendPlacedSpriteToMap(mapData, placedSprite) {
   const base = mapData && typeof mapData === 'object' ? { ...mapData } : {};

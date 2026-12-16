@@ -11,6 +11,11 @@ import PropTypes from 'prop-types';
 import { Button, Input } from '@pixospritz/ui/studio';
 import { PROCEDURAL_PRESETS } from '../model/proceduralZone.js';
 
+/**
+ * Renders the ProceduralZonePanel component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function ProceduralZonePanel({ width, height, onGenerate, confirm }) {
   const [preset, setPreset] = useState(PROCEDURAL_PRESETS[0].id);
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 9000 + 1000)));

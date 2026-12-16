@@ -13,6 +13,7 @@ import { useState, useCallback } from 'react';
 import { zipService } from '../core/project/zipFsAdapter.js';
 
 /**
+ * React hook that manages ZIP loader.
  * @returns {{ loadZipFile: (file: File) => Promise<object>, loading: boolean, error: string|null }}
  */
 export function useZipLoader() {

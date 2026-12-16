@@ -6,6 +6,10 @@
 
 import { normalizeZoneLight } from '@Engine/core/render/light.js';
 
+/**
+ * Handles deactivate zone.
+ * @param {Object} zone - Zone.
+ */
 export function deactivateZone(zone) {
   zone._active = false;
   if (zone.audio) zone.audio.pauseAudio?.();
@@ -41,6 +45,10 @@ export function deactivateZone(zone) {
   }
 }
 
+/**
+ * Handles activate zone.
+ * @param {Object} zone - Zone.
+ */
 export function activateZone(zone) {
   zone._active = true;
   const rm = zone.engine?.renderManager;

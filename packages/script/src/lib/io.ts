@@ -23,6 +23,12 @@ class FileHandle {
   private lineData: string[];
   private lineIndex: number;
 
+  /**
+   * Creates a new FileHandle instance.
+   * @param {Object} name - Name.
+   * @param {React.ReactNode} content - Content.
+   * @param {string} [mode] - Mode.
+   */
   constructor(name: string, content: string, mode: string = 'r') {
     this.name = name;
     this.content = content;
@@ -33,6 +39,11 @@ class FileHandle {
     this.lineIndex = 0;
   }
 
+  /**
+   * Reads the value.
+   * @param {string} [format] - Format.
+   * @returns {string|number}
+   */
   read(format: LuaType = '*l'): LuaType {
     if (this.closed) {
       throw new LuaError('attempt to use a closed file');
@@ -85,6 +96,11 @@ class FileHandle {
     }
   }
 
+  /**
+   * Writes the value.
+   * @param {...*} args - Args.
+   * @returns {Array}
+   */
   write(...args: LuaType[]): [FileHandle] | [undefined, string] {
     if (this.closed) {
       return [undefined, 'attempt to use a closed file'];
@@ -110,6 +126,12 @@ class FileHandle {
     return [this];
   }
 
+  /**
+   * Handles seek.
+   * @param {string} [whence] - Whence.
+   * @param {number} [offset] - Offset.
+   * @returns {Array}
+   */
   seek(whence: LuaType = 'cur', offset: LuaType = 0): number | [undefined, string] {
     if (this.closed) {
       return [undefined, 'attempt to use a closed file'];
@@ -146,28 +168,52 @@ class FileHandle {
     return this.position;
   }
 
+  /**
+   * Flushes pending items.
+   * @returns {boolean}
+   */
   flush(): boolean {
     // In-memory, no-op
     return true;
   }
 
+  /**
+   * Closes and cleans up resources.
+   * @returns {boolean}
+   */
   close(): boolean {
     this.closed = true;
     return true;
   }
 
+  /**
+   * Checks whether closed.
+   * @returns {*}
+   */
   isClosed(): boolean {
     return this.closed;
   }
 
+  /**
+   * Gets content.
+   * @returns {*}
+   */
   getContent(): string {
     return this.content;
   }
 
+  /**
+   * Gets name.
+   * @returns {*}
+   */
   getName(): string {
     return this.name;
   }
 
+  /**
+   * Gets line iterator.
+   * @returns {Function}
+   */
   getLineIterator(): () => string | undefined {
     const self = this;
     return function () {
@@ -178,6 +224,8 @@ class FileHandle {
 
 /**
  * Create the IO library with configuration
+ * @param {Object} cfg - Cfg.
+ * @returns {*}
  */
 export function getLibIO(cfg: Config): Table {
   const libIO = new Table();
@@ -201,6 +249,9 @@ export function getLibIO(cfg: Config): Table {
 
   /**
    * Open a file (from virtual FS or config loader)
+   * @param {string} filename - Filename.
+   * @param {string} [mode] - Mode.
+   * @returns {Array}
    */
   function open(filename: LuaType, mode: LuaType = 'r'): [Table] | [undefined, string, number] {
     const name = coerceArgToString(filename, 'open', 1);

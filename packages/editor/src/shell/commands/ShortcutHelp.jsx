@@ -17,7 +17,11 @@ import { Input, Modal } from '@pixospritz/ui';
 import { commands } from './commands.js';
 import './ShortcutHelp.css';
 
-/** Pretty-print a chord: "ctrl+shift+z" -> "Ctrl + Shift + Z". */
+/**
+ * Pretty-print a chord: "ctrl+shift+z" -> "Ctrl + Shift + Z".
+ * @param {*} chord - Chord.
+ * @returns {string}
+ */
 export function prettyChord(chord) {
   return chord
     .split('+')
@@ -39,6 +43,11 @@ export function prettyChord(chord) {
     .join(' + ');
 }
 
+/**
+ * Renders the ShortcutHelp component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export function ShortcutHelp({ open, onClose }) {
   const [query, setQuery] = React.useState('');
 

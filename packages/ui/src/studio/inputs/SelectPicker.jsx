@@ -6,6 +6,11 @@ import { useState, useRef, useEffect, useId, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import './SelectPicker.css';
 
+/**
+ * Renders the SelectPicker component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export function SelectPicker({
   data = [],
   value,

@@ -137,21 +137,41 @@ export const SIDECAR_LABELS = {
   'attributes.json': 'Cell attributes',
 };
 
+/**
+ * Handles ext of.
+ * @param {string} name - Name.
+ * @returns {string}
+ */
 function extOf(name) {
   const i = name.lastIndexOf('.');
   return i < 0 ? '' : name.slice(i + 1).toLowerCase();
 }
 
+/**
+ * Handles stem of.
+ * @param {string} name - Name.
+ * @returns {string}
+ */
 function stemOf(name) {
   const base = basenameOf(name);
   const i = base.lastIndexOf('.');
   return (i < 0 ? base : base.slice(0, i)).toLowerCase();
 }
 
+/**
+ * Handles basename of.
+ * @param {string} path - Path.
+ * @returns {*}
+ */
 function basenameOf(path) {
   return path.split('/').pop();
 }
 
+/**
+ * Handles dir of.
+ * @param {string} path - Path.
+ * @returns {string}
+ */
 function dirOf(path) {
   const i = path.lastIndexOf('/');
   return i < 0 ? '' : path.slice(0, i + 1);
@@ -554,6 +574,10 @@ export { CATEGORY_ORDER, CATEGORY_LABELS, CATEGORY_ICONS };
 /**
  * Convenience hook around buildAssetCatalog so callers can memoize on
  * the inputs they actually depend on.
+ * @param {*} zip - ZIP.
+ * @param {Object} manifest - Manifest.
+ * @param {*} getData - Get data.
+ * @returns {*}
  */
 export function useAssetCatalog(zip, manifest, getData) {
   return useMemo(() => {

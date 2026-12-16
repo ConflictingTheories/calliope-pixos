@@ -20,6 +20,11 @@ const ACTION_LABELS = {
   exported: 'Export .pxz',
 };
 
+/**
+ * Renders the FirstCartridgeQuest component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element|null}
+ */
 export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onAction }) {
   const [collapsed, setCollapsed] = useState(false);
   if (!quest || quest.dismissed) return null;

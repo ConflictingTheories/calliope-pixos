@@ -2,6 +2,8 @@ import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * PixoScript bindings for flags, state store, inventory shortcuts, and Save/Load slots.
+ * @param {Object} options - Options object.
+ * @returns {Object}
  */
 export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaVal }) {
   const get_flag = (key, action = false) => {

@@ -5,6 +5,11 @@ import { createMachine } from '../shared/state-machine.js';
 import { useMachine } from '../shared/hooks/useMachine.js';
 import './FirstTimeWizard.css';
 
+/**
+ * Creates wizard machine.
+ * @param {number} stepCount - Step count.
+ * @returns {*}
+ */
 function createWizardMachine(stepCount) {
   const states = {};
   for (let i = 0; i < stepCount; i++) {
@@ -40,6 +45,11 @@ function createWizardMachine(stepCount) {
   });
 }
 
+/**
+ * Renders the FirstTimeWizard component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function FirstTimeWizard({
   onClose,
   onTryDemo,

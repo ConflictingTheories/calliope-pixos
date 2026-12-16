@@ -81,6 +81,7 @@ export default class PixelVfxOverlayRenderer {
   /**
    * Returns all registered pixel VFX metadata (id, category, label, duration).
    * @param {string|null} [category]
+   * @returns {*}
    */
   listVfx(category = null) {
     return listPixelVfxByCategory(category);
@@ -91,6 +92,7 @@ export default class PixelVfxOverlayRenderer {
    * without pre-registering it (ad-hoc emitters, procedural variants).
    * @param {object} definition
    * @param {object} [options]
+   * @returns {null}
    */
   playVfxDefinition(definition, options = {}) {
     if (!definition || typeof definition !== 'object') return null;
@@ -132,7 +134,10 @@ export default class PixelVfxOverlayRenderer {
     return before - this.activeEffects.length;
   }
 
-  /** Returns the number of currently active pixel effects. */
+  /**
+   * Returns the number of currently active pixel effects.
+   * @returns {*}
+   */
   get activeCount() {
     return this.activeEffects.length;
   }
@@ -184,6 +189,7 @@ export default class PixelVfxOverlayRenderer {
    * Spawns a native dual-buffer pixel-art VFX onto the overlay.
    * @param {string} kind
    * @param {object} [options]
+   * @returns {*}
    */
   playPixelVfx(kind, options = {}) {
     const fx = createPixelVfx(kind, options);
@@ -258,6 +264,7 @@ export default class PixelVfxOverlayRenderer {
    * Plays a native pixel-art screen transition (`bayer_fade`, `iris_wipe`, `battle_shatter`, etc.).
    * @param {string} [kind='bayer_fade']
    * @param {object} [options]
+   * @returns {Promise<Promise>}
    */
   async playPixelTransition(kind = 'bayer_fade', options = {}) {
     const durationSec = (Number(options.duration ?? 600) || 600) / 1000;

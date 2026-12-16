@@ -11,8 +11,10 @@
  ** ----------------------------------------------- **
  *                                                 */
 
-// Vertex shader for swirl transition. It computes UV coordinates from
-// clip‑space positions, similar to other transition shaders.
+/**
+ * Vertex shader for swirl transition. It computes UV coordinates from clip‑space positions, similar to other transition shaders.
+ * @returns {string}
+ */
 
 export default function vs() {
   return `

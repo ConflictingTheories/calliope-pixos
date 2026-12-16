@@ -9,11 +9,17 @@ export const to = '1.0.0';
 export const description =
   'Stamp pre-versioned manifests as spritz format 1.0.0 and normalize legacy field shapes.';
 
+/**
+ * Handles deep clone.
+ * @param {*} value - Value.
+ * @returns {*}
+ */
 function deepClone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
 /**
+ * Handles migrate.
  * @param {object} manifest - pre-1.0 manifest document
  * @returns {object} migrated manifest at format 1.0.0
  */

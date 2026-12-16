@@ -25,6 +25,7 @@ import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
  * @param {() => void} [props.onZoomIn]
  * @param {() => void} [props.onZoomOut]
  * @param {() => void} [props.onZoomReset]
+ * @returns {JSX.Element}
  */
 export function ImagePreviewTool({ documentPath, core, imageBytes, mime }) {
   const urlRef = useRef('');

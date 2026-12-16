@@ -97,6 +97,12 @@ const VFX_PRESETS = {
   ],
 };
 
+/**
+ * Compiles tracks to PXC.
+ * @param {string} skillName - Skill name.
+ * @param {*} tracks - Tracks.
+ * @returns {string}
+ */
 export function compileTracksToPxc(skillName, tracks) {
   const sorted = [...tracks].sort((a, b) => a.timeMs - b.timeMs);
   const lines = [`# Skill Cutaway: ${skillName}`, '@live3d on'];
@@ -111,6 +117,11 @@ export function compileTracksToPxc(skillName, tracks) {
   return lines.join('\n');
 }
 
+/**
+ * Parses PXC to tracks.
+ * @param {string} [pxcSource] - PXC source.
+ * @returns {Object}
+ */
 export function parsePxcToTracks(pxcSource = '') {
   const lines = String(pxcSource || '').split(/\r?\n/);
   let skillName = '';
@@ -144,6 +155,11 @@ export function parsePxcToTracks(pxcSource = '') {
   return { skillName, tracks };
 }
 
+/**
+ * Parses bracket args.
+ * @param {string} [argsStr] - Args str.
+ * @returns {*}
+ */
 function parseBracketArgs(argsStr = '') {
   const result = { positional: [] };
   const tokens = String(argsStr).trim().split(/\s+/).filter(Boolean);
@@ -158,6 +174,12 @@ function parseBracketArgs(argsStr = '') {
   return result;
 }
 
+/**
+ * Formats bracket args.
+ * @param {Array} [positional] - Positional.
+ * @param {Object} [params] - Params.
+ * @returns {string}
+ */
 function formatBracketArgs(positional = [], params = {}) {
   const parts = positional.filter(Boolean);
   for (const [k, v] of Object.entries(params)) {
@@ -168,6 +190,15 @@ function formatBracketArgs(positional = [], params = {}) {
   return parts.join(' ');
 }
 
+/**
+ * Renders VFX preview frame.
+ * @param {Object} ctx - Ctx.
+ * @param {number} width - Width.
+ * @param {number} height - Height.
+ * @param {*} tracks - Tracks.
+ * @param {*} playheadMs - Playhead ms.
+ * @param {Object} [previewOpts] - Preview opts.
+ */
 function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs, previewOpts = {}) {
   const casterCoord = previewOpts.casterCoord || { x: 2, y: 5 };
   const targetCoord = previewOpts.targetCoord || { x: 5, y: 5 };
@@ -401,6 +432,11 @@ const TIMELINE_LANES = [
   { cmd: '@script', label: 'Script', color: '#ec4899' },
 ];
 
+/**
+ * Renders the TypedArgsEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 function TypedArgsEditor({
   step,
   onChangeArgs,
@@ -1271,6 +1307,11 @@ TypedArgsEditor.propTypes = {
   onOpenAsset: PropTypes.func,
 };
 
+/**
+ * Renders the VFXSkillEditor component.
+ * @param {Object} props - Component props.
+ * @returns {JSX.Element}
+ */
 export default function VFXSkillEditor({
   documentPath = null,
   initialSkillName = 'Crimson Flame',

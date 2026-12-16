@@ -40,6 +40,10 @@ export default class CharacterManager {
     }
   }
 
+  /**
+   * Sets schema.
+   * @param {*} schemaOrPreset - Schema or preset.
+   */
   setSchema(schemaOrPreset) {
     this.schema = resolveCharacterSchema(schemaOrPreset);
     for (const st of this.schema.statuses || []) {
@@ -53,6 +57,10 @@ export default class CharacterManager {
     }
   }
 
+  /**
+   * Registers items.
+   * @param {Array} [items] - Items.
+   */
   registerItems(items = []) {
     const list = Array.isArray(items) ? items : Object.values(items || {});
     for (const item of list) {
@@ -65,6 +73,10 @@ export default class CharacterManager {
     }
   }
 
+  /**
+   * Registers statuses.
+   * @param {Array} [statuses] - Statuses.
+   */
   registerStatuses(statuses = []) {
     const list = Array.isArray(statuses) ? statuses : Object.values(statuses || {});
     for (const st of list) {
@@ -95,10 +107,20 @@ export default class CharacterManager {
     return sheet;
   }
 
+  /**
+   * Gets character.
+   * @param {string} charId - Char ID.
+   * @returns {*}
+   */
   getCharacter(charId) {
     return this.characters.get(charId) || null;
   }
 
+  /**
+   * Removes character.
+   * @param {string} charId - Char ID.
+   * @returns {*}
+   */
   removeCharacter(charId) {
     this.spriteBindings.delete(charId);
     return this.characters.delete(charId);
@@ -109,6 +131,7 @@ export default class CharacterManager {
    * or status mutation automatically updates the sprite's visual overlay stack.
    * @param {string} charId
    * @param {import('../scene/sprite.js').default} sprite
+   * @returns {Promise<boolean>}
    */
   async bindSprite(charId, sprite) {
     const sheet = this.characters.get(charId);
@@ -122,6 +145,11 @@ export default class CharacterManager {
    * Loads `data/character-schema.json`, `data/items.json`, `data/statuses.json`,
    * and any `characters/*.json` from an active zip/loader.
    * @param {object} zipOrLoader
+   */
+  /**
+   * Loads from ZIP.
+   * @param {*} zipOrLoader - ZIP or loader.
+   * @returns {Promise<void>}
    */
   async loadFromZip(zipOrLoader) {
     if (!zipOrLoader || typeof zipOrLoader.file !== 'function') return;
@@ -157,6 +185,10 @@ export default class CharacterManager {
     }
   }
 
+  /**
+   * Handles tick turn all.
+   * @returns {*}
+   */
   tickTurnAll() {
     const results = {};
     for (const [id, sheet] of this.characters.entries()) {
@@ -165,12 +197,20 @@ export default class CharacterManager {
     return results;
   }
 
+  /**
+   * Handles tick time all.
+   * @param {*} dtSec - Dt sec.
+   */
   tickTimeAll(dtSec) {
     for (const sheet of this.characters.values()) {
       sheet.tickTime(dtSec);
     }
   }
 
+  /**
+   * Handles serialize.
+   * @returns {Object}
+   */
   serialize() {
     const chars = {};
     for (const [id, sheet] of this.characters.entries()) {
@@ -182,6 +222,10 @@ export default class CharacterManager {
     };
   }
 
+  /**
+   * Handles deserialize.
+   * @param {Object} [data] - Data.
+   */
   deserialize(data = {}) {
     if (data.schema) this.setSchema(data.schema);
     this.characters.clear();

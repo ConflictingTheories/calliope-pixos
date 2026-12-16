@@ -49,6 +49,12 @@ function isObject(item) {
   return item && typeof item === 'object' && !Array.isArray(item);
 }
 
+/**
+ * Finds ZIP entry.
+ * @param {*} zip - ZIP.
+ * @param {Array} paths - Paths.
+ * @returns {null}
+ */
 function findZipEntry(zip, paths) {
   if (zip.files) {
     for (const path of paths) {
@@ -81,6 +87,14 @@ function findZipEntry(zip, paths) {
   return null;
 }
 
+/**
+ * Loads tileset component with extends.
+ * @param {*} zip - ZIP.
+ * @param {string} tilesetName - Tileset name.
+ * @param {string} fileName - File name.
+ * @param {*} getData - Get data.
+ * @returns {Promise<null>}
+ */
 async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getData) {
   const findComponent = name =>
     findZipEntry(zip, [`tilesets/${name}/${fileName}`, `${name}/${fileName}`]);
@@ -102,6 +116,7 @@ async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getDa
  * @param {Object} config - Configuration with potential extends property
  * @param {Function} loader - Async function that loads a referenced config by name
  * @returns {Promise<Object>} Resolved configuration
+ * @param {Set} [visited] - Visited.
  */
 export async function resolveExtends(config, loader, visited = new Set()) {
   if (!config || typeof config !== 'object') return config;
