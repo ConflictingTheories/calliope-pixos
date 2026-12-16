@@ -272,45 +272,6 @@ export default class Hud {
   };
 
   /**
-   * Writes text to the HUD.
-   * @param {string} text - The text to write.
-   * @param {number} x - The x position.
-   * @param {number} y - The y position.
-   * @param {string|null} [src=null] - Optional image source for portrait.
-   */
-  writeText = (text, x, y, src = null) => {
-    // Apply style
-    this.applyStyle({
-      font: '24px invasion2000',
-      textAlign: 'center',
-      textBaseline: 'middle',
-      fillStyle: '#ffffff',
-    });
-
-    if (src) {
-      // Draw portrait if set
-      this.ctx.drawImage(
-        src,
-        x ?? this.ctx.canvas.clientWidth / 2,
-        y ?? this.ctx.canvas.clientHeight / 2,
-        76,
-        76
-      );
-      this.ctx.fillText(
-        text,
-        x ?? this.ctx.canvas.clientWidth / 2 + 80,
-        y ?? this.ctx.canvas.clientHeight / 2
-      );
-    } else {
-      this.ctx.fillText(
-        text,
-        x ?? this.ctx.canvas.clientWidth / 2,
-        y ?? this.ctx.canvas.clientHeight / 2
-      );
-    }
-  };
-
-  /**
    * Draws the active mode name in the HUD (top-left).
    */
   drawModeLabel = () => {

@@ -12,21 +12,15 @@
 \*                                                 */
 
 /**
- * Store - A singleton key-value store for game state and session data.
+ * Store - Per-engine key-value store for game state and session data.
  */
 export default class Store {
   /**
-   * Creates an instance of Store.
-   * @returns {Store} The singleton instance.
+   * Creates an isolated Store instance.
    */
   constructor() {
-    if (!Store._instance) {
-      /** @type {Object.<string, any>} */
-      this.store = {};
-      Store._instance = this;
-    }
-    return Store._instance;
-    // Store setup - session based
+    /** @type {Object.<string, any>} */
+    this.store = {};
   }
 
   /**

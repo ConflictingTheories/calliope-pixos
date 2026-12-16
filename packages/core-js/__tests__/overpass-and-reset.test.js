@@ -28,7 +28,6 @@ import PixoScriptLibrary from '../src/engine/scripting/PixoScriptLibrary.js';
 import GLEngine from '../src/engine/core/index.js';
 import ResourceManager from '../src/engine/core/resource/ResourceManager.js';
 import Hud from '../src/engine/core/hud/index.js';
-import Store from '../src/engine/core/store/index.js';
 import InputManager from '../src/engine/core/input/InputManager.js';
 import Keyboard from '../src/engine/core/input/Keyboard.js';
 
@@ -232,7 +231,6 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
     // Reset singletons before test
     ResourceManager._instance = null;
     Hud._instance = null;
-    Store._instance = null;
     InputManager._instance = null;
     Keyboard._instance = null;
 
@@ -314,7 +312,8 @@ describe('GLEngine Teardown & Playtest Reset Isolation', () => {
     // Stale engine1 finishes cancelling and calls destroy()
     engine1.destroy();
 
-    // Engine2's textures and HUD elements must remain intact!
+    // Engine2's textures, Store, and HUD elements must remain intact!
+    expect(engine1.store).not.toBe(engine2.store);
     expect(activeTex.dispose).not.toHaveBeenCalled();
     expect(engine2.resourceManager.textures['tiles.png']).toBe(activeTex);
     expect(engine2.hud.activeElements.has('active-hud')).toBe(true);

@@ -13,6 +13,11 @@
 
 import Event from '@Engine/core/queue/Event.js';
 
+const EVENT_LOADERS = {
+  camera: () => import('@Engine/events/camera.js'),
+  menu: () => import('@Engine/events/menu.js'),
+};
+
 /**
  * Loads and configures built-in Event instances.
  */
@@ -27,11 +32,19 @@ export class EventLoader {
    * @returns {Promise<Event>}
    */
   static async load(engine, type, args, world, callback) {
+    const loader = Object.prototype.hasOwnProperty.call(EVENT_LOADERS, type)
+      ? EVENT_LOADERS[type]
+      : null;
+    if (!loader) {
+      throw new Error(`No built-in event module for: ${type}`);
+    }
+
+    const mod = await loader();
+    const eventDef = mod?.default ?? mod;
     const time = Date.now();
     const id = `${world.id}-${type}-${time}`;
     const instance = new Event(type, world, callback);
-    const eventModule = await import('../../events/' + type + '.js');
-    Object.assign(instance, eventModule.default);
+    Object.assign(instance, eventDef);
     instance.templateLoaded = true;
     instance.configure(type, world, id, time, args);
     await instance.onLoad(args);

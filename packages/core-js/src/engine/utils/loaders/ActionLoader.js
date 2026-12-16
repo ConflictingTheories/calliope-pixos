@@ -14,6 +14,19 @@
 import { debug } from '../debugLogger.js';
 import Action from '@Engine/core/queue/Action.js';
 
+const ACTION_LOADERS = {
+  animate: () => import('@Engine/actions/animate.js'),
+  changezone: () => import('@Engine/actions/changezone.js'),
+  dialogue: () => import('@Engine/actions/dialogue.js'),
+  face: () => import('@Engine/actions/face.js'),
+  greeting: () => import('@Engine/actions/greeting.js'),
+  interact: () => import('@Engine/actions/interact.js'),
+  move: () => import('@Engine/actions/move.js'),
+  patrol: () => import('@Engine/actions/patrol.js'),
+  prompt: () => import('@Engine/actions/prompt.js'),
+  script: () => import('@Engine/actions/script.js'),
+};
+
 /**
  * Loads and configures built-in Action instances.
  */
@@ -30,19 +43,21 @@ export class ActionLoader {
   static async load(engine, type, args, sprite, callback) {
     debug('Loader', 'Loading Action: ' + type);
 
-    const time = Date.now();
-    const id = `${sprite.id}-${type}-${time}`;
-    const instance = new Action(type, sprite, callback);
-
-    let actionModule;
-    try {
-      actionModule = await import('../../actions/' + type + '.js');
-    } catch (_err) {
+    const loader = Object.prototype.hasOwnProperty.call(ACTION_LOADERS, type)
+      ? ACTION_LOADERS[type]
+      : null;
+    if (!loader) {
       debug('Loader', 'No built-in action module for: ' + type);
       return null;
     }
 
-    Object.assign(instance, actionModule.default);
+    const mod = await loader();
+    const actionDef = mod?.default ?? mod;
+    const time = Date.now();
+    const id = `${sprite.id}-${type}-${time}`;
+    const instance = new Action(type, sprite, callback);
+
+    Object.assign(instance, actionDef);
     instance.templateLoaded = true;
     instance.configure(type, sprite, id, time, args);
     await instance.onLoad(args);

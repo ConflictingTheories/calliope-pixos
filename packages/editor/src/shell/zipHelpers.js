@@ -1,3 +1,5 @@
+import { normalizeZoneLight } from 'pixospritz-core/engine/core/render/LightManager.js';
+
 export const DEFAULT_PROJECT_MANIFEST = {
   title: 'Untitled Game',
   version: '1.0.0',
@@ -48,27 +50,22 @@ export const stripMapSidecars = mapObj => {
 };
 
 /**
- * Light schema bridge: canonical `map.schema.json` stores 0-1 RGB `color`,
- * `range`, `intensity`/`density`, `type`, `direction`, `angle`, `castShadow`,
- * `flicker`, and `scatteringCoefficients`. Legacy 0-255 colors and `radius`
- * are normalized on read and serialized back in canonical schema-valid 0-1 RGB.
- * @param {string} color - Color.
+ * Clamp RGB 0-1 channels produced by `normalizeZoneLight`.
+ * @param {number[]} color - Normalized color array.
  * @returns {number[]}
  */
-const normalizeRgb01 = color => {
-  if (!Array.isArray(color) || color.length < 3) return [1, 1, 1];
-  const nums = color.slice(0, 3).map(v => Number(v) || 0);
-  const isByte = nums.some(v => v > 1);
-  return nums.map(v => Math.max(0, Math.min(1, isByte ? v / 255 : v)));
-};
+const clampRgb01 = color => color.map(v => Math.max(0, Math.min(1, Number(v) || 0)));
 
 /**
- * Handles to light editor.
+ * Light schema bridge: delegates core RGB/type/intensity/angle normalization
+ * to `normalizeZoneLight` from `pixospritz-core` so editor and engine share a
+ * single normalization path.
  * @param {PointLight} light - Light.
  * @returns {Record<string, any>}
  */
 export const toLightEditor = light => {
   const source = light && typeof light === 'object' ? light : {};
+  const norm = normalizeZoneLight(source);
   const radius =
     typeof source.radius === 'number'
       ? source.radius
@@ -77,18 +74,18 @@ export const toLightEditor = light => {
         : 10;
   return {
     ...source,
-    type: source.type || 'point',
-    color: normalizeRgb01(source.color),
+    type: norm.type,
+    color: clampRgb01(norm.color),
     intensity:
       typeof source.intensity === 'number'
         ? source.intensity
-        : typeof source.density === 'number'
-          ? source.density
+        : typeof norm.density === 'number'
+          ? norm.density
           : 1,
     radius,
     range: radius,
-    direction: Array.isArray(source.direction) ? [...source.direction] : [0, 0, -1],
-    angle: typeof source.angle === 'number' ? source.angle : 45,
+    direction: Array.isArray(norm.direction) ? [...norm.direction] : [0, 0, -1],
+    angle: norm.angle,
     castShadow: Boolean(source.castShadow),
     flicker:
       source.flicker === true
@@ -99,8 +96,8 @@ export const toLightEditor = light => {
               amount: Number(source.flicker.amount) || 0.12,
             }
           : null,
-    scatteringCoefficients: Array.isArray(source.scatteringCoefficients)
-      ? [...source.scatteringCoefficients]
+    scatteringCoefficients: Array.isArray(norm.scatteringCoefficients)
+      ? [...norm.scatteringCoefficients]
       : [0.06, 0.05, 0.04],
   };
 };
@@ -113,17 +110,18 @@ export const toLightEditor = light => {
  */
 export const toMapLight = (light, baseLight = null) => {
   const merged = { ...(baseLight || {}), ...(light || {}) };
-  const color = normalizeRgb01(Array.isArray(light?.color) ? light.color : merged.color);
+  const norm = normalizeZoneLight({
+    ...merged,
+    color: Array.isArray(light?.color) ? light.color : merged.color,
+  });
   const intensity =
     typeof light?.intensity === 'number'
       ? light.intensity
       : typeof light?.density === 'number'
         ? light.density
-        : typeof merged.intensity === 'number'
-          ? merged.intensity
-          : typeof merged.density === 'number'
-            ? merged.density
-            : 1;
+        : typeof norm.density === 'number'
+          ? norm.density
+          : 1;
   const range =
     typeof light?.radius === 'number'
       ? light.radius
@@ -137,8 +135,8 @@ export const toMapLight = (light, baseLight = null) => {
 
   return {
     ...merged,
-    type: merged.type || 'point',
-    color,
+    type: norm.type,
+    color: clampRgb01(norm.color),
     intensity,
     density: intensity,
     range,

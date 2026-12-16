@@ -20,16 +20,19 @@ export default class Database {
   constructor() {
     this.db = new Dexie('hyperspace');
     this.db.version(1).stores({
-      tileset: '++id, name, creator, type, checksum, signature, timestamp', // Primary key and indexed props
-      inventory: '++id, name, creator, type, checksum, signature, timestamp', // Primary key and indexed props
-      spirits: '++id, name, creator, type, checksum, signature, timestamp', // Primary key and indexed props
-      abilities: '++id, name, creator, type, checksum, signature, timestamp', // Primary key and indexed props
-      models: '++id, name, creator, type, checksum, signature, timestamp', // Primary key and indexed props
-      accounts: '++id, name, type, checksum, signature, timestamp', // Primary key and indexed props
-      dht: '++id, name, type, ip, checksum, signature, timestamp', // Primary key and indexed props
-      msg: '++id, name, type, ip, checksum, signature, timestamp', // Primary key and indexed props
-      tmp: '++id, key, value, timestamp', // key-store
-      saves: '++id, slotId, gameId, [gameId+slotId], timestamp', // save-store
+      saves: '++id, slotId, gameId, [gameId+slotId], timestamp',
+    });
+    this.db.version(2).stores({
+      tileset: null,
+      inventory: null,
+      spirits: null,
+      abilities: null,
+      models: null,
+      accounts: null,
+      dht: null,
+      msg: null,
+      tmp: null,
+      saves: '++id, slotId, gameId, [gameId+slotId], timestamp',
     });
   }
 

@@ -721,19 +721,19 @@ putJson('tilesets/garden/tileset.json', {
   tileLights: {
     LANTERN_1: {
       color: [1.0, 0.78, 0.36],
-      radius: 4.8,
+      range: 4.8,
       intensity: 1.25,
       flicker: { speed: 5, amount: 0.12 },
     },
     RUNE_POOL_1: {
       color: [0.22, 0.92, 1.0],
-      radius: 5.2,
+      range: 5.2,
       intensity: 1.35,
       flicker: { speed: 3, amount: 0.1 },
     },
     BRAZIER_1: {
       color: [1.0, 0.54, 0.2],
-      radius: 5.0,
+      range: 5.0,
       intensity: 1.35,
       flicker: { speed: 7, amount: 0.18 },
     },
@@ -2412,8 +2412,8 @@ Aye, Knight Commander! Victory is ours!
 putJson('manifest.json', {
   title: 'Verdant Sanctum',
   version: '1.0.0',
-  format: 'pixozine',
-  formatVersion: '1.1.0',
+  format: 'spritz',
+  formatVersion: '1.2.0',
   description:
     'Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.',
   author: 'PixoSpritz',

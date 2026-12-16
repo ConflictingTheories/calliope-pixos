@@ -98,7 +98,7 @@
   "tileLights": {
     "LANTERN_1": {
       "color": [1, 0.78, 0.36],
-      "radius": 4.8,
+      "range": 4.8,
       "intensity": 1.25,
       "flicker": {
         "speed": 5,
@@ -107,7 +107,7 @@
     },
     "RUNE_POOL_1": {
       "color": [0.22, 0.92, 1],
-      "radius": 5.2,
+      "range": 5.2,
       "intensity": 1.35,
       "flicker": {
         "speed": 3,
@@ -116,7 +116,7 @@
     },
     "BRAZIER_1": {
       "color": [1, 0.54, 0.2],
-      "radius": 5,
+      "range": 5,
       "intensity": 1.35,
       "flicker": {
         "speed": 7,

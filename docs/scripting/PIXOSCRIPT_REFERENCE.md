@@ -30,8 +30,8 @@ local world = pixos.get_world()
 -- Get the avatar (player)
 local avatar = pixos.get_avatar()
 
--- Get a zone/map
-local zone = world.getZone('village-hub')
+-- Get the currently active zone/map
+local zone = pixos.get_zone()
 ```
 
 ## Input

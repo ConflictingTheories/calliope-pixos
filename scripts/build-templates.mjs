@@ -131,7 +131,7 @@ if (!templates.some(t => t.id === 'action-platformer')) {
         },
       ],
       portals: [],
-      lights: [{ id: 'sun', pos: [6, 4, 8], color: [1.0, 0.96, 0.86], radius: 18, density: 1.0 }],
+      lights: [{ id: 'sun', pos: [6, 4, 8], color: [1.0, 0.96, 0.86], range: 18, intensity: 1.0 }],
       objects: [],
     },
     'maps/sky-course/cells.json': Array.from({ length: 8 }, () => Array(12).fill('GRASS')),

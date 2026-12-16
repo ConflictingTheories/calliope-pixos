@@ -44,7 +44,7 @@ describe('PixoSpritz Hub embed and cartridge URLs', () => {
     expect(snippet).toContain('allowfullscreen');
   });
 
-  it('strictly accepts .pxz/.zip cartridges and rejects deprecated .svrn and .pxpack files', async () => {
+  it('strictly accepts .pxz/.zip cartridges and rejects deprecated .svrn and non-playable .pxpack asset packs', async () => {
     const { isPlayableCartridgeUrl } = await import('./hooks/useCartridgeLoader.js');
     expect(isPlayableCartridgeUrl('demos/emberfall-haven/emberfall-haven.pxz')).toBe(true);
     expect(isPlayableCartridgeUrl('https://cdn.example/game.zip?v=2')).toBe(true);

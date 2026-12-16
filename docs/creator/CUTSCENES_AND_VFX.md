@@ -102,8 +102,8 @@ pixos.register_vfx_definition({
 })
 pixos.play_pixel_vfx('royal_flame', { target = 'boss', scale = 1.5 })
 
--- Or spawn a one-shot inline definition.
-pixos.play_vfx_definition({ base = 'ice_nova', overrides = { palette = { '#fff', '#67e8f9' } } }, { x = 5, y = 5 })
+-- Or play a built-in preset directly with inline palette overrides.
+pixos.play_pixel_vfx('ice_nova', { x = 5, y = 5, palette = { '#fff', '#67e8f9' } })
 
 -- Introspect and control the overlay.
 local defs = pixos.list_pixel_vfx('combat')
