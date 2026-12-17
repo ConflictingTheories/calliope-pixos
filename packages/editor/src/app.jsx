@@ -554,7 +554,7 @@ const App = () => {
               {lifecycle.recoveryInfo.batches?.length || 1} uncommitted edit batch(es) recorded in
               the recovery journal.
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div className="ps-row-sm">
               <button
                 type="button"
                 onClick={async () => {

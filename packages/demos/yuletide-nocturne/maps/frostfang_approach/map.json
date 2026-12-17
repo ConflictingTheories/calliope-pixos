@@ -1,5 +1,5 @@
 {
-  "name": "Frostfang Glacier — Sleigh Landing Ridge",
+  "name": "Frostfang Glacier \u2014 Sleigh Landing Ridge",
   "mode": "adventure",
   "tileset": "yuletide",
   "bounds": [0, 0, 20, 12],
@@ -13,7 +13,13 @@
     "groundAmbient": [0.12, 0.14, 0.28],
     "fogColor": [0.12, 0.12, 0.28],
     "fogDensity": 0.2,
-    "fogHeightFalloff": 0.34
+    "fogHeightFalloff": 0.34,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.002,
+      "resolution": 1024
+    }
   },
   "emitters": [
     {
@@ -133,5 +139,18 @@
       "range": 11,
       "intensity": 1.1
     }
-  ]
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.8,
+      "intensity": 0.28,
+      "radius": 2.0
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.22,
+      "softness": 0.58
+    }
+  }
 }

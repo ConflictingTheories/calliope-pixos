@@ -1,5 +1,5 @@
 {
-  "name": "Skyward Viaduct — Clockwork Span",
+  "name": "Skyward Viaduct \u2014 Clockwork Span",
   "mode": "adventure",
   "tileset": "emberfall",
   "bounds": [0, 0, 20, 12],
@@ -119,5 +119,26 @@
       "range": 13,
       "intensity": 0.95
     }
-  ]
+  ],
+  "atmosphere": {
+    "shadows": {
+      "enabled": true,
+      "softness": 0.5,
+      "bias": 0.002,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.82,
+      "intensity": 0.24,
+      "radius": 1.8
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.2,
+      "softness": 0.6
+    }
+  }
 }

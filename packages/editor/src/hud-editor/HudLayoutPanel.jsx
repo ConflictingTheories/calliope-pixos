@@ -13,7 +13,7 @@ import {
   HUD_THEME_PRESETS,
   resolveHudLayout,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Button, Input } from '@pixospritz/ui/studio';
+import { Button, Input } from '@pixospritz/ui';
 
 /**
  * Renders the HudLayoutPanel component.
@@ -101,7 +101,7 @@ export default function HudLayoutPanel({
         <div className="ps-hud-layout-cards">
           <div className="ps-hud-layout-card">
             <div className="ps-hud-layout-card-title">Action Menu</div>
-            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+            <label className="ps-hud-check ps-mb-sm">
               <input
                 type="checkbox"
                 checked={resolved.actionMenu.enabled !== false}
@@ -138,7 +138,7 @@ export default function HudLayoutPanel({
 
           <div className="ps-hud-layout-card">
             <div className="ps-hud-layout-card-title">Entity Status Cards</div>
-            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+            <label className="ps-hud-check ps-mb-sm">
               <input
                 type="checkbox"
                 checked={resolved.unitCards.enabled !== false}
@@ -161,7 +161,7 @@ export default function HudLayoutPanel({
                 ))}
               </select>
             </label>
-            <div className="ps-hud-grid-3" style={{ marginTop: 6 }}>
+            <div className="ps-hud-grid-3 ps-mt-sm">
               <label className="ps-hud-field">
                 <span>Bar 1 Label</span>
                 <Input
@@ -217,7 +217,7 @@ export default function HudLayoutPanel({
 
           <div className="ps-hud-layout-card">
             <div className="ps-hud-layout-card-title">Dialogue &amp; Choice Box</div>
-            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+            <label className="ps-hud-check ps-mb-sm">
               <input
                 type="checkbox"
                 checked={resolved.dialogue.enabled !== false}
@@ -277,7 +277,7 @@ export default function HudLayoutPanel({
 
           <div className="ps-hud-layout-card">
             <div className="ps-hud-layout-card-title">Queue / Order Ribbon</div>
-            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+            <label className="ps-hud-check ps-mb-sm">
               <input
                 type="checkbox"
                 checked={

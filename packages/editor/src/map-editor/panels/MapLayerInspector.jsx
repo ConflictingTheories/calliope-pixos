@@ -9,11 +9,9 @@
 
 import PropTypes from 'prop-types';
 import { ExternalLink } from 'lucide-react';
-import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui/studio';
+import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
 import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
-import VfxPicker from '../../shared/components/VfxPicker.jsx';
 import { resolveScriptAssetPath } from '../../shared/scriptPaths.js';
-import { setEditorMode } from '../mapEditorMachines.js';
 import { rgbToHex } from '../model/mapDocument.js';
 import { FACINGS } from '../model/mapUi.js';
 import {
@@ -25,6 +23,9 @@ import { SKYBOX_PRESETS, isPortalSprite } from '../render/mapWebGLRenderer.js';
 import { AtmosphereAndLensPanel } from './AtmosphereAndLensPanel.jsx';
 import { ProceduralZonePanel } from './ProceduralZonePanel.jsx';
 import { CellAttributesPanel } from './CellAttributesPanel.jsx';
+import { MapTriggersSection } from './MapTriggersSection.jsx';
+import { MapEmittersSection } from './MapEmittersSection.jsx';
+import { MapDecalsSection } from './MapDecalsSection.jsx';
 
 /**
  * Renders the MapLayerInspector component.
@@ -509,7 +510,7 @@ export function MapLayerInspector({
                     </div>
                     {clips.length > 0 ? (
                       <>
-                        <div className="map-editor__field" style={{ marginTop: 6 }}>
+                        <div className="map-editor__field ps-mt-sm">
                           <label className="map-editor__label" htmlFor="placement-gltf-anim">
                             Default Clip
                           </label>
@@ -550,7 +551,7 @@ export function MapLayerInspector({
                         </div>
                       </>
                     ) : (
-                      <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                      <div className="map-editor__hint ps-mt-xs">
                         No embedded animation clips in this {activeModel.format.toUpperCase()}{' '}
                         model.
                       </div>
@@ -787,7 +788,7 @@ export function MapLayerInspector({
                   <div className="map-editor__section-title">
                     <span>Multi-Zone Connections ({incoming.length} incoming)</span>
                   </div>
-                  <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
+                  <div className="map-editor__scroll-list ps-mt-sm">
                     {incoming.map(({ fromMap, portal }) => (
                       <div key={`${fromMap}:${portal.id}`} className="map-editor__item">
                         <span className="map-editor__swatch" style={{ background: '#38bdf8' }} />
@@ -996,458 +997,25 @@ export function MapLayerInspector({
       )}
 
       {editorMode === 'triggers' && (
-        <div className="map-editor__panel">
-          <div className="map-editor__panel-header">
-            <span>Map logic</span>
-            <Button
-              size="sm"
-              appearance="primary"
-              onClick={() => {
-                const newScript = { id: `script-${Date.now()}`, trigger: '' };
-                const next = { ...triggers, scripts: [...triggers.scripts, newScript] };
-                setTriggers(next);
-                pushHistory(cells, heights, attributes, { triggers: next });
-              }}
-            >
-              Add script
-            </Button>
-          </div>
-          <div className="map-editor__panel-body">
-            {renderScriptConnector(
-              'Select trigger (tile click)',
-              triggers.selectTrigger,
-              val => {
-                setTriggers({ ...triggers, selectTrigger: val });
-                setDirty(true);
-              },
-              'e.g. tile/select_test'
-            )}
-            {renderScriptConnector(
-              'On Load Script (map.onLoad)',
-              typeof map?.onLoad === 'string' ? map.onLoad : '',
-              val => {
-                setMap(prev => ({ ...(prev || {}), onLoad: val || undefined }));
-                setDirty(true);
-              },
-              'e.g. triggers/zone_intro'
-            )}
-            <div className="map-editor__divider">
-              <div className="map-editor__section-title">
-                <span>Scripts on load ({triggers.scripts.length})</span>
-              </div>
-              <div className="map-editor__scroll-list">
-                {triggers.scripts.map((script, idx) => (
-                  <div key={script.id || idx} className="map-editor__item-editor">
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">ID</label>
-                      <Input
-                        value={script.id}
-                        onChange={v => {
-                          const nextId = typeof v === 'string' ? v : (v?.target?.value ?? '');
-                          const newScripts = triggers.scripts.map((s, i) =>
-                            i === idx ? { ...s, id: nextId } : s
-                          );
-                          setTriggers({ ...triggers, scripts: newScripts });
-                          setDirty(true);
-                        }}
-                      />
-                    </div>
-                    {renderScriptConnector(
-                      'Trigger',
-                      script.trigger,
-                      val => {
-                        const newScripts = triggers.scripts.map((s, i) =>
-                          i === idx ? { ...s, trigger: val } : s
-                        );
-                        setTriggers({ ...triggers, scripts: newScripts });
-                        setDirty(true);
-                      },
-                      'e.g. zone/room_clear_path'
-                    )}
-                    <Button
-                      size="sm"
-                      appearance="primary"
-                      color="red"
-                      onClick={() => {
-                        const next = {
-                          ...triggers,
-                          scripts: triggers.scripts.filter((_, i) => i !== idx),
-                        };
-                        setTriggers(next);
-                        pushHistory(cells, heights, attributes, { triggers: next });
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                ))}
-                {triggers.scripts.length === 0 && (
-                  <div className="map-editor__hint">No scripts configured.</div>
-                )}
-              </div>
-            </div>
-
-            {(() => {
-              const wired = [];
-              sprites.forEach((s, idx) => {
-                const links = [];
-                if (s.selectTrigger) links.push({ hook: 'selectTrigger', path: s.selectTrigger });
-                if (s.onStep) links.push({ hook: 'onStep', path: s.onStep });
-                if (s.cutscene) links.push({ hook: 'cutscene', path: s.cutscene });
-                if (s.scripts && typeof s.scripts === 'object') {
-                  for (const [k, v] of Object.entries(s.scripts)) {
-                    if (v) links.push({ hook: k, path: v });
-                  }
-                }
-                if (links.length > 0) {
-                  wired.push({
-                    kind: isPortalSprite(s) ? 'portals' : 'sprites',
-                    index: idx,
-                    id: s.id,
-                    links,
-                  });
-                }
-              });
-              objects.forEach((o, idx) => {
-                const links = [];
-                if (o.selectTrigger) links.push({ hook: 'selectTrigger', path: o.selectTrigger });
-                if (o.cutscene) links.push({ hook: 'cutscene', path: o.cutscene });
-                if (o.scripts && typeof o.scripts === 'object') {
-                  for (const [k, v] of Object.entries(o.scripts)) {
-                    if (v) links.push({ hook: k, path: v });
-                  }
-                }
-                if (links.length > 0) {
-                  wired.push({ kind: 'objects', index: idx, id: o.id, links });
-                }
-              });
-              return (
-                <div className="map-editor__divider">
-                  <div className="map-editor__section-title">
-                    <span>Wired Entity Triggers ({wired.length})</span>
-                  </div>
-                  <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
-                    {wired.map(entry => (
-                      <div
-                        key={`${entry.kind}:${entry.id}:${entry.index}`}
-                        className="map-editor__item"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => {
-                          if (entry.kind === 'objects') {
-                            setSelectedObject(entry.index);
-                            setSelectedSprite(null);
-                            setEditorMode(editorModeMachine, 'objects');
-                          } else {
-                            setSelectedSprite(entry.index);
-                            setSelectedObject(null);
-                            setEditorMode(editorModeMachine, entry.kind);
-                          }
-                        }}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            if (entry.kind === 'objects') {
-                              setSelectedObject(entry.index);
-                              setEditorMode(editorModeMachine, 'objects');
-                            } else {
-                              setSelectedSprite(entry.index);
-                              setEditorMode(editorModeMachine, entry.kind);
-                            }
-                          }
-                        }}
-                      >
-                        <span
-                          className="map-editor__swatch"
-                          style={{
-                            background:
-                              entry.kind === 'portals'
-                                ? '#c084fc'
-                                : entry.kind === 'objects'
-                                  ? '#6aa9ff'
-                                  : '#5fd38d',
-                          }}
-                        />
-                        <span className="map-editor__item-main">
-                          <span className="map-editor__list-item-title">{entry.id}</span>
-                          <div className="map-editor__chips">
-                            {entry.links.map((lk, i) => (
-                              <span
-                                key={i}
-                                className="map-editor__conn-chip"
-                                title={`Open ${lk.path}`}
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  openScriptPath(lk.path);
-                                }}
-                              >
-                                ⚡ {lk.hook}: {lk.path}
-                              </span>
-                            ))}
-                          </div>
-                        </span>
-                      </div>
-                    ))}
-                    {wired.length === 0 && (
-                      <div className="map-editor__hint">
-                        No sprite, portal, or object triggers wired yet. Select any entity to attach
-                        scripts or cutscenes.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div className="map-editor__divider">
-              <div className="map-editor__section-title">
-                <span>Spatial Trigger Volumes ({(map?.triggerVolumes || []).length})</span>
-                <Button
-                  size="sm"
-                  appearance="ghost"
-                  onClick={() => {
-                    const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
-                    const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
-                    const cz = heights[cy]?.[cx] ?? 0;
-                    const nextVol = {
-                      id: `volume_${Date.now()}`,
-                      shape: 'aabb',
-                      min: [cx, cy, cz],
-                      max: [cx + 2, cy + 2, cz + 2],
-                      onEnter: '',
-                      onExit: '',
-                      onlyAvatar: true,
-                    };
-                    setMap(prev => ({
-                      ...(prev || {}),
-                      triggerVolumes: [...(prev?.triggerVolumes || []), nextVol],
-                    }));
-                    setDirty(true);
-                  }}
-                >
-                  + Add
-                </Button>
-              </div>
-              <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
-                {(map?.triggerVolumes || []).map((vol, idx) => {
-                  const shape = vol.shape === 'cylinder' ? 'cylinder' : 'aabb';
-                  const min = Array.isArray(vol.min) ? vol.min : [0, 0, 0];
-                  const max = Array.isArray(vol.max) ? vol.max : [2, 2, 2];
-                  const center = Array.isArray(vol.center)
-                    ? vol.center
-                    : [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, min[2] ?? 0];
-                  const updateVol = patch => {
-                    const next = (map.triggerVolumes || []).map((it, i) =>
-                      i === idx ? { ...it, ...patch } : it
-                    );
-                    setMap(prev => ({ ...(prev || {}), triggerVolumes: next }));
-                    setDirty(true);
-                  };
-                  return (
-                    <div key={vol.id || idx} className="map-editor__item-editor">
-                      <div className="map-editor__field">
-                        <label className="map-editor__label">Volume ID</label>
-                        <Input
-                          value={vol.id || ''}
-                          onChange={v =>
-                            updateVol({
-                              id: typeof v === 'string' ? v : (v?.target?.value ?? ''),
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="map-editor__field">
-                        <label className="map-editor__label">Shape</label>
-                        <select
-                          className="ps-input"
-                          value={shape}
-                          onChange={e => {
-                            const nextShape = e.target.value;
-                            if (nextShape === 'cylinder') {
-                              updateVol({
-                                shape: 'cylinder',
-                                center,
-                                radius: vol.radius ?? 1.5,
-                                zMin: vol.zMin ?? min[2] ?? -1,
-                                zMax: vol.zMax ?? max[2] ?? 3,
-                              });
-                            } else {
-                              updateVol({
-                                shape: 'aabb',
-                                min: Array.isArray(vol.min)
-                                  ? vol.min
-                                  : [
-                                      center[0] - (vol.radius ?? 1),
-                                      center[1] - (vol.radius ?? 1),
-                                      vol.zMin ?? 0,
-                                    ],
-                                max: Array.isArray(vol.max)
-                                  ? vol.max
-                                  : [
-                                      center[0] + (vol.radius ?? 1),
-                                      center[1] + (vol.radius ?? 1),
-                                      vol.zMax ?? 2,
-                                    ],
-                              });
-                            }
-                          }}
-                        >
-                          <option value="aabb">Box (AABB)</option>
-                          <option value="cylinder">Cylinder</option>
-                        </select>
-                      </div>
-                      {shape === 'aabb' ? (
-                        <>
-                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
-                            <span style={{ fontSize: 10 }}>Min</span>
-                            {[0, 1, 2].map(axis => (
-                              <InputNumber
-                                key={axis}
-                                step={0.5}
-                                value={min[axis] ?? 0}
-                                onChange={v => {
-                                  const nextMin = [...min];
-                                  nextMin[axis] = Number(v) || 0;
-                                  updateVol({ min: nextMin });
-                                }}
-                                aria-label={`Volume min ${['X', 'Y', 'Z'][axis]}`}
-                              />
-                            ))}
-                          </div>
-                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
-                            <span style={{ fontSize: 10 }}>Max</span>
-                            {[0, 1, 2].map(axis => (
-                              <InputNumber
-                                key={axis}
-                                step={0.5}
-                                value={max[axis] ?? 0}
-                                onChange={v => {
-                                  const nextMax = [...max];
-                                  nextMax[axis] = Number(v) || 0;
-                                  updateVol({ max: nextMax });
-                                }}
-                                aria-label={`Volume max ${['X', 'Y', 'Z'][axis]}`}
-                              />
-                            ))}
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
-                            <span style={{ fontSize: 10 }}>Ctr</span>
-                            {[0, 1, 2].map(axis => (
-                              <InputNumber
-                                key={axis}
-                                step={0.5}
-                                value={center[axis] ?? 0}
-                                onChange={v => {
-                                  const nextCtr = [...center];
-                                  nextCtr[axis] = Number(v) || 0;
-                                  updateVol({ center: nextCtr });
-                                }}
-                                aria-label={`Volume center ${['X', 'Y', 'Z'][axis]}`}
-                              />
-                            ))}
-                          </div>
-                          <div className="map-editor__row" style={{ alignItems: 'center' }}>
-                            <span style={{ fontSize: 10 }}>Rad</span>
-                            <InputNumber
-                              min={0.1}
-                              step={0.25}
-                              value={vol.radius ?? 1.5}
-                              onChange={v => updateVol({ radius: Math.max(0.1, Number(v) || 1) })}
-                              aria-label="Volume radius"
-                            />
-                            <span style={{ fontSize: 10 }}>Z</span>
-                            <InputNumber
-                              step={0.5}
-                              value={vol.zMin ?? -1}
-                              onChange={v => updateVol({ zMin: Number(v) || 0 })}
-                              aria-label="Volume zMin"
-                            />
-                            <InputNumber
-                              step={0.5}
-                              value={vol.zMax ?? 3}
-                              onChange={v => updateVol({ zMax: Number(v) || 0 })}
-                              aria-label="Volume zMax"
-                            />
-                          </div>
-                        </>
-                      )}
-                      {renderScriptConnector(
-                        'On Enter',
-                        vol.onEnter || vol.trigger || '',
-                        val => updateVol({ onEnter: val || undefined }),
-                        'scripts/on_enter.pxs'
-                      )}
-                      {renderScriptConnector(
-                        'On Exit',
-                        vol.onExit || '',
-                        val => updateVol({ onExit: val || undefined }),
-                        'scripts/on_exit.pxs'
-                      )}
-                      <div
-                        className="map-editor__row"
-                        style={{ alignItems: 'center', justifyContent: 'space-between' }}
-                      >
-                        <label className="map-editor__toggle">
-                          <input
-                            type="checkbox"
-                            checked={vol.onlyAvatar !== false}
-                            onChange={e => updateVol({ onlyAvatar: e.target.checked })}
-                          />
-                          Avatar only
-                        </label>
-                        <Button
-                          size="sm"
-                          appearance="primary"
-                          color="red"
-                          onClick={() => {
-                            const next = (map.triggerVolumes || []).filter((_, i) => i !== idx);
-                            setMap(prev => ({ ...(prev || {}), triggerVolumes: next }));
-                            setDirty(true);
-                          }}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-                {(map?.triggerVolumes || []).length === 0 && (
-                  <div className="map-editor__hint">No spatial trigger volumes configured.</div>
-                )}
-              </div>
-            </div>
-
-            <div className="map-editor__divider">
-              <div className="map-editor__section-title">
-                <span>Declarative Map VFX Hooks</span>
-              </div>
-              <div style={{ display: 'grid', gap: 8, marginTop: 6 }}>
-                {[
-                  { key: 'ambient', label: 'Ambient Zone VFX' },
-                  { key: 'onEnter', label: 'On Zone Enter VFX' },
-                  { key: 'onTrigger', label: 'On Tile Select / Trigger VFX' },
-                ].map(hook => (
-                  <div key={hook.key} className="map-editor__field">
-                    <label className="map-editor__label">{hook.label}</label>
-                    <VfxPicker
-                      value={map?.vfxHooks?.[hook.key] || ''}
-                      onChange={val => {
-                        setMap(prev => ({
-                          ...(prev || {}),
-                          vfxHooks: { ...(prev?.vfxHooks || {}), [hook.key]: val },
-                        }));
-                        setDirty(true);
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <MapTriggersSection
+          map={map}
+          setMap={setMap}
+          cells={cells}
+          heights={heights}
+          attributes={attributes}
+          selectedCell={selectedCell}
+          sprites={sprites}
+          objects={objects}
+          triggers={triggers}
+          setTriggers={setTriggers}
+          editorModeMachine={editorModeMachine}
+          setSelectedSprite={setSelectedSprite}
+          setSelectedObject={setSelectedObject}
+          pushHistory={pushHistory}
+          setDirty={setDirty}
+          openScriptPath={openScriptPath}
+          renderScriptConnector={renderScriptConnector}
+        />
       )}
 
       {editorMode === 'skybox' && (
@@ -1666,123 +1234,23 @@ export function MapLayerInspector({
 
             <AtmosphereAndLensPanel map={map} setMap={setMap} setDirty={setDirty} />
 
-            {/* Looping Ambient Particle Emitters */}
-            <div className="map-editor__divider">
-              <div className="map-editor__section-title">
-                <span>Particle Emitters ({(map?.emitters || []).length})</span>
-                <Button
-                  size="sm"
-                  appearance="ghost"
-                  onClick={() => {
-                    const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
-                    const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
-                    const cz = (heights[cy]?.[cx] ?? 0) + 1;
-                    const nextEmitter = {
-                      id: `emitter_${Date.now()}`,
-                      preset: 'petals',
-                      position: [cx, cy, cz],
-                      pos: [cx, cy, cz],
-                      rate: 4,
-                      radius: 6,
-                    };
-                    setMap(prev => ({
-                      ...(prev || {}),
-                      emitters: [...(prev?.emitters || []), nextEmitter],
-                    }));
-                    setDirty(true);
-                  }}
-                >
-                  + Add
-                </Button>
-              </div>
-              <div className="map-editor__scroll-list">
-                {(map?.emitters || []).map((em, idx) => {
-                  const pos = Array.isArray(em.position)
-                    ? em.position
-                    : Array.isArray(em.pos)
-                      ? em.pos
-                      : [0, 0, 1];
-                  const updateEm = patch => {
-                    const next = (map.emitters || []).map((it, i) =>
-                      i === idx ? { ...it, ...patch } : it
-                    );
-                    setMap(prev => ({ ...(prev || {}), emitters: next }));
-                    setDirty(true);
-                  };
-                  return (
-                    <div key={em.id || idx} className="map-editor__item-editor">
-                      <div style={{ display: 'grid', gap: 6 }}>
-                        <VfxPicker
-                          value={em.preset || 'petals'}
-                          onChange={val => updateEm({ preset: val || 'petals' })}
-                        />
-                        <div className="map-editor__row" style={{ alignItems: 'center' }}>
-                          <span style={{ fontSize: 10 }}>XYZ</span>
-                          {[0, 1, 2].map(axis => (
-                            <InputNumber
-                              key={axis}
-                              step={0.5}
-                              value={pos[axis] ?? 0}
-                              onChange={v => {
-                                const nextPos = [...pos];
-                                nextPos[axis] = Number(v) || 0;
-                                updateEm({ position: nextPos, pos: nextPos });
-                              }}
-                              aria-label={`Emitter ${['X', 'Y', 'Z'][axis]}`}
-                            />
-                          ))}
-                          {selectedCell && (
-                            <Button
-                              size="xs"
-                              appearance="ghost"
-                              title={`Move emitter to selected cell (${selectedCell.x}, ${selectedCell.y})`}
-                              onClick={() => {
-                                const cz = (heights[selectedCell.y]?.[selectedCell.x] ?? 0) + 1;
-                                const nextPos = [selectedCell.x, selectedCell.y, cz];
-                                updateEm({ position: nextPos, pos: nextPos });
-                              }}
-                            >
-                              Cell
-                            </Button>
-                          )}
-                        </div>
-                        <div className="map-editor__row" style={{ alignItems: 'center' }}>
-                          <span style={{ fontSize: 10 }}>Rate</span>
-                          <InputNumber
-                            min={1}
-                            max={60}
-                            value={em.rate ?? 4}
-                            onChange={v => updateEm({ rate: Number(v) || 1 })}
-                            aria-label="Emitter rate"
-                          />
-                          <span style={{ fontSize: 10 }}>Radius</span>
-                          <InputNumber
-                            min={0}
-                            max={30}
-                            step={0.5}
-                            value={em.radius ?? 6}
-                            onChange={v => updateEm({ radius: Number(v) || 0 })}
-                            aria-label="Emitter radius"
-                          />
-                          <Button
-                            size="sm"
-                            appearance="primary"
-                            color="red"
-                            onClick={() => {
-                              const next = (map.emitters || []).filter((_, i) => i !== idx);
-                              setMap(prev => ({ ...(prev || {}), emitters: next }));
-                              setDirty(true);
-                            }}
-                          >
-                            ×
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <MapEmittersSection
+              map={map}
+              setMap={setMap}
+              cells={cells}
+              heights={heights}
+              selectedCell={selectedCell}
+              setDirty={setDirty}
+            />
+
+            <MapDecalsSection
+              map={map}
+              setMap={setMap}
+              cells={cells}
+              heights={heights}
+              selectedCell={selectedCell}
+              setDirty={setDirty}
+            />
           </div>
         </div>
       )}

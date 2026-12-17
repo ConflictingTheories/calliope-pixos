@@ -57,7 +57,7 @@ export function useConfirm() {
           </>
         }
       >
-        <p style={{ margin: 0 }}>{state.message}</p>
+        <p className="ps-m-0">{state.message}</p>
       </Modal>
     );
   }, [state, handleConfirm, handleCancel]);

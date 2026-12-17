@@ -155,7 +155,7 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
       </label>
 
       <Field label="Server WebSocket URL" htmlFor="ps-net-url">
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="ps-row-gap-md">
           <Input
             id="ps-net-url"
             type="text"

@@ -6,7 +6,7 @@ import { useProjectArchitecture } from '../../shell/useProjectArchitecture.js';
 import { useZipLoader } from '../../shell/useZipLoader.js';
 import { loadPack } from '../../core/packs/packLoader.js';
 import { zipService } from '../../core/project/zipFsAdapter.js';
-import templatesData from '../../data/templates.json';
+import { loadTemplatesData } from '../../data/loadTemplates.js';
 import { getZipEntries } from '../../shell/zipHelpers.js';
 
 /**
@@ -980,8 +980,30 @@ export function useProjectLifecycle({
     [confirm, openFileRef, resetTabsRef, toast, toolCore]
   );
 
-  const handleCreateBlankProject = useCallback(() => {
-    const starter = templatesData?.templates?.find(t => t.id === 'blank');
+  const [templates, setTemplates] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    loadTemplatesData()
+      .then(data => {
+        if (alive && Array.isArray(data?.templates)) setTemplates(data.templates);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const handleCreateBlankProject = useCallback(async () => {
+    let list = templates;
+    if (!list.length) {
+      try {
+        const data = await loadTemplatesData();
+        list = data?.templates || [];
+      } catch {
+        list = [];
+      }
+    }
+    const starter = list.find(t => t.id === 'blank');
     const starterMapPath = starter
       ? Object.keys(starter.files || {}).find(p => p.startsWith('maps/') && p.endsWith('/map.json'))
       : null;
@@ -1131,7 +1153,7 @@ export function useProjectLifecycle({
       },
     };
     handleLoadTemplate(blank);
-  }, [handleLoadTemplate]);
+  }, [handleLoadTemplate, templates]);
 
   const handleImportBakedSprite = useCallback(
     async ({ spriteId, pngBlob, spriteJson, pixoscriptDecl = null }) => {
@@ -1314,7 +1336,7 @@ export function useProjectLifecycle({
     handleImportFilesToFolder,
     handleLoadTemplate,
     handleCreateBlankProject,
-    templates: templatesData?.templates || [],
+    templates,
     handleImportBakedSprite,
     handleImportBakedLayerSet,
   };

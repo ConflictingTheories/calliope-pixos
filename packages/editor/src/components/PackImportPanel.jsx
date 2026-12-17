@@ -140,8 +140,8 @@ export default function PackImportPanel({
     : [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', gap: 8 }}>
+    <div className="ps-flex-col-md">
+      <div className="ps-row-gap-md">
         {[
           { key: 'archive', label: 'Choose .pxpack / .zip', icon: Package, dir: false },
           { key: 'folder', label: 'Choose pack folder', icon: FolderOpen, dir: true },
@@ -177,10 +177,10 @@ export default function PackImportPanel({
 
       {pack && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="ps-row">
             <Package size={16} />
             <strong>{pack.manifest.name}</strong>
-            <span style={{ fontSize: 11, opacity: 0.7 }}>
+            <span className="ps-text-xs-muted">
               v{pack.manifest.version}
               {pack.manifest.author ? ` · ${pack.manifest.author}` : ''}
               {pack.manifest.license ? ` · ${pack.manifest.license}` : ''}
@@ -189,7 +189,7 @@ export default function PackImportPanel({
           {pack.manifest.description && (
             <p style={{ fontSize: 12, margin: 0, opacity: 0.8 }}>{pack.manifest.description}</p>
           )}
-          <div style={{ fontSize: 11, opacity: 0.7 }}>
+          <div className="ps-text-xs-muted">
             {summarizePack(pack.manifest)
               .map(r => `${r.count} ${r.label.toLowerCase()}`)
               .join(' · ')}
@@ -243,7 +243,7 @@ export default function PackImportPanel({
                           <Package size={20} opacity={0.4} />
                         )}
                       </div>
-                      <span style={{ fontSize: 11 }}>
+                      <span className="ps-text-xs">
                         <input
                           type="checkbox"
                           checked={on}

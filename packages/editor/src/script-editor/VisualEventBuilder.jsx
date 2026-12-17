@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { VfxPicker } from '../shared/components/VfxPicker.jsx';
 import {
   EVENT_ACTIONS,
@@ -179,7 +179,7 @@ function ActionFields({ action, onChange }) {
         />
       );
     case 'stop_bgm':
-      return <span style={{ fontSize: 11, opacity: 0.7 }}>Stops active background music</span>;
+      return <span className="ps-text-xs-muted">Stops active background music</span>;
     case 'show_banner':
     case 'toast':
       return (

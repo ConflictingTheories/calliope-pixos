@@ -18,7 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, Tabs } from '@pixospritz/ui/studio';
+import { Button, Input, Tabs } from '@pixospritz/ui';
 import { keymap } from '../shell/commands/keymap.js';
 import { useUndoHistory } from '../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
@@ -736,7 +736,7 @@ export default function MenuEditor({
                   </label>
                   <label>
                     <span>Action</span>
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <div className="ps-row-sm">
                       <Input
                         value={item.action}
                         onChange={e => updateItem(selectedItem, { action: e.target.value })}

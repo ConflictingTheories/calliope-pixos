@@ -125,6 +125,7 @@ export function normalizeMapDocument(doc) {
   if (!Array.isArray(doc.meta.objects)) doc.meta.objects = [];
   if (!Array.isArray(doc.meta.lights)) doc.meta.lights = [];
   if (!Array.isArray(doc.meta.animatedTiles)) doc.meta.animatedTiles = [];
+  if (doc.meta.decals !== undefined && !Array.isArray(doc.meta.decals)) doc.meta.decals = [];
   return doc;
 }
 
@@ -249,6 +250,7 @@ export function buildMapSaveDocument(meta, state = {}) {
     objects = [],
     lights = [],
     animatedTiles = [],
+    decals,
     triggers = {},
   } = state;
 
@@ -277,6 +279,7 @@ export function buildMapSaveDocument(meta, state = {}) {
     objects,
     lights,
     animatedTiles,
+    ...(Array.isArray(decals) ? { decals } : {}),
   };
 
   // If the map originally declared top-level portals[], sync any editor edits/deletions
@@ -330,7 +333,41 @@ export function buildMapSaveDocument(meta, state = {}) {
   }
   if (!Array.isArray(doc.attributes) || doc.attributes.length === 0) delete doc.attributes;
   if (!Array.isArray(doc.heights) || doc.heights.length === 0) delete doc.heights;
+  if (Array.isArray(doc.decals) && doc.decals.length === 0) delete doc.decals;
   return doc;
+}
+
+export const DECAL_SHAPES = ['circle', 'ring', 'scorch', 'rune', 'puddle', 'crack'];
+
+/**
+ * Normalize a projected ground decal entry so the Map Editor and engine
+ * share a consistent schema (see specs/formats/map.schema.json).
+ * @param {Object} decal - Raw decal object.
+ * @param {number} [idx] - Index fallback for ID.
+ * @returns {Record<string, any>}
+ */
+export function normalizeDecal(decal, idx = 0) {
+  const src = decal && typeof decal === 'object' ? decal : {};
+  const pos = Array.isArray(src.pos) ? src.pos : [0, 0, 0];
+  const rawColor = Array.isArray(src.color) ? src.color : [1, 1, 1];
+  const is255 = rawColor.some(c => typeof c === 'number' && c > 1);
+  const color = is255
+    ? [rawColor[0] / 255, rawColor[1] / 255, rawColor[2] / 255]
+    : [rawColor[0] ?? 1, rawColor[1] ?? 1, rawColor[2] ?? 1];
+  const shape = DECAL_SHAPES.includes(src.shape) ? src.shape : 'circle';
+  return {
+    ...src,
+    id: src.id || `decal_${idx + 1}`,
+    shape,
+    pos: [Number(pos[0]) || 0, Number(pos[1]) || 0, Number(pos[2]) || 0],
+    size: typeof src.size === 'number' && src.size > 0 ? src.size : 1.0,
+    rotation: typeof src.rotation === 'number' ? src.rotation : 0,
+    color,
+    opacity: typeof src.opacity === 'number' ? Math.max(0, Math.min(1, src.opacity)) : 0.85,
+    wetness: typeof src.wetness === 'number' ? Math.max(0, Math.min(1, src.wetness)) : 0,
+    unlit: Boolean(src.unlit),
+    ttl: typeof src.ttl === 'number' ? src.ttl : 0,
+  };
 }
 
 /**

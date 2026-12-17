@@ -26,7 +26,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import './ProjectOverview.css';
 
@@ -426,7 +426,7 @@ export default function ProjectOverview({
                       : 'var(--color-border-subtle)',
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div className="ps-flex-col-xs">
                     <div
                       style={{
                         display: 'flex',
@@ -1049,7 +1049,7 @@ export default function ProjectOverview({
 
       {/* Linkage & Semantic Diagnostics */}
       <div className="project-overview__diagnostics">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="ps-row-between">
           <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>
             Package & Linkage Diagnostics
           </strong>

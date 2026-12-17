@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { useToast } from '../shared/components/Toast.jsx';
 import { useMachine } from '../shared/hooks/useMachine.js';
@@ -804,11 +804,11 @@ function UnifiedMapEditor({
               >
                 2D Top
               </button>
-              <label className="map-editor__toggle" style={{ fontSize: 11 }}>
+              <label className="map-editor__toggle ps-text-xs">
                 <input type="checkbox" checked={showGrid} onChange={() => setShowGrid(v => !v)} />
                 Grid
               </label>
-              <label className="map-editor__toggle" style={{ fontSize: 11 }}>
+              <label className="map-editor__toggle ps-text-xs">
                 <input
                   type="checkbox"
                   checked={skyboxEnabled}
@@ -816,7 +816,7 @@ function UnifiedMapEditor({
                 />
                 Skybox
               </label>
-              <label className="map-editor__toggle" style={{ fontSize: 11 }}>
+              <label className="map-editor__toggle ps-text-xs">
                 <input
                   type="checkbox"
                   checked={lightsEnabled}

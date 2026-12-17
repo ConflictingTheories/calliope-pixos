@@ -376,7 +376,7 @@ export default function ProjectSettings({
       {section === 'general' && (
         <>
           {FIELD_DEFS.map(renderField)}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <div className="ps-grid-3-md">
             <Field label="Icon Path">
               <Input
                 type="text"
@@ -457,7 +457,7 @@ export default function ProjectSettings({
             </select>
           </Field>
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <label className="ps-row">
               <input
                 type="checkbox"
                 checked={Boolean(settings.fullscreen)}
@@ -466,7 +466,7 @@ export default function ProjectSettings({
               Launch in Fullscreen (Desktop / Steam)
             </label>
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <div className="ps-grid-3-md">
             <Field label={`Music Volume (${Math.round((settings.musicVolume ?? 0.8) * 100)}%)`}>
               <input
                 type="range"
@@ -504,7 +504,7 @@ export default function ProjectSettings({
           <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>
             Game Save System Configuration (Runtime Player Slots)
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="ps-grid-2-md">
             <Field label="Save Slots">
               <Input
                 type="number"
@@ -537,7 +537,7 @@ export default function ProjectSettings({
             </Field>
           </div>
           <div style={{ display: 'flex', gap: 16 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <label className="ps-row-sm">
               <input
                 type="checkbox"
                 checked={saveConfig.autosave !== false}
@@ -545,7 +545,7 @@ export default function ProjectSettings({
               />
               Autosave Enabled
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <label className="ps-row-sm">
               <input
                 type="checkbox"
                 checked={saveConfig.quicksave !== false}
@@ -569,7 +569,7 @@ export default function ProjectSettings({
               background: 'var(--color-bg-elevated)',
             }}
           >
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={shadowsEnabled}
@@ -598,8 +598,8 @@ export default function ProjectSettings({
                     Pixel VFX Shadow
                   </Button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-                  <label style={{ fontSize: 12 }}>
+                <div className="ps-grid-3-md">
+                  <label className="ps-text-sm">
                     Strength ({(shadows.strength ?? 0.65).toFixed(2)})
                     <input
                       type="range"
@@ -610,7 +610,7 @@ export default function ProjectSettings({
                       onChange={e => handleShadowsChange({ strength: parseFloat(e.target.value) })}
                     />
                   </label>
-                  <label style={{ fontSize: 12 }}>
+                  <label className="ps-text-sm">
                     Ambient Occlusion ({(shadows.ambientOcclusion ?? 0.28).toFixed(2)})
                     <input
                       type="range"
@@ -623,7 +623,7 @@ export default function ProjectSettings({
                       }
                     />
                   </label>
-                  <label style={{ fontSize: 12 }}>
+                  <label className="ps-text-sm">
                     Softness ({(shadows.softness ?? 1.0).toFixed(1)})
                     <input
                       type="range"
@@ -636,8 +636,8 @@ export default function ProjectSettings({
                   </label>
                 </div>
                 {spriteShadowMode === 'directional' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-                    <label style={{ fontSize: 12 }}>
+                  <div className="ps-grid-3-md">
+                    <label className="ps-text-sm">
                       Map Resolution
                       <select
                         className="ps-input"
@@ -652,7 +652,7 @@ export default function ProjectSettings({
                         <option value={2048}>2048</option>
                       </select>
                     </label>
-                    <label style={{ fontSize: 12 }}>
+                    <label className="ps-text-sm">
                       Normal Bias ({(shadows.normalBias ?? 0.035).toFixed(3)})
                       <input
                         type="range"
@@ -665,7 +665,7 @@ export default function ProjectSettings({
                         }
                       />
                     </label>
-                    <label style={{ fontSize: 12 }}>
+                    <label className="ps-text-sm">
                       Billboard Offset ({(shadows.billboardOffset ?? 0.45).toFixed(2)})
                       <input
                         type="range"
@@ -682,8 +682,8 @@ export default function ProjectSettings({
                 )}
                 {spriteShadowMode === 'pixel-vfx' && (
                   <div style={{ display: 'grid', gap: 10 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      <label style={{ fontSize: 12 }}>
+                    <div className="ps-grid-2-md">
+                      <label className="ps-text-sm">
                         Pixel Resolution ({pixelVfx.resolution ?? 32}px)
                         <input
                           type="range"
@@ -696,7 +696,7 @@ export default function ProjectSettings({
                           }
                         />
                       </label>
-                      <label style={{ fontSize: 12 }}>
+                      <label className="ps-text-sm">
                         Max Stretch ({(pixelVfx.maxStretch ?? 1.65).toFixed(2)}x)
                         <input
                           type="range"
@@ -711,7 +711,7 @@ export default function ProjectSettings({
                       </label>
                     </div>
                     <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <label className="ps-row-sm">
                         <input
                           type="checkbox"
                           checked={pixelVfx.dither !== false}
@@ -719,7 +719,7 @@ export default function ProjectSettings({
                         />
                         4×4 Bayer Ordered Dither
                       </label>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <label className="ps-row-sm">
                         <input
                           type="checkbox"
                           checked={pixelVfx.pulse !== false}
@@ -731,7 +731,7 @@ export default function ProjectSettings({
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label className="ps-row-sm">
                     <input
                       type="checkbox"
                       checked={shadows.castFromTerrain !== false}
@@ -739,7 +739,7 @@ export default function ProjectSettings({
                     />
                     Terrain
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label className="ps-row-sm">
                     <input
                       type="checkbox"
                       checked={shadows.castFromObjects !== false}
@@ -747,7 +747,7 @@ export default function ProjectSettings({
                     />
                     3D Objects
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label className="ps-row-sm">
                     <input
                       type="checkbox"
                       checked={shadows.castFromSprites !== false}
@@ -761,7 +761,7 @@ export default function ProjectSettings({
           </div>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.bloom?.enabled)}
@@ -778,7 +778,7 @@ export default function ProjectSettings({
                   marginTop: 6,
                 }}
               >
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Threshold ({(pp.bloom?.threshold ?? 0.78).toFixed(2)})
                   <input
                     type="range"
@@ -791,7 +791,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Intensity ({(pp.bloom?.intensity ?? 0.55).toFixed(2)})
                   <input
                     type="range"
@@ -809,7 +809,7 @@ export default function ProjectSettings({
           </Field>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.vignette?.enabled)}
@@ -826,7 +826,7 @@ export default function ProjectSettings({
                   marginTop: 6,
                 }}
               >
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Intensity ({(pp.vignette?.intensity ?? 0.35).toFixed(2)})
                   <input
                     type="range"
@@ -839,7 +839,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Radius ({(pp.vignette?.radius ?? 0.65).toFixed(2)})
                   <input
                     type="range"
@@ -857,7 +857,7 @@ export default function ProjectSettings({
           </Field>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.chromaticAberration?.enabled)}
@@ -889,7 +889,7 @@ export default function ProjectSettings({
           </Field>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.focalShift?.enabled)}
@@ -906,7 +906,7 @@ export default function ProjectSettings({
                   marginTop: 6,
                 }}
               >
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Focus Y ({(pp.focalShift?.focusY ?? 0.5).toFixed(2)})
                   <input
                     type="range"
@@ -919,7 +919,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Focus Range ({(pp.focalShift?.focusRange ?? 0.25).toFixed(2)})
                   <input
                     type="range"
@@ -932,7 +932,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Blur Amount ({(pp.focalShift?.blurAmount ?? 0.45).toFixed(2)})
                   <input
                     type="range"
@@ -945,7 +945,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Bokeh Boost ({(pp.focalShift?.bokehBoost ?? 0.35).toFixed(2)})
                   <input
                     type="range"
@@ -963,7 +963,7 @@ export default function ProjectSettings({
           </Field>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.colorGrade?.enabled)}
@@ -980,7 +980,7 @@ export default function ProjectSettings({
                   marginTop: 6,
                 }}
               >
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Exposure ({(pp.colorGrade?.exposure ?? 1.0).toFixed(2)})
                   <input
                     type="range"
@@ -993,7 +993,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Contrast ({(pp.colorGrade?.contrast ?? 1.0).toFixed(2)})
                   <input
                     type="range"
@@ -1006,7 +1006,7 @@ export default function ProjectSettings({
                     }
                   />
                 </label>
-                <label style={{ fontSize: 12 }}>
+                <label className="ps-text-sm">
                   Saturation ({(pp.colorGrade?.saturation ?? 1.0).toFixed(2)})
                   <input
                     type="range"
@@ -1024,7 +1024,7 @@ export default function ProjectSettings({
           </Field>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.filmGrain?.enabled)}
@@ -1050,7 +1050,7 @@ export default function ProjectSettings({
           </Field>
 
           <Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={Boolean(pp.crt?.enabled)}
@@ -1086,7 +1086,7 @@ export default function ProjectSettings({
               background: 'var(--color-bg-elevated)',
             }}
           >
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+            <label className="ps-row-title">
               <input
                 type="checkbox"
                 checked={byoc.enabled}
@@ -1094,7 +1094,7 @@ export default function ProjectSettings({
               />
               Enable Bring Your Own Character (.pxa Universal Avatars)
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="ps-row">
               <Badge variant={byoc.enabled ? 'success' : 'default'}>
                 {byoc.enabled ? byoc.policy : 'disabled'}
               </Badge>
@@ -1169,7 +1169,7 @@ export default function ProjectSettings({
                 hint="Override what crosses from the player's .pxa archive into this world."
               >
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <label className="ps-row-sm-text">
                     <input
                       type="checkbox"
                       checked={byoc.allowCrossWorldWardrobe}
@@ -1179,7 +1179,7 @@ export default function ProjectSettings({
                     />
                     Allow Cross-World Wardrobe &amp; Outfits
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <label className="ps-row-sm-text">
                     <input
                       type="checkbox"
                       checked={byoc.allowCrossWorldItems}
@@ -1189,7 +1189,7 @@ export default function ProjectSettings({
                     />
                     Allow Cross-World Items &amp; Gear
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <label className="ps-row-sm-text">
                     <input
                       type="checkbox"
                       checked={byoc.allowCrossWorldSkills}
@@ -1199,7 +1199,7 @@ export default function ProjectSettings({
                     />
                     Allow Cross-World Skills &amp; Spells
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <label className="ps-row-sm-text">
                     <input
                       type="checkbox"
                       checked={byoc.allowCrossWorldStats}
@@ -1209,7 +1209,7 @@ export default function ProjectSettings({
                     />
                     Allow Cross-World Levels &amp; Stats
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <label className="ps-row-sm-text">
                     <input
                       type="checkbox"
                       checked={byoc.resetToLevel1}
@@ -1261,7 +1261,7 @@ export default function ProjectSettings({
                 </Field>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+              <div className="ps-grid-3-md">
                 <Field label="Allowed Universes" hint="For shared-universe mode">
                   <ListEditor
                     items={byoc.allowedUniverses}
@@ -1414,7 +1414,7 @@ function StatMapEditor({ map, onChange }) {
           </span>
         ))}
       </div>
-      <div className="ps-list-add" style={{ display: 'flex', gap: 6 }}>
+      <div className="ps-list-add ps-row-gap-sm">
         <Input
           type="text"
           value={statKey}

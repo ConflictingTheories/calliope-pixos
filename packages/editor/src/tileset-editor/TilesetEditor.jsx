@@ -1132,7 +1132,7 @@ export default function TilesetEditor({
           {/* Center: Interactive Atlas Sheet Canvas */}
           <div className="ps-tileset-editor__sheet-panel">
             <div className="ps-tileset-editor__sheet-toolbar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="ps-row-sm">
                 <Button
                   size="small"
                   variant={atlasMode === 'select' ? 'primary' : 'ghost'}
@@ -1204,11 +1204,7 @@ export default function TilesetEditor({
               </div>
             )}
 
-            <div
-              className="ps-tileset-editor__sheet-wrap"
-              ref={wrapRef}
-              style={{ position: 'relative' }}
-            >
+            <div className="ps-tileset-editor__sheet-wrap ps-rel" ref={wrapRef}>
               <div className="ps-tileset-editor__canvas-stack">
                 <canvas
                   ref={canvasRef}
@@ -1327,9 +1323,7 @@ export default function TilesetEditor({
           {/* Right Inspector: Bulk Inspector OR Single Texture Tabbed Inspector */}
           {isMultiSelect ? (
             <aside className="ps-tileset-editor__sheet-inspector" aria-label="Bulk tile inspector">
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
+              <div className="ps-row-between">
                 <strong>{selectedTextures.length} textures selected</strong>
                 <Button
                   size="small"
@@ -1347,7 +1341,7 @@ export default function TilesetEditor({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 11 }}>
                 <div>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>Bulk Terrain Flags</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <div className="ps-row-wrap-sm">
                     {TERRAIN_FLAGS.map(flag => {
                       const allOn = selectedTextures.every(
                         n => data.tileMetadata?.[n]?.flags?.[flag]
@@ -1369,7 +1363,7 @@ export default function TilesetEditor({
                   </div>
                 </div>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <label className="ps-row-sm">
                   <input
                     type="checkbox"
                     checked={selectedTextures.every(n => Boolean(data.emissive?.[n]))}
@@ -1378,7 +1372,7 @@ export default function TilesetEditor({
                   <span>Bulk Self-Illuminated (Emissive)</span>
                 </label>
 
-                <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label className="ps-flex-col-xs">
                   <span>Bulk Particle Emitter</span>
                   <select
                     className="ps-input"
@@ -1414,8 +1408,7 @@ export default function TilesetEditor({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%' }}>
                       {tilesUsingTexture.length > 1 ? (
                         <select
-                          className="ps-tileset-editor__select"
-                          style={{ flex: 1, minWidth: 0 }}
+                          className="ps-tileset-editor__select ps-flex-1"
                           value={previewTileName || ''}
                           aria-label="Tile to preview"
                           onChange={event => setTileSelection(event.target.value)}
@@ -1427,7 +1420,7 @@ export default function TilesetEditor({
                           ))}
                         </select>
                       ) : (
-                        <strong style={{ flex: 1, minWidth: 0 }}>{activeTileName}</strong>
+                        <strong className="ps-flex-1">{activeTileName}</strong>
                       )}
                       {onOpenSibling && siblingLinks?.find(l => l.id === 'tiles')?.path && (
                         <Button
@@ -1488,7 +1481,7 @@ export default function TilesetEditor({
                   <div className="ps-tileset-editor__coordinate-fields">
                     <label style={{ gridColumn: '1 / -1' }}>
                       <span>Name</span>
-                      <div style={{ display: 'flex', gap: 4 }}>
+                      <div className="ps-row-tight">
                         <Input
                           value={renameDraft}
                           onChange={e => setRenameDraft(e.target.value)}
@@ -1559,7 +1552,7 @@ export default function TilesetEditor({
                     </label>
                   )}
 
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="ps-row-gap-sm">
                     <Button
                       size="small"
                       variant="secondary"
@@ -1621,7 +1614,7 @@ export default function TilesetEditor({
                     </select>
                   </label>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div className="ps-flex-col-xs">
                     <span>Collision &amp; Terrain Flags</span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       {TERRAIN_FLAGS.map(flag => {
@@ -1756,7 +1749,7 @@ export default function TilesetEditor({
               </label>
               <label>
                 <span>Sheet Background Color (bgColor)</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div className="ps-row-sm">
                   <input
                     type="color"
                     aria-label="Tileset background color"

@@ -175,7 +175,7 @@ export default function CreatorAccountGate({
         onClose={onClose}
         modalStyle={{ width: 'min(100%, 480px)' }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="ps-flex-col-md">
           <div
             style={{
               padding: 12,
@@ -211,7 +211,7 @@ export default function CreatorAccountGate({
       modalStyle={{ width: 'min(100%, 480px)' }}
     >
       {session?.user ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="ps-flex-col-md">
           <div
             style={{
               padding: 12,
@@ -243,7 +243,7 @@ export default function CreatorAccountGate({
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="ps-flex-col-md">
           {reason && (
             <div
               style={{
@@ -263,7 +263,7 @@ export default function CreatorAccountGate({
             to a PixoSpritz Creator Portal server.
           </p>
 
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ps-row-gap-md">
             <UIButton
               variant={mode === 'login' ? 'primary' : 'ghost'}
               onClick={() => setMode('login')}
@@ -278,10 +278,7 @@ export default function CreatorAccountGate({
             </UIButton>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-          >
+          <form onSubmit={handleSubmit} className="ps-flex-col-sm">
             {mode === 'register' && (
               <>
                 <input

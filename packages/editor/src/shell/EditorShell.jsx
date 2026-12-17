@@ -46,7 +46,7 @@ import {
   Upload,
   Zap,
 } from 'lucide-react';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';

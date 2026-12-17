@@ -148,8 +148,18 @@ export function spawnZoneEmitters(zone) {
   const rm = zone.engine?.renderManager;
   const pm = rm?.particleManager;
   const lm = rm?.lightManager;
+  const dm = rm?.decalManager;
   if (pm?.removeByPrefix) pm.removeByPrefix(`zone:${zone.id}:`);
   if (lm?.removeByPrefix) lm.removeByPrefix(`tile:${zone.id}:`);
+  if (dm?.removeByPrefix) dm.removeByPrefix(`zone:${zone.id}:`);
+
+  if (dm?.addDecal && Array.isArray(zone.decals)) {
+    zone.decals.forEach((dec, idx) => {
+      if (!dec || typeof dec !== 'object') return;
+      const id = dec.id ? `zone:${zone.id}:${dec.id}` : `zone:${zone.id}:decal_${idx}`;
+      dm.addDecal({ ...dec, id });
+    });
+  }
 
   if (pm?.addEmitter && Array.isArray(zone.emitters)) {
     zone.emitters.forEach((em, idx) => {
@@ -359,18 +369,27 @@ export function drawZone(zone) {
   const pickerProgram = rm.effectPrograms['picker'];
 
   const sel = zone.selectedTiles;
-  zone._selectedSet = sel && sel.length ? new Set(sel.map(t => `${t[0]},${t[1]}`)) : null;
+  const selLen = sel ? sel.length : 0;
+  if (sel !== zone._selectedTilesRef || selLen !== zone._selectedTilesLen) {
+    zone._selectedTilesRef = sel;
+    zone._selectedTilesLen = selLen;
+    zone._selectedSet = selLen ? new Set(sel.map(t => `${t[0]},${t[1]}`)) : null;
+  }
 
   const hlTiles = zone._highlightedTiles;
-  zone._highlightedTileSet = null;
-  if (hlTiles && hlTiles.length) {
-    zone._highlightedTileSet = new Set(
-      hlTiles.map(t => {
-        const x = t.x !== undefined ? t.x : t[0];
-        const y = t.y !== undefined ? t.y : t[1];
-        return `${y},${x}`;
-      })
-    );
+  const hlLen = hlTiles ? hlTiles.length : 0;
+  if (hlTiles !== zone._highlightedTilesRef || hlLen !== zone._highlightedTilesLen) {
+    zone._highlightedTilesRef = hlTiles;
+    zone._highlightedTilesLen = hlLen;
+    zone._highlightedTileSet = hlLen
+      ? new Set(
+          hlTiles.map(t => {
+            const x = t.x !== undefined ? t.x : t[0];
+            const y = t.y !== undefined ? t.y : t[1];
+            return `${y},${x}`;
+          })
+        )
+      : null;
   }
   if (!zone._highlightedTileSet) {
     zone._highlight = zone.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
@@ -388,6 +407,16 @@ export function drawZone(zone) {
   rm.mvPushMatrix();
 
   if (!rm.isPickerPass && zone.chunks && zone.chunks.length > 0) {
+    const streamRadius = Number.isFinite(zone.chunkStreamRadius)
+      ? zone.chunkStreamRadius
+      : Infinity;
+    const focusPos =
+      streamRadius < Infinity
+        ? zone.avatar?.pos || zone.world?.avatar?.pos || rm.camera?.target || null
+        : null;
+    const focusX = focusPos ? (Array.isArray(focusPos) ? focusPos[0] : (focusPos.x ?? 0)) : 0;
+    const focusY = focusPos ? (Array.isArray(focusPos) ? focusPos[1] : (focusPos.y ?? 0)) : 0;
+
     const isShadowPass = Boolean(rm.isShadowPass);
     const shadowProgram = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
     if (isShadowPass && shadowProgram) {
@@ -401,12 +430,18 @@ export function drawZone(zone) {
           shadowProgram.aTextureCoord >= 0
             ? shadowProgram.aTextureCoord
             : shaderProgram.aTextureCoord;
+        shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
         for (const chunk of zone.chunks) {
+          if (focusPos && chunk.center) {
+            const dx = chunk.center[0] - focusX;
+            const dy = chunk.center[1] - focusY;
+            const r = streamRadius + (chunk.radius || 0);
+            if (dx * dx + dy * dy > r * r) continue;
+          }
           rm.bindBuffer(chunk.vPos, posAttr);
           if (texAttr >= 0 && chunk.vTex) {
             rm.bindBuffer(chunk.vTex, texAttr);
           }
-          shadowProgram.setMatrixUniforms({ sampler: 1.0, alphaCutoff: 0.15 });
           gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
         }
       }
@@ -443,16 +478,15 @@ export function drawZone(zone) {
         ? performance.now() * 0.001
         : (zone.engine.time || 0) * 0.001;
     updateAnimatedChunks(zone.chunks, zone.tileset, timeSec, gl);
-    const streamRadius = Number.isFinite(zone.chunkStreamRadius) ? zone.chunkStreamRadius : Infinity;
-    const focusPos =
-      streamRadius < Infinity
-        ? zone.avatar?.pos ||
-          zone.world?.avatar?.pos ||
-          rm.camera?.target ||
-          null
-        : null;
-    const focusX = focusPos ? (Array.isArray(focusPos) ? focusPos[0] : focusPos.x ?? 0) : 0;
-    const focusY = focusPos ? (Array.isArray(focusPos) ? focusPos[1] : focusPos.y ?? 0) : 0;
+
+    const frustum =
+      rm.frustumCuller?.enabled && rm.uProjMat && rm.camera?.uViewMat ? rm.frustumCuller : null;
+    if (frustum) frustum.update(rm.uProjMat, rm.camera.uViewMat);
+    const scratch = zone._chunkScratchCenter || (zone._chunkScratchCenter = { x: 0, y: 0, z: 0 });
+    const hasNorm = shaderProgram.aVertexNormal !== -1 && shaderProgram.aVertexNormal !== undefined;
+    const hasAO = shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined;
+    const hasEm =
+      shaderProgram.aVertexEmissive !== -1 && shaderProgram.aVertexEmissive !== undefined;
 
     for (const chunk of zone.chunks) {
       if (focusPos && chunk.center) {
@@ -464,26 +498,21 @@ export function drawZone(zone) {
           continue;
         }
       }
+      if (frustum && chunk.center) {
+        scratch.x = chunk.center[0];
+        scratch.y = chunk.center[1];
+        scratch.z = 0;
+        if (!frustum.isSphereVisible(scratch, (chunk.radius || 8) + 6)) {
+          rm.stats?.trackChunk?.(true);
+          continue;
+        }
+      }
       rm.stats?.trackChunk?.(false);
       rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
       rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
-      if (
-        chunk.vNorm &&
-        shaderProgram.aVertexNormal !== -1 &&
-        shaderProgram.aVertexNormal !== undefined
-      ) {
-        rm.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
-      }
-      if (chunk.vAO && shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined) {
-        rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
-      }
-      if (
-        chunk.vEmissive &&
-        shaderProgram.aVertexEmissive !== -1 &&
-        shaderProgram.aVertexEmissive !== undefined
-      ) {
-        rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
-      }
+      if (chunk.vNorm && hasNorm) rm.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
+      if (chunk.vAO && hasAO) rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
+      if (chunk.vEmissive && hasEm) rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
       shaderProgram.setMatrixUniforms({
         id: [0, 0, 0, 1],
         isSelected: false,
@@ -497,32 +526,28 @@ export function drawZone(zone) {
       rm.stats?.trackDrawCall?.(1);
       if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
     }
-    if (shaderProgram.aVertexNormal !== -1 && shaderProgram.aVertexNormal !== undefined) {
+    if (hasNorm) {
       gl.disableVertexAttribArray(shaderProgram.aVertexNormal);
       gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
     }
-    if (shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined) {
+    if (hasAO) {
       gl.disableVertexAttribArray(shaderProgram.aVertexAO);
       gl.vertexAttrib1f(shaderProgram.aVertexAO, 1.0);
     }
-    if (shaderProgram.aVertexEmissive !== -1 && shaderProgram.aVertexEmissive !== undefined) {
+    if (hasEm) {
       gl.disableVertexAttribArray(shaderProgram.aVertexEmissive);
       gl.vertexAttrib1f(shaderProgram.aVertexEmissive, 0.0);
     }
-    if (shaderProgram.uUseTileOverlay) {
-      gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
-    }
+    if (shaderProgram.uUseTileOverlay) gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
     rm.decalManager?.render?.();
     const isLayerVisible =
       typeof zone.isLayerVisible === 'function' ? name => zone.isLayerVisible(name) : () => true;
-    for (let i = 0; i < zone.objectList.length; i++) {
-      const obj = zone.objectList[i];
+    for (const obj of zone.objectList) {
       if (!isLayerVisible(obj?.layer || obj?.biomeLayer)) continue;
       obj.draw();
       rm.stats?.trackDrawCall?.(1);
     }
-    for (let i = 0; i < zone.spriteList.length; i++) {
-      const sp = zone.spriteList[i];
+    for (const sp of zone.spriteList) {
       if (!isLayerVisible(sp?.layer || sp?.biomeLayer)) continue;
       sp.draw(zone.engine);
       rm.stats?.trackDrawCall?.(1);

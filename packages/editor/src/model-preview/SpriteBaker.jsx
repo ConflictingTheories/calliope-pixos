@@ -34,7 +34,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { CANONICAL_LAYER_SLOTS } from 'pixospritz-specs';
-import { Button, Input, InputNumber } from '@pixospritz/ui/studio';
+import { Button, Input, InputNumber } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import {
@@ -1373,7 +1373,7 @@ export default function SpriteBaker({
             </div>
           )}
           <div style={{ display: activeTab === 'blender' ? 'none' : 'contents' }}>
-            <div className="sprite-baker__viewport" style={{ position: 'relative' }}>
+            <div className="sprite-baker__viewport ps-rel">
               {parsedAsset ? (
                 <>
                   <canvas

@@ -13,11 +13,49 @@ describe('RenderStats', () => {
       buffers: 0,
       textures: 0,
       clears: 0,
+      drawCalls: 0,
+      chunksRendered: 0,
+      chunksCulled: 0,
       cacheHits: 0,
       cacheMisses: 0,
       contextLosses: 0,
       contextRecoveries: 0,
+      frameBudget: {
+        budgetMs: 16.67,
+        avgFrameMs: 0,
+        p95FrameMs: 0,
+        lastFrameMs: 0,
+        fps: 0,
+        withinBudget: true,
+        overBudgetFrames: 0,
+        totalFrames: 0,
+      },
     });
+  });
+
+  it('tracks draw calls, chunk culling, and rolling frame budget', () => {
+    const s = new RenderStats({ budgetMs: 16.67, historySize: 16 });
+    s.trackDrawCall(4);
+    s.trackChunk(false);
+    s.trackChunk(false);
+    s.trackChunk(true);
+    s.recordFrame(10);
+    s.recordFrame(20);
+    let snap = s.snapshot();
+    expect(snap.drawCalls).toBe(4);
+    expect(snap.chunksRendered).toBe(2);
+    expect(snap.chunksCulled).toBe(1);
+    expect(snap.frameBudget.totalFrames).toBe(2);
+    expect(snap.frameBudget.overBudgetFrames).toBe(1);
+    expect(snap.frameBudget.avgFrameMs).toBe(15);
+    expect(snap.frameBudget.withinBudget).toBe(false);
+
+    s.resetFrame();
+    snap = s.snapshot();
+    expect(snap.drawCalls).toBe(0);
+    expect(snap.chunksRendered).toBe(0);
+    expect(snap.chunksCulled).toBe(0);
+    expect(snap.frameBudget.totalFrames).toBe(2);
   });
 
   it('tracks cumulative counters and resets only per-frame ones', () => {

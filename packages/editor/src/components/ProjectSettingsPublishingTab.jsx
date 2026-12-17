@@ -59,10 +59,10 @@ export default function ProjectSettingsPublishingTab({
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 13 }}>Localization</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+    <div className="ps-stack-lg">
+      <div className="ps-stack-md">
+        <h3 className="ps-section-heading">Localization</h3>
+        <div className="ps-grid-2-1">
           <Field
             label="Supported Locales"
             hint="BCP-47 language codes with matching locales/<code>.json files (e.g. en, fr, ja)"
@@ -81,9 +81,9 @@ export default function ProjectSettingsPublishingTab({
         </div>
       </div>
 
-      <div style={{ display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 13 }}>Ecosystem Permissions</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div className="ps-stack-md">
+        <h3 className="ps-section-heading">Ecosystem Permissions</h3>
+        <div className="ps-grid-2-md">
           <Field label="Visibility">
             <select
               className="ps-input"
@@ -141,32 +141,17 @@ export default function ProjectSettingsPublishingTab({
         </Field>
       </div>
 
-      <div style={{ display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 13 }}>Trophies &amp; Achievements ({trophies.length})</h3>
+      <div className="ps-stack-md">
+        <h3 className="ps-section-heading">Trophies &amp; Achievements ({trophies.length})</h3>
         {trophies.length > 0 && (
-          <div style={{ display: 'grid', gap: 6 }}>
+          <div className="ps-stack-sm">
             {trophies.map(t => (
-              <div
-                key={t.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  padding: '6px 10px',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border-subtle)',
-                  background: 'var(--color-bg-elevated)',
-                  fontSize: 12,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div key={t.id} className="ps-list-card">
+                <div className="ps-row-wrap">
                   <strong>{t.title}</strong>
-                  <code style={{ opacity: 0.7 }}>{t.id}</code>
+                  <code className="ps-code-muted">{t.id}</code>
                   <Badge variant="default">{t.rarity || 'common'}</Badge>
-                  {t.description && (
-                    <span style={{ color: 'var(--color-text-secondary)' }}>{t.description}</span>
-                  )}
+                  {t.description && <span className="ps-muted">{t.description}</span>}
                 </div>
                 <Button
                   variant="secondary"
@@ -180,14 +165,7 @@ export default function ProjectSettingsPublishingTab({
             ))}
           </div>
         )}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1.2fr 1.4fr 110px auto',
-            gap: 6,
-            alignItems: 'center',
-          }}
-        >
+        <div className="ps-trophy-form">
           <Input
             type="text"
             aria-label="Trophy ID"

@@ -32,7 +32,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
           gap: 6,
         }}
       >
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <label className="ps-row-sm">
           <input
             type="checkbox"
             checked={Boolean(emissiveVal)}
@@ -86,7 +86,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
           gap: 6,
         }}
       >
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <label className="ps-row-sm">
           <input
             type="checkbox"
             checked={Boolean(light)}
@@ -112,8 +112,8 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
           <span>Attached Point Light</span>
         </label>
         {light && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div className="ps-flex-col-tight">
+            <label className="ps-row-sm">
               <span>Color</span>
               <input
                 type="color"
@@ -222,7 +222,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
                 />
               </label>
             </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <label className="ps-row-sm">
               <input
                 type="checkbox"
                 checked={Boolean(light.flicker)}
@@ -313,7 +313,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
           gap: 6,
         }}
       >
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <label className="ps-row-sm">
           <input
             type="checkbox"
             checked={Boolean(emitter)}

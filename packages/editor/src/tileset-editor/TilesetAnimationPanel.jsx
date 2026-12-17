@@ -36,7 +36,7 @@ export function AnimatedCellPreview({
   const activeName = frames[frameIdx % Math.max(1, frames.length)] || frames[0];
   const pos = activeName ? textures[activeName] : null;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div className="ps-row">
       <CellSwatch image={image} tileSize={tileSize} pos={pos} cols={cols} rows={rows} large />
       <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
         <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
@@ -90,7 +90,7 @@ export function TilesetAnimationPanel({
         fontSize: 11,
       }}
     >
-      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <label className="ps-row-sm">
         <input
           type="checkbox"
           checked={Boolean(animation)}
@@ -109,7 +109,7 @@ export function TilesetAnimationPanel({
             cols={cols}
             rows={rows}
           />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div className="ps-flex-col-xs">
             <span>Frames ({frames.length})</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
               {frames.map((frameName, fi) => (

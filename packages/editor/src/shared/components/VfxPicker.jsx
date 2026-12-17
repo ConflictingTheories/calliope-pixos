@@ -130,9 +130,9 @@ export function VfxPicker({
     !value || Boolean(activePreset) || Boolean(activeLibraryFx) || vfxFiles.includes(value);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div className="ps-flex-col-xs">
       {label && <span style={{ fontSize: 11, opacity: 0.8 }}>{label}</span>}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="ps-row-sm">
         {showPreview && (
           <canvas
             ref={canvasRef}

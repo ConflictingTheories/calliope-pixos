@@ -838,6 +838,7 @@ export default class Zone extends Loadable {
     }
     rm?.particleManager?.removeByPrefix?.(`zone:${this.id}:`);
     rm?.lightManager?.removeByPrefix?.(`tile:${this.id}:`);
+    rm?.decalManager?.removeByPrefix?.(`zone:${this.id}:`);
     if (Array.isArray(this.lights) && rm?.lightManager?.removeLight) {
       for (const l of this.lights) {
         if (l?.id !== undefined) rm.lightManager.removeLight(l.id);

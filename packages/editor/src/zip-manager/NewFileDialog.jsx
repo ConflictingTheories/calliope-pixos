@@ -27,8 +27,7 @@ import {
   UserPlus,
   Wand2,
 } from 'lucide-react';
-import { Button, Field, Input, Modal } from '@pixospritz/ui';
-import { SelectPicker } from '@pixospritz/ui/studio';
+import { Button, Field, Input, Modal, SelectPicker } from '@pixospritz/ui';
 import './NewFileDialog.css';
 
 const TEMPLATES = [

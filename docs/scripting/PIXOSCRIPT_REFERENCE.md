@@ -155,7 +155,7 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 ### Audio
 
 | Function                                                                                     | Description                                                             |
-| :------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| :------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `pixos.crossfade_music(src: string, opts?: table)`                                           | Crossfades smoothly to a new BGM track via AudioSystem.                 |
 | `pixos.play_bgm(src: string, opts?: table)`                                                  | Starts background music with optional `{ loop, fadeIn, volume }` table. |
 | `pixos.play_sfx(src: string, loop?: boolean)`                                                | Plays a one-shot or looping sound effect.                               |
@@ -166,7 +166,7 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.clear_reverb_zones()`                                                                 | Clears all registered spatial reverb zones.                             |
 | `pixos.play_footstep(surface?: string, opts?: table)`                                        | Plays a randomized surface-aware footstep SFX with pitch variation.     |
 | `pixos.play_spatial_sfx(src: string, pos: table, opts?: table)`                              | Plays a 3D positioned spatial sound effect at a world position.         |
-| `pixos.set_reverb(presetOrAmount: string|number, wet?: number)`                              | Applies a named reverb preset (`cavern`, `hall`, `room`, etc.) or mix.  |
+| `pixos.set_reverb(presetOrAmount: string                                                     | number, wet?: number)`                                                  | Applies a named reverb preset (`cavern`, `hall`, `room`, etc.) or mix. |
 | `pixos.set_volume(level: number)`                                                            | Sets the master volume.                                                 |
 | `pixos.stop_audio(name?: string)`                                                            | Stops a specific audio track or all SFX if name omitted.                |
 | `pixos.stop_bgm(fadeOut?: number)`                                                           | Stops the currently playing background music track.                     |
@@ -243,7 +243,7 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 ### Effects
 
 | Function                                                                                                 | Description                                                                                                                      |
-| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `pixos.add_emitter(id: string, cfg: table)`                                                              | Adds a persistent 3D particle emitter to the active scene.                                                                       |
 | `pixos.add_light(id: string, cfg: table)`                                                                | Adds a dynamic point/directional light ({ pos, color, intensity, attenuation, flicker }).                                        |
 | `pixos.clear_decals()`                                                                                   | Clears all active ground/surface decals from the scene.                                                                          |
@@ -256,7 +256,7 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.remove_decal(id: string)`                                                                         | Removes a specific ground/surface decal by ID.                                                                                   |
 | `pixos.spawn_decal(opts: table)`                                                                         | Spawns a ground/surface decal (`{ pos, x, y, z, shape, size, color, opacity, ttl, fadeOutMs, zBias, wetness }`) and returns ID.  |
 | `pixos.squash_sprite(spriteId: string, scaleX?: number, scaleY?: number, durationMs?: number)`           | Triggers a foot-anchored squash & stretch elastic impulse on a sprite.                                                           |
-| `pixos.trigger_haptics(intensityOrOpts?: number|table, durationMs?: number)`                             | Triggers tactile haptic rumble on connected gamepads or mobile devices.                                                          |
+| `pixos.trigger_haptics(intensityOrOpts?: number                                                          | table, durationMs?: number)`                                                                                                     | Triggers tactile haptic rumble on connected gamepads or mobile devices. |
 | `pixos.flash_screen(color?: table, durationMs?: number, intensity?: number)`                             | Triggers a dramatic screen impact flash that fades smoothly.                                                                     |
 | `pixos.get_particle_count()`                                                                             | Returns the number of currently active 3D particles.                                                                             |
 | `pixos.hit_stop(ms: number)`                                                                             | Freezes gameplay simulation for impact freeze-frames while camera shake continues.                                               |
@@ -352,23 +352,23 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Input
 
-| Function                                                                     | Description                                                                       |
-| :--------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `pixos.bind_action(action: string, input_type: string, input_value: string)` | Binds an input to an action.                                                      |
-| `pixos.consume_clicked_tile()`                                               | Returns and clears the most recently clicked map tile, or nil.                    |
-| `pixos.get_action_input(action: string)`                                     | Returns the current input mapping bound to the named action.                      |
-| `pixos.get_clicked_tile()`                                                   | Returns the most recently clicked tile coordinates without clearing them, or nil. |
-| `pixos.get_hovered_tile()`                                                   | Returns the tile currently under the pointer cursor, or nil.                      |
-| `pixos.input_down(key: string)`                                              | Returns true while the specified key or gamepad button is held down.              |
-| `pixos.input_pressed(key: string)`                                           | Returns true on the frame the specified key or gamepad button was pressed.        |
-| `pixos.is_action_active(action: string)`                                     | Checks if an action is currently active (key held).                               |
-| `pixos.is_action_held(action: string)`                                       | Returns true while the named input action is held down.                           |
+| Function                                                                     | Description                                                                        |
+| :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `pixos.bind_action(action: string, input_type: string, input_value: string)` | Binds an input to an action.                                                       |
+| `pixos.consume_clicked_tile()`                                               | Returns and clears the most recently clicked map tile, or nil.                     |
+| `pixos.get_action_input(action: string)`                                     | Returns the current input mapping bound to the named action.                       |
+| `pixos.get_clicked_tile()`                                                   | Returns the most recently clicked tile coordinates without clearing them, or nil.  |
+| `pixos.get_hovered_tile()`                                                   | Returns the tile currently under the pointer cursor, or nil.                       |
+| `pixos.input_down(key: string)`                                              | Returns true while the specified key or gamepad button is held down.               |
+| `pixos.input_pressed(key: string)`                                           | Returns true on the frame the specified key or gamepad button was pressed.         |
+| `pixos.is_action_active(action: string)`                                     | Checks if an action is currently active (key held).                                |
+| `pixos.is_action_held(action: string)`                                       | Returns true while the named input action is held down.                            |
 | `pixos.consume_buffered_action(action: string, windowMs?: number)`           | Consumes and returns true once if the action was pressed within the buffer window. |
-| `pixos.is_action_buffered(action: string, windowMs?: number)`                | Returns true if the action was pressed within the input buffer window.            |
-| `pixos.is_action_pressed(action: string)`                                    | Returns true on the frame the named input action was pressed.                     |
-| `pixos.is_input_locked()`                                                    | Returns true when player input is currently locked (e.g., during cutscenes).      |
-| `pixos.register_action_hook(action: string, hook: function)`                 | Registers a callback invoked whenever the named input action triggers.            |
-| `pixos.unbind_action(action: string, inputType?: string)`                    | Removes an input binding from a named action.                                     |
+| `pixos.is_action_buffered(action: string, windowMs?: number)`                | Returns true if the action was pressed within the input buffer window.             |
+| `pixos.is_action_pressed(action: string)`                                    | Returns true on the frame the named input action was pressed.                      |
+| `pixos.is_input_locked()`                                                    | Returns true when player input is currently locked (e.g., during cutscenes).       |
+| `pixos.register_action_hook(action: string, hook: function)`                 | Registers a callback invoked whenever the named input action triggers.             |
+| `pixos.unbind_action(action: string, inputType?: string)`                    | Removes an input binding from a named action.                                      |
 
 ### Inventory
 

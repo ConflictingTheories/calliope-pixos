@@ -74,9 +74,11 @@ for (const tmpl of templates) {
   if (meta) {
     tmpl.genre = meta.genre;
     tmpl.difficulty = meta.difficulty;
+    tmpl.category = meta.difficulty;
     tmpl.teaches = meta.teaches;
   } else if (typeof tmpl.difficulty === 'string') {
     tmpl.difficulty = tmpl.difficulty.toLowerCase();
+    tmpl.category = tmpl.difficulty;
   }
   const manifest = tmpl.files?.['manifest.json'];
   if (manifest && typeof manifest === 'object') {

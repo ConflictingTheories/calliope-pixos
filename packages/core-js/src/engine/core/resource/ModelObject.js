@@ -137,7 +137,8 @@ export default class ModelObject extends Loadable {
     if (instanceData.rotation) this.rotation = instanceData.rotation;
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
-    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.swayWeight !== undefined)
+      this.swayWeight = Number(instanceData.swayWeight) || 0;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.layer !== undefined) this.layer = instanceData.layer;
     if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
@@ -263,7 +264,8 @@ export default class ModelObject extends Loadable {
       this.contactFootprint = instanceData.contactFootprint;
     if (instanceData.underpassWalkable !== undefined)
       this.underpassWalkable = instanceData.underpassWalkable;
-    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.swayWeight !== undefined)
+      this.swayWeight = Number(instanceData.swayWeight) || 0;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.layer !== undefined) this.layer = instanceData.layer;
     if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;

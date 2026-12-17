@@ -8,7 +8,7 @@
 
 import { useMemo, useRef, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { InputNumber } from '@pixospritz/ui/studio';
+import { InputNumber } from '@pixospritz/ui';
 import { tileLayers } from '../model/mapDocument.js';
 import { drawTileThumbnail, primaryTextureForTile } from '../model/mapUi.js';
 import './MapToolbar.css';

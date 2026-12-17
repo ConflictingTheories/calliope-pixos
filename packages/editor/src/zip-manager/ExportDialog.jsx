@@ -12,7 +12,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { Button, Field, Input, Modal, ProgressBar, Radio, RadioGroup } from '@pixospritz/ui/studio';
+import { Button, Field, Input, Modal, ProgressBar, Radio, RadioGroup } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 import { runPreflightValidation } from '../core/validation/preflightValidator.js';
@@ -401,7 +401,7 @@ export function ExportDialog({
             repository is connected.
           </p>
         )}
-        <p className="export-dialog__note" style={{ marginTop: 4 }}>
+        <p className="export-dialog__note ps-mt-xs">
           You own 100% of your original <code>.pxz</code> worlds, art, and scripts. Free for
           non-commercial &amp; jam releases — see <code>docs/LICENSING_GUIDE.md</code> for
           commercial terms.

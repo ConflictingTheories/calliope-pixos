@@ -423,9 +423,16 @@ export default class InputManager {
         : { intensity: intensityOrOpts, durationMs };
     const clamp01 = v => Math.max(0, Math.min(1, Number(v)));
     const base = Number.isFinite(Number(opts.intensity)) ? clamp01(opts.intensity) : 0.5;
-    const weak = Number.isFinite(Number(opts.weakMagnitude)) ? clamp01(opts.weakMagnitude) : base * 0.65;
-    const strong = Number.isFinite(Number(opts.strongMagnitude)) ? clamp01(opts.strongMagnitude) : base;
-    const dur = Math.max(10, Math.min(2000, Math.round(Number(opts.durationMs ?? durationMs) || 80)));
+    const weak = Number.isFinite(Number(opts.weakMagnitude))
+      ? clamp01(opts.weakMagnitude)
+      : base * 0.65;
+    const strong = Number.isFinite(Number(opts.strongMagnitude))
+      ? clamp01(opts.strongMagnitude)
+      : base;
+    const dur = Math.max(
+      10,
+      Math.min(2000, Math.round(Number(opts.durationMs ?? durationMs) || 80))
+    );
     let triggered = false;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
@@ -443,7 +450,11 @@ export default class InputManager {
           }
         }
       }
-      if (!triggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      if (
+        !triggered &&
+        typeof navigator !== 'undefined' &&
+        typeof navigator.vibrate === 'function'
+      ) {
         navigator.vibrate(dur);
         triggered = true;
       }

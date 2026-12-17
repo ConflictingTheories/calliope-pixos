@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input } from '@pixospritz/ui/studio';
+import { Button, Input } from '@pixospritz/ui';
 import { PROCEDURAL_PRESETS } from '../model/proceduralZone.js';
 
 /**

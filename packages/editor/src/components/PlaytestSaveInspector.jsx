@@ -155,9 +155,9 @@ export default function PlaytestSaveInspector({
         fontSize: 12,
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="ps-row-between">
         <strong>Save &amp; State Inspector</strong>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="ps-row-tight">
           {onOpenSaveSettings && (
             <Button size="small" variant="ghost" onClick={onOpenSaveSettings}>
               Save Settings
@@ -186,14 +186,14 @@ export default function PlaytestSaveInspector({
         </div>
       )}
 
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <section className="ps-flex-col-tight">
+        <div className="ps-row-between">
           <span style={{ fontWeight: 600 }}>Live StateRegistry Flags ({flagEntries.length})</span>
           <Button size="small" variant="ghost" onClick={refreshLiveState}>
             Refresh
           </Button>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="ps-row-tight">
           <Input
             placeholder="flag_id"
             value={newFlagKey}
@@ -240,8 +240,8 @@ export default function PlaytestSaveInspector({
         </div>
       </section>
 
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <section className="ps-flex-col-tight">
+        <div className="ps-row-between">
           <span style={{ fontWeight: 600 }}>Mock Playtest Save Slots ({slots.length})</span>
           <Button size="small" variant="primary" onClick={handleSaveSlot}>
             + Snapshot

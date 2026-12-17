@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { History, Redo, Undo } from 'lucide-react';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 
 const MAX_VISIBLE_ENTRIES = 6;
 

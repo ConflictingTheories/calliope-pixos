@@ -20,9 +20,11 @@ export function deactivateZone(zone) {
   const rm = zone.engine?.renderManager;
   const pm = rm?.particleManager;
   const lm = rm?.lightManager;
+  const dm = rm?.decalManager;
   const phys = zone.engine?.physicsManager;
   pm?.removeByPrefix?.(`zone:${zone.id}:`);
   lm?.removeByPrefix?.(`tile:${zone.id}:`);
+  dm?.removeByPrefix?.(`zone:${zone.id}:`);
   if (Array.isArray(zone.lights)) {
     for (const l of zone.lights) {
       if (l?.id) lm?.removeLight?.(l.id);

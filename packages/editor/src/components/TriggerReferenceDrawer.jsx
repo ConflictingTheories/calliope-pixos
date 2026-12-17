@@ -23,7 +23,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { scanProjectTriggers } from '../core/validation/triggerIndex.js';
 
 /**
@@ -102,7 +102,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
           borderBottom: '1px solid var(--color-border-default, #252c3d)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="ps-row">
           <strong style={{ fontSize: 13 }}>Triggers &amp; References</strong>
           <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
             {refs.length} wired
@@ -122,7 +122,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
             </span>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="ps-row-tight">
           <Button size="xs" appearance="ghost" onClick={refresh} title="Rescan project">
             <RefreshCw size={12} />
           </Button>

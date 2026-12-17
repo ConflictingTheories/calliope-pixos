@@ -69,7 +69,7 @@ export function CharacterSchemaEditor({
       {/* Section 1: Project Player, Party & BYOC Target (manifest.json -> player) */}
       <section className="char-builder__card">
         <div className="char-role__section-head">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <h3 className="ps-row-sm">
             <Users size={14} /> Player, Party &amp; Avatar Rules
           </h3>
           <div className="char-builder__row">
@@ -172,7 +172,7 @@ export function CharacterSchemaEditor({
           <span className="char-builder__hint">
             Starting Party Order (first member is the starting leader):
           </span>
-          <div className="char-builder__chips" style={{ marginTop: 6 }}>
+          <div className="char-builder__chips ps-mt-sm">
             {startingParty.map((id, idx) => (
               <span key={`${id}-${idx}`} className="char-builder__chip">
                 {idx === 0 ? '★ ' : `#${idx + 1} `}
@@ -220,7 +220,7 @@ export function CharacterSchemaEditor({
       {/* Section 2: Genre Starter Preset */}
       <section className="char-builder__card">
         <div className="char-role__section-head">
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <h3 className="ps-row-sm">
             <Sliders size={14} /> Schema Starter Preset
           </h3>
           <span className="char-scope-tag char-scope-tag--project">Project-Customizable</span>

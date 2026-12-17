@@ -8,7 +8,7 @@
  */
 
 import PropTypes from 'prop-types';
-import { InputNumber } from '@pixospritz/ui/studio';
+import { InputNumber } from '@pixospritz/ui';
 import {
   ATMOSPHERE_PRESETS,
   resolveAtmosphereConfig,
@@ -523,7 +523,7 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
             </button>
           ))}
         </div>
-        <div className="map-editor__field" style={{ marginTop: 8 }}>
+        <div className="map-editor__field ps-mt-md">
           <span className="map-editor__label">Engine Atmosphere Presets</span>
           <div className="map-atmo-preset-grid">
             {ENGINE_ATMOSPHERE_PRESETS.map(preset => (

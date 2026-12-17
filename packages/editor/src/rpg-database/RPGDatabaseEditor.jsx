@@ -207,7 +207,7 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
   if (rawMode) {
     const text = rawDraft !== '' ? rawDraft : JSON.stringify(value, null, 2);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="ps-flex-col-xs">
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button
             size="small"
@@ -246,8 +246,8 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
   // 1. Modifiers array: [{ stat, op, value }]
   if (field === 'modifiers' && Array.isArray(value)) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="ps-flex-col-tight">
+        <div className="ps-row-between">
           <Button
             size="small"
             variant="secondary"
@@ -319,7 +319,7 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
   // 2. String arrays (tags, rewards)
   if (Array.isArray(value) && value.every(v => typeof v === 'string')) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div className="ps-flex-col-tight">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
           {value.map((item, idx) => (
             <span
@@ -345,7 +345,7 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
             </span>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="ps-row-tight">
           <input
             type="text"
             className="ps-input"
@@ -387,7 +387,7 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
     !Array.isArray(value)
   ) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div className="ps-flex-col-tight">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 90px auto', gap: 6 }}>
           <input
             type="text"
@@ -423,7 +423,7 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
     const entries = Object.entries(value);
     const isNumericMap = field === 'stats' || field === 'baseStats';
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div className="ps-flex-col-tight">
         <div
           style={{
             display: 'grid',
@@ -480,7 +480,7 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="ps-row-tight">
           <input
             type="text"
             className="ps-input"
@@ -946,8 +946,8 @@ export default function RPGDatabaseEditor({
 
       {isRosterView ? (
         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0 }}>
+          <div className="ps-row-between">
+            <h3 className="ps-m-0">
               Project Characters Roster ({pkgSuggestions.characters.length})
             </h3>
             {onOpenTool && (
@@ -990,7 +990,7 @@ export default function RPGDatabaseEditor({
                   >
                     <div>
                       <strong>{id}</strong>
-                      <div style={{ fontSize: 11, opacity: 0.7 }}>{cf}</div>
+                      <div className="ps-text-xs-muted">{cf}</div>
                     </div>
                     {onOpenAsset && (
                       <Button size="small" variant="secondary" onClick={() => onOpenAsset(cf)}>
@@ -1048,7 +1048,7 @@ export default function RPGDatabaseEditor({
               <div className="rpg-db-editor__detail-card">
                 <div className="rpg-db-editor__detail-header">
                   <h3>{selected.name || selected.title || selected.id || 'Selected Entry'}</h3>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div className="ps-row-gap-md">
                     <Button size="small" variant="secondary" onClick={handleDuplicateRow}>
                       Duplicate
                     </Button>

@@ -18,6 +18,7 @@ import {
   buildMapSaveDocument,
   mergeMapPortalsIntoSprites,
   normalizeLight,
+  normalizeDecal,
   rgbToHex,
 } from '../mapDocument.js';
 
@@ -182,5 +183,27 @@ describe('mapDocument', () => {
     // Atmosphere and postProcessing edits survived
     expect(saved.atmosphere).toEqual(editedMeta.atmosphere);
     expect(saved.postProcessing).toEqual(editedMeta.postProcessing);
+  });
+
+  it('normalizes and round-trips declarative ground decals[] through buildMapSaveDocument', () => {
+    const normalized = normalizeDecal(
+      { shape: 'puddle', pos: [4, 5, 0], size: 2.5, color: [51, 102, 255], wetness: 0.9 },
+      0
+    );
+    expect(normalized.id).toBe('decal_1');
+    expect(normalized.shape).toBe('puddle');
+    expect(normalized.color[0]).toBeCloseTo(0.2, 2);
+    expect(normalized.color[2]).toBeCloseTo(1, 2);
+    expect(normalized.wetness).toBe(0.9);
+
+    const saved = buildMapSaveDocument(
+      { tileset: 'dungeon', decals: [normalized] },
+      { cells: [[1]] }
+    );
+    expect(saved.decals).toHaveLength(1);
+    expect(saved.decals[0].shape).toBe('puddle');
+
+    const cleaned = buildMapSaveDocument({ tileset: 'dungeon', decals: [] }, { cells: [[1]] });
+    expect(cleaned.decals).toBeUndefined();
   });
 });

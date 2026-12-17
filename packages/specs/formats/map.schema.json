@@ -335,13 +335,135 @@
       "additionalProperties": true
     },
     "atmosphere": {
-      "type": ["string", "object"],
-      "description": "Named atmosphere preset ID (e.g. astral, dawn, dusk, night, storm, mist, clear) or inline sun, sky/ground ambient, rim lighting, shadow, and fog configuration"
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": {
+            "preset": { "type": "string" },
+            "fogEnabled": { "type": "boolean" },
+            "fogColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "fogNear": { "type": "number" },
+            "fogFar": { "type": "number" },
+            "sunDir": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "sunColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "sunIntensity": { "type": "number", "minimum": 0 },
+            "skyColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "groundColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "ambientIntensity": { "type": "number", "minimum": 0 },
+            "rimColor": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "rimIntensity": { "type": "number", "minimum": 0 },
+            "wetness": { "type": "number", "minimum": 0, "maximum": 1 },
+            "windStrength": { "type": "number", "minimum": 0, "maximum": 2 },
+            "bloom": { "type": "number", "minimum": 0 },
+            "vignette": { "type": "number", "minimum": 0 },
+            "focalY": { "type": "number", "minimum": 0, "maximum": 1 },
+            "focalBlur": { "type": "number", "minimum": 0 },
+            "shadows": { "type": ["boolean", "object"] }
+          },
+          "additionalProperties": true
+        }
+      ],
+      "description": "Named atmosphere preset ID (e.g. astral, dawn, dusk, night, storm, mist, clear) or inline sun, sky/ground ambient, rim lighting, windStrength, wetness, shadow, and fog configuration"
     },
     "postProcessing": {
       "type": "object",
       "description": "Zone-level post-processing overrides (bloom, focalShift, colorGrade, vignette, chromaticAberration, filmGrain, crt, scanlines, pixelate, posterize, grayscale, sepia, thermal, radialBlur)",
+      "properties": {
+        "bloom": { "type": ["boolean", "number", "object"] },
+        "focalShift": { "type": ["boolean", "object"] },
+        "colorGrade": { "type": ["boolean", "object"] },
+        "vignette": { "type": ["boolean", "number", "object"] },
+        "chromaticAberration": { "type": ["boolean", "number", "object"] },
+        "filmGrain": { "type": ["boolean", "number", "object"] },
+        "crt": { "type": ["boolean", "object"] },
+        "scanlines": { "type": ["boolean", "number", "object"] },
+        "pixelate": { "type": ["boolean", "number", "object"] },
+        "posterize": { "type": ["boolean", "number", "object"] },
+        "grayscale": { "type": ["boolean", "number"] },
+        "sepia": { "type": ["boolean", "number"] },
+        "thermal": { "type": ["boolean", "number"] },
+        "radialBlur": { "type": ["boolean", "number", "object"] }
+      },
       "additionalProperties": true
+    },
+    "decals": {
+      "type": "array",
+      "description": "Static or persistent ground/surface decals placed in the map",
+      "items": {
+        "type": "object",
+        "required": ["pos"],
+        "properties": {
+          "id": { "type": "string" },
+          "pos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "size": {
+            "oneOf": [
+              { "type": "number", "minimum": 0.05 },
+              {
+                "type": "array",
+                "items": { "type": "number", "minimum": 0.05 },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ],
+            "default": 1.0
+          },
+          "rotation": { "type": "number", "default": 0 },
+          "color": {
+            "type": "array",
+            "items": { "type": "number", "minimum": 0, "maximum": 1 },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.85 },
+          "shape": {
+            "type": "string",
+            "enum": ["circle", "ring", "scorch", "rune", "puddle", "crack"],
+            "default": "circle"
+          },
+          "ttl": { "type": "number", "minimum": 0, "default": 0 },
+          "fadeOutMs": { "type": "number", "minimum": 0, "default": 500 },
+          "zBias": { "type": "number", "default": 0.0015 },
+          "unlit": { "type": "boolean" },
+          "wetness": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "additionalProperties": true
+      }
     },
     "emitters": {
       "type": "array",

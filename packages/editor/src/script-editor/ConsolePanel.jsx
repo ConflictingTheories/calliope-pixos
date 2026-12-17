@@ -11,7 +11,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Button, IconButton, Input, SelectPicker } from '@pixospritz/ui/studio';
+import { Button, IconButton, Input, SelectPicker } from '@pixospritz/ui';
 import './console-panel.css';
 
 /**

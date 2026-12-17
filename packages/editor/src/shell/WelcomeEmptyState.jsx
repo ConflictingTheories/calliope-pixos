@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button as UIButton } from '@pixospritz/ui';
-import templatesData from '../data/templates.json';
+import { loadTemplatesData } from '../data/loadTemplates.js';
 
 /**
  * Empty workbench start screen shown when no document tabs are open (ED-01).
@@ -16,6 +17,21 @@ export function WelcomeEmptyState({
   handleCreateBlankProject,
   handleLoadTemplate,
 }) {
+  const [templatesList, setTemplatesList] = useState([]);
+
+  useEffect(() => {
+    if (modals.startIntent !== 'make' || templatesList.length > 0) return undefined;
+    let alive = true;
+    loadTemplatesData()
+      .then(data => {
+        if (alive && Array.isArray(data?.templates)) setTemplatesList(data.templates);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [modals.startIntent, templatesList.length]);
+
   return (
     <div className="editor-empty-state">
       <div
@@ -188,7 +204,7 @@ export function WelcomeEmptyState({
         <div className="editor-empty-state__quickstart">
           <h3 className="editor-empty-state__quickstart-title">Choose a starting point</h3>
           <div className="editor-quickstart-grid">
-            {templatesData.templates.map(t => (
+            {templatesList.map(t => (
               <button
                 type="button"
                 key={t.id}

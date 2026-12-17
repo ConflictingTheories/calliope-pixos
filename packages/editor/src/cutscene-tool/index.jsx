@@ -15,7 +15,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../shared/debugLogger.js';
-import { Button, Message, Nav } from '@pixospritz/ui/studio';
+import { Button, Message, Nav } from '@pixospritz/ui';
 import Editor, { loader } from '@monaco-editor/react';
 
 // Import Monaco with pre-configured web workers
@@ -439,7 +439,7 @@ function StoryboardEditor({
         {(ev.type === 'dialogue' || ev.type === 'cutin') && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {/* Speaker with suggestions */}
-            <div style={{ position: 'relative' }}>
+            <div className="ps-rel">
               <input
                 type="text"
                 value={ev.speaker || ''}
@@ -846,7 +846,7 @@ function StoryboardEditor({
         {events.map((ev, idx) => renderEventCard(ev, idx))}
 
         {/* Add button */}
-        <div style={{ position: 'relative' }}>
+        <div className="ps-rel">
           <button
             onClick={() => setShowAddMenu(!showAddMenu)}
             style={{
@@ -1821,7 +1821,7 @@ function CutsceneTool({
                 }}
               >
                 {vfxFiles.length > 0 && (
-                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <div className="ps-row-xs">
                     <select
                       aria-label="Insert VFX asset"
                       value=""
@@ -1862,7 +1862,7 @@ function CutsceneTool({
                   </div>
                 )}
                 {scriptFiles.length > 0 && (
-                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <div className="ps-row-xs">
                     <select
                       aria-label="Insert Script asset"
                       value=""
@@ -1902,7 +1902,7 @@ function CutsceneTool({
                   </div>
                 )}
                 {audioFiles.length > 0 && (
-                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <div className="ps-row-xs">
                     <select
                       aria-label="Insert Audio asset"
                       value=""
@@ -1925,7 +1925,7 @@ function CutsceneTool({
                   </div>
                 )}
                 {mapIds.length > 0 && (
-                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <div className="ps-row-xs">
                     <select
                       aria-label="Insert Map zone transition"
                       value=""

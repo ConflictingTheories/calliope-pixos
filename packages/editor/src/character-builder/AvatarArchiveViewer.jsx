@@ -246,7 +246,7 @@ export default function AvatarArchiveViewer({
               borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
             }}
           >
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div className="ps-row-wrap-sm">
               {VIEWER_TABS.map(tab => (
                 <Button
                   key={tab.id}
@@ -402,7 +402,7 @@ export default function AvatarArchiveViewer({
               )}
             </div>
 
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="ps-flex-1">
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <strong style={{ fontSize: 16 }}>{avatarDoc.name}</strong>
                 <Badge variant="default">{avatarDoc.id}</Badge>
@@ -473,7 +473,7 @@ export default function AvatarArchiveViewer({
 
           {/* TAB 1: Appearance & Rig */}
           {activeTab === 'appearance' && (
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div className="ps-stack-md">
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <SectionCard title="Rig Profile">
                   <div style={{ fontSize: 12, display: 'grid', gap: 4 }}>
@@ -525,7 +525,7 @@ export default function AvatarArchiveViewer({
                       !avatarDoc.appearance?.skinTint &&
                       !avatarDoc.appearance?.hairTint &&
                       !avatarDoc.appearance?.eyeTint && (
-                        <span style={{ opacity: 0.7 }}>Default untinted rig</span>
+                        <span className="ps-opacity-70">Default untinted rig</span>
                       )}
                   </div>
                 </SectionCard>
@@ -534,7 +534,7 @@ export default function AvatarArchiveViewer({
               <SectionCard
                 title={`Visual Overlay Layers (${avatarDoc.appearance?.layers?.length || 0})`}
               >
-                <div style={{ display: 'grid', gap: 8 }}>
+                <div className="ps-stack">
                   {(avatarDoc.appearance?.layers || []).map((layer, idx) => {
                     const slotMeta = LAYER_SLOT_BY_ID[layer.slot];
                     const previewUrl = assetUrls[layer.src];
@@ -580,7 +580,7 @@ export default function AvatarArchiveViewer({
                             img
                           </div>
                         )}
-                        <div style={{ flex: 1 }}>
+                        <div className="ps-flex-1">
                           <div>
                             <strong>{slotMeta?.label || layer.slot}</strong>{' '}
                             <Badge variant="default">z:{slotMeta?.zIndex ?? idx}</Badge>{' '}
@@ -600,7 +600,7 @@ export default function AvatarArchiveViewer({
 
               {avatarDoc.traits && Object.keys(avatarDoc.traits).length > 0 && (
                 <SectionCard title="Character Traits">
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <div className="ps-row-wrap-sm">
                     {Object.entries(avatarDoc.traits).map(([k, v]) => (
                       <Badge key={k} variant="default">
                         {k}: {String(v)}
@@ -647,7 +647,7 @@ export default function AvatarArchiveViewer({
                           }}
                         />
                       ) : null}
-                      <div style={{ flex: 1 }}>
+                      <div className="ps-flex-1">
                         <div
                           style={{
                             display: 'flex',
@@ -685,14 +685,14 @@ export default function AvatarArchiveViewer({
 
           {/* TAB 3: Items & Skills */}
           {activeTab === 'gear' && (
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div className="ps-stack-md">
               <SectionCard title={`Accumulated Items & Gear (${items.length})`}>
                 {items.length === 0 ? (
                   <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
                     No cross-world items earned yet.
                   </p>
                 ) : (
-                  <div style={{ display: 'grid', gap: 6 }}>
+                  <div className="ps-stack-sm">
                     {items.map((item, idx) => (
                       <div
                         key={`${item.id || idx}`}
@@ -736,7 +736,7 @@ export default function AvatarArchiveViewer({
                     No cross-world skills learned yet.
                   </p>
                 ) : (
-                  <div style={{ display: 'grid', gap: 6 }}>
+                  <div className="ps-stack-sm">
                     {skills.map((skill, idx) => (
                       <div
                         key={`${skill.id || idx}`}
@@ -784,7 +784,7 @@ export default function AvatarArchiveViewer({
                   This avatar has not recorded any per-world save states yet.
                 </p>
               ) : (
-                <div style={{ display: 'grid', gap: 8 }}>
+                <div className="ps-stack">
                   {saveEntries.map(([namespace, save]) => (
                     <div
                       key={namespace}
@@ -807,7 +807,7 @@ export default function AvatarArchiveViewer({
                         <strong>
                           <code>{namespace}</code>
                         </strong>
-                        <div style={{ display: 'flex', gap: 6 }}>
+                        <div className="ps-row-gap-sm">
                           <Badge variant="info">Lv.{save?.level ?? 1}</Badge>
                           <Badge variant="default">EXP {save?.exp ?? 0}</Badge>
                         </div>
@@ -839,7 +839,7 @@ export default function AvatarArchiveViewer({
 
           {/* TAB 5: BYOC Policy Simulator */}
           {activeTab === 'simulator' && simulation && (
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div className="ps-stack-md">
               <SectionCard title="Simulate Target World Policy">
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
                   {SIM_PRESETS.filter(p => p.id !== 'project' || Boolean(projectManifest)).map(
@@ -855,7 +855,7 @@ export default function AvatarArchiveViewer({
                     )
                   )}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="ps-grid-2-md">
                   <Field label="Target Universe ID">
                     <Input
                       type="text"

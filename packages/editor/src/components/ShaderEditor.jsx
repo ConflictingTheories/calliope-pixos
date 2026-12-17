@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
-import { SelectPicker } from '@pixospritz/ui/studio';
+import { SelectPicker } from '@pixospritz/ui';
 import { monaco } from '../monacoSetup.js';
 import {
   getMonacoTheme,
@@ -480,8 +480,8 @@ export default function ShaderEditor({
         <div className="ps-shader-editor__controls">
           {shaderOptions.length > 0 && (
             <Field label="Package shaders" htmlFor="shader-asset-select">
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <div style={{ flex: 1 }}>
+              <div className="ps-row-sm">
+                <div className="ps-flex-1">
                   <SelectPicker
                     value={selectedPath}
                     onChange={value => {

@@ -11,15 +11,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../shared/debugLogger.js';
-import {
-  Button,
-  Input,
-  SelectPicker,
-  Message,
-  Progress,
-  ButtonGroup,
-  Nav,
-} from '@pixospritz/ui/studio';
+import { Button, Input, SelectPicker, Message, Progress, ButtonGroup, Nav } from '@pixospritz/ui';
 
 import {
   aiService,
@@ -509,14 +501,14 @@ function AIGenerator({
         {/* Provider Warning — with instant local template fallback */}
         {showProviderWarning && (
           <Message type="warning" showIcon className="ai-warning">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="ps-flex-col-sm">
               <span>
                 No AI server detected. Start a local model server (Ollama, llama.cpp, or LM Studio)
                 or add a cloud API key in the Setup tab — or generate from a local starter template
                 below:
               </span>
               {writeFile && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <div className="ps-row-wrap-sm">
                   <Button
                     size="xs"
                     appearance="primary"

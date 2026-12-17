@@ -1,5 +1,5 @@
 {
-  "name": "Emberfall Haven — Lantern Square",
+  "name": "Emberfall Haven \u2014 Lantern Square",
   "mode": "adventure",
   "tileset": "emberfall",
   "bounds": [0, 0, 20, 16],
@@ -13,7 +13,13 @@
     "groundAmbient": [0.28, 0.24, 0.2],
     "fogColor": [0.84, 0.74, 0.66],
     "fogDensity": 0.14,
-    "fogHeightFalloff": 0.3
+    "fogHeightFalloff": 0.3,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.5,
+      "bias": 0.002,
+      "resolution": 1024
+    }
   },
   "objects": [
     {
@@ -187,5 +193,18 @@
       "range": 10,
       "intensity": 0.9
     }
-  ]
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.82,
+      "intensity": 0.24,
+      "radius": 1.8
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.2,
+      "softness": 0.6
+    }
+  }
 }

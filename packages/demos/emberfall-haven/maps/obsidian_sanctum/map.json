@@ -1,5 +1,5 @@
 {
-  "name": "The Lantern Spire — Obsidian Sanctum",
+  "name": "The Lantern Spire \u2014 Obsidian Sanctum",
   "mode": "adventure",
   "tileset": "emberfall",
   "bounds": [0, 0, 16, 14],
@@ -13,7 +13,13 @@
     "groundAmbient": [0.12, 0.1, 0.18],
     "fogColor": [0.12, 0.1, 0.22],
     "fogDensity": 0.22,
-    "fogHeightFalloff": 0.35
+    "fogHeightFalloff": 0.35,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.5,
+      "bias": 0.002,
+      "resolution": 1024
+    }
   },
   "objects": [
     {
@@ -137,5 +143,18 @@
       "range": 16,
       "intensity": 0.8
     }
-  ]
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.82,
+      "intensity": 0.24,
+      "radius": 1.8
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.2,
+      "softness": 0.6
+    }
+  }
 }

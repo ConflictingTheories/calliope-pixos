@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, InputNumber } from '@pixospritz/ui/studio';
+import { Button, Input, InputNumber } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
@@ -1646,7 +1646,7 @@ export default function GeometryEditor3D({
                 </div>
 
                 <div className="geo-editor__meta-row" style={{ flexWrap: 'wrap', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div className="ps-row-sm">
                     <Input
                       size="xs"
                       aria-label="Shape name"

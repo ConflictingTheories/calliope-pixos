@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, SelectPicker, Message, Toggle, Divider } from '@pixospritz/ui/studio';
+import { Button, Input, SelectPicker, Message, Toggle, Divider } from '@pixospritz/ui';
 import {
   aiService,
   AI_PROVIDERS,
@@ -358,7 +358,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
       <section className="ai-setup-section">
         <h4>Local Specialist Models &amp; RAM Budget</h4>
         <div className="ai-setup-row" style={{ justifyContent: 'space-between' }}>
-          <label style={{ margin: 0 }}>
+          <label className="ps-m-0">
             Max RAM budget:{' '}
             <select
               className="ps-input"

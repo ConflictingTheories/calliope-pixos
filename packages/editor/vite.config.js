@@ -26,6 +26,9 @@ export default defineConfig(() => {
           // src/shell/toolRegistry.js); these entries keep the big
           // third-party payloads out of the initial shell bundle.
           manualChunks: {
+            'react-vendor': ['react', 'react-dom'],
+            'lucide-icons': ['lucide-react'],
+            jszip: ['jszip'],
             'monaco-editor': ['monaco-editor'],
             html2canvas: ['html2canvas'],
           },

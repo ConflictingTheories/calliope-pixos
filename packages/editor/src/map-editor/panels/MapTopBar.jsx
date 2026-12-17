@@ -8,7 +8,7 @@
 
 import PropTypes from 'prop-types';
 import { Play } from 'lucide-react';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { MapModeTabs } from './MapModeTabs.jsx';
 import { inBounds, extractCellTile } from '../model/mapDocument.js';
 

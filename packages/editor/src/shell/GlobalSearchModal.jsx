@@ -255,7 +255,7 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
                     cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <div className="ps-row-sm-text">
                     {getFileIcon(item.path)}
                     <strong style={{ fontWeight: 600 }}>{item.path}</strong>
                     {item.lineNumber != null && (

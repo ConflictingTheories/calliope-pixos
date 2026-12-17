@@ -164,7 +164,7 @@ export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size =
         }}
         onContextMenu={event => event.preventDefault()}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="ps-row-sm">
         <span className="ps-tileset-editor__3d-hint">{'Drag to orbit · scroll to zoom'}</span>
         <Button
           size="small"

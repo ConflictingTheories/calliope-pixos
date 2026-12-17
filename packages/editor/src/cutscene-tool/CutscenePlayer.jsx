@@ -1920,7 +1920,7 @@ const CutscenePlayer = forwardRef(
           ) : (
             <span />
           )}
-          <div data-player-control="true" style={{ display: 'flex', gap: 6 }}>
+          <div data-player-control="true" className="ps-row-gap-sm">
             <Button
               variant="ghost"
               size="small"

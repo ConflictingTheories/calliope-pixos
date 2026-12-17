@@ -280,7 +280,7 @@ export default function AssetImportDialog({
             gap: 8,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="ps-row">
             <CheckCircle2 size={14} />
             <span>{status.text}</span>
           </div>

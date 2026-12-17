@@ -15,7 +15,7 @@ import {
   HUD_THEME_PRESETS,
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Input } from '@pixospritz/ui/studio';
+import { Input } from '@pixospritz/ui';
 import './hud-editor.css';
 
 const DECORATION_SELECTS = [
@@ -178,7 +178,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
             />
           </label>
         </div>
-        <div className="ps-hud-grid-3" style={{ marginTop: 8 }}>
+        <div className="ps-hud-grid-3 ps-mt-md">
           <label className="ps-hud-field">
             <span>Body Size (px)</span>
             <Input

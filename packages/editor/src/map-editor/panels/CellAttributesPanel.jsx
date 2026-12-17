@@ -12,7 +12,7 @@
 
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { inBounds } from '../model/mapDocument.js';
 
 const CELL_FILTERS = [

@@ -780,3 +780,15 @@ export function ToolInspectorLayout({ toolbar, stage, inspector, className = '' 
     </div>
   );
 }
+
+// Re-export Studio composite widgets so `@pixospritz/ui` is the single canonical entrypoint.
+export { ButtonGroup } from './studio/buttons/ButtonGroup';
+export { ButtonToolbar } from './studio/buttons/ButtonToolbar';
+export { InputNumber } from './studio/inputs/InputNumber';
+export { InputGroup } from './studio/inputs/InputGroup';
+export { Radio, RadioGroup } from './studio/inputs/Radio';
+export { Toggle } from './studio/inputs/Toggle';
+export { SelectPicker } from './studio/inputs/SelectPicker';
+export { Message } from './studio/display/Message';
+export { Tag } from './studio/display/Tag';
+export { Nav } from './studio/navigation/Nav';

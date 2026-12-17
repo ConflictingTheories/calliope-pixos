@@ -843,27 +843,30 @@ export default class RenderManager {
     let matrix = this.uProjMat;
     if (this.camera?.uViewMat && this.uProjMat) {
       const vm = this.camera.uViewMat;
-      const viewRot = [
-        vm[0],
-        vm[1],
-        vm[2],
-        0,
-        vm[4],
-        vm[5],
-        vm[6],
-        0,
-        vm[8],
-        vm[9],
-        vm[10],
-        0,
-        0,
-        0,
-        0,
-        1,
-      ];
+      const viewRot = this._skyboxViewRot || (this._skyboxViewRot = new Float32Array(16));
+      viewRot[0] = vm[0];
+      viewRot[1] = vm[1];
+      viewRot[2] = vm[2];
+      viewRot[3] = 0;
+      viewRot[4] = vm[4];
+      viewRot[5] = vm[5];
+      viewRot[6] = vm[6];
+      viewRot[7] = 0;
+      viewRot[8] = vm[8];
+      viewRot[9] = vm[9];
+      viewRot[10] = vm[10];
+      viewRot[11] = 0;
+      viewRot[12] = 0;
+      viewRot[13] = 0;
+      viewRot[14] = 0;
+      viewRot[15] = 1;
       const vpInv = invert(mul(this.uProjMat, viewRot));
       // Column-major basis swap: world (X, Y, Z) -> skybox (X, Z, -Y)
-      const zUpToYUp = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];
+      const zUpToYUp =
+        this._skyboxZUpToYUp ||
+        (this._skyboxZUpToYUp = new Float32Array([
+          1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1,
+        ]));
       matrix = mul(zUpToYUp, vpInv);
     }
     this.skyboxManager.renderSkybox(matrix);

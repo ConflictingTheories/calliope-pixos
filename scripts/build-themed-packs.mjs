@@ -1145,13 +1145,19 @@ function buildThemeDescriptors(theme) {
     },
   };
 
+  const curatedPngPath = path.join(PACKS_SRC_DIR, theme.id, relPng);
+  const pngBuffer =
+    fs.existsSync(curatedPngPath) && !process.argv.includes('--regenerate-art')
+      ? fs.readFileSync(curatedPngPath)
+      : renderThemeAtlas(theme);
+
   return {
     packJson,
     files: {
       [relTileset]: JSON.stringify(tilesetJson, null, 2) + '\n',
       [relTiles]: JSON.stringify(tilesJson, null, 2) + '\n',
       [relGeom]: JSON.stringify(geometryJson, null, 2) + '\n',
-      [relPng]: renderThemeAtlas(theme),
+      [relPng]: pngBuffer,
     },
   };
 }

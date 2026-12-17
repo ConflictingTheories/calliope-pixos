@@ -459,7 +459,7 @@ function TypedArgsEditor({
     const camMode = parsed.positional[0] || 'zoom';
     const emitCam = (mode, params) => onChangeArgs(formatBracketArgs([mode], params));
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <select
           aria-label="Camera mode"
           value={camMode}
@@ -492,7 +492,7 @@ function TypedArgsEditor({
           ))}
         </select>
         {camMode === 'shake' && (
-          <label style={{ fontSize: 10 }}>
+          <label className="ps-text-xxs">
             Int{' '}
             <input
               type="number"
@@ -511,7 +511,7 @@ function TypedArgsEditor({
         )}
         {(camMode === 'pan' || camMode === 'focus') && (
           <>
-            <label style={{ fontSize: 10 }}>
+            <label className="ps-text-xxs">
               X{' '}
               <input
                 type="number"
@@ -527,7 +527,7 @@ function TypedArgsEditor({
                 style={{ ...inputStyle, width: 44 }}
               />
             </label>
-            <label style={{ fontSize: 10 }}>
+            <label className="ps-text-xxs">
               Y{' '}
               <input
                 type="number"
@@ -547,7 +547,7 @@ function TypedArgsEditor({
         )}
         {camMode === 'zoom' && (
           <>
-            <label style={{ fontSize: 10 }}>
+            <label className="ps-text-xxs">
               Dist{' '}
               <input
                 type="number"
@@ -563,7 +563,7 @@ function TypedArgsEditor({
                 style={inputStyle}
               />
             </label>
-            <label style={{ fontSize: 10 }}>
+            <label className="ps-text-xxs">
               Pitch{' '}
               <input
                 type="number"
@@ -581,7 +581,7 @@ function TypedArgsEditor({
             </label>
           </>
         )}
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Dur(ms){' '}
           <input
             type="number"
@@ -629,7 +629,7 @@ function TypedArgsEditor({
       .filter(Boolean);
     const info = getPixelVfxInfo(kind);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <select
           aria-label="VFX effect"
           value={kind}
@@ -648,7 +648,7 @@ function TypedArgsEditor({
             </optgroup>
           ))}
         </select>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           X{' '}
           <input
             type="number"
@@ -658,7 +658,7 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 42 }}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Y{' '}
           <input
             type="number"
@@ -668,7 +668,7 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 42 }}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Z{' '}
           <input
             type="number"
@@ -679,7 +679,7 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 42 }}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Count{' '}
           <input
             type="number"
@@ -689,7 +689,7 @@ function TypedArgsEditor({
             style={inputStyle}
           />
         </label>
-        <label style={{ fontSize: 10 }} title="Scale multiplier">
+        <label className="ps-text-xxs" title="Scale multiplier">
           Scale{' '}
           <input
             type="number"
@@ -701,7 +701,7 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 52 }}
           />
         </label>
-        <label style={{ fontSize: 10 }} title="Intensity multiplier">
+        <label className="ps-text-xxs" title="Intensity multiplier">
           Int{' '}
           <input
             type="number"
@@ -713,7 +713,7 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 48 }}
           />
         </label>
-        <label style={{ fontSize: 10 }} title="Duration in seconds">
+        <label className="ps-text-xxs" title="Duration in seconds">
           Dur(s){' '}
           <input
             type="number"
@@ -725,7 +725,7 @@ function TypedArgsEditor({
             style={{ ...inputStyle, width: 48 }}
           />
         </label>
-        <label style={{ fontSize: 10 }} title="Deterministic RNG seed">
+        <label className="ps-text-xxs" title="Deterministic RNG seed">
           Seed{' '}
           <input
             type="number"
@@ -748,7 +748,7 @@ function TypedArgsEditor({
           />
           Loop
         </label>
-        <label style={{ fontSize: 10 }} title="Palette colors, comma separated hex">
+        <label className="ps-text-xxs" title="Palette colors, comma separated hex">
           Palette
           <input
             type="text"
@@ -815,7 +815,7 @@ function TypedArgsEditor({
   if (step.command === '@damage') {
     return (
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Amount{' '}
           <input
             type="text"
@@ -860,7 +860,7 @@ function TypedArgsEditor({
     const matchingSpritePath = `sprites/${spriteName}.json`;
     const hasSpriteAsset = spriteIds.includes(spriteName);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <input
           type="text"
           list="vfx-sprite-ids"
@@ -908,7 +908,7 @@ function TypedArgsEditor({
     const sub = parsed.positional[0] || 'sfx';
     const target = parsed.positional[1] || '';
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <select
           aria-label="Audio mode"
           value={sub}
@@ -935,7 +935,7 @@ function TypedArgsEditor({
   if (step.command === '@transition') {
     const kind = parsed.positional[0] || 'bayer_fade';
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <select
           aria-label="Transition style"
           value={kind}
@@ -973,7 +973,7 @@ function TypedArgsEditor({
           <option value="out">out</option>
           <option value="in">in</option>
         </select>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Dur(ms){' '}
           <input
             type="number"
@@ -1016,7 +1016,7 @@ function TypedArgsEditor({
       'clear',
     ];
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <select
           aria-label="Screen effect"
           value={EFFECT_OPTIONS.includes(eff) ? eff : 'flash'}
@@ -1031,7 +1031,7 @@ function TypedArgsEditor({
             </option>
           ))}
         </select>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Dur(ms){' '}
           <input
             type="number"
@@ -1049,8 +1049,8 @@ function TypedArgsEditor({
     const scaleVal = Number(parsed.positional[0] ?? parsed.scale ?? 0.35);
     const durVal = Number(parsed.duration ?? 400);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
-        <label style={{ fontSize: 10 }}>
+      <div className="ps-row-wrap-grow">
+        <label className="ps-text-xxs">
           Scale{' '}
           <input
             type="number"
@@ -1063,7 +1063,7 @@ function TypedArgsEditor({
             style={inputStyle}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Dur(ms){' '}
           <input
             type="number"
@@ -1083,7 +1083,7 @@ function TypedArgsEditor({
     const preset = parsed.positional[0] || parsed.preset || 'dusk';
     const durVal = Number(parsed.duration ?? 600);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <select
           aria-label="Atmosphere preset"
           value={preset}
@@ -1096,7 +1096,7 @@ function TypedArgsEditor({
             </option>
           ))}
         </select>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Dur(ms){' '}
           <input
             type="number"
@@ -1112,8 +1112,8 @@ function TypedArgsEditor({
 
   if (step.command === '@bloom') {
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
-        <label style={{ fontSize: 10 }}>
+      <div className="ps-row-wrap-grow">
+        <label className="ps-text-xxs">
           Int{' '}
           <input
             type="number"
@@ -1131,7 +1131,7 @@ function TypedArgsEditor({
             style={inputStyle}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Thresh{' '}
           <input
             type="number"
@@ -1155,8 +1155,8 @@ function TypedArgsEditor({
 
   if (step.command === '@focal') {
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
-        <label style={{ fontSize: 10 }}>
+      <div className="ps-row-wrap-grow">
+        <label className="ps-text-xxs">
           Dist{' '}
           <input
             type="number"
@@ -1170,7 +1170,7 @@ function TypedArgsEditor({
             style={inputStyle}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Blur{' '}
           <input
             type="number"
@@ -1191,8 +1191,8 @@ function TypedArgsEditor({
 
   if (step.command === '@light') {
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
-        <label style={{ fontSize: 10 }}>
+      <div className="ps-row-wrap-grow">
+        <label className="ps-text-xxs">
           Color{' '}
           <input
             type="color"
@@ -1209,7 +1209,7 @@ function TypedArgsEditor({
             style={{ width: 28, height: 22, padding: 0, border: 'none', background: 'none' }}
           />
         </label>
-        <label style={{ fontSize: 10 }}>
+        <label className="ps-text-xxs">
           Int{' '}
           <input
             type="number"
@@ -1249,7 +1249,7 @@ function TypedArgsEditor({
     const hookName = parsed.hook ?? parsed.positional[1] ?? '';
     const hasScriptAsset = scriptFiles.includes(scriptPath);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+      <div className="ps-row-wrap-grow">
         <input
           type="text"
           list="vfx-script-files"
@@ -1987,7 +1987,7 @@ export default function VFXSkillEditor({
               borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
             }}
           >
-            <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <label className="ps-row-xs">
               Caster:
               <select
                 aria-label="Preview caster sprite"

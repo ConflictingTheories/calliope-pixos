@@ -1,5 +1,5 @@
 {
-  "name": "Santa’s Workshop — Clockwork Toymaker Hall",
+  "name": "Santa\u2019s Workshop \u2014 Clockwork Toymaker Hall",
   "mode": "adventure",
   "tileset": "yuletide",
   "bounds": [0, 0, 18, 14],
@@ -13,7 +13,13 @@
     "groundAmbient": [0.28, 0.18, 0.14],
     "fogColor": [0.26, 0.16, 0.18],
     "fogDensity": 0.08,
-    "fogHeightFalloff": 0.3
+    "fogHeightFalloff": 0.3,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.002,
+      "resolution": 1024
+    }
   },
   "objects": [
     {
@@ -172,5 +178,18 @@
       "range": 8,
       "intensity": 0.9
     }
-  ]
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.8,
+      "intensity": 0.28,
+      "radius": 2.0
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.22,
+      "softness": 0.58
+    }
+  }
 }

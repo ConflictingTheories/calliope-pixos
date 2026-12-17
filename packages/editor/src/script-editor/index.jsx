@@ -15,7 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
-import { Badge, Button } from '@pixospritz/ui/studio';
+import { Badge, Button } from '@pixospritz/ui';
 
 // Import Monaco with pre-configured web workers
 import { monaco } from '../monacoSetup.js';

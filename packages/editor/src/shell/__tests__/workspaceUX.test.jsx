@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import EditorShell from '../EditorShell.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
-import { Input } from '@pixospritz/ui/studio';
+import { Input } from '@pixospritz/ui';
 import { buildAssetCatalog } from '../useAssetCatalog.js';
 
 const tabs = [

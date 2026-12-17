@@ -64,7 +64,9 @@ export default class DecalManager {
     const rawPos =
       opts.pos ||
       opts.position ||
-      (opts.x !== undefined || opts.y !== undefined ? [opts.x ?? 0, opts.y ?? 0, opts.z ?? 0] : [0, 0, 0]);
+      (opts.x !== undefined || opts.y !== undefined
+        ? [opts.x ?? 0, opts.y ?? 0, opts.z ?? 0]
+        : [0, 0, 0]);
     const pos = Array.isArray(rawPos)
       ? [Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0]
       : [Number(rawPos.x) || 0, Number(rawPos.y) || 0, Number(rawPos.z) || 0];
@@ -124,6 +126,18 @@ export default class DecalManager {
     const before = this.decals.length;
     this.decals = this.decals.filter(d => d.id !== id);
     return this.decals.length !== before;
+  }
+
+  /**
+   * Removes all decals whose ID starts with the given prefix (e.g. `zone:plaza:`).
+   * @param {string} prefix
+   * @returns {number} Number of decals removed.
+   */
+  removeByPrefix(prefix) {
+    if (!prefix) return 0;
+    const before = this.decals.length;
+    this.decals = this.decals.filter(d => typeof d.id !== 'string' || !d.id.startsWith(prefix));
+    return before - this.decals.length;
   }
 
   /**

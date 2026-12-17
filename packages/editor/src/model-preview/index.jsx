@@ -396,7 +396,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                 ))}
               </select>
               {duration > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <div className="ps-row-xs">
                   <input
                     type="range"
                     aria-label="Animation timeline"
@@ -569,7 +569,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
             <strong style={{ color: 'var(--color-text-primary)', fontSize: 13 }}>
               GLTF / GLB Asset Inspector
             </strong>
-            <span style={{ fontSize: 12 }}>
+            <span className="ps-text-sm">
               {webglError ||
                 (meta
                   ? `${meta.meshes.length} mesh(es) · ${meta.materials.length} material(s) · ${meta.nodeCount} node(s) · ${meta.animations.length} animation clip(s)`
@@ -661,7 +661,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
               </div>
               {meta?.skins?.length ? (
                 meta.skins.map(skin => (
-                  <div key={skin.name} style={{ marginBottom: 6 }}>
+                  <div key={skin.name} className="ps-mb-sm">
                     <div
                       style={{ color: 'var(--color-info-text)', fontWeight: 600, marginBottom: 3 }}
                     >

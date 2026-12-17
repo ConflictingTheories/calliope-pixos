@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Field, Modal } from '@pixospritz/ui';
-import { SelectPicker } from '@pixospritz/ui/studio';
+import { Button, Field, Modal, SelectPicker } from '@pixospritz/ui';
 import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
 import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skyboxPreview.js';
 import './SkyboxEditor.css';
@@ -543,7 +542,7 @@ export default function SkyboxEditor({
           htmlFor="skybox-timescale"
           hint="Multiplies the skybox shader time (0 = frozen, 2 = double speed)."
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="ps-row">
             <input
               id="skybox-timescale"
               type="range"
@@ -566,7 +565,7 @@ export default function SkyboxEditor({
           hint="Passes a uTint vec3 uniform to custom PXSL skybox shaders."
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+            <label className="ps-row-sm-text">
               <input
                 type="checkbox"
                 checked={tintEnabled}

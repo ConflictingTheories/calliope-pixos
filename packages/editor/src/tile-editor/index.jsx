@@ -15,7 +15,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { InputNumber, Button, Message, SelectPicker, Input } from '@pixospritz/ui/studio';
+import { InputNumber, Button, Message, SelectPicker, Input } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
@@ -1569,7 +1569,7 @@ function TileEditor({
               />
 
               {/* Info */}
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="ps-flex-1">
                 <div
                   style={{
                     display: 'flex',
@@ -2006,7 +2006,7 @@ function TileEditor({
                               geometryData={geometryData}
                               geometryName={comp.geometry}
                             />
-                            <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="ps-flex-1">
                               {geometryNames.length > 0 ? (
                                 <SelectPicker
                                   data={geometryOptions}

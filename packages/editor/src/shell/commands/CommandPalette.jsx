@@ -13,7 +13,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { commands } from './commands.js';
-import { Input } from '@pixospritz/ui/studio';
+import { Input } from '@pixospritz/ui';
 import './command-palette.css';
 
 const GROUP_DISPLAY = {

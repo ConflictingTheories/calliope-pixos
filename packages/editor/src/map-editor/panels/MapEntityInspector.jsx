@@ -9,7 +9,7 @@
 import { Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { ExternalLink } from 'lucide-react';
-import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui/studio';
+import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
 import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
 import { resolveScriptAssetPath } from '../../shared/scriptPaths.js';
 import { inBounds, rgbToHex, hexToRgb } from '../model/mapDocument.js';
@@ -184,7 +184,7 @@ export function MapEntityInspector({
                     : 'Sprite'}
             : {item.id || item.type}
           </span>
-          <div style={{ display: 'flex', gap: 4 }}>
+          <div className="ps-row-tight">
             <Button size="sm" appearance="ghost" onClick={duplicateEntity} title="Duplicate entity">
               Duplicate
             </Button>
@@ -232,7 +232,7 @@ export function MapEntityInspector({
                       <span className="map-editor__meta-pill">★ Player Avatar</span>
                     )}
                   </div>
-                  <div className="map-editor__field" style={{ marginTop: 6 }}>
+                  <div className="map-editor__field ps-mt-sm">
                     <label className="map-editor__label" htmlFor="inspector-actor-binding">
                       Actor Role on Map
                     </label>
@@ -282,7 +282,7 @@ export function MapEntityInspector({
                   </div>
 
                   {effectiveBinding === 'player_avatar' && (
-                    <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                    <div className="map-editor__hint ps-mt-xs">
                       Spawns the active player / party leader here
                       {defaultAvatarId ? ` (default: ${defaultAvatarId})` : ''}.
                       {byocOn
@@ -292,7 +292,7 @@ export function MapEntityInspector({
                   )}
 
                   {effectiveBinding === 'party_follower' && (
-                    <div className="map-editor__field" style={{ marginTop: 6 }}>
+                    <div className="map-editor__field ps-mt-sm">
                       <label className="map-editor__label">Follower Slot Index (1–11)</label>
                       <InputNumber
                         min={1}
@@ -305,7 +305,7 @@ export function MapEntityInspector({
                   )}
 
                   {(effectiveBinding === 'character' || effectiveBinding === 'player_avatar') && (
-                    <div className="map-editor__field" style={{ marginTop: 6 }}>
+                    <div className="map-editor__field ps-mt-sm">
                       <label className="map-editor__label">
                         {effectiveBinding === 'player_avatar'
                           ? 'Fallback Character Sheet (optional)'
@@ -428,7 +428,7 @@ export function MapEntityInspector({
                       )}
                     </div>
                     {kind === 'objects' && (matchedModel?.format === 'obj' || item.mtl) && (
-                      <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                      <div className="map-editor__hint ps-mt-xs">
                         Material (.mtl): <code>{item.mtl || matchedModel?.mtl || 'none'}</code>
                       </div>
                     )}
@@ -479,7 +479,7 @@ export function MapEntityInspector({
                         <div className="map-editor__section-title">
                           <span>Contact &amp; Walkable Surface</span>
                         </div>
-                        <div className="map-editor__field" style={{ marginTop: 6 }}>
+                        <div className="map-editor__field ps-mt-sm">
                           <label className="map-editor__label" htmlFor="inspector-object-contact">
                             Collision / Walkability Mode
                           </label>
@@ -515,7 +515,7 @@ export function MapEntityInspector({
                         </div>
                         {(item.contactMode || 'solid') === 'walkable_top' && (
                           <>
-                            <div className="map-editor__field" style={{ marginTop: 6 }}>
+                            <div className="map-editor__field ps-mt-sm">
                               <label className="map-editor__label">
                                 Deck Z Offset (relative to top of model)
                               </label>
@@ -526,7 +526,7 @@ export function MapEntityInspector({
                                 aria-label="Walkable surface Z offset"
                               />
                             </div>
-                            <div className="map-editor__field" style={{ marginTop: 6 }}>
+                            <div className="map-editor__field ps-mt-sm">
                               <label className="map-editor__label">
                                 Walkable Footprint W × D (tiles, optional override)
                               </label>
@@ -562,7 +562,7 @@ export function MapEntityInspector({
                                 />
                               </div>
                             </div>
-                            <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                            <label className="map-editor__toggle ps-mt-sm">
                               <input
                                 type="checkbox"
                                 checked={item.underpassWalkable !== false}
@@ -583,7 +583,7 @@ export function MapEntityInspector({
                       <div className="map-editor__section-title">
                         <span>GLTF Animation ({modelClips.length})</span>
                       </div>
-                      <div className="map-editor__field" style={{ marginTop: 6 }}>
+                      <div className="map-editor__field ps-mt-sm">
                         <label className="map-editor__label" htmlFor="inspector-gltf-anim">
                           Clip
                         </label>
@@ -637,7 +637,7 @@ export function MapEntityInspector({
                           Loop
                         </label>
                       </div>
-                      <div className="map-editor__field" style={{ marginTop: 6 }}>
+                      <div className="map-editor__field ps-mt-sm">
                         <label className="map-editor__label">Playback Speed</label>
                         <InputNumber
                           min={0}
@@ -751,7 +751,7 @@ export function MapEntityInspector({
               )}
             </div>
             {(kind === 'sprites' || kind === 'portals' || kind === 'animatedTile') && (
-              <div className="map-editor__field" style={{ marginTop: 8 }}>
+              <div className="map-editor__field ps-mt-md">
                 <label className="map-editor__label">Surface &amp; Wall Snap</label>
                 <div className="map-snap-chips" role="group" aria-label="Snap entity to surface">
                   {SURFACE_SNAP_PRESETS.map(p => (
@@ -788,7 +788,7 @@ export function MapEntityInspector({
               <div className="map-editor__section-title">
                 <span>Portal Destination &amp; Transition</span>
               </div>
-              <div className="map-editor__field" style={{ marginTop: 8 }}>
+              <div className="map-editor__field ps-mt-md">
                 <label className="map-editor__label">Target Map</label>
                 <div className="map-editor__script-row">
                   <select
@@ -821,7 +821,7 @@ export function MapEntityInspector({
                 </div>
               </div>
               {targetMap && (
-                <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <div className="map-editor__field ps-mt-md">
                   <label className="map-editor__label">Target Portal</label>
                   <select
                     className="ps-input"
@@ -837,7 +837,7 @@ export function MapEntityInspector({
                   </select>
                 </div>
               )}
-              <div className="map-editor__field" style={{ marginTop: 8 }}>
+              <div className="map-editor__field ps-mt-md">
                 <label className="map-editor__label">Transition Effect &amp; Duration (ms)</label>
                 <div className="map-editor__row">
                   <select
@@ -878,7 +878,7 @@ export function MapEntityInspector({
                   />
                 </div>
               </div>
-              <div className="map-editor__field" style={{ marginTop: 8 }}>
+              <div className="map-editor__field ps-mt-md">
                 <label className="map-editor__label">Arrival Facing</label>
                 <SelectPicker
                   data={FACINGS}
@@ -1030,7 +1030,7 @@ export function MapEntityInspector({
                 <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
                   <span>Behaviors ({Object.keys(behaviors).length})</span>
                 </summary>
-                <div className="map-editor__chips" style={{ marginTop: 6 }}>
+                <div className="map-editor__chips ps-mt-sm">
                   {BUILT_IN_BEHAVIORS.map(b => {
                     const active = Boolean(behaviors[b.id]);
                     return (
@@ -1150,7 +1150,7 @@ export function MapEntityInspector({
             <span>
               Cell ({selectedCell.x}, {selectedCell.y})
             </span>
-            <div style={{ display: 'flex', gap: 4 }}>
+            <div className="ps-row-tight">
               <Button
                 size="sm"
                 appearance="ghost"
@@ -1294,7 +1294,7 @@ export function MapEntityInspector({
               <div className="map-editor__section-title">
                 <span>Multi-Level Structure</span>
               </div>
-              <div className="map-editor__field" style={{ marginTop: 6 }}>
+              <div className="map-editor__field ps-mt-sm">
                 <label className="map-editor__label" htmlFor="cell-elevation-type">
                   Surface / Elevation Type
                 </label>
@@ -1343,7 +1343,7 @@ export function MapEntityInspector({
               </div>
 
               {cellAttr.elevationType === 'stairs' && (
-                <div className="map-editor__field" style={{ marginTop: 6 }}>
+                <div className="map-editor__field ps-mt-sm">
                   <label className="map-editor__label" htmlFor="cell-stairs-dir">
                     Stairs Ascent Direction
                   </label>
@@ -1374,7 +1374,7 @@ export function MapEntityInspector({
               {(cellAttr.elevationType === 'overpass' ||
                 cellAttr.elevationType === 'bridge' ||
                 cellAttr.elevationType === 'ladder') && (
-                <div className="map-editor__field" style={{ marginTop: 6 }}>
+                <div className="map-editor__field ps-mt-sm">
                   <label className="map-editor__label">Upper Deck / Top Z</label>
                   <InputNumber
                     step={0.5}
@@ -1399,7 +1399,7 @@ export function MapEntityInspector({
 
               {(cellAttr.elevationType === 'overpass' || cellAttr.elevationType === 'bridge') && (
                 <>
-                  <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                  <label className="map-editor__toggle ps-mt-sm">
                     <input
                       type="checkbox"
                       checked={Boolean(cellAttr.invisible)}
@@ -1417,7 +1417,7 @@ export function MapEntityInspector({
                     />
                     Invisible Walkway (No Deck Mesh — for 3D Bridges)
                   </label>
-                  <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                  <label className="map-editor__toggle ps-mt-sm">
                     <input
                       type="checkbox"
                       checked={cellAttr.underpassWalkable !== false}

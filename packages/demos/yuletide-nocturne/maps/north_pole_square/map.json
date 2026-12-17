@@ -1,5 +1,5 @@
 {
-  "name": "North Pole Square — Starlight Spire Plaza",
+  "name": "North Pole Square \u2014 Starlight Spire Plaza",
   "mode": "adventure",
   "tileset": "yuletide",
   "bounds": [0, 0, 20, 16],
@@ -13,7 +13,13 @@
     "groundAmbient": [0.18, 0.16, 0.3],
     "fogColor": [0.14, 0.16, 0.34],
     "fogDensity": 0.14,
-    "fogHeightFalloff": 0.28
+    "fogHeightFalloff": 0.28,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.002,
+      "resolution": 1024
+    }
   },
   "emitters": [
     {
@@ -237,5 +243,18 @@
       "range": 12,
       "intensity": 1.05
     }
-  ]
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.8,
+      "intensity": 0.28,
+      "radius": 2.0
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.22,
+      "softness": 0.58
+    }
+  }
 }

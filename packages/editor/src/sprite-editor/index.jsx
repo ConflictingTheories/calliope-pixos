@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, InputNumber, SelectPicker, Tabs } from '@pixospritz/ui/studio';
+import { Button, Input, InputNumber, SelectPicker, Tabs } from '@pixospritz/ui';
 import { keymap } from '../shell/commands/keymap.js';
 import './sprite-editor.css';
 

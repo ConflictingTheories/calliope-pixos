@@ -16,7 +16,7 @@ import {
   resolveHudLayout,
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Button } from '@pixospritz/ui/studio';
+import { Button } from '@pixospritz/ui';
 import { useShellSave } from '../shared/hooks/useShellSave.js';
 import ThemeControlsPanel from './ThemeControlsPanel.jsx';
 import HudLayoutPanel from './HudLayoutPanel.jsx';

@@ -1084,3 +1084,44 @@
   background: rgba(251, 191, 36, 0.14);
   color: var(--color-brand-warm);
 }
+
+/* ---- Inspector compact layout helpers ---- */
+.map-editor__stack-sm {
+  display: grid;
+  gap: 6px;
+}
+
+.map-editor__stack-md {
+  display: grid;
+  gap: 8px;
+}
+
+.map-editor__mt-sm {
+  margin-top: 6px;
+}
+
+.map-editor__row--center {
+  align-items: center;
+}
+
+.map-editor__row--between {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-editor__micro-label {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+}
+
+.map-editor__swatch--portals {
+  background: var(--color-purple);
+}
+
+.map-editor__swatch--objects {
+  background: var(--color-info-text);
+}
+
+.map-editor__swatch--sprites {
+  background: var(--color-success-text);
+}

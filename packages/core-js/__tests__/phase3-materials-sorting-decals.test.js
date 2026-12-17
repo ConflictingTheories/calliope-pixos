@@ -138,6 +138,15 @@ describe('Phase 3: Hybrid PBR Materials, Unified Depth/Sort Layers, Decals & Pix
       // removeDecal and clear
       expect(dm.removeDecal(d3.id)).toBe(true);
       expect(dm.removeDecal('nonexistent')).toBe(false);
+
+      // removeByPrefix removes only matching zone-prefixed decals
+      dm.addDecal({ id: 'zone:town:0', pos: [1, 1, 0], shape: 'puddle' });
+      dm.addDecal({ id: 'zone:town:1', pos: [2, 1, 0], shape: 'rune' });
+      dm.addDecal({ id: 'zone:cave:0', pos: [3, 1, 0], shape: 'scorch' });
+      expect(dm.removeByPrefix('zone:town:')).toBe(2);
+      expect(dm.decals.map(d => d.id)).toContain('zone:cave:0');
+      expect(dm.decals.some(d => d.id.startsWith('zone:town:'))).toBe(false);
+
       dm.clear();
       expect(dm.decals.length).toBe(0);
     });

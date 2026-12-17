@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
-import { SelectPicker } from '@pixospritz/ui/studio';
+import { SelectPicker } from '@pixospritz/ui';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
 import './ModeEditor.css';
 
@@ -421,7 +421,7 @@ export default function ModeEditor({
                 <span style={{ fontSize: 10, opacity: 0.7, textTransform: 'uppercase' }}>
                   {bp.category}
                 </span>
-                <strong style={{ fontSize: 12 }}>{bp.label}</strong>
+                <strong className="ps-text-sm">{bp.label}</strong>
                 <span style={{ fontSize: 11, opacity: 0.8, fontWeight: 400, lineHeight: 1.35 }}>
                   {bp.summary}
                 </span>
@@ -475,7 +475,7 @@ export default function ModeEditor({
                   initialize state.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div className="ps-row-sm">
                 <code>setup.pxs</code>
                 {onOpenInScriptEditor && editing?.setupPath && (
                   <Button
@@ -507,7 +507,7 @@ export default function ModeEditor({
                 <h3>Update</h3>
                 <p>Runs during play. Handle input and mode-specific state changes.</p>
               </div>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div className="ps-row-sm">
                 <code>update.pxs</code>
                 {onOpenInScriptEditor && editing?.updatePath && (
                   <Button
@@ -539,7 +539,7 @@ export default function ModeEditor({
                 <h3>Teardown</h3>
                 <p>Optional. Runs once when leaving this mode to clean up state or UI.</p>
               </div>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div className="ps-row-sm">
                 <code>teardown.pxs</code>
                 {onOpenInScriptEditor && editing?.teardownPath && (
                   <Button

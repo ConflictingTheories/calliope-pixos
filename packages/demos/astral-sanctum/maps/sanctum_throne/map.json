@@ -1,5 +1,5 @@
 {
-  "name": "Sanctum Throne — Eclipse Altar",
+  "name": "Sanctum Throne \u2014 Eclipse Altar",
   "mode": "explore",
   "tileset": "astral_temple",
   "bounds": [0, 0, 20, 18],
@@ -13,7 +13,13 @@
     "groundAmbient": [0.16, 0.1, 0.24],
     "fogColor": [0.12, 0.08, 0.22],
     "fogDensity": 0.14,
-    "fogHeightFalloff": 0.26
+    "fogHeightFalloff": 0.26,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.45,
+      "bias": 0.002,
+      "resolution": 1024
+    }
   },
   "lights": [
     {
@@ -166,5 +172,24 @@
       "position": [11, 3, 0],
       "scale": [0.9, 0.9, 0.9]
     }
-  ]
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.78,
+      "intensity": 0.32,
+      "radius": 2.0
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.24,
+      "softness": 0.55
+    },
+    "focalShift": {
+      "enabled": true,
+      "focusY": 0.52,
+      "band": 0.34,
+      "blurStrength": 0.35
+    }
+  }
 }

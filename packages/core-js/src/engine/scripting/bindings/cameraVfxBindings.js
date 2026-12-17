@@ -419,7 +419,11 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         sprite = zone.spriteList.find(s => s?.id === targetId || s?.name === targetId) || null;
       }
       if (!sprite || typeof sprite.triggerSquashStretch !== 'function') return false;
-      sprite.triggerSquashStretch(Number(scaleX) || 1.22, Number(scaleY) || 0.78, Number(durationMs) || 160);
+      sprite.triggerSquashStretch(
+        Number(scaleX) || 1.22,
+        Number(scaleY) || 0.78,
+        Number(durationMs) || 160
+      );
       return true;
     },
   };

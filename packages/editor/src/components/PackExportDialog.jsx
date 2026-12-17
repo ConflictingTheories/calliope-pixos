@@ -219,7 +219,7 @@ export default function PackExportDialog({
             categories.map(({ category, label, entries }) => (
               <div key={category}>
                 <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{label}</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <div className="ps-row-wrap-sm">
                   {entries.map(entry => {
                     const key = entry.id || entry.path;
                     const checked = entry.files.every(f => selectedPaths.has(f));

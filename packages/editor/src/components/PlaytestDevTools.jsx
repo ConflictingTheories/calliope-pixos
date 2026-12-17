@@ -373,14 +373,14 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                 </div>
               ) : (
                 replHistory.map((item, idx) => (
-                  <div key={idx} style={{ marginBottom: 6 }}>
+                  <div key={idx} className="ps-mb-sm">
                     <div style={{ color: '#94a3b8' }}>&gt; {item.code}</div>
                     <div style={{ color: item.error ? '#f87171' : '#86efac' }}>{item.output}</div>
                   </div>
                 ))
               )}
             </div>
-            <form onSubmit={handleRunRepl} style={{ display: 'flex', gap: 4 }}>
+            <form onSubmit={handleRunRepl} className="ps-row-tight">
               <input
                 className="ps-input"
                 aria-label="Lua REPL input"
@@ -432,7 +432,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                 <>
                   <div>
                     <div style={{ marginBottom: 4, opacity: 0.75 }}>Sprite Shadow Style</div>
-                    <div style={{ display: 'flex', gap: 4 }}>
+                    <div className="ps-row-tight">
                       {[
                         { id: 'directional', label: 'Directional' },
                         { id: 'pixel-vfx', label: 'Pixel VFX' },
@@ -469,7 +469,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
               <div style={{ marginBottom: 4, opacity: 0.75 }}>
                 Simulation Time Scale: {timeScale}x
               </div>
-              <div style={{ display: 'flex', gap: 4 }}>
+              <div className="ps-row-tight">
                 {[0.25, 0.5, 1, 2].map(s => (
                   <button
                     key={s}
@@ -488,29 +488,29 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
 
         {activeTab === 'profiler' && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 12px' }}>
-            <span style={{ opacity: 0.7 }}>FPS</span>
+            <span className="ps-opacity-70">FPS</span>
             <strong>{fps ?? '—'}</strong>
-            <span style={{ opacity: 0.7 }}>Fixed Sim Tick (60Hz)</span>
+            <span className="ps-opacity-70">Fixed Sim Tick (60Hz)</span>
             <strong>{profiler.simTick}</strong>
-            <span style={{ opacity: 0.7 }}>Draw Calls (Scene)</span>
+            <span className="ps-opacity-70">Draw Calls (Scene)</span>
             <strong>{profiler.drawCalls}</strong>
-            <span style={{ opacity: 0.7 }}>Est. Tile Triangles</span>
+            <span className="ps-opacity-70">Est. Tile Triangles</span>
             <strong>{profiler.triangles}</strong>
-            <span style={{ opacity: 0.7 }}>GL Programs / Buffers / Tex</span>
+            <span className="ps-opacity-70">GL Programs / Buffers / Tex</span>
             <strong>
               {profiler.programs} / {profiler.buffers} / {profiler.textures}
             </strong>
-            <span style={{ opacity: 0.7 }}>Physics Bodies</span>
+            <span className="ps-opacity-70">Physics Bodies</span>
             <strong>{profiler.bodies}</strong>
-            <span style={{ opacity: 0.7 }}>Trigger Volumes</span>
+            <span className="ps-opacity-70">Trigger Volumes</span>
             <strong>{profiler.triggers}</strong>
-            <span style={{ opacity: 0.7 }}>Active Particles</span>
+            <span className="ps-opacity-70">Active Particles</span>
             <strong>{profiler.particles}</strong>
           </div>
         )}
 
         {activeTab === 'saves' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="ps-flex-col-sm">
             <button
               type="button"
               className="ps-btn"

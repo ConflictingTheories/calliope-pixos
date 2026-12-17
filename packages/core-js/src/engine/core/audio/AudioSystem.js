@@ -1000,7 +1000,10 @@ export default class AudioSystem {
       this.disableReverb();
       return true;
     }
-    const wet = Math.max(0, Math.min(1, wetOverride !== undefined ? Number(wetOverride) : spec.wet));
+    const wet = Math.max(
+      0,
+      Math.min(1, wetOverride !== undefined ? Number(wetOverride) : spec.wet)
+    );
     if (this.context) {
       let ir = this._impulseCache.get(key);
       if (!ir) {

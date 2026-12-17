@@ -767,7 +767,8 @@
         "Playtest live with Ctrl+T"
       ],
       "genre": "Interactive Diorama",
-      "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"]
+      "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"],
+      "category": "beginner"
     },
     {
       "id": "blank",
@@ -1748,7 +1749,8 @@
         "Configure HUD & save slots"
       ],
       "genre": "Top-Down Adventure",
-      "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"]
+      "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"],
+      "category": "beginner"
     },
     {
       "id": "dialogue-sequence",
@@ -2543,7 +2545,8 @@
         "Track story flags in StateRegistry"
       ],
       "genre": "Visual Novel / Narrative",
-      "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"]
+      "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"],
+      "category": "beginner"
     },
     {
       "id": "pixel-art-challenge",
@@ -3218,7 +3221,8 @@
         "Layer ambient particle emitters"
       ],
       "genre": "Arcade Puzzle",
-      "teaches": ["Custom Pixel VFX", "Timer & Score HUD", "Tile Interactions"]
+      "teaches": ["Custom Pixel VFX", "Timer & Score HUD", "Tile Interactions"],
+      "category": "intermediate"
     },
     {
       "id": "space-shooter",
@@ -4012,7 +4016,8 @@
         "Drive live score counters via pixos.ui"
       ],
       "genre": "Sci-Fi Arcade",
-      "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"]
+      "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],
+      "category": "intermediate"
     },
     {
       "id": "action-platformer",
@@ -4640,7 +4645,8 @@
         "Wire collectible VFX & custom HUD"
       ],
       "genre": "2.5HD Action-Platformer",
-      "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"]
+      "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"],
+      "category": "intermediate"
     },
     {
       "id": "tactical-grid-rpg",
@@ -5548,7 +5554,8 @@
         "Link RPG Database classes, skills & characters"
       ],
       "genre": "Tactical Strategy RPG",
-      "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"]
+      "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
+      "category": "advanced"
     },
     {
       "id": "multiplayer-plaza",
@@ -6345,7 +6352,7 @@
         "Playtest live with Ctrl+T"
       ],
       "title": "Multiplayer Social Plaza",
-      "category": "Multiplayer",
+      "category": "advanced",
       "genre": "Multiplayer Social & Arena",
       "teaches": ["WebSocket Zone Sync", "Shared Beacons & Emotes", "Co-op & Duel Modes"]
     }

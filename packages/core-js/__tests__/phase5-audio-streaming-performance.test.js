@@ -85,9 +85,9 @@ describe('Phase 5: Spatial/Reverb Audio, Surface Footsteps, Layer Toggles & Fram
 
       expect(bindings.set_reverb('hall')).toBe(true);
       expect(audioSystem.activeReverbPreset).toBe('hall');
-      expect(bindings.add_reverb_zone('cave', { pos: [1, 2, 0], radius: 5, preset: 'cavern' })).toBe(
-        true
-      );
+      expect(
+        bindings.add_reverb_zone('cave', { pos: [1, 2, 0], radius: 5, preset: 'cavern' })
+      ).toBe(true);
       expect(audioSystem.reverbZones.size).toBe(1);
       expect(bindings.clear_reverb_zones()).toBe(true);
       expect(audioSystem.reverbZones.size).toBe(0);

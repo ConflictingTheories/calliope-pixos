@@ -160,7 +160,8 @@ export default class Sprite extends Loadable {
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
-    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.swayWeight !== undefined)
+      this.swayWeight = Number(instanceData.swayWeight) || 0;
     if (instanceData.layer !== undefined) this.layer = instanceData.layer;
     if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
     // Step Handler
@@ -277,7 +278,8 @@ export default class Sprite extends Loadable {
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
-    if (instanceData.swayWeight !== undefined) this.swayWeight = Number(instanceData.swayWeight) || 0;
+    if (instanceData.swayWeight !== undefined)
+      this.swayWeight = Number(instanceData.swayWeight) || 0;
     if (instanceData.layer !== undefined) this.layer = instanceData.layer;
     if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
     if (instanceData.onStep && typeof instanceData.onStep == 'function') {

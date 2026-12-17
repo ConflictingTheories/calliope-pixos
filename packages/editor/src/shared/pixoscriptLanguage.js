@@ -549,7 +549,8 @@ export const PIXOS_API = {
   },
   'pixos.set_reverb': {
     signature: 'set_reverb(presetOrAmount: string|number, wet?: number)',
-    description: 'Applies a named environmental reverb preset (none, outdoor, room, hall, cavern, cathedral) or numeric wet mix.',
+    description:
+      'Applies a named environmental reverb preset (none, outdoor, room, hall, cavern, cathedral) or numeric wet mix.',
     returns: 'boolean',
     category: 'Audio',
   },
@@ -720,7 +721,8 @@ export const PIXOS_API = {
     category: 'Effects',
   },
   'pixos.squash_sprite': {
-    signature: 'squash_sprite(spriteId: string, scaleX?: number, scaleY?: number, durationMs?: number)',
+    signature:
+      'squash_sprite(spriteId: string, scaleX?: number, scaleY?: number, durationMs?: number)',
     description: 'Triggers a foot-anchored squash & stretch elastic impulse on a sprite.',
     returns: 'boolean',
     category: 'Effects',
@@ -944,13 +946,15 @@ export const PIXOS_API = {
   },
   'pixos.is_action_buffered': {
     signature: 'is_action_buffered(action: string, windowMs?: number)',
-    description: 'Returns true if the named action was pressed within the input buffer window (without consuming it).',
+    description:
+      'Returns true if the named action was pressed within the input buffer window (without consuming it).',
     returns: 'boolean',
     category: 'Input',
   },
   'pixos.consume_buffered_action': {
     signature: 'consume_buffered_action(action: string, windowMs?: number)',
-    description: 'Consumes and returns true once if the named action was pressed within the input buffer window.',
+    description:
+      'Consumes and returns true once if the named action was pressed within the input buffer window.',
     returns: 'boolean',
     category: 'Input',
   },
@@ -1346,7 +1350,8 @@ export const PIXOS_API = {
   },
   'pixos.set_layer_visible': {
     signature: 'set_layer_visible(layerName: string, visible?: boolean)',
-    description: 'Shows or hides all sprites and 3D props tagged with the given named biome/state layer.',
+    description:
+      'Shows or hides all sprites and 3D props tagged with the given named biome/state layer.',
     returns: 'boolean',
     category: 'Zone',
   },
