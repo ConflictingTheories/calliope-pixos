@@ -1,0 +1,5 @@
+pixos.play_sfx('audio/sfx/select.ogg')
+pixos.show_dialogue(
+  'Fresh Hearthstone loaves, crisp orchard apples, and bottled honey—everything a Lantern Keeper needs before crossing the Viaduct!',
+  { speaker = 'Market Vendor' }
+)

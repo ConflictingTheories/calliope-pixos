@@ -2,23 +2,59 @@
   "name": "Emberfall Haven — Lantern Square",
   "mode": "adventure",
   "tileset": "emberfall",
-  "bounds": [0, 0, 18, 14],
-  "skyboxShader": "sunset",
+  "bounds": [
+    0,
+    0,
+    16,
+    16
+  ],
+  "voidZ": -0.75,
+  "skyboxTexture": "textures/skybox_twilight.png",
   "audioSrc": "audio/music/haven_base.ogg",
   "atmosphere": {
-    "sunDirection": [0.35, -0.55, 0.75],
-    "sunColor": [0.68, 0.74, 0.94],
-    "sunIntensity": 0.32,
-    "skyAmbient": [0.16, 0.2, 0.34],
-    "groundAmbient": [0.07, 0.06, 0.09],
-    "fogColor": [0.11, 0.14, 0.24],
-    "fogDensity": 0.025,
-    "fogNear": 30,
-    "fogFar": 82,
-    "fogHeightFalloff": 0.25,
-    "rimLightColor": [0.7, 0.8, 1],
-    "rimLightStrength": 0.28,
-    "wetness": 0.35,
+    "sunDirection": [
+      -0.48,
+      0.42,
+      0.77
+    ],
+    "sunColor": [
+      0.54,
+      0.66,
+      0.94
+    ],
+    "sunIntensity": 0.25,
+    "skyAmbient": [
+      0.17,
+      0.21,
+      0.35
+    ],
+    "groundAmbient": [
+      0.07,
+      0.08,
+      0.12
+    ],
+    "fogColor": [
+      0.1,
+      0.14,
+      0.24
+    ],
+    "fogDensity": 0.006,
+    "fogNear": 58,
+    "fogFar": 130,
+    "fogHeightFalloff": 0.2,
+    "rimLightColor": [
+      0.65,
+      0.78,
+      1
+    ],
+    "rimLightStrength": 0.3,
+    "bounceStrength": 0.14,
+    "wetness": 0.24,
+    "windStrength": 0.25,
+    "windDirection": [
+      1,
+      0.35
+    ],
     "shadows": {
       "enabled": true,
       "softness": 0.55,
@@ -30,154 +66,1002 @@
     {
       "id": "lantern_spire_tower",
       "type": "diorama-lantern-tower",
-      "pos": [2.8, 3.2, 1],
-      "scale": [5.6, 5.6, 5.6]
+      "pos": [
+        2.7,
+        2.9,
+        1
+      ],
+      "scale": [
+        7.6,
+        7.6,
+        7.6
+      ],
+      "emissiveStrength": 1.05,
+      "contactFootprint": [
+        0.34,
+        0.34
+      ]
     },
     {
       "id": "courtyard_stone_arch",
       "type": "diorama-stone-arch",
-      "pos": [5.8, 3.2, 1],
-      "scale": [3.6, 3.6, 3.6]
+      "pos": [
+        5.4,
+        3,
+        1
+      ],
+      "scale": [
+        4,
+        4,
+        4
+      ],
+      "blocking": false,
+      "contactMode": "none"
     },
     {
       "id": "cottage_west_thatch",
       "type": "diorama-cottage-thatch",
-      "pos": [8.4, 1.8, 2],
-      "scale": [3.4, 3.4, 3.4]
+      "pos": [
+        7.7,
+        1.9,
+        2.5
+      ],
+      "scale": [
+        3.6,
+        3.6,
+        3.6
+      ],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [
+        0.58,
+        0.48
+      ]
     },
     {
       "id": "cottage_mid_thatch",
-      "type": "diorama-cottage-thatch",
-      "pos": [11.8, 1.6, 2],
-      "scale": [3.7, 3.7, 3.7]
+      "type": "diorama-cottage-mid",
+      "pos": [
+        10.8,
+        1.7,
+        2.5
+      ],
+      "scale": [
+        4.1,
+        4.1,
+        4.1
+      ],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [
+        0.58,
+        0.48
+      ]
     },
     {
       "id": "cottage_east_slate",
       "type": "diorama-cottage-slate",
-      "pos": [14.8, 3.4, 2],
-      "scale": [3.6, 3.6, 3.6]
+      "pos": [
+        13.2,
+        4.8,
+        1.8
+      ],
+      "scale": [
+        4,
+        4,
+        4
+      ],
+      "emissiveStrength": 1.25,
+      "contactFootprint": [
+        0.55,
+        0.48
+      ]
+    },
+    {
+      "id": "cliff_crag_nw",
+      "type": "diorama-rock-crag",
+      "pos": [
+        9.4,
+        0.4,
+        2.5
+      ],
+      "scale": [
+        2.6,
+        2.6,
+        2.6
+      ],
+      "contactFootprint": [
+        0.45,
+        0.4
+      ]
+    },
+    {
+      "id": "cliff_crag_ne",
+      "type": "diorama-rock-crag",
+      "pos": [
+        12.7,
+        0.4,
+        2.5
+      ],
+      "scale": [
+        2.9,
+        2.9,
+        2.9
+      ],
+      "contactFootprint": [
+        0.45,
+        0.4
+      ]
+    },
+    {
+      "id": "cliff_crag_east_top",
+      "type": "diorama-rock-crag",
+      "pos": [
+        14.7,
+        2.5,
+        2.2
+      ],
+      "scale": [
+        2.6,
+        2.6,
+        2.6
+      ],
+      "contactFootprint": [
+        0.45,
+        0.45
+      ]
+    },
+    {
+      "id": "cliff_crag_east_mid",
+      "type": "diorama-rock-crag",
+      "pos": [
+        14.8,
+        6.8,
+        1.5
+      ],
+      "scale": [
+        2.2,
+        2.2,
+        2.2
+      ],
+      "contactFootprint": [
+        0.45,
+        0.45
+      ]
+    },
+    {
+      "id": "terrace_crag_1",
+      "type": "diorama-rock-crag",
+      "pos": [
+        7.8,
+        4.4,
+        1
+      ],
+      "scale": [
+        1.65,
+        1.65,
+        1.65
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "terrace_crag_2",
+      "type": "diorama-rock-crag",
+      "pos": [
+        9.5,
+        4.4,
+        1
+      ],
+      "scale": [
+        1.65,
+        1.65,
+        1.65
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "terrace_bush_1",
+      "type": "diorama-bush",
+      "pos": [
+        11.6,
+        7.2,
+        1
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "swayWeight": 0.25,
+      "castShadow": false,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "terrace_bush_2",
+      "type": "diorama-bush",
+      "pos": [
+        14.2,
+        9.2,
+        1
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ],
+      "swayWeight": 0.25,
+      "castShadow": false,
+      "blocking": false,
+      "contactMode": "none"
     },
     {
       "id": "plaza_fountain",
-      "type": "fountain-round-detail",
-      "pos": [8.5, 8.5, 1],
-      "scale": [2.3, 2.3, 2.3]
+      "type": "diorama-fountain",
+      "pos": [
+        7.3,
+        8.2,
+        1
+      ],
+      "scale": [
+        2.2,
+        2.2,
+        2.2
+      ],
+      "contactFootprint": [
+        0.68,
+        0.68
+      ]
     },
     {
-      "id": "stall_amber",
-      "type": "stall-red",
-      "pos": [6, 5.8, 1],
-      "scale": [1.8, 1.8, 1.8]
+      "id": "stall_west",
+      "type": "diorama-stall",
+      "pos": [
+        5.9,
+        5.2,
+        1
+      ],
+      "scale": [
+        1.48,
+        1.48,
+        1.48
+      ],
+      "contactFootprint": [
+        0.78,
+        0.56
+      ]
     },
     {
-      "id": "stall_herbs",
-      "type": "stall-green",
-      "pos": [7.6, 5.8, 1],
-      "scale": [1.8, 1.8, 1.8]
+      "id": "stall_east",
+      "type": "diorama-stall",
+      "pos": [
+        7.6,
+        5.2,
+        1
+      ],
+      "scale": [
+        1.48,
+        1.48,
+        1.48
+      ],
+      "contactFootprint": [
+        0.78,
+        0.56
+      ]
     },
     {
       "id": "covered_wagon",
       "type": "diorama-covered-wagon",
-      "pos": [11.4, 7.6, 1],
-      "scale": [2.2, 2.2, 2.2]
+      "pos": [
+        10.6,
+        7.2,
+        1
+      ],
+      "rotation": [
+        0,
+        -68,
+        0
+      ],
+      "scale": [
+        2.75,
+        2.75,
+        2.75
+      ],
+      "contactFootprint": [
+        0.68,
+        0.46
+      ]
+    },
+    {
+      "id": "bridge_west_stone",
+      "type": "diorama-stone-bridge",
+      "pos": [
+        2,
+        7.5,
+        1
+      ],
+      "scale": [
+        3,
+        3,
+        3
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "bridge_east_wood",
+      "type": "diorama-wood-bridge",
+      "pos": [
+        11.5,
+        11.5,
+        1
+      ],
+      "scale": [
+        3.2,
+        3.2,
+        3.2
+      ],
+      "blocking": false,
+      "contactMode": "none"
     },
     {
       "id": "lamp_bridge_w",
       "type": "diorama-streetlamp",
-      "pos": [5.2, 9.6, 1],
-      "scale": [2.2, 2.2, 2.2]
+      "pos": [
+        4.6,
+        9.7,
+        1
+      ],
+      "scale": [
+        2.45,
+        2.45,
+        2.45
+      ],
+      "emissiveStrength": 1.1,
+      "contactFootprint": [
+        0.15,
+        0.15
+      ]
     },
     {
       "id": "lamp_plaza_ne",
       "type": "diorama-streetlamp",
-      "pos": [10.2, 6.8, 1],
-      "scale": [2.2, 2.2, 2.2]
+      "pos": [
+        9.3,
+        6,
+        1
+      ],
+      "scale": [
+        2.45,
+        2.45,
+        2.45
+      ],
+      "emissiveStrength": 1.1,
+      "contactFootprint": [
+        0.15,
+        0.15
+      ]
     },
     {
-      "id": "lamp_bridge_e",
-      "type": "diorama-streetlamp",
-      "pos": [11.8, 10.6, 1],
-      "scale": [2.2, 2.2, 2.2]
-    },
-    {
-      "id": "fence_front_l",
+      "id": "fence_front_pen_a",
       "type": "diorama-fence",
-      "pos": [6, 12.2, 1],
-      "scale": [1.15, 1.15, 1.15]
+      "pos": [
+        1.5,
+        13.4,
+        1
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ],
+      "contactFootprint": [
+        0.75,
+        0.18
+      ]
     },
     {
-      "id": "fence_front_m",
+      "id": "fence_front_pen_b",
       "type": "diorama-fence",
-      "pos": [7.2, 12.2, 1],
-      "scale": [1.15, 1.15, 1.15]
+      "pos": [
+        2.8,
+        14,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ],
+      "contactFootprint": [
+        0.75,
+        0.18
+      ]
     },
     {
-      "id": "fence_terrace",
+      "id": "fence_hitching",
       "type": "diorama-fence",
-      "pos": [10.2, 4.2, 2],
-      "scale": [1.15, 1.15, 1.15]
+      "pos": [
+        5.4,
+        12.9,
+        1
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ],
+      "contactFootprint": [
+        0.7,
+        0.18
+      ]
+    },
+    {
+      "id": "fence_terrace_w",
+      "type": "diorama-fence",
+      "pos": [
+        7.8,
+        3.8,
+        2.5
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ],
+      "contactFootprint": [
+        0.8,
+        0.18
+      ]
+    },
+    {
+      "id": "fence_terrace_e",
+      "type": "diorama-fence",
+      "pos": [
+        9.4,
+        3.8,
+        2.5
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        1.4
+      ],
+      "contactFootprint": [
+        0.8,
+        0.18
+      ]
+    },
+    {
+      "id": "fence_west_yard",
+      "type": "diorama-fence",
+      "pos": [
+        0.3,
+        5.4,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ],
+      "contactFootprint": [
+        0.18,
+        0.75
+      ]
     },
     {
       "id": "bench_front_r",
       "type": "diorama-bench",
-      "pos": [10.4, 11.6, 1],
-      "scale": [1.3, 1.3, 1.3]
+      "pos": [
+        7.7,
+        13.9,
+        1
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ]
     },
     {
-      "id": "barrel_front_l",
-      "type": "dungeon-barrel",
-      "pos": [4.8, 10.8, 1],
-      "scale": [0.68, 0.68, 0.68]
+      "id": "crate_bridge_w",
+      "type": "diorama-crate",
+      "pos": [
+        3.2,
+        10.2,
+        1
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ],
+      "contactFootprint": [
+        0.65,
+        0.65
+      ]
     },
     {
-      "id": "barrel_front_c",
-      "type": "dungeon-barrel",
-      "pos": [6.6, 11.8, 1],
-      "scale": [0.68, 0.68, 0.68]
+      "id": "barrel_bridge_w",
+      "type": "diorama-barrel",
+      "pos": [
+        2.5,
+        10.4,
+        1
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ],
+      "contactFootprint": [
+        0.6,
+        0.6
+      ]
     },
     {
-      "id": "barrel_tower",
-      "type": "dungeon-barrel",
-      "pos": [1.4, 4.8, 1],
-      "scale": [0.68, 0.68, 0.68]
+      "id": "crate_pen_1",
+      "type": "diorama-crate",
+      "pos": [
+        1.4,
+        14.3,
+        1
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ],
+      "contactFootprint": [
+        0.65,
+        0.65
+      ]
     },
     {
-      "id": "tree_west",
-      "type": "tree-high",
-      "pos": [1, 3.8, 1],
-      "scale": [3.2, 3.2, 3.2]
+      "id": "barrel_pen_1",
+      "type": "diorama-barrel",
+      "pos": [
+        2.1,
+        14.4,
+        1
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "contactFootprint": [
+        0.6,
+        0.6
+      ]
     },
     {
-      "id": "tree_east",
-      "type": "tree-high",
-      "pos": [16.4, 11.2, 1],
-      "scale": [3, 3, 3]
+      "id": "barrel_pen_2",
+      "type": "diorama-barrel",
+      "pos": [
+        2.5,
+        14.3,
+        1
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "contactFootprint": [
+        0.6,
+        0.6
+      ]
     },
     {
-      "id": "tree_cliff_back",
-      "type": "tree-crooked",
-      "pos": [6.5, 0.8, 2],
-      "scale": [2.8, 2.8, 2.8]
+      "id": "crate_tower_w",
+      "type": "diorama-crate",
+      "pos": [
+        1.3,
+        5.1,
+        1
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ],
+      "contactFootprint": [
+        0.65,
+        0.65
+      ]
     },
     {
-      "id": "viaduct_gate",
-      "type": "castle-gate",
-      "pos": [16.2, 1.5, 2],
-      "scale": [2.4, 2.4, 2.4]
+      "id": "barrel_tower_w",
+      "type": "diorama-barrel",
+      "pos": [
+        1.2,
+        4.4,
+        1
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "contactFootprint": [
+        0.6,
+        0.6
+      ]
+    },
+    {
+      "id": "sacks_wagon",
+      "type": "diorama-sacks",
+      "pos": [
+        10.2,
+        9,
+        1
+      ],
+      "scale": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "contactFootprint": [
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "id": "barrel_east_cottage",
+      "type": "diorama-barrel",
+      "pos": [
+        13.2,
+        6.4,
+        1.8
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "contactFootprint": [
+        0.6,
+        0.6
+      ]
+    },
+    {
+      "id": "tree_oak_west",
+      "type": "diorama-oak-tree",
+      "pos": [
+        0.3,
+        5.2,
+        1
+      ],
+      "scale": [
+        2.9,
+        2.9,
+        2.9
+      ],
+      "swayWeight": 0.35,
+      "castShadow": false,
+      "contactFootprint": [
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "id": "tree_oak_back",
+      "type": "diorama-oak-tree",
+      "pos": [
+        6.2,
+        0.7,
+        0.5
+      ],
+      "scale": [
+        2.7,
+        2.7,
+        2.7
+      ],
+      "swayWeight": 0.3,
+      "castShadow": false,
+      "contactFootprint": [
+        0.2,
+        0.2
+      ]
     },
     {
       "id": "shard_square",
       "type": "dungeon-coin",
-      "pos": [9.2, 3.6, 2.3],
-      "scale": [0.75, 0.75, 0.75],
+      "pos": [
+        8.8,
+        3.5,
+        2.8
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ],
       "blocking": false,
       "contactMode": "none"
+    },
+    {
+      "id": "parapet_left_1",
+      "type": "diorama-parapet",
+      "pos": [
+        2.05,
+        10.35,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.22,
+        0.85
+      ]
+    },
+    {
+      "id": "parapet_left_2",
+      "type": "diorama-parapet",
+      "pos": [
+        2.05,
+        11.85,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.22,
+        0.85
+      ]
+    },
+    {
+      "id": "parapet_left_3",
+      "type": "diorama-parapet",
+      "pos": [
+        2.05,
+        13.35,
+        1
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.22,
+        0.85
+      ]
+    },
+    {
+      "id": "parapet_front_1",
+      "type": "diorama-parapet",
+      "pos": [
+        2.75,
+        14.35,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.85,
+        0.22
+      ]
+    },
+    {
+      "id": "parapet_front_2",
+      "type": "diorama-parapet",
+      "pos": [
+        4.25,
+        14.35,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.85,
+        0.22
+      ]
+    },
+    {
+      "id": "parapet_front_3",
+      "type": "diorama-parapet",
+      "pos": [
+        5.75,
+        14.35,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.85,
+        0.22
+      ]
+    },
+    {
+      "id": "parapet_front_4",
+      "type": "diorama-parapet",
+      "pos": [
+        7.25,
+        14.35,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.85,
+        0.22
+      ]
+    },
+    {
+      "id": "parapet_front_5",
+      "type": "diorama-parapet",
+      "pos": [
+        8.75,
+        14.35,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.85,
+        0.22
+      ]
+    },
+    {
+      "id": "parapet_front_6",
+      "type": "diorama-parapet",
+      "pos": [
+        10,
+        14.35,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "contactFootprint": [
+        0.85,
+        0.22
+      ]
+    },
+    {
+      "id": "bank_bush_e",
+      "type": "diorama-bush",
+      "pos": [
+        14.3,
+        13.8,
+        1
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ],
+      "blocking": false,
+      "contactMode": "none",
+      "swayWeight": 0.25,
+      "castShadow": false
+    },
+    {
+      "id": "bank_barrel_e",
+      "type": "diorama-barrel",
+      "pos": [
+        14.2,
+        10.2,
+        1
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ],
+      "contactFootprint": [
+        0.6,
+        0.6
+      ]
+    },
+    {
+      "id": "bank_bush_w",
+      "type": "diorama-bush",
+      "pos": [
+        0.9,
+        12.6,
+        1
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "blocking": false,
+      "contactMode": "none",
+      "swayWeight": 0.25,
+      "castShadow": false
     }
   ],
   "portals": [
     {
       "id": "to_viaduct",
-      "pos": [16, 2, 2],
+      "pos": [
+        15,
+        1,
+        2.5
+      ],
       "targetMap": "clockwork_bridge",
       "targetPortal": "from_haven",
       "transition": "fade"
@@ -187,43 +1071,190 @@
     {
       "id": "avatar",
       "type": "soraia",
-      "pos": [7, 10, 1],
+      "pos": [
+        5.2,
+        11.4,
+        1
+      ],
       "facing": "E",
-      "bindCamera": true
-    },
-    {
-      "id": "master_orin",
-      "type": "orin",
-      "pos": [10, 8.5, 1],
-      "facing": "W",
-      "scripts": {
-        "onInteract": "sprite/orin_talk"
-      }
+      "bindCamera": false,
+      "isLit": true,
+      "lightColor": [
+        1,
+        0.6,
+        0.12
+      ],
+      "attenuation": [
+        1,
+        0.48,
+        0.18
+      ],
+      "density": 2.2
     },
     {
       "id": "village_scout",
       "type": "scout",
-      "pos": [4.8, 7.2, 1],
-      "facing": "E",
+      "pos": [
+        3.9,
+        5.4,
+        1
+      ],
+      "facing": "S",
       "scripts": {
         "onInteract": "sprite/scout_talk"
       }
     },
     {
+      "id": "market_vendor",
+      "type": "market_vendor",
+      "pos": [
+        5.9,
+        6.7,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/market_vendor_talk"
+      }
+    },
+    {
+      "id": "master_orin",
+      "type": "orin",
+      "pos": [
+        8.5,
+        8.6,
+        1
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/orin_talk"
+      }
+    },
+    {
+      "id": "elder_woman",
+      "type": "elder_woman",
+      "pos": [
+        9.3,
+        8.6,
+        1
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/elder_woman_talk"
+      }
+    },
+    {
+      "id": "bench_boy",
+      "type": "bench_boy",
+      "pos": [
+        8.05,
+        13.9,
+        1.48
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/bench_boy_talk"
+      }
+    },
+    {
+      "id": "bench_dog",
+      "type": "bench_dog",
+      "pos": [
+        7.45,
+        13.9,
+        1.48
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/bench_dog_talk"
+      }
+    },
+    {
+      "id": "bridge_cat",
+      "type": "bridge_cat",
+      "pos": [
+        12.4,
+        12.6,
+        1.54
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/bridge_cat_talk"
+      }
+    },
+    {
+      "id": "terrace_sitter",
+      "type": "terrace_sitter",
+      "pos": [
+        8.2,
+        2.9,
+        2.5
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/terrace_sitter_talk"
+      }
+    },
+    {
+      "id": "terrace_dog",
+      "type": "terrace_dog",
+      "pos": [
+        7.5,
+        3,
+        2.5
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/terrace_dog_talk"
+      }
+    },
+    {
+      "id": "terrace_villager",
+      "type": "terrace_villager",
+      "pos": [
+        9.5,
+        3.1,
+        2.5
+      ],
+      "facing": "S",
+      "behaviors": {
+        "wander": {
+          "radius": 1,
+          "speed": 0.32,
+          "pauseChance": 0.55,
+          "intervalMs": 2200
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/terrace_villager_talk"
+      }
+    },
+    {
       "id": "haven_chest",
       "type": "chest",
-      "pos": [1.4, 8.5, 1],
+      "pos": [
+        1.3,
+        6.2,
+        1
+      ],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/haven_chest"
-      }
+      },
+      "showOccludedSilhouette": false
     },
     {
       "id": "viaduct_portal",
       "type": "portal_arch",
-      "pos": [16, 2, 2],
+      "pos": [
+        15,
+        1,
+        2.5
+      ],
       "facing": "W",
-      "zones": ["clockwork_bridge"],
+      "zones": [
+        "clockwork_bridge"
+      ],
       "scripts": {
         "onInteract": "sprite/viaduct_portal"
       },
@@ -236,75 +1267,365 @@
       "trigger": "zone/lantern_square_load"
     }
   ],
+  "decals": [
+    {
+      "id": "plaza_puddle_west_lamp",
+      "pos": [
+        5.4,
+        9.7,
+        1.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2,
+        1.4
+      ],
+      "color": [
+        0.68,
+        0.5,
+        0.24
+      ],
+      "opacity": 0.72,
+      "wetness": 0.96
+    },
+    {
+      "id": "plaza_puddle_fountain_e",
+      "pos": [
+        8.6,
+        9.7,
+        1.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2.2,
+        1.5
+      ],
+      "color": [
+        0.72,
+        0.54,
+        0.26
+      ],
+      "opacity": 0.74,
+      "wetness": 0.96
+    },
+    {
+      "id": "plaza_puddle_tower_door",
+      "pos": [
+        4.2,
+        6.2,
+        1.01
+      ],
+      "shape": "puddle",
+      "size": [
+        1.5,
+        1.1
+      ],
+      "color": [
+        0.38,
+        0.44,
+        0.52
+      ],
+      "opacity": 0.55,
+      "wetness": 0.92
+    }
+  ],
   "lights": [
     {
       "id": "spire_beacon_crown",
-      "pos": [2.8, 3.2, 5.8],
-      "color": [1, 0.62, 0.18],
-      "range": 8.5,
-      "intensity": 1.05
+      "pos": [
+        3.2,
+        3.4,
+        7.6
+      ],
+      "color": [
+        1,
+        0.6,
+        0.12
+      ],
+      "range": 10,
+      "intensity": 1.95
+    },
+    {
+      "id": "spire_gargoyle_lamps",
+      "pos": [
+        3.3,
+        4.3,
+        4.9
+      ],
+      "color": [
+        1,
+        0.58,
+        0.12
+      ],
+      "range": 6.5,
+      "intensity": 1.45
+    },
+    {
+      "id": "spire_door_lamp",
+      "pos": [
+        3.5,
+        4.7,
+        2.3
+      ],
+      "color": [
+        1,
+        0.56,
+        0.1
+      ],
+      "range": 6,
+      "intensity": 1.55
     },
     {
       "id": "lamp_west_pool",
-      "pos": [5.4, 9.6, 2.2],
-      "color": [1, 0.64, 0.18],
-      "range": 5.5,
-      "intensity": 0.9
-    },
-    {
-      "id": "fountain_warm_glow",
-      "pos": [8.5, 8.5, 2.4],
-      "color": [1, 0.66, 0.22],
-      "range": 5.5,
-      "intensity": 0.75
+      "pos": [
+        5.1,
+        10.2,
+        2.8
+      ],
+      "color": [
+        1,
+        0.58,
+        0.1
+      ],
+      "range": 4.8,
+      "intensity": 1.85,
+      "flicker": {
+        "speed": 0.12,
+        "amount": 0.06
+      }
     },
     {
       "id": "lamp_ne_pool",
-      "pos": [10.4, 6.8, 2.2],
-      "color": [1, 0.62, 0.18],
-      "range": 5.5,
-      "intensity": 0.85
+      "pos": [
+        9.8,
+        6.5,
+        2.8
+      ],
+      "color": [
+        1,
+        0.58,
+        0.1
+      ],
+      "range": 4.8,
+      "intensity": 1.75,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.06
+      }
     },
     {
-      "id": "cottages_window_warmth",
-      "pos": [11.2, 2.8, 3.4],
-      "color": [1, 0.62, 0.2],
-      "range": 7,
-      "intensity": 0.85
+      "id": "fountain_warm_glow",
+      "pos": [
+        7.8,
+        8.7,
+        2.4
+      ],
+      "color": [
+        0.65,
+        0.88,
+        1
+      ],
+      "range": 4.5,
+      "intensity": 1.05
+    },
+    {
+      "id": "cottage_west_warmth",
+      "pos": [
+        8.2,
+        3.4,
+        3.7
+      ],
+      "color": [
+        1,
+        0.58,
+        0.12
+      ],
+      "range": 6,
+      "intensity": 1.55
+    },
+    {
+      "id": "cottage_mid_warmth",
+      "pos": [
+        11.3,
+        3.2,
+        3.7
+      ],
+      "color": [
+        1,
+        0.58,
+        0.12
+      ],
+      "range": 6,
+      "intensity": 1.55
+    },
+    {
+      "id": "cottage_east_warmth",
+      "pos": [
+        12.8,
+        5.3,
+        3.1
+      ],
+      "color": [
+        1,
+        0.58,
+        0.12
+      ],
+      "range": 6,
+      "intensity": 1.55
     },
     {
       "id": "portal_azure_glow",
-      "pos": [16, 2, 3.2],
-      "color": [0.3, 0.76, 1],
-      "range": 5.5,
-      "intensity": 0.85
+      "pos": [
+        15,
+        1,
+        3.5
+      ],
+      "color": [
+        0.3,
+        0.78,
+        1
+      ],
+      "range": 4,
+      "intensity": 0.65
     }
   ],
   "postProcessing": {
     "bloom": {
       "enabled": true,
-      "threshold": 0.78,
-      "intensity": 0.3,
-      "radius": 1.8
+      "threshold": 0.7,
+      "intensity": 0.42,
+      "radius": 2.1
     },
     "ssao": {
       "enabled": true,
       "intensity": 0.42,
-      "radius": 2.4,
+      "radius": 2.2,
       "bias": 0.08,
       "maxDistance": 4.5
     },
     "toneMap": {
       "enabled": true,
-      "mode": "agx",
-      "exposure": 1,
-      "contrast": 1.15,
-      "saturation": 1.18
+      "mode": "aces",
+      "exposure": 1.12,
+      "contrast": 1.16,
+      "saturation": 1.2
     },
     "vignette": {
       "enabled": true,
       "intensity": 0.3,
       "softness": 0.58
     }
-  }
+  },
+  "emitters": [
+    {
+      "id": "chimney_smoke_west",
+      "pos": [
+        7.5,
+        2.7,
+        5.9
+      ],
+      "preset": "smoke",
+      "rate": 4.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "chimney_smoke_mid",
+      "pos": [
+        10.4,
+        2.5,
+        6.4
+      ],
+      "preset": "smoke",
+      "rate": 4.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "chimney_smoke_east",
+      "pos": [
+        14.2,
+        6,
+        5.6
+      ],
+      "preset": "smoke",
+      "rate": 4.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "spire_embers",
+      "pos": [
+        4.5,
+        3.2,
+        3.8
+      ],
+      "preset": "embers",
+      "rate": 4.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "plaza_fireflies",
+      "pos": [
+        7.8,
+        8.7,
+        2
+      ],
+      "preset": "fireflies",
+      "rate": 3.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "fountain_spray",
+      "pos": [
+        7.8,
+        8.7,
+        2.4
+      ],
+      "preset": "fountain",
+      "rate": 12,
+      "relativeToZone": false
+    },
+    {
+      "id": "canal_mist_w",
+      "pos": [
+        1,
+        8.1,
+        0.35
+      ],
+      "preset": "mist",
+      "rate": 6.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "canal_mist_e",
+      "pos": [
+        12,
+        15.1,
+        0.35
+      ],
+      "preset": "mist",
+      "rate": 6.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "slab_mist_left",
+      "pos": [
+        0.6,
+        13.5,
+        0.25
+      ],
+      "preset": "mist",
+      "rate": 6.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "slab_mist_right",
+      "pos": [
+        15,
+        12.6,
+        0.25
+      ],
+      "preset": "mist",
+      "rate": 6.5,
+      "relativeToZone": false
+    }
+  ]
 }

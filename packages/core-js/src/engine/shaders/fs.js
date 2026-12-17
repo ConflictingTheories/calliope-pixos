@@ -100,6 +100,7 @@ export default function fs() {
   uniform float uUseEmissiveMap;
   uniform sampler2D uEmissiveMap;
   uniform float uEmissiveStrength;
+  uniform vec3 uEmissiveColor;
 
   // Phase 3: Stylized/Hybrid Cook-Torrance GGX PBR + surface wetness
   uniform float uUsePbr;
@@ -392,9 +393,9 @@ export default function fs() {
       envSpec = envColor * fresnelEnv * (1.0 - roughness * 0.72) * vVertexAO * (0.4 + 0.6 * shadowFactor);
     }
 
-    // Emissive channel (vertex emissive + optional emissive map) ignores darkness & adds self-illumination
+    // Emissive channel (vertex emissive + optional emissive map + material Ke) ignores darkness & adds self-illumination
     vec3 emissiveTex = uUseEmissiveMap > 0.5 ? texture2D(uEmissiveMap, vTextureCoord).rgb * max(0.0, uEmissiveStrength) : vec3(0.0);
-    vec3 emissiveGlow = albedo * max(0.0, vVertexEmissive) * 1.15 + emissiveTex;
+    vec3 emissiveGlow = albedo * max(0.0, vVertexEmissive) * 1.15 + emissiveTex + max(vec3(0.0), uEmissiveColor);
 
     // Atmospheric point-light scatter in HDR space before tone mapping
     vec3 scatter = computeVolumetricScatter(to_camera);
@@ -408,12 +409,15 @@ export default function fs() {
     return clamp(toneMapped, 0.0, 1.0);
   }
 
-  // Diffuse Colour Calculation
-  vec3 calculateDiffuse() {
+  // Diffuse Colour Calculation (supports alpha-cutout textures on 3D foliage/props)
+  vec3 calculateDiffuse(out float outAlpha) {
     vec4 texelColors = texture2D(uDiffuseMap, vTextureCoord);
     vec3 color = uDiffuse;
-    if (useDiffuse == 1.0 && texelColors.a > 0.01) {
+    outAlpha = 1.0;
+    if (useDiffuse == 1.0) {
+      if (texelColors.a < 0.15) discard;
       color = texelColors.rgb * uDiffuse;
+      outAlpha = texelColors.a;
     }
     return color;
   }
@@ -559,9 +563,10 @@ export default function fs() {
       finalColor = fogEffect(volumetricCalculation(litColor));
       finalColor = applyTileOverlay(finalColor);
     } else {
-      vec3 color = calculateDiffuse();
+      float diffAlpha = 1.0;
+      vec3 color = calculateDiffuse(diffAlpha);
       float shadowFactor = 1.0;
-      vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), 1.0);
+      vec4 litColor = vec4(getReflectedLightColor(color, shadowFactor), diffAlpha);
       if (uRimLightStrength > 0.01) {
         float rim = clamp(1.0 - abs(dot(getSafeNormal(), getSafeViewDir())), 0.0, 1.0);
         litColor.rgb += uRimLightColor * (rim * rim * rim) * uRimLightStrength * (0.35 + 0.65 * shadowFactor);

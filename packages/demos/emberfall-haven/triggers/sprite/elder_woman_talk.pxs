@@ -1,0 +1,5 @@
+pixos.play_sfx('audio/sfx/select.ogg')
+pixos.show_dialogue(
+  'Good evening, Soraia! Master Orin was just saying the Spire lanterns are glowing warmer than they\'ve shone in years.',
+  { speaker = 'Elder Martha' }
+)

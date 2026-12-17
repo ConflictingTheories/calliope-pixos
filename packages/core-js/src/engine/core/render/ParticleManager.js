@@ -200,21 +200,23 @@ export default class ParticleManager {
   };
 
   /**
-   * Updates instance buffers with current particle data.
+   * Updates instance buffers with current particle data for a given particle list.
+   * @param {Particle[]} [particleList]
    * @returns {number} Number of particles to render.
    */
-  updateInstanceBuffers = () => {
+  updateInstanceBuffers = (particleList = null) => {
     const gl = this.engine.gl;
-    if (!gl || !this.particles.length) return 0;
+    const source = particleList || this._sortBackToFront();
+    if (!gl || !source.length) return 0;
 
-    const count = Math.min(this.particles.length, this.maxInstances);
-    const sortedParticles = this._sortBackToFront();
+    const count = Math.min(source.length, this.maxInstances);
 
     // Fill instance arrays
     for (let i = 0; i < count; i++) {
-      const p = sortedParticles[i];
+      const p = source[i];
       const lifeRatio = p.age / p.life;
-      const alpha = Math.max(0, 1.0 - lifeRatio * lifeRatio);
+      const fadeIn = p.blendMode === 'normal' ? Math.min(1.0, lifeRatio / 0.16) : 1.0;
+      const alpha = Math.max(0, 1.0 - lifeRatio * lifeRatio) * fadeIn * (p.opacity ?? 1.0);
 
       // Position (x, y, z)
       this.instancePositions[i * 3] = p.pos[0];
@@ -366,6 +368,8 @@ export default class ParticleManager {
         life: c.life * (0.8 + Math.random() * 0.4),
         age: 0,
         size: c.size * (0.8 + Math.random() * 0.6),
+        opacity: c.opacity !== undefined ? Number(c.opacity) : 1.0,
+        blendMode: c.blendMode === 'normal' ? 'normal' : 'additive',
         color,
         gravity,
         drag: c.drag,
@@ -398,28 +402,66 @@ export default class ParticleManager {
       case 'embers':
         return {
           count: 16,
-          life: 1600,
-          speed: 0.0012,
-          velocity: [0, 0, 0.0022],
-          spread: 0.7,
-          size: 0.14,
-          color: [1.0, 0.52, 0.15],
-          gravity: [0, 0, 0.000002],
-          sway: 0.0008,
-          drag: 0.992,
+          life: 2200,
+          speed: 0.0007,
+          velocity: [0, 0, 0.0011],
+          spread: 0.85,
+          area: [0.8, 0.8, 0.5],
+          size: 0.09,
+          opacity: 0.88,
+          color: [1.0, 0.62, 0.22],
+          gravity: [0, 0, 0.0000006],
+          sway: 0.0005,
+          drag: 0.994,
         };
       case 'water':
       case 'fountain':
         return {
-          count: 18,
-          life: 900,
-          speed: 0.0025,
-          velocity: [0, 0, 0.0055],
-          spread: 0.9,
-          size: 0.14,
-          color: [0.65, 0.85, 1.0],
-          gravity: [0, 0, -0.000015],
+          count: 12,
+          life: 950,
+          speed: 0.0016,
+          velocity: [0, 0, 0.0032],
+          spread: 0.75,
+          area: [0.4, 0.4, 0.15],
+          size: 0.09,
+          opacity: 0.72,
+          color: [0.78, 0.9, 1.0],
+          gravity: [0, 0, -0.000011],
           drag: 0.994,
+        };
+      case 'mist':
+        return {
+          count: 2,
+          rate: 3.0,
+          life: 3600,
+          speed: 0.0004,
+          velocity: [0.0003, 0.00015, 0.00015],
+          spread: 0.85,
+          area: [2.2, 2.2, 0.4],
+          size: 1.45,
+          opacity: 0.24,
+          color: [0.64, 0.74, 0.88],
+          gravity: [0, 0, 0.0000001],
+          sway: 0.0004,
+          drag: 0.996,
+          blendMode: 'normal',
+        };
+      case 'smoke':
+        return {
+          count: 1,
+          rate: 3.5,
+          life: 3200,
+          speed: 0.0004,
+          velocity: [0.00045, -0.0002, 0.0014],
+          spread: 0.55,
+          area: [0.22, 0.22, 0.1],
+          size: 0.52,
+          opacity: 0.34,
+          color: [0.76, 0.82, 0.92],
+          gravity: [0.0000002, -0.0000001, 0.0000003],
+          sway: 0.0006,
+          drag: 0.996,
+          blendMode: 'normal',
         };
       case 'petals':
         return {
@@ -556,17 +598,22 @@ export default class ParticleManager {
 
   /**
    * Renders particles using WebGL2 instanced rendering.
-   * Single draw call for all particles - massive performance improvement.
+   * Splits normal-blended atmospheric puffs (smoke/mist) and additive glow particles.
    * @returns {void}
    */
   renderInstanced = () => {
     const rm = this.renderManager;
     const gl = this.engine.gl;
     const shader = rm.particleShaderProgram;
+    const sorted = this._sortBackToFront();
+    if (sorted.length === 0) return;
 
-    // Update instance buffers with current particle data
-    const instanceCount = this.updateInstanceBuffers();
-    if (instanceCount === 0) return;
+    const normalBatch = [];
+    const additiveBatch = [];
+    for (const p of sorted) {
+      if (p.blendMode === 'normal') normalBatch.push(p);
+      else additiveBatch.push(p);
+    }
 
     // Reset vertex attrib arrays
     for (let i = 0; i < 8; i++) {
@@ -574,50 +621,46 @@ export default class ParticleManager {
     }
 
     gl.useProgram(shader);
-
-    // Enable blending for transparency - additive blending for glow
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.depthMask(false);
 
     // Bind quad vertex data (shared for all instances)
     gl.enableVertexAttribArray(shader.aVertexPosition);
     rm.bindBuffer(this.vertexPosBuf, shader.aVertexPosition);
-
     gl.enableVertexAttribArray(shader.aTextureCoord);
     rm.bindBuffer(this.vertexTexBuf, shader.aTextureCoord);
 
-    // Bind instance position buffer
-    if (shader.aInstancePosition >= 0) {
-      gl.enableVertexAttribArray(shader.aInstancePosition);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.instancePositionBuf);
-      gl.vertexAttribPointer(shader.aInstancePosition, 3, gl.FLOAT, false, 0, 0);
-      gl.vertexAttribDivisor(shader.aInstancePosition, 1);
-    }
+    const drawBatch = (batch, srcBlend, dstBlend) => {
+      const instanceCount = this.updateInstanceBuffers(batch);
+      if (instanceCount === 0) return;
+      gl.blendFunc(srcBlend, dstBlend);
 
-    // Bind instance color buffer
-    if (shader.aInstanceColor >= 0) {
-      gl.enableVertexAttribArray(shader.aInstanceColor);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceColorBuf);
-      gl.vertexAttribPointer(shader.aInstanceColor, 4, gl.FLOAT, false, 0, 0);
-      gl.vertexAttribDivisor(shader.aInstanceColor, 1);
-    }
+      if (shader.aInstancePosition >= 0) {
+        gl.enableVertexAttribArray(shader.aInstancePosition);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instancePositionBuf);
+        gl.vertexAttribPointer(shader.aInstancePosition, 3, gl.FLOAT, false, 0, 0);
+        gl.vertexAttribDivisor(shader.aInstancePosition, 1);
+      }
+      if (shader.aInstanceColor >= 0) {
+        gl.enableVertexAttribArray(shader.aInstanceColor);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceColorBuf);
+        gl.vertexAttribPointer(shader.aInstanceColor, 4, gl.FLOAT, false, 0, 0);
+        gl.vertexAttribDivisor(shader.aInstanceColor, 1);
+      }
+      if (shader.aInstanceSize >= 0) {
+        gl.enableVertexAttribArray(shader.aInstanceSize);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceSizeBuf);
+        gl.vertexAttribPointer(shader.aInstanceSize, 1, gl.FLOAT, false, 0, 0);
+        gl.vertexAttribDivisor(shader.aInstanceSize, 1);
+      }
+      if (shader.setMatrixUniforms) {
+        shader.setMatrixUniforms({ instanced: true });
+      }
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instanceCount);
+    };
 
-    // Bind instance size buffer
-    if (shader.aInstanceSize >= 0) {
-      gl.enableVertexAttribArray(shader.aInstanceSize);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceSizeBuf);
-      gl.vertexAttribPointer(shader.aInstanceSize, 1, gl.FLOAT, false, 0, 0);
-      gl.vertexAttribDivisor(shader.aInstanceSize, 1);
-    }
-
-    // Set projection/view matrices
-    if (shader.setMatrixUniforms) {
-      shader.setMatrixUniforms({ instanced: true });
-    }
-
-    // Draw all particles in a single instanced call
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, instanceCount);
+    if (normalBatch.length) drawBatch(normalBatch, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    if (additiveBatch.length) drawBatch(additiveBatch, gl.SRC_ALPHA, gl.ONE);
 
     // Reset divisors
     if (shader.aInstancePosition >= 0) {
@@ -659,11 +702,8 @@ export default class ParticleManager {
     // Use particle shader
     gl.useProgram(shader);
 
-    // Enable blending for transparency - additive blending for glow effects
+    // Enable blending for transparency
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-
-    // Disable depth writing (but keep depth test) for proper transparency
     gl.depthMask(false);
 
     // Enable vertex attributes for particle shader
@@ -674,6 +714,7 @@ export default class ParticleManager {
     const sortedParticles = this._sortBackToFront();
 
     for (const p of sortedParticles) {
+      gl.blendFunc(gl.SRC_ALPHA, p.blendMode === 'normal' ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
       rm.mvPushMatrix();
 
       // Set model matrix translation only (billboarding handled in shader)
@@ -687,7 +728,8 @@ export default class ParticleManager {
 
       // Calculate alpha based on particle age (fade out towards end of life)
       const lifeRatio = p.age / p.life;
-      const alpha = Math.max(0, 1.0 - lifeRatio * lifeRatio); // Quadratic fade
+      const fadeIn = p.blendMode === 'normal' ? Math.min(1.0, lifeRatio / 0.16) : 1.0;
+      const alpha = Math.max(0, 1.0 - lifeRatio * lifeRatio) * fadeIn * (p.opacity ?? 1.0);
 
       // Set scale and matrix uniforms with alpha
       const scaleVec = new Vector(p.size, p.size, p.size);

@@ -367,6 +367,10 @@ export default class DecalManager {
     }
 
     gl.depthMask?.(true);
+    if (shader.aVertexNormal !== -1 && shader.aVertexNormal !== undefined) {
+      gl.enableVertexAttribArray?.(shader.aVertexNormal);
+    }
+    rm.activateShaderProgram?.();
     return drawn;
   }
 

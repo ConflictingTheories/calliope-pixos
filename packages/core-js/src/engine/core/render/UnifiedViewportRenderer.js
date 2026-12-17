@@ -406,6 +406,7 @@ function getCanonicalProgramInfo(state, gl, program) {
     uNormalStrength: gl.getUniformLocation(program, 'uNormalStrength'),
     uUseEmissiveMap: gl.getUniformLocation(program, 'uUseEmissiveMap'),
     uEmissiveStrength: gl.getUniformLocation(program, 'uEmissiveStrength'),
+    uEmissiveColor: gl.getUniformLocation(program, 'uEmissiveColor'),
     uBounceStrength: gl.getUniformLocation(program, 'uBounceStrength'),
     uDepthBias: gl.getUniformLocation(program, 'uDepthBias'),
     uUsePbr: gl.getUniformLocation(program, 'uUsePbr'),
@@ -858,6 +859,7 @@ export function renderViewportFrame(
   if (info.uNormalStrength) gl.uniform1f(info.uNormalStrength, 1.0);
   if (info.uUseEmissiveMap) gl.uniform1f(info.uUseEmissiveMap, 0.0);
   if (info.uEmissiveStrength) gl.uniform1f(info.uEmissiveStrength, 1.0);
+  if (info.uEmissiveColor) gl.uniform3f(info.uEmissiveColor, 0.0, 0.0, 0.0);
   if (info.uBounceStrength) gl.uniform1f(info.uBounceStrength, resolvedAtmo.bounceStrength ?? 0.18);
   if (info.uDepthBias) gl.uniform1f(info.uDepthBias, 0.0);
   if (info.uUsePbr) gl.uniform1f(info.uUsePbr, 0.0);

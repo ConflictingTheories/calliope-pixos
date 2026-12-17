@@ -243,6 +243,26 @@ function lookupTextureOffset(texMap, key) {
   return null;
 }
 
+function resolveLowerCliffUVRect(tileset, tileId, fallbackTexId) {
+  const lowerMap = tileset?.lowerSideTextures;
+  if (!lowerMap || typeof lowerMap !== 'object') return null;
+  const key =
+    lowerMap[fallbackTexId] || lowerMap[tileId] || lowerMap.DEFAULT || null;
+  if (!key) return null;
+  const texOffset = lookupTextureOffset(tileset?.textures || {}, key);
+  if (!texOffset) return null;
+  const sw = tileset?.sheetSize?.[0] || 256;
+  const sh = tileset?.sheetSize?.[1] || 256;
+  const ts = tileset?.tileSize || 16;
+  const uw = ts / sw;
+  const vh = ts / sh;
+  const insetU = 0.25 / sw;
+  const insetV = 0.25 / sh;
+  const u0 = texOffset[0] * uw + insetU;
+  const v0 = texOffset[1] * vh + insetV;
+  return [u0, v0, u0 + uw - insetU * 2, v0 + vh - insetV * 2];
+}
+
 /**
  * Resolves a [u0, v0, u1, v1] UV rectangle for cliff walls from per-tile
  * sideTexture metadata, common cliff keys (case-insensitive), or fallback texture.
@@ -806,78 +826,90 @@ export function buildZoneChunks(zone) {
             }
           }
 
-          // Auto-skirt cliff extrusion against 4 neighbors (outer map edges drop to zVoid = -2.0)
-          const zVoid = -2.0;
+          // Auto-skirt cliff extrusion against 4 neighbors (outer map edges drop to zVoid = -2.0 by default)
+          const zVoid = Number.isFinite(zone?.data?.voidZ)
+            ? zone.data.voidZ
+            : Number.isFinite(zone?.tileset?.voidZ)
+              ? zone.tileset.voidZ
+              : -2.0;
           const uvRect = resolveCliffUVRect(zone.tileset, lastTileId, lastTexId);
+          const lowerUvRect = resolveLowerCliffUVRect(zone.tileset, lastTileId, lastTexId);
           const zS = j > 0 ? getCellTopZ(zone, i, j - 1) : zVoid;
           const zN = j < height - 1 ? getCellTopZ(zone, i, j + 1) : zVoid;
           const zW = i > 0 ? getCellTopZ(zone, i - 1, j) : zVoid;
           const zE = i < width - 1 ? getCellTopZ(zone, i + 1, j) : zVoid;
 
-          if (zTop > zS) {
-            emitCliffQuad(
-              wx,
-              wy,
-              zTop,
-              zS,
-              'S',
-              uvRect,
-              0,
-              chunkVerts,
-              chunkTex,
-              chunkNorms,
-              chunkAO,
-              chunkEmissive
-            );
-          }
-          if (zTop > zN) {
-            emitCliffQuad(
-              wx,
-              wy,
-              zTop,
-              zN,
-              'N',
-              uvRect,
-              0,
-              chunkVerts,
-              chunkTex,
-              chunkNorms,
-              chunkAO,
-              chunkEmissive
-            );
-          }
-          if (zTop > zW) {
-            emitCliffQuad(
-              wx,
-              wy,
-              zTop,
-              zW,
-              'W',
-              uvRect,
-              0,
-              chunkVerts,
-              chunkTex,
-              chunkNorms,
-              chunkAO,
-              chunkEmissive
-            );
-          }
-          if (zTop > zE) {
-            emitCliffQuad(
-              wx,
-              wy,
-              zTop,
-              zE,
-              'E',
-              uvRect,
-              0,
-              chunkVerts,
-              chunkTex,
-              chunkNorms,
-              chunkAO,
-              chunkEmissive
-            );
-          }
+          const emitSide = (zBottom, side) => {
+            if (zTop <= zBottom + 0.001) return;
+            const splitZ = 0.1;
+            if (lowerUvRect && zBottom < splitZ - 0.001) {
+              if (zTop > splitZ + 0.001) {
+                emitCliffQuad(
+                  wx,
+                  wy,
+                  zTop,
+                  splitZ,
+                  side,
+                  uvRect,
+                  0,
+                  chunkVerts,
+                  chunkTex,
+                  chunkNorms,
+                  chunkAO,
+                  chunkEmissive
+                );
+                emitCliffQuad(
+                  wx,
+                  wy,
+                  splitZ,
+                  zBottom,
+                  side,
+                  lowerUvRect,
+                  0,
+                  chunkVerts,
+                  chunkTex,
+                  chunkNorms,
+                  chunkAO,
+                  chunkEmissive
+                );
+              } else {
+                emitCliffQuad(
+                  wx,
+                  wy,
+                  zTop,
+                  zBottom,
+                  side,
+                  lowerUvRect,
+                  0,
+                  chunkVerts,
+                  chunkTex,
+                  chunkNorms,
+                  chunkAO,
+                  chunkEmissive
+                );
+              }
+            } else {
+              emitCliffQuad(
+                wx,
+                wy,
+                zTop,
+                zBottom,
+                side,
+                uvRect,
+                0,
+                chunkVerts,
+                chunkTex,
+                chunkNorms,
+                chunkAO,
+                chunkEmissive
+              );
+            }
+          };
+
+          emitSide(zS, 'S');
+          emitSide(zN, 'N');
+          emitSide(zW, 'W');
+          emitSide(zE, 'E');
         }
       }
 

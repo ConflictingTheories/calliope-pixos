@@ -158,30 +158,41 @@ export class ObjectLoader {
       }
     });
 
-    // Initialize WebGL buffers for first mesh (or create composite mesh)
+    // Initialize WebGL buffers while preserving per-material index groups
+    const fallbackMat = {
+      Kd: [0.7, 0.7, 0.7],
+      Ks: [0.1, 0.1, 0.2],
+      Ns: 2,
+    };
     let compositeMesh = meshes[0] || {};
     if (meshes.length > 1) {
-      // Combine multiple meshes into one
       let totalVertices = 0;
-      let allPositions = [];
-      let allNormals = [];
-      let allUvs = [];
-      let allIndices = [];
+      const allPositions = [];
+      const allNormals = [];
+      const allUvs = [];
+      const allIndices = [];
+      const indicesPerMaterial = [];
+      const materialsByIndex = {};
 
-      meshes.forEach(mesh => {
-        if (mesh.positions) {
-          const vertexOffset = totalVertices;
-          allPositions.push(...mesh.positions);
-          allNormals.push(...(mesh.normals || []));
-          allUvs.push(...(mesh.uvs || []));
+      meshes.forEach((mesh, idx) => {
+        if (!mesh.positions) return;
+        const vertexOffset = totalVertices;
+        allPositions.push(...mesh.positions);
+        allNormals.push(...(mesh.normals || []));
+        allUvs.push(...(mesh.uvs || []));
 
-          // Add indices with offset
-          const meshIndices =
-            mesh.indices || new Array(mesh.positions.length / 3).fill(0).map((_, i) => i);
-          allIndices.push(...meshIndices.map(i => i + vertexOffset));
+        const meshIndices =
+          mesh.indices || new Array(mesh.positions.length / 3).fill(0).map((_, i) => i);
+        const offsetIndices = meshIndices.map(i => i + vertexOffset);
+        allIndices.push(...offsetIndices);
 
-          totalVertices += mesh.positions.length / 3;
-        }
+        const matIdx = indicesPerMaterial.length;
+        indicesPerMaterial.push(offsetIndices);
+        const mat = mesh.materialProps || materials[mesh.material] || { ...fallbackMat };
+        if (!mat.glTexture && mesh.texture) mat.glTexture = mesh.texture;
+        materialsByIndex[matIdx] = mat;
+
+        totalVertices += mesh.positions.length / 3;
       });
 
       compositeMesh = {
@@ -189,34 +200,21 @@ export class ObjectLoader {
         normals: allNormals,
         uvs: allUvs,
         indices: allIndices,
-        materials: materials,
+        materials,
+        materialsByIndex,
+        indicesPerMaterial,
       };
-    }
-
-    // Set materialsByIndex for drawTexturedObj
-    compositeMesh.materialsByIndex = {};
-    const matKeys = Object.keys(materials);
-    if (matKeys.length > 0) {
-      compositeMesh.materialsByIndex[0] = materials[matKeys[0]];
-      // Assign texture: check materialProps.glTexture (set by loadTextures) or mesh.texture
-      const mat = compositeMesh.materialsByIndex[0];
-      if (mat.glTexture) {
-        // Already set by loadTextures — nothing to do
-      } else if (meshes[0] && meshes[0].texture) {
-        mat.glTexture = meshes[0].texture;
-      }
-      // Ensure map_Kd is present for renderer check
-      if (mat.map_Kd && mat.glTexture) {
-        debug('ObjectLoader', `Texture bound for material ${matKeys[0]}`);
-      }
     } else {
-      compositeMesh.materialsByIndex[0] = {
-        Kd: [0.7, 0.7, 0.7],
-        Ks: [0.1, 0.1, 0.2],
-        Ns: 2,
-      };
+      compositeMesh.materialsByIndex = {};
+      const singleMat =
+        compositeMesh.materialProps ||
+        (Object.keys(materials).length > 0 ? materials[Object.keys(materials)[0]] : { ...fallbackMat });
+      if (!singleMat.glTexture && compositeMesh.texture) {
+        singleMat.glTexture = compositeMesh.texture;
+      }
+      compositeMesh.materialsByIndex[0] = singleMat;
+      compositeMesh.indicesPerMaterial = [compositeMesh.indices || []];
     }
-    compositeMesh.indicesPerMaterial = [compositeMesh.indices];
 
     // Initialize unified VAO WebGL buffers
     this.engine.resourceManager.objHelper.initBuffers([compositeMesh]);

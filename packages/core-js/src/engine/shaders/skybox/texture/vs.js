@@ -16,13 +16,12 @@
  * @returns {string}
  */
 export default function vs() {
-  return `#version 300 es
-in vec3 aVertexPosition;
-uniform mat4 uProjectionMatrix;
-uniform mat4 uModelMatrix;
-uniform mat4 uViewMatrix;
-void main() {
-  gl_Position = uProjectionMatrix * uModelMatrix * uViewMatrix * vec4(aVertexPosition, 1.0);
-}
+  return `
+  attribute vec4 aPosition;
+  varying vec4 vPosition;
+  void main() {
+    vPosition = aPosition;
+    gl_Position = aPosition;
+  }
 `;
 }

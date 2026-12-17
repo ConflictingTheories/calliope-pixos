@@ -280,9 +280,16 @@ export default class ObjHelper {
         case 'Ka':
         case 'Kd':
         case 'Ks':
+        case 'Ke':
           if (current) {
             const vals = parts.slice(1).map(parseFloat);
             materials[current][parts[0]] = vals.length === 1 ? [vals[0], vals[0], vals[0]] : vals;
+          }
+          break;
+
+        case 'd':
+          if (current) {
+            materials[current].d = parseFloat(parts[1]);
           }
           break;
 
@@ -293,9 +300,13 @@ export default class ObjHelper {
           break;
 
         case 'map_Kd':
+        case 'map_Ke':
+        case 'map_Bump':
+        case 'bump':
           if (current) {
+            const key = parts[0] === 'bump' ? 'map_Bump' : parts[0];
             // Handle paths with spaces
-            materials[current].map_Kd = parts.slice(1).join(' ');
+            materials[current][key] = parts.slice(1).join(' ');
           }
           break;
       }
@@ -535,19 +546,27 @@ export default class ObjHelper {
   async loadTextures(meshes, { zip, root = 'textures' }) {
     const texturePromises = [];
 
-    // Collect unique texture references (preserving relative path + basename)
+    // Collect unique texture references across diffuse, emissive, and normal maps
     const textureRefs = new Map();
+    const mapFields = [
+      ['map_Kd', 'glTexture'],
+      ['map_Ke', 'emissiveTexture'],
+      ['map_Bump', 'normalTexture'],
+    ];
     meshes.forEach(mesh => {
-      if (mesh.materialProps && mesh.materialProps.map_Kd) {
-        const raw = mesh.materialProps.map_Kd.replace(/\\/g, '/').replace(/^\.\//, '');
-        const filename = raw.split('/').pop();
-        if (!textureRefs.has(filename)) textureRefs.set(filename, raw);
+      const mat = mesh.materialProps;
+      if (!mat) return;
+      for (const [prop] of mapFields) {
+        if (mat[prop]) {
+          const raw = mat[prop].replace(/\\/g, '/').replace(/^\.\//, '');
+          const filename = raw.split('/').pop();
+          if (!textureRefs.has(filename)) textureRefs.set(filename, raw);
+        }
       }
     });
 
-    // Load each texture
+    // Load each unique texture once and bind to all matching material slots
     for (const [filename, rawPath] of textureRefs.entries()) {
-      // Possible paths in ZIP: relative to models/, models/Textures/, root, textures/, models/, or raw path
       const paths = [
         `models/${rawPath}`,
         `models/Textures/${filename}`,
@@ -576,30 +595,30 @@ export default class ObjHelper {
         .then(buffer => new Blob([buffer]))
         .then(blob => this.loadTexture(blob))
         .then(texture => {
-          // Assign to meshes that use this texture
           meshes.forEach(mesh => {
-            if (mesh.materialProps && mesh.materialProps.map_Kd) {
-              const meshFilename = mesh.materialProps.map_Kd.split(/[/\\]/).pop();
+            const mat = mesh.materialProps;
+            if (!mat) return;
+            for (const [prop, texSlot] of mapFields) {
+              if (!mat[prop]) continue;
+              const meshFilename = mat[prop].split(/[/\\]/).pop();
               if (meshFilename === filename) {
-                mesh.texture = texture;
-                mesh.hasTexture = true;
-                // Renderer checks mat.glTexture — link it here
-                mesh.materialProps.glTexture = texture;
+                mat[texSlot] = texture;
+                if (prop === 'map_Kd') {
+                  mesh.texture = texture;
+                  mesh.hasTexture = true;
+                }
               }
             }
           });
         })
         .catch(err => {
           console.warn(`Failed to load texture ${filename}:`, err);
-          // Assign placeholder
           const placeholder = this.createPlaceholderTexture();
           meshes.forEach(mesh => {
-            if (mesh.materialProps && mesh.materialProps.map_Kd) {
-              const meshFilename = mesh.materialProps.map_Kd.split(/[/\\]/).pop();
-              if (meshFilename === filename) {
-                mesh.texture = placeholder;
-                mesh.hasTexture = false;
-              }
+            const mat = mesh.materialProps;
+            if (mat?.map_Kd && mat.map_Kd.split(/[/\\]/).pop() === filename) {
+              mesh.texture = placeholder;
+              mesh.hasTexture = false;
             }
           });
         });

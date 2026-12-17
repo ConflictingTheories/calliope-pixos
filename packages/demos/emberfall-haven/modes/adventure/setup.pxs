@@ -32,7 +32,7 @@ Haven = Haven or {
     }
   },
   shrinePickups = {
-    lantern_square = { { id = 'shard_square', x = 8, y = 3, taken = false } },
+    lantern_square = { { id = 'shard_square', x = 8.8, y = 3.5, taken = false } },
     clockwork_bridge = { { id = 'shard_viaduct', x = 10, y = 3.5, taken = false } },
     obsidian_sanctum = { { id = 'shard_sanctum', x = 8, y = 4, taken = false } },
   }
@@ -82,7 +82,20 @@ pixos.register_mode('adventure', {
       end
     end
     pixos.camera_hd2d_preset()
-    pixos.bind_camera('avatar')
+    Haven.camBoundOnMove = false
+    local world = pixos.get_world()
+    local curZone = (world and pixos.from(world, 'currentZoneId')) or 'lantern_square'
+    if curZone == 'lantern_square' and pixos.camera_focus then
+      pixos.camera_focus(7.4, 6.8, 2.35, {
+        yaw = -45,
+        pitch = 60,
+        distance = 28.2,
+        fov = 26,
+        instant = true,
+      })
+    else
+      pixos.bind_camera('avatar')
+    end
     haven_refresh_hud()
     pixos.show_interaction_prompt(pixos.t('hud.controls'))
     return {}

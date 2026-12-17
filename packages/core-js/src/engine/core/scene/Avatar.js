@@ -140,7 +140,16 @@ export default class Avatar extends Sprite {
       this.engine.networkManager.updateAvatarPosition(this);
     }
 
-    if (this.bindCamera) set(this.pos, this.engine.renderManager.camera.cameraPosition);
+    const cam = this.engine?.renderManager?.camera;
+    if (
+      this.bindCamera &&
+      cam &&
+      !cam._explicitlyUnbound &&
+      cam.mode !== 'fixed' &&
+      cam.mode !== 'scripted'
+    ) {
+      set(this.pos, cam.cameraPosition);
+    }
   };
 
   /**

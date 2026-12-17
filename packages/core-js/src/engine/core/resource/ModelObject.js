@@ -642,13 +642,15 @@ export default class ModelObject extends Loadable {
       Object.keys(mesh.materialsByIndex).length > 0
     ) {
       mesh.indicesPerMaterial.forEach((x, i) => {
+        let hasNormal = false;
+        let hasEmissive = false;
         if (!isPickerPass && !isShadowPass) {
           // Only set material properties during normal render
-          // Diffuse material properties
-          const mat = mesh.materialsByIndex[i];
+          if (rm.shaderProgram) engine.gl.useProgram(rm.shaderProgram);
+          const mat = mesh.materialsByIndex[i] || {};
           engine.gl.uniform3fv(rm.shaderProgram.uDiffuse, mat.Kd || [0.7, 0.7, 0.7]);
 
-          // Bind texture if available
+          // Bind diffuse texture if available
           const hasTexture = mat.map_Kd && mat.glTexture;
           if (hasTexture) {
             this.attach(mat.glTexture);
@@ -660,6 +662,8 @@ export default class ModelObject extends Loadable {
           // Specular
           engine.gl.uniform3fv(rm.shaderProgram.uSpecular, mat.Ks || [0.15, 0.15, 0.18]);
           engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, mat.Ns || 16);
+          hasNormal = Boolean(mat.normalTexture && rm.shaderProgram.uUseNormalMap);
+          hasEmissive = Boolean(mat.emissiveTexture && rm.shaderProgram.uUseEmissiveMap);
         }
 
         // Reuse cached element buffer for indices (prevents per-frame GPU buffer leak)
@@ -692,10 +696,12 @@ export default class ModelObject extends Loadable {
           });
         } else {
           // During normal render, set main shader uniforms
+          const mat = mesh.materialsByIndex[i] || {};
           rm.shaderProgram.setMatrixUniforms({
             isSelected: this.isSelected,
             receiveShadow: this.receiveShadow !== false,
             swayWeight: this.swayWeight || 0,
+            emissiveColor: mat.Ke || [0, 0, 0],
             colorMultiplier: this.isSelected
               ? this.engine.frameCount & 0x8
                 ? [1, 0, 0, 1]
@@ -704,8 +710,36 @@ export default class ModelObject extends Loadable {
             scale: this.scale,
             sampler: 0.0,
           });
+          if (hasNormal) {
+            engine.gl.activeTexture((engine.gl.TEXTURE0 ?? 33984) + 3);
+            engine.gl.bindTexture(engine.gl.TEXTURE_2D, mat.normalTexture);
+            if (rm.shaderProgram.uNormalMap) engine.gl.uniform1i(rm.shaderProgram.uNormalMap, 3);
+            engine.gl.uniform1f(rm.shaderProgram.uUseNormalMap, 1.0);
+            if (rm.shaderProgram.uNormalStrength) {
+              engine.gl.uniform1f(rm.shaderProgram.uNormalStrength, this.normalStrength ?? 1.0);
+            }
+          }
+          if (hasEmissive) {
+            engine.gl.activeTexture((engine.gl.TEXTURE0 ?? 33984) + 4);
+            engine.gl.bindTexture(engine.gl.TEXTURE_2D, mat.emissiveTexture);
+            if (rm.shaderProgram.uEmissiveMap) engine.gl.uniform1i(rm.shaderProgram.uEmissiveMap, 4);
+            engine.gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 1.0);
+            if (rm.shaderProgram.uEmissiveStrength) {
+              engine.gl.uniform1f(rm.shaderProgram.uEmissiveStrength, this.emissiveStrength ?? 1.4);
+            }
+          }
+          if (hasNormal || hasEmissive) {
+            engine.gl.activeTexture(engine.gl.TEXTURE0 ?? 33984);
+          }
         }
         engine.gl.drawElements(engine.gl.TRIANGLES, numItems, engine.gl.UNSIGNED_SHORT, 0);
+        if (!isPickerPass && !isShadowPass) {
+          if (hasNormal) engine.gl.uniform1f(rm.shaderProgram.uUseNormalMap, 0.0);
+          if (hasEmissive) engine.gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 0.0);
+          if (rm.shaderProgram.uEmissiveColor) {
+            engine.gl.uniform3fv(rm.shaderProgram.uEmissiveColor, [0, 0, 0]);
+          }
+        }
       });
     } else {
       // no materials
@@ -907,16 +941,33 @@ export default class ModelObject extends Loadable {
       degToRad(90),
       [1, 0, 0]
     );
-    // rotate object
+    // rotate object (supports signed per-axis Euler degrees)
     if (this.rotation && this.rotation.toArray) {
-      let rotation = Math.max(...this.rotation.toArray());
-      if (rotation > 0)
+      const [rx, ry, rz] = this.rotation.toArray();
+      if (rx) {
         rotate(
           this.engine.renderManager.uModelMat,
           this.engine.renderManager.uModelMat,
-          degToRad(rotation),
-          [this.rotation.x / rotation, this.rotation.y / rotation, this.rotation.z / rotation]
+          degToRad(rx),
+          [1, 0, 0]
         );
+      }
+      if (ry) {
+        rotate(
+          this.engine.renderManager.uModelMat,
+          this.engine.renderManager.uModelMat,
+          degToRad(ry),
+          [0, 1, 0]
+        );
+      }
+      if (rz) {
+        rotate(
+          this.engine.renderManager.uModelMat,
+          this.engine.renderManager.uModelMat,
+          degToRad(rz),
+          [0, 0, 1]
+        );
+      }
     }
 
     // Draw Object

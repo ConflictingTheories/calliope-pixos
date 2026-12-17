@@ -52,7 +52,10 @@ export class Texture extends Loadable {
     let { gl } = this.engine;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
-    gl.uniform1i(this.engine.renderManager.shaderProgram.samplerUniform, 0);
+    const rm = this.engine.renderManager;
+    if (rm && !rm.isShadowPass && !rm.isPickerPass && rm.shaderProgram?.samplerUniform) {
+      gl.uniform1i(rm.shaderProgram.samplerUniform, 0);
+    }
   }
 
   /**
@@ -131,7 +134,10 @@ export class ColorTexture extends Loadable {
     let { gl } = this.engine;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
-    gl.uniform1i(this.engine.renderManager.shaderProgram.samplerUniform, 0);
+    const rm = this.engine.renderManager;
+    if (rm && !rm.isShadowPass && !rm.isPickerPass && rm.shaderProgram?.samplerUniform) {
+      gl.uniform1i(rm.shaderProgram.samplerUniform, 0);
+    }
   }
 
   /**

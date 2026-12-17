@@ -1,0 +1,5 @@
+pixos.play_sfx('audio/sfx/select.ogg')
+pixos.show_dialogue(
+  '*Woof!* Barnaby gives a gentle tail thump beside the cottage porch.',
+  { speaker = 'Barnaby' }
+)

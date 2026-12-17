@@ -1,0 +1,5 @@
+pixos.play_sfx('audio/sfx/select.ogg')
+pixos.show_dialogue(
+  '*Mrrp~* The tabby perches neatly along the timber footbridge railing, watching ripples drift down the east canal.',
+  { speaker = 'Bramble' }
+)

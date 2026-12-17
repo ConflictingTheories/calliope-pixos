@@ -265,6 +265,7 @@ export default class ShaderManager {
     shaderProgram.uUseEmissiveMap = gl.getUniformLocation(shaderProgram, 'uUseEmissiveMap');
     shaderProgram.uEmissiveMap = gl.getUniformLocation(shaderProgram, 'uEmissiveMap');
     shaderProgram.uEmissiveStrength = gl.getUniformLocation(shaderProgram, 'uEmissiveStrength');
+    shaderProgram.uEmissiveColor = gl.getUniformLocation(shaderProgram, 'uEmissiveColor');
 
     // Phase 3: Clip-space Z-bias + stylized/hybrid PBR + surface wetness uniforms
     shaderProgram.uDepthBias = gl.getUniformLocation(shaderProgram, 'uDepthBias');
@@ -364,6 +365,7 @@ export default class ShaderManager {
       roughness = 0.55,
       wetness = null,
       swayWeight = 0.0,
+      emissiveColor = null,
     }) {
       // Ensure this program is active before setting uniforms
       gl.useProgram(shaderProgram);
@@ -492,6 +494,10 @@ export default class ShaderManager {
       if (this.uNormalStrength) gl.uniform1f(this.uNormalStrength, 1.0);
       if (this.uUseEmissiveMap) gl.uniform1f(this.uUseEmissiveMap, 0.0);
       if (this.uEmissiveStrength) gl.uniform1f(this.uEmissiveStrength, 1.0);
+      if (this.uEmissiveColor) {
+        const ec = Array.isArray(emissiveColor) ? emissiveColor : [0.0, 0.0, 0.0];
+        gl.uniform3fv(this.uEmissiveColor, ec);
+      }
       if (this.uDepthBias) gl.uniform1f(this.uDepthBias, Number(depthBias) || 0.0);
       if (this.uUsePbr) gl.uniform1f(this.uUsePbr, usePbr ? 1.0 : 0.0);
       if (this.uMetallic) gl.uniform1f(this.uMetallic, Number(metallic) || 0.0);

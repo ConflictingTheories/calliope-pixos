@@ -173,6 +173,10 @@ return function(time, params)
   local moving = (dx ~= 0 or dy ~= 0)
 
   if moving then
+    if not Haven.camBoundOnMove then
+      Haven.camBoundOnMove = true
+      pixos.bind_camera('avatar')
+    end
     local rel = pixos.camera_move_relative(dx, dy)
     local rfx = (rel and pixos.from(rel, 'fx')) or dx
     local rfy = (rel and pixos.from(rel, 'fy')) or dy
@@ -183,7 +187,7 @@ return function(time, params)
       local sx = Haven.faceX * speed
       local sy = Haven.faceY * speed
       local nx, ny = px + sx, py + sy
-      local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
+      local nextFloor = pixos.get_cell_height(nx, ny) or 0
       if pixos.can_walk(nx, ny, 'avatar') or (not Haven.grounded and Haven.z >= nextFloor - 0.15) then
         if Haven.grounded then
           pixos.move_sprite('avatar', sx, sy)
@@ -195,11 +199,20 @@ return function(time, params)
           end
         end
         px, py = nx, ny
+      elseif Haven.grounded then
+        -- Smooth wall/prop sliding along X or Y so diagonal movement never snags
+        if math.abs(sx) > 0.001 and pixos.can_walk(px + sx, py, 'avatar') then
+          pixos.move_sprite('avatar', sx, 0)
+          px = px + sx
+        elseif math.abs(sy) > 0.001 and pixos.can_walk(px, py + sy, 'avatar') then
+          pixos.move_sprite('avatar', 0, sy)
+          py = py + sy
+        end
       end
     end
   end
 
-  local floorZ = pixos.get_cell_height(math.floor(px), math.floor(py)) or 0
+  local floorZ = pixos.get_cell_height(px, py) or 0
   if Haven.grounded and pixos.is_action_pressed('jump') then
     Haven.vz = Haven.jumpForce
     Haven.grounded = false
@@ -330,10 +343,18 @@ return function(time, params)
     local targets = {}
     if zone == 'lantern_square' then
       targets = {
-        { x = 11, y = 9, prompt = '[E] Speak with Master Orin', trigger = 'sprite/orin_talk' },
-        { x = 6, y = 9, prompt = '[E] Talk to Village Scout', trigger = 'sprite/scout_talk' },
-        { x = 2, y = 8, prompt = '[E] Open Lantern Chest', trigger = 'sprite/haven_chest' },
-        { x = 17, y = 3, prompt = '[E] Cross to Skyward Viaduct', trigger = 'sprite/viaduct_portal' },
+        { x = 9.0, y = 8.5, prompt = '[E] Speak with Master Orin', trigger = 'sprite/orin_talk' },
+        { x = 9.8, y = 8.5, prompt = '[E] Speak with Elder Martha', trigger = 'sprite/elder_woman_talk' },
+        { x = 4.2, y = 5.4, prompt = '[E] Talk to Village Scout', trigger = 'sprite/scout_talk' },
+        { x = 6.1, y = 6.6, prompt = '[E] Browse Market Stall', trigger = 'sprite/market_vendor_talk' },
+        { x = 8.6, y = 13.2, prompt = '[E] Talk to Toby', trigger = 'sprite/bench_boy_talk' },
+        { x = 7.9, y = 13.2, prompt = '[E] Pet Pip', trigger = 'sprite/bench_dog_talk' },
+        { x = 11.9, y = 12.1, prompt = '[E] Pet Bramble', trigger = 'sprite/bridge_cat_talk' },
+        { x = 8.4, y = 2.9, prompt = '[E] Speak with Cottage Elder', trigger = 'sprite/terrace_sitter_talk' },
+        { x = 7.7, y = 3.0, prompt = '[E] Pet Barnaby', trigger = 'sprite/terrace_dog_talk' },
+        { x = 9.6, y = 3.1, prompt = '[E] Talk to Watchman', trigger = 'sprite/terrace_villager_talk' },
+        { x = 1.2, y = 5.8, prompt = '[E] Open Lantern Chest', trigger = 'sprite/haven_chest' },
+        { x = 14.0, y = 2.0, prompt = '[E] Cross to Skyward Viaduct', trigger = 'sprite/viaduct_portal' },
       }
     elseif zone == 'clockwork_bridge' then
       targets = {

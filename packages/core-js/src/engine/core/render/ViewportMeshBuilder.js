@@ -170,6 +170,16 @@ function lookupTilesetTexKey(texMap, key) {
   return null;
 }
 
+function resolveLowerSideUV(tileset, atlasSize, tileType, fallbackTexName) {
+  const lowerMap = tileset?.lowerSideTextures;
+  if (!lowerMap || typeof lowerMap !== 'object') return null;
+  const candidate = lowerMap[fallbackTexName] || lowerMap[tileType] || lowerMap.DEFAULT || null;
+  if (!candidate) return null;
+  const matchedKey = lookupTilesetTexKey(tileset?.textures || {}, candidate);
+  if (!matchedKey) return null;
+  return textureCellUV(tileset, matchedKey, { imageSize: atlasSize, inset: true });
+}
+
 function resolveSideUV(tileset, atlasSize, tileType, fallbackTexName) {
   const texMap = tileset?.textures || {};
   const sideKey =
@@ -393,14 +403,29 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
 
   const zTop = getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y);
   const sideUV = resolveSideUV(tileset, state.atlasSize, tileType, lastTexName);
+  const lowerSideUV = resolveLowerSideUV(tileset, state.atlasSize, tileType, lastTexName);
   const zS = getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y - 1);
   const zN = getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y + 1);
   const zW = getEffectiveCellTopZ(cells, heights, tiles, geometry, x - 1, y);
   const zE = getEffectiveCellTopZ(cells, heights, tiles, geometry, x + 1, y);
-  if (zTop > zS) emitSkirtSide(state, x, y, zTop, zS, 'S', sideUV, coveredWalls.S);
-  if (zTop > zN) emitSkirtSide(state, x, y, zTop, zN, 'N', sideUV, coveredWalls.N);
-  if (zTop > zW) emitSkirtSide(state, x, y, zTop, zW, 'W', sideUV, coveredWalls.W);
-  if (zTop > zE) emitSkirtSide(state, x, y, zTop, zE, 'E', sideUV, coveredWalls.E);
+  const emitSide = (zBottom, side, covered) => {
+    if (zTop <= zBottom + 0.001) return;
+    const splitZ = 0.1;
+    if (lowerSideUV && zBottom < splitZ - 0.001) {
+      if (zTop > splitZ + 0.001) {
+        emitSkirtSide(state, x, y, zTop, splitZ, side, sideUV, covered);
+        emitSkirtSide(state, x, y, splitZ, zBottom, side, lowerSideUV, covered);
+      } else {
+        emitSkirtSide(state, x, y, zTop, zBottom, side, lowerSideUV, covered);
+      }
+    } else {
+      emitSkirtSide(state, x, y, zTop, zBottom, side, sideUV, covered);
+    }
+  };
+  emitSide(zS, 'S', coveredWalls.S);
+  emitSide(zN, 'N', coveredWalls.N);
+  emitSide(zW, 'W', coveredWalls.W);
+  emitSide(zE, 'E', coveredWalls.E);
 }
 
 function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {

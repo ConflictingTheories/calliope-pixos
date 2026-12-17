@@ -6,10 +6,20 @@
   "formatVersion": "1.2.0",
   "description": "Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
   "author": "PixoSpritz",
-  "initialZones": ["lantern_square"],
-  "maps": ["lantern_square", "clockwork_bridge", "obsidian_sanctum"],
-  "modes": ["adventure"],
-  "tilesets": ["emberfall"],
+  "initialZones": [
+    "lantern_square"
+  ],
+  "maps": [
+    "lantern_square",
+    "clockwork_bridge",
+    "obsidian_sanctum"
+  ],
+  "modes": [
+    "adventure"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
   "sprites": [
     "hero_base",
     "soraia",
@@ -19,7 +29,15 @@
     "chest",
     "sundial",
     "portal_arch",
-    "lantern_post"
+    "lantern_post",
+    "elder_woman",
+    "market_vendor",
+    "bench_boy",
+    "bench_dog",
+    "bridge_cat",
+    "terrace_sitter",
+    "terrace_dog",
+    "terrace_villager"
   ],
   "models": [
     "models/windmill.obj",
@@ -57,7 +75,19 @@
     "models/diorama-covered-wagon.obj",
     "models/diorama-streetlamp.obj",
     "models/diorama-fence.obj",
-    "models/diorama-bench.obj"
+    "models/diorama-bench.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-wood-bridge.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-sacks.obj",
+    "models/diorama-bush.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",
@@ -89,7 +119,17 @@
     "textures/sprites/overlays/back/back_wings.png",
     "textures/sprites/overlays/weapon/weapon_lantern.png",
     "textures/sprites/overlays/weapon/weapon_blade.png",
-    "textures/sprites/overlays/aura/aura_ember.png"
+    "textures/sprites/overlays/aura/aura_ember.png",
+    "textures/skybox_twilight.png",
+    "textures/sprites/elder_woman.png",
+    "textures/sprites/market_vendor.png",
+    "textures/sprites/bench_boy.png",
+    "textures/sprites/bench_dog.png",
+    "textures/sprites/bridge_cat.png",
+    "textures/sprites/terrace_sitter.png",
+    "textures/sprites/terrace_dog.png",
+    "textures/sprites/terrace_villager.png",
+    "textures/sprites/soraia_emissive.png"
   ],
   "audio": [
     "audio/music/haven_base.ogg",
@@ -110,12 +150,20 @@
     "cutscenes/vespera_awakening.pxc",
     "cutscenes/vfx_lantern_flare.pxc"
   ],
-  "vfx": ["vfx/lantern_flare.vfx.json", "vfx/spire_resonance.vfx.json"],
+  "vfx": [
+    "vfx/lantern_flare.vfx.json",
+    "vfx/spire_resonance.vfx.json"
+  ],
   "byoc": {
     "enabled": true,
     "policy": "universe",
-    "allowedRigProfiles": ["rig_96x128_4dir", "hd2d_96x128_8dir"],
-    "allowedUniverses": ["pixospritz-festival"],
+    "allowedRigProfiles": [
+      "rig_96x128_4dir",
+      "hd2d_96x128_8dir"
+    ],
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
     "allowCrossWorldWardrobe": true,
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
@@ -141,7 +189,15 @@
     "triggers/sprite/sanctum_portal.pxs",
     "triggers/sprite/viaduct_return.pxs",
     "triggers/sprite/vespera_duel.pxs",
-    "triggers/sprite/federated_portal.pxs"
+    "triggers/sprite/federated_portal.pxs",
+    "triggers/sprite/elder_woman_talk.pxs",
+    "triggers/sprite/market_vendor_talk.pxs",
+    "triggers/sprite/bench_boy_talk.pxs",
+    "triggers/sprite/bench_dog_talk.pxs",
+    "triggers/sprite/bridge_cat_talk.pxs",
+    "triggers/sprite/terrace_sitter_talk.pxs",
+    "triggers/sprite/terrace_dog_talk.pxs",
+    "triggers/sprite/terrace_villager_talk.pxs"
   ],
   "spriteAnimations": {
     "soraia": {
@@ -164,7 +220,10 @@
     "preset": "storybook-walnut"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,
@@ -185,7 +244,10 @@
     "showPartyBar": true,
     "showMinimap": true
   },
-  "locales": ["en", "fr"],
+  "locales": [
+    "en",
+    "fr"
+  ],
   "defaultLocale": "en",
   "genre": "Mythic Lantern Action-RPG",
   "menus": {
@@ -216,7 +278,12 @@
     },
     "pause": {
       "title": "LANTERN JOURNAL",
-      "items": ["Resume", "Quest Objectives", "BYOC Avatar Guide", "Controls"]
+      "items": [
+        "Resume",
+        "Quest Objectives",
+        "BYOC Avatar Guide",
+        "Controls"
+      ]
     }
   },
   "trophies": [
