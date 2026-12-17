@@ -1,109 +1,174 @@
 {
-  "name": "Emberfall Haven \u2014 Lantern Square",
+  "name": "Emberfall Haven — Lantern Square",
   "mode": "adventure",
   "tileset": "emberfall",
-  "bounds": [0, 0, 20, 16],
+  "bounds": [0, 0, 18, 14],
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/haven_base.ogg",
   "atmosphere": {
-    "sunDirection": [0.52, -0.45, 0.72],
-    "sunColor": [1, 0.88, 0.7],
-    "sunIntensity": 1.3,
-    "skyAmbient": [0.46, 0.56, 0.78],
-    "groundAmbient": [0.28, 0.24, 0.2],
-    "fogColor": [0.84, 0.74, 0.66],
-    "fogDensity": 0.14,
-    "fogHeightFalloff": 0.3,
+    "sunDirection": [0.35, -0.55, 0.75],
+    "sunColor": [0.68, 0.74, 0.94],
+    "sunIntensity": 0.32,
+    "skyAmbient": [0.16, 0.2, 0.34],
+    "groundAmbient": [0.07, 0.06, 0.09],
+    "fogColor": [0.11, 0.14, 0.24],
+    "fogDensity": 0.025,
+    "fogNear": 30,
+    "fogFar": 82,
+    "fogHeightFalloff": 0.25,
+    "rimLightColor": [0.7, 0.8, 1],
+    "rimLightStrength": 0.28,
+    "wetness": 0.35,
     "shadows": {
       "enabled": true,
-      "softness": 0.5,
+      "softness": 0.55,
       "bias": 0.002,
       "resolution": 1024
     }
   },
   "objects": [
     {
-      "id": "haven_windmill",
-      "type": "windmill",
-      "pos": [2, 3, 0],
-      "scale": [1.15, 1.15, 1.15]
+      "id": "lantern_spire_tower",
+      "type": "diorama-lantern-tower",
+      "pos": [2.8, 3.2, 1],
+      "scale": [5.6, 5.6, 5.6]
     },
     {
-      "id": "haven_watermill",
-      "type": "watermill",
-      "pos": [2, 12, 0],
-      "scale": [1, 1, 1]
+      "id": "courtyard_stone_arch",
+      "type": "diorama-stone-arch",
+      "pos": [5.8, 3.2, 1],
+      "scale": [3.6, 3.6, 3.6]
+    },
+    {
+      "id": "cottage_west_thatch",
+      "type": "diorama-cottage-thatch",
+      "pos": [8.4, 1.8, 2],
+      "scale": [3.4, 3.4, 3.4]
+    },
+    {
+      "id": "cottage_mid_thatch",
+      "type": "diorama-cottage-thatch",
+      "pos": [11.8, 1.6, 2],
+      "scale": [3.7, 3.7, 3.7]
+    },
+    {
+      "id": "cottage_east_slate",
+      "type": "diorama-cottage-slate",
+      "pos": [14.8, 3.4, 2],
+      "scale": [3.6, 3.6, 3.6]
     },
     {
       "id": "plaza_fountain",
       "type": "fountain-round-detail",
-      "pos": [9.5, 9.5, 0],
-      "scale": [1, 1, 1]
+      "pos": [8.5, 8.5, 1],
+      "scale": [2.3, 2.3, 2.3]
     },
     {
       "id": "stall_amber",
       "type": "stall-red",
-      "pos": [6, 11, 0],
-      "scale": [0.95, 0.95, 0.95]
+      "pos": [6, 5.8, 1],
+      "scale": [1.8, 1.8, 1.8]
     },
     {
       "id": "stall_herbs",
       "type": "stall-green",
-      "pos": [13, 11, 0],
-      "scale": [0.95, 0.95, 0.95]
+      "pos": [7.6, 5.8, 1],
+      "scale": [1.8, 1.8, 1.8]
     },
     {
-      "id": "merchant_cart",
-      "type": "cart",
-      "pos": [15, 12, 0],
-      "scale": [0.9, 0.9, 0.9]
+      "id": "covered_wagon",
+      "type": "diorama-covered-wagon",
+      "pos": [11.4, 7.6, 1],
+      "scale": [2.2, 2.2, 2.2]
     },
     {
-      "id": "lantern_west",
-      "type": "lantern",
-      "pos": [6, 7, 0],
-      "scale": [0.9, 0.9, 0.9]
+      "id": "lamp_bridge_w",
+      "type": "diorama-streetlamp",
+      "pos": [5.2, 9.6, 1],
+      "scale": [2.2, 2.2, 2.2]
     },
     {
-      "id": "lantern_east",
-      "type": "lantern",
-      "pos": [13, 7, 0],
-      "scale": [0.9, 0.9, 0.9]
+      "id": "lamp_plaza_ne",
+      "type": "diorama-streetlamp",
+      "pos": [10.2, 6.8, 1],
+      "scale": [2.2, 2.2, 2.2]
     },
     {
-      "id": "banner_gate_l",
-      "type": "banner-red",
-      "pos": [15, 2, 2],
-      "scale": [0.9, 0.9, 0.9]
+      "id": "lamp_bridge_e",
+      "type": "diorama-streetlamp",
+      "pos": [11.8, 10.6, 1],
+      "scale": [2.2, 2.2, 2.2]
     },
     {
-      "id": "banner_gate_r",
-      "type": "banner-green",
-      "pos": [15, 5, 2],
-      "scale": [0.9, 0.9, 0.9]
+      "id": "fence_front_l",
+      "type": "diorama-fence",
+      "pos": [6, 12.2, 1],
+      "scale": [1.15, 1.15, 1.15]
     },
     {
-      "id": "tree_ne",
+      "id": "fence_front_m",
+      "type": "diorama-fence",
+      "pos": [7.2, 12.2, 1],
+      "scale": [1.15, 1.15, 1.15]
+    },
+    {
+      "id": "fence_terrace",
+      "type": "diorama-fence",
+      "pos": [10.2, 4.2, 2],
+      "scale": [1.15, 1.15, 1.15]
+    },
+    {
+      "id": "bench_front_r",
+      "type": "diorama-bench",
+      "pos": [10.4, 11.6, 1],
+      "scale": [1.3, 1.3, 1.3]
+    },
+    {
+      "id": "barrel_front_l",
+      "type": "dungeon-barrel",
+      "pos": [4.8, 10.8, 1],
+      "scale": [0.68, 0.68, 0.68]
+    },
+    {
+      "id": "barrel_front_c",
+      "type": "dungeon-barrel",
+      "pos": [6.6, 11.8, 1],
+      "scale": [0.68, 0.68, 0.68]
+    },
+    {
+      "id": "barrel_tower",
+      "type": "dungeon-barrel",
+      "pos": [1.4, 4.8, 1],
+      "scale": [0.68, 0.68, 0.68]
+    },
+    {
+      "id": "tree_west",
       "type": "tree-high",
-      "pos": [17, 13, 0],
-      "scale": [1, 1, 1]
+      "pos": [1, 3.8, 1],
+      "scale": [3.2, 3.2, 3.2]
     },
     {
-      "id": "tree_sw",
+      "id": "tree_east",
+      "type": "tree-high",
+      "pos": [16.4, 11.2, 1],
+      "scale": [3, 3, 3]
+    },
+    {
+      "id": "tree_cliff_back",
       "type": "tree-crooked",
-      "pos": [2, 6, 0],
-      "scale": [0.95, 0.95, 0.95]
+      "pos": [6.5, 0.8, 2],
+      "scale": [2.8, 2.8, 2.8]
     },
     {
-      "id": "arch_north",
-      "type": "wall-arch-top-detail",
-      "pos": [9.5, 2, 1],
-      "scale": [1, 1, 1]
+      "id": "viaduct_gate",
+      "type": "castle-gate",
+      "pos": [16.2, 1.5, 2],
+      "scale": [2.4, 2.4, 2.4]
     },
     {
       "id": "shard_square",
       "type": "dungeon-coin",
-      "pos": [8, 3, 1.25],
+      "pos": [9.2, 3.6, 2.3],
       "scale": [0.75, 0.75, 0.75],
       "blocking": false,
       "contactMode": "none"
@@ -112,7 +177,7 @@
   "portals": [
     {
       "id": "to_viaduct",
-      "pos": [17, 3, 2],
+      "pos": [16, 2, 2],
       "targetMap": "clockwork_bridge",
       "targetPortal": "from_haven",
       "transition": "fade"
@@ -122,14 +187,14 @@
     {
       "id": "avatar",
       "type": "soraia",
-      "pos": [9, 12, 0],
-      "facing": "N",
+      "pos": [7, 10, 1],
+      "facing": "E",
       "bindCamera": true
     },
     {
       "id": "master_orin",
       "type": "orin",
-      "pos": [11, 9, 0],
+      "pos": [10, 8.5, 1],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/orin_talk"
@@ -138,7 +203,7 @@
     {
       "id": "village_scout",
       "type": "scout",
-      "pos": [6, 9, 0],
+      "pos": [4.8, 7.2, 1],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/scout_talk"
@@ -147,7 +212,7 @@
     {
       "id": "haven_chest",
       "type": "chest",
-      "pos": [2, 8, 0],
+      "pos": [1.4, 8.5, 1],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/haven_chest"
@@ -156,7 +221,7 @@
     {
       "id": "viaduct_portal",
       "type": "portal_arch",
-      "pos": [17, 3, 2],
+      "pos": [16, 2, 2],
       "facing": "W",
       "zones": ["clockwork_bridge"],
       "scripts": {
@@ -173,38 +238,73 @@
   ],
   "lights": [
     {
-      "id": "hearth_lantern_center",
-      "pos": [8, 8, 4],
-      "color": [1, 0.72, 0.36],
-      "range": 14,
-      "intensity": 1.15
+      "id": "spire_beacon_crown",
+      "pos": [2.8, 3.2, 5.8],
+      "color": [1, 0.62, 0.18],
+      "range": 8.5,
+      "intensity": 1.05
     },
     {
-      "id": "twilight_rim_north",
-      "pos": [8, 2, 7],
-      "color": [0.48, 0.56, 0.88],
-      "range": 18,
-      "intensity": 0.7
-    },
-    {
-      "id": "chest_brazier_east",
-      "pos": [13, 8, 3],
-      "color": [1, 0.62, 0.28],
-      "range": 10,
+      "id": "lamp_west_pool",
+      "pos": [5.4, 9.6, 2.2],
+      "color": [1, 0.64, 0.18],
+      "range": 5.5,
       "intensity": 0.9
+    },
+    {
+      "id": "fountain_warm_glow",
+      "pos": [8.5, 8.5, 2.4],
+      "color": [1, 0.66, 0.22],
+      "range": 5.5,
+      "intensity": 0.75
+    },
+    {
+      "id": "lamp_ne_pool",
+      "pos": [10.4, 6.8, 2.2],
+      "color": [1, 0.62, 0.18],
+      "range": 5.5,
+      "intensity": 0.85
+    },
+    {
+      "id": "cottages_window_warmth",
+      "pos": [11.2, 2.8, 3.4],
+      "color": [1, 0.62, 0.2],
+      "range": 7,
+      "intensity": 0.85
+    },
+    {
+      "id": "portal_azure_glow",
+      "pos": [16, 2, 3.2],
+      "color": [0.3, 0.76, 1],
+      "range": 5.5,
+      "intensity": 0.85
     }
   ],
   "postProcessing": {
     "bloom": {
       "enabled": true,
-      "threshold": 0.82,
-      "intensity": 0.24,
+      "threshold": 0.78,
+      "intensity": 0.3,
       "radius": 1.8
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.42,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "agx",
+      "exposure": 1,
+      "contrast": 1.15,
+      "saturation": 1.18
     },
     "vignette": {
       "enabled": true,
-      "intensity": 0.2,
-      "softness": 0.6
+      "intensity": 0.3,
+      "softness": 0.58
     }
   }
 }

@@ -49,7 +49,15 @@
     "models/character-female-a.glb",
     "models/character-male-b.glb",
     "models/character-female-d.glb",
-    "models/character-male-d.glb"
+    "models/character-male-d.glb",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-cottage-thatch.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-covered-wagon.obj",
+    "models/diorama-streetlamp.obj",
+    "models/diorama-fence.obj",
+    "models/diorama-bench.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",

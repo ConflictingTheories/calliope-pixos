@@ -1,0 +1,5 @@
+# PixoSpritz HD-2D Single-Material Atlas
+newmtl diorama_atlas
+Kd 1.0 1.0 1.0
+Ks 0.08 0.08 0.08
+map_Kd Textures/diorama_buildings.png
