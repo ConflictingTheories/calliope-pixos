@@ -12,6 +12,7 @@
     'game-lantern-plaza-mp': 'assets/worlds/lantern-plaza-mp.svg',
     'game-skyward-citadel': 'assets/worlds/skyward-citadel.svg',
     'game-verdant-sanctum': 'assets/worlds/verdant-sanctum.svg',
+    'game-yuletide-nocturne': 'assets/worlds/yuletide-nocturne.svg',
   };
 
   const PACK_ART_BY_ID = {
@@ -23,10 +24,13 @@
     'asset-magitek-precursor-foundry': 'assets/packs/magitek-precursor-foundry.svg',
     'asset-medieval-twilight-citadel': 'assets/packs/medieval-twilight-citadel.svg',
     'asset-pixel-vfx-grimoire': 'assets/packs/pixel-vfx-grimoire.svg',
+    'asset-quest-journal': 'assets/packs/quest-journal.svg',
     'asset-rpg-props-interactables': 'assets/packs/rpg-props-interactables.svg',
     'asset-space-opera-station': 'assets/packs/space-opera-station.svg',
+    'asset-turn-battle': 'assets/packs/turn-battle.svg',
     'asset-verdant-terrace-tiles': 'assets/packs/verdant-terrace-tiles.svg',
     'asset-vn-dialogue-frames': 'assets/packs/vn-dialogue-frames.svg',
+    'asset-world-clock': 'assets/packs/world-clock.svg',
   };
 
   /**

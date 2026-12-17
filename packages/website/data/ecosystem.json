@@ -5,7 +5,7 @@
       "date": "2026-12-15",
       "tag": "Release",
       "title": "Golden-Era Demo Overhaul, 3D Architectural Props & 3-Tier Creator Pipeline",
-      "summary": "All 8 flagship Spritzes now feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
+      "summary": "All 9 flagship Spritzes now feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
     },
     {
       "id": "ann-character-rig-v2",
@@ -555,6 +555,24 @@
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",
       "previewBadge": "Free Gallery"
+    },
+    {
+      "id": "game-yuletide-nocturne",
+      "type": "game",
+      "title": "Yuletide Nocturne: The Stolen Solstice",
+      "category": "Festive JRPG Mystery",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "pixospritz-festival",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["JRPG", "Mystery", "Winter", "BYOC", "Free"],
+      "description": "Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, and earn portable .pxa solstice rewards.",
+      "manifestUrl": "/demos/yuletide-nocturne/manifest.json",
+      "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
+      "downloadPath": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
+      "previewBadge": "Free Mystery"
     }
   ],
   "productLoop": [
@@ -572,7 +590,7 @@
     }
   ],
   "creatorEconomy": {
-    "revenueSharePercent": 85,
+    "revenueSharePercent": 90,
     "supportsSupporterTips": true,
     "supportsRemixAttribution": true,
     "verifiedCreatorBadges": true,
@@ -586,7 +604,7 @@
       {
         "id": "creator-pack",
         "label": "Creator .pxpack Marketplace",
-        "description": "Tilesets, 48x64 character rigs, VFX grimoires, audio loops, and custom mode scripts (85%+ creator split)."
+        "description": "Tilesets, 48x64 character rigs, VFX grimoires, audio loops, and custom mode scripts (90% creator split)."
       },
       {
         "id": "paid-spritz",

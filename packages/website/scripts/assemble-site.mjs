@@ -56,7 +56,7 @@ const APP_BUNDLES = [
   { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
 ];
 
-const EXCLUDED_DEMO_DIRS = new Set(['__tests__', 'node_modules']);
+const EXCLUDED_DEMO_DIRS = new Set(['__tests__', 'node_modules', 'portraits_raw']);
 const EXCLUDED_DEMO_FILE_RE = /(?:build-archive\.mjs|art-renderer\.mjs|overlay-renderer\.mjs|README\.md|\.test\.js|\.py|\.DS_Store)$/;
 
 for (const bundle of APP_BUNDLES) {

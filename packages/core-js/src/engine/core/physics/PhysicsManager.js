@@ -763,6 +763,11 @@ export default class PhysicsManager {
     const overlapY = Math.min(aabb.max.y, otherAABB.max.y) - Math.max(aabb.min.y, otherAABB.min.y);
     const overlapZ = Math.min(aabb.max.z, otherAABB.max.z) - Math.max(aabb.min.z, otherAABB.min.z);
 
+    // Skip if a prior collision resolution in this frame already separated the two AABBs
+    if (overlapX <= 0 || overlapY <= 0 || overlapZ <= 0) {
+      return;
+    }
+
     if (overlapX < overlapY && overlapX < overlapZ) {
       const dir = center.x < otherCenter.x ? -1 : 1;
       position.x += overlapX * dir;
@@ -817,32 +822,29 @@ export default class PhysicsManager {
    * @returns {null}
    */
   _intersectRayAABB(origin, direction, aabb) {
-    let tmin = (aabb.min.x - origin.x) / direction.x;
-    let tmax = (aabb.max.x - origin.x) / direction.x;
+    const EPS = 1e-12;
+    let tmin = -Infinity;
+    let tmax = Infinity;
 
-    if (tmin > tmax) [tmin, tmax] = [tmax, tmin];
+    for (const axis of ['x', 'y', 'z']) {
+      const d = direction[axis];
+      const o = origin[axis];
+      const minB = aabb.min[axis];
+      const maxB = aabb.max[axis];
+      if (Math.abs(d) < EPS) {
+        if (o < minB || o > maxB) return null;
+      } else {
+        let t1 = (minB - o) / d;
+        let t2 = (maxB - o) / d;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        if (t1 > tmin) tmin = t1;
+        if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) return null;
+      }
+    }
 
-    let tymin = (aabb.min.y - origin.y) / direction.y;
-    let tymax = (aabb.max.y - origin.y) / direction.y;
-
-    if (tymin > tymax) [tymin, tymax] = [tymax, tymin];
-
-    if (tmin > tymax || tymin > tmax) return null;
-
-    if (tymin > tmin) tmin = tymin;
-    if (tymax < tmax) tmax = tymax;
-
-    let tzmin = (aabb.min.z - origin.z) / direction.z;
-    let tzmax = (aabb.max.z - origin.z) / direction.z;
-
-    if (tzmin > tzmax) [tzmin, tzmax] = [tzmax, tzmin];
-
-    if (tmin > tzmax || tzmin > tmax) return null;
-
-    if (tzmin > tmin) tmin = tzmin;
-    if (tzmax < tmax) tmax = tzmax;
-
-    return tmin >= 0 ? tmin : null;
+    if (tmax < 0) return null;
+    return tmin >= 0 ? tmin : 0;
   }
 
   /**

@@ -34,6 +34,7 @@ export default function AssetImportDialog({
   onWriteFiles,
   onManifestPatch,
   onOpenAsset,
+  hasProject = true,
   existingPaths = [],
   initialFormat = 'pack',
   initialPack = null,
@@ -188,6 +189,7 @@ export default function AssetImportDialog({
 
       {format === 'pack' && (
         <PackImportPanel
+          hasProject={hasProject}
           existingPaths={existingPaths}
           initialPack={initialPack}
           onWriteFiles={onWriteFiles}
@@ -310,6 +312,7 @@ AssetImportDialog.propTypes = {
   onWriteFiles: PropTypes.func,
   onManifestPatch: PropTypes.func,
   onOpenAsset: PropTypes.func,
+  hasProject: PropTypes.bool,
   existingPaths: PropTypes.arrayOf(PropTypes.string),
   initialFormat: PropTypes.string,
   initialPack: PropTypes.object,

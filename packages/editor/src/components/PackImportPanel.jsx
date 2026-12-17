@@ -16,13 +16,17 @@ const IMAGE_RE = /\.(png|jpe?g|webp|gif)$/i;
 /**
  * Asset Pack browser: load a folder or `.pxpack`, preview its contents, pick what to import,
  * choose how to resolve file conflicts, then write files and patch the project manifest.
- * @param {object} props
- * @param {string[]} [props.existingPaths] - Paths already in the open project.
- * @param {(files: Record<string, Blob|Uint8Array|string>) => Promise<void>} props.onWriteFiles
- * @param {(patchFn: (prev: object) => object) => Promise<void>} props.onManifestPatch
+ * @param {{
+ *   hasProject?: boolean,
+ *   existingPaths?: string[],
+ *   initialPack?: { manifest: Record<string, any>, files: Map<string, Blob|Uint8Array> } | null,
+ *   onWriteFiles: (files: Record<string, Blob|Uint8Array|string>) => Promise<void>,
+ *   onManifestPatch: (patchFn: (prev: Record<string, any>) => Record<string, any>) => Promise<void>
+ * }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function PackImportPanel({
+  hasProject = true,
   existingPaths = [],
   initialPack = null,
   onWriteFiles,
@@ -107,20 +111,25 @@ export default function PackImportPanel({
     });
 
   const handleImport = async () => {
-    if (!plan || !plan.writes.length) return;
+    if (!hasProject) {
+      setError('Open or create a project first before importing a PixoPack.');
+      return;
+    }
+    const activePlan = plan;
+    if (!activePlan || !activePlan.writes.length) return;
     setBusy(true);
     setError(null);
     try {
       const filesToWrite = {};
-      for (const { from, to } of plan.writes) {
+      for (const { from, to } of activePlan.writes) {
         const raw = pack.files.get(from);
-        filesToWrite[to] = await rewriteRenamedJsonContent(to, raw, plan.pathMap);
+        filesToWrite[to] = await rewriteRenamedJsonContent(to, raw, activePlan.pathMap);
       }
       await onWriteFiles?.(filesToWrite);
-      await onManifestPatch?.(plan.manifestPatch);
+      await onManifestPatch?.(activePlan.manifestPatch);
       setResult(
-        `Imported ${plan.writes.length} file(s) from "${pack.manifest.name}"` +
-          (plan.skipped.length ? `, skipped ${plan.skipped.length} existing` : '') +
+        `Imported ${activePlan.writes.length} file(s) from "${pack.manifest.name}"` +
+          (activePlan.skipped.length ? `, skipped ${activePlan.skipped.length} existing` : '') +
           '.'
       );
     } catch (err) {
@@ -279,8 +288,27 @@ export default function PackImportPanel({
             </div>
           )}
 
-          <Button variant="primary" disabled={busy || !plan?.writes.length} onClick={handleImport}>
-            Import selected
+          {!hasProject && (
+            <div
+              style={{
+                color: 'var(--color-warning-text, #fbbf24)',
+                fontSize: 12,
+                display: 'flex',
+                gap: 6,
+                alignItems: 'center',
+              }}
+            >
+              <AlertTriangle size={14} />
+              <span>Open or create a project first to import these assets into a package.</span>
+            </div>
+          )}
+
+          <Button
+            variant="primary"
+            disabled={busy || !hasProject || !plan?.writes.length}
+            onClick={handleImport}
+          >
+            {busy ? 'Importing…' : 'Import selected'}
           </Button>
         </div>
       )}
@@ -306,6 +334,7 @@ export default function PackImportPanel({
 }
 
 PackImportPanel.propTypes = {
+  hasProject: PropTypes.bool,
   existingPaths: PropTypes.arrayOf(PropTypes.string),
   initialPack: PropTypes.object,
   onWriteFiles: PropTypes.func,

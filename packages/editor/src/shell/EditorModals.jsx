@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Button as UIButton, Modal } from '@pixospritz/ui';
 import CommandPalette from './commands/CommandPalette.jsx';
@@ -74,10 +74,10 @@ export function EditorModals({
     toolCore,
     getData,
     writeFile,
+    writeFilesBatch,
     getEntryFullPath,
     findEntryByPath,
     refreshPackageView,
-    buildAssetList,
     flushDirtySaves,
     handleSaveManifest,
     handleCreateFileFromDialog,
@@ -103,6 +103,16 @@ export function EditorModals({
     }));
   const mapLights = Array.isArray(mapData.lights) ? mapData.lights : [];
   const mapObjects = Array.isArray(mapData.objects) ? mapData.objects : [];
+  const existingPackagePaths = useMemo(
+    () =>
+      modals.assetImportOpen && zip
+        ? getZipEntries(zip)
+            .filter(entry => !entry.directory)
+            .map(entry => getEntryFullPath(entry))
+            .filter(Boolean)
+        : [],
+    [modals.assetImportOpen, zip, getEntryFullPath]
+  );
 
   return (
     <>
@@ -312,22 +322,14 @@ export function EditorModals({
         open={modals.assetImportOpen}
         initialFormat={modals.assetImportInitialFormat}
         initialPack={modals.initialPack}
-        existingPaths={
-          modals.assetImportOpen && zip
-            ? getZipEntries(zip)
-                .filter(entry => !entry.directory)
-                .map(entry => getEntryFullPath(entry))
-                .filter(Boolean)
-            : []
-        }
+        hasProject={Boolean(zip)}
+        existingPaths={existingPackagePaths}
         onClose={modals.closeAssetImport}
         onWriteFiles={async filesMap => {
-          if (!zip) return;
-          for (const [path, content] of Object.entries(filesMap || {})) {
-            await writeFile(path, content);
+          if (!zip) {
+            throw new Error('Open or create a project before importing a PixoPack.');
           }
-          refreshPackageView();
-          await buildAssetList(zip);
+          await writeFilesBatch(filesMap);
         }}
         onManifestPatch={async patchFn => {
           if (!zip || !manifestData || typeof patchFn !== 'function') return;

@@ -190,6 +190,9 @@ export default class SaveManager {
    * @returns {Promise<boolean>}
    */
   async saveGame(slotId, name = null, options = {}) {
+    if (this.saveEnabled === false) {
+      return false;
+    }
     // Branching options: namespace scopes the save (e.g. "universe:main"),
     // parentId links to the save this branched from, branch names the timeline.
     const spritz = this.engine.spritz;
@@ -245,7 +248,8 @@ export default class SaveManager {
         state: avatar.state || 'idle',
       },
       character: activeCharacterSnapshot,
-      flags: this.engine.store?.all ? { ...this.engine.store.all() } : {},
+      flags:
+        this.includeFlags !== false && this.engine.store?.all ? { ...this.engine.store.all() } : {},
       stateRegistry: stateRegistrySnapshot,
       zones: this.collectZoneStates(world),
     };
@@ -793,6 +797,7 @@ export default class SaveManager {
    * @returns {Promise<boolean>}
    */
   async quickSave() {
+    if (this.quicksaveEnabled === false) return false;
     return this.saveGame(this.autoSaveSlotId, 'Quick Save');
   }
 

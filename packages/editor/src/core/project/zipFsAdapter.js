@@ -35,14 +35,19 @@ function dataUriToUint8Array(dataUri) {
 }
 
 /**
- * Handles uint8 array to base64.
- * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
- * @returns {*}
+ * Encodes a Uint8Array into a Base64 string using 32 KiB chunks to avoid
+ * O(n^2) string concatenation and call-stack limits on large binary assets.
+ * @param {Uint8Array|ArrayBuffer} bytes - Raw binary buffer to encode.
+ * @returns {string} Base64-encoded representation.
  */
 function uint8ArrayToBase64(bytes) {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  const CHUNK_SIZE = 0x8000;
+  const parts = [];
+  for (let i = 0; i < view.length; i += CHUNK_SIZE) {
+    parts.push(String.fromCharCode.apply(null, view.subarray(i, i + CHUNK_SIZE)));
+  }
+  return btoa(parts.join(''));
 }
 
 export class ZipFileEntry {

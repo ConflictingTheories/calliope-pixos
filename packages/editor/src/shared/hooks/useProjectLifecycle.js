@@ -203,108 +203,76 @@ export function useProjectLifecycle({
 
   const toDataUri = useCallback((binaryString, mimeType) => {
     if (!binaryString) return '';
-    const bytes =
-      typeof binaryString !== 'string'
-        ? binaryString
-        : new Uint8Array([...binaryString].map(c => c.charCodeAt(0)));
-    let binary = '';
-    bytes.forEach(b => (binary += String.fromCharCode(b)));
-    const base64String = btoa(binary);
-    return `data:${mimeType};base64,${base64String}`;
+    let bytes;
+    if (binaryString instanceof Uint8Array) {
+      bytes = binaryString;
+    } else if (binaryString instanceof ArrayBuffer) {
+      bytes = new Uint8Array(binaryString);
+    } else if (typeof binaryString === 'string') {
+      bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+    } else {
+      bytes = new Uint8Array(binaryString);
+    }
+    const CHUNK_SIZE = 0x8000;
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+      chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK_SIZE)));
+    }
+    return `data:${mimeType};base64,${btoa(chunks.join(''))}`;
   }, []);
 
-  // Low-level ZIP archive persistence invoked exclusively by BridgedProjectRepository
-  // via SaveCoordinator (ED-04). Records every write to RecoveryJournal.
+  // Low-level ZIP archive persistence invoked by BridgedProjectRepository via SaveCoordinator
+  // and batch importers. Uses O(depth) segment lookup instead of full-tree DFS.
   const rawWriteFile = useCallback(
-    async (filePath, content) => {
+    async (filePath, content, options = {}) => {
       if (!zip) {
         throw new Error('Package filesystem not available');
       }
-
-      const findFile = (node, path = '', targetPath) => {
-        if (node.children) {
-          for (const child of node.children) {
-            const fullPath = path ? `${path}/${child.name}` : child.name;
-            if (!child.directory && fullPath === targetPath) {
-              return child;
-            }
-            if (child.directory) {
-              const found = findFile(child, fullPath, targetPath);
-              if (found) return found;
-            }
-          }
-        }
-        return null;
-      };
-
-      const findDirectory = (node, path = '', targetPath) => {
-        const currentPath = path || (node === zip.root ? '' : node.name);
-        if (currentPath === targetPath) {
-          return node;
-        }
-        if (node.children) {
-          for (const child of node.children) {
-            if (child.directory) {
-              const childPath = path ? `${path}/${child.name}` : child.name;
-              const found = findDirectory(child, childPath, targetPath);
-              if (found) return found;
-            }
-          }
-        }
-        return null;
-      };
-
-      const existingFile = findFile(zip.root, '', filePath);
-      const fileName = filePath.split('/').pop();
-      const dirPath = filePath.substring(0, filePath.lastIndexOf('/'));
-
-      let parentFolder;
-
-      if (existingFile) {
-        parentFolder = existingFile.parent;
-        if (!parentFolder) {
-          throw new Error(`Cannot find parent folder for: ${filePath}`);
-        }
-        await zip.remove(existingFile);
-      } else {
-        parentFolder = dirPath ? findDirectory(zip.root, '', dirPath) : zip.root;
-        if (!parentFolder) {
-          const pathParts = dirPath.split('/');
-          let currentDir = zip.root;
-          let currentPath = '';
-          for (const part of pathParts) {
-            if (!part) continue;
-            currentPath = currentPath ? `${currentPath}/${part}` : part;
-            const existingDir = findDirectory(zip.root, '', currentPath);
-            if (existingDir) {
-              currentDir = existingDir;
-            } else {
-              currentDir = await currentDir.addDirectory(part);
-            }
-          }
-          parentFolder = currentDir;
-        }
+      const cleanPath = String(filePath || '').replace(/^\/+/, '');
+      const parts = cleanPath.split('/').filter(Boolean);
+      const fileName = parts.pop();
+      if (!fileName) {
+        throw new Error(`Invalid file path: ${filePath}`);
       }
 
-      const blob = content instanceof Blob ? content : new Blob([content], { type: 'text/plain' });
+      let parentFolder = zip.root;
+      for (const seg of parts) {
+        parentFolder = await parentFolder.addDirectory(seg);
+      }
+
+      const existingFile = parentFolder.getChildByName?.(fileName);
+      if (existingFile && !existingFile.directory) {
+        await zip.remove(existingFile);
+      }
 
       const op = (async () => {
-        await parentFolder.addBlob(fileName, blob);
-        recordDirectWrite(filePath, content);
-        if (typeof document !== 'undefined') {
-          document.dispatchEvent(
-            new CustomEvent('px:package-file-saved', { detail: { path: filePath } })
-          );
+        if (content instanceof Uint8Array && typeof parentFolder.addUint8Array === 'function') {
+          parentFolder.addUint8Array(fileName, content);
+        } else if (typeof content === 'string' && typeof parentFolder.addText === 'function') {
+          parentFolder.addText(fileName, content);
+        } else {
+          const blob =
+            content instanceof Blob ? content : new Blob([content], { type: 'text/plain' });
+          await parentFolder.addBlob(fileName, blob);
+        }
+        if (!options.batch) {
+          recordDirectWrite(cleanPath, content);
+          if (typeof document !== 'undefined') {
+            document.dispatchEvent(
+              new CustomEvent('px:package-file-saved', { detail: { path: cleanPath } })
+            );
+          }
         }
         if (
           typeof window !== 'undefined' &&
           sceneTestOpenRef?.current &&
           typeof content === 'string' &&
-          (/\.(pxs|pxc|vfx\.json)$/i.test(filePath) ||
-            /^(data|characters|sprites)\/.*\.json$/i.test(filePath))
+          (/\.(pxs|pxc|vfx\.json)$/i.test(cleanPath) ||
+            /^(data|characters|sprites)\/.*\.json$/i.test(cleanPath))
         ) {
           window.dispatchEvent(
-            new CustomEvent('pixos:hot-reload-file', { detail: { path: filePath, content } })
+            new CustomEvent('pixos:hot-reload-file', { detail: { path: cleanPath, content } })
           );
         }
       })();
@@ -316,6 +284,41 @@ export function useProjectLifecycle({
       }
     },
     [zip, recordDirectWrite, sceneTestOpenRef]
+  );
+
+  /**
+   * Writes a batch of files (e.g. from a `.pxpack` or external asset import) into the open
+   * package archive without triggering per-file `setZip` re-renders or full asset-list rebuilds.
+   * Yields to the browser event loop every 8 files so large packs never hang the Studio UI.
+   * @param {Record<string, Blob|Uint8Array|string>} filesMap - Map of target archive paths to payloads.
+   * @returns {Promise<number>} Count of files written.
+   */
+  const writeFilesBatch = useCallback(
+    async filesMap => {
+      if (!zip) {
+        throw new Error('Open or create a project before importing assets.');
+      }
+      const entries = Object.entries(filesMap || {});
+      if (!entries.length) return 0;
+      for (let i = 0; i < entries.length; i++) {
+        const [filePath, content] = entries[i];
+        await rawWriteFile(filePath, content, { batch: true });
+        if ((i + 1) % 8 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+      recordDirectWrite(entries[entries.length - 1][0], null);
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(
+          new CustomEvent('px:package-file-saved', {
+            detail: { path: entries[entries.length - 1][0], batchCount: entries.length },
+          })
+        );
+      }
+      refreshPackageView();
+      return entries.length;
+    },
+    [zip, rawWriteFile, recordDirectWrite, refreshPackageView]
   );
 
   // Public editor writeFile routes every direct write through SaveCoordinator (ED-04).
@@ -1310,6 +1313,7 @@ export function useProjectLifecycle({
     getData,
     toDataUri,
     writeFile,
+    writeFilesBatch,
     writeFileRef,
     getEntryFullPath,
     findEntryByPath,

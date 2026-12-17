@@ -161,26 +161,26 @@ export class EcosystemStore {
     const dbTokens = loadRows('download_tokens');
     const dbUniverses = loadRows('universes');
 
-    for (const row of dbUsers) {
-      const u = JSON.parse(row.data);
-      this.users.set(u.id, u);
-    }
-    for (const row of dbCatalog) {
-      const c = JSON.parse(row.data);
-      this.catalog.set(c.id, c);
-    }
-    for (const row of dbOrders) {
-      const o = JSON.parse(row.data);
-      this.orders.set(o.id, o);
-    }
-    for (const row of dbTokens) {
-      const t = JSON.parse(row.data);
-      this.downloadTokens.set(t.token, t);
-    }
-    for (const row of dbUniverses) {
-      const u = JSON.parse(row.data);
-      this.universes.set(u.id, u);
-    }
+    const hydrateTable = (rows, targetMap, keyField, tableName) => {
+      for (const row of rows) {
+        try {
+          const parsed = JSON.parse(row.data);
+          if (parsed && parsed[keyField]) {
+            targetMap.set(parsed[keyField], parsed);
+          }
+        } catch (err) {
+          console.warn(
+            `[EcosystemStore] Skipping corrupt SQLite row in ${tableName}:`,
+            err.message
+          );
+        }
+      }
+    };
+    hydrateTable(dbUsers, this.users, 'id', 'users');
+    hydrateTable(dbCatalog, this.catalog, 'id', 'catalog');
+    hydrateTable(dbOrders, this.orders, 'id', 'orders');
+    hydrateTable(dbTokens, this.downloadTokens, 'token', 'download_tokens');
+    hydrateTable(dbUniverses, this.universes, 'id', 'universes');
 
     // Ensure seeded defaults are persisted on first boot
     this._runSqliteTransaction(() => {
@@ -264,7 +264,7 @@ export class EcosystemStore {
     if (!this._db || !tokenRecord) return;
     this._db
       .prepare('INSERT OR REPLACE INTO download_tokens (token, order_id, data) VALUES (?, ?, ?)')
-      .run(tokenRecord.token, tokenRecord.orderId, JSON.stringify(tokenRecord));
+      .run(tokenRecord.token, tokenRecord.orderId || 'refresh', JSON.stringify(tokenRecord));
   }
 
   /**
@@ -1090,8 +1090,20 @@ export class EcosystemStore {
       throw err;
     }
     this.catalog.delete(listingId);
+    let updatedUni = null;
+    if (listing.universeId && this.universes.has(listing.universeId)) {
+      updatedUni = this.universes.get(listing.universeId);
+      if (listing.type === 'game') {
+        updatedUni.spritzCount = Math.max(0, (updatedUni.spritzCount || 0) - 1);
+      } else {
+        updatedUni.assetPackCount = Math.max(0, (updatedUni.assetPackCount || 0) - 1);
+      }
+    }
     if (this._db) {
-      this._db.prepare('DELETE FROM catalog WHERE id = ?').run(listingId);
+      this._runSqliteTransaction(() => {
+        this._db.prepare('DELETE FROM catalog WHERE id = ?').run(listingId);
+        if (updatedUni) this._upsertSqliteUniverse(updatedUni);
+      });
     } else {
       this._persist();
     }

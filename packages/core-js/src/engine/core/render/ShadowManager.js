@@ -28,19 +28,20 @@ export const SHADOW_TEXTURE_UNIT = 2;
  * @param {number} far
  * @returns {Float32Array}
  */
-export function createOrthoMatrix(left, right, bottom, top, near, far) {
-  const out = new Float32Array(16);
+export function createOrthoMatrix(left, right, bottom, top, near, far, out = null) {
+  const m = out || new Float32Array(16);
+  if (out) m.fill(0);
   const rl = 1 / (right - left || 1);
   const tb = 1 / (top - bottom || 1);
   const fn = 1 / (far - near || 1);
-  out[0] = 2 * rl;
-  out[5] = 2 * tb;
-  out[10] = -2 * fn;
-  out[12] = -(right + left) * rl;
-  out[13] = -(top + bottom) * tb;
-  out[14] = -(far + near) * fn;
-  out[15] = 1;
-  return out;
+  m[0] = 2 * rl;
+  m[5] = 2 * tb;
+  m[10] = -2 * fn;
+  m[12] = -(right + left) * rl;
+  m[13] = -(top + bottom) * tb;
+  m[14] = -(far + near) * fn;
+  m[15] = 1;
+  return m;
 }
 
 /**
@@ -455,27 +456,35 @@ export default class ShadowManager {
       centerZ + sunDir[2] * lightDist,
     ];
 
-    let view = lookAt(initialEye, initialCenter, up);
-    const proj = createOrthoMatrix(-halfExtent, halfExtent, -halfExtent, halfExtent, near, far);
+    const view = lookAt(initialEye, initialCenter, up);
+    const proj = createOrthoMatrix(
+      -halfExtent,
+      halfExtent,
+      -halfExtent,
+      halfExtent,
+      near,
+      far,
+      this.lightProjMatrix
+    );
 
     // Stabilize shadow map by snapping the world origin in light clip space to shadow texel grid
     const res = this.config.resolution || 2048;
     const worldUnitsPerTexel = (2.0 * halfExtent) / res;
     if (worldUnitsPerTexel > 1e-6) {
-      // Transform world origin (0,0,0) into light-view XY
       const ox = view[12];
       const oy = view[13];
-      const snappedX = Math.round(ox / worldUnitsPerTexel) * worldUnitsPerTexel;
-      const snappedY = Math.round(oy / worldUnitsPerTexel) * worldUnitsPerTexel;
-      view[12] = snappedX;
-      view[13] = snappedY;
+      view[12] = Math.round(ox / worldUnitsPerTexel) * worldUnitsPerTexel;
+      view[13] = Math.round(oy / worldUnitsPerTexel) * worldUnitsPerTexel;
     }
 
     this.lightViewMatrix = view;
     this.lightProjMatrix = proj;
     const combined = mul(proj, view);
-    this.lightSpaceMatrix =
-      combined instanceof Float32Array ? combined : new Float32Array(combined);
+    if (combined instanceof Float32Array) {
+      this.lightSpaceMatrix = combined;
+    } else {
+      for (let i = 0; i < 16; i++) this.lightSpaceMatrix[i] = combined[i];
+    }
 
     return this.lightSpaceMatrix;
   }

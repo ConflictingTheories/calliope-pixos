@@ -1,0 +1,557 @@
+import { useState, useMemo, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
+
+const EVENT_VISUALS = {
+  dialogue: { icon: '💬', color: 'var(--color-text-primary)', label: 'Dialogue' },
+  cutin: { icon: '🎭', color: 'var(--color-text-secondary)', label: 'Cutin' },
+  wait: { icon: '⏱️', color: 'var(--color-warning)', label: 'Wait' },
+  action: { icon: '⚡', color: 'var(--color-text-secondary)', label: 'Action' },
+  comment: { icon: '📝', color: 'var(--color-text-secondary)', label: 'Comment' },
+};
+
+const EXPRESSION_EMOJIS = {
+  smile: '😊',
+  happy: '😊',
+  sad: '😢',
+  angry: '😠',
+  annoyed: '😠',
+  shocked: '😨',
+  surprised: '😨',
+  neutral: '😐',
+  smirk: '😏',
+  worried: '😰',
+  tired: '😴',
+};
+
+const ACTION_COMMAND_GROUPS = [
+  {
+    group: 'Stage & Camera',
+    items: [
+      { label: '🖼️ Backdrop', cmd: '@backdrop textures/room.png [fadeIn=500]' },
+      { label: '🎥 Cam Zoom', cmd: '@camera zoom [distance=10] [duration=350]' },
+      { label: '📷 Cam Focus', cmd: '@camera focus [x=5] [y=5] [duration=400]' },
+      { label: '📳 Shake', cmd: '@camera shake [intensity=6] [duration=300]' },
+      { label: '🌀 Transition', cmd: '@transition fade [direction=out,duration=500]' },
+      { label: '🗺️ Zone', cmd: '@zone next_zone [effect=fade,duration=500]' },
+    ],
+  },
+  {
+    group: 'Atmosphere & VFX',
+    items: [
+      { label: '🌅 Atmosphere', cmd: '@atmosphere dusk [duration=600]' },
+      { label: '🌫️ Fog', cmd: '@fog [color=#1e293b] [near=8] [far=28]' },
+      { label: '✨ Bloom', cmd: '@bloom [intensity=0.8] [threshold=0.6]' },
+      { label: '💡 Light', cmd: '@light [color=#fbbf24] [intensity=1.2]' },
+      { label: '🔥 VFX', cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
+      { label: '⚡ Effect', cmd: '@effect flash [duration=180]' },
+      { label: '💥 Hitstop', cmd: '@hitstop 140' },
+      { label: '⏩ Time Scale', cmd: '@timescale 0.35 [duration=400]' },
+    ],
+  },
+  {
+    group: 'Characters, Audio & Flow',
+    items: [
+      { label: '👤 Char', cmd: '@char HERO sprite=characters/hero' },
+      { label: '🚶 Walk', cmd: '@sprite npc walk 10 13 [duration=550]' },
+      { label: '💭 Bubble', cmd: '@bubble hero "!" [duration=900]' },
+      { label: '🎵 BGM', cmd: '@do playBgm [name=audio/music/bgm_theme.wav]' },
+      { label: '🔊 SFX', cmd: '@do playSfx [name=audio/sfx/impact.wav]' },
+      { label: '🔇 Stop BGM', cmd: '@do stopBgm' },
+      { label: '🚩 Set Flag', cmd: '@do setFlag [name=quest_started,value=true]' },
+      { label: '📜 Script', cmd: '@script scripts/event.pxs' },
+      { label: '🔀 Choice', cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch' },
+      { label: '🏷️ Label', cmd: '@label yes_branch' },
+      { label: '↪️ Goto', cmd: '@goto end_scene' },
+    ],
+  },
+];
+
+/**
+ * Visual drag-and-drop storyboard editor for SpritzCut 2.0 cutscene events.
+ * @param {{\n *   events: Array<{ type: string, speaker?: string, content?: string, duration?: number, command?: string, meta?: { sprite?: string, expression?: string } }>,
+ *   setEvents: (next: Array<Record<string, any>>) => void,
+ *   setTextContent: (script: string) => void,
+ *   serializeEvents: (events: Array<Record<string, any>>) => string,
+ *   pushHistorySnapshot: (next: Array<Record<string, any>>, options?: { debounced?: boolean }) => void,
+ *   portraitOptions?: Array<{ label: string, value: string }>,
+ *   onSelectEvent?: (index: number) => void
+ * }} props - Storyboard editor props.
+ * @returns {JSX.Element}
+ */
+export default function StoryboardEditor({
+  events,
+  setEvents,
+  setTextContent,
+  serializeEvents,
+  pushHistorySnapshot,
+  portraitOptions,
+  onSelectEvent,
+}) {
+  const [draggedIndex, setDraggedIndex] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null);
+  const [showAddMenu, setShowAddMenu] = useState(false);
+
+  const selectIndex = useCallback(
+    idx => {
+      setSelectedIndex(idx);
+      if (idx !== null && typeof onSelectEvent === 'function') {
+        onSelectEvent(idx);
+      }
+    },
+    [onSelectEvent]
+  );
+
+  const knownSpeakers = useMemo(() => {
+    const speakers = new Set();
+    events.forEach(ev => {
+      if (ev.speaker) speakers.add(ev.speaker.toUpperCase());
+    });
+    return Array.from(speakers);
+  }, [events]);
+
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
+
+  const updateEvent = useCallback(
+    (index, field, value, options = {}) => {
+      const next = (eventsRef.current || []).map((ev, i) => {
+        if (i === index) {
+          if (field === 'meta') {
+            return { ...ev, meta: { ...ev.meta, ...value } };
+          }
+          return { ...ev, [field]: value };
+        }
+        return ev;
+      });
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      const isTextField = field === 'speaker' || field === 'content' || field === 'command';
+      pushHistorySnapshot(next, { debounced: options.debounced ?? isTextField });
+    },
+    [setEvents, setTextContent, serializeEvents, pushHistorySnapshot]
+  );
+
+  const addEvent = useCallback(
+    (type, insertAfter = null) => {
+      const newEvent =
+        type === 'dialogue' || type === 'cutin'
+          ? { type, speaker: '', content: '', portrait: '', meta: {} }
+          : type === 'wait'
+            ? { type, duration: 1, command: 'wait 1000' }
+            : { type, command: '', speaker: '', content: '' };
+
+      let next;
+      if (insertAfter !== null && insertAfter >= 0) {
+        next = [...events.slice(0, insertAfter + 1), newEvent, ...events.slice(insertAfter + 1)];
+        setSelectedIndex(insertAfter + 1);
+      } else {
+        next = [...events, newEvent];
+        setSelectedIndex(events.length);
+      }
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
+      setShowAddMenu(false);
+    },
+    [events, setEvents, setTextContent, serializeEvents, pushHistorySnapshot]
+  );
+
+  const removeEvent = useCallback(
+    index => {
+      if (events.length <= 1) return;
+      const next = events.filter((_, i) => i !== index);
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
+      if (selectedIndex === index) setSelectedIndex(null);
+      else if (selectedIndex > index) setSelectedIndex(selectedIndex - 1);
+    },
+    [events, setEvents, setTextContent, serializeEvents, pushHistorySnapshot, selectedIndex]
+  );
+
+  const handleDragStart = index => setDraggedIndex(index);
+
+  const handleDragOver = (e, index) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDropTarget(index);
+    }
+  };
+
+  const handleDrop = index => {
+    if (draggedIndex !== null && draggedIndex !== index) {
+      const next = [...events];
+      const [dragged] = next.splice(draggedIndex, 1);
+      next.splice(index, 0, dragged);
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
+    }
+    setDraggedIndex(null);
+    setDropTarget(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDropTarget(null);
+  };
+
+  const renderEventCard = (ev, idx) => {
+    const visual = EVENT_VISUALS[ev.type] || EVENT_VISUALS.action;
+    const isSelected = selectedIndex === idx;
+    const isDragging = draggedIndex === idx;
+    const isDropTarget = dropTarget === idx;
+    const cardClass = [
+      'storyboard-card',
+      isSelected && 'storyboard-card--selected',
+      isDropTarget && 'storyboard-card--drop',
+      isDragging && 'storyboard-card--dragging',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return (
+      <div
+        key={idx}
+        draggable
+        onDragStart={() => handleDragStart(idx)}
+        onDragOver={e => handleDragOver(e, idx)}
+        onDrop={() => handleDrop(idx)}
+        onDragEnd={handleDragEnd}
+        onClick={() => selectIndex(isSelected ? null : idx)}
+        className={cardClass}
+      >
+        <div className="storyboard-card__handle">
+          <span style={{ fontSize: '14px', filter: 'grayscale(0.2)' }}>{visual.icon}</span>
+          <span className="storyboard-card__type-badge" style={{ color: visual.color }}>
+            {visual.label.slice(0, 3)}
+          </span>
+        </div>
+
+        <div className="storyboard-card__preview">
+          {(ev.type === 'dialogue' || ev.type === 'cutin') && (
+            <>
+              <div className="storyboard-card__speaker" style={{ color: visual.color }}>
+                {ev.speaker || <span style={{ opacity: 0.5, fontStyle: 'italic' }}>Speaker?</span>}
+                {ev.meta?.expression && (
+                  <span style={{ fontSize: '12px' }}>
+                    {EXPRESSION_EMOJIS[ev.meta.expression] || ''}
+                  </span>
+                )}
+              </div>
+              <div className="storyboard-card__line">
+                {ev.content || (
+                  <span style={{ opacity: 0.5, fontStyle: 'italic' }}>Enter dialogue...</span>
+                )}
+              </div>
+            </>
+          )}
+          {ev.type === 'wait' && (
+            <div style={{ fontSize: '11px', color: visual.color }}>
+              {ev.command?.includes('waitInput') ? '⌨️ Wait for input' : `⏱️ ${ev.duration || 1}s`}
+            </div>
+          )}
+          {ev.type === 'action' && (
+            <div className="storyboard-card__mono">
+              {ev.command || <span style={{ opacity: 0.5 }}>@command...</span>}
+            </div>
+          )}
+          {ev.type === 'comment' && (
+            <div
+              className="storyboard-card__mono"
+              style={{ color: 'var(--color-text-tertiary)', fontStyle: 'italic' }}
+            >
+              {ev.content || <span style={{ opacity: 0.5 }}># comment...</span>}
+            </div>
+          )}
+        </div>
+
+        <button
+          onClick={e => {
+            e.stopPropagation();
+            removeEvent(idx);
+          }}
+          className="storyboard-card__delete"
+          title="Delete"
+        >
+          ×
+        </button>
+      </div>
+    );
+  };
+
+  const renderDetailEditor = () => {
+    if (selectedIndex === null || !events[selectedIndex]) {
+      return (
+        <div className="storyboard-detail-empty">
+          Click an event to edit
+          <br />
+          or drag to reorder
+        </div>
+      );
+    }
+
+    const ev = events[selectedIndex];
+    const visual = EVENT_VISUALS[ev.type] || EVENT_VISUALS.action;
+
+    return (
+      <div className="storyboard-detail-panel">
+        <div className="storyboard-type-tabs">
+          {Object.entries(EVENT_VISUALS).map(([type, vis]) => (
+            <button
+              key={type}
+              onClick={() => updateEvent(selectedIndex, 'type', type)}
+              className={`storyboard-type-tab ${ev.type === type ? 'storyboard-type-tab--active' : ''}`}
+              style={ev.type === type ? { color: vis.color } : undefined}
+            >
+              <span>{vis.icon}</span>
+              <span>{vis.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {(ev.type === 'dialogue' || ev.type === 'cutin') && (
+          <div className="ps-col-sm">
+            <div className="ps-rel">
+              <input
+                type="text"
+                value={ev.speaker || ''}
+                onChange={e => updateEvent(selectedIndex, 'speaker', e.target.value.toUpperCase())}
+                placeholder="SPEAKER NAME"
+                className="storyboard-field-input storyboard-field-input--speaker"
+                style={{ color: visual.color }}
+                list="speaker-suggestions"
+              />
+              <datalist id="speaker-suggestions">
+                {knownSpeakers.map(s => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+            </div>
+
+            {Array.isArray(portraitOptions) && portraitOptions.length > 0 && (
+              <div className="ps-row-sm">
+                <label className="cutscene-tool__control-label" style={{ minWidth: '54px' }}>
+                  Portrait
+                </label>
+                <select
+                  aria-label="Portrait sprite"
+                  value={ev.meta?.sprite || ''}
+                  onChange={e => updateEvent(selectedIndex, 'meta', { sprite: e.target.value })}
+                  className="storyboard-field-input ps-flex-1"
+                >
+                  <option value="">None</option>
+                  {portraitOptions.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="ps-row-xs ps-wrap">
+              {Object.entries(EXPRESSION_EMOJIS)
+                .slice(0, 8)
+                .map(([expr, emoji]) => (
+                  <button
+                    key={expr}
+                    onClick={() =>
+                      updateEvent(selectedIndex, 'meta', {
+                        expression: ev.meta?.expression === expr ? '' : expr,
+                      })
+                    }
+                    className={`storyboard-expr-btn ${ev.meta?.expression === expr ? 'storyboard-expr-btn--active' : ''}`}
+                    title={expr}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+            </div>
+
+            <textarea
+              value={ev.content || ''}
+              onChange={e => updateEvent(selectedIndex, 'content', e.target.value)}
+              placeholder="What do they say?"
+              className="storyboard-textarea"
+            />
+          </div>
+        )}
+
+        {ev.type === 'wait' && (
+          <div className="ps-col-sm">
+            <div className="ps-row-sm">
+              <button
+                onClick={() => {
+                  updateEvent(selectedIndex, 'duration', ev.duration || 1);
+                  updateEvent(
+                    selectedIndex,
+                    'command',
+                    `wait ${Math.round((ev.duration || 1) * 1000)}`
+                  );
+                }}
+                className={`storyboard-wait-btn ${!ev.command?.includes('waitInput') ? 'storyboard-wait-btn--active' : ''}`}
+              >
+                ⏱️ Timed Wait
+              </button>
+              <button
+                onClick={() => updateEvent(selectedIndex, 'command', 'waitInput')}
+                className={`storyboard-wait-btn ${ev.command?.includes('waitInput') ? 'storyboard-wait-btn--active' : ''}`}
+              >
+                ⌨️ Wait for Input
+              </button>
+            </div>
+            {!ev.command?.includes('waitInput') && (
+              <div className="ps-row-sm">
+                <input
+                  type="range"
+                  min="0.5"
+                  max="10"
+                  step="0.5"
+                  value={ev.duration || 1}
+                  onChange={e => {
+                    const dur = parseFloat(e.target.value);
+                    updateEvent(selectedIndex, 'duration', dur);
+                    updateEvent(selectedIndex, 'command', `wait ${Math.round(dur * 1000)}`);
+                  }}
+                  className="ps-flex-1"
+                />
+                <span
+                  style={{
+                    color: 'var(--color-warning)',
+                    fontWeight: 600,
+                    fontSize: '14px',
+                    minWidth: '40px',
+                    textAlign: 'right',
+                  }}
+                >
+                  {ev.duration || 1}s
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {ev.type === 'action' && (
+          <div className="ps-col-sm">
+            {ACTION_COMMAND_GROUPS.map(({ group, items }) => (
+              <div key={group} className="ps-col-xs">
+                <span className="storyboard-cmd-group">{group}</span>
+                <div className="ps-row-xs ps-wrap">
+                  {items.map(({ label, cmd }) => (
+                    <button
+                      key={cmd}
+                      type="button"
+                      onClick={() => updateEvent(selectedIndex, 'command', cmd)}
+                      className="storyboard-cmd-btn"
+                      title={cmd}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <input
+              type="text"
+              value={ev.command || ''}
+              onChange={e => updateEvent(selectedIndex, 'command', e.target.value)}
+              placeholder="@command [param=value]"
+              className="storyboard-field-input storyboard-field-input--mono"
+            />
+          </div>
+        )}
+
+        {ev.type === 'comment' && (
+          <div className="ps-col-sm">
+            <input
+              type="text"
+              value={ev.content || ''}
+              onChange={e => {
+                const v = e.target.value;
+                updateEvent(selectedIndex, 'content', v.startsWith('#') ? v : `# ${v}`);
+              }}
+              placeholder="# Comment or scene header"
+              className="storyboard-field-input storyboard-field-input--mono"
+              style={{ fontStyle: 'italic' }}
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="storyboard-root" onKeyDown={e => e.stopPropagation()}>
+      <div className="storyboard-scrubber">
+        <span>
+          Step {selectedIndex !== null ? selectedIndex + 1 : 1}/{events.length}
+        </span>
+        <input
+          type="range"
+          aria-label="Timeline step scrubber"
+          min={0}
+          max={Math.max(0, events.length - 1)}
+          value={selectedIndex !== null ? selectedIndex : 0}
+          onChange={e => selectIndex(Number(e.target.value))}
+          className="ps-flex-1"
+        />
+      </div>
+
+      <div className="storyboard-timeline">
+        {events.map((ev, idx) => renderEventCard(ev, idx))}
+
+        <div className="ps-rel">
+          <button onClick={() => setShowAddMenu(!showAddMenu)} className="storyboard-add-btn">
+            +
+          </button>
+          {showAddMenu && (
+            <div className="storyboard-add-menu">
+              {Object.entries(EVENT_VISUALS).map(([type, vis]) => (
+                <button
+                  key={type}
+                  onClick={() => addEvent(type)}
+                  className="storyboard-add-item"
+                  style={{ color: vis.color }}
+                >
+                  <span style={{ fontSize: '16px' }}>{vis.icon}</span>
+                  <span>{vis.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="storyboard-detail-wrap">{renderDetailEditor()}</div>
+    </div>
+  );
+}
+
+StoryboardEditor.propTypes = {
+  events: PropTypes.arrayOf(
+    PropTypes.shape({
+      type: PropTypes.string,
+      speaker: PropTypes.string,
+      content: PropTypes.string,
+      duration: PropTypes.number,
+      command: PropTypes.string,
+      meta: PropTypes.shape({
+        sprite: PropTypes.string,
+        expression: PropTypes.string,
+      }),
+    })
+  ).isRequired,
+  setEvents: PropTypes.func.isRequired,
+  setTextContent: PropTypes.func.isRequired,
+  serializeEvents: PropTypes.func.isRequired,
+  pushHistorySnapshot: PropTypes.func.isRequired,
+  portraitOptions: PropTypes.arrayOf(
+    PropTypes.shape({
+      label: PropTypes.string,
+      value: PropTypes.string,
+    })
+  ),
+  onSelectEvent: PropTypes.func,
+};

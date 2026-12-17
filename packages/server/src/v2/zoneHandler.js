@@ -122,7 +122,8 @@ export default class ZoneHandler {
     const client = this.clientManager.getClient(clientId);
     if (!client) return;
 
-    const { zoneId } = payload;
+    const { zoneId } = payload || {};
+    if (!zoneId || typeof zoneId !== 'string') return;
 
     if (!this.zones.has(zoneId)) {
       this.setZone(zoneId, new Set());
@@ -144,7 +145,8 @@ export default class ZoneHandler {
     const client = this.clientManager.getClient(clientId);
     if (!client) return;
 
-    const { zoneId, avatar } = payload;
+    const { zoneId, avatar } = payload || {};
+    if (!zoneId || typeof zoneId !== 'string') return;
     client.setAvatar(avatar);
 
     // Remove from previous zone if any
@@ -569,6 +571,9 @@ export default class ZoneHandler {
    * Releases resources and cleans up state.
    */
   destroy() {
+    this.zones?.clear?.();
     this.roomSnapshots?.clear?.();
+    this.zoneHosts?.clear?.();
+    this._rateState?.clear?.();
   }
 }
