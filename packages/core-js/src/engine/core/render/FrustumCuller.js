@@ -170,6 +170,8 @@ export default class FrustumCuller {
     this.renderManager = renderManager;
     this.frustum = new Frustum();
     this.enabled = true;
+    this._vpMatrix = new Float32Array(16);
+    this._scratchSphere = new BoundingSphere(new Vector(0, 0, 0), 0);
     this.debug = {
       totalObjects: 0,
       culledObjects: 0,
@@ -274,8 +276,12 @@ export default class FrustumCuller {
    */
   isSphereVisible(center, radius) {
     if (!this.enabled) return true;
-    const sphere = new BoundingSphere(center, radius);
-    return this.frustum.testSphere(sphere) !== 'outside';
+    const s = this._scratchSphere;
+    s.center.x = center.x ?? center[0] ?? 0;
+    s.center.y = center.y ?? center[1] ?? 0;
+    s.center.z = center.z ?? center[2] ?? 0;
+    s.radius = radius;
+    return this.frustum.testSphere(s) !== 'outside';
   }
 
   /**
@@ -321,7 +327,7 @@ export default class FrustumCuller {
    * @returns {Float32Array}
    */
   _multiplyMatrices(a, b) {
-    const result = new Float32Array(16);
+    const result = this._vpMatrix;
 
     for (let i = 0; i < 4; i++) {
       for (let j = 0; j < 4; j++) {

@@ -33,12 +33,12 @@
       "modes": ["explore", "tactics"],
       "manifestUrl": "/packages/demos/aether-chronicles/manifest.json",
       "manifestSha256": "f772dcf1d202468187f72dd2401ab5a5c54880d34f08c26460569e2e94770281",
-      "uncompressedMB": 0.61,
+      "uncompressedMB": 0.71,
       "armReady": true,
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
-      "archiveBytes": 494040,
-      "archiveSha256": "c759656bc0b13d0c99c8ffcf55169ee3a2d8facf6e5eb3684f83a533ab37ef51",
+      "archiveBytes": 602398,
+      "archiveSha256": "ef071088f3086acba425fb1d3d3eba6d6fa8fb1409601eb13e0f6a69b5858f30",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -73,12 +73,12 @@
       "modes": ["explore", "battle"],
       "manifestUrl": "/packages/demos/astral-sanctum/manifest.json",
       "manifestSha256": "58c4a45ca766a58e8ebfa05a590f17f286ad219fea431c1a833ed1717abf8b66",
-      "uncompressedMB": 0.8,
+      "uncompressedMB": 0.86,
       "armReady": true,
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
-      "archiveBytes": 551263,
-      "archiveSha256": "1a0d1b17bdd445eb4d8431b719c5c600524e46c4bb416c280e252bc2b322a2b3",
+      "archiveBytes": 616325,
+      "archiveSha256": "c5aaf7decc7e306b72ac107addf9c5d9b2c9cc02c7da08ec79c304aa4a04f7c7",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -116,7 +116,7 @@
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "archiveBytes": 2035502,
-      "archiveSha256": "fece8ae6c8896d29d9a832cad8f8fe1ec66345a43a7514a21e043d91840bd0c6",
+      "archiveSha256": "2bae22ec867e6f9c43a667d25cbee8f5a5a135573d634d5064786f69ee8e3dda",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
@@ -142,12 +142,12 @@
       "modes": ["adventure"],
       "manifestUrl": "/packages/demos/emberfall-haven/manifest.json",
       "manifestSha256": "3a5a41910a872549ce81a28114d4e0617625f7e2e183767e0e66a55bab833c8b",
-      "uncompressedMB": 2.97,
+      "uncompressedMB": 3.05,
       "armReady": true,
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 1405282,
-      "archiveSha256": "ed117caf2f41679d6336a04b42f77c41654a2709a0568af8120ad0f1839df157",
+      "archiveBytes": 1492172,
+      "archiveSha256": "af7ea4afd44de6ed7cb70ce602952dcd10d2cd823b6a4997d09c444a9816a47c",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -180,12 +180,12 @@
       "modes": ["explore", "fight", "tactics"],
       "manifestUrl": "/packages/demos/example-spritz/manifest.json",
       "manifestSha256": "f0c7bc8385b8d095a87e56dd845172431b16c8611c85007e7b80e94f8d4818d0",
-      "uncompressedMB": 15.69,
+      "uncompressedMB": 10.13,
       "armReady": true,
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
-      "archiveBytes": 12175117,
-      "archiveSha256": "1cb6c11e4382daf874c83ec34f54de6a127361b2ba95d56efa145f92fa2dd43c",
+      "archiveBytes": 8292370,
+      "archiveSha256": "d5289eacb07f7b63eafeb44710d70b6e0b161cbbe8e8901c59d4ad695a63e5c7",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -218,12 +218,12 @@
       "modes": ["multiplayer"],
       "manifestUrl": "/packages/demos/lantern-plaza-mp/manifest.json",
       "manifestSha256": "cfbe0cb7b7b07fea2aced339dfc8f0e9946f49b8010e6b9a728e8a8eb419f946",
-      "uncompressedMB": 0.73,
+      "uncompressedMB": 0.75,
       "armReady": true,
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "archiveBytes": 626560,
-      "archiveSha256": "af1c2903d5c2dedd3995cba5fe81defbae683b4406050367ed207178abbbc435",
+      "archiveBytes": 638161,
+      "archiveSha256": "97d747a804ca72de04fb2392472af487387d6f4e5f8aafef9a962a12f3271c12",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -249,12 +249,12 @@
       "modes": ["platformer"],
       "manifestUrl": "/packages/demos/skyward-citadel/manifest.json",
       "manifestSha256": "d64f1d9070df87e808369565ee0c8f462791f7c5f892d05d05c9572b6fcf6fdf",
-      "uncompressedMB": 1.56,
+      "uncompressedMB": 1.58,
       "armReady": true,
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 915729,
-      "archiveSha256": "bd9ee6fb12b29c3c03f30d6502294e2fa3c2302d0ff2a43cbb44d4b0001e6974",
+      "archiveBytes": 934190,
+      "archiveSha256": "bf42fad8807acc52478a9e429f7cb938ebbd967019daf382260040d8783f2373",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
@@ -287,12 +287,12 @@
       "modes": ["explore", "tactics"],
       "manifestUrl": "/packages/demos/verdant-sanctum/manifest.json",
       "manifestSha256": "a703e3f0d18a7136ae4de208a5e3286294a9322543852a83e2733d2ddce8905d",
-      "uncompressedMB": 1.37,
+      "uncompressedMB": 1.48,
       "armReady": true,
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 860397,
-      "archiveSha256": "105df3ca88f60f52a82de1a10521fd6a3149813a9d57ce31ac99afa38c11fe6f",
+      "archiveBytes": 973068,
+      "archiveSha256": "1a4efb253759ab2fc96bfcd495dff10ff5b08ac1820870a032e693cd761b1671",
       "sourcePath": "packages/demos/verdant-sanctum"
     },
     {
@@ -318,12 +318,12 @@
       "modes": ["adventure"],
       "manifestUrl": "/packages/demos/yuletide-nocturne/manifest.json",
       "manifestSha256": "ad5a832425ca7533a51c8df0d5f57a0c36dde7f5c596613a64a913b94206b4cf",
-      "uncompressedMB": 2.35,
+      "uncompressedMB": 2.5,
       "armReady": true,
       "archiveUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "pxzUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "archiveBytes": 1225551,
-      "archiveSha256": "2d796f502a6bbca0b58351cf2cabf77605caa27893e47cd0173a7b5fed89f24b",
+      "archiveBytes": 1378230,
+      "archiveSha256": "8505f7edff2c3ddbe60faa855bbd02a361b507b807851cc31c642273ba7d764b",
       "sourcePath": "packages/demos/yuletide-nocturne"
     }
   ],

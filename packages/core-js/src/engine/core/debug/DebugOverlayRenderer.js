@@ -361,6 +361,7 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     lights = [],
     atmosphere = null,
     emitters = [],
+    decals = [],
     triggerVolumes = [],
     modelMeshCache = null,
   } = scene;
@@ -546,6 +547,20 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
         ? em.pos
         : [0, 0, 1];
     renderDebugMarker(state, gl, info, ep, [0.28, 0.92, 0.84], { size: 0.34, height: 0.45 });
+  });
+
+  (decals || []).forEach(dec => {
+    if (!dec || typeof dec !== 'object') return;
+    const dp = Array.isArray(dec.pos) ? dec.pos : [0, 0, 0];
+    const col = Array.isArray(dec.color) ? dec.color : [0.45, 0.8, 1.0];
+    const is255 = col.some(c => typeof c === 'number' && c > 1);
+    const rgb = is255 ? [col[0] / 255, col[1] / 255, col[2] / 255] : col;
+    renderDebugMarker(state, gl, info, [dp[0] ?? 0, dp[1] ?? 0, (dp[2] ?? 0) + 0.02], rgb, {
+      size: Math.max(0.35, Number(dec.size) || 1.0),
+      height: 0.025,
+      alpha: Math.max(0.25, Math.min(0.85, Number(dec.opacity) || 0.7)),
+      unlit: true,
+    });
   });
 
   if (Array.isArray(triggerVolumes) && triggerVolumes.length > 0) {

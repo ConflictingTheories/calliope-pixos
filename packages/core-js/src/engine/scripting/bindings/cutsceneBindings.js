@@ -9,21 +9,21 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
   return {
     skip_cutscene: () => {
       try {
-        engine.cutsceneManager.skip();
+        engine?.cutsceneManager?.skip?.();
       } catch (e) {
         console.warn('Failed to skip cutscene', e);
       }
     },
     set_backdrop: backdrop => {
       try {
-        engine.cutsceneManager.setBackdrop({ backdrop });
+        engine?.cutsceneManager?.setBackdrop?.({ backdrop });
       } catch (e) {
         console.warn('Failed to set backdrop', e);
       }
     },
     show_cutout: (sprite, cutout, position = 'left') => {
       try {
-        engine.cutsceneManager.showCutout({ sprite, cutout, position });
+        engine?.cutsceneManager?.showCutout?.({ sprite, cutout, position });
       } catch (e) {
         console.warn('Failed to show cutout', e);
       }
@@ -86,14 +86,16 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
     },
     play_vfx: async vfxPathOrDef => {
       try {
+        const cm = engine?.cutsceneManager;
+        if (!cm) return false;
         const raw = toPlainVal(vfxPathOrDef);
         if (typeof raw === 'string') {
           const text = await loadPackageText(raw);
           if (text) {
             if (raw.toLowerCase().endsWith('.vfx.json')) {
-              await engine.cutsceneManager.playVfxTimeline(JSON.parse(text));
+              await cm.playVfxTimeline?.(JSON.parse(text));
             } else {
-              await engine.cutsceneManager.playPxc(text);
+              await cm.playPxc?.(text);
             }
             return true;
           }
@@ -101,7 +103,7 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
           return false;
         }
         if (raw && typeof raw === 'object') {
-          await engine.cutsceneManager.playVfxTimeline(raw);
+          await cm.playVfxTimeline?.(raw);
           return true;
         }
         return false;
@@ -112,6 +114,7 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
     },
     play_cutscene: async (cutscene, opts) => {
       try {
+        const cm = engine?.cutsceneManager;
         const plainOpts = opts && typeof opts === 'object' ? toPlainVal(opts) : null;
         const onEnd =
           typeof opts === 'function'
@@ -129,15 +132,15 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
           const scriptText = await loadPackageText(cutscene);
           if (scriptText) {
             if (cutscene.endsWith('.vfx.json')) {
-              await engine.cutsceneManager.playVfxTimeline(JSON.parse(scriptText));
+              await cm?.playVfxTimeline?.(JSON.parse(scriptText));
             } else {
-              await engine.cutsceneManager.playPxc(scriptText);
+              await cm?.playPxc?.(scriptText);
             }
           } else {
             console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
           }
         } else if (typeof cutscene === 'string' && cutscene.trimStart().startsWith('@')) {
-          await engine.cutsceneManager.playPxc(cutscene);
+          await cm?.playPxc?.(cutscene);
         } else if (envScope.zone?.playCutscene) {
           await envScope.zone.playCutscene(cutscene);
         } else {

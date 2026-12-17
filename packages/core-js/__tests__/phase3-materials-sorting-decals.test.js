@@ -2,10 +2,19 @@ import { describe, it, expect, vi } from 'vitest';
 import vs from '../src/engine/shaders/vs.js';
 import fs from '../src/engine/shaders/fs.js';
 import { resolveAtmosphereConfig } from '../src/engine/core/scene/atmospherePresets.js';
-import { SORT_LAYERS, resolveSortLayer } from '../src/engine/core/scene/zone/ZoneRenderer.js';
+import {
+  SORT_LAYERS,
+  resolveSortLayer,
+  spawnZoneEmitters,
+} from '../src/engine/core/scene/zone/ZoneRenderer.js';
+import { deactivateZone } from '../src/engine/core/scene/zone/ZoneLifecycle.js';
+import { loadMap } from '../src/engine/dynamic/map.js';
 import DecalManager, { DECAL_SHAPES } from '../src/engine/core/render/DecalManager.js';
+import FrustumCuller from '../src/engine/core/render/FrustumCuller.js';
 import RenderManager from '../src/engine/core/render/RenderManager.js';
+import { perspective, lookAt } from '../src/engine/utils/math/matrix4.js';
 import { createRenderBindings } from '../src/engine/scripting/bindings/cameraVfxBindings.js';
+import { createCutsceneBindings } from '../src/engine/scripting/bindings/cutsceneBindings.js';
 
 function createMockGl() {
   return {
@@ -261,6 +270,58 @@ describe('Phase 3: Hybrid PBR Materials, Unified Depth/Sort Layers, Decals & Pix
 
       expect(bindings.clear_decals()).toBe(true);
       expect(clear).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Declarative map decals lifecycle, FrustumCuller math & cutsceneBindings guard', () => {
+    it('preserves map.decals[] in loadMap() and spawns/cleans them on zone activation/deactivation', async () => {
+      const loaded = await loadMap(
+        {
+          bounds: [0, 0, 8, 8],
+          tileset: 'test',
+          decals: [{ id: 'sigil', shape: 'rune', pos: [3, 4, 0], size: 2 }],
+        },
+        [],
+        {}
+      );
+      expect(loaded.decals).toHaveLength(1);
+      expect(loaded.decals[0].id).toBe('sigil');
+
+      const dm = new DecalManager({ engine: { gl: createMockGl() } });
+      const zone = {
+        id: 'sanctum',
+        decals: loaded.decals,
+        emitters: [],
+        engine: { renderManager: { decalManager: dm } },
+      };
+      spawnZoneEmitters(zone);
+      expect(dm.decals.map(d => d.id)).toEqual(['zone:sanctum:sigil']);
+      deactivateZone(zone);
+      expect(dm.decals).toHaveLength(0);
+    });
+
+    it('keeps visible world-space chunks and culls off-screen chunks with flipped-Y projection', () => {
+      const proj = perspective(Math.PI / 4, 16 / 9, 0.1, 100);
+      proj[5] *= -1; // match RenderManager.initProjection Y-axis inversion
+      const view = lookAt([0, -15, 12], [0, 0, 0], [0, 0, 1]);
+      const culler = new FrustumCuller(null);
+      culler.update(proj, view);
+
+      expect(culler.isSphereVisible({ x: 0, y: 0, z: 0 }, 4)).toBe(true);
+      expect(culler.isSphereVisible({ x: 250, y: 250, z: 0 }, 4)).toBe(false);
+      expect(culler.isSphereVisible({ x: 0, y: -80, z: 0 }, 4)).toBe(false);
+    });
+
+    it('does not throw when engine.cutsceneManager is absent in cutsceneBindings', async () => {
+      const bindings = createCutsceneBindings({
+        engine: {},
+        envScope: {},
+        toPlainVal: v => v,
+        loadPackageText: async () => '@end',
+      });
+      expect(() => bindings.skip_cutscene()).not.toThrow();
+      expect(await bindings.play_vfx('vfx/test.vfx.json')).toBe(false);
+      await expect(bindings.play_cutscene('cutscenes/intro.pxc')).resolves.toBeUndefined();
     });
   });
 });

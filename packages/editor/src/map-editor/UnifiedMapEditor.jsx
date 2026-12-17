@@ -312,9 +312,7 @@ function UnifiedMapEditor({
         rawHeights = parsedMap.heights;
         rawAttributes = parsedMap.attributes;
         const metaOnly = { ...parsedMap };
-        delete metaOnly.cells;
-        delete metaOnly.heights;
-        delete metaOnly.attributes;
+        for (const k of ['cells', 'heights', 'attributes']) delete metaOnly[k];
         parsedMap = metaOnly;
       }
 
@@ -458,6 +456,7 @@ function UnifiedMapEditor({
           postProcessing: map?.postProcessing,
           viewMode,
           emitters: map?.emitters,
+          decals: Array.isArray(map?.decals) ? map.decals : [],
           triggerVolumes: Array.isArray(map?.triggerVolumes) ? map.triggerVolumes : [],
           modelMeshCache: pkg.modelMeshCacheRef.current,
         }
@@ -484,6 +483,7 @@ function UnifiedMapEditor({
       map?.postProcessing,
       viewMode,
       map?.emitters,
+      map?.decals,
       map?.triggerVolumes,
       pkg.modelMeshVersion,
       atlasImage,

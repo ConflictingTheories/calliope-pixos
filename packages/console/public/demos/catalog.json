@@ -12,7 +12,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 0.61,
+    "uncompressedMB": 0.71,
     "armReady": true,
     "tags": [
       "Sci-Fantasy Tactical RPG",
@@ -36,7 +36,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 0.8,
+    "uncompressedMB": 0.86,
     "armReady": true,
     "tags": [
       "Flagship",
@@ -86,7 +86,7 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 2.97,
+    "uncompressedMB": 3.05,
     "armReady": true,
     "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
@@ -103,7 +103,7 @@
     "manifest": "../demos/example-spritz/manifest.json",
     "pxzUrl": "../demos/example-spritz/elemental-trials.pxz",
     "zones": 15,
-    "uncompressedMB": 15.69,
+    "uncompressedMB": 10.13,
     "armReady": true,
     "tags": [
       "Classic Elemental Adventure RPG",
@@ -127,7 +127,7 @@
     "manifest": "../demos/lantern-plaza-mp/manifest.json",
     "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
     "zones": 2,
-    "uncompressedMB": 0.73,
+    "uncompressedMB": 0.75,
     "armReady": true,
     "tags": [
       "Multiplayer Guild Hub & Arena",
@@ -151,7 +151,7 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 1.56,
+    "uncompressedMB": 1.58,
     "armReady": true,
     "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
@@ -168,7 +168,7 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 1.37,
+    "uncompressedMB": 1.48,
     "armReady": true,
     "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   },
@@ -185,7 +185,7 @@
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 2.35,
+    "uncompressedMB": 2.5,
     "armReady": true,
     "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   }

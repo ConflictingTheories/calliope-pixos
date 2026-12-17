@@ -160,6 +160,8 @@ export async function loadMap(json, cells, zip, heights = null) {
     vfxHooks: json.vfxHooks ?? null,
     // persistent zone particle emitters
     emitters: json.emitters ?? null,
+    // declarative projected ground decals
+    decals: Array.isArray(json.decals) ? json.decals : null,
     // zone portals metadata
     portals: json.portals ?? null,
     // select Trigger
