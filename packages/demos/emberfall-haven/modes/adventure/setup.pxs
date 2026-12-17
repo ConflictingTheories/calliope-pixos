@@ -86,11 +86,11 @@ pixos.register_mode('adventure', {
     local world = pixos.get_world()
     local curZone = (world and pixos.from(world, 'currentZoneId')) or 'lantern_square'
     if curZone == 'lantern_square' and pixos.camera_focus then
-      pixos.camera_focus(7.4, 6.8, 2.35, {
-        yaw = -45,
-        pitch = 60,
-        distance = 28.2,
-        fov = 26,
+      pixos.camera_focus(7.2, 7.1, 2.45, {
+        yaw = -43,
+        pitch = 65,
+        distance = 26.4,
+        fov = 25,
         instant = true,
       })
     else

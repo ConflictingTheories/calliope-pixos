@@ -7,7 +7,7 @@ map_Kd Textures/diorama_buildings.png
 map_Ke Textures/diorama_buildings_emissive.png
 
 newmtl mat_props
-Kd 1.0 1.0 1.0
+Kd 1.14 1.15 1.18
 Ks 0.06 0.06 0.08
 Ns 12
 map_Kd Textures/diorama_props.png
@@ -32,7 +32,7 @@ Ks 0.32 0.34 0.38
 Ns 28
 
 newmtl mat_glow_warm
-Kd 1.0 0.72 0.30
-Ke 0.78 0.38 0.09
+Kd 1.0 0.74 0.30
+Ke 1.25 0.62 0.16
 Ks 0.0 0.0 0.0
 Ns 4
