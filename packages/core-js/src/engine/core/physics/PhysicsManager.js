@@ -636,8 +636,16 @@ export default class PhysicsManager {
     for (const other of collisions) {
       if (!other.getAABB) continue;
 
-      // Skip resolution for triggers
-      if (body.isTrigger || other.isTrigger) {
+      // Skip resolution for triggers, non-blocking entities, and stationary NPCs
+      if (
+        body.isTrigger ||
+        other.isTrigger ||
+        body.blocking === false ||
+        other.blocking === false ||
+        body.contactMode === 'none' ||
+        other.contactMode === 'none' ||
+        body._immovableNPC
+      ) {
         continue;
       }
 

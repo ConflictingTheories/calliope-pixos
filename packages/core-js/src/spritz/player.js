@@ -99,6 +99,27 @@ async function readZipEntry(entry, type = 'string') {
   return dataPromise;
 }
 
+function collectZipEntries(zip, regex) {
+  if (!zip || !zip.root) return [];
+  const matches = [];
+  const walk = (node, prefix = '') => {
+    for (const child of node?.children || []) {
+      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+      const p = (child.fullName?.includes('/') ? child.fullName : parentPath).replace(/^\/+/, '');
+      if (child.directory) {
+        walk(child, parentPath);
+      } else if (regex.test(p)) {
+        matches.push({
+          name: p,
+          async: type => readZipEntry(child, type),
+        });
+      }
+    }
+  };
+  walk(zip.root);
+  return matches;
+}
+
 /**
  * Handles as package ZIP.
  * @param {JSZip} zip - ZIP.
@@ -107,9 +128,12 @@ async function readZipEntry(entry, type = 'string') {
 function asPackageZip(zip) {
   if (zip && typeof zip.file === 'function') return zip;
   return {
-    file: path => {
-      const entry = findZipEntry(zip, path);
-      return entry ? { async: type => readZipEntry(entry, type) } : null;
+    file: pathOrRegex => {
+      if (pathOrRegex instanceof RegExp) {
+        return collectZipEntries(zip, pathOrRegex);
+      }
+      const entry = findZipEntry(zip, pathOrRegex);
+      return entry ? { name: String(pathOrRegex), async: type => readZipEntry(entry, type) } : null;
     },
     has: async path => Boolean(findZipEntry(zip, path)),
   };
@@ -539,9 +563,24 @@ export default class SpritzPlayer extends DynamicSpritz {
 
         const z = new Zone(mapId, world);
         await z.loadZoneFromZip(mapJson, cellsJson, adapter, true, { deferMode: true });
+        z._active = true;
         world.zoneDict[mapId] = z;
-        world.zoneList.push(z);
+        if (!world.zoneList.includes(z)) world.zoneList.push(z);
         world.currentZoneId = mapId;
+        world._syncActiveZoneEntities?.(z);
+        world._bindCameraForZone?.(z);
+
+        // If no avatar/bound target exists in the tested scene, frame the zone's
+        // center so the preview camera never points into empty void.
+        const cam = engine?.renderManager?.camera;
+        if (cam && !cam.getBoundTarget?.()) {
+          const bx = z.bounds?.[0] ?? 0;
+          const by = z.bounds?.[1] ?? 0;
+          const w = z.size?.[0] ?? 16;
+          const h = z.size?.[1] ?? 16;
+          cam.setTarget?.([bx + w * 0.5, by + h * 0.5, 0]);
+        }
+
         if (z.mode) await z.loadMode(z.mode);
         // Play any zone audio
         if (z.audio) z.audio.playAudio();

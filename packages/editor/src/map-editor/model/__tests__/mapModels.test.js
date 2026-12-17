@@ -87,15 +87,28 @@ describe('mapModels helpers', () => {
     expect(clips).toEqual([{ index: 0, name: 'FloatUp', channels: 1, duration: 2 }]);
   });
 
-  it('parses .obj geometry into normalized preview triangle buffers', () => {
-    const objText = ['v 0 0 0', 'v 2 0 0', 'v 2 2 0', 'v 0 2 0', 'f 1 2 3 4'].join('\n');
+  it('parses .obj geometry into canonical Y-up preview buffers matching ModelObject scale & MTL colors', () => {
+    const objText = [
+      'usemtl wood',
+      'v 0 0 0',
+      'v 2 0 0',
+      'v 2 4 0',
+      'v 0 4 0',
+      'f 1 2 3 4',
+    ].join('\n');
+    const mtlText = 'newmtl wood\nKd 0.6 0.4 0.2\n';
 
-    const mesh = parseObjPreviewMesh(objText);
+    const mesh = parseObjPreviewMesh(objText, mtlText);
     expect(mesh).not.toBeNull();
     // Quad triangulated into 2 triangles = 6 vertices
     expect(mesh.vertexCount).toBe(6);
     expect(mesh.positions.length).toBe(18);
     expect(mesh.normals.length).toBe(18);
+    // Matches ModelObject OBJ normalization: 1 / max(spanX=2, spanY=4, spanZ=0.001) = 0.25
+    expect(mesh.modelSpace).toBe('y-up');
+    expect(mesh.normScale).toBeCloseTo(0.25, 5);
+    expect(mesh.submeshes).toHaveLength(1);
+    expect(mesh.submeshes[0].baseColor).toEqual([0.6, 0.4, 0.2]);
   });
 
   it('parses .gltf preview mesh and evaluates LINEAR looping animations', () => {

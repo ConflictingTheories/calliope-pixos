@@ -37,37 +37,137 @@ import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
 
 /**
+ * Reads a zip.js FS entry in the requested format without re-archiving the package.
+ * @param {Record<string, any>} entry
+ * @param {string} [type='string']
+ * @returns {Promise<any>}
+ */
+async function readFsEntry(entry, type = 'string') {
+  if (type === 'string' && typeof entry.getText === 'function') {
+    return entry.getText();
+  }
+  if (entry?.data?.getData) {
+    const stream = new TransformStream();
+    const response = new Response(stream.readable);
+    let dataPromise;
+    switch (type) {
+      case 'arraybuffer':
+      case 'arrayBuffer':
+        dataPromise = response.arrayBuffer();
+        break;
+      case 'blob':
+        dataPromise = response.blob();
+        break;
+      case 'uint8array':
+        dataPromise = response.arrayBuffer().then(buf => new Uint8Array(buf));
+        break;
+      default:
+        dataPromise = response.text();
+    }
+    await entry.data.getData(stream.writable);
+    return dataPromise;
+  }
+  return null;
+}
+
+/**
+ * Wraps a zip.js FS tree in a zero-copy JSZip-compatible adapter (supporting
+ * string lookup, RegExp queries, and hot-reload text overrides) so Studio
+ * Playtest launches immediately without re-compressing and re-unzipping the
+ * entire .pxz package on every run.
+ * @param {Record<string, any>} zip
+ * @returns {Record<string, any>|null}
+ */
+function createLiveZipAdapter(zip) {
+  if (!zip || typeof zip.file === 'function') return zip;
+  if (!zip.root) return null;
+
+  const overrides = new Map();
+  const entryByPath = new Map();
+  const walk = (node, prefix = '') => {
+    for (const child of node?.children || []) {
+      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+      const fullPath = (child.fullName?.includes('/') ? child.fullName : parentPath).replace(
+        /^\/+/,''
+      );
+      if (child.directory) {
+        walk(child, parentPath);
+      } else if (fullPath) {
+        entryByPath.set(fullPath, child);
+      }
+    }
+  };
+  walk(zip.root);
+
+  const makeStringHandle = (name, text) => ({
+    name,
+    async: async type => {
+      if (type === 'arraybuffer' || type === 'arrayBuffer') {
+        return new TextEncoder().encode(text).buffer;
+      }
+      if (type === 'blob') return new Blob([text]);
+      if (type === 'uint8array') return new TextEncoder().encode(text);
+      return text;
+    },
+  });
+
+  const resolvePath = target => {
+    const clean = String(target || '').replace(/^\/+/, '');
+    if (!clean) return null;
+    if (overrides.has(clean)) return { path: clean, override: overrides.get(clean) };
+    if (entryByPath.has(clean)) return { path: clean, entry: entryByPath.get(clean) };
+    const suffix = `/${clean}`;
+    for (const [p, entry] of entryByPath.entries()) {
+      if (p.endsWith(suffix)) return { path: p, entry };
+    }
+    return null;
+  };
+
+  return {
+    file(pathOrRegex, content) {
+      if (typeof pathOrRegex === 'string' && content !== undefined) {
+        overrides.set(pathOrRegex.replace(/^\/+/, ''), String(content));
+        return this;
+      }
+      if (pathOrRegex instanceof RegExp) {
+        const results = [];
+        const seen = new Set();
+        for (const [p, text] of overrides.entries()) {
+          if (pathOrRegex.test(p)) {
+            seen.add(p);
+            results.push(makeStringHandle(p, text));
+          }
+        }
+        for (const [p, entry] of entryByPath.entries()) {
+          if (!seen.has(p) && pathOrRegex.test(p)) {
+            results.push({ name: p, async: type => readFsEntry(entry, type) });
+          }
+        }
+        return results;
+      }
+      const hit = resolvePath(pathOrRegex);
+      if (!hit) return null;
+      if (hit.override !== undefined) return makeStringHandle(hit.path, hit.override);
+      return { name: hit.path, async: type => readFsEntry(hit.entry, type) };
+    },
+    async has(path) {
+      return Boolean(resolvePath(path));
+    },
+  };
+}
+
+/**
  * Reads package text.
  * @param {JSZip} zip - ZIP.
  * @param {string} path - Path.
- * @returns {Promise<null>}
+ * @returns {Promise<string|null>}
  */
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
   if (entry?.async) return entry.async('string');
-
-  const findEntry = (node, target, prefix = '') => {
-    for (const child of node?.children || []) {
-      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
-      const fullPath = child.fullName?.includes('/') ? child.fullName : parentPath;
-      if (fullPath === target || fullPath.endsWith(target)) return child;
-      if (child.directory) {
-        const found = findEntry(child, target, parentPath);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-  const fsEntry = findEntry(zip?.root || zip, path);
-  if (!fsEntry) return null;
-  if (typeof fsEntry.getText === 'function') return fsEntry.getText();
-  if (fsEntry.data?.getData) {
-    const stream = new TransformStream();
-    const text = new Response(stream.readable).text();
-    await fsEntry.data.getData(stream.writable);
-    return text;
-  }
-  return null;
+  const adapter = createLiveZipAdapter(zip);
+  const adapted = adapter?.file?.(path);
+  return adapted?.async ? adapted.async('string') : null;
 }
 
 /**
@@ -122,29 +222,47 @@ export default function SceneTest({
     setActiveMode(mode || '__map_default__');
   }, [mode]);
 
-  // Live FPS telemetry while playtesting
+  // Suspend background Studio WebGL viewports while playtest is active so two
+  // full WebGL2 pipelines (shadow map + HDR/MSAA/Bloom FBOs) never contend for the GPU.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    window.__PIXOS_PLAYTEST_ACTIVE__ = true;
+    window.dispatchEvent(new CustomEvent('pixos:playtest-active', { detail: { active: true } }));
+    return () => {
+      window.__PIXOS_PLAYTEST_ACTIVE__ = false;
+      window.dispatchEvent(new CustomEvent('pixos:playtest-active', { detail: { active: false } }));
+    };
+  }, []);
+
+  // Live FPS telemetry sampled from engine.frameCount on a 500ms interval (zero
+  // duplicate rAF loop and zero React re-renders unless DevTools drawer is open).
+  const fpsBadgeRef = useRef(null);
+  const fpsValueRef = useRef(null);
   useEffect(() => {
     if (status !== 'running' || paused) {
-      setFps(null);
+      fpsValueRef.current = null;
+      if (fpsBadgeRef.current) fpsBadgeRef.current.textContent = '';
+      if (showDevTools) setFps(null);
       return undefined;
     }
-    let rafId = null;
-    let frames = 0;
-    let last = performance.now();
-    const tick = now => {
-      frames += 1;
-      if (now - last >= 500) {
-        setFps(Math.round((frames * 1000) / (now - last)));
-        frames = 0;
-        last = now;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      if (rafId != null) cancelAnimationFrame(rafId);
-    };
-  }, [status, paused]);
+    let lastFrames = engineRef.current?.frameCount || 0;
+    let lastTime = performance.now();
+    const timer = setInterval(() => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      const now = performance.now();
+      const elapsed = now - lastTime;
+      if (elapsed <= 0) return;
+      const currFrames = eng.frameCount || 0;
+      const nextFps = Math.max(0, Math.round(((currFrames - lastFrames) * 1000) / elapsed));
+      lastFrames = currFrames;
+      lastTime = now;
+      fpsValueRef.current = nextFps;
+      if (fpsBadgeRef.current) fpsBadgeRef.current.textContent = `${nextFps} FPS`;
+      if (showDevTools) setFps(nextFps);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [status, paused, showDevTools]);
 
   // Escape key closes Play mode (unless dialogue/menu/cutscene/results is open; Shift+Escape always exits)
   useEffect(() => {
@@ -181,14 +299,44 @@ export default function SceneTest({
     }
   }, [status]);
 
-  // Capture live engine logs during playtest
+  // Buffer live engine logs in a ref and flush on a throttled cadence so noisy
+  // runtime logs never force per-message React re-renders of the playtest stage.
+  const logsRef = useRef([]);
+  const logCountRef = useRef(null);
+  const showLogsRef = useRef(showLogs);
+  showLogsRef.current = showLogs;
+
   useEffect(() => {
+    let flushTimer = null;
+    const flush = () => {
+      flushTimer = null;
+      if (logCountRef.current) {
+        logCountRef.current.textContent = `Logs (${logsRef.current.length})`;
+      }
+      if (showLogsRef.current) {
+        setLogs(logsRef.current.slice());
+      }
+    };
     const onLog = msg => {
-      setLogs(prev => [...prev.slice(-199), msg]);
+      const buf = logsRef.current;
+      buf.push(msg);
+      if (buf.length > 200) buf.splice(0, buf.length - 200);
+      if (!flushTimer) {
+        flushTimer = setTimeout(flush, 250);
+      }
     };
     addLogListener(onLog);
-    return () => removeLogListener(onLog);
+    return () => {
+      removeLogListener(onLog);
+      if (flushTimer) clearTimeout(flushTimer);
+    };
   }, []);
+
+  useEffect(() => {
+    if (showLogs) {
+      setLogs(logsRef.current.slice());
+    }
+  }, [showLogs]);
 
   const togglePause = useCallback(() => {
     const eng = engineRef.current;
@@ -204,6 +352,8 @@ export default function SceneTest({
   const handleRestart = useCallback(() => {
     setPaused(false);
     setError(null);
+    logsRef.current = [];
+    if (logCountRef.current) logCountRef.current.textContent = 'Logs (0)';
     setLogs([]);
     setRunKey(k => k + 1);
   }, []);
@@ -319,8 +469,8 @@ export default function SceneTest({
 
         const player = new SpritzPlayer();
 
-        let runtimeZip = zip;
-        if (zip && typeof zip.file !== 'function') {
+        let runtimeZip = createLiveZipAdapter(zip);
+        if (!runtimeZip && zip && typeof zip.file !== 'function') {
           if (typeof zip.exportUint8Array === 'function') {
             const bytes = await zip.exportUint8Array();
             runtimeZip = await JSZip.loadAsync(bytes);
@@ -329,28 +479,30 @@ export default function SceneTest({
             runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
           }
         }
+        if (!runtimeZip) runtimeZip = zip;
         if (cancelled) {
           teardownLocalEngine();
           return;
         }
         runtimeZipRef.current = runtimeZip;
 
+        let parsedManifestDoc = null;
         let manifestTheme = null;
         let manifestHud = null;
         try {
           const manifestText = await readPackageText(runtimeZip, 'manifest.json');
           if (manifestText) {
-            const parsedManifest = JSON.parse(manifestText);
-            manifestTheme = parsedManifest.theme || null;
-            manifestHud = parsedManifest.hud || null;
-            const mapList = (parsedManifest.maps || [])
+            parsedManifestDoc = JSON.parse(manifestText);
+            manifestTheme = parsedManifestDoc.theme || null;
+            manifestHud = parsedManifestDoc.hud || null;
+            const mapList = (parsedManifestDoc.maps || [])
               .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
               .filter(Boolean);
-            const modeList = (parsedManifest.modes || [])
+            const modeList = (parsedManifestDoc.modes || [])
               .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
               .filter(Boolean);
             if (!cancelled) {
-              const res = parsedManifest.settings?.resolution;
+              const res = parsedManifestDoc.settings?.resolution;
               if (Array.isArray(res) && Number(res[0]) > 0 && Number(res[1]) > 0) {
                 const ratio = Number(res[0]) / Number(res[1]);
                 if (Math.abs(ratio - 16 / 9) < 0.08) setAspectPreset('16:9');
@@ -378,9 +530,12 @@ export default function SceneTest({
         const effectiveMode = effectiveModeFromState;
 
         if (runtimeZip && scope === 'game') {
-          const manifestText = await readPackageText(runtimeZip, 'manifest.json');
-          if (!manifestText) throw new Error('Package has no root manifest.json');
-          const manifest = SpritzPlayer.prepareManifest(JSON.parse(manifestText)).manifest;
+          const manifestText = parsedManifestDoc
+            ? null
+            : await readPackageText(runtimeZip, 'manifest.json');
+          const rawManifest = parsedManifestDoc || (manifestText ? JSON.parse(manifestText) : null);
+          if (!rawManifest) throw new Error('Package has no root manifest.json');
+          const manifest = SpritzPlayer.prepareManifest(rawManifest).manifest;
           player.bundleGame = { zip: runtimeZip, manifest };
         } else if (runtimeZip && effectiveMapId) {
           const mapPath = `maps/${effectiveMapId}/map.json`;
@@ -392,6 +547,9 @@ export default function SceneTest({
           const mapJson = mapText ? JSON.parse(mapText) : null;
           if (mapJson && effectiveMode) mapJson.mode = effectiveMode;
           const cellsJson = cellsText ? JSON.parse(cellsText) : null;
+          if (parsedManifestDoc) {
+            player.manifest = parsedManifestDoc;
+          }
           player.bundleZip = runtimeZip;
           player.bundleMap = { id: effectiveMapId, mapJson, cellsJson };
         }
@@ -437,9 +595,21 @@ export default function SceneTest({
         }
 
         // Sync WebGL + HUD canvas dimensions and start the main game loop.
+        // Coalesce ResizeObserver callbacks via rAF so layout changes never rebuild
+        // HDR/MSAA/Bloom FBOs multiple times in one frame.
         engine.handleResize?.();
+        requestAnimationFrame(() => {
+          if (!cancelled && !disposed) engine.handleResize?.();
+        });
         if (typeof ResizeObserver !== 'undefined') {
-          resizeObserver = new ResizeObserver(() => engine.handleResize?.());
+          let resizeRaf = null;
+          resizeObserver = new ResizeObserver(() => {
+            if (resizeRaf != null) return;
+            resizeRaf = requestAnimationFrame(() => {
+              resizeRaf = null;
+              if (!cancelled && !disposed) engine.handleResize?.();
+            });
+          });
           resizeObserver.observe(canvas);
         }
         setEngineInstance(engine);
@@ -563,13 +733,14 @@ export default function SceneTest({
             {status === 'running' && !paused && (
               <span className="ps-badge ps-badge-live">● LIVE</span>
             )}
-            {status === 'running' && !paused && fps != null && (
+            {status === 'running' && !paused && (
               <span
+                ref={fpsBadgeRef}
                 className="ps-badge"
                 title="Playtest frame rate"
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
-                {fps} FPS
+                {fpsValueRef.current != null ? `${fpsValueRef.current} FPS` : ''}
               </span>
             )}
             {status === 'running' && paused && <span className="ps-badge">PAUSED</span>}
@@ -682,7 +853,7 @@ export default function SceneTest({
               title="Toggle Runtime Logs"
             >
               <Terminal size={13} />
-              Logs ({logs.length})
+              <span ref={logCountRef}>Logs ({logsRef.current.length})</span>
             </button>
             <button type="button" className="ps-btn ps-btn-danger" onClick={onClose}>
               <Square size={12} />
@@ -830,7 +1001,11 @@ export default function SceneTest({
                 <button
                   type="button"
                   className="ps-btn-icon"
-                  onClick={() => setLogs([])}
+                  onClick={() => {
+                    logsRef.current = [];
+                    if (logCountRef.current) logCountRef.current.textContent = 'Logs (0)';
+                    setLogs([]);
+                  }}
                   title="Clear logs"
                 >
                   <X size={13} />

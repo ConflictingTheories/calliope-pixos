@@ -10,26 +10,20 @@
 
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { initWebGL2, resizeCanvas, createMat4, perspective, ortho, lookAt } from './webglUtils.js';
+import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
+import { initWebGL2, resizeCanvas } from './webglUtils.js';
 
 const MIN_DISTANCE = 3;
 const MAX_DISTANCE = 160;
-const MIN_PERSPECTIVE_TILT = 0.08;
-const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
+const MIN_PERSPECTIVE_TILT = (8 * Math.PI) / 180;
+const MAX_PERSPECTIVE_TILT = (85 * Math.PI) / 180;
+const DEFAULT_ELEVATION_RAD = ((90 - 42) * Math.PI) / 180; // Matches Console's 42° isometric pitch
 
 /**
  * Build the camera position and matrices for a given camera + projection.
- * Exported (pure) so other tools and tests can share the exact convention
- * the canvas uses — this is what keeps 2D/3D picking in sync with rendering.
- *
- * Conventions (shared by every PixoSpritz 3D tool, including the model viewer):
- *  - maps are row-major: cells[y][x], row 0 is the TOP of the map
- *  - the 2D view is a top-down orthographic map; the canvas hands picking a
- *    plain screen position and the tool maps it to a cell directly
- *  - the 3D view is a Y-up perspective camera: angleY is yaw around +Y and
- *    angleX is pitch (positive = camera above the target, looking down), so
- *    dragging down raises the camera and the horizon drops. This is the
- *    "right/down" orbit that feels natural on every 3D tool.
+ * Delegates to core-js's canonical `buildViewportCameraMatrices` so the Studio
+ * Map Editor viewport matches Console (`RenderManager` + `CameraManager`) 1-to-1
+ * with +X right, +Y down (row 0 at top), and +Z up (no mirroring).
  * @param {Camera} camera - Camera.
  * @param {string} viewMode - View mode.
  * @param {number} viewportWidth - Viewport width.
@@ -37,48 +31,7 @@ const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
  * @returns {{ projectionMatrix: Float32Array|number[], viewMatrix: Float32Array|number[], cameraPos: Array<any>, aspect: number }}
  */
 export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHeight) {
-  const aspect = viewportWidth && viewportHeight ? viewportWidth / viewportHeight : 1;
-  const projectionMatrix = createMat4();
-  if (viewMode === '2D') {
-    const size = camera.distance * 0.5;
-    // Flip bottom/top so row 0 (smaller Y) is at the top of the viewport and
-    // atlas textures render right-side up.
-    ortho(projectionMatrix, -size * aspect, size * aspect, size, -size, 0.1, 1000.0);
-  } else {
-    perspective(projectionMatrix, Math.PI / 4, aspect, 0.1, 1000.0);
-  }
-
-  let camX, camY, camZ;
-  if (viewMode === '2D') {
-    camX = camera.centerX;
-    camY = camera.centerY;
-    // Keep camZ fixed high above terrain so zooming in does not clip tall tiles.
-    camZ = 200;
-  } else {
-    // Y-up sphere: +X right, +Y forward on the ground plane, +Z = look height.
-    camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
-    camY = camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
-    camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
-  }
-
-  const viewMatrix = createMat4();
-  if (viewMode === '2D') {
-    lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, 1, 0]);
-  } else {
-    lookAt(
-      viewMatrix,
-      [camX, camY, camZ],
-      [camera.centerX, camera.centerY, camera.centerZ],
-      [0, 0, 1]
-    );
-  }
-
-  return {
-    projectionMatrix,
-    viewMatrix,
-    cameraPos: [camX, camY, camZ],
-    aspect,
-  };
+  return buildViewportCameraMatrices(camera, viewMode, viewportWidth, viewportHeight);
 }
 
 /**
@@ -124,8 +77,8 @@ export default function WebGL3DCanvas({
   const defaultCamera = useMemo(
     () => ({
       distance: initialCamera.distance ?? 25,
-      angleX: initialCamera.angleX ?? 0.65,
-      angleY: initialCamera.angleY ?? 0.5,
+      angleX: initialCamera.angleX ?? DEFAULT_ELEVATION_RAD,
+      angleY: initialCamera.angleY ?? 0,
       centerX: initialCamera.centerX ?? 8.5,
       centerY: initialCamera.centerY ?? 9.5,
       centerZ: initialCamera.centerZ ?? 0,
@@ -264,13 +217,49 @@ export default function WebGL3DCanvas({
   };
 
   useEffect(() => {
-    const tick = () => {
-      renderRef.current?.();
-      animationFrameRef.current = requestAnimationFrame(tick);
+    let active = true;
+    const shouldPause = () =>
+      Boolean(
+        (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+          (typeof document !== 'undefined' && document.hidden)
+      );
+
+    const stopLoop = () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
     };
-    tick();
+
+    const tick = () => {
+      animationFrameRef.current = null;
+      if (!active || shouldPause()) return;
+      const canvas = canvasRef.current;
+      if (canvas && (canvas.clientWidth > 0 || canvas.width > 0)) {
+        renderRef.current?.();
+      }
+      if (active && !shouldPause()) {
+        animationFrameRef.current = requestAnimationFrame(tick);
+      }
+    };
+
+    const syncPause = () => {
+      if (!active) return;
+      if (shouldPause()) {
+        stopLoop();
+      } else if (!animationFrameRef.current) {
+        tick();
+      }
+    };
+
+    syncPause();
+    window.addEventListener('pixos:playtest-active', syncPause);
+    document.addEventListener('visibilitychange', syncPause);
     return () => {
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      active = false;
+      window.removeEventListener('pixos:playtest-active', syncPause);
+      document.removeEventListener('visibilitychange', syncPause);
+      stopLoop();
     };
   }, [onRender, showGrid]);
 
@@ -278,7 +267,7 @@ export default function WebGL3DCanvas({
   const panBy = useCallback((dxPixels, dyPixels) => {
     setCamera(prev => {
       const mode = viewModeRef.current;
-      const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.006;
+      const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.004;
       if (mode === '2D') {
         // 2D is a top-down grab pan (row 0 at top, +Y downward on screen).
         return {
@@ -287,17 +276,16 @@ export default function WebGL3DCanvas({
           centerY: prev.centerY - dyPixels * speed,
         };
       }
-      // Y-up ground plane: right vector from yaw, forward vector toward the
-      // target. Screen-up drags push the map away, so the grabbed ground point
-      // follows the pointer.
-      const rightX = Math.cos(prev.angleY + Math.PI / 2);
-      const rightY = Math.sin(prev.angleY + Math.PI / 2);
-      const forwardX = -Math.cos(prev.angleY);
-      const forwardY = -Math.sin(prev.angleY);
+      // Canonical Z-up screen-aligned ground plane basis matching CameraManager._rebuildViewMatrix():
+      // row 0 (screen right) = (cos(yaw), -sin(yaw)), row 1 (screen down) = (sin(yaw), cos(yaw)).
+      const rightX = Math.cos(prev.angleY);
+      const rightY = -Math.sin(prev.angleY);
+      const downX = Math.sin(prev.angleY);
+      const downY = Math.cos(prev.angleY);
       return {
         ...prev,
-        centerX: prev.centerX - rightX * dxPixels * speed - forwardX * dyPixels * speed,
-        centerY: prev.centerY - rightY * dxPixels * speed - forwardY * dyPixels * speed,
+        centerX: prev.centerX - (rightX * dxPixels + downX * dyPixels) * speed,
+        centerY: prev.centerY - (rightY * dxPixels + downY * dyPixels) * speed,
       };
     });
   }, []);

@@ -236,7 +236,7 @@
     {
       "walkable": true,
       "elevationType": "stairs",
-      "stairsDir": "N",
+      "stairsDir": "S",
       "upperZ": 2.5
     },
     {
@@ -289,8 +289,8 @@
     {
       "walkable": true,
       "elevationType": "stairs",
-      "stairsDir": "N",
-      "upperZ": 1.8
+      "stairsDir": "S",
+      "upperZ": 1.98
     },
     {
       "walkable": true
@@ -342,8 +342,8 @@
     {
       "walkable": true,
       "elevationType": "stairs",
-      "stairsDir": "E",
-      "upperZ": 1.8
+      "stairsDir": "S",
+      "upperZ": 1.45
     },
     {
       "walkable": true
@@ -365,83 +365,21 @@
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
-      "invisible": true,
-      "underpassWalkable": false
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    },
-    {
-      "walkable": true
-    }
-  ],
-  [
-    {
-      "walkable": false
-    },
-    {
-      "walkable": true,
-      "elevationType": "bridge",
-      "upperZ": 1,
-      "invisible": true,
-      "underpassWalkable": false
-    },
-    {
-      "walkable": true,
-      "elevationType": "bridge",
-      "upperZ": 1,
-      "invisible": true,
-      "underpassWalkable": false
-    },
-    {
-      "walkable": true,
-      "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
@@ -484,10 +422,72 @@
   ],
   [
     {
+      "walkable": false
+    },
+    {
+      "walkable": true,
+      "elevationType": "bridge",
+      "upperZ": 1.0,
+      "invisible": true,
+      "underpassWalkable": false
+    },
+    {
+      "walkable": true,
+      "elevationType": "bridge",
+      "upperZ": 1.0,
+      "invisible": true,
+      "underpassWalkable": false
+    },
+    {
+      "walkable": true,
+      "elevationType": "bridge",
+      "upperZ": 1.0,
+      "invisible": true,
+      "underpassWalkable": false
+    },
+    {
       "walkable": true
     },
     {
       "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
     },
     {
       "walkable": true
@@ -534,10 +534,10 @@
   ],
   [
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
       "walkable": true
@@ -576,18 +576,18 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     }
   ],
   [
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
       "walkable": true
@@ -619,14 +619,14 @@
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
@@ -634,18 +634,18 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     }
   ],
   [
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
       "walkable": true
@@ -677,14 +677,14 @@
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
     {
       "walkable": true,
       "elevationType": "bridge",
-      "upperZ": 1,
+      "upperZ": 1.0,
       "invisible": true,
       "underpassWalkable": false
     },
@@ -692,18 +692,18 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     }
   ],
   [
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
       "walkable": true
@@ -742,18 +742,18 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     }
   ],
   [
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
       "walkable": true
@@ -792,18 +792,18 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     }
   ],
   [
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
       "walkable": true
@@ -842,10 +842,10 @@
       "walkable": true
     },
     {
-      "walkable": true
+      "walkable": false
     },
     {
-      "walkable": true
+      "walkable": false
     }
   ]
 ]

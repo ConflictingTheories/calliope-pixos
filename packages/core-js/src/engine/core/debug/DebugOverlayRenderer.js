@@ -360,6 +360,7 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     animatedTiles = [],
     lights = [],
     atmosphere = null,
+    shadowsEnabled = true,
     emitters = [],
     decals = [],
     triggerVolumes = [],
@@ -461,7 +462,7 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
       : atmosphere?.shadows && typeof atmosphere.shadows === 'object'
         ? atmosphere.shadows
         : { enabled: true };
-  const shadowsOn = shadowCfg.enabled !== false;
+  const shadowsOn = shadowsEnabled !== false && shadowCfg.enabled !== false;
   const shadowStrength = Math.max(0, Math.min(1, Number(shadowCfg.strength ?? 0.55)));
   const isPixelVfxShadow = shadowCfg.spriteShadowMode === 'pixel-vfx';
   const sunDirRaw = Array.isArray(atmosphere?.sunDirection)
@@ -475,9 +476,23 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
 
   const renderGroundShadow = (pos, radius, isPixelStyle) => {
     if (!shadowsOn || shadowStrength <= 0.01 || !Array.isArray(pos)) return;
-    const sx = (pos[0] ?? 0) + castOx;
-    const sy = (pos[1] ?? 0) + castOy;
-    const sz = (pos[2] ?? 0) + 0.012;
+    const rawX = pos[0] ?? 0;
+    const rawY = pos[1] ?? 0;
+    let baseZ = pos[2];
+    if (typeof baseZ !== 'number' || !Number.isFinite(baseZ)) {
+      const topZ = getEffectiveCellTopZ(
+        cells,
+        heights,
+        tiles,
+        geometry,
+        Math.floor(rawX),
+        Math.floor(rawY)
+      );
+      baseZ = topZ <= -1.99 ? 0 : topZ;
+    }
+    const sx = rawX + castOx;
+    const sy = rawY + castOy;
+    const sz = baseZ + 0.012;
     const alpha = shadowStrength * (isPixelStyle ? 0.85 : 0.72);
     if (isPixelStyle) {
       renderDebugMarker(state, gl, info, [sx, sy, sz], [0.06, 0.06, 0.1], {

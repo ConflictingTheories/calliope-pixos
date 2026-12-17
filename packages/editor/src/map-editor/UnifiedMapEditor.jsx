@@ -94,6 +94,7 @@ function UnifiedMapEditor({
   const [currentHeight, setCurrentHeight] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [lightsEnabled, setLightsEnabled] = useState(true);
+  const [shadowsEnabled, setShadowsEnabled] = useState(true);
   const [skyboxEnabled, setSkyboxEnabled] = useState(true);
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('3D');
@@ -270,8 +271,8 @@ function UnifiedMapEditor({
   const cameraSeed = useMemo(
     () => ({
       distance: 25,
-      angleX: 0.65,
-      angleY: 0.5,
+      angleX: ((90 - 42) * Math.PI) / 180,
+      angleY: 0,
       centerX: (cells[0]?.length || 16) / 2,
       centerY: (cells.length || 16) / 2,
       centerZ: 0,
@@ -451,6 +452,7 @@ function UnifiedMapEditor({
           animatedTiles,
           lights,
           lightsEnabled,
+          shadowsEnabled,
           heightHeatmap,
           atmosphere: map?.atmosphere,
           postProcessing: map?.postProcessing,
@@ -478,6 +480,7 @@ function UnifiedMapEditor({
       animatedTiles,
       lights,
       lightsEnabled,
+      shadowsEnabled,
       heightHeatmap,
       map?.atmosphere,
       map?.postProcessing,
@@ -790,7 +793,12 @@ function UnifiedMapEditor({
                 className={`map-segmented__btn map-segmented__btn--compact${viewMode === '3D' ? ' is-active' : ''}`}
                 onClick={() => {
                   setViewMode('3D');
-                  setCameraPreset({ nonce: Date.now(), angleX: 0.65, angleY: 0.5, distance: 25 });
+                  setCameraPreset({
+                    nonce: Date.now(),
+                    angleX: ((90 - 42) * Math.PI) / 180,
+                    angleY: 0,
+                    distance: 25,
+                  });
                 }}
                 title="Switch to 3D Isometric view"
               >
@@ -823,6 +831,14 @@ function UnifiedMapEditor({
                   onChange={() => setLightsEnabled(v => !v)}
                 />
                 Lights
+              </label>
+              <label className="map-editor__toggle ps-text-xs">
+                <input
+                  type="checkbox"
+                  checked={shadowsEnabled}
+                  onChange={() => setShadowsEnabled(v => !v)}
+                />
+                Shadows
               </label>
               {hasActiveInspector && (
                 <button

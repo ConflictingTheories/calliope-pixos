@@ -27,13 +27,20 @@ import shadowFs from '../../shaders/shadow/fs.js';
 import shadowInit from '../../shaders/shadow/init.js';
 import { linkGlProgram } from './ShaderManager.js';
 import { SKYBOX_PRESETS } from './SkyboxManager.js';
-import { normalizeZoneLight, lightTypeToCode } from './LightManager.js';
+import { normalizeZoneLight, normalizeAttenuation, lightTypeToCode } from './LightManager.js';
 import EffectManager from './EffectManager.js';
 import ShadowManager from './ShadowManager.js';
 import { resolveAtmosphereConfig } from '../scene/atmospherePresets.js';
 import { applyPostEffects } from '../scene/zone/ZonePostEffects.js';
 import {
-  ensureScratchCapacity,
+  create as createMat4,
+  create3 as createMat3,
+  translate as translateMat4,
+  rotate as rotateMat4,
+  normalFromMat4,
+} from '../../utils/math/matrix4.js';
+import {
+  buildViewportCameraMatrices,
   getGeometryMaxZ,
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
@@ -44,7 +51,6 @@ import {
   faceNormal,
   buildUnitCube,
   isPortalSprite,
-  bindScratchTriangleBuffers,
   renderEditorOverlays,
 } from '../debug/DebugOverlayRenderer.js';
 
@@ -52,11 +58,16 @@ export const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 
 export const IDENTITY_3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 export const MAX_VIEWPORT_LIGHTS = 32;
 
+const DEG_TO_RAD = Math.PI / 180;
+const _modelMatScratch = createMat4();
+const _normalMatScratch = createMat3();
+
 export {
   SKYBOX_PRESETS,
   faceNormal,
   buildUnitCube,
   isPortalSprite,
+  buildViewportCameraMatrices,
   getGeometryMaxZ,
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
@@ -101,6 +112,8 @@ export function createViewportState() {
       positions: new Float32Array(3 * 6 * 6),
       normals: new Float32Array(3 * 6 * 6),
       uvs: new Float32Array(2 * 6 * 6),
+      ao: new Float32Array(6 * 6).fill(1.0),
+      emissive: new Float32Array(6 * 6),
       buffers: null,
       gl: null,
       vertexCount: 0,
@@ -167,6 +180,8 @@ export function disposeViewportState(state) {
       if (sb.position) gl.deleteBuffer(sb.position);
       if (sb.normal) gl.deleteBuffer(sb.normal);
       if (sb.uv) gl.deleteBuffer(sb.uv);
+      if (sb.ao) gl.deleteBuffer(sb.ao);
+      if (sb.emissive) gl.deleteBuffer(sb.emissive);
       state.staticMesh.buffers = null;
     }
   }
@@ -468,6 +483,8 @@ function ensureStaticBuffers(state, gl) {
     position: gl.createBuffer(),
     normal: gl.createBuffer(),
     uv: gl.createBuffer(),
+    ao: gl.createBuffer(),
+    emissive: gl.createBuffer(),
   };
   return sm.buffers;
 }
@@ -488,40 +505,135 @@ function bindStaticBufferSet(gl, info, buffers) {
     gl.enableVertexAttribArray(info.aTextureCoord);
     gl.vertexAttribPointer(info.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
   }
+  if (buffers.ao && info.aVertexAO !== -1 && info.aVertexAO !== undefined) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.ao);
+    gl.enableVertexAttribArray(info.aVertexAO);
+    gl.vertexAttribPointer(info.aVertexAO, 1, gl.FLOAT, false, 0, 0);
+  }
+  if (buffers.emissive && info.aVertexEmissive !== -1 && info.aVertexEmissive !== undefined) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.emissive);
+    gl.enableVertexAttribArray(info.aVertexEmissive);
+    gl.vertexAttribPointer(info.aVertexEmissive, 1, gl.FLOAT, false, 0, 0);
+  }
 }
 
-function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected, evaluateAnimation) {
-  const [x = 0, y = 0, z = 0] = Array.isArray(obj.pos) ? obj.pos : [];
-  const vCount = mesh.vertexCount;
-  if (!vCount) return;
-  ensureScratchCapacity(state, vCount);
-  const scratch = state.scratch;
+const _modelBufferCache = new WeakMap();
+
+function getModelGlBuffers(gl, mesh) {
+  let perGl = _modelBufferCache.get(gl);
+  if (!perGl) {
+    perGl = new WeakMap();
+    _modelBufferCache.set(gl, perGl);
+  }
+  let cached = perGl.get(mesh);
+  if (cached && cached.positionsRef === mesh.positions) return cached;
+
+  const position = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, position);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.STATIC_DRAW);
+
+  const normal = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, normal);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.STATIC_DRAW);
+
+  const uv = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, uv);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    mesh.uvs || new Float32Array((mesh.vertexCount || 0) * 2),
+    gl.STATIC_DRAW
+  );
+
+  cached = { position, normal, uv, positionsRef: mesh.positions };
+  perGl.set(mesh, cached);
+  return cached;
+}
+
+const _subModelMatScratch = createMat4();
+
+/**
+ * Resolves a placed object's world Z elevation: uses explicit `obj.pos[2]` when
+ * numeric, or snaps to the terrain cell top Z (matching `ModelObject.onLoadFromZip()`).
+ */
+function resolveObjectWorldZ(obj, scene) {
+  const rawZ = Array.isArray(obj?.pos) ? obj.pos[2] : undefined;
+  if (typeof rawZ === 'number' && Number.isFinite(rawZ)) return rawZ;
+  if (!scene?.cells?.length) return 0;
+  const x = Array.isArray(obj?.pos) ? Number(obj.pos[0]) || 0 : 0;
+  const y = Array.isArray(obj?.pos) ? Number(obj.pos[1]) || 0 : 0;
+  const topZ = getEffectiveCellTopZ(
+    scene.cells,
+    scene.heights,
+    scene.tiles,
+    scene.geometry,
+    Math.floor(x),
+    Math.floor(y)
+  );
+  return topZ <= -1.99 ? 0 : topZ;
+}
+
+/**
+ * Builds the canonical object-level model matrix, base scale, and optional glTF
+ * evaluated animation pose map matching `ModelObject.draw()` + `drawGLTF()`.
+ * @param {Record<string, any>} obj
+ * @param {Record<string, any>} mesh
+ * @param {Function} [evaluateAnimation]
+ * @param {Record<string, any>|null} [scene=null]
+ * @returns {{ modelMatrix: Float32Array, baseScale: [number, number, number], poseMap: Map<number, any>|null }}
+ */
+function buildModelWorldTransform(obj, mesh, evaluateAnimation, scene = null) {
+  const x = Array.isArray(obj?.pos) ? Number(obj.pos[0]) || 0 : 0;
+  const y = Array.isArray(obj?.pos) ? Number(obj.pos[1]) || 0 : 0;
+  const z = resolveObjectWorldZ(obj, scene);
+  const norm = Number.isFinite(mesh.normScale) && mesh.normScale > 0 ? mesh.normScale : 1;
 
   const scaleArr = Array.isArray(obj.scale)
     ? obj.scale
     : typeof obj.scale === 'number'
       ? [obj.scale, obj.scale, obj.scale]
       : [1, 1, 1];
-  let sx = scaleArr[0] ?? 1;
-  let sy = scaleArr[1] ?? 1;
-  let sz = scaleArr[2] ?? 1;
+  const sx = norm * (Number(scaleArr[0]) || 1);
+  const sy = norm * (Number(scaleArr[1]) || 1);
+  const sz = norm * (Number(scaleArr[2]) || 1);
+
+  const modelMat = _modelMatScratch;
+  for (let i = 0; i < 16; i++) modelMat[i] = IDENTITY_4[i];
+
+  // Match ModelObject.draw(): drawOffset (0.5, 0.5, 0) + world pos
+  translateMat4(modelMat, modelMat, [0.5, 0.5, 0]);
+  translateMat4(modelMat, modelMat, [x, y, z]);
+
+  const isYUp = mesh.modelSpace === 'y-up';
+  if (isYUp) {
+    // Canonical Y-up model space -> Z-up world space (identical to ModelObject.draw)
+    rotateMat4(modelMat, modelMat, 90 * DEG_TO_RAD, [1, 0, 0]);
+  }
 
   const rotDeg = Array.isArray(obj.rotation) ? obj.rotation : [0, 0, 0];
-  const facingYaw =
-    obj.facing === 'Up'
-      ? Math.PI
-      : obj.facing === 'Left'
-        ? -Math.PI / 2
-        : obj.facing === 'Right'
-          ? Math.PI / 2
-          : 0;
-  const rx = ((rotDeg[0] ?? 0) * Math.PI) / 180;
-  const ry = ((rotDeg[1] ?? 0) * Math.PI) / 180;
-  let rz = ((rotDeg[2] ?? 0) * Math.PI) / 180 + facingYaw;
+  const rx = Number(rotDeg[0]) || 0;
+  let ry = Number(rotDeg[1]) || 0;
+  let rz = Number(rotDeg[2]) || 0;
 
-  let animTx = 0;
-  let animTy = 0;
-  let animTz = 0;
+  // Apply facing yaw only when no explicit rotation is authored (matches ModelObject.draw)
+  const hasExplicitRotation = Math.abs(rx) > 1e-4 || Math.abs(ry) > 1e-4 || Math.abs(rz) > 1e-4;
+  if (!hasExplicitRotation) {
+    const facingYawDeg =
+      obj.facing === 'Up'
+        ? 180
+        : obj.facing === 'Left'
+          ? -90
+          : obj.facing === 'Right'
+            ? 90
+            : 0;
+    if (isYUp) ry += facingYawDeg;
+    else rz += facingYawDeg;
+  }
+
+  if (rx) rotateMat4(modelMat, modelMat, rx * DEG_TO_RAD, [1, 0, 0]);
+  if (ry) rotateMat4(modelMat, modelMat, ry * DEG_TO_RAD, [0, 1, 0]);
+  if (rz) rotateMat4(modelMat, modelMat, rz * DEG_TO_RAD, [0, 0, 1]);
+
+  let poseMap = null;
   if (
     typeof evaluateAnimation === 'function' &&
     mesh.animations?.length > 0 &&
@@ -537,80 +649,122 @@ function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected, evaluate
       timeSec,
       obj.animationLoop !== false
     );
-    const firstPose =
-      pose instanceof Map ? pose.values().next().value : pose ? Object.values(pose)[0] : null;
-    if (firstPose) {
-      if (firstPose.translation) {
-        animTx = firstPose.translation[0] || 0;
-        animTy = -(firstPose.translation[2] || 0);
-        animTz = firstPose.translation[1] || 0;
-      }
-      if (firstPose.scale) {
-        sx *= firstPose.scale[0] ?? 1;
-        sy *= firstPose.scale[2] ?? 1;
-        sz *= firstPose.scale[1] ?? 1;
-      }
-      if (firstPose.rotation) {
-        const [, qy, , qw] = firstPose.rotation;
-        rz += 2 * Math.atan2(qy || 0, qw ?? 1);
-      }
+    if (pose instanceof Map) poseMap = pose;
+  }
+
+  return { modelMatrix: modelMat, baseScale: [sx, sy, sz], poseMap };
+}
+
+/**
+ * Applies per-mesh glTF ownerNode (or animated node) TRS onto a copy of `baseModelMat`,
+ * matching `ModelObject.drawGLTF()` so static & animated glTF node scales/offsets match Console.
+ */
+function resolveSubmeshTransform(baseModelMat, baseScale, mesh, sub, poseMap) {
+  const nodes = Array.isArray(mesh?.nodes) ? mesh.nodes : null;
+  const ownerNode =
+    nodes && sub?.meshIndex !== undefined ? nodes.find(n => n?.mesh === sub.meshIndex) : null;
+  const animTrs = ownerNode && poseMap ? poseMap.get(ownerNode.index) : null;
+  const trs = animTrs || ownerNode || null;
+  if (!trs) {
+    return { modelMatrix: baseModelMat, effScale: baseScale };
+  }
+  const subMat = _subModelMatScratch;
+  for (let i = 0; i < 16; i++) subMat[i] = baseModelMat[i];
+  let sx = baseScale[0];
+  let sy = baseScale[1];
+  let sz = baseScale[2];
+  if (trs.translation && (trs.translation[0] || trs.translation[1] || trs.translation[2])) {
+    translateMat4(subMat, subMat, trs.translation);
+  }
+  if (trs.rotation && trs.rotation.length === 4) {
+    const [qx = 0, qy = 0, qz = 0, qw = 1] = trs.rotation;
+    const clampedW = Math.max(-1, Math.min(1, qw));
+    const angle = 2 * Math.acos(clampedW);
+    const s = Math.sqrt(Math.max(0, 1 - clampedW * clampedW));
+    if (angle > 1e-5 && s > 1e-5) {
+      rotateMat4(subMat, subMat, angle, [qx / s, qy / s, qz / s]);
     }
   }
-
-  const cx = Math.cos(rx),
-    sxR = Math.sin(rx);
-  const cy = Math.cos(ry),
-    syR = Math.sin(ry);
-  const cz = Math.cos(rz),
-    szR = Math.sin(rz);
-
-  for (let i = 0; i < vCount; i++) {
-    const px = mesh.positions[i * 3] * sx;
-    const py = mesh.positions[i * 3 + 1] * sy;
-    const pz = mesh.positions[i * 3 + 2] * sz;
-
-    const y1 = py * cx - pz * sxR;
-    const z1 = py * sxR + pz * cx;
-    const x2 = px * cy + z1 * syR;
-    const z2 = -px * syR + z1 * cy;
-    const x3 = x2 * cz - y1 * szR;
-    const y3 = x2 * szR + y1 * cz;
-
-    scratch.positions[i * 3] = x3 + x + 0.5 + animTx;
-    scratch.positions[i * 3 + 1] = y3 + y + 0.5 + animTy;
-    scratch.positions[i * 3 + 2] = z2 + z + animTz;
-
-    const nx = mesh.normals[i * 3];
-    const ny = mesh.normals[i * 3 + 1];
-    const nz = mesh.normals[i * 3 + 2];
-    scratch.normals[i * 3] = nx * cz - ny * szR;
-    scratch.normals[i * 3 + 1] = nx * szR + ny * cz;
-    scratch.normals[i * 3 + 2] = nz;
-    scratch.uvs[i * 2] = 0;
-    scratch.uvs[i * 2 + 1] = 0;
+  if (trs.scale && trs.scale.length === 3) {
+    sx *= Number(trs.scale[0]) || 1;
+    sy *= Number(trs.scale[1]) || 1;
+    sz *= Number(trs.scale[2]) || 1;
   }
+  return { modelMatrix: subMat, effScale: [sx, sy, sz] };
+}
 
-  const color = isSelected
-    ? [1.0, 0.9, 0.35]
-    : mesh.baseColor
-      ? [mesh.baseColor[0] ?? 0.55, mesh.baseColor[1] ?? 0.78, mesh.baseColor[2] ?? 1.0]
-      : [0.42, 0.66, 1.0];
+function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected, evaluateAnimation, scene) {
+  const vCount = mesh?.vertexCount || 0;
+  if (!vCount || !mesh.positions) return;
+
+  const { modelMatrix: baseModelMat, baseScale, poseMap } = buildModelWorldTransform(
+    obj,
+    mesh,
+    evaluateAnimation,
+    scene
+  );
+  const buffers = getModelGlBuffers(gl, mesh);
+
+  if (info.aVertexPosition !== -1) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
+    gl.enableVertexAttribArray(info.aVertexPosition);
+    gl.vertexAttribPointer(info.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+  }
+  if (info.aVertexNormal !== -1) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
+    gl.enableVertexAttribArray(info.aVertexNormal);
+    gl.vertexAttribPointer(info.aVertexNormal, 3, gl.FLOAT, false, 0, 0);
+  }
+  if (info.aTextureCoord !== -1) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
+    gl.enableVertexAttribArray(info.aTextureCoord);
+    gl.vertexAttribPointer(info.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+  }
 
   if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
   if (info.useDiffuse) gl.uniform1f(info.useDiffuse, 0.0);
-  if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, color[0], color[1], color[2]);
   if (info.colorMultiplier) gl.uniform4f?.(info.colorMultiplier, 1.0, 1.0, 1.0, 1.0);
   if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
 
-  bindScratchTriangleBuffers(
-    state,
-    gl,
-    info,
-    scratch.positions.subarray(0, vCount * 3),
-    scratch.normals.subarray(0, vCount * 3),
-    scratch.uvs.subarray(0, vCount * 2)
-  );
-  gl.drawArrays(gl.TRIANGLES, 0, vCount);
+  const submeshes =
+    Array.isArray(mesh.submeshes) && mesh.submeshes.length > 0
+      ? mesh.submeshes
+      : [{ start: 0, count: vCount, baseColor: mesh.baseColor }];
+
+  for (const sub of submeshes) {
+    const { modelMatrix, effScale } = resolveSubmeshTransform(
+      baseModelMat,
+      baseScale,
+      mesh,
+      sub,
+      poseMap
+    );
+    if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, modelMatrix);
+    if (info.uNormalMatrix) {
+      const nm = normalFromMat4(_normalMatScratch, modelMatrix) || IDENTITY_3;
+      gl.uniformMatrix3fv?.(info.uNormalMatrix, false, nm);
+    }
+    if (info.scale) gl.uniform3f(info.scale, effScale[0], effScale[1], effScale[2]);
+
+    const color = isSelected
+      ? [1.0, 0.9, 0.35]
+      : sub.baseColor
+        ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
+        : [0.7, 0.7, 0.7];
+    const spec = Array.isArray(sub.specular) ? sub.specular : [0.15, 0.15, 0.18];
+    const specExp = Number.isFinite(sub.specularExponent) ? sub.specularExponent : 16.0;
+    if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, color[0], color[1], color[2]);
+    if (info.uSpecular) gl.uniform3f?.(info.uSpecular, spec[0], spec[1], spec[2]);
+    if (info.uSpecularExponent) gl.uniform1f?.(info.uSpecularExponent, specExp);
+    gl.drawArrays(gl.TRIANGLES, sub.start, sub.count);
+  }
+
+  // Restore canonical identity model/scale/specular state for subsequent overlay draws
+  if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
+  if (info.uNormalMatrix) gl.uniformMatrix3fv?.(info.uNormalMatrix, false, IDENTITY_3);
+  if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
+  if (info.uSpecular) gl.uniform3f?.(info.uSpecular, 0.18, 0.18, 0.18);
+  if (info.uSpecularExponent) gl.uniform1f?.(info.uSpecularExponent, 24.0);
 }
 
 /**
@@ -648,14 +802,28 @@ function syncViewportPostEffects(state, gl, resolvedAtmo, postProcessing) {
 }
 
 /**
- * Executes the real `ShadowManager` directional depth shadow pass for static terrain.
+ * Executes the real `ShadowManager` directional depth shadow pass for static terrain
+ * and placed 3D model objects.
  * @param {Record<string, any>} state
  * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
  * @param {Record<string, any>} resolvedAtmo
  * @param {Array<Array<any>>} cells
  * @param {boolean} hasTexture
+ * @param {Array<any>} [objects=[]]
+ * @param {Map<string, any>|null} [modelMeshCache=null]
+ * @param {Function} [evaluateAnimation]
  */
-function runViewportShadowPass(state, gl, resolvedAtmo, cells, hasTexture) {
+function runViewportShadowPass(
+  state,
+  gl,
+  resolvedAtmo,
+  cells,
+  hasTexture,
+  objects = [],
+  modelMeshCache = null,
+  evaluateAnimation = null,
+  scene = null
+) {
   const shadowMgr = state.shadowManager;
   const shadowProg = state.shadowProgram;
   const shadowAdapter = state.shadowAdapter;
@@ -675,29 +843,78 @@ function runViewportShadowPass(state, gl, resolvedAtmo, cells, hasTexture) {
   const rows = cells.length || 16;
   shadowAdapter.engine.spritz.world.currentZone = { size: [cols, rows], bounds: [0, 0] };
 
-  if (shadowCfg.castFromTerrain === false) {
+  if (shadowCfg.castFromTerrain === false && shadowCfg.castFromObjects === false) {
     shadowMgr.passRenderedThisFrame = false;
     return;
   }
 
   if (!shadowMgr.beginShadowPass()) return;
 
-  if (shadowProg.aVertexPosition >= 0) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, sm.buffers.position);
-    gl.enableVertexAttribArray(shadowProg.aVertexPosition);
-    gl.vertexAttribPointer(shadowProg.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+  if (shadowCfg.castFromTerrain !== false) {
+    shadowAdapter.uModelMat = IDENTITY_4;
+    if (shadowProg.aVertexPosition >= 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, sm.buffers.position);
+      gl.enableVertexAttribArray(shadowProg.aVertexPosition);
+      gl.vertexAttribPointer(shadowProg.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+    }
+    if (shadowProg.aTextureCoord >= 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, sm.buffers.uv);
+      gl.enableVertexAttribArray(shadowProg.aTextureCoord);
+      gl.vertexAttribPointer(shadowProg.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+    }
+    if (hasTexture && state.texture) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, state.texture);
+    }
+    shadowProg.setMatrixUniforms({ sampler: hasTexture ? 1.0 : 0.0, alphaCutoff: 0.15 });
+    gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
   }
-  if (shadowProg.aTextureCoord >= 0) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, sm.buffers.uv);
-    gl.enableVertexAttribArray(shadowProg.aTextureCoord);
-    gl.vertexAttribPointer(shadowProg.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+
+  if (
+    shadowCfg.castFromObjects !== false &&
+    Array.isArray(objects) &&
+    objects.length > 0 &&
+    modelMeshCache
+  ) {
+    for (const obj of objects) {
+      const mesh = modelMeshCache.get(obj?.type);
+      if (!mesh || !mesh.vertexCount || !mesh.positions) continue;
+      const { modelMatrix: baseModelMat, baseScale, poseMap } = buildModelWorldTransform(
+        obj,
+        mesh,
+        evaluateAnimation,
+        scene
+      );
+      const buffers = getModelGlBuffers(gl, mesh);
+      if (shadowProg.aVertexPosition >= 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
+        gl.enableVertexAttribArray(shadowProg.aVertexPosition);
+        gl.vertexAttribPointer(shadowProg.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+      }
+      if (shadowProg.aTextureCoord >= 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
+        gl.enableVertexAttribArray(shadowProg.aTextureCoord);
+        gl.vertexAttribPointer(shadowProg.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+      }
+      const submeshes =
+        Array.isArray(mesh.submeshes) && mesh.submeshes.length > 0
+          ? mesh.submeshes
+          : [{ start: 0, count: mesh.vertexCount }];
+      for (const sub of submeshes) {
+        const { modelMatrix, effScale } = resolveSubmeshTransform(
+          baseModelMat,
+          baseScale,
+          mesh,
+          sub,
+          poseMap
+        );
+        shadowAdapter.uModelMat = modelMatrix;
+        shadowProg.setMatrixUniforms({ scale: effScale, sampler: 0.0, alphaCutoff: 0.0 });
+        gl.drawArrays(gl.TRIANGLES, sub.start, sub.count);
+      }
+    }
+    shadowAdapter.uModelMat = IDENTITY_4;
   }
-  if (hasTexture && state.texture) {
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, state.texture);
-  }
-  shadowProg.setMatrixUniforms({ sampler: hasTexture ? 1.0 : 0.0, alphaCutoff: 0.15 });
-  gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
 
   shadowMgr.endShadowPass();
 }
@@ -734,8 +951,11 @@ export function renderViewportFrame(
     tiles = {},
     geometry = {},
     tileset = null,
+    objects = [],
+    modelMeshCache = null,
     lights = [],
     lightsEnabled = true,
+    shadowsEnabled = true,
     heightHeatmap = false,
     atmosphere = null,
     postProcessing = null,
@@ -787,6 +1007,18 @@ export function renderViewportFrame(
         scratch.uvs.subarray(0, built.vertexCount * 2),
         gl.STATIC_DRAW
       );
+      if (sBufs.ao && scratch.ao) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.ao);
+        gl.bufferData(gl.ARRAY_BUFFER, scratch.ao.subarray(0, built.vertexCount), gl.STATIC_DRAW);
+      }
+      if (sBufs.emissive && scratch.emissive) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.emissive);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          scratch.emissive.subarray(0, built.vertexCount),
+          gl.STATIC_DRAW
+        );
+      }
     }
   }
 
@@ -794,9 +1026,19 @@ export function renderViewportFrame(
   const resolvedAtmo = resolveAtmosphereConfig(atmosphere);
   const hasTexture = Boolean(state.texture);
 
-  // 1. Directional Shadow Depth Pass (identical to runtime ShadowManager)
-  if (viewMode !== '2D') {
-    runViewportShadowPass(state, gl, resolvedAtmo, cells, hasTexture);
+  // 1. Directional Shadow Depth Pass (identical to runtime ShadowManager, gated by shadowsEnabled)
+  if (viewMode !== '2D' && shadowsEnabled !== false) {
+    runViewportShadowPass(
+      state,
+      gl,
+      resolvedAtmo,
+      cells,
+      hasTexture,
+      objects,
+      modelMeshCache,
+      options.evaluateAnimation,
+      scene
+    );
   } else if (state.shadowManager) {
     state.shadowManager.passRenderedThisFrame = false;
   }
@@ -842,8 +1084,20 @@ export function renderViewportFrame(
   if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
   if (info.uNormalMatrix) gl.uniformMatrix3fv?.(info.uNormalMatrix, false, IDENTITY_3);
   if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
-  if (cameraPos && info.uCameraPosition) {
-    gl.uniform3f(info.uCameraPosition, cameraPos[0], cameraPos[1], cameraPos[2]);
+  // Match Console ShaderManager.js:315 (uploads camera focus target so Blinn-Phong
+  // specular never produces artificial mirror glare on flat ground tiles and fog
+  // distance radiates naturally from the viewed map center rather than zoom distance).
+  if (info.uCameraPosition) {
+    if (_camera && Number.isFinite(_camera.centerX) && Number.isFinite(_camera.centerY)) {
+      gl.uniform3f(
+        info.uCameraPosition,
+        _camera.centerX,
+        _camera.centerY,
+        (Number.isFinite(_camera.centerZ) ? _camera.centerZ : 0) - 1
+      );
+    } else if (cameraPos) {
+      gl.uniform3f(info.uCameraPosition, cameraPos[0], cameraPos[1], cameraPos[2]);
+    }
   }
   if (info.runTransition) gl.uniform1f(info.runTransition, 0.0);
   if (info.isSelected) gl.uniform1f(info.isSelected, 0.0);
@@ -889,27 +1143,44 @@ export function renderViewportFrame(
     if (info.uReceiveShadow) gl.uniform1f(info.uReceiveShadow, 0.0);
   }
 
-  // Atmosphere, hemisphere ambient, rim light, and fog (exact parity with ZoneRenderer)
+  // Atmosphere, hemisphere ambient, rim light, and fog (exact parity with ZoneRenderer).
+  // When the Studio Editor "Lights" toggle is off, switch to bright neutral fill lighting
+  // so dark/night scenes remain clearly readable while authoring.
   const sd = Array.isArray(resolvedAtmo.sunDirection)
     ? resolvedAtmo.sunDirection
     : [0.45, -0.55, 0.72];
-  const sc = Array.isArray(resolvedAtmo.sunColor) ? resolvedAtmo.sunColor : [1.0, 0.96, 0.88];
-  const sunInt = typeof resolvedAtmo.sunIntensity === 'number' ? resolvedAtmo.sunIntensity : 0.45;
-  const skyC = Array.isArray(resolvedAtmo.skyAmbient)
-    ? resolvedAtmo.skyAmbient
-    : Array.isArray(resolvedAtmo.skyColor)
-      ? resolvedAtmo.skyColor
-      : [0.68, 0.74, 0.86];
-  const groundC = Array.isArray(resolvedAtmo.groundAmbient)
-    ? resolvedAtmo.groundAmbient
-    : Array.isArray(resolvedAtmo.groundColor)
-      ? resolvedAtmo.groundColor
-      : [0.36, 0.34, 0.42];
+  const sc = lightsEnabled
+    ? Array.isArray(resolvedAtmo.sunColor)
+      ? resolvedAtmo.sunColor
+      : [1.0, 0.96, 0.88]
+    : [1.0, 1.0, 1.0];
+  const sunInt = lightsEnabled
+    ? typeof resolvedAtmo.sunIntensity === 'number'
+      ? resolvedAtmo.sunIntensity
+      : 0.45
+    : 0.35;
+  const skyC = lightsEnabled
+    ? Array.isArray(resolvedAtmo.skyAmbient)
+      ? resolvedAtmo.skyAmbient
+      : Array.isArray(resolvedAtmo.skyColor)
+        ? resolvedAtmo.skyColor
+        : [0.68, 0.74, 0.86]
+    : [0.84, 0.86, 0.9];
+  const groundC = lightsEnabled
+    ? Array.isArray(resolvedAtmo.groundAmbient)
+      ? resolvedAtmo.groundAmbient
+      : Array.isArray(resolvedAtmo.groundColor)
+        ? resolvedAtmo.groundColor
+        : [0.36, 0.34, 0.42]
+    : [0.64, 0.64, 0.68];
   const rimC = Array.isArray(resolvedAtmo.rimLightColor)
     ? resolvedAtmo.rimLightColor
     : [0.85, 0.9, 1.0];
-  const rimStrength =
-    typeof resolvedAtmo.rimLightStrength === 'number' ? resolvedAtmo.rimLightStrength : 0.24;
+  const rimStrength = lightsEnabled
+    ? typeof resolvedAtmo.rimLightStrength === 'number'
+      ? resolvedAtmo.rimLightStrength
+      : 0.24
+    : 0.08;
 
   if (info.uAmbientColor)
     gl.uniform3f(info.uAmbientColor, skyC[0] ?? 0.68, skyC[1] ?? 0.74, skyC[2] ?? 0.86);
@@ -966,11 +1237,11 @@ export function renderViewportFrame(
         ? nl.direction
         : [0, 0, 0];
     const dir = Array.isArray(nl.direction) ? nl.direction : [0, 0, -1];
-    const atten = Array.isArray(nl.attenuation) ? nl.attenuation : [1.0, 0.14, 0.03];
+    const atten = normalizeAttenuation(nl.attenuation);
     const scatter = Array.isArray(nl.scatteringCoefficients)
       ? nl.scatteringCoefficients
-      : [0.0, 0.0, 0.0];
-    const density = typeof nl.density === 'number' ? nl.density : 1.0;
+      : [0.06, 0.05, 0.04];
+    const density = typeof nl.density === 'number' ? nl.density : 0.8;
 
     if (loc.enabled) gl.uniform1f(loc.enabled, nl.enabled !== false ? 1.0 : 0.0);
     if (loc.position) gl.uniform3f(loc.position, pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
@@ -978,10 +1249,15 @@ export function renderViewportFrame(
       gl.uniform3f(loc.color, nl.color[0] ?? 1, nl.color[1] ?? 1, nl.color[2] ?? 1);
     }
     if (loc.attenuation)
-      gl.uniform3f(loc.attenuation, atten[0] ?? 1.0, atten[1] ?? 0.14, atten[2] ?? 0.03);
+      gl.uniform3f(loc.attenuation, atten[0] ?? 1.0, atten[1] ?? 0.25, atten[2] ?? 0.12);
     if (loc.direction) gl.uniform3f(loc.direction, dir[0] ?? 0, dir[1] ?? 0, dir[2] ?? -1);
     if (loc.scatteringCoefficients) {
-      gl.uniform3f(loc.scatteringCoefficients, scatter[0] ?? 0, scatter[1] ?? 0, scatter[2] ?? 0);
+      gl.uniform3f(
+        loc.scatteringCoefficients,
+        scatter[0] ?? 0.06,
+        scatter[1] ?? 0.05,
+        scatter[2] ?? 0.04
+      );
     }
     if (loc.density) gl.uniform1f(loc.density, density);
     if (loc.lightType) gl.uniform1f(loc.lightType, lightTypeToCode(nl.type));
@@ -1013,11 +1289,20 @@ export function renderViewportFrame(
       else gl.uniform3f(info.uDiffuse, 0.62, 0.62, 0.66);
     }
     gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
+    // Reset terrain-only per-vertex AO & emissive attributes before drawing 3D objects/overlays
+    if (info.aVertexAO !== -1 && info.aVertexAO !== undefined) {
+      gl.disableVertexAttribArray?.(info.aVertexAO);
+      gl.vertexAttrib1f?.(info.aVertexAO, 1.0);
+    }
+    if (info.aVertexEmissive !== -1 && info.aVertexEmissive !== undefined) {
+      gl.disableVertexAttribArray?.(info.aVertexEmissive);
+      gl.vertexAttrib1f?.(info.aVertexEmissive, 0.0);
+    }
   }
 
   // Draw editor/debug overlays via shared DebugOverlayRenderer
   renderEditorOverlays(state, gl, info, scene, (obj, mesh, isSel) => {
-    renderModelPreviewMesh(state, gl, info, obj, mesh, isSel, options.evaluateAnimation);
+    renderModelPreviewMesh(state, gl, info, obj, mesh, isSel, options.evaluateAnimation, scene);
   });
 
   // 4. Post-Processing Composite Pass (HDR ToneMap, Dual-Kawase Bloom, SSAO, DoF, FXAA, etc.)

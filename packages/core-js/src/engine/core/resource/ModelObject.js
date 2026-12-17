@@ -137,6 +137,14 @@ export default class ModelObject extends Loadable {
     if (instanceData.rotation) this.rotation = instanceData.rotation;
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);
+    if (instanceData.contactMode !== undefined) this.contactMode = instanceData.contactMode;
+    if (instanceData.surfaceOffsetZ !== undefined)
+      this.surfaceOffsetZ = instanceData.surfaceOffsetZ;
+    if (instanceData.contactFootprint !== undefined)
+      this.contactFootprint = instanceData.contactFootprint;
+    if (instanceData.underpassWalkable !== undefined)
+      this.underpassWalkable = instanceData.underpassWalkable;
     if (instanceData.swayWeight !== undefined)
       this.swayWeight = Number(instanceData.swayWeight) || 0;
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
@@ -257,6 +265,7 @@ export default class ModelObject extends Loadable {
     }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);
     if (instanceData.contactMode !== undefined) this.contactMode = instanceData.contactMode;
     if (instanceData.surfaceOffsetZ !== undefined)
       this.surfaceOffsetZ = instanceData.surfaceOffsetZ;
@@ -412,7 +421,9 @@ export default class ModelObject extends Loadable {
       }
     }
     this.loaded = true;
-    this.engine.physicsManager.addStaticBody(this); // Objects are usually static
+    if (this.blocking !== false && this.contactMode !== 'none') {
+      this.engine.physicsManager.addStaticBody(this); // Objects are usually static
+    }
     this.onLoadActions.run();
   };
 
@@ -814,10 +825,43 @@ export default class ModelObject extends Loadable {
    * @returns {AABB}
    */
   getAABB = () => {
-    const halfSize = this.size.mul3(this.scale).mul(0.5);
-    const min = this.pos.sub(halfSize);
-    const max = this.pos.add(halfSize);
-    return new AABB(min, max);
+    const cx = (this.pos?.x ?? 0) + (this.drawOffset?.x ?? 0.5);
+    const cy = (this.pos?.y ?? 0) + (this.drawOffset?.y ?? 0.5);
+    const pz = this.pos?.z ?? 0;
+    const fp = this.contactFootprint;
+    if (Array.isArray(fp)) {
+      const [ux, uy, uz] = Array.isArray(this.userScale) ? this.userScale : [1, 1, 1];
+      const hw = Math.max(0.08, ((Number(fp[0]) || 0.5) * ux) / 2);
+      const hd = Math.max(0.08, ((Number(fp[1]) || 0.5) * uy) / 2);
+      const h = Math.max(
+        0.2,
+        fp[2] != null ? Number(fp[2]) * uz : this.size.z * (this.scale?.z ?? 1)
+      );
+      return new AABB(
+        new Vector(cx - hw, cy - hd, pz),
+        new Vector(cx + hw, cy + hd, pz + h)
+      );
+    }
+    if (fp && typeof fp === 'object') {
+      const [ux, uy, uz] = Array.isArray(this.userScale) ? this.userScale : [1, 1, 1];
+      const hw = Math.max(0.08, Number(fp.halfW ?? 0.4) * ux);
+      const hd = Math.max(0.08, Number(fp.halfD ?? 0.4) * uy);
+      const h = Math.max(0.2, Number(fp.height ?? 1.0) * uz);
+      const ox = Number(fp.offsetX ?? 0) * ux;
+      const oy = Number(fp.offsetY ?? 0) * uy;
+      return new AABB(
+        new Vector(cx + ox - hw, cy + oy - hd, pz),
+        new Vector(cx + ox + hw, cy + oy + hd, pz + h)
+      );
+    }
+    const worldSize = this.size.mul3(this.scale);
+    const halfX = Math.max(0.08, worldSize.x * 0.5);
+    const halfY = Math.max(0.08, worldSize.y * 0.5);
+    const heightZ = Math.max(0.2, worldSize.z);
+    return new AABB(
+      new Vector(cx - halfX, cy - halfY, pz),
+      new Vector(cx + halfX, cy + halfY, pz + heightZ)
+    );
   };
 
   /**

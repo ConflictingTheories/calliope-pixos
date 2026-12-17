@@ -148,13 +148,66 @@ export function extractGltfAnimations(bytesOrText, isGlb = false) {
   });
 }
 
+const MIN_BOUND_EXTENT = 0.001;
+
 /**
- * Normalize an array of triangle vertex positions (x, y, z) from Y-up 3D model space
- * into the map editor's Z-up tile space centered at (0, 0) resting on z = 0.
- * @param {*} rawPositions - Raw positions.
+ * Compute flat triangle face normals for raw vertex positions (3 floats per vertex).
+ * @param {Float32Array|number[]} positions
+ * @returns {Float32Array}
+ */
+function computeFlatNormals(positions) {
+  const normals = new Float32Array(positions.length);
+  for (let i = 0; i + 8 < positions.length; i += 9) {
+    const ax = positions[i],
+      ay = positions[i + 1],
+      az = positions[i + 2];
+    const bx = positions[i + 3],
+      by = positions[i + 4],
+      bz = positions[i + 5];
+    const cx = positions[i + 6],
+      cy = positions[i + 7],
+      cz = positions[i + 8];
+    const ux = bx - ax,
+      uy = by - ay,
+      uz = bz - az;
+    const vx = cx - ax,
+      vy = cy - ay,
+      vz = cz - az;
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len;
+    ny /= len;
+    nz /= len;
+    for (let k = 0; k < 3; k++) {
+      normals[i + k * 3] = nx;
+      normals[i + k * 3 + 1] = ny;
+      normals[i + k * 3 + 2] = nz;
+    }
+  }
+  return normals;
+}
+
+/**
+ * Build a canonical Y-up preview mesh matching `ModelObject.onLoadFromZip()` in core-js:
+ * preserves true model-local origin/pivot, smooth vertex normals, and computes the exact
+ * same normalization scale (`1 / max(spanX, spanZ)` for glTF/GLB; `1 / max(spanX, spanY, spanZ)`
+ * for OBJ) so 3D models render at identical scale and orientation in the Studio viewport and Console.
+ * @param {Float32Array|number[]} rawPositions
+ * @param {Float32Array|number[]|null} rawNormals
+ * @param {Float32Array|number[]|null} rawUvs
+ * @param {'gltf'|'obj'} format
+ * @param {Array<{ start: number, count: number, baseColor?: number[] }>} [submeshes]
  * @returns {Object|null}
  */
-function normalizeToMapTile(rawPositions) {
+function buildCanonicalPreviewMesh(
+  rawPositions,
+  rawNormals = null,
+  rawUvs = null,
+  format = 'gltf',
+  submeshes = null
+) {
   if (!rawPositions || rawPositions.length < 9) return null;
   let minX = Infinity,
     maxX = -Infinity;
@@ -173,67 +226,129 @@ function normalizeToMapTile(rawPositions) {
     if (z < minZ) minZ = z;
     if (z > maxZ) maxZ = z;
   }
-  const spanX = Math.max(0.001, maxX - minX);
-  const spanZ = Math.max(0.001, maxZ - minZ);
-  const scale = 0.85 / Math.max(spanX, spanZ, 0.001);
-  const cx = (minX + maxX) / 2;
-  const cz = (minZ + maxZ) / 2;
+  const spanX = Math.max(MIN_BOUND_EXTENT, maxX - minX);
+  const spanY = Math.max(MIN_BOUND_EXTENT, maxY - minY);
+  const spanZ = Math.max(MIN_BOUND_EXTENT, maxZ - minZ);
+  const normScale =
+    format === 'obj'
+      ? 1 / Math.max(spanX, spanY, spanZ, MIN_BOUND_EXTENT)
+      : 1 / Math.max(spanX, spanZ, MIN_BOUND_EXTENT);
 
-  const vertCount = rawPositions.length / 3;
-  const positions = new Float32Array(rawPositions.length);
-  const normals = new Float32Array(rawPositions.length);
-  const uvs = new Float32Array(vertCount * 2);
+  const positions =
+    rawPositions instanceof Float32Array ? rawPositions : new Float32Array(rawPositions);
+  const vertCount = positions.length / 3;
+  const normals =
+    rawNormals && rawNormals.length === positions.length
+      ? rawNormals instanceof Float32Array
+        ? rawNormals
+        : new Float32Array(rawNormals)
+      : computeFlatNormals(positions);
+  const uvs =
+    rawUvs && rawUvs.length === vertCount * 2
+      ? rawUvs instanceof Float32Array
+        ? rawUvs
+        : new Float32Array(rawUvs)
+      : new Float32Array(vertCount * 2);
 
-  // Convert Y-up (x, y, z) -> Z-up map coords (x, -z, y) resting on z = 0
-  for (let i = 0; i < rawPositions.length; i += 3) {
-    positions[i] = (rawPositions[i] - cx) * scale;
-    positions[i + 1] = -(rawPositions[i + 2] - cz) * scale;
-    positions[i + 2] = (rawPositions[i + 1] - minY) * scale;
-  }
-
-  // Compute flat face normals
-  for (let i = 0; i < positions.length; i += 9) {
-    const ax = positions[i],
-      ay = positions[i + 1],
-      az = positions[i + 2];
-    const bx = positions[i + 3],
-      by = positions[i + 4],
-      bz = positions[i + 5];
-    const cx2 = positions[i + 6],
-      cy2 = positions[i + 7],
-      cz2 = positions[i + 8];
-    const ux = bx - ax,
-      uy = by - ay,
-      uz = bz - az;
-    const vx = cx2 - ax,
-      vy = cy2 - ay,
-      vz = cz2 - az;
-    let nx = uy * vz - uz * vy;
-    let ny = uz * vx - ux * vz;
-    let nz = ux * vy - uy * vx;
-    const len = Math.hypot(nx, ny, nz) || 1;
-    nx /= len;
-    ny /= len;
-    nz /= len;
-    for (let k = 0; k < 3; k++) {
-      normals[i + k * 3] = nx;
-      normals[i + k * 3 + 1] = ny;
-      normals[i + k * 3 + 2] = nz;
-    }
-  }
-
-  return { positions, normals, uvs, vertexCount: vertCount };
+  return {
+    positions,
+    normals,
+    uvs,
+    vertexCount: vertCount,
+    normScale,
+    modelSpace: 'y-up',
+    format,
+    ...(Array.isArray(submeshes) && submeshes.length > 0 ? { submeshes } : {}),
+  };
 }
 
 /**
- * Parse a Wavefront .obj text string into normalized preview triangle buffers.
- * @param {string} objText - OBJ text.
- * @returns {null}
+ * Parse material diffuse (`Kd`), specular (`Ks`), and shininess (`Ns`) properties
+ * from a companion Wavefront `.mtl` file, matching `ModelObject.drawTexturedObj()`.
+ * @param {string|null} mtlText
+ * @returns {Map<string, { baseColor: number[], specular: number[], specularExponent: number }>}
  */
-export function parseObjPreviewMesh(objText) {
+function parseMtlMaterials(mtlText) {
+  const map = new Map();
+  if (typeof mtlText !== 'string' || !mtlText.trim()) return map;
+  let current = null;
+  const ensure = name => {
+    if (!map.has(name)) {
+      map.set(name, {
+        baseColor: [0.7, 0.7, 0.7],
+        specular: [0.15, 0.15, 0.18],
+        specularExponent: 16,
+      });
+    }
+    return map.get(name);
+  };
+  for (const rawLine of mtlText.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('newmtl ')) {
+      current = line.slice(7).trim();
+      if (current) ensure(current);
+    } else if (current && line.startsWith('Kd ')) {
+      const parts = line.split(/\s+/);
+      if (parts.length >= 4) {
+        ensure(current).baseColor = [
+          parseFloat(parts[1]) || 0.7,
+          parseFloat(parts[2]) || 0.7,
+          parseFloat(parts[3]) || 0.7,
+        ];
+      }
+    } else if (current && line.startsWith('Ks ')) {
+      const parts = line.split(/\s+/);
+      if (parts.length >= 4) {
+        ensure(current).specular = [
+          parseFloat(parts[1]) || 0,
+          parseFloat(parts[2]) || 0,
+          parseFloat(parts[3]) || 0,
+        ];
+      }
+    } else if (current && line.startsWith('Ns ')) {
+      const ns = parseFloat(line.slice(3).trim());
+      if (Number.isFinite(ns) && ns > 0) {
+        ensure(current).specularExponent = ns;
+      }
+    }
+  }
+  return map;
+}
+
+/**
+ * Parse a Wavefront .obj text string into canonical preview triangle buffers.
+ * @param {string} objText - OBJ text.
+ * @param {string|null} [mtlText=null] - Optional companion MTL text for diffuse/specular materials.
+ * @returns {Object|null}
+ */
+export function parseObjPreviewMesh(objText, mtlText = null) {
   if (typeof objText !== 'string' || !objText.trim()) return null;
   const verts = [];
+  const vnorms = [];
+  const mtlMaterials = parseMtlMaterials(mtlText);
   const rawPositions = [];
+  const rawNormals = [];
+  let hasExplicitNormals = false;
+  const submeshes = [];
+  let currentMtl = null;
+  let currentStart = 0;
+
+  const flushSubmesh = () => {
+    const endVert = rawPositions.length / 3;
+    if (endVert > currentStart) {
+      const mat = currentMtl ? mtlMaterials.get(currentMtl) : null;
+      submeshes.push({
+        start: currentStart,
+        count: endVert - currentStart,
+        baseColor: mat?.baseColor || [0.7, 0.7, 0.7],
+        specular: mat?.specular || [0.15, 0.15, 0.18],
+        specularExponent: mat?.specularExponent || 16,
+      });
+      currentStart = endVert;
+    }
+  };
+
   const lines = objText.split(/\r?\n/);
 
   for (const rawLine of lines) {
@@ -248,31 +363,75 @@ export function parseObjPreviewMesh(objText) {
           parseFloat(parts[3]) || 0,
         ]);
       }
+    } else if (line.startsWith('vn ')) {
+      const parts = line.split(/\s+/);
+      if (parts.length >= 4) {
+        vnorms.push([
+          parseFloat(parts[1]) || 0,
+          parseFloat(parts[2]) || 0,
+          parseFloat(parts[3]) || 0,
+        ]);
+      }
+    } else if (line.startsWith('usemtl ')) {
+      flushSubmesh();
+      currentMtl = line.slice(7).trim();
     } else if (line.startsWith('f ')) {
       const parts = line.split(/\s+/).slice(1);
-      const faceIdx = parts
-        .map(tok => {
-          const idx = parseInt(tok.split('/')[0], 10);
-          if (!Number.isFinite(idx)) return -1;
-          return idx < 0 ? verts.length + idx : idx - 1;
-        })
-        .filter(i => i >= 0 && i < verts.length);
+      const faceVerts = [];
+      for (const tok of parts) {
+        const comps = tok.split('/');
+        const vi = parseInt(comps[0], 10);
+        if (!Number.isFinite(vi)) continue;
+        const resolvedV = vi < 0 ? verts.length + vi : vi - 1;
+        if (resolvedV < 0 || resolvedV >= verts.length) continue;
+        let resolvedN = -1;
+        if (comps[2]) {
+          const ni = parseInt(comps[2], 10);
+          if (Number.isFinite(ni)) {
+            const rn = ni < 0 ? vnorms.length + ni : ni - 1;
+            if (rn >= 0 && rn < vnorms.length) resolvedN = rn;
+          }
+        }
+        faceVerts.push({ v: resolvedV, n: resolvedN });
+      }
 
-      for (let i = 1; i + 1 < faceIdx.length; i++) {
-        const a = verts[faceIdx[0]];
-        const b = verts[faceIdx[i]];
-        const c = verts[faceIdx[i + 1]];
+      for (let i = 1; i + 1 < faceVerts.length; i++) {
+        const tri = [faceVerts[0], faceVerts[i], faceVerts[i + 1]];
+        const a = verts[tri[0].v];
+        const b = verts[tri[1].v];
+        const c = verts[tri[2].v];
         rawPositions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        if (tri[0].n >= 0 && tri[1].n >= 0 && tri[2].n >= 0) {
+          hasExplicitNormals = true;
+          const na = vnorms[tri[0].n];
+          const nb = vnorms[tri[1].n];
+          const nc = vnorms[tri[2].n];
+          rawNormals.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+        } else {
+          rawNormals.push(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
       }
     }
   }
+  flushSubmesh();
 
-  return normalizeToMapTile(rawPositions);
+  const built = buildCanonicalPreviewMesh(
+    rawPositions,
+    hasExplicitNormals && rawNormals.length === rawPositions.length ? rawNormals : null,
+    null,
+    'obj',
+    submeshes
+  );
+  if (!built) return null;
+  return {
+    ...built,
+    baseColor: submeshes[0]?.baseColor || [0.7, 0.7, 0.7],
+  };
 }
 
 /**
  * Parse a .glb or self-contained .gltf (or .gltf with resolved external buffers)
- * into normalized preview triangle buffers + parsed glTF nodes/animations.
+ * into canonical preview triangle buffers + parsed glTF nodes/animations.
  * @param {string} bytesOrText - Bytes or text.
  * @param {boolean} [isGlb] - Is GLB.
  * @param {Array} [externalBuffers] - External buffers.
@@ -316,28 +475,71 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
 
     const parsed = parseGLTF(gltf, buffers);
     const rawPositions = [];
-    for (const mesh of parsed.meshes || []) {
+    const rawNormals = [];
+    const submeshes = [];
+    let hasAllNormals = true;
+
+    const meshesList = parsed.meshes || [];
+    for (let mi = 0; mi < meshesList.length; mi++) {
+      const mesh = meshesList[mi];
       const pts = mesh.positions;
+      const nrm = mesh.normals;
       if (!pts || pts.length < 9) continue;
+      const startVert = rawPositions.length / 3;
+      const mat = parsed.materials?.[mesh.materialIndex || 0];
+      const baseColor = mat?.baseColor || [0.7, 0.7, 0.7, 1.0];
+      const metallic = mat?.metallic ?? 1.0;
+      const roughness = mat?.roughness ?? 1.0;
+      const specVal = metallic * 0.5;
+      const specExp = (1 - roughness) * 100 + 2;
+
       if (mesh.indices && mesh.indices.length >= 3) {
         for (let i = 0; i < mesh.indices.length; i++) {
           const vi = mesh.indices[i] * 3;
           if (vi + 2 < pts.length) {
             rawPositions.push(pts[vi], pts[vi + 1], pts[vi + 2]);
+            if (nrm && vi + 2 < nrm.length) {
+              rawNormals.push(nrm[vi], nrm[vi + 1], nrm[vi + 2]);
+            } else {
+              hasAllNormals = false;
+            }
           }
         }
       } else {
         for (let i = 0; i < pts.length; i++) rawPositions.push(pts[i]);
+        if (nrm && nrm.length === pts.length) {
+          for (let i = 0; i < nrm.length; i++) rawNormals.push(nrm[i]);
+        } else {
+          hasAllNormals = false;
+        }
+      }
+
+      const endVert = rawPositions.length / 3;
+      if (endVert > startVert) {
+        submeshes.push({
+          start: startVert,
+          count: endVert - startVert,
+          meshIndex: mesh.meshIndex ?? mi,
+          baseColor: [baseColor[0] ?? 0.7, baseColor[1] ?? 0.7, baseColor[2] ?? 0.7],
+          specular: [specVal, specVal, specVal],
+          specularExponent: specExp,
+        });
       }
     }
 
-    const normalized = normalizeToMapTile(rawPositions);
-    if (!normalized) return null;
+    const built = buildCanonicalPreviewMesh(
+      rawPositions,
+      hasAllNormals && rawNormals.length === rawPositions.length ? rawNormals : null,
+      null,
+      'gltf',
+      submeshes
+    );
+    if (!built) return null;
     return {
-      ...normalized,
+      ...built,
       animations: parsed.animations || [],
       nodes: parsed.nodes || [],
-      baseColor: parsed.materials?.[0]?.baseColor || [0.55, 0.78, 1.0, 1.0],
+      baseColor: parsed.materials?.[0]?.baseColor || submeshes[0]?.baseColor || [0.7, 0.7, 0.7, 1.0],
     };
   } catch {
     return null;

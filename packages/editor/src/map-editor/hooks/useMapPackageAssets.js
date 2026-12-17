@@ -320,7 +320,15 @@ export function useMapPackageAssets({
         try {
           if (asset.format === 'obj') {
             const txt = await readZipEntryData(rawEntry, true);
-            cache.set(type, parseObjPreviewMesh(txt));
+            let mtlTxt = null;
+            if (asset.mtl) {
+              const mtlEntry =
+                entryMap.get(`models/${asset.mtl}`) || entryMap.get(asset.mtl) || null;
+              if (mtlEntry) {
+                mtlTxt = await readZipEntryData(mtlEntry, true).catch(() => null);
+              }
+            }
+            cache.set(type, parseObjPreviewMesh(txt, mtlTxt));
           } else if (asset.format === 'glb') {
             const bytes = await readZipEntryData(rawEntry, false);
             cache.set(type, parseGltfPreviewMesh(bytes, true));

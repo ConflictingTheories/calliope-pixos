@@ -17,6 +17,88 @@
  * engine and Studio Editor viewport.
  */
 
+import {
+  create,
+  perspective,
+  ortho,
+  lookAt,
+  translate,
+  rotate,
+  mul,
+  invert,
+} from '../../utils/math/matrix4.js';
+
+const MIN_PITCH_RAD = (5 * Math.PI) / 180;
+const MAX_PITCH_RAD = (82 * Math.PI) / 180;
+const DEFAULT_PITCH_RAD = (42 * Math.PI) / 180;
+
+/**
+ * Build canonical camera projection/view matrices and world-space eye position
+ * matching `RenderManager.initProjection()` + `CameraManager._rebuildViewMatrix()`.
+ *
+ * Coordinate convention (identical across Console, Studio Preview, and Map Viewport):
+ *  - World +X projects RIGHT, +Y (increasing map row) projects DOWN (row 0 at top),
+ *    and +Z (elevation) projects UP.
+ *  - 3D mode applies PixoSpritz's clip-Y flip (`projectionMatrix[5] *= -1`) with
+ *    `T(0, 0, -distance) * Rx(pitch) * Rz(yaw) * T(-center)` so nothing is mirrored.
+ *  - `camera.angleX` is elevation above ground (radians); `pitch = pi/2 - angleX`.
+ *  - `camera.angleY` is yaw around +Z (radians; 0 = facing North toward row 0).
+ *
+ * @param {Record<string, any>} camera
+ * @param {'2D'|'3D'|string} viewMode
+ * @param {number} viewportWidth
+ * @param {number} viewportHeight
+ * @returns {{ projectionMatrix: Float32Array, viewMatrix: Float32Array, cameraPos: [number, number, number], aspect: number }}
+ */
+export function buildViewportCameraMatrices(camera, viewMode, viewportWidth, viewportHeight) {
+  const aspect = viewportWidth && viewportHeight ? viewportWidth / viewportHeight : 1;
+  const centerX = Number.isFinite(camera?.centerX) ? camera.centerX : 8;
+  const centerY = Number.isFinite(camera?.centerY) ? camera.centerY : 8;
+  const centerZ = Number.isFinite(camera?.centerZ) ? camera.centerZ : 0;
+  const distance = Number.isFinite(camera?.distance) ? Math.max(0.5, camera.distance) : 20;
+
+  if (viewMode === '2D') {
+    const size = distance * 0.5;
+    const projectionMatrix = ortho(-size * aspect, size * aspect, size, -size, 0.1, 1000.0);
+    const camZ = 200;
+    const viewMatrix = lookAt([centerX, centerY, camZ], [centerX, centerY, 0], [0, 1, 0]);
+    return {
+      projectionMatrix,
+      viewMatrix,
+      cameraPos: [centerX, centerY, camZ],
+      aspect,
+    };
+  }
+
+  const fovDeg = Number.isFinite(camera?.fov) ? camera.fov : 45;
+  const projectionMatrix = perspective((fovDeg * Math.PI) / 180, aspect, 0.1, 1000.0);
+  // Canonical PixoSpritz clip-Y flip matching RenderManager.initProjection()
+  projectionMatrix[5] *= -1;
+
+  const rawPitch = Number.isFinite(camera?.angleX)
+    ? Math.PI / 2 - camera.angleX
+    : DEFAULT_PITCH_RAD;
+  const pitchRad = Math.max(MIN_PITCH_RAD, Math.min(MAX_PITCH_RAD, rawPitch));
+  const yawRad = Number.isFinite(camera?.angleY) ? camera.angleY : 0;
+
+  const viewMatrix = create();
+  translate(viewMatrix, viewMatrix, [0, 0, -distance]);
+  rotate(viewMatrix, viewMatrix, pitchRad, [1, 0, 0]);
+  rotate(viewMatrix, viewMatrix, yawRad, [0, 0, 1]);
+  translate(viewMatrix, viewMatrix, [-centerX, -centerY, -centerZ]);
+
+  const camX = centerX + viewMatrix[2] * distance;
+  const camY = centerY + viewMatrix[6] * distance;
+  const camZ = centerZ + viewMatrix[10] * distance;
+
+  return {
+    projectionMatrix,
+    viewMatrix,
+    cameraPos: [camX, camY, camZ],
+    aspect,
+  };
+}
+
 /**
  * True when a cell coordinate lies inside a row-major cells grid.
  * @param {Array<Array<*>>} cells
@@ -92,21 +174,74 @@ export function textureCellUV(tileset, name, { imageSize = null, inset = false }
 export function ensureScratchCapacity(state, requiredVerts) {
   const scratch = state.scratch;
   const currentCap = scratch.positions.length / 3;
-  if (requiredVerts <= currentCap) return;
+  const needsAoInit = !scratch.ao || scratch.ao.length < currentCap;
+  const needsEmInit = !scratch.emissive || scratch.emissive.length < currentCap;
+  if (requiredVerts <= currentCap && !needsAoInit && !needsEmInit) return;
   let nextCap = Math.max(currentCap || 36, 256);
   while (nextCap < requiredVerts) nextCap *= 2;
   const nextPositions = new Float32Array(nextCap * 3);
   const nextNormals = new Float32Array(nextCap * 3);
   const nextUvs = new Float32Array(nextCap * 2);
+  const nextAo = new Float32Array(nextCap);
+  nextAo.fill(1.0);
+  const nextEmissive = new Float32Array(nextCap);
   const used = scratch.vertexCount || 0;
   if (used > 0) {
     nextPositions.set(scratch.positions.subarray(0, used * 3));
     nextNormals.set(scratch.normals.subarray(0, used * 3));
     nextUvs.set(scratch.uvs.subarray(0, used * 2));
+    if (scratch.ao) nextAo.set(scratch.ao.subarray(0, Math.min(used, scratch.ao.length)));
+    if (scratch.emissive) {
+      nextEmissive.set(scratch.emissive.subarray(0, Math.min(used, scratch.emissive.length)));
+    }
   }
   scratch.positions = nextPositions;
   scratch.normals = nextNormals;
   scratch.uvs = nextUvs;
+  scratch.ao = nextAo;
+  scratch.emissive = nextEmissive;
+}
+
+/**
+ * Computes per-vertex top-surface ambient occlusion based on taller neighbors,
+ * matching `ZoneMeshBuilder.computeTopVertexAO()` in the runtime engine.
+ */
+function computeViewportTopVertexAO(cells, heights, tiles, geometry, i, j, zTop) {
+  const rows = cells.length;
+  const cols = cells[0]?.length || 0;
+  const sampleHigher = (ni, nj) => {
+    if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) return 0;
+    return getEffectiveCellTopZ(cells, heights, tiles, geometry, ni, nj) > zTop + 0.15 ? 1 : 0;
+  };
+  const n = sampleHigher(i, j + 1);
+  const s = sampleHigher(i, j - 1);
+  const e = sampleHigher(i + 1, j);
+  const w = sampleHigher(i - 1, j);
+  const ne = sampleHigher(i + 1, j + 1);
+  const nw = sampleHigher(i - 1, j + 1);
+  const se = sampleHigher(i + 1, j - 1);
+  const sw = sampleHigher(i - 1, j - 1);
+  const cornerAO = (a, b, d) => {
+    const occ = a && b ? 3 : a + b + d;
+    return 1.0 - occ * 0.13;
+  };
+  return {
+    sw: cornerAO(s, w, sw),
+    se: cornerAO(s, e, se),
+    nw: cornerAO(n, w, nw),
+    ne: cornerAO(n, e, ne),
+  };
+}
+
+/**
+ * Resolves per-tile emissive intensity [0..1+] matching `ZoneMeshBuilder.resolveEmissive()`.
+ */
+function resolveViewportEmissive(tileset, tileId, texId) {
+  const meta =
+    tileset?.tileMetadata?.[tileId]?.emissive ?? tileset?.tileMetadata?.[texId]?.emissive;
+  if (typeof meta === 'number') return meta;
+  const mapVal = tileset?.emissive?.[texId];
+  return typeof mapVal === 'number' ? mapVal : 0.0;
 }
 
 /**
@@ -261,6 +396,9 @@ function emitSkirtSide(state, x, y, zTop, zBottom, side, uv, coveredRanges = nul
         p2 = [x + 1, y + 1, zt];
         p3 = [x + 1, y, zt];
       }
+      const aoBottom = s === 0 ? 0.56 : 0.74;
+      const aoTop = s === span - 1 ? 0.96 : 0.84;
+      const quadAO = [aoBottom, aoBottom, aoTop, aoBottom, aoTop, aoTop];
       const quadVerts = [p0, p1, p2, p0, p2, p3];
       const quadUvs = [
         [u0, sliceV1],
@@ -280,6 +418,8 @@ function emitSkirtSide(state, x, y, zTop, zBottom, side, uv, coveredRanges = nul
         scratch.normals[vi * 3 + 2] = normal[2];
         scratch.uvs[vi * 2] = quadUvs[k][0];
         scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
+        scratch.ao[vi] = quadAO[k];
+        scratch.emissive[vi] = 0.0;
       }
     }
   }
@@ -303,6 +443,8 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
   const baseLayerZ = Number(tileData[2]) || 0;
   const deltaZ = cellHeight !== 0 ? cellHeight - baseLayerZ : 0;
   const coveredWalls = { S: [], N: [], W: [], E: [] };
+  const zTop = getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y);
+  const aoCorners = computeViewportTopVertexAO(cells, heights, tiles, geometry, x, y, zTop);
 
   const sheetW =
     Number(tileset?.sheetSize?.[0]) ||
@@ -333,6 +475,7 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
 
     const matchedTexKey = lookupTilesetTexKey(tileset?.textures, textureName);
     const texOffset = matchedTexKey ? tileset.textures[matchedTexKey] : null;
+    const emissiveVal = resolveViewportEmissive(tileset, tileType, textureName);
 
     for (let t = 0; t < geom.vertices.length; t++) {
       const tri = geom.vertices[t];
@@ -380,12 +523,25 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
 
       for (let j = 0; j < 3; j++) {
         const vi = scratch.vertexCount++;
-        scratch.positions[vi * 3] = tri[j][0] + x;
-        scratch.positions[vi * 3 + 1] = tri[j][1] + y;
+        const lx = tri[j][0];
+        const ly = tri[j][1];
+        scratch.positions[vi * 3] = lx + x;
+        scratch.positions[vi * 3 + 1] = ly + y;
         scratch.positions[vi * 3 + 2] = tri[j][2] + heightOffset;
         scratch.normals[vi * 3] = nx;
         scratch.normals[vi * 3 + 1] = ny;
         scratch.normals[vi * 3 + 2] = nz;
+        scratch.ao[vi] =
+          nz > 0.5
+            ? lx > 0.5
+              ? ly > 0.5
+                ? aoCorners.ne
+                : aoCorners.se
+              : ly > 0.5
+                ? aoCorners.nw
+                : aoCorners.sw
+            : 1.0;
+        scratch.emissive[vi] = emissiveVal;
 
         if (Array.isArray(texOffset)) {
           const [su, sv] = texTri[j];
@@ -400,8 +556,6 @@ export function emitTile(state, scene, x, y, tileType, cellHeight) {
       }
     }
   }
-
-  const zTop = getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y);
   const sideUV = resolveSideUV(tileset, state.atlasSize, tileType, lastTexName);
   const lowerSideUV = resolveLowerSideUV(tileset, state.atlasSize, tileType, lastTexName);
   const zS = getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y - 1);
@@ -505,6 +659,7 @@ function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
   for (const face of faces) {
     const [a, b, c, d] = face.v;
     const verts = [a, b, c, a, c, d];
+    const faceAO = face.n[2] > 0.5 ? 0.95 : 0.82;
     for (let k = 0; k < 6; k++) {
       const vi = scratch.vertexCount++;
       scratch.positions[vi * 3] = verts[k][0];
@@ -515,6 +670,8 @@ function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
       scratch.normals[vi * 3 + 2] = face.n[2];
       scratch.uvs[vi * 2] = quadUvs[k][0];
       scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
+      scratch.ao[vi] = faceAO;
+      scratch.emissive[vi] = 0.0;
     }
   }
 }
@@ -643,10 +800,13 @@ export function buildStaticTerrainMesh(state, scene) {
   const { cells = [], heights = [], attributes = [], tiles, geometry } = scene;
   const scratch = state.scratch;
   const maxVerts = Math.max(36, cells.length * (cells[0]?.length || 0) * 3 * 4);
-  if (scratch.positions.length < maxVerts * 3) {
+  if (scratch.positions.length < maxVerts * 3 || !scratch.ao || !scratch.emissive) {
     scratch.positions = new Float32Array(maxVerts * 3);
     scratch.normals = new Float32Array(maxVerts * 3);
     scratch.uvs = new Float32Array(maxVerts * 2);
+    scratch.ao = new Float32Array(maxVerts);
+    scratch.ao.fill(1.0);
+    scratch.emissive = new Float32Array(maxVerts);
   }
   scratch.vertexCount = 0;
 
@@ -713,37 +873,33 @@ export function screenToCell(screenX, screenY, camera, canvas, scene) {
     return null;
   }
 
-  const camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
-  const camY = camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
-  const camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
+  const { projectionMatrix, viewMatrix } = buildViewportCameraMatrices(
+    camera,
+    viewMode,
+    cssWidth,
+    cssHeight
+  );
+  const invVP = invert(mul(projectionMatrix, viewMatrix));
+  if (!invVP) return null;
 
-  const viewDirX = camera.centerX - camX;
-  const viewDirY = camera.centerY - camY;
-  const viewDirZ = camera.centerZ - camZ;
-  const viewLen = Math.sqrt(viewDirX ** 2 + viewDirY ** 2 + viewDirZ ** 2) || 1;
-  const fX = viewDirX / viewLen;
-  const fY = viewDirY / viewLen;
-  const fZ = viewDirZ / viewLen;
+  const unproject = ndcZ => {
+    const ux = normX * invVP[0] + normY * invVP[4] + ndcZ * invVP[8] + invVP[12];
+    const uy = normX * invVP[1] + normY * invVP[5] + ndcZ * invVP[9] + invVP[13];
+    const uz = normX * invVP[2] + normY * invVP[6] + ndcZ * invVP[10] + invVP[14];
+    const uw = normX * invVP[3] + normY * invVP[7] + ndcZ * invVP[11] + invVP[15];
+    return Math.abs(uw) > 1e-6 ? [ux / uw, uy / uw, uz / uw] : [ux, uy, uz];
+  };
 
-  let rightX = fY;
-  let rightY = -fX;
-  let rightZ = 0;
-  const rightLen = Math.hypot(rightX, rightY, rightZ) || 1;
-  rightX /= rightLen;
-  rightY /= rightLen;
-  rightZ /= rightLen;
+  const nearPt = unproject(-1);
+  const farPt = unproject(1);
+  const camX = nearPt[0];
+  const camY = nearPt[1];
+  const camZ = nearPt[2];
+  const rayDirX = farPt[0] - nearPt[0];
+  const rayDirY = farPt[1] - nearPt[1];
+  const rayDirZ = farPt[2] - nearPt[2];
 
-  const upX = rightY * fZ - rightZ * fY;
-  const upY = rightZ * fX - rightX * fZ;
-  const upZ = rightX * fY - rightY * fX;
-
-  const fov = Math.PI / 4;
-  const tanFov = Math.tan(fov / 2);
-  const rayDirX = fX + rightX * normX * tanFov * aspect + upX * normY * tanFov;
-  const rayDirY = fY + rightY * normX * tanFov * aspect + upY * normY * tanFov;
-  const rayDirZ = fZ + rightZ * normX * tanFov * aspect + upZ * normY * tanFov;
-
-  if (Math.abs(rayDirZ) < 0.0001 && Math.abs(rayDirX) < 0.0001 && Math.abs(rayDirY) < 0.0001) {
+  if (Math.abs(rayDirZ) < 1e-6 && Math.abs(rayDirX) < 1e-6 && Math.abs(rayDirY) < 1e-6) {
     return null;
   }
 
@@ -787,7 +943,7 @@ export function screenToCell(screenX, screenY, camera, canvas, scene) {
   }
   if (bestCell) return bestCell;
 
-  if (Math.abs(rayDirZ) > 0.0001) {
+  if (Math.abs(rayDirZ) > 1e-6) {
     const tFloor = -camZ / rayDirZ;
     if (tFloor >= 0) {
       const fx = Math.floor(camX + tFloor * rayDirX);

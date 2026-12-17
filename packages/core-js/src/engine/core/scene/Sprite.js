@@ -158,6 +158,7 @@ export default class Sprite extends Loadable {
     if (instanceData.rotation) this.rotation = instanceData.rotation;
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
     if (instanceData.swayWeight !== undefined)
@@ -276,6 +277,7 @@ export default class Sprite extends Loadable {
     }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
     if (instanceData.swayWeight !== undefined)
@@ -436,6 +438,9 @@ export default class Sprite extends Loadable {
       }
     }
     this.loaded = true;
+    if (this.id && this.id !== 'avatar') {
+      this._immovableNPC = true;
+    }
     this.engine.physicsManager.addBody(this);
     this.onLoadActions.run();
   };
@@ -1119,10 +1124,19 @@ export default class Sprite extends Loadable {
    * @returns {AABB}
    */
   getAABB = () => {
-    const halfSize = new Vector(0.5, 0.5, 0.5); // Default sprite size in world units
-    const min = this.pos.sub(halfSize.mul3(this.scale));
-    const max = this.pos.add(halfSize.mul3(this.scale));
-    return new AABB(min, max);
+    const px = Array.isArray(this.pos) ? (this.pos[0] ?? 0) : (this.pos?.x ?? 0);
+    const py = Array.isArray(this.pos) ? (this.pos[1] ?? 0) : (this.pos?.y ?? 0);
+    const pz = Array.isArray(this.pos) ? (this.pos[2] ?? 0) : (this.pos?.z ?? 0);
+    const sx = this.scale?.x ?? 1;
+    const sy = this.scale?.y ?? 1;
+    const sz = this.scale?.z ?? 1;
+    const halfX = 0.26 * sx;
+    const halfY = 0.26 * sy;
+    const heightZ = Math.max(0.8, 1.0 * sz);
+    return new AABB(
+      new Vector(px + 0.5 - halfX, py + 0.5 - halfY, pz),
+      new Vector(px + 0.5 + halfX, py + 0.5 + halfY, pz + heightZ)
+    );
   };
 
   /**

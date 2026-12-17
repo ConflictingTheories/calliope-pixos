@@ -325,4 +325,60 @@ describe('PhysicsManager', () => {
       frameCount++;
     });
   });
+
+  describe('non-blocking bridges and immovable NPCs', () => {
+    it('does not push player back from blocking:false or contactMode:none static bridges', () => {
+      const player = {
+        id: 'avatar',
+        pos: new Vector(4.0, 9.0, 1.0),
+        getAABB: () =>
+          new AABB(
+            new Vector(player.pos.x + 0.24, player.pos.y + 0.24, player.pos.z),
+            new Vector(player.pos.x + 0.76, player.pos.y + 0.76, player.pos.z + 1.0)
+          ),
+      };
+      const bridge = {
+        id: 'bridge_west_stone',
+        blocking: false,
+        contactMode: 'none',
+        pos: new Vector(4.0, 9.0, 0.9),
+        getAABB: () => new AABB(new Vector(2.5, 7.5, 0.9), new Vector(5.5, 10.5, 2.5)),
+      };
+      manager.addBody(player);
+      manager.addStaticBody(bridge);
+      manager.update(0.016);
+      expect(player.pos.x).toBeCloseTo(4.0);
+      expect(player.pos.y).toBeCloseTo(9.0);
+      expect(player.pos.z).toBeCloseTo(1.0);
+    });
+
+    it('never shoves or slides stationary NPC sprites when the player jumps into them', () => {
+      const player = {
+        id: 'avatar',
+        pos: new Vector(7.0, 9.0, 1.2),
+        getAABB: () =>
+          new AABB(
+            new Vector(player.pos.x + 0.24, player.pos.y + 0.24, player.pos.z),
+            new Vector(player.pos.x + 0.76, player.pos.y + 0.76, player.pos.z + 1.0)
+          ),
+      };
+      const npc = {
+        id: 'master_orin',
+        blocking: true,
+        _immovableNPC: true,
+        pos: new Vector(7.1, 9.0, 1.0),
+        getAABB: () =>
+          new AABB(
+            new Vector(npc.pos.x + 0.24, npc.pos.y + 0.24, npc.pos.z),
+            new Vector(npc.pos.x + 0.76, npc.pos.y + 0.76, npc.pos.z + 1.0)
+          ),
+      };
+      manager.addBody(player);
+      manager.addBody(npc);
+      manager.update(0.016);
+      expect(npc.pos.x).toBeCloseTo(7.1);
+      expect(npc.pos.y).toBeCloseTo(9.0);
+      expect(npc.pos.z).toBeCloseTo(1.0);
+    });
+  });
 });

@@ -198,7 +198,11 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
         const az = Array.isArray(avatar?.pos) ? avatar.pos[2] : avatar?.pos?.z;
         if (typeof az === 'number' && !Number.isNaN(az)) refZ = az;
       }
-      const h = zone.getHeight(Number(x) + 0.5, Number(y) + 0.5, refZ);
+      const nx = Number(x);
+      const ny = Number(y);
+      const sx = Number.isInteger(nx) ? nx + 0.5 : nx;
+      const sy = Number.isInteger(ny) ? ny + 0.5 : ny;
+      const h = zone.getHeight(sx, sy, refZ);
       return typeof h === 'number' && !Number.isNaN(h) ? h : 0;
     },
     highlight_units: (units, style) => {
