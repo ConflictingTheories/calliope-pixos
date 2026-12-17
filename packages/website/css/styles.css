@@ -215,7 +215,9 @@ pre code {
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: background var(--transition), color var(--transition);
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
 .nav-links a:hover {
@@ -543,6 +545,9 @@ pre code {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.cartridge-art img[src$='.svg'] {
   image-rendering: pixelated;
 }
 
@@ -606,13 +611,20 @@ pre code {
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color var(--transition), background var(--transition), color var(--transition);
+  transition:
+    border-color var(--transition),
+    background var(--transition),
+    color var(--transition);
 }
 
 .cartridge-switcher__btn img {
   width: 38px;
   height: 38px;
   border-radius: 4px;
+  object-fit: cover;
+}
+
+.cartridge-switcher__btn img[src$='.svg'] {
   image-rendering: pixelated;
 }
 
@@ -704,7 +716,9 @@ pre code {
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  transition: border-color var(--transition), transform var(--transition);
+  transition:
+    border-color var(--transition),
+    transform var(--transition);
 }
 
 .pillar-card:hover {
@@ -783,7 +797,10 @@ pre code {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   overflow: hidden;
-  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+  transition:
+    border-color var(--transition),
+    transform var(--transition),
+    box-shadow var(--transition);
 }
 
 .catalog-card:hover {
@@ -819,6 +836,9 @@ pre code {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.catalog-card__art img[src$='.svg'] {
   image-rendering: pixelated;
 }
 
@@ -948,7 +968,10 @@ pre code {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--transition), color var(--transition), border-color var(--transition);
+  transition:
+    background var(--transition),
+    color var(--transition),
+    border-color var(--transition);
 }
 
 .code-proof__tab:hover {
@@ -1012,8 +1035,7 @@ pre code {
   padding: 32px;
   border-radius: var(--radius-lg);
   background:
-    linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(78, 205, 196, 0.06)),
-    var(--bg-surface);
+    linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(78, 205, 196, 0.06)), var(--bg-surface);
   border: 1px solid var(--border-default);
 }
 

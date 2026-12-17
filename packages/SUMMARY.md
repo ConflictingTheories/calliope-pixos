@@ -52,4 +52,4 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/demos`
 
-- Eight playable sample packages and `.pxz` archives (`emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `balamb-garden`, `skyward-citadel`, `example-spritz`).
+- Nine playable sample packages and `.pxz` archives (`yuletide-nocturne`, `emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `balamb-garden`, `skyward-citadel`, `example-spritz`).

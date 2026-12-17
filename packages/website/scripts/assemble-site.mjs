@@ -32,6 +32,8 @@ const STATIC_ENTRIES = [
   'creator.html',
   'config.js',
   'catalog.json',
+  'robots.txt',
+  'sitemap.xml',
   'assets',
   'css',
   'js',
@@ -51,13 +53,22 @@ for (const entry of STATIC_ENTRIES) {
 }
 
 const APP_BUNDLES = [
-  { src: resolve(repoRoot, 'packages', 'editor', 'build'), dest: resolve(distDir, 'editor'), name: 'editor' },
-  { src: resolve(repoRoot, 'packages', 'console', 'build'), dest: resolve(distDir, 'console'), name: 'console' },
+  {
+    src: resolve(repoRoot, 'packages', 'editor', 'build'),
+    dest: resolve(distDir, 'editor'),
+    name: 'editor',
+  },
+  {
+    src: resolve(repoRoot, 'packages', 'console', 'build'),
+    dest: resolve(distDir, 'console'),
+    name: 'console',
+  },
   { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
 ];
 
 const EXCLUDED_DEMO_DIRS = new Set(['__tests__', 'node_modules', 'portraits_raw']);
-const EXCLUDED_DEMO_FILE_RE = /(?:build-archive\.mjs|art-renderer\.mjs|overlay-renderer\.mjs|README\.md|\.test\.js|\.py|\.DS_Store)$/;
+const EXCLUDED_DEMO_FILE_RE =
+  /(?:build-archive\.mjs|art-renderer\.mjs|overlay-renderer\.mjs|README\.md|\.test\.js|\.py|\.DS_Store)$/;
 
 for (const bundle of APP_BUNDLES) {
   if (!existsSync(bundle.src)) {
@@ -84,7 +95,14 @@ for (const bundle of APP_BUNDLES) {
 
 console.log(`Assembled publishable static site bundle at ${distDir}`);
 
-const consoleCatalogSrc = resolve(repoRoot, 'packages', 'console', 'public', 'demos', 'catalog.json');
+const consoleCatalogSrc = resolve(
+  repoRoot,
+  'packages',
+  'console',
+  'public',
+  'demos',
+  'catalog.json'
+);
 if (existsSync(consoleCatalogSrc)) {
   mkdirSync(resolve(distDir, 'demos'), { recursive: true });
   cpSync(consoleCatalogSrc, resolve(distDir, 'demos', 'catalog.json'));
@@ -97,6 +115,46 @@ if (existsSync(sharedFontSrc)) {
 
 // Disable Jekyll processing on GitHub Pages so all static assets serve directly
 writeFileSync(resolve(distDir, '.nojekyll'), '');
+
+// Generate robots.txt, sitemap.xml, and absolute OG image URLs from root package.json homepage
+const rootPkg = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8'));
+const siteOrigin = String(rootPkg.homepage || '').replace(/\/+$/, '');
+if (siteOrigin) {
+  const today = new Date().toISOString().slice(0, 10);
+  writeFileSync(
+    resolve(distDir, 'robots.txt'),
+    `User-agent: *\nAllow: /\n\nSitemap: ${siteOrigin}/sitemap.xml\n`
+  );
+  const sitemapNs = ['http:', '', 'www.sitemaps.org', 'schemas', 'sitemap', '0.9'].join('/');
+  const routes = [
+    { path: '/', freq: 'weekly', prio: '1.0' },
+    { path: '/games', freq: 'weekly', prio: '0.9' },
+    { path: '/store', freq: 'weekly', prio: '0.9' },
+    { path: '/docs', freq: 'weekly', prio: '0.8' },
+    { path: '/creator', freq: 'monthly', prio: '0.7' },
+  ];
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<urlset xmlns="${sitemapNs}">`,
+    ...routes.map(
+      r =>
+        `  <url>\n    <loc>${siteOrigin}${r.path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${r.freq}</changefreq>\n    <priority>${r.prio}</priority>\n  </url>`
+    ),
+    '</urlset>\n',
+  ].join('\n');
+  writeFileSync(resolve(distDir, 'sitemap.xml'), xml);
+
+  for (const htmlFile of ['index.html', 'games.html', 'store.html', 'docs.html', 'creator.html']) {
+    const htmlPath = resolve(distDir, htmlFile);
+    if (!existsSync(htmlPath)) continue;
+    const raw = readFileSync(htmlPath, 'utf8');
+    const updated = raw.replace(
+      /content="assets\/og-card\.png"/g,
+      `content="${siteOrigin}/assets/og-card.png"`
+    );
+    if (updated !== raw) writeFileSync(htmlPath, updated);
+  }
+}
 
 // Verify every downloadPath/archiveUrl in ecosystem.json exists in dist/ (ECO-02, ECO-04)
 const ecoPath = resolve(distDir, 'data', 'ecosystem.json');
@@ -114,7 +172,9 @@ if (existsSync(ecoPath)) {
     }
   }
   if (missing.length > 0) {
-    console.error('[assemble-site] Missing published assets in dist/:\n  - ' + missing.join('\n  - '));
+    console.error(
+      '[assemble-site] Missing published assets in dist/:\n  - ' + missing.join('\n  - ')
+    );
     process.exit(1);
   }
 }

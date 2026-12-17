@@ -4,15 +4,15 @@
  */
 (function () {
   const WORLD_ART_BY_ID = {
-    'game-aether-chronicles': 'assets/worlds/aether-chronicles.svg',
-    'game-astral-sanctum': 'assets/worlds/astral-sanctum.svg',
-    'game-balamb-garden': 'assets/worlds/balamb-garden.svg',
-    'game-emberfall-haven': 'assets/worlds/emberfall-haven.svg',
-    'game-elemental-trials': 'assets/worlds/example-spritz.svg',
-    'game-lantern-plaza-mp': 'assets/worlds/lantern-plaza-mp.svg',
-    'game-skyward-citadel': 'assets/worlds/skyward-citadel.svg',
-    'game-verdant-sanctum': 'assets/worlds/verdant-sanctum.svg',
-    'game-yuletide-nocturne': 'assets/worlds/yuletide-nocturne.svg',
+    'game-aether-chronicles': 'assets/worlds/aether-chronicles.jpg',
+    'game-astral-sanctum': 'assets/worlds/astral-sanctum.jpg',
+    'game-balamb-garden': 'assets/worlds/balamb-garden.jpg',
+    'game-emberfall-haven': 'assets/worlds/emberfall-haven.jpg',
+    'game-elemental-trials': 'assets/worlds/example-spritz.jpg',
+    'game-lantern-plaza-mp': 'assets/worlds/lantern-plaza-mp.jpg',
+    'game-skyward-citadel': 'assets/worlds/skyward-citadel.jpg',
+    'game-verdant-sanctum': 'assets/worlds/verdant-sanctum.jpg',
+    'game-yuletide-nocturne': 'assets/worlds/yuletide-nocturne.jpg',
   };
 
   const PACK_ART_BY_ID = {

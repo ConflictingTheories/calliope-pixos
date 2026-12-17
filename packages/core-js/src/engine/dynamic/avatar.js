@@ -128,7 +128,6 @@ export default class DynamicAvatar extends Avatar {
       let interpreter = new PixoScriptInterpreter(this.engine);
       interpreter.setScope({ _this: _this, zone: sprite.zone, subject: sprite });
       interpreter.initLibrary();
-      interpreter.run('print("hello world lua")');
 
       return await interpreter.run(luaScript);
     } catch (e) {

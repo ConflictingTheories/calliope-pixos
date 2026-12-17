@@ -95,7 +95,6 @@ export async function loadMap(json, cells, zip, heights = null) {
             let interpreter = new PixoScriptInterpreter(_this.engine);
             interpreter.setScope({ _this, zone: this, subject: _this });
             interpreter.initLibrary();
-            interpreter.run('print("hello world lua - zone")');
             return {
               id: script.id,
               trigger: async () => {

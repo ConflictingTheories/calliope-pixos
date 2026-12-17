@@ -185,7 +185,6 @@ export default class DynamicSprite extends Sprite {
           let interpreter = new PixoScriptInterpreter(this.engine);
           interpreter.setScope({ _this: this, zone: sprite.zone, subject: sprite, finish: finish });
           interpreter.initLibrary();
-          interpreter.run('print("hello world lua - sprite callback")');
           return interpreter.run(luaCallback);
         };
 
@@ -261,7 +260,6 @@ export default class DynamicSprite extends Sprite {
       let interpreter = new PixoScriptInterpreter(this.engine);
       interpreter.setScope({ _this: this, zone: sprite.zone, subject: sprite });
       interpreter.initLibrary();
-      interpreter.run('print("hello world lua")');
 
       return await interpreter.run(luaScript);
     } catch (e) {
@@ -293,7 +291,6 @@ export default class DynamicSprite extends Sprite {
       let interpreter = new PixoScriptInterpreter(this.engine);
       interpreter.setScope({ _this: this, zone: sprite.zone, subject: sprite });
       interpreter.initLibrary();
-      interpreter.run('print("hello world lua")');
 
       return await interpreter.run(luaScript);
     } catch (e) {
