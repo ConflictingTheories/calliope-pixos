@@ -25,6 +25,7 @@ import {
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
   screenToCell,
+  pickViewportTarget,
   createViewportState,
   disposeViewportState,
   loadViewportAtlasTexture,
@@ -45,6 +46,7 @@ export {
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
   screenToCell,
+  pickViewportTarget,
 };
 
 export const BUILT_IN_BEHAVIORS = [

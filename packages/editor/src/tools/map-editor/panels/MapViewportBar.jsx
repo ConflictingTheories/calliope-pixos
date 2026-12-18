@@ -30,6 +30,8 @@ export function MapViewportBar({
   onToggleSkybox,
   lightsEnabled,
   onToggleLights,
+  heightHeatmap = false,
+  onToggleHeightHeatmap,
   viewFlags,
   onToggleViewFlag,
 }) {
@@ -56,6 +58,9 @@ export function MapViewportBar({
       () => onToggleViewFlag('wireframe'),
       'Toggle 3D wireframe overlay',
     ],
+    ...(onToggleHeightHeatmap
+      ? [['Height Map', heightHeatmap, onToggleHeightHeatmap, 'Toggle elevation heatmap tint']]
+      : []),
   ];
 
   return (
@@ -148,6 +153,8 @@ MapViewportBar.propTypes = {
   onToggleSkybox: PropTypes.func.isRequired,
   lightsEnabled: PropTypes.bool.isRequired,
   onToggleLights: PropTypes.func.isRequired,
+  heightHeatmap: PropTypes.bool,
+  onToggleHeightHeatmap: PropTypes.func,
   viewFlags: PropTypes.shape({
     shadows: PropTypes.bool,
     textures: PropTypes.bool,

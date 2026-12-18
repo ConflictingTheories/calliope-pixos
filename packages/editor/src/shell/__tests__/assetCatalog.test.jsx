@@ -96,4 +96,35 @@ describe('AssetCatalog', () => {
       'README.md',
     ]);
   });
+
+  it('supports collapsible Folders tree view and subfolder hierarchy inside categories', () => {
+    const nestedCategories = [
+      {
+        key: 'models',
+        title: 'Models',
+        items: [
+          { path: 'models/nature/oak.glb', name: 'oak.glb', category: 'models' },
+          { path: 'models/furniture/chair.obj', name: 'chair.obj', category: 'models' },
+        ],
+      },
+    ];
+    render(<AssetCatalog categories={nestedCategories} />);
+
+    // Switch to Folders view
+    fireEvent.click(screen.getByRole('button', { name: 'Folders' }));
+    const modelsFolder = screen.getByTitle('Folder: models (2)');
+    expect(modelsFolder).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTitle('Folder: models/nature (1)')).toBeVisible();
+    expect(screen.getByTitle('Folder: models/furniture (1)')).toBeVisible();
+
+    // Collapse all folders hides nested assets
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all folders' }));
+    expect(modelsFolder).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /oak\.glb/ })).not.toBeInTheDocument();
+
+    // Expand all restores them
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all folders' }));
+    expect(modelsFolder).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /oak\.glb/ })).toBeVisible();
+  });
 });

@@ -1143,3 +1143,105 @@
 .map-editor__swatch--sprites {
   background: var(--color-success-text);
 }
+
+/* ---- Collapsible folder-grouped entity lists ---- */
+.map-entity-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.map-entity-groups__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-entity-groups__controls .map-toolbar__filter {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-entity-groups__bulk {
+  display: inline-flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.map-entity-groups__bulk-btn {
+  appearance: none;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.map-entity-groups__bulk-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.map-entity-group {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-base);
+  overflow: hidden;
+}
+
+.map-entity-group__header {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 0;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-entity-group__header:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.map-entity-group__chevron {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  transition: transform 120ms ease;
+}
+
+.map-entity-group__chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.map-entity-group__icon {
+  flex-shrink: 0;
+  color: var(--color-brand-secondary);
+}
+
+.map-entity-group__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-entity-group__items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  border-top: 1px solid var(--color-border-subtle);
+}

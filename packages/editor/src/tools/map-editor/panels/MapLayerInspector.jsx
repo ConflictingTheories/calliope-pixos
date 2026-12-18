@@ -26,6 +26,11 @@ import { CellAttributesPanel } from './CellAttributesPanel.jsx';
 import { MapTriggersSection } from './MapTriggersSection.jsx';
 import { MapEmittersSection } from './MapEmittersSection.jsx';
 import { MapDecalsSection } from './MapDecalsSection.jsx';
+import {
+  GroupedEntityList,
+  extractAssetFolder,
+  groupAssetsByFolder,
+} from './GroupedEntityList.jsx';
 
 /**
  * Renders the MapLayerInspector component.
@@ -291,40 +296,6 @@ export function MapLayerInspector({
           </div>
           <div className="map-editor__panel-body map-tiles-panel__body">
             <div className="map-tiles-panel__card">
-              <div className="map-tiles-panel__card-title">Viewport Overlays</div>
-              <div className="map-tiles-panel__toggles">
-                <button
-                  type="button"
-                  className={`map-chip${showGrid ? ' is-active' : ''}`}
-                  onClick={() => setShowGrid(v => !v)}
-                >
-                  Grid
-                </button>
-                <button
-                  type="button"
-                  className={`map-chip${lightsEnabled ? ' is-active' : ''}`}
-                  onClick={() => setLightsEnabled(v => !v)}
-                >
-                  Lights
-                </button>
-                <button
-                  type="button"
-                  className={`map-chip${skyboxEnabled ? ' is-active' : ''}`}
-                  onClick={() => setSkyboxEnabled(v => !v)}
-                >
-                  Skybox
-                </button>
-                <button
-                  type="button"
-                  className={`map-chip${heightHeatmap ? ' is-active' : ''}`}
-                  onClick={() => setHeightHeatmap(v => !v)}
-                >
-                  Height Map
-                </button>
-              </div>
-            </div>
-
-            <div className="map-tiles-panel__card">
               <div className="map-tiles-panel__card-title">Grid Dimensions</div>
               <div className="map-tiles-panel__size-grid">
                 <label className="map-tiles-panel__dim">
@@ -480,10 +451,14 @@ export function MapLayerInspector({
                       setObjectAnimInput(clips[0]?.name || '');
                     }}
                   >
-                    {availableModelAssets.map(m => (
-                      <option key={m.type} value={m.type}>
-                        {m.label}
-                      </option>
+                    {groupAssetsByFolder(availableModelAssets, m => m.type).map(group => (
+                      <optgroup key={group.folder} label={group.folder}>
+                        {group.items.map(m => (
+                          <option key={m.type} value={m.type}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 ) : (
@@ -497,13 +472,22 @@ export function MapLayerInspector({
                   />
                 )
               ) : availableSprites.length > 0 ? (
-                <SelectPicker
-                  data={availableSprites.map(type => ({ value: type, label: type }))}
+                <select
+                  id="placement-type"
+                  className="ps-input"
                   value={spriteTypeInput}
-                  onChange={v => setSpriteTypeInput(v)}
-                  cleanable={false}
-                  block
-                />
+                  onChange={e => setSpriteTypeInput(e.target.value)}
+                >
+                  {groupAssetsByFolder(availableSprites, type => type).map(group => (
+                    <optgroup key={group.folder} label={group.folder}>
+                      {group.items.map(type => (
+                        <option key={type} value={type}>
+                          {type.includes('/') ? type.slice(type.lastIndexOf('/') + 1) : type}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
               ) : (
                 <Input
                   id="placement-type"
@@ -622,46 +606,34 @@ export function MapLayerInspector({
                   Placed {editorMode === 'sprites' ? 'sprites' : 'objects'} ({placementList.length})
                 </span>
               </div>
-              {placementList.length > 4 && (
-                <input
-                  type="search"
-                  className="map-toolbar__filter"
-                  value={entityFilter}
-                  onChange={e => setEntityFilter(e.target.value)}
-                  placeholder={`Filter ${editorMode}…`}
-                  aria-label={`Filter placed ${editorMode}`}
-                  style={{ marginTop: 6 }}
-                />
-              )}
-              <div className="map-editor__scroll-list">
-                {placementList
-                  .map((item, idx) => ({ item, idx }))
-                  .filter(({ item }) => {
-                    const q = entityFilter.trim().toLowerCase();
-                    if (!q) return true;
-                    return `${item.id || ''} ${item.type || ''}`.toLowerCase().includes(q);
+              <GroupedEntityList
+                items={placementList}
+                getGroupKey={item =>
+                  editorMode === 'sprites' && isPortalSprite(item)
+                    ? 'portals'
+                    : extractAssetFolder(item.type, 'Root')
+                }
+                getSearchText={item => `${item.id || ''} ${item.type || ''}`}
+                filterValue={entityFilter}
+                onFilterChange={setEntityFilter}
+                filterPlaceholder={`Filter ${editorMode}…`}
+                selectedIndex={placementSelected}
+                renderItem={(item, idx) =>
+                  renderPlacedItem(item, idx, {
+                    selected: placementSelected,
+                    swatch:
+                      editorMode === 'sprites'
+                        ? isPortalSprite(item)
+                          ? '#c084fc'
+                          : '#5fd38d'
+                        : '#6aa9ff',
+                    title: item.id,
+                    meta: `${item.type} · [${(item.pos || []).join(', ')}]`,
+                    onToggle: placementSetSelected,
+                    onRemove: () => placementRemove(idx),
                   })
-                  .map(({ item, idx }) =>
-                    renderPlacedItem(item, idx, {
-                      selected: placementSelected,
-                      swatch:
-                        editorMode === 'sprites'
-                          ? isPortalSprite(item)
-                            ? '#c084fc'
-                            : '#5fd38d'
-                          : '#6aa9ff',
-                      title: item.id,
-                      meta: `${item.type} · [${(item.pos || []).join(', ')}]`,
-                      onToggle: placementSetSelected,
-                      onRemove: () => placementRemove(idx),
-                    })
-                  )}
-                {placementList.length === 0 && (
-                  <div className="map-editor__hint">
-                    Nothing placed yet — click the map to add one.
-                  </div>
-                )}
-              </div>
+                }
+              />
             </div>
           </div>
         </div>
@@ -775,21 +747,29 @@ export function MapLayerInspector({
               <div className="map-editor__section-title">
                 <span>Map Portals ({portalEntries.length})</span>
               </div>
-              <div className="map-editor__scroll-list">
-                {portalEntries.map(({ sprite, index }) =>
-                  renderPlacedItem(sprite, index, {
+              <GroupedEntityList
+                items={portalEntries}
+                getOriginalIndex={entry => entry.index}
+                getGroupKey={entry =>
+                  entry.sprite.zones?.[0] ? `→ ${entry.sprite.zones[0]}` : 'Unlinked'
+                }
+                getSearchText={entry =>
+                  `${entry.sprite.id || ''} ${entry.sprite.zones?.[0] || ''} ${entry.sprite.targetPortal || ''}`
+                }
+                filterPlaceholder="Filter portals…"
+                emptyText="No portals on this map yet."
+                selectedIndex={selectedSprite}
+                renderItem={(entry, index) =>
+                  renderPlacedItem(entry.sprite, index, {
                     swatch: '#c084fc',
-                    title: sprite.id,
-                    meta: `[${(sprite.pos || []).join(', ')}]${sprite.transition?.effect ? ` · ${sprite.transition.effect} ${sprite.transition.duration ?? 450}ms` : ''}`,
+                    title: entry.sprite.id,
+                    meta: `[${(entry.sprite.pos || []).join(', ')}]${entry.sprite.transition?.effect ? ` · ${entry.sprite.transition.effect} ${entry.sprite.transition.duration ?? 450}ms` : ''}`,
                     selected: selectedSprite,
                     onToggle: setSelectedSprite,
                     onRemove: () => removeSprite(index),
                   })
-                )}
-                {portalEntries.length === 0 && (
-                  <div className="map-editor__hint">No portals on this map yet.</div>
-                )}
-              </div>
+                }
+              />
             </div>
 
             {(() => {
@@ -942,8 +922,14 @@ export function MapLayerInspector({
               <div className="map-editor__section-title">
                 <span>Placed ({animatedTiles.length})</span>
               </div>
-              <div className="map-editor__scroll-list">
-                {animatedTiles.map((tile, idx) =>
+              <GroupedEntityList
+                items={animatedTiles}
+                getGroupKey={tile => extractAssetFolder(tile.type, tile.kind || 'tile')}
+                getSearchText={tile => `${tile.id || ''} ${tile.type || ''} ${tile.kind || ''}`}
+                filterPlaceholder="Filter animated…"
+                emptyText="No animated tiles or decor placed yet — click the map to add one."
+                selectedIndex={selectedAnimatedTile}
+                renderItem={(tile, idx) =>
                   renderPlacedItem(tile, idx, {
                     swatch: tile.kind === 'wall_decor' ? '#38bdf8' : '#e8c65a',
                     title: tile.id || tile.type,
@@ -952,13 +938,8 @@ export function MapLayerInspector({
                     onToggle: next => setSelectedAnimatedTile?.(next),
                     onRemove: () => removeAnimatedTile(idx),
                   })
-                )}
-                {animatedTiles.length === 0 && (
-                  <div className="map-editor__hint">
-                    No animated tiles or decor placed yet — click the map to add one.
-                  </div>
-                )}
-              </div>
+                }
+              />
             </div>
           </div>
         </div>
@@ -981,16 +962,14 @@ export function MapLayerInspector({
             </Button>
           </div>
           <div className="map-editor__panel-body">
-            <label className="map-editor__toggle">
-              <input
-                type="checkbox"
-                checked={lightsEnabled}
-                onChange={() => setLightsEnabled(v => !v)}
-              />
-              Preview lights in viewport
-            </label>
-            <div className="map-editor__scroll-list">
-              {lights.map((light, idx) =>
+            <GroupedEntityList
+              items={lights}
+              getGroupKey={light => (light.enabled === false ? 'Disabled' : 'Active')}
+              getSearchText={light => `${light.id || ''} ${(light.pos || []).join(',')}`}
+              filterPlaceholder="Filter lights…"
+              emptyText="No lights yet."
+              selectedIndex={selectedLight}
+              renderItem={(light, idx) =>
                 renderPlacedItem(light, idx, {
                   swatch: rgbToHex(light.color),
                   title: light.id,
@@ -999,9 +978,8 @@ export function MapLayerInspector({
                   onToggle: setSelectedLight,
                   onRemove: () => removeLight(idx),
                 })
-              )}
-              {lights.length === 0 && <div className="map-editor__hint">No lights yet.</div>}
-            </div>
+              }
+            />
           </div>
         </div>
       )}
@@ -1047,14 +1025,6 @@ export function MapLayerInspector({
             <span>Sky, Mode & References</span>
           </div>
           <div className="map-editor__panel-body">
-            <label className="map-editor__toggle">
-              <input
-                type="checkbox"
-                checked={skyboxEnabled}
-                onChange={() => setSkyboxEnabled(v => !v)}
-              />
-              Preview skybox in viewport
-            </label>
             <div className="map-editor__field">
               <label className="map-editor__label">Skybox Shader</label>
               <div className="map-editor__skybox-grid">

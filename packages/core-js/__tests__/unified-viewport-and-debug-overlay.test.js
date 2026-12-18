@@ -7,6 +7,7 @@ import {
   disposeViewportState,
   emitMultiLevelStructure,
   screenToCell,
+  pickViewportTarget,
   MAX_VIEWPORT_LIGHTS,
 } from '../src/engine/core/render/UnifiedViewportRenderer.js';
 import DebugOverlayRenderer from '../src/engine/core/debug/DebugOverlayRenderer.js';
@@ -367,6 +368,46 @@ describe('Single Renderer Unification (Phase 2)', () => {
     expect(gl._uniformValues.get('uLightCount')).toBe(0);
     expect(gl._uniformValues.get('uLights[0].enabled')).toBe(0.0);
 
+    disposeViewportState(state);
+  });
+
+  it('picks 3D objects and sprites accurately from rotated 3D camera angles and falls back cleanly on missing sprite assets', () => {
+    const canvas = {
+      width: 400,
+      height: 400,
+      getBoundingClientRect: () => ({ width: 400, height: 400 }),
+    };
+    const rotatedCam = {
+      centerX: 1.5,
+      centerY: 1.5,
+      centerZ: 0.5,
+      distance: 10,
+      angleX: ((90 - 42) * Math.PI) / 180,
+      angleY: Math.PI / 4,
+    };
+    const pickScene = {
+      ...baseScene,
+      viewMode: '3D',
+      sprites: [{ id: 'kael', pos: [1, 1, 0], type: 'kael' }],
+      objects: [],
+      lights: [],
+    };
+    const hitCenter = pickViewportTarget(200, 200, rotatedCam, canvas, pickScene);
+    expect(hitCenter.entity).toMatchObject({ kind: 'sprite', index: 0, id: 'kael' });
+    expect(hitCenter.cell).toBeTruthy();
+
+    // Missing sprite texture gracefully falls back to visible cube marker without crashing
+    const gl = createMockGL();
+    const state = createViewportState();
+    initViewportProgram(state, gl);
+    const proj = create();
+    const view = create();
+    renderViewportFrame(state, gl, proj, view, null, false, [4, -4, 6], {
+      ...pickScene,
+      spritePreviewCache: new Map([['kael', null]]),
+      hoveredEntity: { kind: 'sprite', index: 0 },
+    });
+    expect(gl._drawCalls.length).toBeGreaterThan(0);
     disposeViewportState(state);
   });
 });

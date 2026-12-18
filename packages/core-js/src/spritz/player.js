@@ -78,16 +78,55 @@ function findZipEntry(zip, target) {
  * @returns {Promise<*>}
  */
 async function readZipEntry(entry, type = 'string') {
-  if (!entry || !entry.data || typeof entry.data.getData !== 'function') {
+  if (!entry) {
+    throw new Error('readZipEntry: missing entry');
+  }
+  const normType = String(type || 'string').toLowerCase();
+  if (normType === 'string' && typeof entry.getText === 'function') {
+    return entry.getText();
+  }
+  if (
+    (normType === 'uint8array' || normType === 'arraybuffer' || normType === 'base64') &&
+    typeof entry.getUint8Array === 'function'
+  ) {
+    const bytes = await entry.getUint8Array();
+    if (normType === 'uint8array') return bytes;
+    if (normType === 'base64') {
+      const CHUNK = 0x8000;
+      const parts = [];
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+      }
+      return btoa(parts.join(''));
+    }
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  }
+  if (normType === 'blob' && typeof entry.getBlob === 'function') {
+    return entry.getBlob();
+  }
+  if (!entry.data || typeof entry.data.getData !== 'function') {
     throw new Error('readZipEntry: entry missing data.getData');
   }
   const stream = new TransformStream();
   const response = new Response(stream.readable);
   let dataPromise;
-  switch (type) {
+  switch (normType) {
     case 'arraybuffer':
-    case 'arrayBuffer':
       dataPromise = response.arrayBuffer();
+      break;
+    case 'uint8array':
+      dataPromise = response.arrayBuffer().then(buf => new Uint8Array(buf));
+      break;
+    case 'base64':
+      dataPromise = response.arrayBuffer().then(buf => {
+        const bytes = new Uint8Array(buf);
+        const CHUNK = 0x8000;
+        const parts = [];
+        for (let i = 0; i < bytes.length; i += CHUNK) {
+          parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+        }
+        return btoa(parts.join(''));
+      });
       break;
     case 'blob':
       dataPromise = response.blob();

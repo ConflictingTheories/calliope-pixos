@@ -46,11 +46,14 @@ import {
   emitMultiLevelStructure,
   buildStaticTerrainMesh,
   screenToCell,
+  pickViewportTarget,
 } from './ViewportMeshBuilder.js';
 import {
   faceNormal,
   buildUnitCube,
   isPortalSprite,
+  bindScratchTriangleBuffers,
+  renderDebugMarker,
   renderEditorOverlays,
 } from '../debug/DebugOverlayRenderer.js';
 
@@ -72,6 +75,7 @@ export {
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
   screenToCell,
+  pickViewportTarget,
 };
 
 /**
@@ -631,7 +635,7 @@ function buildTriangleWireframePositions(positions, vertexCount) {
  * @param {Function} [onLoaded]
  * @returns {WebGLTexture|null}
  */
-function getOrLoadModelTexture(state, gl, dataUrl, onLoaded) {
+function getOrLoadModelTexture(state, gl, dataUrl, onLoaded, { nearest = false } = {}) {
   if (!dataUrl || typeof Image === 'undefined') return null;
   if (!state.modelTextures) state.modelTextures = new Map();
   const cached = state.modelTextures.get(dataUrl);
@@ -648,11 +652,13 @@ function getOrLoadModelTexture(state, gl, dataUrl, onLoaded) {
       gl instanceof globalThis.WebGL2RenderingContext;
     const isPot = n => n > 0 && (n & (n - 1)) === 0;
     const canRepeat =
-      isWebGL2 || (isPot(img.naturalWidth || img.width) && isPot(img.naturalHeight || img.height));
+      !nearest &&
+      (isWebGL2 ||
+        (isPot(img.naturalWidth || img.width) && isPot(img.naturalHeight || img.height)));
     const wrap = canRepeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     entry.texture = tex;
@@ -664,6 +670,217 @@ function getOrLoadModelTexture(state, gl, dataUrl, onLoaded) {
   };
   img.src = dataUrl;
   return null;
+}
+
+const FACING_TO_DIR = {
+  Down: 'S',
+  Up: 'N',
+  Left: 'W',
+  Right: 'E',
+  S: 'S',
+  N: 'N',
+  E: 'E',
+  W: 'W',
+  SE: 'SE',
+  SW: 'SW',
+  NE: 'NE',
+  NW: 'NW',
+};
+
+/**
+ * Renders a placed sprite (or sprite-backed object) as a textured camera-facing
+ * billboard quad in the editor viewport. Returns `false` if the texture is not
+ * available/loaded yet so the caller falls back to the visible cube token marker.
+ * @param {Record<string, any>} state
+ * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
+ * @param {Record<string, any>} info
+ * @param {Record<string, any>} entity
+ * @param {Record<string, any>} spritePreview
+ * @param {boolean} isSelected
+ * @param {Float32Array|number[]} viewMatrix
+ * @param {Record<string, any>} scene
+ * @param {Record<string, any>} [options]
+ * @returns {boolean}
+ */
+function renderSpritePreviewBillboard(
+  state,
+  gl,
+  info,
+  entity,
+  spritePreview,
+  isSelected,
+  isHovered,
+  viewMatrix,
+  scene,
+  options
+) {
+  if (!spritePreview?.textureDataUrl) return false;
+  const texturesEnabled = scene?.texturesEnabled !== false;
+  const wireframeEnabled = Boolean(scene?.wireframeEnabled);
+
+  const tex = getOrLoadModelTexture(
+    state,
+    gl,
+    spritePreview.textureDataUrl,
+    options?.onTextureLoaded || scene?.onTextureLoaded,
+    { nearest: true }
+  );
+  if (!tex && !wireframeEnabled) return false;
+
+  const x = (Array.isArray(entity?.pos) ? Number(entity.pos[0]) || 0 : 0) + 0.5;
+  const y = (Array.isArray(entity?.pos) ? Number(entity.pos[1]) || 0 : 0) + 0.5;
+  const z = resolveObjectWorldZ(entity, scene);
+
+  const defScale = Array.isArray(spritePreview.scale) ? spritePreview.scale : [1, 1, 1];
+  const entScale = Array.isArray(entity?.scale)
+    ? entity.scale
+    : typeof entity?.scale === 'number'
+      ? [entity.scale, entity.scale, entity.scale]
+      : [1, 1, 1];
+  const sx = (Number(defScale[0]) || 1) * (Number(entScale[0]) || 1);
+  const sz =
+    (Number(defScale[2]) || Number(defScale[1]) || 1) *
+    (Number(entScale[2]) || Number(entScale[1]) || 1);
+  const aspect = Number.isFinite(spritePreview.aspectRatio) ? spritePreview.aspectRatio : 1.0;
+  const quadH = Math.max(0.4, Math.min(4.0, 1.15 * sz));
+  const halfW = (quadH * aspect * Math.max(0.35, Math.min(4.0, sx))) / 2;
+
+  let rx =
+    Array.isArray(viewMatrix) || ArrayBuffer.isView(viewMatrix) ? Number(viewMatrix[0]) || 1 : 1;
+  let ry =
+    Array.isArray(viewMatrix) || ArrayBuffer.isView(viewMatrix) ? Number(viewMatrix[4]) || 0 : 0;
+  const rLen = Math.hypot(rx, ry);
+  if (rLen > 1e-4) {
+    rx /= rLen;
+    ry /= rLen;
+  } else {
+    rx = 1;
+    ry = 0;
+  }
+  const nx = ry;
+  const ny = -rx;
+
+  const dirKey = FACING_TO_DIR[entity?.facing] || 'S';
+  const uv = spritePreview.uvByDir?.[dirKey] || spritePreview.defaultUv || [0, 0, 1, 1];
+  const [u0, v0, u1, v1] = uv;
+
+  const bl = [x - rx * halfW, y - ry * halfW, z];
+  const br = [x + rx * halfW, y + ry * halfW, z];
+  const tr = [x + rx * halfW, y + ry * halfW, z + quadH];
+  const tl = [x - rx * halfW, y - ry * halfW, z + quadH];
+
+  const scratch = state.scratch;
+  if (wireframeEnabled) {
+    const edges = [bl, br, br, tr, tr, tl, tl, bl];
+    for (let i = 0; i < edges.length; i++) {
+      scratch.positions[i * 3] = edges[i][0];
+      scratch.positions[i * 3 + 1] = edges[i][1];
+      scratch.positions[i * 3 + 2] = edges[i][2];
+      scratch.normals[i * 3] = nx;
+      scratch.normals[i * 3 + 1] = ny;
+      scratch.normals[i * 3 + 2] = 0.25;
+      scratch.uvs[i * 2] = 0;
+      scratch.uvs[i * 2 + 1] = 0;
+    }
+    if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+    if (info.uUnlit) gl.uniform1f(info.uUnlit, 1.0);
+    if (info.uDiffuse) {
+      if (isSelected) gl.uniform3f?.(info.uDiffuse, 1.0, 0.9, 0.35);
+      else if (isHovered) gl.uniform3f?.(info.uDiffuse, 0.48, 0.94, 1.0);
+      else gl.uniform3f?.(info.uDiffuse, 0.37, 0.9, 0.6);
+    }
+    bindScratchTriangleBuffers(
+      state,
+      gl,
+      info,
+      scratch.positions.subarray(0, 24),
+      scratch.normals.subarray(0, 24),
+      scratch.uvs.subarray(0, 16)
+    );
+    gl.drawArrays(gl.LINES, 0, 8);
+    if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
+    return true;
+  }
+
+  const verts = [
+    [bl, u0, v1],
+    [br, u1, v1],
+    [tr, u1, v0],
+    [bl, u0, v1],
+    [tr, u1, v0],
+    [tl, u0, v0],
+  ];
+  for (let i = 0; i < 6; i++) {
+    const [p, u, v] = verts[i];
+    scratch.positions[i * 3] = p[0];
+    scratch.positions[i * 3 + 1] = p[1];
+    scratch.positions[i * 3 + 2] = p[2];
+    scratch.normals[i * 3] = nx;
+    scratch.normals[i * 3 + 1] = ny;
+    scratch.normals[i * 3 + 2] = 0.35;
+    scratch.uvs[i * 2] = u;
+    scratch.uvs[i * 2 + 1] = v;
+  }
+
+  if (isSelected || isHovered) {
+    renderDebugMarker(
+      state,
+      gl,
+      info,
+      [x - 0.5, y - 0.5, z + 0.015],
+      isSelected ? [1.0, 0.88, 0.28] : [0.35, 0.88, 1.0],
+      {
+        size: 0.78,
+        height: 0.04,
+        alpha: isSelected ? 0.85 : 0.65,
+        unlit: true,
+      }
+    );
+  }
+
+  if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
+  if (info.uNormalMatrix) gl.uniformMatrix3fv?.(info.uNormalMatrix, false, IDENTITY_3);
+  if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
+  if (info.uIsBillboard) gl.uniform1f(info.uIsBillboard, 1.0);
+  if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
+  if (info.colorMultiplier) gl.uniform4f?.(info.colorMultiplier, 1.0, 1.0, 1.0, 1.0);
+
+  if (texturesEnabled && tex) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    if (info.uSampler) gl.uniform1i(info.uSampler, 0);
+    if (info.useSampler) gl.uniform1f(info.useSampler, 1.0);
+    if (info.uDiffuse) {
+      if (isSelected) gl.uniform3f?.(info.uDiffuse, 1.0, 0.94, 0.58);
+      else if (isHovered) gl.uniform3f?.(info.uDiffuse, 0.72, 0.96, 1.0);
+      else gl.uniform3f?.(info.uDiffuse, 1.0, 1.0, 1.0);
+    }
+  } else {
+    if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+    if (info.uDiffuse) {
+      if (isSelected) gl.uniform3f?.(info.uDiffuse, 1.0, 0.9, 0.35);
+      else if (isHovered) gl.uniform3f?.(info.uDiffuse, 0.48, 0.92, 1.0);
+      else gl.uniform3f?.(info.uDiffuse, 0.72, 0.74, 0.78);
+    }
+  }
+
+  bindScratchTriangleBuffers(
+    state,
+    gl,
+    info,
+    scratch.positions.subarray(0, 18),
+    scratch.normals.subarray(0, 18),
+    scratch.uvs.subarray(0, 12)
+  );
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  if (info.uIsBillboard) gl.uniform1f(info.uIsBillboard, 0.0);
+  if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+  if (state.texture) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.texture);
+  }
+  return true;
 }
 
 const _subModelMatScratch = createMat4();
@@ -811,6 +1028,7 @@ function renderModelPreviewMesh(
   obj,
   mesh,
   isSelected,
+  isHovered,
   evaluateAnimation,
   scene,
   options
@@ -913,19 +1131,23 @@ function renderModelPreviewMesh(
       boundModelTex = true;
       const tint = isSelected
         ? [1.0, 0.92, 0.45]
-        : sub.baseColor
-          ? [sub.baseColor[0] ?? 1.0, sub.baseColor[1] ?? 1.0, sub.baseColor[2] ?? 1.0]
-          : [1.0, 1.0, 1.0];
+        : isHovered
+          ? [0.68, 0.95, 1.0]
+          : sub.baseColor
+            ? [sub.baseColor[0] ?? 1.0, sub.baseColor[1] ?? 1.0, sub.baseColor[2] ?? 1.0]
+            : [1.0, 1.0, 1.0];
       if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, tint[0], tint[1], tint[2]);
     } else {
       if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
       const color = isSelected
         ? [1.0, 0.9, 0.35]
-        : wireframeEnabled
-          ? [0.95, 0.72, 0.25]
-          : sub.baseColor
-            ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
-            : [0.7, 0.7, 0.7];
+        : isHovered
+          ? [0.48, 0.92, 1.0]
+          : wireframeEnabled
+            ? [0.95, 0.72, 0.25]
+            : sub.baseColor
+              ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
+              : [0.7, 0.7, 0.7];
       if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, color[0], color[1], color[2]);
     }
     const spec = Array.isArray(sub.specular) ? sub.specular : [0.15, 0.15, 0.18];
@@ -1557,19 +1779,39 @@ export function renderViewportFrame(
   }
 
   // Draw editor/debug overlays via shared DebugOverlayRenderer
-  renderEditorOverlays(state, gl, info, scene, (obj, mesh, isSel) => {
-    renderModelPreviewMesh(
-      state,
-      gl,
-      info,
-      obj,
-      mesh,
-      isSel,
-      options.evaluateAnimation,
-      scene,
-      options
-    );
-  });
+  renderEditorOverlays(
+    state,
+    gl,
+    info,
+    scene,
+    (obj, mesh, isSel, isHov) => {
+      renderModelPreviewMesh(
+        state,
+        gl,
+        info,
+        obj,
+        mesh,
+        isSel,
+        isHov,
+        options.evaluateAnimation,
+        scene,
+        options
+      );
+    },
+    (entity, spritePreview, isSel, isHov) =>
+      renderSpritePreviewBillboard(
+        state,
+        gl,
+        info,
+        entity,
+        spritePreview,
+        isSel,
+        isHov,
+        viewMatrix,
+        scene,
+        options
+      )
+  );
 
   // 4. Post-Processing Composite Pass (HDR ToneMap, Dual-Kawase Bloom, SSAO, DoF, FXAA, etc.)
   if (postActive) {

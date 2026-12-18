@@ -122,9 +122,19 @@ export function getEditorModeLabel(editorMode) {
  */
 export function getEditorModeHint(editorMode, currentTool) {
   if (editorMode === 'tiles') {
-    return currentTool === 'select'
-      ? 'Click any entity or cell in the preview to inspect'
-      : 'Click/drag to paint · Alt+Click to inspect any entity';
+    if (currentTool === 'select') return 'Click any entity or cell in the preview to inspect';
+    if (currentTool === 'pick') return 'Click any tile to sample its type and height';
+    if (currentTool === 'erase') return 'Click/drag to clear tiles';
+    return 'Click/drag to paint · Alt+Click to inspect any entity';
+  }
+  if (currentTool === 'select') {
+    return 'Click any entity, sprite, object, or cell in the preview to inspect';
+  }
+  if (currentTool === 'pick') {
+    return 'Click an existing item in the viewport to sample its asset and settings';
+  }
+  if (currentTool === 'erase') {
+    return 'Click an existing item in the viewport to remove it';
   }
   return EDITOR_MODE_HINTS[editorMode] || 'Edit map-wide settings in the left dock';
 }

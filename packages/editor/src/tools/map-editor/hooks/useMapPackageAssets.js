@@ -66,6 +66,7 @@ export function useMapPackageAssets({
   zip,
   manifest,
   map,
+  sprites = [],
   objects,
   propTileset,
   propGeometry,
@@ -98,6 +99,8 @@ export function useMapPackageAssets({
   const zipEntryMapRef = useRef(new Map());
   const modelMeshCacheRef = useRef(new Map());
   const [modelMeshVersion, setModelMeshVersion] = useState(0);
+  const spritePreviewCacheRef = useRef(new Map());
+  const [spritePreviewVersion, setSpritePreviewVersion] = useState(0);
   const [availableScripts, setAvailableScripts] = useState([]);
   const [availableTilesets, setAvailableTilesets] = useState([]);
   const [availableAudio, setAvailableAudio] = useState([]);
@@ -237,6 +240,7 @@ export function useMapPackageAssets({
       }
       zipEntryMapRef.current = entryMap;
       modelMeshCacheRef.current.clear();
+      spritePreviewCacheRef.current.clear();
 
       entries.forEach(entry => {
         const fullPath = entry.fullName || entry.name;
@@ -455,6 +459,164 @@ export function useMapPackageAssets({
     };
   }, [zip, objects, availableModelAssets]);
 
+  // Load textured billboard previews for placed sprites and sprite-backed objects
+  useEffect(() => {
+    if (!zip || (!sprites.length && !objects.length)) return undefined;
+    let cancelled = false;
+    const entryMap = zipEntryMapRef.current;
+    const cache = spritePreviewCacheRef.current;
+    const needed = new Set([
+      ...sprites.map(s => s?.type).filter(Boolean),
+      ...objects.map(o => o?.type).filter(Boolean),
+    ]);
+
+    (async () => {
+      let loadedAny = false;
+      const allPaths = Array.from(entryMap.keys());
+      for (const type of needed) {
+        if (cache.has(type)) continue;
+        const cleanType = String(type).replace(/^\/?/, '');
+        const jsonCandidates = [`sprites/${cleanType}.json`, `${cleanType}.json`, cleanType];
+        let jsonPath = null;
+        let jsonEntry = null;
+        for (const cand of jsonCandidates) {
+          if (entryMap.has(cand)) {
+            jsonPath = cand;
+            jsonEntry = entryMap.get(cand);
+            break;
+          }
+        }
+        if (!jsonEntry) {
+          cache.set(type, null);
+          continue;
+        }
+        try {
+          const txt = await readZipEntryData(jsonEntry, true);
+          const def = JSON.parse(txt || '{}');
+          const rawSrc = typeof def.src === 'string' ? def.src.trim() : '';
+          if (!rawSrc) {
+            cache.set(type, null);
+            continue;
+          }
+          let textureDataUrl = null;
+          if (rawSrc.startsWith('data:')) {
+            textureDataUrl = rawSrc;
+          } else {
+            const cleanSrc = rawSrc.replace(/^\.?\//, '');
+            const baseName = cleanSrc.split('/').pop();
+            const texCandidates = [
+              cleanSrc,
+              `textures/${cleanSrc}`,
+              `textures/sprites/${baseName}`,
+              `sprites/${baseName}`,
+            ];
+            let texEntry = null;
+            let matchedPath = null;
+            for (const cand of texCandidates) {
+              if (entryMap.has(cand)) {
+                texEntry = entryMap.get(cand);
+                matchedPath = cand;
+                break;
+              }
+            }
+            if (!texEntry) {
+              const resolved = resolveAssetPath(cleanSrc, allPaths, { fromPath: jsonPath });
+              if (resolved && entryMap.has(resolved)) {
+                texEntry = entryMap.get(resolved);
+                matchedPath = resolved;
+              }
+            }
+            if (texEntry) {
+              const bytes = await readZipEntryData(texEntry, false);
+              if (bytes && bytes.length) {
+                const ext = (matchedPath || cleanSrc).split('.').pop().toLowerCase();
+                const mime =
+                  ext === 'jpg' || ext === 'jpeg'
+                    ? 'image/jpeg'
+                    : ext === 'webp'
+                      ? 'image/webp'
+                      : 'image/png';
+                const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+                const CHUNK = 0x8000;
+                const parts = [];
+                for (let i = 0; i < arr.length; i += CHUNK) {
+                  parts.push(String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK)));
+                }
+                textureDataUrl = `data:${mime};base64,${btoa(parts.join(''))}`;
+              }
+            }
+          }
+          if (!textureDataUrl) {
+            cache.set(type, null);
+            continue;
+          }
+
+          const sheetW =
+            Number(Array.isArray(def.sheetSize) ? def.sheetSize[0] : def.sheetSize) || 0;
+          const sheetH =
+            Number(Array.isArray(def.sheetSize) ? def.sheetSize[1] : def.sheetSize) || 0;
+          const tileW =
+            Number(Array.isArray(def.tileSize) ? def.tileSize[0] : def.tileSize) || sheetW || 32;
+          const tileH =
+            Number(Array.isArray(def.tileSize) ? def.tileSize[1] : def.tileSize) || sheetH || 32;
+          const effSheetW = sheetW > 0 ? sheetW : tileW;
+          const effSheetH = sheetH > 0 ? sheetH : tileH;
+          const aspectRatio = tileH > 0 ? Math.max(0.35, Math.min(3.0, tileW / tileH)) : 1.0;
+
+          const frameToUv = frame => {
+            if (!Array.isArray(frame) || frame.length < 2) return null;
+            const fx = Number(frame[0]) || 0;
+            const fy = Number(frame[1]) || 0;
+            const u0 = fx / effSheetW;
+            const v0 = fy / effSheetH;
+            const u1 = Math.min(1, (fx + tileW) / effSheetW);
+            const v1 = Math.min(1, (fy + tileH) / effSheetH);
+            return [u0, v0, u1, v1];
+          };
+
+          const uvByDir = {};
+          const defaultAnim = def.defaultAnimation || def.state || 'idle';
+          const animFrames = def.animations?.[defaultAnim]?.frames;
+          const frameSources = [
+            def.frames,
+            animFrames && !Array.isArray(animFrames) ? animFrames : null,
+          ];
+          for (const srcObj of frameSources) {
+            if (!srcObj || typeof srcObj !== 'object') continue;
+            for (const [dir, list] of Object.entries(srcObj)) {
+              if (uvByDir[dir]) continue;
+              const first = Array.isArray(list) && Array.isArray(list[0]) ? list[0] : null;
+              const uv = frameToUv(first);
+              if (uv) uvByDir[dir] = uv;
+            }
+          }
+          const defaultUv = uvByDir.S ||
+            uvByDir.Down ||
+            Object.values(uvByDir)[0] || [
+              0,
+              0,
+              Math.min(1, tileW / effSheetW),
+              Math.min(1, tileH / effSheetH),
+            ];
+          const scale = Array.isArray(def.scale)
+            ? def.scale
+            : typeof def.scale === 'number'
+              ? [def.scale, def.scale, def.scale]
+              : [1, 1, 1];
+
+          cache.set(type, { textureDataUrl, uvByDir, defaultUv, aspectRatio, scale });
+          loadedAny = true;
+        } catch {
+          cache.set(type, null);
+        }
+      }
+      if (!cancelled && loadedAny) setSpritePreviewVersion(v => v + 1);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, sprites, objects]);
+
   // Discover portals across all maps in manifest for seamless portal linking
   useEffect(() => {
     if (!zip || !manifest?.maps?.length) return undefined;
@@ -497,6 +659,8 @@ export function useMapPackageAssets({
     gltfAnimationsByType,
     modelMeshCacheRef,
     modelMeshVersion,
+    spritePreviewCacheRef,
+    spritePreviewVersion,
     availableScripts,
     availableTilesets,
     availableAudio,

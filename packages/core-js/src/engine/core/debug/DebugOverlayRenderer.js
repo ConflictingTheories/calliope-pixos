@@ -342,14 +342,23 @@ export function renderTriggerVolume(
  * @param {Object} info
  * @param {Object} scene
  * @param {Function} [renderModelMesh] - Optional callback `(obj, mesh, isSelected) => void`
+ * @param {Function} [renderSpriteMesh] - Optional callback `(entity, spritePreview, isSelected) => boolean`
  */
-export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = null) {
+export function renderEditorOverlays(
+  state,
+  gl,
+  info,
+  scene,
+  renderModelMesh = null,
+  renderSpriteMesh = null
+) {
   const {
     cells = [],
     heights = [],
     attributes = [],
     selectedCell = null,
     hoveredCell = null,
+    hoveredEntity = null,
     editorMode = 'tiles',
     currentTool = 'paint',
     currentHeight = 0,
@@ -370,6 +379,7 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     triggerVolumes = [],
     reverbZones = [],
     modelMeshCache = null,
+    spritePreviewCache = null,
   } = scene;
 
   // Disable grid/heatmap while rendering overlay gizmos
@@ -584,35 +594,65 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
   sprites.forEach((sprite, idx) => {
     const portal = isPortalSprite(sprite);
     const isSel = selectedSprite === idx;
+    const isHov =
+      !isSel &&
+      hoveredEntity &&
+      hoveredEntity.index === idx &&
+      (hoveredEntity.kind === 'sprite' || hoveredEntity.kind === 'portal');
     if (shadowCfg.castFromSprites !== false) {
       renderGroundShadow(sprite.pos, isSel ? 0.56 : 0.44, isPixelVfxShadow);
     }
-    renderDebugMarker(
-      state,
-      gl,
-      info,
-      sprite.pos,
-      isSel ? [1.0, 0.9, 0.35] : portal ? [0.75, 0.52, 0.99] : [0.37, 0.83, 0.55],
-      isSel ? { size: 0.48, height: 0.9 } : portal ? { size: 0.42, height: 0.8 } : undefined
-    );
+    const spritePreview = spritePreviewCache?.get(sprite?.type);
+    const renderedSprite =
+      spritePreview && typeof renderSpriteMesh === 'function'
+        ? renderSpriteMesh(sprite, spritePreview, isSel, isHov)
+        : false;
+    if (!renderedSprite) {
+      renderDebugMarker(
+        state,
+        gl,
+        info,
+        sprite.pos,
+        isSel
+          ? [1.0, 0.9, 0.35]
+          : isHov
+            ? [0.48, 0.92, 1.0]
+            : portal
+              ? [0.75, 0.52, 0.99]
+              : [0.37, 0.83, 0.55],
+        isSel || isHov
+          ? { size: 0.48, height: 0.9 }
+          : portal
+            ? { size: 0.42, height: 0.8 }
+            : undefined
+      );
+    }
   });
 
   objects.forEach((obj, idx) => {
     const isSel = selectedObject === idx;
+    const isHov = !isSel && hoveredEntity?.kind === 'object' && hoveredEntity.index === idx;
     if (shadowCfg.castFromObjects !== false) {
       renderGroundShadow(obj.pos, isSel ? 0.62 : 0.52, false);
     }
     const previewMesh = modelMeshCache?.get(obj.type);
     if (previewMesh && previewMesh.vertexCount > 0 && typeof renderModelMesh === 'function') {
-      renderModelMesh(obj, previewMesh, isSel);
-    } else {
+      renderModelMesh(obj, previewMesh, isSel, isHov);
+      return;
+    }
+    const spritePreview = spritePreviewCache?.get(obj?.type);
+    const renderedSprite =
+      spritePreview && typeof renderSpriteMesh === 'function'
+        ? renderSpriteMesh(obj, spritePreview, isSel, isHov)
+        : false;
+    if (!renderedSprite) {
       renderDebugMarker(
         state,
         gl,
         info,
         obj.pos,
-        isSel ? [1.0, 0.9, 0.35] : [0.42, 0.66, 1.0],
-        isSel ? { size: 0.48, height: 0.9 } : undefined
+        isSel ? [1.0, 0.9, 0.35] : isHov ? [0.48, 0.92, 1.0] : [0.42, 0.66, 1.0],
+        isSel || isHov ? { size: 0.48, height: 0.9 } : undefined
       );
     }
   });
@@ -658,20 +698,24 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     });
   }
 
-  lights.forEach((light, idx) =>
+  lights.forEach((light, idx) => {
+    const isSel = selectedLight === idx;
+    const isHov = !isSel && hoveredEntity?.kind === 'light' && hoveredEntity.index === idx;
     renderDebugMarker(
       state,
       gl,
       info,
       Array.isArray(light.pos) ? light.pos : [0, 0, 0],
-      selectedLight === idx
+      isSel
         ? [1.0, 0.95, 0.45]
-        : light.enabled !== false
-          ? [1.0, 0.72, 0.42]
-          : [0.4, 0.4, 0.44],
-      selectedLight === idx ? { size: 0.46, height: 0.85 } : undefined
-    )
-  );
+        : isHov
+          ? [0.48, 0.92, 1.0]
+          : light.enabled !== false
+            ? [1.0, 0.72, 0.42]
+            : [0.4, 0.4, 0.44],
+      isSel || isHov ? { size: 0.46, height: 0.85 } : undefined
+    );
+  });
 }
 
 /**

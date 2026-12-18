@@ -548,7 +548,12 @@ export function EditorModals({
       )}
       {playtest.sceneTestOpen && (
         <SceneTest
-          mapId={playtest.activeSceneMapId || manifestData?.initialZones?.[0] || 'battle'}
+          mapId={
+            playtest.activeSceneMapId ||
+            manifestData?.initialZones?.[0] ||
+            manifestData?.maps?.[0] ||
+            'battle'
+          }
           mode={playtest.activeSceneModeId}
           zip={zip}
           scope={playtest.sceneTestScope}

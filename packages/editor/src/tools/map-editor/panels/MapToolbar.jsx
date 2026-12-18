@@ -24,6 +24,18 @@ const TOOLS = [
   { id: 'height', label: 'Height', glyph: '▲', key: 'H' },
 ];
 
+const ENTITY_TOOLS = [
+  { id: 'select', label: 'Select', glyph: '⌖', key: 'V' },
+  { id: 'paint', label: 'Place', glyph: '✎', key: 'P' },
+  { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
+  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E' },
+];
+
+const INSPECT_ONLY_TOOLS = [
+  { id: 'select', label: 'Select', glyph: '⌖', key: 'V' },
+  { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
+];
+
 /**
  * One palette swatch — renders its atlas thumbnail onto a small canvas.
  * @param {{ tileName: string, layers: Array<any>, tileset: Record<string, any>, atlas: Record<string, any>, [key: string]: any }} props - Component props.
@@ -89,13 +101,15 @@ export function MapToolbar({
 }) {
   const [filter, setFilter] = useState('');
   const isTilesMode = editorMode === 'tiles';
-  const showHeightControl =
-    isTilesMode ||
+  const isEntityMode =
     editorMode === 'sprites' ||
     editorMode === 'objects' ||
     editorMode === 'animatedTiles' ||
     editorMode === 'lights' ||
     editorMode === 'portals';
+  const showHeightControl = isTilesMode || isEntityMode;
+  const activeTools = isTilesMode ? TOOLS : isEntityMode ? ENTITY_TOOLS : INSPECT_ONLY_TOOLS;
+  const activeToolGroupLabel = isTilesMode ? 'Tile tools' : 'Viewport tools';
   const isStructureOp = ['overpass', 'invisible_overpass', 'bridge', 'stairs', 'ladder'].includes(
     heightBrushOp
   );
@@ -111,16 +125,21 @@ export function MapToolbar({
     return cache;
   }, [tiles]);
 
-  if (!isTilesMode && !showHeightControl) {
-    return null;
-  }
-
   return (
     <div className="map-toolbar">
-      {isTilesMode && (
-        <div className="map-toolbar__row map-toolbar__row--tools">
-          <div className="map-segmented map-segmented--full" role="group" aria-label="Tile tools">
-            {TOOLS.map(tool => (
+      <div className="map-toolbar__row map-toolbar__row--tools">
+        <div
+          className="map-segmented map-segmented--full"
+          role="group"
+          aria-label={activeToolGroupLabel}
+        >
+          {activeTools.map(tool => {
+            const isActive =
+              currentTool === tool.id ||
+              (!isTilesMode &&
+                tool.id === 'paint' &&
+                !['select', 'pick', 'erase'].includes(currentTool));
+            return (
               <Tooltip
                 key={tool.id}
                 text={`${tool.label} tool`}
@@ -129,10 +148,10 @@ export function MapToolbar({
               >
                 <button
                   type="button"
-                  className={`map-segmented__btn${currentTool === tool.id ? ' is-active' : ''}`}
+                  className={`map-segmented__btn${isActive ? ' is-active' : ''}`}
                   onClick={() => onSelectTool(tool.id)}
                   title={`${tool.label} tool (${tool.key})`}
-                  aria-pressed={currentTool === tool.id}
+                  aria-pressed={isActive}
                 >
                   <span className="map-segmented__glyph" aria-hidden="true">
                     {tool.glyph}
@@ -141,10 +160,10 @@ export function MapToolbar({
                   <kbd>{tool.key}</kbd>
                 </button>
               </Tooltip>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      )}
+      </div>
 
       {showHeightControl && (
         <div className="map-toolbar__field">

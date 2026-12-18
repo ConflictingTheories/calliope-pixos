@@ -2,13 +2,13 @@
  * ---------------------------------------------------------------
  *        PixoSpritz – Editor – Map Viewport Interaction Hook
  * ---------------------------------------------------------------
- * Handles cell hover, drag-painting strokes, ray-box cell picking,
- * and entity/tile click dispatch for MapCanvas.
+ * Handles cell hover, drag-painting strokes, 3D ray-box picking for
+ * tiles/objects/sprites/lights, and entity/tile click dispatch.
  */
 
 import { useCallback } from 'react';
 import { paintStart, paintMove, paintEnd } from '../mapEditorMachines.js';
-import { screenToCell } from '../render/mapWebGLRenderer.js';
+import { pickViewportTarget } from '../render/mapWebGLRenderer.js';
 
 /**
  * React hook that manages map viewport interaction.
@@ -20,9 +20,15 @@ export function useMapViewportInteraction({
   heights,
   tiles,
   geometry,
+  sprites = [],
+  objects = [],
+  lights = [],
+  modelMeshCacheRef = null,
+  spritePreviewCacheRef = null,
   viewMode,
   glStateRef,
   setHoveredCell,
+  setHoveredEntity = null,
   setSelectedCell,
   currentTool,
   rectStart,
@@ -39,20 +45,34 @@ export function useMapViewportInteraction({
 }) {
   const handleCellHover = useCallback(
     (screenX, screenY, camera, event) => {
-      if (!cells.length) return;
-      const cellCoords = screenToCell(screenX, screenY, camera, glStateRef.current?.gl?.canvas, {
+      if (!cells.length) return false;
+      const picked = pickViewportTarget(screenX, screenY, camera, glStateRef.current?.gl?.canvas, {
         cells,
         heights,
         tiles,
         geometry,
+        sprites,
+        objects,
+        lights,
+        modelMeshCache: modelMeshCacheRef?.current || null,
+        spritePreviewCache: spritePreviewCacheRef?.current || null,
         viewMode,
       });
-      let cellChanged = false;
+      const cellCoords = picked.cell;
+      const entityHit = picked.entity;
+      let hoverChanged = false;
       setHoveredCell(prev => {
         if (prev?.x === cellCoords?.x && prev?.y === cellCoords?.y) return prev;
-        cellChanged = true;
+        hoverChanged = true;
         return cellCoords;
       });
+      if (setHoveredEntity) {
+        setHoveredEntity(prev => {
+          if (prev?.kind === entityHit?.kind && prev?.index === entityHit?.index) return prev;
+          hoverChanged = true;
+          return entityHit;
+        });
+      }
 
       if (
         paintingMachine.matches('painting') &&
@@ -62,7 +82,7 @@ export function useMapViewportInteraction({
       ) {
         strokeActiveRef.current = false;
         paintEnd(paintingMachine);
-        return;
+        return hoverChanged;
       }
 
       if (
@@ -100,18 +120,25 @@ export function useMapViewportInteraction({
           }
           strokeActiveRef.current = true;
           paintMove(paintingMachine, { x, y });
+          hoverChanged = true;
         }
       }
-      return cellChanged;
+      return hoverChanged;
     },
     [
       cells,
       heights,
       tiles,
       geometry,
+      sprites,
+      objects,
+      lights,
+      modelMeshCacheRef,
+      spritePreviewCacheRef,
       viewMode,
       glStateRef,
       setHoveredCell,
+      setHoveredEntity,
       paintingMachine,
       lastPaintedCell,
       currentTool,
@@ -124,62 +151,104 @@ export function useMapViewportInteraction({
   const handleCellClick = useCallback(
     (screenX, screenY, camera, event) => {
       if (!cells.length) return;
-      const cellCoords = screenToCell(screenX, screenY, camera, glStateRef.current?.gl?.canvas, {
+      const picked = pickViewportTarget(screenX, screenY, camera, glStateRef.current?.gl?.canvas, {
         cells,
         heights,
         tiles,
         geometry,
+        sprites,
+        objects,
+        lights,
+        modelMeshCache: modelMeshCacheRef?.current || null,
+        spritePreviewCache: spritePreviewCacheRef?.current || null,
         viewMode,
       });
-      if (!cellCoords) return;
+      const cellCoords = picked.cell;
+      const rayEntity = picked.entity;
+      if (!cellCoords && !rayEntity) return;
 
-      const { x, y } = cellCoords;
+      const x = cellCoords?.x ?? rayEntity?.x ?? 0;
+      const y = cellCoords?.y ?? rayEntity?.y ?? 0;
+      const isRight = event.button === 2 || event.type === 'contextmenu';
       const forceSelect = currentTool === 'select' || event?.altKey || event?.metaKey;
       if (forceSelect) {
-        selectPickedEntity(findEntityAtCell(x, y), x, y);
+        selectPickedEntity(rayEntity || findEntityAtCell(x, y), x, y);
         return;
       }
 
-      if (editorModeMachine.matches('portals')) {
-        if (event.type === 'click' && event.button === 0) {
-          const existing = findEntityAtCell(x, y, 'portals');
-          if (existing) selectPickedEntity(existing, x, y);
-          else cellCallbacksRef.current.addPortal(x, y);
+      const handleEntityTool = (preferredKind, rayMatches, onPlace) => {
+        if (currentTool === 'pick' || (isRight && currentTool !== 'erase')) {
+          const hit = rayMatches(rayEntity)
+            ? rayEntity
+            : findEntityAtCell(x, y, preferredKind) || rayEntity || findEntityAtCell(x, y);
+          if (!cellCallbacksRef.current.pickEntityAtCell?.(hit, x, y)) {
+            cellCallbacksRef.current.pickCell?.(x, y);
+          }
+          return true;
         }
+        if (currentTool === 'erase') {
+          if (event.type === 'click' && event.button === 0) {
+            const hit = rayMatches(rayEntity) ? rayEntity : findEntityAtCell(x, y, preferredKind);
+            cellCallbacksRef.current.eraseEntityAtCell?.(hit);
+          }
+          return true;
+        }
+        if (event.type === 'click' && event.button === 0) {
+          const existing = rayMatches(rayEntity)
+            ? rayEntity
+            : findEntityAtCell(x, y, preferredKind);
+          if (existing) selectPickedEntity(existing, existing.x ?? x, existing.y ?? y);
+          else onPlace(x, y);
+        }
+        return true;
+      };
+
+      if (editorModeMachine.matches('portals')) {
+        handleEntityTool(
+          'portals',
+          r => r?.kind === 'portal',
+          (cx, cy) => cellCallbacksRef.current.addPortal(cx, cy)
+        );
         return;
       }
       if (editorModeMachine.matches('sprites')) {
-        if (event.type === 'click' && event.button === 0) {
-          const existing = findEntityAtCell(x, y, 'sprites');
-          if (existing) selectPickedEntity(existing, x, y);
-          else cellCallbacksRef.current.addSprite(x, y);
-        }
+        handleEntityTool(
+          'sprites',
+          r => r && (r.kind === 'sprite' || r.kind === 'portal'),
+          (cx, cy) => cellCallbacksRef.current.addSprite(cx, cy)
+        );
         return;
       }
       if (editorModeMachine.matches('objects')) {
-        if (event.type === 'click' && event.button === 0) {
-          const existing = findEntityAtCell(x, y, 'objects');
-          if (existing) selectPickedEntity(existing, x, y);
-          else cellCallbacksRef.current.addObject(x, y);
-        }
+        handleEntityTool(
+          'objects',
+          r => r?.kind === 'object',
+          (cx, cy) => cellCallbacksRef.current.addObject(cx, cy)
+        );
         return;
       }
       if (editorModeMachine.matches('animatedTiles')) {
-        if (event.type === 'click' && event.button === 0) {
-          cellCallbacksRef.current.addAnimatedTile(x, y);
-        }
+        handleEntityTool(
+          'animatedTiles',
+          r => r?.kind === 'animatedTile',
+          (cx, cy) => cellCallbacksRef.current.addAnimatedTile(cx, cy)
+        );
         return;
       }
       if (editorModeMachine.matches('attributes')) {
-        if (event.type === 'click' && event.button === 0) setSelectedCell({ x, y });
+        if (currentTool === 'pick' || isRight) {
+          cellCallbacksRef.current.pickCell?.(x, y);
+        } else if (event.type === 'click' && event.button === 0) {
+          setSelectedCell({ x, y });
+        }
         return;
       }
       if (editorModeMachine.matches('lights')) {
-        if (event.type === 'click' && event.button === 0) {
-          const existing = findEntityAtCell(x, y, 'lights');
-          if (existing) selectPickedEntity(existing, x, y);
-          else cellCallbacksRef.current.addLight(x, y);
-        }
+        handleEntityTool(
+          'lights',
+          r => r?.kind === 'light',
+          (cx, cy) => cellCallbacksRef.current.addLight(cx, cy)
+        );
         return;
       }
 
@@ -232,6 +301,11 @@ export function useMapViewportInteraction({
       heights,
       tiles,
       geometry,
+      sprites,
+      objects,
+      lights,
+      modelMeshCacheRef,
+      spritePreviewCacheRef,
       viewMode,
       glStateRef,
       currentTool,

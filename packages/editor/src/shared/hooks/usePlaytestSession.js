@@ -66,7 +66,7 @@ export function usePlaytestSession({
     const tabId = activeTabIdRef?.current;
     const mapId = typeof tabId === 'string' && tabId.includes('maps/') ? tabId.split('/')[1] : null;
     const manifest = manifestDataRef?.current;
-    setActiveSceneMapId(mapId || manifest?.initialZones?.[0] || 'battle');
+    setActiveSceneMapId(mapId || manifest?.initialZones?.[0] || manifest?.maps?.[0] || 'battle');
     setActiveSceneModeId(null);
     setSceneTestSpawnOverride(null);
     setSceneTestScope('scene');

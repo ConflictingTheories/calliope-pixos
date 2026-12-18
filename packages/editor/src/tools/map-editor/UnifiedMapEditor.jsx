@@ -116,6 +116,7 @@ function UnifiedMapEditor({
   const [newMapWidth, setNewMapWidth] = useState(17);
   const [newMapHeight, setNewMapHeight] = useState(19);
   const [hoveredCell, setHoveredCell] = useState(null);
+  const [hoveredEntity, setHoveredEntity] = useState(null);
   const mapPathRef = useRef(null);
   const rootRef = useRef(null);
   const strokeActiveRef = useRef(false);
@@ -124,6 +125,8 @@ function UnifiedMapEditor({
   const cellCallbacksRef = useRef({});
   const hoveredCellRef = useRef(null);
   hoveredCellRef.current = hoveredCell;
+  const hoveredEntityRef = useRef(null);
+  hoveredEntityRef.current = hoveredEntity;
   const overlayStateRef = useRef({});
   // State machines
   const editorModeMachine = useMemo(() => createEditorModeMachine(), []);
@@ -171,6 +174,7 @@ function UnifiedMapEditor({
     zip,
     manifest,
     map,
+    sprites,
     objects,
     propTileset,
     propGeometry,
@@ -268,6 +272,8 @@ function UnifiedMapEditor({
     addObject: entities.addObject,
     addAnimatedTile: entities.addAnimatedTile,
     addLight: entities.addLight,
+    pickEntityAtCell: entities.pickEntityAtCell,
+    eraseEntityAtCell: entities.eraseEntityAtCell,
   };
 
   // WebGL renderer state
@@ -411,9 +417,15 @@ function UnifiedMapEditor({
     heights,
     tiles,
     geometry,
+    sprites,
+    objects,
+    lights,
+    modelMeshCacheRef: pkg.modelMeshCacheRef,
+    spritePreviewCacheRef: pkg.spritePreviewCacheRef,
     viewMode,
     glStateRef,
     setHoveredCell,
+    setHoveredEntity,
     setSelectedCell,
     currentTool,
     rectStart,
@@ -449,6 +461,7 @@ function UnifiedMapEditor({
           attributes,
           selectedCell,
           hoveredCell: hoveredCellRef.current,
+          hoveredEntity: hoveredEntityRef.current,
           ...overlayStateRef.current,
           selectedSprite: entities.selectedSprite,
           selectedObject: entities.selectedObject,
@@ -475,6 +488,7 @@ function UnifiedMapEditor({
           triggerVolumes: Array.isArray(map?.triggerVolumes) ? map.triggerVolumes : [],
           reverbZones: Array.isArray(map?.reverbZones) ? map.reverbZones : [],
           modelMeshCache: pkg.modelMeshCacheRef.current,
+          spritePreviewCache: pkg.spritePreviewCacheRef.current,
         }
       );
     },
@@ -504,6 +518,7 @@ function UnifiedMapEditor({
       map?.triggerVolumes,
       map?.reverbZones,
       pkg.modelMeshVersion,
+      pkg.spritePreviewVersion,
       modelTexVersion,
       atlasImage,
     ]
@@ -781,6 +796,8 @@ function UnifiedMapEditor({
             onToggleSkybox={() => setSkyboxEnabled(v => !v)}
             lightsEnabled={lightsEnabled}
             onToggleLights={() => setLightsEnabled(v => !v)}
+            heightHeatmap={heightHeatmap}
+            onToggleHeightHeatmap={() => setHeightHeatmap(v => !v)}
             viewFlags={viewFlags}
             onToggleViewFlag={toggleViewFlag}
           />
@@ -812,7 +829,14 @@ function UnifiedMapEditor({
           <div className="map-editor__statusbar">
             <div className="map-editor__toolbar-group">
               <span>
-                Hover: <strong>{hoveredCell ? `${hoveredCell.x}, ${hoveredCell.y}` : '—'}</strong>
+                Hover:{' '}
+                <strong>
+                  {hoveredEntity
+                    ? `${hoveredEntity.kind}: ${hoveredEntity.id || hoveredEntity.index} (${hoveredEntity.x}, ${hoveredEntity.y})`
+                    : hoveredCell
+                      ? `${hoveredCell.x}, ${hoveredCell.y}`
+                      : '—'}
+                </strong>
               </span>
               <span className="map-editor__statusbar-sep" />
               <span>

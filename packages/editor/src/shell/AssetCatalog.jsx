@@ -4,12 +4,13 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025 Kyle Derby MacInnis
  *
- * Spec-driven asset browser with live thumbnails, quick status
- * filters (All / Modified / Issues), validation badges, and
- * cross-asset linkage navigation.
+ * Spec-driven asset browser with live thumbnails, collapsible
+ * folder tree navigation (Folders & Categories views), quick
+ * status filters (All / Modified / Issues), validation badges,
+ * and cross-asset linkage navigation.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import './AssetCatalog.css';
 import {
@@ -17,13 +18,19 @@ import {
   AlertTriangle,
   Box,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Code,
   Database,
   File as FileIcon,
   Film,
+  Folder,
+  FolderOpen,
+  FolderTree,
   Gamepad2,
   Image as ImageIcon,
   Layers,
+  LayoutList,
   Map as MapIcon,
   Music,
   Plus,
@@ -35,6 +42,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { buildAssetFolderTree, collectFolderKeys, getAncestorFolderKeys } from './assetTree.js';
 
 /**
  * Renders the CategoryIcon component.
@@ -116,7 +124,9 @@ export function AssetCatalog({
 }) {
   const [dragOver, setDragOver] = useState(false);
   const [expanded, setExpanded] = useState({});
+  const [folderExpanded, setFolderExpanded] = useState({});
   const [managedOpen, setManagedOpen] = useState({});
+  const [viewMode, setViewMode] = useState('categories'); // 'categories' | 'folders'
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'modified' | 'issues' | 'recent'
   const [showRawPaths, setShowRawPaths] = useState(false);
   const lastSelectedId = useRef(null);
@@ -130,6 +140,18 @@ export function AssetCatalog({
   };
   const isExpanded = key =>
     expanded[key] === true || Boolean(normalizedSearch) || filterMode !== 'all';
+
+  const isFolderOpen = (scopeKey, folderKey, defaultOpen) => {
+    if (normalizedSearch || filterMode !== 'all') return true;
+    const fullKey = `${scopeKey}:${folderKey}`;
+    if (folderExpanded[fullKey] !== undefined) return Boolean(folderExpanded[fullKey]);
+    return defaultOpen;
+  };
+
+  const toggleFolder = (scopeKey, folderKey, currentOpen) => {
+    const fullKey = `${scopeKey}:${folderKey}`;
+    setFolderExpanded(prev => ({ ...prev, [fullKey]: !currentOpen }));
+  };
 
   const itemHasIssue = item => {
     if (!issuesByPath) return false;
@@ -172,7 +194,25 @@ export function AssetCatalog({
     }))
     .filter(category => category.items.length > 0);
 
-  // Auto-reveal the category (and the managed group) that owns the
+  const allVisibleItems = useMemo(
+    () => visibleCategories.flatMap(category => category.items || []),
+    [visibleCategories]
+  );
+
+  const rootFolderTree = useMemo(
+    () => buildAssetFolderTree(allVisibleItems, { stripPrefix: '' }),
+    [allVisibleItems]
+  );
+
+  const categoryTrees = useMemo(() => {
+    const map = new Map();
+    for (const category of visibleCategories) {
+      map.set(category.key, buildAssetFolderTree(category.items, { stripPrefix: category.key }));
+    }
+    return map;
+  }, [visibleCategories]);
+
+  // Auto-reveal the category, ancestor folders, and managed group that own the
   // current selection, so opening a sidecar by any route stays oriented.
   useEffect(() => {
     if (!selectedId || selectedId === lastSelectedId.current) return;
@@ -184,12 +224,58 @@ export function AssetCatalog({
       );
       if (!parent) continue;
       setExpanded(prev => (prev[category.key] ? prev : { ...prev, [category.key]: true }));
+      const catAncestors = getAncestorFolderKeys(parent.path, category.key);
+      const rootAncestors = getAncestorFolderKeys(parent.path, '');
+      if (catAncestors.length > 0 || rootAncestors.length > 0) {
+        setFolderExpanded(prev => {
+          const next = { ...prev };
+          for (const fk of catAncestors) next[`${category.key}:${fk}`] = true;
+          for (const fk of rootAncestors) next[`root:${fk}`] = true;
+          return next;
+        });
+      }
       if (parent.path !== selectedId) {
         setManagedOpen(prev => (prev[parent.path] ? prev : { ...prev, [parent.path]: true }));
       }
       break;
     }
   }, [categories, selectedId]);
+
+  const handleExpandAll = () => {
+    if (viewMode === 'folders') {
+      const next = {};
+      for (const fk of collectFolderKeys(rootFolderTree)) next[`root:${fk}`] = true;
+      setFolderExpanded(prev => ({ ...prev, ...next }));
+      return;
+    }
+    const nextCats = {};
+    const nextFolders = {};
+    for (const category of visibleCategories) {
+      nextCats[category.key] = true;
+      const tree = categoryTrees.get(category.key);
+      for (const fk of collectFolderKeys(tree)) nextFolders[`${category.key}:${fk}`] = true;
+    }
+    setExpanded(prev => ({ ...prev, ...nextCats }));
+    setFolderExpanded(prev => ({ ...prev, ...nextFolders }));
+  };
+
+  const handleCollapseAll = () => {
+    if (viewMode === 'folders') {
+      const next = {};
+      for (const fk of collectFolderKeys(rootFolderTree)) next[`root:${fk}`] = false;
+      setFolderExpanded(prev => ({ ...prev, ...next }));
+      return;
+    }
+    const nextCats = {};
+    const nextFolders = {};
+    for (const category of visibleCategories) {
+      nextCats[category.key] = false;
+      const tree = categoryTrees.get(category.key);
+      for (const fk of collectFolderKeys(tree)) nextFolders[`${category.key}:${fk}`] = false;
+    }
+    setExpanded(prev => ({ ...prev, ...nextCats }));
+    setFolderExpanded(prev => ({ ...prev, ...nextFolders }));
+  };
 
   const handleDragOver = e => {
     e.preventDefault();
@@ -216,6 +302,209 @@ export function AssetCatalog({
     onOpenLink?.(path, label);
   };
 
+  const renderAssetItem = item => {
+    const isSelected = selectedId === item.path;
+    const label = item.displayName || item.name;
+    const managed = item.managedItems || [];
+    const hasManaged = managed.length > 0;
+    const managedExpanded =
+      managedOpen[item.path] !== undefined
+        ? Boolean(managedOpen[item.path])
+        : Boolean(normalizedSearch);
+    const thumbSrc =
+      thumbnails?.get(item.path) ||
+      (item.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
+      null;
+    const itemIssues = issuesByPath?.get(item.path) || [];
+    const hasError = itemIssues.some(i => i.severity === 'error');
+    const hasWarning = !hasError && itemIssues.length > 0;
+
+    return (
+      <div key={item.path} className={`asset-catalog__item${isSelected ? ' is-selected' : ''}`}>
+        <button
+          type="button"
+          data-asset-path={item.path}
+          className="asset-catalog__item-main"
+          onClick={() => onSelect?.(item.path)}
+          title={item.path}
+          aria-pressed={isSelected}
+          aria-label={`${label}, ${item.path}, ${
+            item.sync === 'warn' ? 'modified since export' : 'in sync with export'
+          }`}
+        >
+          {thumbSrc ? (
+            <span className="asset-catalog__item-thumb px-checkerboard" aria-hidden="true">
+              <img src={thumbSrc} alt="" />
+            </span>
+          ) : (
+            <span className="asset-catalog__item-icon" aria-hidden="true">
+              <CategoryIcon category={item.category} size={15} />
+            </span>
+          )}
+          <span className="asset-catalog__item-label">
+            <span className="asset-catalog__item-name">{label}</span>
+            {showRawPaths && <code className="asset-catalog__item-path">{item.path}</code>}
+          </span>
+          {hasError && (
+            <span
+              className="asset-catalog__issue-icon is-error"
+              title={itemIssues[0]?.message || 'Validation error'}
+            >
+              <AlertCircle size={12} />
+            </span>
+          )}
+          {hasWarning && (
+            <span
+              className="asset-catalog__issue-icon is-warning"
+              title={itemIssues[0]?.message || 'Validation warning'}
+            >
+              <AlertTriangle size={12} />
+            </span>
+          )}
+          {hasManaged && (
+            <span className="asset-catalog__item-badge" title={`${managed.length} managed files`}>
+              {managed.length}
+            </span>
+          )}
+          <SyncDot sync={item.sync} />
+        </button>
+
+        {/* Managed sidecars */}
+        {hasManaged && (
+          <div className="asset-catalog__managed-group">
+            <button
+              type="button"
+              className="asset-catalog__managed-toggle"
+              onClick={() => setManagedOpen(prev => ({ ...prev, [item.path]: !managedExpanded }))}
+              aria-expanded={managedExpanded}
+              aria-controls={`managed-${item.path}`}
+              title="Show managed files"
+            >
+              <span
+                className={`asset-catalog__managed-toggle-icon ${managedExpanded ? 'is-open' : ''}`}
+                aria-hidden="true"
+              >
+                <ChevronRight size={12} />
+              </span>
+              <span className="asset-catalog__managed-toggle-label">Managed files</span>
+              <span className="asset-catalog__managed-count">{managed.length}</span>
+            </button>
+            <div
+              id={`managed-${item.path}`}
+              className="asset-catalog__managed-items"
+              hidden={!managedExpanded}
+            >
+              {managed.map(entry => {
+                const managedSelected = selectedId === entry.path;
+                return (
+                  <button
+                    key={entry.path}
+                    type="button"
+                    className={`asset-catalog__managed-item${
+                      managedSelected ? ' is-selected' : ''
+                    }`}
+                    onClick={() => onSelect?.(entry.path, { openRaw: true })}
+                    title={`${entry.path} — edit by hand`}
+                    aria-pressed={managedSelected}
+                    aria-label={`${entry.displayName || entry.name}, ${entry.path}`}
+                  >
+                    <span className="asset-catalog__managed-item-icon" aria-hidden="true">
+                      <FileIcon className="asset-catalog__managed-item-icon-svg" />
+                    </span>
+                    <span className="asset-catalog__managed-item-label">
+                      <span className="asset-catalog__managed-item-name">
+                        {entry.name}
+                        {entry.label ? (
+                          <span className="asset-catalog__managed-item-hint"> · {entry.label}</span>
+                        ) : null}
+                      </span>
+                      <code className="asset-catalog__managed-item-path">{entry.path}</code>
+                    </span>
+                    <SyncDot sync={entry.sync} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Links to (what this asset references) */}
+        {item.links && item.links.length > 0 && (
+          <div className="asset-catalog__links">
+            <span className="asset-catalog__links__label">→</span>
+            {item.links.map(link => (
+              <button
+                type="button"
+                key={`${link.type}:${link.target}`}
+                className="asset-catalog__link"
+                onClick={e => handleLinkClick(e, link.target, link.label)}
+                title={`Open linked ${link.type}: ${link.label}`}
+              >
+                {link.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Used by (reverse references) */}
+        {item.referencedBy && item.referencedBy.length > 0 && (
+          <div className="asset-catalog__usedby">
+            <span className="asset-catalog__usedby__label">↳ used by</span>
+            {item.referencedBy.map(ref => (
+              <button
+                type="button"
+                key={ref.path}
+                className="asset-catalog__link asset-catalog__link--usedby"
+                onClick={e => handleLinkClick(e, ref.path, ref.label)}
+                title={`Open ${ref.label} (references this asset)`}
+              >
+                {ref.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderFolderNode = (folder, scopeKey, defaultOpen, depth = 0) => {
+    const open = isFolderOpen(scopeKey, folder.key, defaultOpen);
+    return (
+      <div
+        key={`${scopeKey}:${folder.key}`}
+        className="asset-catalog__folder"
+        data-folder-path={folder.key}
+      >
+        <button
+          type="button"
+          className="asset-catalog__folder-header"
+          style={{ paddingLeft: `${8 + depth * 12}px` }}
+          onClick={() => toggleFolder(scopeKey, folder.key, open)}
+          aria-expanded={open}
+          title={`Folder: ${folder.key} (${folder.totalCount})`}
+        >
+          <span
+            className={`asset-catalog__folder-toggle${open ? ' is-open' : ''}`}
+            aria-hidden="true"
+          >
+            <ChevronRight size={12} />
+          </span>
+          <span className="asset-catalog__folder-icon" aria-hidden="true">
+            {open ? <FolderOpen size={13} /> : <Folder size={13} />}
+          </span>
+          <span className="asset-catalog__folder-name">{folder.name}</span>
+          <span className="asset-catalog__category-count">{folder.totalCount}</span>
+        </button>
+        <div className="asset-catalog__folder-children" hidden={!open}>
+          {folder.folders.map(sub => renderFolderNode(sub, scopeKey, defaultOpen, depth + 1))}
+          <div style={{ paddingLeft: `${8 + depth * 12}px` }}>
+            {folder.items.map(renderAssetItem)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div
       className={`asset-catalog${dragOver ? ' is-drag-over' : ''}`}
@@ -225,17 +514,41 @@ export function AssetCatalog({
     >
       <div className="asset-catalog__header">
         <span className="asset-catalog__title">Assets</span>
-        {onClose && (
-          <button
-            type="button"
-            className="asset-catalog__close"
-            onClick={onClose}
-            title="Close panel"
-            aria-label="Close assets panel"
-          >
-            <X className="asset-catalog__close-icon" size={14} aria-hidden="true" />
-          </button>
-        )}
+        <div className="asset-catalog__header-actions">
+          {categories.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="asset-catalog__icon-btn"
+                onClick={handleExpandAll}
+                title="Expand all folders and categories"
+                aria-label="Expand all folders"
+              >
+                <ChevronsUpDown size={13} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="asset-catalog__icon-btn"
+                onClick={handleCollapseAll}
+                title="Collapse all folders and categories"
+                aria-label="Collapse all folders"
+              >
+                <ChevronsDownUp size={13} aria-hidden="true" />
+              </button>
+            </>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              className="asset-catalog__close"
+              onClick={onClose}
+              title="Close panel"
+              aria-label="Close assets panel"
+            >
+              <X className="asset-catalog__close-icon" size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="asset-catalog__actions">
@@ -294,6 +607,26 @@ export function AssetCatalog({
             />
           </div>
           <div className="asset-catalog__filters" role="group" aria-label="Filter assets">
+            <button
+              type="button"
+              className={`asset-catalog__filter-chip${viewMode === 'categories' ? ' is-active' : ''}`}
+              onClick={() => setViewMode('categories')}
+              title="Group assets by category with collapsible subfolders"
+              aria-pressed={viewMode === 'categories'}
+            >
+              <LayoutList size={11} aria-hidden="true" />
+              Categories
+            </button>
+            <button
+              type="button"
+              className={`asset-catalog__filter-chip${viewMode === 'folders' ? ' is-active' : ''}`}
+              onClick={() => setViewMode('folders')}
+              title="Browse full package directory hierarchy"
+              aria-pressed={viewMode === 'folders'}
+            >
+              <FolderTree size={11} aria-hidden="true" />
+              Folders
+            </button>
             {(modifiedTotal > 0 || issuesTotal > 0 || recentTotal > 0) && (
               <>
                 <button
@@ -369,10 +702,20 @@ export function AssetCatalog({
               ? `No assets match “${searchText.trim()}”.`
               : `No ${filterMode} assets in package.`}
           </div>
+        ) : viewMode === 'folders' ? (
+          <div className="asset-catalog__folder-tree" role="tree" aria-label="Package folders">
+            {rootFolderTree.folders.map(folder =>
+              renderFolderNode(folder, 'root', allVisibleItems.length <= 20, 0)
+            )}
+            {rootFolderTree.items.map(renderAssetItem)}
+          </div>
         ) : (
           visibleCategories.map(category => {
             const items = category.items || [];
             const open = isExpanded(category.key);
+            const tree = categoryTrees.get(category.key);
+            const hasFolders = Boolean(tree && tree.folders.length > 0);
+            const defaultSubfoldersOpen = items.length <= 20;
             return (
               <div
                 key={category.key}
@@ -403,195 +746,16 @@ export function AssetCatalog({
                   id={`asset-category-${category.key}`}
                   hidden={!open}
                 >
-                  {items.map(item => {
-                    const isSelected = selectedId === item.path;
-                    const label = item.displayName || item.name;
-                    const managed = item.managedItems || [];
-                    const hasManaged = managed.length > 0;
-                    const managedExpanded =
-                      managedOpen[item.path] !== undefined
-                        ? Boolean(managedOpen[item.path])
-                        : Boolean(normalizedSearch);
-                    const thumbSrc =
-                      thumbnails?.get(item.path) ||
-                      (item.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
-                      null;
-                    const itemIssues = issuesByPath?.get(item.path) || [];
-                    const hasError = itemIssues.some(i => i.severity === 'error');
-                    const hasWarning = !hasError && itemIssues.length > 0;
-
-                    return (
-                      <div
-                        key={item.path}
-                        className={`asset-catalog__item${isSelected ? ' is-selected' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          data-asset-path={item.path}
-                          className="asset-catalog__item-main"
-                          onClick={() => onSelect?.(item.path)}
-                          title={item.path}
-                          aria-pressed={isSelected}
-                          aria-label={`${label}, ${item.path}, ${
-                            item.sync === 'warn' ? 'modified since export' : 'in sync with export'
-                          }`}
-                        >
-                          {thumbSrc ? (
-                            <span
-                              className="asset-catalog__item-thumb px-checkerboard"
-                              aria-hidden="true"
-                            >
-                              <img src={thumbSrc} alt="" />
-                            </span>
-                          ) : (
-                            <span className="asset-catalog__item-icon" aria-hidden="true">
-                              <CategoryIcon category={item.category} size={15} />
-                            </span>
-                          )}
-                          <span className="asset-catalog__item-label">
-                            <span className="asset-catalog__item-name">{label}</span>
-                            {showRawPaths && (
-                              <code className="asset-catalog__item-path">{item.path}</code>
-                            )}
-                          </span>
-                          {hasError && (
-                            <span
-                              className="asset-catalog__issue-icon is-error"
-                              title={itemIssues[0]?.message || 'Validation error'}
-                            >
-                              <AlertCircle size={12} />
-                            </span>
-                          )}
-                          {hasWarning && (
-                            <span
-                              className="asset-catalog__issue-icon is-warning"
-                              title={itemIssues[0]?.message || 'Validation warning'}
-                            >
-                              <AlertTriangle size={12} />
-                            </span>
-                          )}
-                          {hasManaged && (
-                            <span
-                              className="asset-catalog__item-badge"
-                              title={`${managed.length} managed files`}
-                            >
-                              {managed.length}
-                            </span>
-                          )}
-                          <SyncDot sync={item.sync} />
-                        </button>
-
-                        {/* Managed sidecars */}
-                        {hasManaged && (
-                          <div className="asset-catalog__managed-group">
-                            <button
-                              type="button"
-                              className="asset-catalog__managed-toggle"
-                              onClick={() =>
-                                setManagedOpen(prev => ({ ...prev, [item.path]: !managedExpanded }))
-                              }
-                              aria-expanded={managedExpanded}
-                              aria-controls={`managed-${item.path}`}
-                              title="Show managed files"
-                            >
-                              <span
-                                className={`asset-catalog__managed-toggle-icon ${
-                                  managedExpanded ? 'is-open' : ''
-                                }`}
-                                aria-hidden="true"
-                              >
-                                <ChevronRight size={12} />
-                              </span>
-                              <span className="asset-catalog__managed-toggle-label">
-                                Managed files
-                              </span>
-                              <span className="asset-catalog__managed-count">{managed.length}</span>
-                            </button>
-                            <div
-                              id={`managed-${item.path}`}
-                              className="asset-catalog__managed-items"
-                              hidden={!managedExpanded}
-                            >
-                              {managed.map(entry => {
-                                const managedSelected = selectedId === entry.path;
-                                return (
-                                  <button
-                                    key={entry.path}
-                                    type="button"
-                                    className={`asset-catalog__managed-item${
-                                      managedSelected ? ' is-selected' : ''
-                                    }`}
-                                    onClick={() => onSelect?.(entry.path, { openRaw: true })}
-                                    title={`${entry.path} — edit by hand`}
-                                    aria-pressed={managedSelected}
-                                    aria-label={`${entry.displayName || entry.name}, ${entry.path}`}
-                                  >
-                                    <span
-                                      className="asset-catalog__managed-item-icon"
-                                      aria-hidden="true"
-                                    >
-                                      <FileIcon className="asset-catalog__managed-item-icon-svg" />
-                                    </span>
-                                    <span className="asset-catalog__managed-item-label">
-                                      <span className="asset-catalog__managed-item-name">
-                                        {entry.name}
-                                        {entry.label ? (
-                                          <span className="asset-catalog__managed-item-hint">
-                                            {' '}
-                                            · {entry.label}
-                                          </span>
-                                        ) : null}
-                                      </span>
-                                      <code className="asset-catalog__managed-item-path">
-                                        {entry.path}
-                                      </code>
-                                    </span>
-                                    <SyncDot sync={entry.sync} />
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Links to (what this asset references) */}
-                        {item.links && item.links.length > 0 && (
-                          <div className="asset-catalog__links">
-                            <span className="asset-catalog__links__label">→</span>
-                            {item.links.map(link => (
-                              <button
-                                type="button"
-                                key={`${link.type}:${link.target}`}
-                                className="asset-catalog__link"
-                                onClick={e => handleLinkClick(e, link.target, link.label)}
-                                title={`Open linked ${link.type}: ${link.label}`}
-                              >
-                                {link.label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Used by (reverse references) */}
-                        {item.referencedBy && item.referencedBy.length > 0 && (
-                          <div className="asset-catalog__usedby">
-                            <span className="asset-catalog__usedby__label">↳ used by</span>
-                            {item.referencedBy.map(ref => (
-                              <button
-                                type="button"
-                                key={ref.path}
-                                className="asset-catalog__link asset-catalog__link--usedby"
-                                onClick={e => handleLinkClick(e, ref.path, ref.label)}
-                                title={`Open ${ref.label} (references this asset)`}
-                              >
-                                {ref.label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {hasFolders ? (
+                    <>
+                      {tree.folders.map(folder =>
+                        renderFolderNode(folder, category.key, defaultSubfoldersOpen, 0)
+                      )}
+                      {tree.items.map(renderAssetItem)}
+                    </>
+                  ) : (
+                    items.map(renderAssetItem)
+                  )}
                 </div>
               </div>
             );

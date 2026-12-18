@@ -104,6 +104,15 @@ export function useMapEntities({
     [sprites, objects, animatedTiles, lights]
   );
 
+  const normalizeKind = kind => {
+    if (kind === 'portal' || kind === 'portals') return 'portals';
+    if (kind === 'sprite' || kind === 'sprites') return 'sprites';
+    if (kind === 'object' || kind === 'objects') return 'objects';
+    if (kind === 'animatedTile' || kind === 'animatedTiles') return 'animatedTiles';
+    if (kind === 'light' || kind === 'lights') return 'lights';
+    return kind;
+  };
+
   const selectPickedEntity = useCallback(
     (picked, cellX, cellY) => {
       setSelectedCell({ x: cellX, y: cellY });
@@ -114,15 +123,16 @@ export function useMapEntities({
         setSelectedAnimatedTile(null);
         return false;
       }
-      if (picked.kind === 'portals' || picked.kind === 'sprites') {
+      const kind = normalizeKind(picked.kind);
+      if (kind === 'portals' || kind === 'sprites') {
         setSelectedSprite(picked.index);
         setSelectedObject(null);
         setSelectedLight(null);
         setSelectedAnimatedTile(null);
-        setEditorMode(editorModeMachine, picked.kind);
+        setEditorMode(editorModeMachine, kind);
         return true;
       }
-      if (picked.kind === 'objects') {
+      if (kind === 'objects') {
         setSelectedObject(picked.index);
         setSelectedSprite(null);
         setSelectedLight(null);
@@ -130,7 +140,7 @@ export function useMapEntities({
         setEditorMode(editorModeMachine, 'objects');
         return true;
       }
-      if (picked.kind === 'animatedTiles') {
+      if (kind === 'animatedTiles') {
         setSelectedAnimatedTile(picked.index);
         setSelectedSprite(null);
         setSelectedObject(null);
@@ -138,7 +148,7 @@ export function useMapEntities({
         setEditorMode(editorModeMachine, 'animatedTiles');
         return true;
       }
-      if (picked.kind === 'lights') {
+      if (kind === 'lights') {
         setSelectedLight(picked.index);
         setSelectedSprite(null);
         setSelectedObject(null);
@@ -447,6 +457,100 @@ export function useMapEntities({
     toast.success(`Duplicated "${item.id}"`);
   }
 
+  /**
+   * Samples an existing entity at the clicked cell into active placement inputs (Pick tool).
+   * @param {{ kind: string, index: number }|null} picked - Ray-picked or cell-matched entity.
+   * @param {number} x - Grid X.
+   * @param {number} y - Grid Y.
+   * @returns {boolean} True when an entity was sampled.
+   */
+  function pickEntityAtCell(picked, x, y) {
+    if (!picked) return false;
+    const kind = normalizeKind(picked.kind);
+    if (kind === 'portals') {
+      const p = sprites[picked.index];
+      if (!p) return false;
+      if (p.zones?.[0]) setPortalTargetMapInput(p.zones[0]);
+      if (p.targetPortal) setPortalTargetPortalInput(p.targetPortal);
+      if (p.facing) setSpriteFacing(p.facing);
+      if (p.snapPreset) setPlacementSnapPreset(p.snapPreset);
+      setSelectedSprite(picked.index);
+      setSelectedCell({ x, y });
+      toast.info(`Picked portal "${p.id}"`);
+      return true;
+    }
+    if (kind === 'sprites') {
+      const s = sprites[picked.index];
+      if (!s) return false;
+      if (s.type) setSpriteTypeInput(s.type);
+      if (s.facing) setSpriteFacing(s.facing);
+      if (s.snapPreset) setPlacementSnapPreset(s.snapPreset);
+      setSelectedSprite(picked.index);
+      setSelectedCell({ x, y });
+      toast.info(`Picked sprite "${s.type || s.id}"`);
+      return true;
+    }
+    if (kind === 'objects') {
+      const o = objects[picked.index];
+      if (!o) return false;
+      if (o.type) setObjectTypeInput(o.type);
+      if (o.facing) setSpriteFacing(o.facing);
+      if (o.animation) setObjectAnimInput(o.animation);
+      setSelectedObject(picked.index);
+      setSelectedCell({ x, y });
+      toast.info(`Picked object "${o.type || o.id}"`);
+      return true;
+    }
+    if (kind === 'animatedTiles') {
+      const a = animatedTiles[picked.index];
+      if (!a) return false;
+      if (a.type) setSpriteTypeInput(a.type);
+      if (a.kind) setAnimatedKindInput(a.kind);
+      if (a.facing) setSpriteFacing(a.facing);
+      if (a.snapPreset) setPlacementSnapPreset(a.snapPreset);
+      setSelectedAnimatedTile(picked.index);
+      setSelectedCell({ x, y });
+      toast.info(`Picked animated "${a.type || a.id}"`);
+      return true;
+    }
+    if (kind === 'lights') {
+      const l = lights[picked.index];
+      if (!l) return false;
+      setSelectedLight(picked.index);
+      setSelectedCell({ x, y });
+      toast.info(`Picked light "${l.id}"`);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Removes an existing entity at the clicked cell (Erase tool in entity sub-modes).
+   * @param {{ kind: string, index: number }|null} picked - Ray-picked or cell-matched entity.
+   * @returns {boolean} True when an entity was removed.
+   */
+  function eraseEntityAtCell(picked) {
+    if (!picked) return false;
+    const kind = normalizeKind(picked.kind);
+    if (kind === 'portals' || kind === 'sprites') {
+      removeSprite(picked.index);
+      return true;
+    }
+    if (kind === 'objects') {
+      removeObject(picked.index);
+      return true;
+    }
+    if (kind === 'animatedTiles') {
+      removeAnimatedTile(picked.index);
+      return true;
+    }
+    if (kind === 'lights') {
+      removeLight(picked.index);
+      return true;
+    }
+    return false;
+  }
+
   return {
     selectedSprite,
     setSelectedSprite,
@@ -482,6 +586,8 @@ export function useMapEntities({
     setEntityFilter,
     findEntityAtCell,
     selectPickedEntity,
+    pickEntityAtCell,
+    eraseEntityAtCell,
     addSprite,
     addPortal,
     removeSprite,

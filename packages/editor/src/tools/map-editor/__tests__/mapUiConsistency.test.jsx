@@ -1,0 +1,107 @@
+/** @vitest-environment jsdom */
+
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MapToolbar } from '../panels/MapToolbar.jsx';
+import { MapViewportBar } from '../panels/MapViewportBar.jsx';
+import {
+  GroupedEntityList,
+  extractAssetFolder,
+  groupAssetsByFolder,
+} from '../panels/GroupedEntityList.jsx';
+
+describe('Map Editor UI consistency', () => {
+  it('exposes Select, Place, Pick, and Erase tools in entity sub-modes (not just tiles)', () => {
+    const onSelectTool = vi.fn();
+    render(
+      <MapToolbar
+        editorMode="objects"
+        currentTool="paint"
+        onSelectTool={onSelectTool}
+        selectedTile="FLOOR"
+        onSelectTile={() => {}}
+        currentHeight={0}
+        onHeightChange={() => {}}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Select/i })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Place/i })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Pick/i })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Erase/i })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: /Pick/i }));
+    expect(onSelectTool).toHaveBeenCalledWith('pick');
+  });
+
+  it('includes all viewport preview toggles consistently in MapViewportBar', () => {
+    const onToggleHeightHeatmap = vi.fn();
+    render(
+      <MapViewportBar
+        editorMode="tiles"
+        currentTool="paint"
+        leftPanelOpen
+        onToggleLeftPanel={() => {}}
+        rightPanelOpen={false}
+        onToggleRightPanel={() => {}}
+        hasActiveInspector={false}
+        viewMode="3D"
+        onRecenter={() => {}}
+        onSwitch3D={() => {}}
+        onSwitch2D={() => {}}
+        showGrid
+        onToggleGrid={() => {}}
+        skyboxEnabled
+        onToggleSkybox={() => {}}
+        lightsEnabled
+        onToggleLights={() => {}}
+        heightHeatmap={false}
+        onToggleHeightHeatmap={onToggleHeightHeatmap}
+        viewFlags={{ shadows: true, textures: true, atmosphere: true, wireframe: false }}
+        onToggleViewFlag={() => {}}
+      />
+    );
+
+    for (const label of [
+      'Grid',
+      'Skybox',
+      'Lights',
+      'Shadows',
+      'Textures',
+      'Atmosphere',
+      'Wireframe',
+      'Height Map',
+    ]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByLabelText('Height Map'));
+    expect(onToggleHeightHeatmap).toHaveBeenCalledTimes(1);
+  });
+
+  it('groups entities by folder and supports collapse/expand in GroupedEntityList', () => {
+    const items = [
+      { id: 'oak_1', type: 'models/nature/oak' },
+      { id: 'pine_1', type: 'models/nature/pine' },
+      { id: 'chair_1', type: 'models/furniture/chair' },
+    ];
+    expect(groupAssetsByFolder(items, i => i.type).map(g => g.folder)).toEqual([
+      'models/furniture',
+      'models/nature',
+    ]);
+
+    render(
+      <GroupedEntityList
+        items={items}
+        getGroupKey={item => extractAssetFolder(item.type, 'Root')}
+        getSearchText={item => `${item.id} ${item.type}`}
+        renderItem={(item, idx) => <div key={idx}>{item.id}</div>}
+      />
+    );
+
+    expect(screen.getByText('oak_1')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
+    expect(screen.queryByText('oak_1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand' }));
+    expect(screen.getByText('oak_1')).toBeVisible();
+  });
+});

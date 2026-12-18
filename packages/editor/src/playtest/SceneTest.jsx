@@ -45,18 +45,27 @@ import { pickInspectTarget } from './sceneTestInspect.js';
  */
 async function readFsEntry(entry, type = 'string') {
   if (!entry) return null;
-  if (type === 'string' && typeof entry.getText === 'function') {
+  const normType = String(type || 'string').toLowerCase();
+  if (normType === 'string' && typeof entry.getText === 'function') {
     return entry.getText();
   }
   if (
-    (type === 'uint8array' || type === 'arraybuffer' || type === 'arrayBuffer') &&
+    (normType === 'uint8array' || normType === 'arraybuffer' || normType === 'base64') &&
     typeof entry.getUint8Array === 'function'
   ) {
     const bytes = await entry.getUint8Array();
-    if (type === 'uint8array') return bytes;
+    if (normType === 'uint8array') return bytes;
+    if (normType === 'base64') {
+      const CHUNK = 0x8000;
+      const parts = [];
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+      }
+      return btoa(parts.join(''));
+    }
     return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   }
-  if (type === 'blob' && typeof entry.getBlob === 'function') {
+  if (normType === 'blob' && typeof entry.getBlob === 'function') {
     return entry.getBlob();
   }
   if (entry?.data?.getData) {
