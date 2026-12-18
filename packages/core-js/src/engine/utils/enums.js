@@ -175,32 +175,89 @@ export const Direction = {
   },
 
   /**
-   * Maps a normalized 2D movement input vector `(ix, iy)` (where +X = East/Right,
-   * +Y = South/Down on the screen/grid) into a world-space movement vector `(wx, wy)`
-   * according to `basis` ('tile' or 'camera') and camera octant/yaw.
+   * Quantizes a camera yaw angle (or cameraDir compass string) to the nearest
+   * 8-way (45°) or 4-way (90°) tile-aligned basis angle in degrees.
+   * @param {number|null} [cameraYawDeg=null]
+   * @param {string} [cameraDir='N']
+   * @param {boolean} [diagonals=true]
+   * @returns {number}
+   */
+  quantizeCameraYaw(cameraYawDeg = null, cameraDir = 'N', diagonals = true) {
+    const CAM_DIR_TO_YAW = { N: 0, NW: 45, W: 90, SW: 135, S: 180, SE: 225, E: 270, NE: 315 };
+    const rawYaw =
+      typeof cameraYawDeg === 'number' && Number.isFinite(cameraYawDeg)
+        ? cameraYawDeg
+        : (CAM_DIR_TO_YAW[cameraDir] ?? 0);
+    const stepDeg = diagonals ? 45 : 90;
+    return Math.round(rawYaw / stepDeg) * stepDeg;
+  },
+
+  /**
+   * Maps a 2D screen/input vector `(ix, iy)` (+X = Right, +Y = Down) into a world-space
+   * movement vector `(wx, wy)` according to `basis`:
+   * - `'tile'` (default): Uses the camera's nearest 8-way (45°) or 4-way (90°) locked angle
+   *   as the basis so controls rotate intuitively with the camera while strictly locking
+   *   movement to the 8 tile directions `[-1|0|1, -1|0|1]`.
+   * - `'camera'`: Rotates `(ix, iy)` continuously by the exact camera yaw.
    * @param {number} ix
    * @param {number} iy
    * @param {'tile'|'camera'} [basis='tile']
    * @param {string} [cameraDir='N']
    * @param {number|null} [cameraYawDeg=null]
+   * @param {boolean} [diagonals=true]
    * @returns {[number, number]}
    */
-  resolveMovementVector(ix, iy, basis = 'tile', cameraDir = 'N', cameraYawDeg = null) {
-    if (!ix && !iy) return [0, 0];
-    if (basis !== 'camera') {
-      return [ix, iy];
+  resolveMovementVector(
+    ix,
+    iy,
+    basis = 'tile',
+    cameraDir = 'N',
+    cameraYawDeg = null,
+    diagonals = true
+  ) {
+    let x = Number(ix) || 0;
+    let y = Number(iy) || 0;
+    if (!x && !y) return [0, 0];
+
+    if (!diagonals && x !== 0 && y !== 0) {
+      if (Math.abs(x) >= Math.abs(y)) y = 0;
+      else x = 0;
     }
-    if (typeof cameraYawDeg === 'number' && Number.isFinite(cameraYawDeg)) {
-      const rad = (cameraYawDeg * Math.PI) / 180;
+
+    const CAM_DIR_TO_YAW = { N: 0, NW: 45, W: 90, SW: 135, S: 180, SE: 225, E: 270, NE: 315 };
+    const rawYaw =
+      typeof cameraYawDeg === 'number' && Number.isFinite(cameraYawDeg)
+        ? cameraYawDeg
+        : (CAM_DIR_TO_YAW[cameraDir] ?? 0);
+
+    if (basis === 'camera') {
+      const rad = (rawYaw * Math.PI) / 180;
       const c = Math.cos(rad);
       const s = Math.sin(rad);
-      return [ix * c + iy * s, -ix * s + iy * c];
+      return [x * c + y * s, -x * s + y * c];
     }
-    const camIdx = Math.max(0, OCTANTS.indexOf(cameraDir));
-    const rad = (camIdx * 45 * Math.PI) / 180;
+
+    // Tile-aligned 8-direction lock basis: snap camera yaw to nearest 45° (or 90° for 4-way),
+    // rotate normalized input into world space, then snap to an exact tile direction offset.
+    const snappedYaw = Direction.quantizeCameraYaw(rawYaw, cameraDir, diagonals);
+    const rad = (snappedYaw * Math.PI) / 180;
     const c = Math.cos(rad);
     const s = Math.sin(rad);
-    return [ix * c - iy * s, ix * s + iy * c];
+    const len = Math.hypot(x, y);
+    const nx = x / len;
+    const ny = y / len;
+    const rx = nx * c + ny * s;
+    const ry = -nx * s + ny * c;
+
+    if (!diagonals) {
+      return Math.abs(rx) >= Math.abs(ry) ? [Math.sign(rx) || 0, 0] : [0, Math.sign(ry) || 0];
+    }
+    // sin(pi / 8) = 0.382683... divides 360° into 8 exact 45° octants
+    const OCTANT_THRESHOLD = 0.3827;
+    const tileX = Math.abs(rx) > OCTANT_THRESHOLD ? Math.sign(rx) : 0;
+    const tileY = Math.abs(ry) > OCTANT_THRESHOLD ? Math.sign(ry) : 0;
+    if (!tileX && !tileY) return [0, 0];
+    return [tileX, tileY];
   },
 
   // Get camera-relative movement direction (supports all 8 octants cleanly).

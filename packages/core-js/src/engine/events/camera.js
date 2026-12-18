@@ -86,13 +86,16 @@ export default {
         if (this.options.from && this.options.to) {
           const from = this.options.from;
           const to = this.options.to;
-          // Interpolate cameraVector
+          // Interpolate cameraVector and keep canonical yaw/view matrix synchronized
           const newVector = lerp(from, to, progress, new Vector(0, 0, 0));
           camera.cameraVector.x = newVector.x;
           camera.cameraVector.y = newVector.y;
           camera.cameraVector.z = newVector.z;
-          // Update cameraDir for sprite rendering
+          const yawDeg = newVector.z * (camera.cameraAngle || 45);
+          camera._yawDeg = yawDeg;
+          camera._yawTargetDeg = yawDeg;
           camera.cameraDir = Direction.adjustCameraDirection(camera.cameraVector);
+          camera.updateViewFromAngles?.();
         }
         break;
       case 'zoom':

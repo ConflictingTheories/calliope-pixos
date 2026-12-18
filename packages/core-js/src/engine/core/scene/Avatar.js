@@ -323,7 +323,7 @@ export default class Avatar extends Sprite {
     // SNAP-TO-TILE MODE: discrete grid step (cardinal or diagonal)
     const stepX = Math.abs(dx) > 0.25 ? Math.sign(dx) : 0;
     const stepY = Math.abs(dy) > 0.25 ? Math.sign(dy) : 0;
-    if (this.facing !== facing) {
+    if (Direction.normalize(this.facing) !== Direction.normalize(facing)) {
       return this.faceDir(facing);
     }
     const from = this.pos;

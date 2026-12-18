@@ -144,8 +144,16 @@ return function(time, params)
       elseif pixos.is_action_held('cursor_left') then dx = -1
       elseif pixos.is_action_held('cursor_right') then dx = 1 end
       if dx ~= 0 or dy ~= 0 then
-        Tactics.cursorX = math.max(1, math.min(14, Tactics.cursorX + dx))
-        Tactics.cursorY = math.max(1, math.min(12, Tactics.cursorY + dy))
+        local rx, ry = dx, dy
+        if pixos.camera_move_relative then
+          local rel = pixos.camera_move_relative(dx, dy)
+          if rel then
+            rx = pixos.from(rel, 'x') or dx
+            ry = pixos.from(rel, 'y') or dy
+          end
+        end
+        Tactics.cursorX = math.max(1, math.min(14, Tactics.cursorX + rx))
+        Tactics.cursorY = math.max(1, math.min(12, Tactics.cursorY + ry))
         Tactics.cursorCool = 140
       end
     end

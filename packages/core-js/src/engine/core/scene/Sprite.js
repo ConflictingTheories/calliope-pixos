@@ -71,6 +71,7 @@ export default class Sprite extends Loadable {
     this.carriedBy = null;
     this.carryHeight = 0.85;
     this._arcMove = null;
+    this._tileStep = null;
     this.inventory = [];
     this.visible = true;
     this.removed = false;
@@ -1277,6 +1278,66 @@ export default class Sprite extends Loadable {
   }
 
   /**
+   * Advances an active snap-to-tile grid step by `dtMs` milliseconds, interpolating
+   * smoothly across the tile and snapping to exact integer tile coordinates on arrival.
+   * @param {number} dtMs - Elapsed time in milliseconds.
+   * @param {number} [nowMs] - Current timestamp in milliseconds.
+   * @returns {boolean} True while a tile step is active or just completed.
+   */
+  advanceTileStep(dtMs, nowMs = typeof performance !== 'undefined' ? performance.now() : 0) {
+    const step = this._tileStep;
+    if (!step) return false;
+    const prevX = this.pos.x;
+    const prevY = this.pos.y;
+    const prevZ = typeof this.pos.z === 'number' ? this.pos.z : null;
+    step.elapsed += Math.max(0, Number(dtMs) || 0);
+    const t = Math.min(1, step.elapsed / Math.max(16, step.durationMs || 220));
+    const nx = t >= 1 ? step.toX : step.fromX + (step.toX - step.fromX) * t;
+    const ny = t >= 1 ? step.toY : step.fromY + (step.toY - step.fromY) * t;
+    this.pos.x = nx;
+    this.pos.y = ny;
+    const zone = step.zone || this.zone;
+    if (zone && typeof zone.getHeight === 'function') {
+      let refZ = prevZ;
+      if (typeof zone.getCellAttribute === 'function' && zone.bounds) {
+        const prevCellX = Math.floor(prevX);
+        const prevCellY = Math.floor(prevY);
+        const nextCellX = Math.floor(nx);
+        const nextCellY = Math.floor(ny);
+        if (prevCellX !== nextCellX || prevCellY !== nextCellY) {
+          const fromAttr = zone.getCellAttribute(
+            prevCellX - zone.bounds[0],
+            prevCellY - zone.bounds[1]
+          );
+          if (
+            (fromAttr?.elevationType === 'stairs' || fromAttr?.elevationType === 'ladder') &&
+            typeof fromAttr.upperZ === 'number'
+          ) {
+            const sDir = String(fromAttr.stairsDir || 'N').toUpperCase();
+            const dx = step.toX - step.fromX;
+            const dy = step.toY - step.fromY;
+            const exitingTop =
+              (sDir === 'N' && dy > 0) ||
+              (sDir === 'S' && dy < 0) ||
+              (sDir === 'E' && dx > 0) ||
+              (sDir === 'W' && dx < 0);
+            if (exitingTop) {
+              refZ = Math.max(refZ ?? 0, fromAttr.upperZ);
+            }
+          }
+        }
+      }
+      const h = zone.getHeight(nx, ny, refZ);
+      if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
+    }
+    this._lastMoveTime = nowMs;
+    if (t >= 1) {
+      this._tileStep = null;
+    }
+    return true;
+  }
+
+  /**
    * Tick Outer Wrapper - represents a logical cycle / step - runs the action queue & sprite actions
    * @param {int} time
    * @returns
@@ -1284,11 +1345,19 @@ export default class Sprite extends Loadable {
   tickOuter(time) {
     if (!this.loaded) return;
 
-    // Auto-return to idle when no scripted/manual movement occurred recently
     const nowMs = typeof performance !== 'undefined' ? performance.now() : time;
+
+    // Advance active snap-to-tile grid interpolation so the sprite always lands on exact tile coordinates
+    if (this._tileStep) {
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      this.advanceTileStep(dt, nowMs);
+    }
+
+    // Auto-return to idle when no scripted/manual movement occurred recently
     if (
       this.currentAnimation === 'walk' &&
       !this._arcMove &&
+      !this._tileStep &&
       this._lastMoveTime &&
       nowMs - this._lastMoveTime > 180
     ) {

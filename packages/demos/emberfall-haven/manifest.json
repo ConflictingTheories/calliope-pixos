@@ -229,7 +229,7 @@
     "sfxVolume": 0.9,
     "language": "en",
     "movement": {
-      "mode": "grid",
+      "mode": "snap-to-tile",
       "basis": "tile",
       "diagonals": true,
       "speed": 4.5

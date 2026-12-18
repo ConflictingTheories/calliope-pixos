@@ -629,7 +629,8 @@ export default class InputManager {
               rawY,
               cfg.basis,
               cam?.cameraDir || 'N',
-              cfg.mode === 'free-roam' ? cam?.getEffectiveYawDeg?.() : null
+              cam?.getEffectiveYawDeg?.() ?? null,
+              cfg.diagonals
             );
             return avatar.handleWalk('', {}, null, { ix: wx, iy: wy, movementConfig: cfg });
           }

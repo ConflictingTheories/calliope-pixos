@@ -1,4 +1,5 @@
 import { normalizeZoneLight } from '../../core/render/LightManager.js';
+import { Direction } from '../../utils/enums.js';
 
 /**
  * PixoScript bindings for camera controls, lighting, atmosphere, fog,
@@ -87,21 +88,25 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       const z = engine.spritz?.world?.currentZone?.movement;
       const basis = z?.basis ?? m?.basis ?? (m || z ? 'tile' : 'camera');
       const diagonals = (z?.diagonals ?? m?.diagonals) !== false;
-      let ix = Number(dx) || 0;
-      let iy = Number(dy) || 0;
-      if (!diagonals && ix !== 0 && iy !== 0) {
-        if (Math.abs(ix) >= Math.abs(iy)) iy = 0;
-        else ix = 0;
-      }
+      const cam = engine.renderManager?.camera;
+      const yawDeg = cam?.getEffectiveYawDeg?.() ?? null;
+      const [wx, wy] = Direction.resolveMovementVector(
+        Number(dx) || 0,
+        Number(dy) || 0,
+        basis,
+        cam?.cameraDir || 'N',
+        yawDeg,
+        diagonals
+      );
       if (basis === 'tile') {
-        return toLuaVal({ x: Math.round(ix), y: Math.round(iy), fx: ix, fy: iy });
+        const len = Math.hypot(wx, wy);
+        return toLuaVal({
+          x: Math.round(wx),
+          y: Math.round(wy),
+          fx: len > 0 ? wx / len : 0,
+          fy: len > 0 ? wy / len : 0,
+        });
       }
-      const yawDeg = engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0;
-      const rad = (yawDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      const wx = cos * ix + sin * iy;
-      const wy = -sin * ix + cos * iy;
       return toLuaVal({ x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy });
     },
     set_atmosphere: cfgTbl => {

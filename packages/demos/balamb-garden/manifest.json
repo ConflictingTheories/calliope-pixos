@@ -225,7 +225,7 @@
     "sfxVolume": 0.9,
     "language": "en",
     "movement": {
-      "mode": "free-roam",
+      "mode": "snap-to-tile",
       "basis": "tile",
       "diagonals": true,
       "speed": 3.5

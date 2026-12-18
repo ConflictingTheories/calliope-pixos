@@ -34,12 +34,22 @@ return function(time, params)
   if pixos.is_action_held('move_left') then dx = -1
   elseif pixos.is_action_held('move_right') then dx = 1 end
   if dx ~= 0 or dy ~= 0 then
-    local mag = math.sqrt(dx * dx + dy * dy)
-    FightMode.faceX, FightMode.faceY = dx / mag, dy / mag
-    local sx, sy = FightMode.faceX * 0.11, FightMode.faceY * 0.11
-    if pixos.can_walk(px + sx, py + sy, 'avatar') then
-      pixos.move_sprite('avatar', sx, sy)
-      px, py = px + sx, py + sy
+    local rfx, rfy = dx, dy
+    if pixos.camera_move_relative then
+      local rel = pixos.camera_move_relative(dx, dy)
+      if rel then
+        rfx = pixos.from(rel, 'fx') or dx
+        rfy = pixos.from(rel, 'fy') or dy
+      end
+    end
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      FightMode.faceX, FightMode.faceY = rfx / mag, rfy / mag
+      local sx, sy = FightMode.faceX * 0.11, FightMode.faceY * 0.11
+      if pixos.can_walk(px + sx, py + sy, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+        px, py = px + sx, py + sy
+      end
     end
   end
 

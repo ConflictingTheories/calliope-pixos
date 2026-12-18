@@ -523,7 +523,7 @@ export default function ProjectSettings({
             </Field>
             <Field
               label="Direction Basis"
-              hint="Tile-aligned keeps arrows locked to grid tiles at any camera angle"
+              hint="8-way camera lock rotates controls with the camera while staying locked to tile directions"
             >
               <select
                 className="ps-input"
@@ -536,8 +536,8 @@ export default function ProjectSettings({
                   })
                 }
               >
-                <option value="tile">Tile-Aligned (World Grid)</option>
-                <option value="camera">Camera-Relative</option>
+                <option value="tile">Tile-Aligned (8-Way Camera Lock)</option>
+                <option value="camera">Camera-Relative (Continuous)</option>
               </select>
             </Field>
             <Field

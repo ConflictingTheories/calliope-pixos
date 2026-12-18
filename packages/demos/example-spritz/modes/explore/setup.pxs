@@ -89,48 +89,72 @@ function ExploreMode.handleMovement(time)
     local speed = ExploreMode.config.moveSpeed
 
     -- Get movement input
+    local ix, iy = 0, 0
     if pixos.is_action_held('move_up') then
-        dy = -speed
+        iy = -1
     elseif pixos.is_action_held('move_down') then
-        dy = speed
+        iy = 1
     end
 
     if pixos.is_action_held('move_left') then
-        dx = -speed
+        ix = -1
     elseif pixos.is_action_held('move_right') then
-        dx = speed
+        ix = 1
     end
 
-    -- Apply movement if any input
-    if dx ~= 0 or dy ~= 0 then
-        -- Normalize diagonal movement
-        if dx ~= 0 and dy ~= 0 then
-            local factor = 0.7071 -- 1/sqrt(2)
-            dx = dx * factor
-            dy = dy * factor
+    -- Apply movement if any input (camera-oriented 8-way tile-aligned basis)
+    if ix ~= 0 or iy ~= 0 then
+        local rfx, rfy = ix, iy
+        if pixos.camera_move_relative then
+            local rel = pixos.camera_move_relative(ix, iy)
+            if rel then
+                rfx = pixos.from(rel, 'fx') or ix
+                rfy = pixos.from(rel, 'fy') or iy
+            end
+        end
+        local mag = math.sqrt(rfx * rfx + rfy * rfy)
+        if mag > 0.001 then
+            dx = (rfx / mag) * speed
+            dy = (rfy / mag) * speed
         end
 
-        -- Update facing direction
-        if math.abs(dx) > math.abs(dy) then
+        -- Try to move avatar via engine move_sprite (honors snap-to-tile and free-roam modes)
+        local moved = false
+        if pixos.move_sprite then
+            moved = pixos.move_sprite('avatar', dx, dy)
+        end
+
+        if not moved then
+            local curX = pos[1]
+            local curY = pos[2]
+            local newX = curX + dx
+            local newY = curY + dy
+
+            if pixos.can_walk(newX, newY) then
+                pixos.set_sprite_pos('avatar', newX, newY)
+                moved = true
+            elseif dx ~= 0 and pixos.can_walk(newX, curY) then
+                pixos.set_sprite_pos('avatar', newX, curY)
+                moved = true
+            elseif dy ~= 0 and pixos.can_walk(curX, newY) then
+                pixos.set_sprite_pos('avatar', curX, newY)
+                moved = true
+            end
+        end
+
+        -- Update facing direction (cardinal & 8-way diagonal)
+        local ax, ay = math.abs(dx), math.abs(dy)
+        if ax > 0.0001 and ay > 0.0001 then
+            local ns = dy > 0 and 'S' or 'N'
+            local ew = dx > 0 and 'E' or 'W'
+            pixos.set_sprite_facing('avatar', ns .. ew)
+        elseif ax > ay then
             pixos.set_sprite_facing('avatar', dx > 0 and 'Right' or 'Left')
         else
             pixos.set_sprite_facing('avatar', dy > 0 and 'Down' or 'Up')
         end
 
-        -- Try to move avatar (with axis-sliding fallback on corners)
-        local curX = pos[1]
-        local curY = pos[2]
-        local newX = curX + dx
-        local newY = curY + dy
-
-        if pixos.can_walk(newX, newY) then
-            pixos.set_sprite_pos('avatar', newX, newY)
-            pixos.play_sprite_anim('avatar', 'walk')
-        elseif dx ~= 0 and pixos.can_walk(newX, curY) then
-            pixos.set_sprite_pos('avatar', newX, curY)
-            pixos.play_sprite_anim('avatar', 'walk')
-        elseif dy ~= 0 and pixos.can_walk(curX, newY) then
-            pixos.set_sprite_pos('avatar', curX, newY)
+        if moved then
             pixos.play_sprite_anim('avatar', 'walk')
         else
             pixos.play_sprite_anim('avatar', 'idle')

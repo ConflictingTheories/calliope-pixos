@@ -175,6 +175,7 @@ export default class PixoScriptLibrary {
             tz = zone.getHeight(x, y, typeof prevZ === 'number' ? prevZ : null);
           }
           const p = sprite.pos;
+          if (sprite._tileStep) sprite._tileStep = null;
           if (Array.isArray(p)) {
             p[0] = x;
             p[1] = y;
@@ -200,6 +201,121 @@ export default class PixoScriptLibrary {
             const prevX = sprite.pos.x;
             const prevY = sprite.pos.y;
             const prevZ = typeof sprite.pos.z === 'number' ? sprite.pos.z : null;
+
+            const manifestMove = engine.spritz?.manifest?.settings?.movement || null;
+            const zoneMove = zone?.movement || null;
+            const hasMovementCfg = Boolean(zoneMove || manifestMove);
+            const moveMode =
+              (zoneMove?.mode ?? manifestMove?.mode) === 'free-roam'
+                ? 'free-roam'
+                : 'snap-to-tile';
+            const allowDiagonals = (zoneMove?.diagonals ?? manifestMove?.diagonals) !== false;
+            const isPlayerSprite =
+              spriteId === 'avatar' ||
+              sprite === zone?.avatar ||
+              sprite === world?.avatar ||
+              Boolean(sprite.bindCamera);
+
+            // SNAP-TO-TILE MODE: discrete tile-to-tile grid stepping with smooth interpolation
+            if (hasMovementCfg && moveMode === 'snap-to-tile' && isPlayerSprite) {
+              const nowMs =
+                typeof performance !== 'undefined' ? performance.now() : (engine.time ?? 0);
+              if (sprite._tileStep) {
+                sprite._lastMoveTime = nowMs;
+                return true;
+              }
+              if (Math.abs(dx) <= 1e-4 && Math.abs(dy) <= 1e-4) return false;
+
+              const ax = Math.abs(dx);
+              const ay = Math.abs(dy);
+              let stepX = 0;
+              let stepY = 0;
+              if (allowDiagonals) {
+                stepX = ax > ay * 0.4142 ? Math.sign(dx) : 0;
+                stepY = ay > ax * 0.4142 ? Math.sign(dy) : 0;
+              } else if (ax >= ay) {
+                stepX = Math.sign(dx);
+              } else {
+                stepY = Math.sign(dy);
+              }
+              if (!stepX && !stepY) return false;
+
+              const ns = stepY !== 0 ? (stepY > 0 ? 'S' : 'N') : '';
+              const ew = stepX !== 0 ? (stepX > 0 ? 'E' : 'W') : '';
+              if (ns || ew) sprite.setFacing?.(ns + ew);
+
+              const baseX = Math.round(prevX);
+              const baseY = Math.round(prevY);
+              const canStep = (tx, ty) =>
+                !zone ||
+                typeof zone.isWalkable !== 'function' ||
+                zone.isWalkable(tx, ty, undefined, spriteId);
+
+              let toX = baseX + stepX;
+              let toY = baseY + stepY;
+              let walkable = canStep(toX, toY);
+
+              // Prevent diagonal corner clipping through two adjacent solid walls
+              if (walkable && stepX !== 0 && stepY !== 0) {
+                if (!canStep(baseX + stepX, baseY) && !canStep(baseX, baseY + stepY)) {
+                  walkable = false;
+                }
+              }
+              // Diagonal wall-slide fallback onto an open adjacent cardinal tile
+              if (!walkable && stepX !== 0 && stepY !== 0) {
+                if (canStep(baseX + stepX, baseY)) {
+                  toX = baseX + stepX;
+                  toY = baseY;
+                  walkable = true;
+                } else if (canStep(baseX, baseY + stepY)) {
+                  toX = baseX;
+                  toY = baseY + stepY;
+                  walkable = true;
+                }
+              }
+              if (!walkable) return false;
+
+              const cfgSpeed = Number(zoneMove?.speed ?? manifestMove?.speed);
+              const speedTilesPerSec =
+                Number.isFinite(cfgSpeed) && cfgSpeed > 0
+                  ? Math.max(0.5, Math.min(20, cfgSpeed))
+                  : 3.5;
+              const isSprinting = Boolean(
+                engine.inputManager?.isActionActive?.('sprint') ||
+                  engine.inputManager?.isActionActive?.('run') ||
+                  engine.inputManager?.keyboard?.shift
+              );
+              const effSpeed = speedTilesPerSec * (isSprinting ? 1.55 : 1.0);
+              const stepDist = Math.hypot(toX - prevX, toY - prevY) || 1;
+              const durationMs = Math.max(80, Math.round((stepDist / effSpeed) * 1000));
+
+              sprite._tileStep = {
+                fromX: prevX,
+                fromY: prevY,
+                toX,
+                toY,
+                elapsed: 0,
+                durationMs,
+                zone,
+                spriteId,
+              };
+              const initialDt = Math.min(
+                33,
+                Math.max(8, Number(engine.timer?.deltaTime) || 16.67)
+              );
+              if (typeof sprite.advanceTileStep === 'function') {
+                sprite.advanceTileStep(initialDt, nowMs);
+              } else {
+                sprite.pos.x = toX;
+                sprite.pos.y = toY;
+                sprite._tileStep = null;
+              }
+              sprite._lastMoveTime = nowMs;
+              sprite.playAnimation?.('walk');
+              return true;
+            }
+
+            // FREE-ROAM MODE: continuous sub-tile movement
             const nx = prevX + dx;
             const ny = prevY + dy;
             if (
@@ -242,10 +358,18 @@ export default class PixoScriptLibrary {
                 if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
               }
             }
-            if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
-              sprite.setFacing?.(dx > 0 ? 'E' : 'W');
-            } else if (dy !== 0) {
-              sprite.setFacing?.(dy > 0 ? 'S' : 'N');
+            if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) {
+              if (allowDiagonals) {
+                const ax = Math.abs(dx);
+                const ay = Math.abs(dy);
+                const ns = ay > ax * 0.4142 ? (dy > 0 ? 'S' : 'N') : '';
+                const ew = ax > ay * 0.4142 ? (dx > 0 ? 'E' : 'W') : '';
+                if (ns || ew) sprite.setFacing?.(ns + ew);
+              } else if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+                sprite.setFacing?.(dx > 0 ? 'E' : 'W');
+              } else if (dy !== 0) {
+                sprite.setFacing?.(dy > 0 ? 'S' : 'N');
+              }
             }
             if (dx !== 0 || dy !== 0) {
               sprite._lastMoveTime =
