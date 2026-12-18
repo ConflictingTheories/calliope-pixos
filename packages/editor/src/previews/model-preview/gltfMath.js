@@ -7,7 +7,6 @@
  */
 
 /**
- * Executes quat from euler deg.
  * @param {Array} [deg] - Deg.
  * @returns {number[]}
  */
@@ -30,7 +29,6 @@ export function quatFromEulerDeg(deg = [0, 0, 0]) {
 }
 
 /**
- * Executes mat4 identity.
  * @param {Float32Array} [out] - Out.
  */
 export function mat4Identity(out = new Float32Array(16)) {
@@ -43,7 +41,6 @@ export function mat4Identity(out = new Float32Array(16)) {
 }
 
 /**
- * Executes mat4 multiply.
  * @param {number} a - A.
  * @param {number} b - B.
  * @param {Float32Array} [out] - Out.
@@ -81,7 +78,6 @@ export function mat4Multiply(a, b, out = new Float32Array(16)) {
 }
 
 /**
- * Executes mat4 from trs.
  * @param {number} t - T.
  * @param {*} q - Q.
  * @param {number} s - S.
@@ -131,7 +127,6 @@ export function mat4FromTRS(t, q, s, out = new Float32Array(16)) {
 }
 
 /**
- * Executes mat4 perspective.
  * @param {number} fovRad - Fov rad.
  * @param {number} aspect - Aspect.
  * @param {number} near - Near.
@@ -151,7 +146,6 @@ export function mat4Perspective(fovRad, aspect, near, far) {
 }
 
 /**
- * Executes mat4 look at.
  * @param {*} eye - Eye.
  * @param {*} target - Target.
  * @param {*} up - Up.
@@ -199,7 +193,6 @@ export function mat4LookAt(eye, target, up) {
 }
 
 /**
- * Executes quat slerp.
  * @param {number} a - A.
  * @param {number} b - B.
  * @param {number} t - T.

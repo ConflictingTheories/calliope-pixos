@@ -43,7 +43,7 @@ describe('Ecosystem parity audit regressions (editor)', () => {
     expect(ENGINE_ATMOSPHERE_PRESETS.length).toBe(9);
     expect(getByText('Engine Atmosphere Presets')).toBeTruthy();
 
-    // Toggling a new post-FX effect works cleanly
+    // Toggling a new post-FX effect works
     const scanlinesBox = getByLabelText('Scanlines');
     fireEvent.click(scanlinesBox);
     expect(mapState.postProcessing.scanlines.enabled).toBe(true);

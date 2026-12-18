@@ -16,6 +16,8 @@ end
 KH_SPRITE_SCRIPTS = {
   donald = 'sprite/trio_reunion',
   goofy = 'sprite/trio_reunion',
+  riku = 'sprite/riku_cameo',
+  kairi = 'sprite/kairi_vision',
   cid = 'sprite/cid_shop',
   leon = 'sprite/leon_talk',
   aerith = 'sprite/aerith_talk',
@@ -27,16 +29,20 @@ KH_SPRITE_SCRIPTS = {
   chest_postcard_1 = 'sprite/chest_postcard_1',
   chest_postcard_2 = 'sprite/chest_postcard_2',
   chest_postcard_3 = 'sprite/chest_postcard_3',
-  shadow_second_w = 'sprite/shadow_battle',
-  shadow_second_e = 'sprite/shadow_battle',
   shadow_third = 'sprite/shadow_battle',
+  soldier_second_w = 'sprite/soldier_battle',
+  soldier_third = 'sprite/soldier_battle',
+  nocturne_second_e = 'sprite/nocturne_battle',
+  nocturne_waterway = 'sprite/nocturne_battle',
   guard_armor = 'sprite/guard_armor_boss',
   portal_to_second = 'sprite/to_second_district',
   portal_to_third = 'sprite/to_third_district',
+  portal_to_waterway = 'sprite/to_secret_waterway',
   portal_second_to_first = 'sprite/to_first_district',
   portal_second_to_third = 'sprite/to_third_district',
   portal_third_to_first = 'sprite/to_first_district',
   portal_third_to_second = 'sprite/to_second_district',
+  portal_waterway_to_first = 'sprite/to_first_district',
 }
 
 pixos.register_mode('explore', {
@@ -51,6 +57,8 @@ pixos.register_mode('explore', {
     kh_init_flag('kh_munny', 250)
     kh_init_flag('kh_trio_united', false)
     kh_init_flag('kh_intro_played', false)
+    kh_init_flag('kh_riku_met', false)
+    kh_init_flag('kh_kairi_vision', false)
     kh_init_flag('kh_guard_armor_defeated', false)
     kh_init_flag('kh_keyhole_sealed', false)
     kh_init_flag('kh_bell_rings', 0)
@@ -65,8 +73,8 @@ pixos.register_mode('explore', {
     pixos.reset_hud()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
-    pixos.set_post_effect('bloom', { uThreshold = 0.84, uIntensity = 0.22, uRadius = 1.6 })
-    pixos.set_post_effect('vignette', { uIntensity = 0.22, uSoftness = 0.66 })
+    pixos.set_post_effect('bloom', { uThreshold = 0.92, uIntensity = 0.10, uRadius = 1.2 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.18, uSoftness = 0.72 })
     pixos.hide_action_menu()
     return {}
   end,

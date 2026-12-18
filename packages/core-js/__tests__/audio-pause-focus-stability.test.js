@@ -173,7 +173,7 @@ describe('InputManager held-key suppression across flushTransientInput', () => {
     im.update();
     expect(im.isActionPressed('explore')).toBe(false);
 
-    // Press 'b' fresh -> now fires cleanly
+    // Press 'b' fresh -> now fires
     im.keyboard.activeKeys.push('b');
     im.keyboard.justPressedKeys.push('b');
     im.update();
@@ -244,7 +244,7 @@ describe('TacticalHudOverlay actionMenu key guard & Tab pass-through', () => {
     expect(bubbleSawTab).toBe(true);
     expect(queryByRole('menu')).not.toBeNull();
 
-    // After 80ms (+120ms), Enter selects the active item cleanly
+    // After 80ms (+120ms), Enter selects the active item
     nowMs = 1120;
     act(() => {
       window.dispatchEvent(

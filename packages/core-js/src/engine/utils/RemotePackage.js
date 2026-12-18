@@ -2,7 +2,6 @@ import Resources from './resources.js';
 
 const RemotePackage = {
   /**
-   * Executes file.
    * @param {string} path - Path.
    * @returns {Array|Object}
    */

@@ -51,3 +51,6 @@ export {
 
 // Canonical vector contract
 export { VECTOR_CONTRACT } from './contract.js';
+
+// Deterministic PRNG exports
+export { mulberry32 } from './rng.js';

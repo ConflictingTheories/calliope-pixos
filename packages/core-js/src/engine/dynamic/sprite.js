@@ -109,7 +109,6 @@ export default class DynamicSprite extends Sprite {
   };
 
   /**
-   * Handles interaction with state machine and Lua callbacks.
    * @param {Sprite} sprite - The interacting sprite.
    * @param {function} [finish=() => {}] - Callback on completion.
    * @returns {Promise<Array>} The interaction results.

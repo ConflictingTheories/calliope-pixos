@@ -60,7 +60,6 @@ export class Scope {
   }
 
   /**
-   * Handles extend.
    * @returns {Scope}
    */
   public extend(): Scope {

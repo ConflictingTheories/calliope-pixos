@@ -164,9 +164,6 @@ export default class World {
     return this.networkAvatars.applyRemoteAction(clientId, action, params, spriteId);
   }
 
-  /**
-   * Executes remote avatars.
-   */
   get remoteAvatars() {
     return this.networkAvatars.remoteAvatars;
   }
@@ -1146,7 +1143,6 @@ export default class World {
   };
 
   /**
-   * Executes tick outer.
    * @param {number} time - The current time.
    */
   tickOuter = time => {

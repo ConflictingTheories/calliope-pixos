@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Input } from '@pixospritz/ui';
+import './PlaytestSaveInspector.css';
 
 const STORAGE_PREFIX = 'pixospritz:playtest-slots:';
 

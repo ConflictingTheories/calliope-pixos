@@ -29,6 +29,7 @@ import PlaytestDevTools from './PlaytestDevTools.jsx';
 import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
 import './SceneTest.css';
+import { downloadBlob } from '../shared/utils/downloadBlob.js';
 
 /**
  * Reads a zip.js FS entry in the requested format without re-archiving the package.
@@ -1063,14 +1064,7 @@ export default function SceneTest({
                 if (!mgr?.exportToBytes) return;
                 const bytes = await mgr.exportToBytes();
                 const blob = new Blob([bytes], { type: 'application/zip' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `${mgr.cardDoc?.cardId || 'memory-card'}.pxa`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                downloadBlob(blob, `${mgr.cardDoc?.cardId || 'memory-card'}.pxa`);
               }}
               onMountModOverlay={async (bytes, modId) => {
                 const eng = engineRef.current;

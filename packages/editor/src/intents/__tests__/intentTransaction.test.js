@@ -49,7 +49,7 @@ describe('createIntentTransactionManager', () => {
     expect(fs.files.has('sprites/npc/elder_rowan.json')).toBe(true);
     expect(fs.files.get('manifest.json')).toContain('elder_rowan');
 
-    // Undo reverts all 4 files cleanly
+    // Undo reverts all 4 files
     const undone = await txMgr.undo({ writeFile: fs.writeFile, removeFile: fs.removeFile });
     expect(undone.label).toBe('New NPC "Elder Rowan"');
     expect(fs.files.has('sprites/npc/elder_rowan.json')).toBe(false);
@@ -59,7 +59,7 @@ describe('createIntentTransactionManager', () => {
     expect(txMgr.canUndo()).toBe(false);
     expect(txMgr.canRedo()).toBe(true);
 
-    // Redo restores all 4 files cleanly
+    // Redo restores all 4 files
     const redone = await txMgr.redo({ writeFile: fs.writeFile, removeFile: fs.removeFile });
     expect(redone.label).toBe('New NPC "Elder Rowan"');
     expect(fs.files.has('sprites/npc/elder_rowan.json')).toBe(true);

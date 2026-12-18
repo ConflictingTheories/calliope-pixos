@@ -5,6 +5,7 @@
  * Export reusable Studio assets as a schema-valid `.pxpack` archive.
  */
 
+import { downloadBlob } from '../shared/utils/downloadBlob.js';
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Package, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -108,14 +109,7 @@ export default function PackExportDialog({
       });
 
       const blob = new Blob([bytes], { type: 'application/zip' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      downloadBlob(blob, filename, { revokeMs: 10000 });
 
       setResult(`Exported ${filename} (${fileMap.size} asset file(s), id "${manifest.id}").`);
     } catch (err) {

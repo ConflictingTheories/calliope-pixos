@@ -31,7 +31,6 @@ function formatBindingValue(value) {
 }
 
 /**
- * Resolves controls list.
  * @param {Record<string, any>} manifest - Manifest.
  * @returns {Array}
  */

@@ -1,4 +1,4 @@
--- Traverse Town 3-Hero Active Turn Battle (Sora, Donald & Goofy!)
+-- Traverse Town 3-Hero Active Turn Battle (Shadow, Soldier, Red Nocturne, Guard Armor!)
 local function kh_flag(key, defVal)
   local v = pixos.get_flag(key)
   if v == nil then return defVal end
@@ -13,9 +13,10 @@ KHBattle = KHBattle or {
   phaseTimer = 0,
   enemyId = 'shadow',
   enemyName = 'Shadow Heartless Pack',
-  enemyHp = 320,
-  enemyMaxHp = 320,
-  enemyAtk = 36,
+  enemyHp = 340,
+  enemyMaxHp = 340,
+  enemyAtk = 34,
+  weakness = 'none',
   donaldHp = 310,
   donaldMaxHp = 310,
   donaldMp = 140,
@@ -69,6 +70,7 @@ function kh_open_battle_menu(memberId)
       'Keyblade Combo (Attack)',
       'Sonic Blade (18 MP)',
       'Magic: Fire (10 MP)',
+      'Magic: Blizzard (10 MP)',
       'Magic: Cure (12 MP)',
     }
     if trio then table.insert(items, 'Trinity Limit — Starlight (28 MP)') end
@@ -101,26 +103,21 @@ end
 
 function kh_advance_after_player()
   local trio = kh_flag('kh_trio_united', false)
-  if kh_flag('kh_hp', 420) > 0 and not KHBattle.soraActed then
-    kh_open_battle_menu('sora'); return
-  end
-  if trio and KHBattle.donaldHp > 0 and not KHBattle.donaldActed then
-    kh_open_battle_menu('donald'); return
-  end
-  if trio and KHBattle.goofyHp > 0 and not KHBattle.goofyActed then
-    kh_open_battle_menu('goofy'); return
-  end
+  if kh_flag('kh_hp', 420) > 0 and not KHBattle.soraActed then kh_open_battle_menu('sora'); return end
+  if trio and KHBattle.donaldHp > 0 and not KHBattle.donaldActed then kh_open_battle_menu('donald'); return end
+  if trio and KHBattle.goofyHp > 0 and not KHBattle.goofyActed then kh_open_battle_menu('goofy'); return end
   KHBattle.phase = 'enemy'
   KHBattle.enemyTimer = 1150
   pixos.hide_action_menu()
-  pixos.show_banner(KHBattle.enemyName .. ' lunges from the shadows...', '#a855f7', 1100)
+  pixos.show_banner(KHBattle.enemyName .. ' prepares to strike...', '#a855f7', 1100)
   kh_sync_bars()
 end
 
 function kh_resolve_enemy_strike()
   if KHBattle.enemyHp <= 0 then return end
-  pixos.play_sfx('audio/sfx/sfx_magic_fire.wav')
-  pixos.play_pixel_vfx('slash', { targetId = 'avatar' })
+  local isFire = (KHBattle.enemyId == 'red_nocturne')
+  pixos.play_sfx(isFire and 'audio/sfx/sfx_magic_fire.wav' or 'audio/sfx/sfx_keyblade.wav')
+  pixos.play_pixel_vfx(isFire and 'fire' or 'slash', { targetId = 'avatar' })
   pixos.screen_shake(0.32, 220)
 
   local isAoE = (KHBattle.enemyId == 'guard_armor' and KHBattle.turn % 2 == 0)
@@ -138,7 +135,8 @@ function kh_resolve_enemy_strike()
   else
     sHp = math.max(0, sHp - dmg)
     pixos.set_flag('kh_hp', sHp)
-    pixos.show_banner(KHBattle.enemyName .. ' strikes Sora! -' .. tostring(dmg) .. ' HP', '#f87171', 1100)
+    local atkLabel = isFire and ' casts FIRA on Sora!' or ' strikes Sora!'
+    pixos.show_banner(KHBattle.enemyName .. atkLabel .. ' -' .. tostring(dmg) .. ' HP', '#f87171', 1100)
   end
 
   if KHBattle.shieldWallTurns > 0 then KHBattle.shieldWallTurns = KHBattle.shieldWallTurns - 1 end
@@ -193,10 +191,22 @@ pixos.register_mode('battle', {
       KHBattle.enemyName = 'Guard Armor'
       KHBattle.enemyMaxHp = 1280
       KHBattle.enemyAtk = 64
+      KHBattle.weakness = 'lightning'
+    elseif target == 'soldier' then
+      KHBattle.enemyName = 'Soldier Heartless'
+      KHBattle.enemyMaxHp = 520
+      KHBattle.enemyAtk = 46
+      KHBattle.weakness = 'fire'
+    elseif target == 'red_nocturne' then
+      KHBattle.enemyName = 'Red Nocturne'
+      KHBattle.enemyMaxHp = 440
+      KHBattle.enemyAtk = 42
+      KHBattle.weakness = 'ice'
     else
       KHBattle.enemyName = 'Shadow Heartless Pack'
-      KHBattle.enemyMaxHp = 360
+      KHBattle.enemyMaxHp = 340
       KHBattle.enemyAtk = 34
+      KHBattle.weakness = 'none'
     end
     KHBattle.enemyHp = KHBattle.enemyMaxHp
     if pixos.push_zone and pixos.get_zone_stack_depth and pixos.get_zone_stack_depth() == 0 then

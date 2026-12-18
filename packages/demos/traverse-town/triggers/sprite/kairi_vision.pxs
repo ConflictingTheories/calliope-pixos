@@ -1,0 +1,18 @@
+if not pixos.get_flag('kh_kairi_vision') then
+  pixos.play_cutscene('cutscenes/kairi_waterway_vision.pxc', {
+    onEnd = function()
+      pixos.set_flag('kh_kairi_vision', true)
+      pixos.set_flag('kh_max_mp', 110)
+      pixos.set_flag('kh_mp', 110)
+      pixos.unlock_trophy('island_memory', 'Memory of the Islands')
+      pixos.play_sfx('audio/sfx/sfx_keyhole.wav')
+      pixos.show_banner('WAYFINDER PROMISE RECEIVED! (+25 Keyblade DMG & +20 Max MP!)', '#fde047', 2500)
+    end
+  })
+else
+  pixos.show_dialogue(
+    'A gentle starlight ripples across the Secret Waterway. Kairi\'s Wayfinder Promise warms Sora\'s hand.',
+    { speaker = 'Secret Waterway', portrait = 'textures/portraits/kairi.png' }
+  )
+end
+

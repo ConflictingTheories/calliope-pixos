@@ -27,7 +27,6 @@
  */
 const vec3 = {
   /**
-   * Handles sub.
    * @param {number} a - A.
    * @param {number} b - B.
    * @param {Array} [out] - Out.
@@ -39,7 +38,6 @@ const vec3 = {
     return out;
   },
   /**
-   * Handles cross.
    * @param {number} a - A.
    * @param {number} b - B.
    * @param {Array} [out] - Out.
@@ -57,7 +55,6 @@ const vec3 = {
     return out;
   },
   /**
-   * Executes hypot.
    * @param {number} v - V.
    * @returns {number}
    */

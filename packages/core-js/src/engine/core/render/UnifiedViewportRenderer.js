@@ -247,7 +247,7 @@ export function loadViewportAtlasTexture(state, textureAtlas, onAtlasLoaded) {
 
 /**
  * Lazily initializes the canonical core-js EffectManager & ShadowManager for a
- * real WebGL viewport context (gracefully skipped on minimal mock GL contexts).
+ * real WebGL viewport context (skipped on minimal mock GL contexts).
  * @param {Record<string, any>} state
  * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
  */
@@ -1571,7 +1571,7 @@ export function renderViewportFrame(
   if (info.uCameraNear) gl.uniform1f(info.uCameraNear, 0.1);
   if (info.uCameraFar) gl.uniform1f(info.uCameraFar, 1000.0);
 
-  // Bind directional shadow map uniforms (or disable cleanly)
+  // Bind directional shadow map uniforms (or disable)
   if (state.shadowManager && state.shadowManager.passRenderedThisFrame) {
     state.shadowManager.bindForMainPass(info);
     if (info.uReceiveShadow) gl.uniform1f(info.uReceiveShadow, 1.0);

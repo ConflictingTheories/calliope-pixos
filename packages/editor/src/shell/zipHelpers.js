@@ -36,7 +36,6 @@ export const getZipEntries = zipFs => {
 };
 
 /**
- * Executes strip map sidecars.
  * @param {*} mapObj - Map OBJ.
  * @returns {Record<string, any>}
  */

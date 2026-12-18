@@ -88,7 +88,6 @@ const getLibPackage = (
   ]);
 
   /**
-   * Handles require.
    * @param {string} modname - Modname.
    * @returns {LuaType}
    */

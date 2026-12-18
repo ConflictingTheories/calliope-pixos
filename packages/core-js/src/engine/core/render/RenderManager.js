@@ -211,11 +211,11 @@ export default class RenderManager {
     /** @type {EffectManager} */
     this.effectManager = new EffectManager(this);
 
-    // Ground / Surface Decal Manager (Phase 3)
+    // Ground / Surface Decal Manager
     /** @type {DecalManager} */
     this.decalManager = new DecalManager(this);
 
-    // Pixel-art crisp / integer scaling configuration (Phase 3)
+    // Pixel-art crisp / integer scaling configuration
     /** @type {{ integerScale: boolean, crispSampling: boolean, baseWidth: number, baseHeight: number, activeScale: number }} */
     this.pixelArtScaling = {
       integerScale: false,

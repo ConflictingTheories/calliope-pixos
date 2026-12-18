@@ -1,6 +1,6 @@
 # PixoSpritz
 
-A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packages/editor`), and cross-platform player ecosystem for crafting hybrid sprite + 3D RPGs, tactical adventures, cutscenes, and interactive stories.
+A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packages/editor`), and cross-platform player ecosystem for building hybrid sprite + 3D RPGs, tactical adventures, cutscenes, and interactive stories.
 
 ## Packages
 

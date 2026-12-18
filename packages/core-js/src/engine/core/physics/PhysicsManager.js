@@ -28,7 +28,6 @@ function getCylinderBounds(body) {
 }
 
 /**
- * Executes cylinders intersect.
  * @param {*} cA - C a.
  * @param {Function} cB - C b.
  * @returns {boolean}
@@ -42,7 +41,6 @@ function cylindersIntersect(cA, cB) {
 }
 
 /**
- * Handles cylinder intersects AABB.
  * @param {*} cyl - Cyl.
  * @param {AABB} aabb - AABB.
  * @returns {boolean}
@@ -614,7 +612,6 @@ export default class PhysicsManager {
   }
 
   /**
-   * Resolves collisions for a given body.
    * @private
    * @param {PhysicsBody} body - Body.
    * @param {*} collisions - Collisions.
@@ -687,7 +684,6 @@ export default class PhysicsManager {
   }
 
   /**
-   * Resolves a collision between two AABBs by pushing the body out.
    * @private
    * @param {PhysicsBody} body - Body.
    * @param {AABB} aabb - AABB.

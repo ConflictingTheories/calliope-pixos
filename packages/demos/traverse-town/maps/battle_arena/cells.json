@@ -1,22 +1,21 @@
 [
   [
-    "BRICK_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "ARCH_WALL",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -29,10 +28,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -45,10 +44,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -61,10 +60,11 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
+    "COBBLE",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -77,10 +77,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
+    "COBBLE",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -93,10 +93,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
+    "COBBLE",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -109,10 +109,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
+    "COBBLE",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -125,10 +125,9 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -141,10 +140,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -157,10 +156,10 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
     "COBBLE",
     "COBBLE",
     "COBBLE",
@@ -173,22 +172,23 @@
     "COBBLE",
     "COBBLE",
     "COBBLE",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE"
   ],
   [
-    "BRICK_WALL",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "IRON_CURB",
-    "BRICK_WALL"
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE",
+    "COBBLE"
   ]
 ]

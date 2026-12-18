@@ -431,7 +431,7 @@ export function buildBakedSpriteDefinition({
 /**
  * Generates a PixoScript declaration file (`scripts/sprites/<id>.pxs`) that
  * registers the baked sprite's linked action animations so gameplay scripts
- * and cutscenes can trigger canonical actions cleanly.
+ * and cutscenes can trigger canonical actions.
  * @param {string} spriteId - Sprite ID.
  * @param {*} spriteJson - Sprite JSON.
  * @returns {string}

@@ -115,7 +115,6 @@ const execChunk = (_G: Table, chunk: string, chunkName?: string): LuaType[] => {
 };
 
 /**
- * Executes chunk async.
  * @param {Table} _G - G.
  * @param {string} chunk - Chunk.
  * @param {string} chunkName - Chunk name.

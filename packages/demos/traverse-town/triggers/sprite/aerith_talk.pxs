@@ -1,12 +1,6 @@
 if pixos.get_flag('kh_keyhole_sealed') then
-  pixos.show_dialogue(
-    'The stars above Traverse Town look brighter already. Your friends are out there, Sora—and your heart will guide you back to them.',
-    { speaker = 'Aerith', portrait = 'textures/portraits/aerith.png' }
-  )
+  pixos.show_dialogue('The stars above Traverse Town look brighter already. Check the Secret Waterway south-east of First District if you haven\'t yet—I sensed a warm light calling for you there.', { speaker = 'Aerith', portrait = 'textures/portraits/aerith.png' })
 else
-  pixos.show_dialogue(
-    'Every world has a hidden Keyhole leading to its heart. Legend says the Gizmo Shop Bell in Second District chimes in harmony with Traverse Town\'s Keyhole—ring it three times once the plaza is safe.',
-    { speaker = 'Aerith', portrait = 'textures/portraits/aerith.png' }
-  )
+  pixos.show_dialogue('Every world has a hidden Keyhole. Ring the Gizmo Shop Bell in Second District three times once Guard Armor is defeated to reveal Traverse Town\'s Keyhole.', { speaker = 'Aerith', portrait = 'textures/portraits/aerith.png' })
 end
 

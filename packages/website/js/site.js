@@ -57,7 +57,6 @@
   }
 
   /**
-   * Resolves site path.
    * @param {string} rawPath - Raw path.
    * @returns {string}
    */
@@ -72,7 +71,6 @@
   }
 
   /**
-   * Resolves console demo path.
    * @param {string} rawPath - Raw path.
    * @returns {string}
    */
@@ -89,7 +87,6 @@
   }
 
   /**
-   * Handles console play URL.
    * @param {string} itemOrPath - Item or path.
    * @returns {string}
    */
@@ -111,7 +108,6 @@
   }
 
   /**
-   * Handles studio remix URL.
    * @param {{ pxzUrl?: string }} item - Item.
    * @returns {string}
    */
@@ -125,7 +121,6 @@
   }
 
   /**
-   * Handles studio pack import URL.
    * @param {string} downloadPath - Download path.
    * @returns {string}
    */
@@ -138,7 +133,6 @@
   }
 
   /**
-   * Handles world artwork URL.
    * @param {{ id?: string }} item - Item.
    * @returns {string}
    */

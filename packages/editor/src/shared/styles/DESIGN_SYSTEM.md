@@ -19,7 +19,7 @@ tokens live in `@pixospritz/tokens`.
 
 ## Deleted duplicates
 
-- `src/components/FirstTimeWizard.jsx` — unused; `app.jsx` imports
+- `packages/editor/src/onboarding/FirstTimeWizard.jsx` — unused; `app.jsx` imports
   `src/onboarding/FirstTimeWizard.jsx`.
-- `src/design-system/index.js` — unused JS token re-export; CSS tokens
+- `packages/ui/src/index.jsx` — unused JS token re-export; CSS tokens
   come from `design-system.css` and components from `@pixospritz/ui`.

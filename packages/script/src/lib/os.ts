@@ -51,50 +51,42 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
    */
   '%': () => '%',
   /**
-   * Handles y.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    * @returns {string}
    */
   Y: (date, utc) => `${utc ? date.getUTCFullYear() : date.getFullYear()}`,
   /**
-   * Handles y.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   y: (date, utc) => DATE_FORMAT_HANDLERS.Y(date, utc).substr(-2),
   /**
-   * Handles b.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   b: (date, utc) => DATE_FORMAT_HANDLERS.B(date, utc).substr(0, 3),
   /**
-   * Handles b.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   B: (date, utc) => MONTHS[utc ? date.getUTCMonth() : date.getMonth()],
   /**
-   * Handles m.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   m: (date, utc) => `0${(utc ? date.getUTCMonth() : date.getMonth()) + 1}`.substr(-2),
   /**
-   * Handles u.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   U: (date, utc) => getWeekOfYear(date, 0, utc),
   /**
-   * Handles w.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   W: (date, utc) => getWeekOfYear(date, 1, utc),
   /**
-   * Handles j.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
@@ -112,62 +104,52 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
     return `00${result}`.substr(-3);
   },
   /**
-   * Handles d.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   d: (date, utc) => `0${utc ? date.getUTCDate() : date.getDate()}`.substr(-2),
   /**
-   * Handles a.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   a: (date, utc) => DATE_FORMAT_HANDLERS.A(date, utc).substr(0, 3),
   /**
-   * Handles a.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   A: (date, utc) => DAYS[utc ? date.getUTCDay() : date.getDay()],
   /**
-   * Handles w.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    * @returns {string}
    */
   w: (date, utc) => `${utc ? date.getUTCDay() : date.getDay()}`,
   /**
-   * Handles h.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   H: (date, utc) => `0${utc ? date.getUTCHours() : date.getHours()}`.substr(-2),
   /**
-   * Handles i.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   I: (date, utc) => `0${(utc ? date.getUTCHours() : date.getHours()) % 12 || 12}`.substr(-2),
   /**
-   * Handles m.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   M: (date, utc) => `0${utc ? date.getUTCMinutes() : date.getMinutes()}`.substr(-2),
   /**
-   * Handles s.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   S: (date, utc) => `0${utc ? date.getUTCSeconds() : date.getSeconds()}`.substr(-2),
   /**
-   * Handles c.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    */
   c: (date, utc) => date.toLocaleString(undefined, utc ? { timeZone: 'UTC' } : undefined),
   /**
-   * Handles x.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    * @returns {string}
@@ -179,7 +161,6 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
     return `${m}/${d}/${y}`;
   },
   /**
-   * Handles x.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    * @returns {string}
@@ -191,14 +172,12 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
     return `${h}:${m}:${s}`;
   },
   /**
-   * Handles p.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    * @returns {string}
    */
   p: (date, utc) => ((utc ? date.getUTCHours() : date.getHours()) < 12 ? 'AM' : 'PM'),
   /**
-   * Handles z.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
    * @returns {string}
@@ -239,7 +218,6 @@ function getWeekOfYear(date: Date, firstDay: number, utc: boolean): string {
 }
 
 /**
- * Handles date.
  * @param {string} [input] - Input.
  * @param {number} time - Time.
  * @returns {Table|string}
@@ -276,7 +254,6 @@ const SUPPORTED_CATEGORIES = new Set(['all', 'collate', 'ctype', 'monetary', 'nu
 let currentLocale = 'C';
 
 /**
- * Handles setlocale.
  * @param {string} locale - Locale.
  * @param {string} [category] - Category.
  * @returns {null}
@@ -296,7 +273,6 @@ function setlocale(locale?: string | null, category = 'all'): string | null {
 }
 
 /**
- * Handles time.
  * @param {Table} table - Table.
  * @returns {number}
  */
@@ -317,7 +293,6 @@ function time(table?: Table): number {
 }
 
 /**
- * Handles clock.
  * @returns {number}
  */
 function clock(): number {
@@ -325,7 +300,6 @@ function clock(): number {
 }
 
 /**
- * Handles difftime.
  * @param {LuaType} t2 - T2.
  * @param {LuaType} t1 - T1.
  * @returns {number}
@@ -343,7 +317,6 @@ function difftime(t2: LuaType, t1: LuaType): number {
  */
 const getLibOS = (cfg: Config): Table => {
   /**
-   * Handles exit.
    * @param {string} code - Code.
    */
   function exit(code: LuaType): void {

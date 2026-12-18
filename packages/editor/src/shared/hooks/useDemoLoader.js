@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *       PixoSpritz – Editor – Demo & Cartridge Loader (ED-01/ED-08)
+ *       PixoSpritz – Editor – Demo & Cartridge Loader
  * ---------------------------------------------------------------
  * Unified demo catalog (all 8 shipped demos, including Balamb Garden & Astral Sanctum),
  * remote cartridge loader with URL scheme guards, and boot query

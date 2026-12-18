@@ -106,7 +106,6 @@
   }
 
   /**
-   * Handles API fetch.
    * @param {string} path - Path.
    * @param {{ headers?: any }} [options] - Options.
    * @returns {Promise<*>}
@@ -194,7 +193,6 @@
   }
 
   /**
-   * Handles universe stats.
    * @param {string} universeId - Universe ID.
    * @returns {{ spritzCount: number, packCount: number }}
    */

@@ -86,7 +86,6 @@ class Table {
   }
 
   /**
-   * Handles rawget.
    * @param {string} key - Key.
    * @returns {LuaType}
    */
@@ -150,7 +149,6 @@ class Table {
   }
 
   /**
-   * Handles rawset.
    * @param {string} key - Key.
    * @param {LuaType} value - Value.
    */
@@ -190,7 +188,6 @@ class Table {
   }
 
   /**
-   * Handles insert.
    * @param {...*} values - Values.
    */
   public insert(...values: LuaType[]): void {
@@ -198,7 +195,6 @@ class Table {
   }
 
   /**
-   * Handles to object.
    * @param {WeakSet} [seen] - Seen.
    * @returns {unknown[] | Record<string, unknown>}
    */
@@ -236,7 +232,6 @@ class Table {
   }
 
   /**
-   * Handles getn.
    * @returns {number}
    */
   public getn(): number {

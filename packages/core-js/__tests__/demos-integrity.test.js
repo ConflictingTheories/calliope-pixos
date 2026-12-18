@@ -59,7 +59,7 @@ async function verifyPxzArchive(archivePath) {
     ).toBe(true);
   }
 
-  // Portals must be non-blocking so trigger tiles can be stepped onto / interacted cleanly
+  // Portals must be non-blocking so trigger tiles can be stepped onto / interacted
   const portalFiles = Object.keys(zip.files).filter(
     name => !zip.files[name].dir && /sprites\/.*portal.*\.json$/i.test(name)
   );

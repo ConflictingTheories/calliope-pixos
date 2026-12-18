@@ -291,9 +291,9 @@ export function Modal({
             <h2 id={titleId}>{title}</h2>
           )}
           {onClose && (
-            <button type="button" className="ps-btn-icon" onClick={onClose} aria-label={closeLabel}>
+            <IconButton label={closeLabel} size="small" onClick={onClose}>
               ×
-            </button>
+            </IconButton>
           )}
         </div>
         {beforeBody}
@@ -916,3 +916,4 @@ export { SelectPicker } from './studio/inputs/SelectPicker';
 export { Message } from './studio/display/Message';
 export { Tag } from './studio/display/Tag';
 export { Nav } from './studio/navigation/Nav';
+export { ToastProvider, useToast, ToastContainer } from './ToastProvider';

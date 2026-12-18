@@ -1,5 +1,5 @@
 {
-  "description": "Offline Desktop PixoSpritz Studio + Console Player (Electron)",
+  "description": "Offline Desktop PixoSpritz Studio + PixoSpritz Player (Electron)",
   "license": "SEE LICENSE IN ../../LICENSE",
   "devDependencies": { "electron": "^28.0.0", "electron-builder": "^24.0.0" },
   "main": "main.cjs",

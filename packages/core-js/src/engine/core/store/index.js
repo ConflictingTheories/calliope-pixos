@@ -78,7 +78,7 @@ export default class Store {
    */
   add = (key, value) => {
     if (this.has(key)) {
-      throw 'key already exists';
+      throw new Error('key already exists');
     }
     const stored =
       value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : value;

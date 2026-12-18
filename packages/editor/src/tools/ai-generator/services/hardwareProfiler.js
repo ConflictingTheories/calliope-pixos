@@ -44,7 +44,6 @@ export function tierForHardware({ ramGB, discreteGpu }) {
 }
 
 /**
- * Executes detect ram gb.
  * @param {Object} [env] - Env.
  * @returns {number|null}
  */
@@ -92,7 +91,6 @@ function detectRamGB(env = {}) {
 }
 
 /**
- * Executes detect cpu cores.
  * @param {Object} [env] - Env.
  * @returns {*|null}
  */
@@ -117,7 +115,6 @@ function detectCpuCores(env = {}) {
 }
 
 /**
- * Executes detect gpu.
  * @param {Object} [env] - Env.
  * @returns {Promise<{ webgpu: boolean, discrete: null, info: null }>}
  */

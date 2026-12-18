@@ -4,7 +4,6 @@
  */
 
 /**
- * Resolves nested key.
  * @param {Object} obj - OBJ.
  * @param {string} key - Key.
  * @returns {undefined}

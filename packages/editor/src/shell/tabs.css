@@ -1,5 +1,5 @@
 /**
- * PixoSpritz Editor — Multi-document tab bar (UX Phase 1)
+ * PixoSpritz Editor — Multi-document tab bar
  *
  * Tabbed documents preserve per-tab tool state: inactive tabs stay
  * mounted but hidden. Token-driven per the Forge design system.

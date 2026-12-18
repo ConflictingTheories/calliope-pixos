@@ -329,7 +329,7 @@ export const attachWebglDebugInfo = self => {
         document.body.appendChild(statusEl);
       }
       try {
-        // collect camera state safely
+        // collect camera state
         const cam = rm.camera || {};
         if (firstTick) {
           try {

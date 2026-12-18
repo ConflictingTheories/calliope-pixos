@@ -77,9 +77,6 @@ export default {
     return this.completed;
   },
 
-  /**
-   * Executes function.
-   */
   unhookListener: function () {
     if (this.listenerId != null) {
       this.engine.inputManager?.gamepad?.removeListener?.(this.listenerId);
@@ -88,7 +85,6 @@ export default {
   },
 
   /**
-   * Executes function.
    * @returns {Record<string, any>}
    */
   hookListener: function () {

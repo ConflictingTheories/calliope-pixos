@@ -13,14 +13,9 @@
  * @returns {string}
  */
 
-function slugify(name, fallback = 'aseprite_sprite') {
-  const s = String(name || '')
-    .toLowerCase()
-    .replace(/\.[^.]+$/, '')
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return s || fallback;
-}
+import { slugify as sharedSlugify } from '../../shared/utils/slugify.js';
+
+const slugify = (name, fallback = 'aseprite_sprite') => sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
 
 /**
  * Imports an Aseprite JSON metadata file into a PixoSpritz `sprites/<id>.json` definition.

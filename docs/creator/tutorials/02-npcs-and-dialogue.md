@@ -1,7 +1,7 @@
 # Tutorial 2: NPCs, Dialogue & Zone Portals
 
 **Time:** ~12 minutes  
-**Perspectives:** World · Code  
+**Workspaces:** World · Code  
 **Goal:** Place an NPC with PixoScript dialogue, track a quest flag in the State Database, and link two zones with a portal.
 
 ## 1. Create a Second Zone

@@ -4,7 +4,6 @@
  */
 
 /**
- * Executes vs.
  * @returns {string}
  */
 export default function vs() {
@@ -71,7 +70,7 @@ export default function vs() {
     // Pass fragment position to fragment shader
     vFragPos = vec3(vPosition);
 
-    // Calculate view direction and world-space camera distance safely
+    // Calculate view direction and world-space camera distance
     vec3 toCam = uCameraPosition - vFragPos;
     float camDist = length(toCam);
     vCameraDist = camDist;

@@ -151,7 +151,6 @@ function collectZipEntries(zip, regex) {
 }
 
 /**
- * Handles as package ZIP.
  * @param {JSZip} zip - ZIP.
  * @returns {JSZip|{ file: Function, has: Function }}
  */

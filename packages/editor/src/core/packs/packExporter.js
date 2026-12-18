@@ -15,6 +15,7 @@ import {
 } from './packManifest.js';
 import { validatePackArchive } from 'pixospritz-specs/pack';
 import { DETERMINISTIC_DATE } from '../project/repository.js';
+import { slugify } from '../../shared/utils/slugify.js';
 
 const CATEGORY_MATCHERS = [
   { category: 'tilesets', match: p => /^tilesets\//i.test(p) },
@@ -105,12 +106,7 @@ export function categorizeProjectPaths(paths) {
  * @returns {string}
  */
 export function slugifyPackId(raw) {
-  const slug = String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return slug || 'custom-pack';
+  return slugify(raw, { separator: '-', fallback: 'custom-pack' });
 }
 
 /**

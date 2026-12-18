@@ -38,7 +38,7 @@
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 5376373,
-      "archiveSha256": "493c89387dd753a1a70c3063aa47ac632e1d7ba1aea9fa84d19449b0d86d4f26",
+      "archiveSha256": "5952937c0b52f404717c0b2caa7224727f01d4db6671b9e1cb34db7cb256cf3b",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -78,7 +78,7 @@
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "archiveBytes": 6560228,
-      "archiveSha256": "a7ac77d4f0d62adecda414b175aef0c4458df4a4f96c3ceacfcfaf9d203a1023",
+      "archiveSha256": "7a1ef3c6cde30deb98fbd85f00298a8b3815d6264de6db8eb19400e17d58324f",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -116,7 +116,7 @@
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "archiveBytes": 8351883,
-      "archiveSha256": "dba567120f6a3a6c1aa7c412b01d272ac9627a7cad35a3d4d018a52ac460dede",
+      "archiveSha256": "c0fa047efff3456dc1bc73d34fea2978633d84328ab90ef9251d93e58765d690",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
@@ -153,7 +153,7 @@
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "archiveBytes": 9082328,
-      "archiveSha256": "8dda72d049efe5826d428865e49bac16571f3f31cf79461344619f4e9245a3bf",
+      "archiveSha256": "a8f98ad13e717f2baf49b4d34bdbeb294846290b83a2668f05799d1d0af6ce40",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -191,7 +191,7 @@
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "archiveBytes": 13690596,
-      "archiveSha256": "ba1eed762e5b25735ac30c239dcaaaa6ffd338c423835e1f4209162a39bf8534",
+      "archiveSha256": "21d45569b6d5354a46dfae32c07156a19bebab8c71fdf879f3907b182896e49b",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -229,7 +229,7 @@
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 4498272,
-      "archiveSha256": "594b0b3cead3b7c2eae584147c443baf97a158803eb6040df678205d0cfbcde0",
+      "archiveSha256": "3dcad6ad6e6d0395d9c3f188822911c0edc93c4b79a9a85642f49dc7b4994cf0",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -266,16 +266,16 @@
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "archiveBytes": 5280198,
-      "archiveSha256": "775bdfd207137d8149c35eee3a807f14f759ac5cbf79230688f68ff834960fa1",
+      "archiveSha256": "95c4a5a84dff15b59e03792f0afede62bf3b71bbc25786ccb06a52d98dd5a1cf",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
       "id": "traverse-town",
       "packageKind": "spritz",
       "title": "Traverse Town — The World Between",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "specVersion": "1.2.0",
-      "description": "A heartfelt 2.5HD painterly pixel-art homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, and Third District's Mystic Courtyard with 8-directional chibi sprites for Sora, Donald, Goofy, Leon, Aerith, and Cid, Blue Trinity marks, Postcard deliveries, 3-hero Active Turn Battle against Shadow Heartless & Guard Armor, and sealing the Keyhole under eternal starlight.",
+      "description": "A 2.5HD painterly twilight diorama homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, Third District's Mystic Courtyard, and the Alleyway & Secret Waterway with 12 8-directional chibi sprites (Sora, Donald, Goofy, Riku, Kairi, Leon, Aerith, Cid, Shadow, Soldier, Red Nocturne & Guard Armor), full-scale European lantern architecture, reflective rain puddles, and 3-hero Active Turn Battle.",
       "author": "PixoSpritz",
       "genre": "Action-JRPG Homage",
       "tags": [
@@ -295,16 +295,16 @@
       },
       "featured": true,
       "initialZones": ["first_district"],
-      "zones": 4,
+      "zones": 5,
       "modes": ["explore", "battle"],
       "manifestUrl": "/packages/demos/traverse-town/manifest.json",
-      "manifestSha256": "c31383ca6a3fed484e1401873e0c06083627d1e2e7c097b9658207858e59e556",
-      "uncompressedMB": 11.43,
+      "manifestSha256": "179f29f134f1c36169d12a0eeac0173828affad99653f8b36e35a4a1420225b2",
+      "uncompressedMB": 13.89,
       "armReady": true,
       "archiveUrl": "/packages/demos/traverse-town/traverse-town.pxz",
       "pxzUrl": "/packages/demos/traverse-town/traverse-town.pxz",
-      "archiveBytes": 10486464,
-      "archiveSha256": "757e09634dc08709f6ddcd82c15ae310d286d03ee4193262c37dc5f79d099051",
+      "archiveBytes": 13021130,
+      "archiveSha256": "64c4d8deebc32f91cf3ffbb3346ef6193b6167f361de9764881476900eb6b5f0",
       "sourcePath": "packages/demos/traverse-town"
     },
     {
@@ -342,7 +342,7 @@
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "archiveBytes": 6942923,
-      "archiveSha256": "c376f045c197a4be5fe51be8f80c8a39beedd6481e0fd307686e2c4544f3fcc6",
+      "archiveSha256": "f7563dda5fa2fee9b9044b0fa9a799bc3e1e8228fc2ff96a4a9a8aac4211e6b3",
       "sourcePath": "packages/demos/verdant-sanctum"
     },
     {
@@ -379,7 +379,7 @@
       "archiveUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "pxzUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "archiveBytes": 7423626,
-      "archiveSha256": "326a758b6d4dd84d433aef8e2332f529ba9a278d35c2bade7159da02c7332af9",
+      "archiveSha256": "ce3317cb87171f401aa2b2314f12f7f4d038e23859e32381e2c1ae9959a32610",
       "sourcePath": "packages/demos/yuletide-nocturne"
     }
   ],

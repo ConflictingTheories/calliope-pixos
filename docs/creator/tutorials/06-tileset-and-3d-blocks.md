@@ -1,6 +1,6 @@
 # Tutorial 06 — Tilesets, Multi-Cell Selection & 3D Block Geometry
 
-**Level:** Intermediate · **Duration:** 12 min · **Perspectives:** Craft → World
+**Level:** Intermediate · **Duration:** 12 min · **Workspaces:** Tiles → World
 
 In PixoSpritz, every 2.5HD map cell renders from a three-stage pipeline:
 
@@ -12,7 +12,7 @@ In PixoSpritz, every 2.5HD map cell renders from a three-stage pipeline:
 
 ## Step 1 — Slice Your Atlas in Tiles → Atlas (`tileset-editor`)
 
-1. Open **Craft → Tileset Atlas** and select your project's `tileset.json`.
+1. Open **Tiles → Tileset Atlas** and select your project's `tileset.json`.
 2. Switch the atlas toolbar to **Select** mode (default) and click any mapped cell to inspect its properties without overwriting existing tiles.
 3. To map a new tile, click an unmapped cell and click **Create Tile Here** (or toggle **Assign Cell**).
 4. Enter a clean uppercase name (e.g. `MOSSY_BRICK`) and press **Enter** to commit the rename. All dependent metadata (`sideTextures`, `emissive`, `tileLights`, `tileEmitters`) migrates atomically.

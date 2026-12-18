@@ -16,7 +16,6 @@
  */
 
 /**
- * Executes empty map.
  * @typedef {Object} MapDocument
  * @property {Object} meta
  * @property {Array<Array<*>>} cells
@@ -609,7 +608,7 @@ export function extractCellTile(cell) {
 
 /**
  * Merges legacy/template top-level `map.portals[]` entries into `map.sprites[]`
- * so template portals appear and edit cleanly in the Map Editor.
+ * so template portals appear and edit in the Map Editor.
  * @param {*} parsedMap - Parsed map.
  * @returns {Array<any>}
  */

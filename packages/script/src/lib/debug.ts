@@ -212,7 +212,6 @@ function getmetatable(value: LuaType): Table | undefined {
 }
 
 /**
- * Handles setmetatable.
  * @param {LuaType} value - Value.
  * @param {LuaType} metatable - Metatable.
  * @returns {LuaType}
@@ -236,7 +235,6 @@ function setmetatable(value: LuaType, metatable: LuaType): LuaType {
  */
 const registry = new Table();
 /**
- * Handles getregistry.
  * @returns {Table}
  */
 function getregistry(): Table {

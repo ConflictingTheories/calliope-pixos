@@ -165,17 +165,17 @@ export default class PxcPlayer {
     };
   }
 
-  /** Parse .pxc script into events (delegates to shared PxcParser) @param {string} scriptText - Script text. @returns {*} */
+  /** Parse .pxc script into events (delegates to shared PxcParser) @param {string} scriptText - Script text. @returns {unknown} */
   parseScript(scriptText) {
     return parsePxcScript(scriptText);
   }
 
-  /** Parses command. @param {*} line - Line. @returns {*} */
+  /** Parses command. @param {*} line - Line. @returns {unknown} */
   parseCommand(line) {
     return parsePxcCommand(line);
   }
 
-  /** Parses bracket. @param {*} bracketContent - Bracket content. @returns {*} */
+  /** Parses bracket. @param {*} bracketContent - Bracket content. @returns {unknown} */
   parseBracket(bracketContent) {
     return parsePxcBracket(bracketContent);
   }
@@ -705,7 +705,7 @@ export default class PxcPlayer {
     return evaluateCondition(this, expr);
   }
 
-  /** Handles bubble command. @param {string} spriteId - Sprite ID. @param {string} text - Text. @param {number} [duration] - Duration. @param {Object} [args] - Args. @returns {*} */
+  /** Handles bubble command. @param {string} spriteId - Sprite ID. @param {string} text - Text. @param {number} [duration] - Duration. @param {Object} [args] - Args. @returns {unknown} */
   handleBubbleCommand(spriteId, text, duration = 2200, args = {}) {
     return handleBubbleCommand(this, spriteId, text, duration, args);
   }
@@ -715,32 +715,32 @@ export default class PxcPlayer {
     return handleCameraCommand(this, subcmd, params, args);
   }
 
-  /** Parses vec. @param {string} raw - Raw. @param {string} fallback - Fallback. @returns {*} */
+  /** Parses vec. @param {string} raw - Raw. @param {string} fallback - Fallback. @returns {unknown} */
   _parseVec(raw, fallback) {
     return parseVec(raw, fallback);
   }
 
-  /** Handles effect command. @param {string} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {*} */
+  /** Handles effect command. @param {string} subcmd - Subcmd. @param {Array} [params] - Params. @param {Object} [args] - Args. @returns {unknown} */
   handleEffectCommand(subcmd, params = [], args = {}) {
     return handleEffectCommand(this, subcmd, params, args);
   }
 
-  /** Handles atmosphere command. @param {*} preset - Preset. @param {Object} [args] - Args. @returns {*} */
+  /** Handles atmosphere command. @param {*} preset - Preset. @param {Object} [args] - Args. @returns {unknown} */
   handleAtmosphereCommand(preset, args = {}) {
     return handleAtmosphereCommand(this, preset, args);
   }
 
-  /** Handles fog command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
+  /** Handles fog command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {unknown} */
   handleFogCommand(enabled, args = {}) {
     return handleFogCommand(this, enabled, args);
   }
 
-  /** Handles bloom command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
+  /** Handles bloom command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {unknown} */
   handleBloomCommand(enabled, args = {}) {
     return handleBloomCommand(this, enabled, args);
   }
 
-  /** Handles focal command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {*} */
+  /** Handles focal command. @param {boolean} enabled - Enabled. @param {Object} [args] - Args. @returns {unknown} */
   handleFocalCommand(enabled, args = {}) {
     return handleFocalCommand(this, enabled, args);
   }
@@ -750,7 +750,7 @@ export default class PxcPlayer {
     return handleSkyboxCommand(this, shaderName, args);
   }
 
-  /** Handles light command. @param {string} subcmd - Subcmd. @param {string} id - ID. @param {Object} [args] - Args. @returns {*} */
+  /** Handles light command. @param {string} subcmd - Subcmd. @param {string} id - ID. @param {Object} [args] - Args. @returns {unknown} */
   handleLightCommand(subcmd, id, args = {}) {
     return handleLightCommand(this, subcmd, id, args);
   }
@@ -775,7 +775,7 @@ export default class PxcPlayer {
     return handleParallel(this, events);
   }
 
-  /** Handles hitstop. @param {number} duration - Duration. @returns {*} */
+  /** Handles hitstop. @param {number} duration - Duration. @returns {unknown} */
   handleHitstop(duration) {
     return handleHitstop(this, duration);
   }
@@ -785,7 +785,7 @@ export default class PxcPlayer {
     return handleStageMode(this, unitId, options);
   }
 
-  /** Handles live3d. @param {boolean} enabled - Enabled. @returns {*} */
+  /** Handles live3d. @param {boolean} enabled - Enabled. @returns {unknown} */
   handleLive3d(enabled) {
     return handleLive3d(this, enabled);
   }
@@ -820,7 +820,7 @@ export default class PxcPlayer {
     return typeText(this, text);
   }
 
-  /** Renders dialogue. @returns {*} */
+  /** Renders dialogue. @returns {unknown} */
   renderDialogue() {
     return renderDialogue(this);
   }
@@ -857,12 +857,12 @@ export default class PxcPlayer {
     return playVoiceBlocking(this, audioPath);
   }
 
-  /** Stops BGM. @returns {*} */
+  /** Stops BGM. @returns {unknown} */
   stopBgm() {
     return stopBgm(this);
   }
 
-  /** Stops all. @returns {*} */
+  /** Stops all. @returns {unknown} */
   stopAll() {
     return stopAllAudio(this);
   }
@@ -899,7 +899,7 @@ export default class PxcPlayer {
     });
   }
 
-  /** Cancel all pending input/choice waiters cleanly. @private */
+  /** Cancel all pending input/choice waiters. @private */
   _cancelPendingWaiters() {
     if (!this._pendingWaiters || this._pendingWaiters.size === 0) return;
     const waiters = Array.from(this._pendingWaiters);

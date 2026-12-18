@@ -3,7 +3,6 @@ import { coerceToNumber, coerceToString, LuaType, coerceToBoolean } from './util
 import { LuaError } from './LuaError.js';
 
 /**
- * Handles binary arithmetic.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @param {string} metaMethodName - Meta method name.
@@ -27,7 +26,6 @@ const binaryArithmetic = <R extends boolean | number>(
 };
 
 /**
- * Handles binary boolean arithmetic.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @param {string} metaMethodName - Meta method name.
@@ -64,7 +62,6 @@ const bool = (value: LuaType): boolean => coerceToBoolean(value);
  */
 const and = (l: LuaType, r: LuaType): LuaType => (coerceToBoolean(l) ? r : l);
 /**
- * Handles or.
  * @param {LuaType} l - L.
  * @param {number} r - R.
  * @returns {LuaType}
@@ -79,7 +76,6 @@ const or = (l: LuaType, r: LuaType): LuaType => (coerceToBoolean(l) ? l : r);
 const not = (value: LuaType): boolean => !bool(value);
 
 /**
- * Handles unm.
  * @param {LuaType} value - Value.
  * @returns {number}
  */
@@ -91,7 +87,6 @@ const unm = (value: LuaType): number => {
 };
 
 /**
- * Handles bnot.
  * @param {LuaType} value - Value.
  * @returns {number}
  */
@@ -103,7 +98,6 @@ const bnot = (value: LuaType): number => {
 };
 
 /**
- * Handles len.
  * @param {LuaType} value - Value.
  * @returns {number}
  */
@@ -130,7 +124,6 @@ const add = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__add', (l, r) => l + r);
 
 /**
- * Handles sub.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -139,7 +132,6 @@ const sub = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__sub', (l, r) => l - r);
 
 /**
- * Handles mul.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -148,7 +140,6 @@ const mul = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__mul', (l, r) => l * r);
 
 /**
- * Handles mod.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -167,7 +158,6 @@ const mod = (left: LuaType, right: LuaType): number =>
   });
 
 /**
- * Handles pow.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -176,7 +166,6 @@ const pow = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__pow', Math.pow);
 
 /**
- * Handles div.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -188,7 +177,6 @@ const div = (left: LuaType, right: LuaType): number =>
   });
 
 /**
- * Handles idiv.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -200,7 +188,6 @@ const idiv = (left: LuaType, right: LuaType): number =>
   });
 
 /**
- * Handles band.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -209,7 +196,6 @@ const band = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__band', (l, r) => l & r);
 
 /**
- * Handles bor.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -218,7 +204,6 @@ const bor = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__bor', (l, r) => l | r);
 
 /**
- * Handles bxor.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -227,7 +212,6 @@ const bxor = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__bxor', (l, r) => l ^ r);
 
 /**
- * Handles shl.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -236,7 +220,6 @@ const shl = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__shl', (l, r) => l << r);
 
 /**
- * Handles shr.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {number}
@@ -245,7 +228,6 @@ const shr = (left: LuaType, right: LuaType): number =>
   binaryArithmetic(left, right, '__shr', (l, r) => l >> r);
 
 /**
- * Handles concat.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {string}
@@ -262,7 +244,6 @@ const concat = (left: LuaType, right: LuaType): string => {
 };
 
 /**
- * Handles neq.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {boolean}
@@ -270,7 +251,6 @@ const concat = (left: LuaType, right: LuaType): string => {
 const neq = (left: LuaType, right: LuaType): boolean => !eq(left, right);
 
 /**
- * Handles eq.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {boolean}
@@ -289,7 +269,6 @@ const eq = (left: LuaType, right: LuaType): boolean => {
 };
 
 /**
- * Handles lt.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {boolean}
@@ -298,7 +277,6 @@ const lt = (left: LuaType, right: LuaType): boolean =>
   binaryBooleanArithmetic(left, right, '__lt', (l, r) => l < r);
 
 /**
- * Handles le.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {boolean}
@@ -307,7 +285,6 @@ const le = (left: LuaType, right: LuaType): boolean =>
   binaryBooleanArithmetic(left, right, '__le', (l, r) => l <= r);
 
 /**
- * Handles gt.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {boolean}
@@ -315,7 +292,6 @@ const le = (left: LuaType, right: LuaType): boolean =>
 const gt = (left: LuaType, right: LuaType): boolean => !le(left, right);
 
 /**
- * Handles ge.
  * @param {LuaType} left - Left.
  * @param {LuaType} right - Right.
  * @returns {boolean}

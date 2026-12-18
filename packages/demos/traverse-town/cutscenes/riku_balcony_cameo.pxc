@@ -1,0 +1,14 @@
+# Second District Overlook — Crossed Paths
+@char Sora sprite=sprites/sora.json portrait=textures/portraits/sora.png
+@char Riku sprite=sprites/riku.json portrait=textures/portraits/riku.png
+@char Donald sprite=sprites/donald.json portrait=textures/portraits/donald.png
+@camera zoom 9.8 [duration=480]
+Sora: Riku!! You made it! You're really here!
+Riku: Hey, Sora. Took you long enough. Looks like you picked up a pretty flashy weapon—and some new friends.
+Sora: Riku, come with us! Donald and Goofy have a ship—we can look for Kairi together!
+Riku: ...Take care of her, Sora. Don't let your new pals make you forget why we left the islands.
+Donald: Hey! Who's he calling "new pals"?!
+Riku: Keep getting stronger. Next time we cross paths, let's see if you're still worthy of that Keyblade.
+@camera pop 300
+@end
+

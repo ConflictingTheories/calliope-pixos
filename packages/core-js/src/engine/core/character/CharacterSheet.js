@@ -131,15 +131,11 @@ export default class CharacterSheet {
     }
   }
 
-  /**
-   * Executes notify change.
-   */
   _notifyChange() {
     this._onChange?.(this);
   }
 
   /**
-   * Resolves item instance.
    * @param {string} itemOrId - Item or ID.
    * @returns {Item|null}
    */
@@ -350,7 +346,6 @@ export default class CharacterSheet {
   }
 
   /**
-   * Executes modify resource.
    * @param {string} resourceId - Resource ID.
    * @param {number} delta - Delta.
    * @returns {number}
@@ -381,7 +376,6 @@ export default class CharacterSheet {
   }
 
   /**
-   * Executes tick turn.
    * @returns {Record<string, any>}
    */
   tickTurn() {
@@ -392,7 +386,6 @@ export default class CharacterSheet {
   }
 
   /**
-   * Executes tick time.
    * @param {*} dtSec - Dt sec.
    */
   tickTime(dtSec) {
@@ -437,7 +430,6 @@ export default class CharacterSheet {
   }
 
   /**
-   * Executes exp for next level.
    * @param {number} [level] - Level.
    * @returns {number}
    */
@@ -653,7 +645,6 @@ export default class CharacterSheet {
   }
 
   /**
-   * Executes serialize.
    * @returns {Record<string, any>}
    */
   serialize() {
@@ -691,7 +682,6 @@ export default class CharacterSheet {
   }
 
   /**
-   * Executes deserialize.
    * @param {{ inventory?: Inventory, statuses?: any }} data - Data.
    * @param {Record<string, any>} [schema] - Schema.
    * @param {*} [itemCatalog] - Item catalog.

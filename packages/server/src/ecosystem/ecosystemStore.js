@@ -15,7 +15,6 @@ import { createEmailTransport } from './emailTransport.js';
 const require = createRequire(import.meta.url);
 
 /**
- * Handles HTTP error.
  * @param {number} statusCode - Status code.
  * @param {string} message - Message.
  * @returns {Error}
@@ -27,7 +26,6 @@ function httpError(statusCode, message) {
 }
 
 /**
- * Executes hash password.
  * @param {*} password - Password.
  * @param {string} [salt] - Salt.
  * @returns {string}
@@ -253,7 +251,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite user.
    * @param {*} user - User.
    */
   _upsertSqliteUser(user) {
@@ -264,7 +261,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite catalog.
    * @param {{ id?: string }} item - Item.
    */
   _upsertSqliteCatalog(item) {
@@ -275,7 +271,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite order.
    * @param {*} order - Order.
    */
   _upsertSqliteOrder(order) {
@@ -286,7 +281,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite token.
    * @param {*} tokenRecord - Token record.
    */
   _upsertSqliteToken(tokenRecord) {
@@ -297,7 +291,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite universe.
    * @param {*} universe - Universe.
    */
   _upsertSqliteUniverse(universe) {
@@ -308,7 +301,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite cloud save.
    * @param {Record<string, any>} save - Cloud save record.
    */
   _upsertSqliteCloudSave(save) {
@@ -321,7 +313,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite memory card.
    * @param {Record<string, any>} card - Memory card record.
    */
   _upsertSqliteMemoryCard(card) {
@@ -334,7 +325,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes upsert sqlite challenge run.
    * @param {Record<string, any>} run - Challenge run record.
    */
   _upsertSqliteChallengeRun(run) {
@@ -356,9 +346,6 @@ export class EcosystemStore {
     }
   }
 
-  /**
-   * Executes seed defaults.
-   */
   _seedDefaults() {
     for (const item of DEFAULT_CATALOG) {
       this.catalog.set(item.id, { ...item });
@@ -421,9 +408,6 @@ export class EcosystemStore {
     }
   }
 
-  /**
-   * Executes persist.
-   */
   _persist() {
     if (!this.filePath) return;
     if (this.storage === 'sqlite' && this._db) {
@@ -560,7 +544,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes authenticate user.
    * @param {{ email: any, password: any }} options - Options object.
    * @returns {Record<string, any>|null}
    */
@@ -729,7 +712,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Executes checkout.
    * @param {{ itemIds?: Array, mode?: string, userId?: string, guestEmail?: string }} options - Options object.
    * @returns {Record<string, any>}
    */
@@ -1072,7 +1054,6 @@ export class EcosystemStore {
   }
 
   /**
-   * Resolves download token.
    * @param {string} token - Token.
    * @param {{ incrementCount?: boolean }} [options] - Options object.
    * @returns {Object|null}

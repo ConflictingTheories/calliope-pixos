@@ -345,7 +345,6 @@ export default class DeclarativeHudManager {
   }
 
   /**
-   * Executes dismiss toast.
    * @param {string} id - ID.
    */
   dismissToast(id) {

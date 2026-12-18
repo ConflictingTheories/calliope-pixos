@@ -1,53 +1,50 @@
 [
   [
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -84,14 +81,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -128,14 +125,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -172,14 +169,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -216,14 +213,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -260,14 +257,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -304,14 +301,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -348,14 +345,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -392,14 +389,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -436,14 +433,14 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
-    },
-    {
       "walkable": true
     },
     {
@@ -480,51 +477,54 @@
       "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
+    },
+    {
+      "walkable": true
     }
   ],
   [
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     },
     {
-      "walkable": false
+      "walkable": true
     }
   ]
 ]

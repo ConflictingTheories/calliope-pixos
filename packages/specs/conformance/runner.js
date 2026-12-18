@@ -36,7 +36,6 @@ function loadJson(p) {
 }
 
 /**
- * Handles codes of.
  * @param {Object} result - Result.
  */
 function codesOf(result) {

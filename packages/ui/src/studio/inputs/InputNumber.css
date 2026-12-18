@@ -3,7 +3,7 @@
  */
 .px-input-number {
   display: inline-flex;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--px-border-default);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -14,9 +14,9 @@
   padding: 8px 12px;
   font-size: 14px;
   font-family: inherit;
-  background: var(--input-bg);
+  background: var(--px-bg-elevated);
   border: none;
-  color: var(--text-primary);
+  color: var(--px-text-primary);
   text-align: center;
   outline: none;
   -moz-appearance: textfield;
@@ -35,15 +35,15 @@
   padding: 0;
   font-size: 16px;
   font-weight: 600;
-  background: var(--btn-default-bg);
+  background: var(--px-bg-active);
   border: none;
-  color: var(--text-primary);
+  color: var(--px-text-primary);
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .px-input-number-btn:hover:not(:disabled) {
-  background: var(--btn-default-hover);
+  background: var(--px-bg-hover);
 }
 
 .px-input-number-btn:disabled {

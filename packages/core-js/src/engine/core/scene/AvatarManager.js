@@ -235,7 +235,7 @@ export default class AvatarManager {
 
   /**
    * Applies a projected `.pxa` BYOC character onto the active avatar slot while
-   * remembering the fallback character ID so the game can revert cleanly.
+   * remembering the fallback character ID so the game can revert.
    * @param {object} projectedCharSpec
    * @returns {Promise<boolean>}
    */

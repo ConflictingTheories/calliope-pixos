@@ -167,7 +167,7 @@ export default class ModelObject extends Loadable {
       if (minZ == null || v[2] < minZ) minZ = v[2];
     }
 
-    // Normalize model footprint to fit a 1x1 tile safely (guarding against zero-extent axes)
+    // Normalize model footprint to fit a 1x1 tile (guarding against zero-extent axes)
     const sx = Math.max(0.001, (maxX ?? 1) - (minX ?? 0));
     const sy = Math.max(0.001, (maxY ?? 1) - (minY ?? 0));
     const sz = Math.max(0.001, (maxZ ?? 1) - (minZ ?? 0));

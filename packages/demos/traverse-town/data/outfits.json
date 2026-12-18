@@ -15,6 +15,16 @@
     "characterId": "goofy"
   },
   {
+    "id": "destiny_vest",
+    "name": "Island Rival Vest",
+    "characterId": "riku"
+  },
+  {
+    "id": "island_dress",
+    "name": "Destiny Island Dress",
+    "characterId": "kairi"
+  },
+  {
     "id": "traverse_jacket",
     "name": "Fur-Collared Guardian Coat",
     "characterId": "leon"

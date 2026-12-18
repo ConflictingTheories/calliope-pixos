@@ -1,8 +1,8 @@
 # Tutorial 5: Multiplayer & Portable `.pxa` Avatars (BYOC)
 
 **Time:** ~15 minutes  
-**Perspectives:** Craft · Code  
-**Goal:** Configure live WebSocket multiplayer, design a modular character in Craft, and export a portable `.pxa` BYOC avatar.
+**Workspaces:** Chars · Code  
+**Goal:** Configure live WebSocket multiplayer, design a modular character in **Chars**, and export a portable `.pxa` BYOC avatar.
 
 ## 1. Enable Multiplayer in `manifest.json`
 
@@ -26,7 +26,7 @@ npm run start:server
 
 When two browser tabs open your `.pxz` in **PixoSpritz Console**, both players see live synchronized avatars, emotes, and shared zone events.
 
-## 2. Design a Modular Character in Craft
+## 2. Design a Modular Character in Chars
 
 1. Switch to **Chars -> Designer** (`character-builder`).
 2. Layer **Body**, **Hair**, **Eyes**, **Outfit**, **Cloak**, and **Weapon** sheets onto the shared pixel grid.

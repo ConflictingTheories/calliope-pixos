@@ -19,6 +19,8 @@
  *   - tilesets/<tilesetId>/tileset.json, tiles.json, geometry.json (one per referenced tileset)
  */
 
+import { slugify as sharedSlugify } from '../../shared/utils/slugify.js';
+
 const FLIPPED_HORIZONTALLY_FLAG = 0x80000000;
 const FLIPPED_VERTICALLY_FLAG = 0x40000000;
 const FLIPPED_DIAGONALLY_FLAG = 0x20000000;
@@ -30,14 +32,7 @@ const FLIP_MASK = 0x1fffffff; // Strip Tiled flip flags (bits 29-31)
  * @param {string} [fallback] - Fallback.
  * @returns {string}
  */
-function slugify(name, fallback = 'tiled_map') {
-  const s = String(name || '')
-    .toLowerCase()
-    .replace(/\.[^.]+$/, '')
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return s || fallback;
-}
+const slugify = (name, fallback = 'tiled_map') => sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
 
 /**
  * Parses a Tiled .tsx XML string into a lightweight tileset descriptor.
@@ -63,7 +58,6 @@ export function parseTiledTsx(tsxXml) {
 }
 
 /**
- * Executes prop map.
  * @param {Object} props - Props.
  * @returns {Record<string, any>}
  */
@@ -147,7 +141,6 @@ function decodeFlipFlags(rawGid) {
 }
 
 /**
- * Resolves tilesets.
  * @param {*} tmj - Tmj.
  * @param {string} mapId - Map ID.
  * @param {*} tileW - Tile w.

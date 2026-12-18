@@ -50,9 +50,6 @@ export class MapHistoryStore {
     });
   }
 
-  /**
-   * Executes notify.
-   */
   _notify() {
     this._snapshot = this._buildSnapshot();
     for (const fn of [...this.listeners]) {

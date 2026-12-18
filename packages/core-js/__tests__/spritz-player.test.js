@@ -2,7 +2,7 @@
 /**
  * SpritzPlayer tests
  *
- * Covers the validation gate: valid packages prepare cleanly, invalid
+ * Covers the validation gate: valid packages prepare, invalid
  * packages fail with typed PackageValidationError (never partial state),
  * and inspection never executes scripts.
  *

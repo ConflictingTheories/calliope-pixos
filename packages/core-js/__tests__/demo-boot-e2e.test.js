@@ -271,7 +271,7 @@ describe('Console Demo Boot E2E (GLEngine.init + SpritzPlayer.loadValidatedZip)'
       expect(player.world).toBeTruthy();
       expect(player.world.currentZone).toBeTruthy();
 
-      // Render a frame cleanly without throwing and verify WebGL geometry is drawn
+      // Render a frame without throwing and verify WebGL geometry is drawn
       const drawArraysSpy = vi.spyOn(gl, 'drawArrays');
       engine.render();
       expect(engine.frameCount).toBe(1);

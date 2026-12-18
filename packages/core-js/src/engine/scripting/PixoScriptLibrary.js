@@ -14,6 +14,8 @@ import { createCutsceneBindings } from '@Engine/scripting/bindings/cutsceneBindi
 import { createDialogueBindings } from '@Engine/scripting/bindings/dialogueBindings.js';
 import { createZoneBindings } from '@Engine/scripting/bindings/zoneBindings.js';
 
+const getWorld = engine => engine?.spritz?.world || engine?.world || null;
+
 /**
  * Maps friendly key names used by game scripts to KeyboardEvent.key values.
  * Scripts say 'left'; the browser reports 'ArrowLeft'.
@@ -140,7 +142,7 @@ export default class PixoScriptLibrary {
       // sprite movement & positioning
       get_sprite_pos: spriteId => {
         try {
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           if (!world) return undefined;
           const sprite =
             world.spriteDict?.[spriteId] || world.currentZone?.getSpriteById?.(spriteId);
@@ -155,7 +157,7 @@ export default class PixoScriptLibrary {
       },
       set_sprite_pos: (spriteId, x, y, z) => {
         try {
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           if (!world) return;
           const zone = world.currentZone || envScope.zone || envScope.map;
           const sprite = zone?.getSpriteById?.(spriteId) || world.spriteDict?.[spriteId];
@@ -183,7 +185,7 @@ export default class PixoScriptLibrary {
       move_sprite: (spriteId, location, running) => {
         if (typeof location === 'number' && typeof running === 'number') {
           try {
-            const world = engine.world || engine.spritz?.world;
+            const world = getWorld(engine);
             const zone = world?.currentZone || envScope.zone;
             const sprite = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
             if (!sprite || !sprite.pos) return false;
@@ -400,7 +402,7 @@ export default class PixoScriptLibrary {
       bind_camera: (target, opts) => {
         try {
           const camera = engine.renderManager?.camera;
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           const plainOpts = toPlainVal(opts) || {};
           const targetId = typeof target === 'string' ? target : target?.id || null;
           if (world && targetId) world._cameraTarget = targetId;
@@ -418,7 +420,7 @@ export default class PixoScriptLibrary {
       unbind_camera: () => {
         try {
           const camera = engine.renderManager?.camera;
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           if (world) world._cameraTarget = null;
           if (camera && typeof camera.unbindTarget === 'function') {
             camera.unbindTarget();
@@ -434,7 +436,7 @@ export default class PixoScriptLibrary {
           if (camera && typeof camera.getBoundTarget === 'function') {
             return camera.getBoundTarget();
           }
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           return world?._cameraTarget || null;
         } catch {
           return null;
@@ -631,7 +633,7 @@ export default class PixoScriptLibrary {
       set_mode: (name, params) => {
         try {
           debug('PixoScript', 'pixos.set_mode called ->', name, params);
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           const mm = engine.modeManager || world?.modeManager;
           if (!mm) return;
           const p = toPlainVal(params);
@@ -762,7 +764,7 @@ export default class PixoScriptLibrary {
       },
       show_hud: hudId => {
         try {
-          const world = engine.world || engine.spritz?.world;
+          const world = getWorld(engine);
           if (!world) return;
           world._activeHud = hudId;
         } catch (e) {
@@ -820,7 +822,7 @@ export default class PixoScriptLibrary {
     };
     lib.move_to = (spriteId, x, y, opts = {}) => {
       const o = toPlainVal(opts) || {};
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       if (zone && typeof zone.moveSprite === 'function') {
         return zone.moveSprite(spriteId, [Number(x) || 0, Number(y) || 0], Boolean(o.running));
@@ -832,13 +834,13 @@ export default class PixoScriptLibrary {
     lib.is_input_locked = () => Boolean(engine.isGameplayLocked?.());
     lib.hide_hud = () => engine.hud?.clearHud?.();
     lib.set_sprite_facing = (spriteId, facing) => {
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const spr = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
       spr?.setFacing?.(facing);
     };
     lib.destroy_sprite = spriteOrId => {
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const spr =
         typeof spriteOrId === 'string'
@@ -850,7 +852,7 @@ export default class PixoScriptLibrary {
       }
     };
     lib.hide_sprite = spriteOrId => {
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const spr =
         typeof spriteOrId === 'string'
@@ -863,7 +865,7 @@ export default class PixoScriptLibrary {
       }
     };
     lib.destroy_object = objOrId => {
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const obj =
         typeof objOrId === 'string'
@@ -877,7 +879,7 @@ export default class PixoScriptLibrary {
       }
     };
     lib.hide_object = objOrId => {
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const obj =
         typeof objOrId === 'string'
@@ -890,7 +892,7 @@ export default class PixoScriptLibrary {
       }
     };
     lib.play_sprite_anim = (spriteId, animName, opts) => {
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const spr = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
       if (!spr) return;
@@ -935,7 +937,7 @@ export default class PixoScriptLibrary {
         debug('PixoScript', 'No interpreter constructor available for:', pathCandidates);
         return null;
       }
-      const world = engine.world || engine.spritz?.world;
+      const world = getWorld(engine);
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const interpreter = new InterpreterCtor(engine);
       interpreter.setScope({

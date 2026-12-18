@@ -2,9 +2,9 @@
  * ---------------------------------------------------------------
  *           PixoSpritz – Editor – Command palette styles
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
- * (P2-08/P2-09) Uses the canonical design-system tokens
+ * Uses the canonical design-system tokens
  * (--color-*) declared in src/design-system/ so both Dark and
  * Studio Light themes stay crisp and high-contrast.
  */
@@ -144,7 +144,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* (P2-07) Save status indicator — replaces alert() dialogs. */
+/* Save status indicator — replaces alert() dialogs. */
 .editor-save-status {
   position: fixed;
   bottom: 30px;

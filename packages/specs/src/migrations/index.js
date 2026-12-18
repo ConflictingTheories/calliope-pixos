@@ -35,7 +35,6 @@ export const MIGRATIONS = [
 export const LATEST_FORMAT_VERSION = MIGRATIONS[MIGRATIONS.length - 1].to;
 
 /**
- * Handles current version.
  * @param {Record<string, any>} manifest - Manifest.
  * @returns {string}
  */
@@ -44,7 +43,6 @@ function currentVersion(manifest) {
 }
 
 /**
- * Handles compare semver.
  * @param {number} a - A.
  * @param {number} b - B.
  * @returns {number}

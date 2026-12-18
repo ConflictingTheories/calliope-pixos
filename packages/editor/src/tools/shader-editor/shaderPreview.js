@@ -29,7 +29,6 @@ function toWebGL2(source, stage) {
 }
 
 /**
- * Handles transpile PXSL.
  * @param {string} source - Source.
  * @returns {{ name: any, vs: any, fs: any, transpileMs: number }}
  */
@@ -121,7 +120,6 @@ function createPreviewTexture(gl) {
 }
 
 /**
- * Executes uniform default.
  * @param {string} name - Name.
  * @param {string} type - Type.
  * @returns {number|Array|null}

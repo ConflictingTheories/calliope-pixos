@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *            PixoSpritz – Editor – Save status bus
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * Domain save paths report through this bus — never
  * `alert()`.  The shell renders the latest status; the

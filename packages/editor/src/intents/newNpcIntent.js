@@ -5,6 +5,8 @@
  * required to create a working interactive NPC in a single atomic operation.
  */
 
+import { slugify } from '../shared/utils/slugify.js';
+
 export const NPC_FACING_OPTIONS = ['Down', 'Up', 'Left', 'Right'];
 
 export const NPC_BEHAVIOR_OPTIONS = [
@@ -19,12 +21,7 @@ export const NPC_BEHAVIOR_OPTIONS = [
  * @returns {string}
  */
 export function slugifyNpcId(raw) {
-  const cleaned = String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return cleaned || 'npc';
+  return slugify(raw, { separator: '_', fallback: 'npc' });
 }
 
 /**

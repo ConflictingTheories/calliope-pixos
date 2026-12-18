@@ -126,7 +126,6 @@ class FileHandle {
   }
 
   /**
-   * Handles seek.
    * @param {string} [whence] - Whence.
    * @param {number} [offset] - Offset.
    * @returns {number | [undefined, string]}

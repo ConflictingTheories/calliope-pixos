@@ -132,7 +132,6 @@ export function evaluateCondition(player, expr = '') {
 }
 
 /**
- * Executes handle zone command.
  * @param {PxcPlayer} player - Player.
  * @param {string} zoneId - Zone ID.
  * @param {{ effect?: any, duration?: number }} [options] - Options.
@@ -161,7 +160,6 @@ export async function handleZoneCommand(player, zoneId, options = {}) {
 }
 
 /**
- * Executes handle sprite command.
  * @param {PxcPlayer} player - Player.
  * @param {string} targetId - Target ID.
  * @param {string} subcmd - Subcmd.
@@ -239,7 +237,6 @@ export async function handleSpriteCommand(player, targetId, subcmd, params = [],
 }
 
 /**
- * Executes handle parallel.
  * @param {PxcPlayer} player - Player.
  * @param {*} events - Events.
  * @returns {Promise<void>}
@@ -251,7 +248,6 @@ export async function handleParallel(player, events) {
 }
 
 /**
- * Executes handle hitstop.
  * @param {PxcPlayer} player - Player.
  * @param {number} duration - Duration.
  */
@@ -264,7 +260,6 @@ export function handleHitstop(player, duration) {
 }
 
 /**
- * Executes handle stage mode.
  * @param {PxcPlayer} player - Player.
  * @param {string} unitId - Unit ID.
  * @param {{ duration?: number, distance?: any, yaw?: any, pitch?: any, [key: string]: any }} [options] - Options.
@@ -300,7 +295,6 @@ export async function handleStageMode(player, unitId, options = {}) {
 }
 
 /**
- * Executes handle live3d.
  * @param {PxcPlayer} player - Player.
  * @param {boolean} enabled - Enabled.
  */
@@ -327,7 +321,6 @@ export function handleLive3d(player, enabled) {
 }
 
 /**
- * Executes do action.
  * @param {PxcPlayer} player - Player.
  * @param {*} actor - Actor.
  * @param {*} verb - Verb.
@@ -383,7 +376,6 @@ export async function doAction(player, actor, verb, args = {}) {
 }
 
 /**
- * Executes do hook.
  * @param {PxcPlayer} player - Player.
  * @param {string} action - Action.
  * @param {{ name?: string, value?: any }} args - Args.
@@ -452,7 +444,6 @@ export async function doHook(player, action, args) {
 }
 
 /**
- * Executes do transition.
  * @param {PxcPlayer} player - Player.
  * @param {*} effect - Effect.
  * @param {Object} [options] - Options.

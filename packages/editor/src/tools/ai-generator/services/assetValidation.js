@@ -428,7 +428,7 @@ export async function processPortraitImage(base64, targetSize = 256) {
  */
 /**
  * Removes solid or checkerboard background from an AI-generated spritesheet
- * and packs each cell cleanly into exact grid-aligned target cells.
+ * and packs each cell into exact grid-aligned target cells.
  * @param {*} base64 - Base64.
  * @param {*} layout - Layout.
  * @returns {Promise<Promise>}

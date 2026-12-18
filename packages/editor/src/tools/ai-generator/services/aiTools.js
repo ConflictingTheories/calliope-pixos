@@ -120,7 +120,6 @@ export function validateToolArgs(schema, args) {
 }
 
 /**
- * Executes tool.
  * @param {string} name - Name.
  * @param {*} description - Description.
  * @param {*} inputSchema - Input schema.

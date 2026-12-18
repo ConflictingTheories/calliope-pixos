@@ -40,7 +40,7 @@ describe('PhysicsManager collision & raycast regressions', () => {
     expect(hit.body).toBe(box);
     expect(hit.distance).toBeCloseTo(4, 5);
 
-    // Parallel ray outside the AABB should miss cleanly
+    // Parallel ray outside the AABB should miss
     const miss = pm.raycast(new Vector(0, 5, 0), new Vector(1, 0, 0));
     expect(miss).toBeNull();
   });

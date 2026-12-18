@@ -12,13 +12,9 @@
  * @returns {string}
  */
 
-function slugify(name, fallback = 'ldtk_map') {
-  const s = String(name || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return s || fallback;
-}
+import { slugify as sharedSlugify } from '../../shared/utils/slugify.js';
+
+const slugify = (name, fallback = 'ldtk_map') => sharedSlugify(name, { fallback, preserveHyphens: true });
 
 /**
  * Extracts fields.

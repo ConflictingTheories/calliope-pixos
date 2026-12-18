@@ -906,19 +906,19 @@ pre code {
 
 /* ---------- Technical Proof Section (Perspectives + Code Anatomy) ---------- */
 
-.craft-grid {
+.studio-arch-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   gap: 32px;
   align-items: start;
 }
 
-.perspectives-list {
+.workspaces-list {
   display: grid;
   gap: 12px;
 }
 
-.perspective-row {
+.workspace-row {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
   gap: 14px;
@@ -928,7 +928,7 @@ pre code {
   border: 1px solid var(--border-subtle);
 }
 
-.perspective-row__label {
+.workspace-row__label {
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
@@ -938,14 +938,14 @@ pre code {
   padding-top: 2px;
 }
 
-.perspective-row p {
+.workspace-row p {
   margin: 0;
   font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.5;
 }
 
-.perspective-row strong {
+.workspace-row strong {
   color: var(--text-primary);
 }
 
@@ -1695,7 +1695,7 @@ pre code {
 
 @media (max-width: 1024px) {
   .hero__grid,
-  .craft-grid,
+  .studio-arch-grid,
   .ethos-box {
     grid-template-columns: 1fr;
   }

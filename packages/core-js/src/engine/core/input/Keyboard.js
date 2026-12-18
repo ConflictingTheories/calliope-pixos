@@ -42,7 +42,7 @@ export default class Keyboard {
   }
 
   /**
-   * Resets all currently held key states cleanly (e.g. on window blur or dispose).
+   * Resets all currently held key states (e.g. on window blur or dispose).
    */
   resetKeys() {
     this.activeKeys = [];

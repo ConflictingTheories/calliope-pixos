@@ -1,6 +1,6 @@
 # Tutorial 08 — Triggers, Behaviors, VFX Hooks & Live Debugging
 
-**Level:** Advanced · **Duration:** 15 min · **Perspectives:** World → Code
+**Level:** Advanced · **Duration:** 15 min · **Workspaces:** World → Code
 
 Once your maps, cast, and cutscenes are in place, **triggers**, **behaviors**, **declarative VFX hooks**, and **PixoScript debugging** turn static dioramas into responsive 10–15 minute playable experiences.
 
@@ -12,7 +12,7 @@ PixoSpritz runs PixoScript (`.pxs`) hooks automatically at three scopes:
 
 - **Zone load (`triggers/zone/<zone>_load.pxs`)** — sets atmosphere (`bloom`, `vignette`, `focalShift`), starts zone BGM, initializes quest objectives, and plays one-time intro cutscenes guarded by a flag.
 - **Sprite interaction (`triggers/sprite/<npc>_talk.pxs`)** — runs when the player presses **E / Space** near an NPC, chest, or shrine, or clicks them in pointer-enabled modes.
-- **Portal transitions (`maps/<id>/map.json` `portals[]`)** — warps cleanly to another zone's `targetPos` (always offset by at least 1 tile from the return portal to prevent bounce-back loops).
+- **Portal transitions (`maps/<id>/map.json` `portals[]`)** — warps to another zone's `targetPos` (always offset by at least 1 tile from the return portal to prevent bounce-back loops).
 
 ```lua
 -- triggers/sprite/shrine_activate.pxs

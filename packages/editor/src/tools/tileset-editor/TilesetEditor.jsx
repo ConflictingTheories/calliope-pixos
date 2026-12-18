@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *           PixoSpritz – Editor – Tileset Editor
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * Maps texture names to cells in an atlas. The sheet is drawn at its
  * natural resolution with a pixel-snapped grid. The same Y axis (row-down)
@@ -16,6 +16,7 @@
  *   • Setup  — tileset identity, atlas source, cell metrics, image picker.
  *   • Issues — inline diagnostics for duplicate or out-of-range mappings.
  */
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
@@ -925,18 +926,7 @@ export default function TilesetEditor({
     );
   }, [documentPath, dirty]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      const tabId = e?.detail?.tabId;
-      if (tabId && documentPath && tabId !== documentPath) return;
-      if (dirty) {
-        const p = Promise.resolve(handleSave());
-        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
-      }
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, documentPath, handleSave]);
+  useShellSave(documentPath, () => (dirty ? handleSave() : undefined));
 
   if (!data) {
     return (

@@ -7,9 +7,9 @@
   ],
   "tileSize": 64,
   "bgColor": [
-    16,
-    20,
-    38
+    14,
+    18,
+    34
   ],
   "textures": {
     "COBBLE": [
@@ -129,43 +129,15 @@
     }
   },
   "emissive": {
-    "SHOP_WALL": 0.22,
-    "KEYHOLE_SEAL": 0.34,
-    "GLOW_PAD": 0.38,
-    "COBBLE_LANTERN": 0.1
+    "KEYHOLE_SEAL": 0.16,
+    "GLOW_PAD": 0.18,
+    "COBBLE_LANTERN": 0.06
   },
-  "tileLights": {
-    "KEYHOLE_SEAL": {
-      "color": [
-        0.98,
-        0.82,
-        0.38
-      ],
-      "range": 4,
-      "intensity": 0.65,
-      "flicker": {
-        "speed": 2.2,
-        "amount": 0.08
-      }
-    },
-    "GLOW_PAD": {
-      "color": [
-        0.42,
-        0.78,
-        0.98
-      ],
-      "range": 3.6,
-      "intensity": 0.55,
-      "flicker": {
-        "speed": 2.5,
-        "amount": 0.06
-      }
-    }
-  },
+  "tileLights": {},
   "tileEmitters": {
     "WATER_1": {
       "preset": "fountain",
-      "rate": 2.5
+      "rate": 1.5
     }
   },
   "tileMetadata": {
@@ -214,29 +186,9 @@
         "solid": false
       }
     },
-    "BRICK_WALL": {
-      "flags": {
-        "solid": true
-      }
-    },
-    "SHOP_WALL": {
-      "flags": {
-        "solid": true
-      }
-    },
-    "ARCH_WALL": {
-      "flags": {
-        "solid": true
-      }
-    },
-    "IRON_CURB": {
-      "flags": {
-        "solid": true
-      }
-    },
     "FLOWERBED": {
       "flags": {
-        "solid": true
+        "solid": false
       }
     },
     "WATER_1": {

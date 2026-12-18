@@ -91,7 +91,7 @@ describe('resolveUnifiedHistoryState (ED-03)', () => {
     bus.undo();
     expect(geomUndo).toHaveBeenCalledTimes(1);
 
-    // Unregistering active scope falls back cleanly to empty
+    // Unregistering active scope falls back to empty
     bus.registerUndoHandler('tab-geom', null);
     expect(resolveUnifiedHistoryState({ bus, intentTx }).canUndo).toBe(false);
   });

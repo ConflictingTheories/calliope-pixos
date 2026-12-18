@@ -13,6 +13,7 @@
  * - Package image picker for Source sheet
  */
 
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
@@ -829,18 +830,7 @@ export default function SpriteEditor({
     );
   }, [effectiveTabId, dirty]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      const targetTabId = e?.detail?.tabId;
-      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
-      if (dirty) {
-        const p = Promise.resolve(handleSave());
-        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
-      }
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, effectiveTabId, handleSave]);
+  useShellSave(effectiveTabId, () => (dirty ? handleSave() : undefined));
 
   if (!spriteData) {
     return (

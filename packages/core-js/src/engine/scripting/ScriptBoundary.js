@@ -58,9 +58,6 @@ export default class ScriptBoundary {
     this.disposed = false;
   }
 
-  /**
-   * Executes ensure worker.
-   */
   _ensureWorker() {
     if (this.disposed) throw new Error('ScriptBoundary is disposed');
     if (!this.worker) {
@@ -79,7 +76,6 @@ export default class ScriptBoundary {
   }
 
   /**
-   * Executes on message.
    * @param {Event} e - E.
    */
   _onMessage(e) {
@@ -104,7 +100,6 @@ export default class ScriptBoundary {
   }
 
   /**
-   * Executes handle capability.
    * @param {string} msg - Msg.
    * @returns {Promise<void>}
    */

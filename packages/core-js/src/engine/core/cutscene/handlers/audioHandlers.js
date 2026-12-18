@@ -1,7 +1,6 @@
 import { debug } from '../../../utils/debugLogger.js';
 
 /**
- * Executes handle audio command.
  * @param {PxcPlayer} player - Player.
  * @param {string} subcmd - Subcmd.
  * @param {*} target - Target.

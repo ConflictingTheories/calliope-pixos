@@ -1,3 +1,4 @@
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
@@ -447,17 +448,7 @@ export default function ShaderEditor({
     );
   }, [embedded, dirty]);
 
-  useEffect(() => {
-    if (!embedded) return undefined;
-    const onShellSave = event => {
-      const targetTabId = event.detail?.tabId;
-      if (targetTabId && targetTabId !== 'shader-editor') return;
-      const p = Promise.resolve(saveRef.current?.());
-      if (Array.isArray(event?.detail?.promises)) event.detail.promises.push(p);
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [embedded]);
+  useShellSave('shader-editor', () => saveRef.current?.(), { enabled: Boolean(embedded) });
 
   const shaderOptions = shaders.map(item => {
     const normalized = normalizeShader(item);

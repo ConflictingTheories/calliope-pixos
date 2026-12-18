@@ -358,7 +358,6 @@ export const HUD_THEME_PRESET_ALIASES = {
 };
 
 /**
- * Resolves preset key.
  * @param {string} presetId - Preset ID.
  * @returns {*|null}
  */

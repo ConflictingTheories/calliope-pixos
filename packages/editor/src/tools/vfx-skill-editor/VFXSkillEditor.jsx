@@ -1,3 +1,4 @@
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Play, Pause, RotateCcw, ExternalLink } from 'lucide-react';
@@ -1460,27 +1461,17 @@ export default function VFXSkillEditor({
     );
   }, [documentPath, dirty]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      const tabId = e?.detail?.tabId;
-      if (tabId && documentPath && tabId !== documentPath) return;
-      if (dirty && onSave) {
-        const p = (async () => {
-          try {
-            await onSave(buildSavePayload());
-            setSaveError('');
-            setDirty(false);
-            toast.success(documentPath ? `Saved ${documentPath}` : 'Saved VFX timeline');
-          } catch (err) {
-            setSaveError(err?.message || 'Failed to save VFX file.');
-          }
-        })();
-        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
-      }
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, documentPath, onSave, buildSavePayload, toast]);
+  useShellSave(documentPath, async () => {
+    if (!dirty || !onSave) return;
+    try {
+      await onSave(buildSavePayload());
+      setSaveError('');
+      setDirty(false);
+      toast.success(documentPath ? `Saved ${documentPath}` : 'Saved VFX timeline');
+    } catch (err) {
+      setSaveError(err?.message || 'Failed to save VFX file.');
+    }
+  });
 
   const vfxFiles = useMemo(
     () => (packageFiles || []).filter(p => p.endsWith('.vfx.json')).sort(),

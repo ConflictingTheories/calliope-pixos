@@ -9,6 +9,7 @@
  * summary, deterministic exportPath, and progress feedback.
  */
 
+import { downloadBlob } from '../shared/utils/downloadBlob.js';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
@@ -209,14 +210,7 @@ export function ExportDialog({
       const downloadExt = format === 'pxz' ? 'pxz' : 'zip';
       const downloadSuffix =
         format === 'itch-web' ? '-itch-web' : format === 'steam-desktop' ? '-steam-desktop' : '';
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${name}${downloadSuffix}.${downloadExt}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      downloadBlob(blob, `${name}${downloadSuffix}.${downloadExt}`, { revokeMs: 10000 });
       const sizeLabel =
         blob.size >= 1024 * 1024
           ? `${(blob.size / (1024 * 1024)).toFixed(1)} MB`

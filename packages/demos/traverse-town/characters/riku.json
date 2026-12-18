@@ -1,0 +1,11 @@
+{
+  "id": "riku",
+  "name": "Riku",
+  "classId": "island_rival",
+  "outfitId": "destiny_vest",
+  "sprite": "sprites/riku.json",
+  "portraitSrc": "textures/portraits/riku.png",
+  "skills": [
+    "keyblade_combo"
+  ]
+}

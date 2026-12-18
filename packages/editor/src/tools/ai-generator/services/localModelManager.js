@@ -88,7 +88,6 @@ export class LocalModelManager {
   }
 
   /**
-   * Executes pull ollama model.
    * @param {*} modelTag - Model tag.
    * @param {Function} [onProgress] - On progress.
    * @param {string} [baseUrl] - Base URL.
@@ -133,7 +132,6 @@ export class LocalModelManager {
   }
 
   /**
-   * Executes unload ollama model.
    * @param {*} modelTag - Model tag.
    * @param {string} [baseUrl] - Base URL.
    * @returns {Promise<{ ok: boolean }|{ ok: any }>}
@@ -205,7 +203,6 @@ export class LocalModelManager {
   }
 
   /**
-   * Executes pull sidecar model.
    * @param {string} modelId - Model ID.
    * @param {Function} [onProgress] - On progress.
    * @param {string} [sidecarUrl] - Sidecar URL.
@@ -227,7 +224,6 @@ export class LocalModelManager {
   }
 
   /**
-   * Executes unload sidecar model.
    * @param {string} [sidecarUrl] - Sidecar URL.
    * @returns {Promise<{ ok: any }|{ ok: boolean }>}
    */

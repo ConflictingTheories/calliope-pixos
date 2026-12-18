@@ -111,7 +111,7 @@ export async function generateDialogueCollection(dialogues, onProgress = null) {
 
 /**
  * Tier 1: Optional local MusicGen / Stable Audio HTTP endpoint.
- * Falls back cleanly to Tier 2 offline WAV synthesis when unavailable.
+ * Falls back to Tier 2 offline WAV synthesis when unavailable.
  * @param {string} prompt
  * @param {object} [options]
  * @returns {Promise<{wav: Uint8Array, sampleRate: number, loopStart: number, loopEnd: number, tier: number}>}
@@ -188,7 +188,6 @@ function encodePcm16Wav(samples, sampleRate) {
 }
 
 /**
- * Executes midi to hz.
  * @param {number} midi - Midi.
  * @returns {number}
  */

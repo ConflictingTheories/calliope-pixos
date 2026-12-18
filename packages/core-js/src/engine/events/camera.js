@@ -149,7 +149,7 @@ export default {
           let targetYaw, targetPitch;
           switch (mode) {
             case 'top-down':
-              // Camera directly above looking down (clamped safely to 5° to avoid gimbal lock)
+              // Camera directly above looking down (clamped to 5° to avoid gimbal lock)
               targetYaw = camera.yaw; // Keep current yaw
               targetPitch = (5 * Math.PI) / 180;
               break;

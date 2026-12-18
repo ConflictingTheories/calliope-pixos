@@ -396,7 +396,7 @@ describe('Single Renderer Unification (Phase 2)', () => {
     expect(hitCenter.entity).toMatchObject({ kind: 'sprite', index: 0, id: 'kael' });
     expect(hitCenter.cell).toBeTruthy();
 
-    // Missing sprite texture gracefully falls back to visible cube marker without crashing
+    // Missing sprite texture falls back to visible cube marker without crashing
     const gl = createMockGL();
     const state = createViewportState();
     initViewportProgram(state, gl);

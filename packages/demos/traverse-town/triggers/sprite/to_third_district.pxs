@@ -1,3 +1,2 @@
 pixos.hide_interaction_prompt()
 pixos.transition_zone('third_district', 'fade', 480)
-

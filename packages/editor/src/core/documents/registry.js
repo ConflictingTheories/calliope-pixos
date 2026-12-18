@@ -30,7 +30,6 @@ const passthroughAdapter = {
    */
   load: raw => (typeof raw === 'string' ? raw : raw),
   /**
-   * Handles migrate.
    * @param {Object} data - Data.
    */
   migrate: data => data,
@@ -40,7 +39,6 @@ const passthroughAdapter = {
    */
   validate: () => [],
   /**
-   * Executes constructor.
    * @param {string} data - Data.
    */
   serialize: data => (typeof data === 'string' ? data : data),
@@ -91,7 +89,6 @@ export class DocumentRegistry {
   }
 
   /**
-   * Executes adapter for.
    * @param {string} kind - Kind.
    */
   adapterFor(kind) {
@@ -133,7 +130,6 @@ export class DocumentRegistry {
   }
 
   /**
-   * Executes kinds.
    * @returns {Array<any>}
    */
   kinds() {
@@ -153,7 +149,6 @@ export const jsonAdapterBase = {
 };
 
 /**
- * Executes issues error.
  * @param {string} message - Message.
  * @param {*} at - At.
  * @returns {{ severity: string, message: any, at: any }}
@@ -162,7 +157,6 @@ function issuesError(message, at) {
   return { severity: 'error', message, at };
 }
 /**
- * Executes issues warning.
  * @param {string} message - Message.
  * @param {*} at - At.
  * @returns {{ severity: string, message: any, at: any }}

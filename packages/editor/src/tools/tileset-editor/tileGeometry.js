@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *           PixoSpritz – Editor – Tile geometry renderer
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * Faithful, framework-free replays of the tile pipeline the ENGINE uses
  * (see UnifiedMapEditor.emitTile and mapDocument.textureCellUV):

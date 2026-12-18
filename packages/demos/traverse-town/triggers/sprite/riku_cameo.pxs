@@ -1,0 +1,15 @@
+if not pixos.get_flag('kh_riku_met') then
+  pixos.play_cutscene('cutscenes/riku_balcony_cameo.pxc', {
+    onEnd = function()
+      pixos.set_flag('kh_riku_met', true)
+      pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+      pixos.show_banner('Crossed Paths with Riku on the Second District Overlook!', '#a5b4fc', 2200)
+    end
+  })
+else
+  pixos.show_dialogue(
+    'Riku: "Don\'t fall behind, Sora. Seal this world\'s Keyhole—and keep looking for Kairi."',
+    { speaker = 'Riku', portrait = 'textures/portraits/riku.png' }
+  )
+end
+

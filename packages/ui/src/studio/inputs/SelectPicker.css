@@ -17,26 +17,26 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: var(--input-bg);
-  border: 1px solid var(--border-color);
+  background: var(--px-bg-elevated);
+  border: 1px solid var(--px-border-default);
   border-radius: 4px;
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 
 .px-select-picker-toggle:hover {
-  border-color: var(--input-focus-border, var(--color-brand-primary));
+  border-color: var(--px-brand-secondary, var(--px-brand-primary));
 }
 
 .px-select-picker-open .px-select-picker-toggle {
-  border-color: var(--input-focus-border, var(--color-brand-primary));
+  border-color: var(--px-brand-secondary, var(--px-brand-primary));
   box-shadow: 0 0 0 2px
-    var(--input-focus-shadow, var(--color-brand-primary-muted, rgba(236, 236, 241, 0.2)));
+    var(--px-focus-ring, var(--px-brand-primary-muted, rgba(236, 236, 241, 0.2)));
 }
 
 .px-select-picker-value {
   flex: 1;
-  color: var(--text-primary);
+  color: var(--px-text-primary);
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -44,23 +44,23 @@
 }
 
 .px-select-picker-placeholder {
-  color: var(--text-muted);
+  color: var(--px-text-tertiary);
 }
 
 .px-select-picker-clear {
   font-size: 16px;
-  color: var(--text-muted);
+  color: var(--px-text-tertiary);
   cursor: pointer;
   line-height: 1;
 }
 
 .px-select-picker-clear:hover {
-  color: var(--text-primary);
+  color: var(--px-text-primary);
 }
 
 .px-select-picker-caret {
   font-size: 10px;
-  color: var(--text-muted);
+  color: var(--px-text-tertiary);
   transition: transform 0.2s ease;
 }
 
@@ -74,8 +74,8 @@
   left: 0;
   right: 0;
   margin-top: 4px;
-  background: var(--panel-bg);
-  border: 1px solid var(--border-color);
+  background: var(--px-bg-surface);
+  border: 1px solid var(--px-border-default);
   border-radius: 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   z-index: 1000;
@@ -87,22 +87,22 @@
 
 .px-select-picker-search {
   padding: 8px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--px-border-default);
 }
 
 .px-select-picker-search-input {
   width: 100%;
   padding: 6px 10px;
-  background: var(--input-bg);
-  border: 1px solid var(--border-color);
+  background: var(--px-bg-elevated);
+  border: 1px solid var(--px-border-default);
   border-radius: 4px;
-  color: var(--text-primary);
+  color: var(--px-text-primary);
   font-size: 13px;
   outline: none;
 }
 
 .px-select-picker-search-input:focus {
-  border-color: var(--input-focus-border, var(--color-brand-primary));
+  border-color: var(--px-brand-secondary, var(--px-brand-primary));
 }
 
 .px-select-picker-options {
@@ -113,36 +113,36 @@
 .px-select-picker-option {
   padding: 10px 12px;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--px-text-primary);
   font-size: 14px;
   transition: background 0.1s ease;
 }
 
 .px-select-picker-option:hover {
-  background: var(--btn-subtle-hover, rgba(255, 255, 255, 0.1));
+  background: var(--px-bg-hover, rgba(255, 255, 255, 0.1));
 }
 
 .px-select-picker-option-selected {
-  background: var(--btn-primary-bg, var(--color-brand-primary));
+  background: var(--px-brand-primary, var(--px-brand-primary));
 }
 
 .px-select-picker-option-selected:hover {
-  background: var(--btn-primary-hover);
+  background: var(--px-brand-primary-hover);
 }
 
 .px-select-picker-group-title {
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--px-text-secondary);
   text-transform: uppercase;
-  background: var(--panel-shaded-bg);
+  background: var(--px-bg-elevated);
 }
 
 .px-select-picker-no-results {
   padding: 16px 12px;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--px-text-tertiary);
   font-size: 14px;
 }
 

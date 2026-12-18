@@ -18,7 +18,6 @@ const IN_PROCESS_FORBIDDEN_PATTERNS = FORBIDDEN_PATTERNS.filter(
 );
 
 /**
- * Executes scan host escape patterns.
  * @param {string} source - Source.
  * @returns {{ ok: boolean, hits: Array<any> }}
  */

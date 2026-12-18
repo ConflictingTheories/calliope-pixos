@@ -50,16 +50,12 @@ class PXSLLexer {
   }
 
   /**
-   * Executes peek.
    * @param {number} [offset] - Offset.
    */
   peek(offset = 0) {
     return this.source[this.pos + offset];
   }
 
-  /**
-   * Executes advance.
-   */
   advance() {
     const char = this.source[this.pos++];
     if (char === '\n') {
@@ -115,9 +111,6 @@ class PXSLLexer {
     return /[ \t\r]/.test(char);
   }
 
-  /**
-   * Executes skip whitespace.
-   */
   skipWhitespace() {
     while (!this.isAtEnd() && this.isWhitespace(this.peek())) {
       this.advance();
@@ -258,9 +251,6 @@ class PXSLLexer {
     return { type: TokenType.COMMENT, value: '/*' + value + '*/', line: this.line, col: this.col };
   }
 
-  /**
-   * Executes tokenize.
-   */
   tokenize() {
     while (!this.isAtEnd()) {
       this.skipWhitespace();
@@ -377,16 +367,12 @@ class PXSLParser {
   }
 
   /**
-   * Executes peek.
    * @param {number} [offset] - Offset.
    */
   peek(offset = 0) {
     return this.tokens[this.pos + offset];
   }
 
-  /**
-   * Executes advance.
-   */
   advance() {
     return this.tokens[this.pos++];
   }
@@ -400,7 +386,6 @@ class PXSLParser {
   }
 
   /**
-   * Executes expect.
    * @param {string} type - Type.
    * @param {*} [value] - Value.
    */
@@ -415,7 +400,6 @@ class PXSLParser {
   }
 
   /**
-   * Executes match.
    * @param {string} type - Type.
    * @param {*} [value] - Value.
    * @returns {*|null}
@@ -530,9 +514,6 @@ class PXSLParser {
     return block;
   }
 
-  /**
-   * Executes expect identifier name.
-   */
   expectIdentifierName() {
     const token = this.peek();
     // Allow semantic type aliases (e.g. `normal`, `color`, `texture`) as variable names
@@ -703,7 +684,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes generate.
    * @returns {{ name: any, vs: null, fs: null }}
    */
   generate() {
@@ -725,7 +705,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes generate shader.
    * @param {boolean} block - Block.
    * @param {string} type - Type.
    * @returns {string}
@@ -808,7 +787,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes scan for builtins.
    * @param {string} code - Code.
    */
   scanForBuiltins(code) {
@@ -833,7 +811,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes generate builtins.
    * @returns {string}
    */
   generateBuiltins() {
@@ -856,7 +833,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes strip outer parens.
    * @param {*} expr - Expr.
    * @returns {string}
    */
@@ -903,7 +879,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes promote type.
    * @param {*} types - Types.
    * @returns {string}
    */
@@ -933,7 +908,6 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Executes infer local type.
    * @param {*} expression - Expression.
    * @param {*} valueTypes - Value types.
    * @returns {string}

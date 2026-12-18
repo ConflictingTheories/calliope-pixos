@@ -37,7 +37,6 @@ export function projectWorldToCanvas(pos, viewMat, projMat, width, height) {
 }
 
 /**
- * Resolves sprite target.
  * @param {Sprite} sprite - Sprite.
  * @param {string} zoneId - Zone ID.
  * @returns {Object|null}
@@ -78,7 +77,6 @@ function resolveSpriteTarget(sprite, zoneId) {
 }
 
 /**
- * Executes pick inspect target.
  * @param {GLEngine} engine - Engine.
  * @param {number} clickX - Click x.
  * @param {number} clickY - Click y.

@@ -44,71 +44,15 @@
     "GLOW_PAD",
     0
   ],
-  "BRICK_WALL": [
-    "WALL_T",
-    "BRICK_WALL",
-    1,
-    "WALL_B",
-    "BRICK_WALL",
-    1,
-    "WALL_L",
-    "BRICK_WALL",
-    1,
-    "WALL_R",
-    "BRICK_WALL",
-    1,
-    "FLAT_BLOCKED",
-    "BRICK_WALL",
-    1
-  ],
-  "SHOP_WALL": [
-    "WALL_T",
-    "SHOP_WALL",
-    1,
-    "WALL_B",
-    "SHOP_WALL",
-    1,
-    "WALL_L",
-    "SHOP_WALL",
-    1,
-    "WALL_R",
-    "SHOP_WALL",
-    1,
-    "FLAT_BLOCKED",
-    "SHOP_WALL",
-    1
-  ],
-  "ARCH_WALL": [
-    "WALL_T",
-    "ARCH_WALL",
-    1,
-    "WALL_B",
-    "ARCH_WALL",
-    1,
-    "WALL_L",
-    "ARCH_WALL",
-    1,
-    "WALL_R",
-    "ARCH_WALL",
-    1,
-    "FLAT_BLOCKED",
-    "ARCH_WALL",
-    1
-  ],
-  "IRON_CURB": [
-    "PLANTER_PARAPET_3D",
-    "IRON_CURB",
-    0
-  ],
   "FLOWERBED": [
-    "PLANTER_PARAPET_3D",
+    "FLAT",
     "FLOWERBED",
     0
   ],
   "WATER_1": [
     "FLAT_BLOCKED",
     "WATER_1",
-    0
+    -0.25
   ],
   "STAIR_N": [
     "STAIR_N_3D",

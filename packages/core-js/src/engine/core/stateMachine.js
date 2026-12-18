@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *       PixoSpritz – Core JS – Finite State Machine (Lite)
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * A tiny, dependency-free finite state machine for the game engine
  * core.  Mirrors the editor's shared/state-machine.js API so the
@@ -43,7 +43,6 @@ export function createMachine({ initial, context = {}, states } = {}) {
   const listeners = new Set();
 
   /**
-   * Resolves the value.
    * @param {string} eventName - Event name.
    * @returns {*|null}
    */
@@ -149,7 +148,6 @@ export function createMachine({ initial, context = {}, states } = {}) {
   }
 
   /**
-   * Executes matches.
    * @param {Object} state - State.
    * @returns {boolean}
    */
@@ -169,7 +167,6 @@ export function createMachine({ initial, context = {}, states } = {}) {
   }
 
   /**
-   * Executes on.
    * @param {Function} listener - Listener.
    * @returns {Function}
    */

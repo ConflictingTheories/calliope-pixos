@@ -94,7 +94,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes persist zone snapshot.
    * @param {string} zoneId - Zone ID.
    */
   _persistZoneSnapshot(zoneId) {
@@ -114,7 +113,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes handle load zone.
    * @param {string} clientId - Client ID.
    * @param {Object} payload - Payload.
    */
@@ -151,7 +149,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes handle join zone.
    * @param {string} clientId - Client ID.
    * @param {Object} payload - Payload.
    */
@@ -335,7 +332,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes broadcast to zone.
    * @param {string} zoneId - Zone ID.
    * @param {string} message - Message.
    * @param {string} [excludeClientId] - Exclude client ID.
@@ -400,7 +396,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes handle zone state.
    * @param {string} clientId - Client ID.
    * @param {Object} payload - Payload.
    * @returns {{ accepted: boolean, reason: string }|{ accepted: boolean, reason: any }|{ accepted: boolean, version: any }}
@@ -456,7 +451,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes handle zone state request.
    * @param {string} clientId - Client ID.
    * @param {Object} payload - Payload.
    */
@@ -511,7 +505,6 @@ export default class ZoneHandler {
   }
 
   /**
-   * Executes handle avatar update.
    * @param {string} clientId - Client ID.
    * @param {{ x?: number, pos?: { x: number, y: number, z?: number }, y?: number, z?: number, [key: string]: any }} [payload] - Payload.
    * @param {number} [nowMs] - Now ms.

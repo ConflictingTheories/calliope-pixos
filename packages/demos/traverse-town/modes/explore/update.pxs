@@ -1,4 +1,4 @@
--- Traverse Town Explore Update (8-dir movement, companion follow, Journal menu & interactions)
+-- Traverse Town Explore Update
 local function kh_flag(key, defVal)
   local v = pixos.get_flag(key)
   if v == nil then return defVal end
@@ -82,10 +82,10 @@ return function(time, params)
       if chosen == 'Party & Quest Status' then
         KHLocal.menuOpen = false
         pixos.hide_action_menu()
-        local partyStr = kh_flag('kh_trio_united', false) and 'Sora, Donald & Goofy' or 'Sora (Find Donald & Goofy at the East Cafe!)'
+        local partyStr = kh_flag('kh_trio_united', false) and 'Sora, Donald & Goofy' or 'Sora (Meet Donald & Goofy at the East Cafe!)'
         local goal = 'Unite with Donald & Goofy in First District.'
         if kh_flag('kh_keyhole_sealed', false) then
-          goal = 'Traverse Town Keyhole Sealed! Explore & collect Postcards.'
+          goal = 'Keyhole Sealed! Visit Riku in 2nd District & Kairi in the Secret Waterway.'
         elseif kh_flag('kh_guard_armor_defeated', false) then
           goal = 'Ring the Gizmo Shop Bell 3 times in Second District!'
         elseif kh_flag('kh_trio_united', false) then
@@ -96,7 +96,7 @@ return function(time, params)
           ' | HP ' .. tostring(kh_flag('kh_hp', 420)) .. '/' .. tostring(kh_flag('kh_max_hp', 420)) ..
           ' | MP ' .. tostring(kh_flag('kh_mp', 90)) .. '/' .. tostring(kh_flag('kh_max_mp', 90)) ..
           ' | Munny: ' .. tostring(kh_flag('kh_munny', 250)) ..
-          ' | Postcards Mailed: ' .. tostring(kh_flag('kh_postcards_mailed', 0)) .. '/3' ..
+          ' | Postcards: ' .. tostring(kh_flag('kh_postcards_mailed', 0)) .. '/3' ..
           ' | Objective: ' .. goal,
           { speaker = 'Jiminy\'s Journal', portrait = 'textures/portraits/sora.png' }
         )
@@ -210,14 +210,15 @@ return function(time, params)
   local targets = {}
   if zone == 'first_district' then
     targets = {
-      { x = 3, y = 10, prompt = '[E] Speak with Cid (Accessory Shop)', script = 'sprite/cid_shop' },
-      { x = 11, y = 5, prompt = '[E] Speak with Leon', script = 'sprite/leon_talk' },
-      { x = 6, y = 13, prompt = '[E] Traverse Town Postbox', script = 'sprite/postbox_mail' },
-      { x = 2, y = 8, prompt = '[E] Blue Trinity Mark', script = 'sprite/blue_trinity' },
-      { x = 3, y = 14, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_point' },
-      { x = 19, y = 16, prompt = '[E] Open Treasure Chest', script = 'sprite/chest_postcard_1' },
-      { x = 10, y = 2, prompt = '[E] Enter Second District (Gizmo Plaza)', script = 'sprite/to_second_district' },
-      { x = 19, y = 4, prompt = '[E] Enter Third District', script = 'sprite/to_third_district' },
+      { x = 3.5, y = 10.2, prompt = '[E] Speak with Cid (Accessory Shop)', script = 'sprite/cid_shop' },
+      { x = 10.2, y = 4.2, prompt = '[E] Speak with Leon', script = 'sprite/leon_talk' },
+      { x = 6.2, y = 12.2, prompt = '[E] Traverse Town Postbox', script = 'sprite/postbox_mail' },
+      { x = 3.2, y = 7.2, prompt = '[E] Blue Trinity Mark', script = 'sprite/blue_trinity' },
+      { x = 3.2, y = 12.8, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_point' },
+      { x = 15.5, y = 13.2, prompt = '[E] Open Treasure Chest', script = 'sprite/chest_postcard_1' },
+      { x = 8.8, y = 2.4, prompt = '[E] Enter Second District (Gizmo Plaza)', script = 'sprite/to_second_district' },
+      { x = 16.0, y = 6.0, prompt = '[E] Enter Third District', script = 'sprite/to_third_district' },
+      { x = 15.0, y = 15.0, prompt = '[E] Enter Alleyway & Secret Waterway', script = 'sprite/to_secret_waterway' },
     }
     local dp = pixos.get_sprite_pos('donald')
     if dp and type(dp[1]) == 'number' then
@@ -229,30 +230,42 @@ return function(time, params)
     end
   elseif zone == 'second_district' then
     targets = {
-      { x = 11, y = 3, prompt = '[E] Ring Gizmo Shop Bell', script = 'sprite/gizmo_bell' },
-      { x = 2, y = 6, prompt = '[E] Open Hotel Balcony Chest', script = 'sprite/chest_postcard_2' },
-      { x = 11, y = 18, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
-      { x = 21, y = 13, prompt = '[E] Enter Third District', script = 'sprite/to_third_district' },
+      { x = 8.8, y = 3.2, prompt = '[E] Ring Gizmo Shop Bell', script = 'sprite/gizmo_bell' },
+      { x = 15.6, y = 7.2, prompt = '[E] Approach Riku on the Overlook', script = 'sprite/riku_cameo' },
+      { x = 1.8, y = 6.2, prompt = '[E] Open Hotel Balcony Chest', script = 'sprite/chest_postcard_2' },
+      { x = 8.8, y = 16.2, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
+      { x = 16.0, y = 12.5, prompt = '[E] Enter Third District', script = 'sprite/to_third_district' },
     }
     if not kh_flag('kh_guard_armor_defeated', false) and pixos.get_sprite_pos('guard_armor') then
-      table.insert(targets, { x = 11, y = 13, prompt = '[E] Confront Guard Armor!', script = 'sprite/guard_armor_boss' })
+      table.insert(targets, { x = 8.8, y = 12.6, prompt = '[E] Confront Guard Armor!', script = 'sprite/guard_armor_boss' })
     end
-    if pixos.get_sprite_pos('shadow_second_w') then
-      table.insert(targets, { x = 3, y = 12, prompt = '[E] Engage Shadow Heartless', script = 'sprite/shadow_battle' })
+    if pixos.get_sprite_pos('soldier_second_w') then
+      table.insert(targets, { x = 2.2, y = 11.4, prompt = '[E] Fight Soldier Heartless', script = 'sprite/soldier_battle' })
     end
-    if pixos.get_sprite_pos('shadow_second_e') then
-      table.insert(targets, { x = 20, y = 8, prompt = '[E] Engage Shadow Heartless', script = 'sprite/shadow_battle' })
+    if pixos.get_sprite_pos('nocturne_second_e') then
+      table.insert(targets, { x = 15.4, y = 10.6, prompt = '[E] Fight Red Nocturne Heartless', script = 'sprite/nocturne_battle' })
     end
   elseif zone == 'third_district' then
     targets = {
-      { x = 10, y = 3, prompt = '[E] Speak with Aerith', script = 'sprite/aerith_talk' },
-      { x = 5, y = 14, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_point' },
-      { x = 16, y = 3, prompt = '[E] Open Terrace Chest', script = 'sprite/chest_postcard_3' },
-      { x = 2, y = 10, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
-      { x = 2, y = 4, prompt = '[E] Climb to Second District', script = 'sprite/to_second_district' },
+      { x = 7.8, y = 3.2, prompt = '[E] Speak with Aerith', script = 'sprite/aerith_talk' },
+      { x = 4.2, y = 12.8, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_point' },
+      { x = 13.2, y = 3.4, prompt = '[E] Open Terrace Chest', script = 'sprite/chest_postcard_3' },
+      { x = 1.4, y = 10.0, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
+      { x = 1.4, y = 3.2, prompt = '[E] Climb to Second District', script = 'sprite/to_second_district' },
     }
     if pixos.get_sprite_pos('shadow_third') then
-      table.insert(targets, { x = 10, y = 11, prompt = '[E] Engage Shadow Heartless', script = 'sprite/shadow_battle' })
+      table.insert(targets, { x = 8.2, y = 10.2, prompt = '[E] Fight Shadow Heartless', script = 'sprite/shadow_battle' })
+    end
+    if pixos.get_sprite_pos('soldier_third') then
+      table.insert(targets, { x = 11.2, y = 11.2, prompt = '[E] Fight Soldier Heartless', script = 'sprite/soldier_battle' })
+    end
+  elseif zone == 'secret_waterway' then
+    targets = {
+      { x = 7.8, y = 3.2, prompt = '[E] Approach the Starlight Vision (Kairi)', script = 'sprite/kairi_vision' },
+      { x = 7.8, y = 14.4, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
+    }
+    if pixos.get_sprite_pos('nocturne_waterway') then
+      table.insert(targets, { x = 11.2, y = 11.8, prompt = '[E] Fight Red Nocturne Heartless', script = 'sprite/nocturne_battle' })
     end
   end
 

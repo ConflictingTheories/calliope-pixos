@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *           PixoSpritz – Editor – Menu Editor
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * A first-class, package-backed Menu editor (the engine's
  * `core/ui/MenuManager.js` renders menus from
@@ -16,6 +16,7 @@
  * Existing data is migrated on load: a bare `{ id, title, items }` or a
  * `{ menus: [...] }` array is normalised into the canonical shape.
  */
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { ArrowDown, ArrowUp, Copy, List, Palette, Settings, X } from 'lucide-react';
@@ -57,12 +58,7 @@ const ENGINE_ACTIONS = [
  * @param {*} value - Value.
  * @returns {string}
  */
-const SLUG = value =>
-  String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'item';
+const SLUG = value => slugify(value, { separator: '-', fallback: 'item' });
 
 /**
  * Normalise any accepted menu document into `{ menus: { [id]: menu } }`.
@@ -169,6 +165,7 @@ import {
 import PanelOrnaments from 'pixospritz-core/components/PanelOrnaments.jsx';
 import ThemeControlsPanel from '../hud-editor/ThemeControlsPanel.jsx';
 import 'pixospritz-core/components/TacticalHudOverlay.css';
+import { slugify } from '../../shared/utils/slugify.js';
 
 const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
 
@@ -476,22 +473,13 @@ export default function MenuEditor({
     );
   }, [effectiveTabId, hasUnsavedChanges]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      const targetTabId = e?.detail?.tabId;
-      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
-      const p = (async () => {
-        if (dirty) await handleSave();
-        if (themeDirty && onSaveTheme) {
-          await onSaveTheme(stripThemePresetMeta(themeDraft));
-          setThemeDirty(false);
-        }
-      })();
-      if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, themeDirty, themeDraft, onSaveTheme, menus, selectedMenuId, effectiveTabId]);
+  useShellSave(effectiveTabId, async () => {
+    if (dirty) await handleSave();
+    if (themeDirty && onSaveTheme) {
+      await onSaveTheme(stripThemePresetMeta(themeDraft));
+      setThemeDirty(false);
+    }
+  });
 
   useEffect(() => {
     const onAddMenu = () => {
@@ -994,7 +982,6 @@ export default function MenuEditor({
 }
 
 /**
- * Handles unique item ID.
  * @param {Array} items - Items.
  * @param {string} base - Base.
  * @returns {string}

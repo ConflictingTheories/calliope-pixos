@@ -247,7 +247,6 @@ export const ATMOSPHERE_LOOK_PRESETS = [
 ];
 
 /**
- * Handles norm RGB to hex.
  * @param {*} rgb - RGB.
  * @param {string} [fallback] - Fallback.
  * @returns {string}
@@ -265,7 +264,6 @@ export function normRgbToHex(rgb, fallback = '#ffffff') {
 }
 
 /**
- * Handles hex to norm RGB.
  * @param {*} hex - Hex.
  * @returns {number[]}
  */

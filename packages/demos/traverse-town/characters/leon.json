@@ -6,6 +6,6 @@
   "sprite": "sprites/leon.json",
   "portraitSrc": "textures/portraits/leon.png",
   "skills": [
-    "gunblade_slash"
+    "keyblade_combo"
   ]
 }

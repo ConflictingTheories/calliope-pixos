@@ -30,6 +30,26 @@
     "spd": 30
   },
   {
+    "id": "island_rival",
+    "name": "Seeker of Horizons",
+    "hp": 460,
+    "mp": 85,
+    "atk": 48,
+    "def": 34,
+    "mag": 32,
+    "spd": 40
+  },
+  {
+    "id": "princess_of_heart",
+    "name": "Light of the Islands",
+    "hp": 340,
+    "mp": 130,
+    "atk": 22,
+    "def": 26,
+    "mag": 50,
+    "spd": 36
+  },
+  {
     "id": "gunblade_guardian",
     "name": "Twilight Guardian",
     "hp": 490,

@@ -57,7 +57,7 @@ export class CommandBus {
     this.undoStack = [];
     /** @type {Array<{command: EditorCommand, doResult: *, timestamp: number}>} */
     this.redoStack = [];
-    /** @type {Map<string, { handler: UndoHandler, unsub: Function|null }>} tab-scoped handlers (ED-03) */
+    /** @type {Map<string, { handler: UndoHandler, unsub: Function|null }>} tab-scoped handlers */
     this.undoHandlers = new Map();
     /** @type {string|null} currently active document/tab undo scope */
     this.activeUndoScope = null;
@@ -181,7 +181,6 @@ export class CommandBus {
   }
 
   /**
-   * Executes on.
    * @param {Event} event - Event.
    * @param {Function} fn - Fn.
    * @returns {Function}
@@ -213,7 +212,6 @@ export class CommandBus {
   }
 
   /**
-   * Executes ctx.
    * @returns {{ store: any, services: any }}
    */
   ctx() {
@@ -449,7 +447,6 @@ export class CommandBus {
   }
 
   /**
-   * Executes peek undo timestamp.
    * @returns {number}
    */
   peekUndoTimestamp() {
@@ -458,7 +455,6 @@ export class CommandBus {
   }
 
   /**
-   * Executes peek redo timestamp.
    * @returns {number}
    */
   peekRedoTimestamp() {

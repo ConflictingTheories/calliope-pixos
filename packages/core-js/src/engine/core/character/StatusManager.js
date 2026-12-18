@@ -260,7 +260,6 @@ export default class StatusManager {
   }
 
   /**
-   * Executes serialize.
    * @returns {Array}
    */
   serialize() {
@@ -271,7 +270,6 @@ export default class StatusManager {
   }
 
   /**
-   * Executes deserialize.
    * @param {Array} [list] - List.
    */
   deserialize(list = []) {

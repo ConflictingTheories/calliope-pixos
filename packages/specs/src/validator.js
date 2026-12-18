@@ -60,7 +60,6 @@ function looksLikeUri(value) {
 }
 
 /**
- * Handles type of.
  * @param {*} value - Value.
  * @returns {string}
  */

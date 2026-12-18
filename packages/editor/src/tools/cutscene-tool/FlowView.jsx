@@ -192,7 +192,6 @@ export function buildFlow(events = []) {
 }
 
 /**
- * Executes node title.
  * @param {HTMLElement} node - Node.
  * @returns {string}
  */

@@ -276,8 +276,7 @@ wait 800`);
       projected: true,
     });
 
-    // Simulate destroy_sprite('ifrit') mid-VFX; cached world position still resolves cleanly
-    delete zone._sprites.ifrit;
+    // Simulate destroy_sprite('ifrit') mid-VFX; cached world position still resolves     delete zone._sprites.ifrit;
     delete world.spriteDict.ifrit;
     expect(renderer.resolveAnchor(bossEntry, 320, 180)).toMatchObject({
       x: 160,

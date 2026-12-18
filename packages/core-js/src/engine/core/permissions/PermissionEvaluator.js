@@ -30,7 +30,6 @@ const OPEN_DEFAULTS = {
 };
 
 /**
- * Executes perms of.
  * @param {Record<string, any>} manifest - Manifest.
  * @returns {Record<string, any>}
  */
@@ -39,7 +38,6 @@ function permsOf(manifest) {
 }
 
 /**
- * Handles identity ID.
  * @param {string} identity - Identity.
  * @returns {*|null}
  */
@@ -49,7 +47,6 @@ function identityId(identity) {
 }
 
 /**
- * Handles author ID.
  * @param {Record<string, any>} manifest - Manifest.
  * @returns {*|null}
  */
@@ -90,7 +87,6 @@ export default class PermissionEvaluator {
   }
 
   /**
-   * Executes in allowlist.
    * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */

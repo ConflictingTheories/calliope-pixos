@@ -12,7 +12,7 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 ### `packages/core-c`
 
 - Native C / OpenGL / GLFW runtime targeting macOS, Linux, and ARM boards (`CMake`, `build.sh`, `toolchain-arm.cmake`).
-- Includes sandboxed Lua 5.4 scripting (`src/scripting/lua_sandbox.c`), shared C headers generated from `packages/specs`, and conformance test binaries under `tests/`.
+- Includes sandboxed Lua 5.4 scripting (`src/scripting/lua_manager.c`), shared C headers generated from `packages/specs`, and conformance test binaries under `tests/`.
 
 ### `packages/script` (`pixoscript`)
 
@@ -44,11 +44,11 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/server` (`pixospritz-server`)
 
-- WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`src/main.js`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
+- WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`main.cjs`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
 
 ### `packages/website` (`pixospritz-website`)
 
-- Static marketing portal (`index.html`, `games.html`, `store.html`, `creator.html`, `docs.html`) and `scripts/sync-docs.mjs` + `scripts/assemble-site.mjs` pipeline bundling public creator Markdown docs into `packages/website/docs/`.
+- Static marketing portal (`index.html`, `games.html`, `store.html`, `creator.html`, `docs.html`) and `packages/website/scripts/sync-docs.mjs` + `packages/website/scripts/assemble-site.mjs` pipeline bundling public creator Markdown docs into `packages/website/docs/`.
 
 ### `packages/demos`
 

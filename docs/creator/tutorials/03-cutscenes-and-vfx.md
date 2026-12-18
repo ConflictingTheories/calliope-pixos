@@ -1,12 +1,12 @@
 # Tutorial 3: Directing Cutscenes & Pixel-Art VFX
 
 **Time:** ~12 minutes  
-**Perspectives:** Story · Craft  
+**Workspaces:** Story · Systems  
 **Goal:** Author a SpritzCut 2.0 (`.pxc`) cutscene with live 3D camera moves, screen transitions, dialogue, and pixel-art VFX.
 
 ## 1. Create a SpritzCut Script
 
-1. Switch to the **Story** perspective and create `cutscenes/opening.pxc`.
+1. Switch to the **Story** workspace and create `cutscenes/opening.pxc`.
 2. Add the following script in the **Cutscene Director**:
 
 ```text

@@ -9,8 +9,8 @@
   font-size: 12px;
   font-weight: 500;
   border-radius: 4px;
-  background: var(--tag-bg);
-  color: var(--text-primary);
+  background: var(--px-bg-elevated);
+  color: var(--px-text-primary);
 }
 
 /* Sizes */
@@ -26,31 +26,31 @@
 /* Colors */
 .px-tag-red {
   background: rgba(229, 57, 53, 0.2);
-  color: var(--color-palette-red-hover);
+  color: var(--px-error);
 }
 .px-tag-orange {
   background: rgba(251, 140, 0, 0.2);
-  color: var(--color-palette-orange-hover);
+  color: var(--px-warning);
 }
 .px-tag-yellow {
   background: rgba(253, 216, 53, 0.2);
-  color: var(--color-palette-yellow-hover);
+  color: var(--px-warning-text);
 }
 .px-tag-green {
   background: rgba(67, 160, 71, 0.2);
-  color: var(--color-palette-green-hover);
+  color: var(--px-success);
 }
 .px-tag-cyan {
   background: rgba(0, 172, 193, 0.2);
-  color: var(--color-palette-cyan-hover);
+  color: var(--px-brand-secondary);
 }
 .px-tag-blue {
   background: rgba(30, 136, 229, 0.2);
-  color: var(--color-palette-blue-hover);
+  color: var(--px-info-text);
 }
 .px-tag-violet {
   background: rgba(142, 36, 170, 0.2);
-  color: var(--color-palette-violet-hover);
+  color: var(--px-brand-accent);
 }
 
 .px-tag-close {

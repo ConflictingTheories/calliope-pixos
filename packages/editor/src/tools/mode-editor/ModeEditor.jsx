@@ -1,3 +1,4 @@
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
@@ -10,7 +11,6 @@ import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprin
 import './ModeEditor.css';
 
 /**
- * Executes script path.
  * @param {string} value - Value.
  * @param {string} modeName - Mode name.
  * @param {string} kind - Kind.
@@ -276,17 +276,7 @@ export default function ModeEditor({
     );
   }, [embedded, dirty]);
 
-  useEffect(() => {
-    if (!embedded) return undefined;
-    const onShellSave = event => {
-      const targetTabId = event.detail?.tabId;
-      if (targetTabId && targetTabId !== 'mode-editor') return;
-      const p = Promise.resolve(saveRef.current?.());
-      if (Array.isArray(event?.detail?.promises)) event.detail.promises.push(p);
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [embedded]);
+  useShellSave('mode-editor', () => saveRef.current?.(), { enabled: Boolean(embedded) });
 
   const handlePreview = async () => {
     const saved = await handleSave();

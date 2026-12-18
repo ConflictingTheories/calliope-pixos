@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *             PixoSpritz – Editor – useAssetCatalog
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * Builds a spec-driven asset catalog from a loaded package zip.
  *
@@ -138,7 +138,6 @@ export const SIDECAR_LABELS = {
 };
 
 /**
- * Executes ext of.
  * @param {string} name - Name.
  * @returns {string}
  */
@@ -148,7 +147,6 @@ function extOf(name) {
 }
 
 /**
- * Executes stem of.
  * @param {string} name - Name.
  * @returns {string}
  */
@@ -159,7 +157,6 @@ function stemOf(name) {
 }
 
 /**
- * Executes basename of.
  * @param {string} path - Path.
  */
 function basenameOf(path) {
@@ -167,7 +164,6 @@ function basenameOf(path) {
 }
 
 /**
- * Executes dir of.
  * @param {string} path - Path.
  * @returns {string}
  */

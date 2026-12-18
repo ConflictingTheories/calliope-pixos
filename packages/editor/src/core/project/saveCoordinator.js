@@ -25,7 +25,6 @@ const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 750;
 
 /**
- * Executes sleep.
  * @param {number} ms - Ms.
  * @returns {Promise}
  */
@@ -62,7 +61,6 @@ export class SaveCoordinator {
   }
 
   /**
-   * Executes on.
    * @param {Event} event - Event.
    * @param {Function} fn - Fn.
    * @returns {Function}
@@ -89,7 +87,6 @@ export class SaveCoordinator {
   }
 
   /**
-   * Executes status of.
    * @param {string} path - Path.
    */
   statusOf(path) {

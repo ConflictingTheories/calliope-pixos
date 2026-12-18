@@ -15,48 +15,40 @@ import { Vector } from '../../utils/math/vector.js';
  */
 const Easing = {
   /**
-   * Handles linear.
    * @param {number} t - T.
    */
   linear: t => t,
   /**
-   * Handles ease in quad.
    * @param {number} t - T.
    * @returns {number}
    */
   easeInQuad: t => t * t,
   /**
-   * Handles ease out quad.
    * @param {number} t - T.
    * @returns {number}
    */
   easeOutQuad: t => t * (2 - t),
   /**
-   * Handles ease in out quad.
    * @param {number} t - T.
    * @returns {number}
    */
   easeInOutQuad: t => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
   /**
-   * Handles ease in cubic.
    * @param {number} t - T.
    * @returns {number}
    */
   easeInCubic: t => t * t * t,
   /**
-   * Handles ease out cubic.
    * @param {number} t - T.
    * @returns {number}
    */
   easeOutCubic: t => --t * t * t + 1,
   /**
-   * Executes pow.
    * @param {number} t - T.
    * @returns {number}
    */
   easeInOutCubic: t => (t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1),
   /**
-   * Executes pow.
    * @param {number} t - T.
    * @returns {number}
    */
@@ -65,7 +57,6 @@ const Easing = {
     return Math.pow(2, -10 * t) * Math.sin(((t - p / 4) * (2 * Math.PI)) / p) + 1;
   },
   /**
-   * Handles ease out bounce.
    * @param {number} t - T.
    * @returns {number}
    */

@@ -50,9 +50,9 @@ import {
   selectCoreRpgClips,
 } from './spriteBakerEngine.js';
 import './SpriteBaker.css';
+import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
 /**
- * Executes canvas to blob.
  * @param {HTMLCanvasElement} canvas - Canvas.
  * @returns {Promise}
  */
@@ -713,16 +713,7 @@ export default function SpriteBaker({
     const id = sanitizeSpriteId(spriteId);
     const pngBlob = await canvasToBlob(bakedCanvas);
     const decl = buildSpritePixoscriptDeclaration(id, bakedJson);
-    const triggerDownload = (blob, filename) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    };
+    const triggerDownload = (blob, filename) => downloadBlob(blob, filename, { revokeMs: 5000 });
     triggerDownload(pngBlob, `${id}.png`);
     triggerDownload(
       new Blob([`${JSON.stringify(bakedJson, null, 2)}\n`], { type: 'application/json' }),

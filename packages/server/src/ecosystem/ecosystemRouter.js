@@ -22,7 +22,6 @@ const DEFAULT_MAX_UPLOAD_BYTES = 16 * 1024 * 1024; // 16MB
 let _warnedWildcardCorsInProd = false;
 
 /**
- * Resolves cors origin.
  * @param {import('http').IncomingMessage} req - Req.
  * @returns {string|null}
  */
@@ -74,7 +73,6 @@ function setSecurityAndCorsHeaders(req, res, { allowEmbed = false } = {}) {
 }
 
 /**
- * Resolves safe redirect URL.
  * @param {*} candidate - Candidate.
  * @param {*} allowedOrigin - Allowed origin.
  * @param {string} fallbackUrl - Fallback URL.
@@ -200,7 +198,6 @@ export function createRateLimiter({ windowMs = 60_000, max = 30, maxEntries = 10
 }
 
 /**
- * Resolves pack artifact path.
  * @param {*} packsDir - Packs dir.
  * @param {string} downloadPath - Download path.
  * @returns {Record<string, any>|string|null}

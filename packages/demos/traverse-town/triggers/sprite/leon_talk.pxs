@@ -1,17 +1,8 @@
 if pixos.get_flag('kh_keyhole_sealed') then
-  pixos.show_dialogue(
-    'You sealed Traverse Town\'s Keyhole. Whatever waits beyond these stars, Sora—keep that light steady.',
-    { speaker = 'Leon', portrait = 'textures/portraits/leon.png' }
-  )
+  pixos.show_dialogue('You sealed Traverse Town\'s Keyhole. Whatever waits beyond these stars, Sora—keep that light steady.', { speaker = 'Leon', portrait = 'textures/portraits/leon.png' })
 elseif pixos.get_flag('kh_trio_united') then
-  pixos.show_dialogue(
-    'Good—you teamed up with the court mage and the knight. Head through the north archway into Second District. A massive armored Heartless has been prowling the Fountain Plaza.',
-    { speaker = 'Leon', portrait = 'textures/portraits/leon.png' }
-  )
+  pixos.show_dialogue('Good—you teamed up with the court mage and the knight. Head through this north archway into Second District. Guard Armor is prowling the Fountain Plaza—and Soldiers & Red Nocturnes are out in force.', { speaker = 'Leon', portrait = 'textures/portraits/leon.png' })
 else
-  pixos.show_dialogue(
-    'The Keyblade chose you, Sora. Those pitch-black creatures are Heartless—drawn to the darkness in people\'s hearts. Go meet the two travelers at the east cafe before venturing into Second District.',
-    { speaker = 'Leon', portrait = 'textures/portraits/leon.png' }
-  )
+  pixos.show_dialogue('The Keyblade chose you, Sora. Meet the two travelers at the east cafe before venturing into Second District.', { speaker = 'Leon', portrait = 'textures/portraits/leon.png' })
 end
 

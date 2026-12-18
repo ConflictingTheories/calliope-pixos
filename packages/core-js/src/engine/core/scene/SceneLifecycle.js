@@ -37,7 +37,6 @@ const LEGAL = {
 };
 
 /**
- * Executes dispose handle.
  * @param {*} handle - Handle.
  */
 function disposeHandle(handle) {
@@ -85,7 +84,6 @@ export class LifecycleTracker {
   }
 
   /**
-   * Executes track.
    * @param {string} kind - Kind.
    * @param {*} ref - Ref.
    * @returns {{ kind: any, ref: any }}
@@ -97,7 +95,6 @@ export class LifecycleTracker {
   }
 
   /**
-   * Executes untrack.
    * @param {*} handle - Handle.
    */
   untrack(handle) {
@@ -105,7 +102,6 @@ export class LifecycleTracker {
   }
 
   /**
-   * Executes track subscription.
    * @param {string} sub - Sub.
    */
   trackSubscription(sub) {
@@ -113,7 +109,6 @@ export class LifecycleTracker {
   }
 
   /**
-   * Executes track timer.
    * @param {string} id - ID.
    * @param {boolean} [interval] - Interval.
    */
@@ -122,7 +117,6 @@ export class LifecycleTracker {
   }
 
   /**
-   * Executes track gpu.
    * @param {*} resource - Resource.
    */
   trackGpu(resource) {
@@ -130,7 +124,6 @@ export class LifecycleTracker {
   }
 
   /**
-   * Executes track audio.
    * @param {*} resource - Resource.
    */
   trackAudio(resource) {
@@ -161,7 +154,6 @@ export class SceneLifecycle {
   }
 
   /**
-   * Executes on transition.
    * @param {Function} fn - Fn.
    * @returns {Function}
    */
@@ -200,9 +192,6 @@ export class SceneLifecycle {
   load() {
     return this.transition('loading');
   }
-  /**
-   * Executes ready.
-   */
   ready() {
     return this.transition('ready');
   }
@@ -224,17 +213,11 @@ export class SceneLifecycle {
   resume() {
     return this.transition('running');
   }
-  /**
-   * Executes unload.
-   */
   unload() {
     this.transition('unloading');
     return this.transition('unloaded');
   }
 
-  /**
-   * Executes tracked handles.
-   */
   get trackedHandles() {
     return this.tracker.count();
   }

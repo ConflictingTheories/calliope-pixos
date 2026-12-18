@@ -116,7 +116,7 @@ export default class ShadowManager {
 
   /**
    * Initializes the WebGL2 depth-only framebuffer and depth texture for shadow mapping.
-   * Gracefully sets `this.supported = false` if the context does not support depth FBOs.
+   * sets `this.supported = false` if the context does not support depth FBOs.
    * @returns {boolean}
    */
   init() {
@@ -482,7 +482,6 @@ export default class ShadowManager {
   }
 
   /**
-   * Resolves a reasonable world focus point from Camera state.
    * @private
    * @param {*} cam - Cam.
    * @param {number} [fallbackX] - Fallback x.
@@ -605,7 +604,7 @@ export default class ShadowManager {
     if (shaderProgram.uShadowMap) {
       gl.uniform1i(shaderProgram.uShadowMap, SHADOW_TEXTURE_UNIT);
     }
-    // Always restore TEXTURE0 so diffuse/sprite textures bind to unit 0 cleanly
+    // Always restore TEXTURE0 so diffuse/sprite textures bind to unit 0
     gl.activeTexture(gl.TEXTURE0 ?? 33984);
 
     if (shaderProgram.uLightSpaceMatrix) {

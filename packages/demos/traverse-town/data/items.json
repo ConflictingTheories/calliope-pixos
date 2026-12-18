@@ -24,12 +24,13 @@
     "name": "Brave Warrior Charm",
     "type": "accessory",
     "atkBonus": 12,
-    "description": "Cid’s finest Traverse Town charm (+12 ATK)."
+    "description": "Cid’s finest Traverse Town charm (+30 Keyblade DMG)."
   },
   {
-    "id": "starlight_charm",
-    "name": "Starlight Keychain",
-    "type": "key",
-    "description": "Proof of sealing the Keyhole of Traverse Town."
+    "id": "oathkeeper_charm",
+    "name": "Wayfinder Promise",
+    "type": "accessory",
+    "atkBonus": 25,
+    "description": "Kairi’s warm light (+25 DMG & +20 Max MP)."
   }
 ]

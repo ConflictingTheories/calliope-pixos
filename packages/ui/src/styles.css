@@ -7,9 +7,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-family: var(--px-font-sans, var(--font-sans, 'Inter', system-ui, sans-serif));
+  font-family: var(--px-font-sans, var(--px-font-sans, 'Inter', system-ui, sans-serif));
   font-weight: 600;
-  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
   border: 1px solid transparent;
   cursor: pointer;
   transition:
@@ -30,7 +30,7 @@
 }
 
 .ps-btn:focus-visible {
-  outline: 2px solid var(--px-brand-secondary, var(--color-secondary));
+  outline: 2px solid var(--px-brand-secondary, var(--px-brand-secondary));
   outline-offset: 2px;
 }
 
@@ -55,43 +55,43 @@
 }
 
 .ps-btn-primary {
-  background: var(--px-brand-primary, var(--color-primary));
-  color: var(--px-text-inverse, var(--color-on-brand-primary));
-  border-color: var(--px-brand-primary, var(--color-primary));
+  background: var(--px-brand-primary, var(--px-brand-primary));
+  color: var(--px-text-inverse, var(--px-text-inverse));
+  border-color: var(--px-brand-primary, var(--px-brand-primary));
 }
 
 .ps-btn-primary:hover:not(:disabled) {
-  background: var(--px-brand-primary-hover, var(--color-primary-light));
+  background: var(--px-brand-primary-hover, var(--px-brand-primary-hover));
 }
 
 .ps-btn-secondary {
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  color: var(--px-text-primary, var(--color-text-primary));
-  border-color: var(--px-border-default, var(--color-border-default));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  color: var(--px-text-primary, var(--px-text-primary));
+  border-color: var(--px-border-default, var(--px-border-default));
 }
 
 .ps-btn-secondary:hover:not(:disabled) {
-  background: var(--px-bg-hover, var(--color-bg-hover));
-  border-color: var(--px-brand-secondary, var(--color-secondary));
+  background: var(--px-bg-hover, var(--px-bg-hover));
+  border-color: var(--px-brand-secondary, var(--px-brand-secondary));
 }
 
 .ps-btn-ghost {
   background: transparent;
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
 }
 
 .ps-btn-ghost:hover:not(:disabled) {
-  background: var(--px-bg-subtle, var(--color-bg-hover));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-subtle, var(--px-bg-hover));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-btn-danger {
-  background: var(--px-error, var(--color-error));
+  background: var(--px-error, var(--px-error));
   color: var(--px-text-on-accent, white);
 }
 
 .ps-btn-danger:hover:not(:disabled) {
-  background: var(--px-error-dark, var(--color-error));
+  background: var(--px-error-dark, var(--px-error));
 }
 
 .ps-btn-block {
@@ -101,17 +101,17 @@
 
 .ps-btn-subtle {
   background: transparent;
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-btn-subtle:hover:not(:disabled) {
-  background: var(--px-bg-muted, var(--color-bg-hover));
+  background: var(--px-bg-muted, var(--px-bg-hover));
 }
 
 .ps-btn-link {
   background: transparent;
   border-color: transparent;
-  color: var(--px-brand-secondary, var(--color-secondary));
+  color: var(--px-brand-secondary, var(--px-brand-secondary));
   padding-inline: 0;
 }
 
@@ -124,12 +124,12 @@
 }
 
 .ps-btn-color-green {
-  background: var(--px-success, var(--color-success));
+  background: var(--px-success, var(--px-success));
   color: var(--px-text-on-accent, white);
 }
 
 .ps-btn-color-red {
-  background: var(--px-error, var(--color-error));
+  background: var(--px-error, var(--px-error));
   color: var(--px-text-on-accent, white);
 }
 
@@ -154,10 +154,10 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
   border: 1px solid transparent;
   background: transparent;
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -168,8 +168,8 @@
 }
 
 .ps-btn-icon:hover {
-  background: var(--px-bg-muted, var(--color-bg-hover));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-muted, var(--px-bg-hover));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-btn-icon:active {
@@ -177,7 +177,7 @@
 }
 
 .ps-btn-icon:focus-visible {
-  outline: 2px solid var(--px-brand-secondary, var(--color-secondary));
+  outline: 2px solid var(--px-brand-secondary, var(--px-brand-secondary));
   outline-offset: 2px;
 }
 
@@ -185,10 +185,10 @@
   width: 100%;
   box-sizing: border-box;
   padding: 7px 10px;
-  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
-  border: 1px solid var(--px-border-default, var(--color-border-default));
-  background: var(--px-bg-base, var(--color-bg-base));
-  color: var(--px-text-primary, var(--color-text-primary));
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
+  border: 1px solid var(--px-border-default, var(--px-border-default));
+  background: var(--px-bg-base, var(--px-bg-base));
+  color: var(--px-text-primary, var(--px-text-primary));
   font-family: inherit;
   font-size: 13px;
   transition:
@@ -198,7 +198,7 @@
 
 .ps-input:focus {
   outline: none;
-  border-color: var(--px-brand-secondary, var(--color-secondary));
+  border-color: var(--px-brand-secondary, var(--px-brand-secondary));
   box-shadow: var(--px-focus-ring);
 }
 
@@ -228,7 +228,7 @@ textarea.ps-input {
 }
 
 .ps-input-error {
-  border-color: var(--px-error, var(--color-error));
+  border-color: var(--px-error, var(--px-error));
 }
 
 .ps-field {
@@ -241,22 +241,22 @@ textarea.ps-input {
 .ps-field-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-required {
-  color: var(--px-error, var(--color-error));
+  color: var(--px-error, var(--px-error));
   margin-left: 3px;
 }
 
 .ps-field-hint {
   font-size: 11px;
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
 }
 
 .ps-field-error {
   font-size: 11px;
-  color: var(--px-error-text, var(--color-error-text));
+  color: var(--px-error-text, var(--px-error-text));
 }
 
 @keyframes ps-fade-in {
@@ -288,8 +288,8 @@ textarea.ps-input {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: var(--z-modal, 1100);
-  font-family: var(--px-font-sans, var(--font-sans, 'Inter', system-ui, sans-serif));
+  z-index: 1000;
+  font-family: var(--px-font-sans, var(--px-font-sans, 'Inter', system-ui, sans-serif));
   animation: ps-fade-in var(--px-duration-fast, 110ms) var(--px-ease, ease);
 }
 
@@ -298,13 +298,13 @@ textarea.ps-input {
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  border-radius: var(--px-radius-md, var(--radius-lg, 10px));
-  background: var(--px-bg-surface, var(--color-bg-surface));
-  border: 1px solid var(--px-border-strong, var(--color-border-strong));
-  box-shadow: var(--px-shadow-lg, var(--elevation-4));
-  color: var(--px-text-primary, var(--color-text-primary));
-  font-family: var(--px-font-sans, var(--font-sans, 'Inter', system-ui, sans-serif));
-  font-size: var(--text-base, 13px);
+  border-radius: var(--px-radius-md, var(--px-radius-lg, 10px));
+  background: var(--px-bg-surface, var(--px-bg-surface));
+  border: 1px solid var(--px-border-strong, var(--px-border-strong));
+  box-shadow: var(--px-shadow-lg, var(--px-shadow-lg));
+  color: var(--px-text-primary, var(--px-text-primary));
+  font-family: var(--px-font-sans, var(--px-font-sans, 'Inter', system-ui, sans-serif));
+  font-size: 13px;
   line-height: 1.45;
   overflow: hidden;
   animation: ps-modal-pop var(--px-duration-base, 160ms) var(--px-ease, ease);
@@ -320,7 +320,7 @@ textarea.ps-input {
 .ps-modal code,
 .ps-modal pre,
 .ps-modal kbd {
-  font-family: var(--px-font-mono, var(--font-mono, ui-monospace, monospace));
+  font-family: var(--px-font-mono, var(--px-font-mono, ui-monospace, monospace));
 }
 
 .ps-modal-wide {
@@ -332,8 +332,8 @@ textarea.ps-input {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  border-bottom: 1px solid var(--px-border-default, var(--color-border-default));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border-bottom: 1px solid var(--px-border-default, var(--px-border-default));
 }
 
 .ps-modal-header h2 {
@@ -342,7 +342,7 @@ textarea.ps-input {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-modal-body {
@@ -360,8 +360,8 @@ textarea.ps-input {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  border-top: 1px solid var(--px-border-default, var(--color-border-default));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border-top: 1px solid var(--px-border-default, var(--px-border-default));
 }
 
 .ps-empty {
@@ -372,7 +372,7 @@ textarea.ps-input {
   text-align: center;
   padding: 32px 20px;
   gap: 8px;
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
 }
 
 .ps-empty-icon {
@@ -383,7 +383,7 @@ textarea.ps-input {
 .ps-empty-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-empty-message {
@@ -399,40 +399,40 @@ textarea.ps-input {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: var(--px-bg-muted, var(--color-bg-elevated));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-muted, var(--px-bg-elevated));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-badge-primary {
-  background: var(--px-brand-primary, var(--color-brand-primary));
-  color: var(--px-text-inverse, var(--color-text-inverse));
+  background: var(--px-brand-primary, var(--px-brand-primary));
+  color: var(--px-text-inverse, var(--px-text-inverse));
 }
 
 .ps-badge-danger,
 .ps-badge-error {
-  background: var(--px-error-quiet, var(--color-error-quiet));
-  color: var(--px-error-text, var(--color-error-text));
+  background: var(--px-error-quiet, var(--px-error-quiet));
+  color: var(--px-error-text, var(--px-error-text));
 }
 
 .ps-badge-success {
-  background: var(--px-success-quiet, var(--color-success-quiet));
-  color: var(--px-success-text, var(--color-success-text));
+  background: var(--px-success-quiet, var(--px-success-quiet));
+  color: var(--px-success-text, var(--px-success-text));
 }
 
 .ps-badge-warning {
-  background: var(--px-warning-quiet, var(--color-warning-quiet));
-  color: var(--px-warning-text, var(--color-warning-text));
+  background: var(--px-warning-quiet, var(--px-warning-quiet));
+  color: var(--px-warning-text, var(--px-warning-text));
 }
 
 .ps-badge-info {
-  background: var(--px-brand-secondary-muted, var(--color-info-quiet));
-  color: var(--px-brand-secondary, var(--color-info-text));
+  background: var(--px-brand-secondary-muted, var(--px-info-quiet));
+  color: var(--px-brand-secondary, var(--px-info-text));
 }
 
 .ps-spinner {
   border-radius: 50%;
-  border: 2px solid var(--px-border-default, var(--color-border-default));
-  border-top-color: var(--px-brand-secondary, var(--color-secondary));
+  border: 2px solid var(--px-border-default, var(--px-border-default));
+  border-top-color: var(--px-brand-secondary, var(--px-brand-secondary));
   animation: ps-spin 0.75s linear infinite;
 }
 
@@ -478,7 +478,7 @@ textarea.ps-input {
 .ps-progress-info {
   font-size: 13px;
   font-weight: 500;
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
   min-width: 40px;
   text-align: right;
 }
@@ -487,27 +487,27 @@ textarea.ps-input {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: var(--px-bg-muted, var(--color-border-subtle));
+  background: var(--px-bg-muted, var(--px-border-subtle));
   overflow: hidden;
 }
 
 .ps-progress-fill {
   height: 100%;
-  background: var(--px-brand-secondary, var(--color-secondary));
+  background: var(--px-brand-secondary, var(--px-brand-secondary));
   border-radius: 999px;
   transition: width var(--px-duration-base, 160ms) var(--px-ease, ease);
 }
 
 .ps-progress-active .ps-progress-fill {
-  background: var(--px-brand-secondary, var(--color-secondary));
+  background: var(--px-brand-secondary, var(--px-brand-secondary));
 }
 
 .ps-progress-success .ps-progress-fill {
-  background: var(--px-success, var(--color-success));
+  background: var(--px-success, var(--px-success));
 }
 
 .ps-progress-fail .ps-progress-fill {
-  background: var(--px-error, var(--color-error));
+  background: var(--px-error, var(--px-error));
 }
 
 .ps-progress-vertical {
@@ -530,9 +530,9 @@ textarea.ps-input {
 .ps-panel {
   display: flex;
   flex-direction: column;
-  border-radius: var(--px-radius-sm, var(--radius-lg, 8px));
-  background: var(--px-bg-surface, var(--color-bg-surface));
-  border: 1px solid var(--px-border-subtle, var(--color-border-subtle));
+  border-radius: var(--px-radius-sm, var(--px-radius-lg, 8px));
+  background: var(--px-bg-surface, var(--px-bg-surface));
+  border: 1px solid var(--px-border-subtle, var(--px-border-subtle));
   overflow: hidden;
 }
 
@@ -541,7 +541,7 @@ textarea.ps-input {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--px-border-subtle, var(--color-border-subtle));
+  border-bottom: 1px solid var(--px-border-subtle, var(--px-border-subtle));
 }
 
 .ps-panel-collapse-trigger {
@@ -560,7 +560,7 @@ textarea.ps-input {
 }
 
 .ps-panel-collapse-trigger:focus-visible {
-  outline: 2px solid var(--px-brand-secondary, var(--color-secondary));
+  outline: 2px solid var(--px-brand-secondary, var(--px-brand-secondary));
   outline-offset: 2px;
   border-radius: var(--px-radius-xs, 4px);
 }
@@ -569,11 +569,11 @@ textarea.ps-input {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-panel-bordered {
-  border-color: var(--px-border-default, var(--color-border-default));
+  border-color: var(--px-border-default, var(--px-border-default));
 }
 
 .ps-panel-shaded {
@@ -596,7 +596,7 @@ textarea.ps-input {
 .ps-tabs__wrap {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
+  gap: 8px;
   min-width: 0;
 }
 
@@ -607,7 +607,7 @@ textarea.ps-input {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--px-border-subtle, var(--color-border-subtle));
+  border-bottom: 1px solid var(--px-border-subtle, var(--px-border-subtle));
 }
 
 .ps-tabs::-webkit-scrollbar {
@@ -623,7 +623,7 @@ textarea.ps-input {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -635,12 +635,12 @@ textarea.ps-input {
 
 .ps-tab:hover:not(:disabled),
 .ps-tabs__tab:hover:not(:disabled) {
-  color: var(--px-text-primary, var(--color-text-primary));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-tab:focus-visible,
 .ps-tabs__tab:focus-visible {
-  outline: 2px solid var(--px-brand-secondary, var(--color-secondary));
+  outline: 2px solid var(--px-brand-secondary, var(--px-brand-secondary));
   outline-offset: -2px;
 }
 
@@ -652,16 +652,16 @@ textarea.ps-input {
 
 .ps-tab-active,
 .ps-tabs__tab.is-active {
-  color: var(--px-brand-secondary, var(--color-secondary));
-  border-bottom-color: var(--px-brand-secondary, var(--color-secondary));
+  color: var(--px-brand-secondary, var(--px-brand-secondary));
+  border-bottom-color: var(--px-brand-secondary, var(--px-brand-secondary));
 }
 
 .ps-tabs__badge {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--px-bg-muted, var(--color-bg-active));
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  background: var(--px-bg-muted, var(--px-bg-active));
+  color: var(--px-text-secondary, var(--px-text-secondary));
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
@@ -679,9 +679,9 @@ textarea.ps-input {
 .ps-tabs--segmented {
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--px-border-default, var(--color-border-default));
-  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
-  background: var(--px-bg-base, var(--color-bg-base));
+  border: 1px solid var(--px-border-default, var(--px-border-default));
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
+  background: var(--px-bg-base, var(--px-bg-base));
 }
 
 .ps-tabs--segmented .ps-tabs__tab {
@@ -691,8 +691,8 @@ textarea.ps-input {
 }
 
 .ps-tabs--segmented .ps-tabs__tab.is-active {
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 /* Keyboard-accessible Tooltip with optional shortcut keycap */
@@ -706,15 +706,15 @@ textarea.ps-input {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  z-index: var(--z-tooltip, 1300);
+  z-index: 1200;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
   border-radius: var(--px-radius-sm, 6px);
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  border: 1px solid var(--px-border-strong, var(--color-border-strong));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border: 1px solid var(--px-border-strong, var(--px-border-strong));
+  color: var(--px-text-primary, var(--px-text-primary));
   box-shadow: var(--px-shadow-md);
   font-size: 11px;
   font-weight: 500;
@@ -748,9 +748,9 @@ textarea.ps-input {
 .ps-tooltip__kbd {
   padding: 1px 5px;
   border-radius: var(--px-radius-xs, 4px);
-  background: var(--px-bg-base, var(--color-bg-base));
-  border: 1px solid var(--px-border-default, var(--color-border-default));
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  background: var(--px-bg-base, var(--px-bg-base));
+  border: 1px solid var(--px-border-default, var(--px-border-default));
+  color: var(--px-text-secondary, var(--px-text-secondary));
   font-family: var(--px-font-mono, monospace);
   font-size: 10px;
 }
@@ -759,10 +759,10 @@ textarea.ps-input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
   border: 1px solid transparent;
   background: transparent;
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
   cursor: pointer;
 }
 
@@ -793,14 +793,14 @@ textarea.ps-input {
 
 .ps-icon-btn:hover,
 .ps-icon-btn-active {
-  background: var(--px-bg-muted, var(--color-bg-hover));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-muted, var(--px-bg-hover));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-divider {
   height: 1px;
   width: 100%;
-  background: var(--px-border-subtle, var(--color-border-subtle));
+  background: var(--px-border-subtle, var(--px-border-subtle));
 }
 
 .ps-divider-vertical {
@@ -821,11 +821,11 @@ textarea.ps-input {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--px-border-subtle, var(--color-border-subtle));
+  background: var(--px-border-subtle, var(--px-border-subtle));
 }
 
 .ps-divider-text {
-  color: var(--px-text-secondary, var(--color-text-secondary));
+  color: var(--px-text-secondary, var(--px-text-secondary));
   font-size: 12px;
 }
 
@@ -835,25 +835,25 @@ textarea.ps-input {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: var(--px-radius-sm, var(--radius-md, 6px));
+  border-radius: var(--px-radius-sm, var(--px-radius-md, 6px));
   font-size: 13px;
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  border: 1px solid var(--px-border-default, var(--color-border-default));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border: 1px solid var(--px-border-default, var(--px-border-default));
+  color: var(--px-text-primary, var(--px-text-primary));
   box-shadow: var(--px-shadow-md);
   animation: ps-modal-pop var(--px-duration-base, 160ms) var(--px-ease, ease);
 }
 
 .ps-toast-success {
-  border-color: var(--px-success, var(--color-success));
+  border-color: var(--px-success, var(--px-success));
 }
 
 .ps-toast-warning {
-  border-color: var(--px-warning, var(--color-warning));
+  border-color: var(--px-warning, var(--px-warning));
 }
 
 .ps-toast-error {
-  border-color: var(--px-error, var(--color-error));
+  border-color: var(--px-error, var(--px-error));
 }
 
 .ps-toast-close {
@@ -872,8 +872,8 @@ textarea.ps-input {
   width: 100%;
   min-height: 0;
   min-width: 0;
-  background: var(--px-bg-base, var(--color-bg-base));
-  color: var(--px-text-primary, var(--color-text-primary));
+  background: var(--px-bg-base, var(--px-bg-base));
+  color: var(--px-text-primary, var(--px-text-primary));
 }
 
 .ps-tool-header {
@@ -883,8 +883,8 @@ textarea.ps-input {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  border-bottom: 1px solid var(--px-border-default, var(--color-border-default));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border-bottom: 1px solid var(--px-border-default, var(--px-border-default));
 }
 
 .ps-tool-header h2 {
@@ -896,8 +896,8 @@ textarea.ps-input {
 
 .ps-tool-toolbar {
   flex: 0 0 auto;
-  border-bottom: 1px solid var(--px-border-subtle, var(--color-border-subtle));
-  background: var(--px-bg-surface, var(--color-bg-surface));
+  border-bottom: 1px solid var(--px-border-subtle, var(--px-border-subtle));
+  background: var(--px-bg-surface, var(--px-bg-surface));
 }
 
 .ps-tool-body {
@@ -917,8 +917,8 @@ textarea.ps-input {
 
 .ps-tool-inspector {
   flex: 0 0 300px;
-  border-left: 1px solid var(--px-border-default, var(--color-border-default));
-  background: var(--px-bg-surface, var(--color-bg-surface));
+  border-left: 1px solid var(--px-border-default, var(--px-border-default));
+  background: var(--px-bg-surface, var(--px-bg-surface));
   overflow-y: auto;
   padding: 14px 16px;
 }
@@ -930,8 +930,8 @@ textarea.ps-input {
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--px-bg-elevated, var(--color-bg-elevated));
-  border-top: 1px solid var(--px-border-default, var(--color-border-default));
+  background: var(--px-bg-elevated, var(--px-bg-elevated));
+  border-top: 1px solid var(--px-border-default, var(--px-border-default));
 }
 
 @media (prefers-reduced-motion: reduce) {

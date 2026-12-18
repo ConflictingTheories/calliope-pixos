@@ -80,7 +80,6 @@ class MemExpr extends String {
   }
 
   /**
-   * Handles value of.
    * @returns {string}
    */
   public valueOf(): string {
@@ -120,7 +119,6 @@ const BIN_OP_MAP = {
 let asyncMode = false;
 
 /**
- * Handles generate.
  * @param {HTMLElement} node - Node.
  * @returns {string|MemExpr}
  */
@@ -463,7 +461,6 @@ const parseBody = (node: Block, header = ''): string => {
 };
 
 /**
- * Handles expression.
  * @param {HTMLElement} node - Node.
  * @returns {string}
  */
@@ -580,7 +577,6 @@ const isCallExpression = (
 };
 
 /**
- * Handles expression returns array.
  * @param {HTMLElement} node - Node.
  * @returns {boolean}
  */
@@ -691,9 +687,6 @@ const checkGoto = (ast: luaparse.Chunk): void => {
     gotoScope = getNextGotoScope();
     gotoScopeMap.set(gotoScope, parent);
   }
-  /**
-   * Handles destroy goto scope.
-   */
   function destroyGotoScope(): void {
     gotoScope = gotoScopeMap.get(gotoScope);
   }
@@ -728,7 +721,6 @@ const checkGoto = (ast: luaparse.Chunk): void => {
 };
 
 /**
- * Handles visit node.
  * @param {HTMLElement} node - Node.
  * @param {(node: luaparse.Node, prevScope: number, prevGoto: number) => void} visitProp - Visit prop.
  * @param {number} nextScope - Next scope.

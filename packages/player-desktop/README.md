@@ -8,7 +8,7 @@ Electron desktop player and standalone distribution wrapper for PixoSpritz `.pxz
 
 ### Standalone Bundled Game Mode
 
-Place a `.pxz` package at `packages/player-desktop/assets/game.pxz` before running `electron-builder`. At startup, `main.cjs` detects `assets/game.pxz`, automatically infers standalone mode to hide the package chooser chrome, and boots straight into the bundled game — suitable for itch.io, Steam, and direct desktop builds.
+Place a `.pxz` package at `assets/game.pxz` (inside `packages/player-desktop/`, supplied at bundle time) before running `electron-builder`. At startup, `main.cjs` detects `assets/game.pxz`, automatically infers standalone mode to hide the package chooser chrome, and boots straight into the bundled game — suitable for itch.io, Steam, and direct desktop builds.
 
 ### Interactive Player Mode
 

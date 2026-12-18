@@ -25,6 +25,7 @@ import ThemeControlsPanel from './ThemeControlsPanel.jsx';
 import HudLayoutPanel from './HudLayoutPanel.jsx';
 import HudStagePreview from './HudStagePreview.jsx';
 import './hud-editor.css';
+import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
 /**
  * @param {{ manifest?: Record<string, any>, onSaveManifest?: Function, onSaveUiTheme?: Function, tabId?: string }} props - Component props.
@@ -181,12 +182,7 @@ export default function HudEditorTool({
       2
     );
     const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'pixos-hud-theme.json';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, 'pixos-hud-theme.json');
     setIoNotice('Exported pixos-hud-theme.json');
   };
 

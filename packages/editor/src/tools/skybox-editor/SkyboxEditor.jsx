@@ -57,7 +57,6 @@ main {
 }`;
 
 /**
- * Handles norm RGB to hex.
  * @param {*} rgb - RGB.
  * @returns {string}
  */
@@ -74,7 +73,6 @@ function normRgbToHex(rgb) {
 }
 
 /**
- * Handles hex to norm RGB.
  * @param {*} hex - Hex.
  * @returns {number[]}
  */

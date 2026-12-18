@@ -305,7 +305,7 @@ export default class Sprite extends Loadable {
 
     // Honor sprite anchor (default [0.5, 1.0]) so sprites with transparent bottom
     // padding (e.g. anchor: [0.5, 0.92]) rest their visible feet flush at z = 0
-    // and pivot cleanly around x = 0, y = 0 across all camera & shadow-pass angles.
+    // and pivot around x = 0, y = 0 across all camera & shadow-pass angles.
     const anchorX =
       Array.isArray(this.anchor) && Number.isFinite(Number(this.anchor[0]))
         ? Number(this.anchor[0])
@@ -381,7 +381,7 @@ export default class Sprite extends Loadable {
 
   /**
    * Plays a named animation pose (Sprite Schema v2) with optional completion callback.
-   * Falls back gracefully on v1 sprites.
+   * Falls back on v1 sprites.
    * @param {string} name
    * @param {object} [opts]
    */
@@ -389,20 +389,15 @@ export default class Sprite extends Loadable {
     return this.carrying;
   }
   /**
-   * Executes carried unit.
    * @param {*} val - Val.
    */
   set carriedUnit(val) {
     this.carrying = val;
   }
-  /**
-   * Executes carrier unit.
-   */
   get carrierUnit() {
     return this.carriedBy;
   }
   /**
-   * Executes carrier unit.
    * @param {*} val - Val.
    */
   set carrierUnit(val) {

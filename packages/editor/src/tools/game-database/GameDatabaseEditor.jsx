@@ -1,3 +1,4 @@
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Button, ToolInspectorLayout } from '@pixospritz/ui';
@@ -288,7 +289,6 @@ const TABLE_SCHEMAS = {
 };
 
 /**
- * Executes detect table key.
  * @param {string} filePath - File path.
  * @param {*} initialData - Initial data.
  * @returns {string}
@@ -859,18 +859,7 @@ export default function GameDatabaseEditor({
     );
   }, [effectivePath, dirty]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      const tabId = e?.detail?.tabId;
-      if (tabId && effectivePath && tabId !== effectivePath) return;
-      if (dirty) {
-        const p = Promise.resolve(handleSave());
-        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
-      }
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, effectivePath, handleSave]);
+  useShellSave(effectivePath, () => (dirty ? handleSave() : undefined));
 
   const resolveCrossRef = (field, val) => {
     if (!val || typeof val !== 'string') return null;

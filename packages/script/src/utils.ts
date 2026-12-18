@@ -21,7 +21,6 @@ const FLOATING_POINT_PATTERN = /^[-+]?[0-9]*\.?([0-9]+([eE][-+]?[0-9]+)?)?$/;
 const HEXIDECIMAL_CONSTANT_PATTERN = /^(-)?0x([0-9a-fA-F]*)\.?([0-9a-fA-F]*)$/;
 
 /**
- * Handles type.
  * @param {number} v - V.
  * @returns {string}
  */
@@ -45,7 +44,6 @@ function type(v: LuaType): 'string' | 'number' | 'boolean' | 'function' | 'nil' 
 }
 
 /**
- * Handles tostring.
  * @param {number} v - V.
  * @returns {string}
  */
@@ -64,7 +62,6 @@ function tostring(v: LuaType): string {
   return coerceToString(v);
 
   /**
-   * Handles val to str.
    * @param {number} v - V.
    * @param {string} prefix - Prefix.
    * @returns {string}
@@ -81,7 +78,6 @@ function tostring(v: LuaType): string {
 
 /* translate a relative string position: negative means back from end */
 /**
- * Handles posrelat.
  * @param {number} pos - Pos.
  * @param {number} len - Len.
  * @returns {number}
@@ -183,7 +179,6 @@ function coerceToString(val: LuaType, errorMessage?: string): string {
 }
 
 /**
- * Handles coerce arg.
  * @param {LuaType} value - Value.
  * @param {(val: LuaType, errorMessage?: string) => T} coerceFunc - Coerce func.
  * @param {'number' | 'string'} typ - Typ.
@@ -202,7 +197,6 @@ function coerceArg<T>(
 }
 
 /**
- * Handles coerce arg to number.
  * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
@@ -213,7 +207,6 @@ function coerceArgToNumber(value: LuaType, funcName: string, index: number): num
 }
 
 /**
- * Handles coerce arg to string.
  * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
@@ -224,7 +217,6 @@ function coerceArgToString(value: LuaType, funcName: string, index: number): str
 }
 
 /**
- * Handles coerce arg to table.
  * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
@@ -240,7 +232,6 @@ function coerceArgToTable(value: LuaType, funcName: string, index: number): Tabl
 }
 
 /**
- * Handles coerce arg to function.
  * @param {LuaType} value - Value.
  * @param {string} funcName - Func name.
  * @param {number} index - Index.
@@ -256,7 +247,6 @@ function coerceArgToFunction(value: LuaType, funcName: string, index: number): F
 }
 
 /**
- * Handles ensure array.
  * @param {T | T[]} value - Value.
  * @returns {T[]}
  */

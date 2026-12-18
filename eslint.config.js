@@ -358,18 +358,14 @@ export default [
     },
   },
   {
-    // react-hooks/exhaustive-deps is referenced via inline eslint-disable comments,
-    // but eslint-plugin-react-hooks is not a dependency. Register it as a no-op so
-    // the directive resolves instead of erroring with "Definition for rule ... not found".
-    plugins: {
-      'react-hooks': {
-        rules: {
-          'exhaustive-deps': { create: () => ({}) },
-        },
-      },
-    },
+    files: ['packages/editor/src/**/*.{js,jsx}'],
     rules: {
-      'react-hooks/exhaustive-deps': 'off',
+      'no-restricted-globals': [
+        'error',
+        { name: 'confirm', message: 'Use useConfirm() instead of native confirm().' },
+        { name: 'alert', message: 'Use useToast() instead of native alert().' },
+        { name: 'prompt', message: 'Use a Modal input instead of native prompt().' },
+      ],
     },
   },
   {

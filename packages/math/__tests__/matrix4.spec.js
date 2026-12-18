@@ -242,7 +242,7 @@ describe('Vector operations', () => {
     const v = [0.0000001, 0, 0];
     const result = normalize(v);
 
-    // Should handle very small vectors gracefully
+    // Should handle very small vectors
     expect(result[0] !== Infinity).toBeTruthy();
   });
 });

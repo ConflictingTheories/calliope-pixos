@@ -146,7 +146,7 @@ export default class NetworkManager {
   }
 
   /**
-   * Safely stringify an object for logging (avoids circular refs).
+   * stringify an object for logging (avoids circular refs).
    * @param {any} obj
    * @returns {string}
    */
@@ -216,7 +216,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle message.
    * @param {string} message - The raw message string.
    */
   handleMessage(message) {
@@ -354,7 +353,7 @@ export default class NetworkManager {
    */
   loadZone(zoneId, zone) {
     const zoneData = zone.getZoneData ? zone.getZoneData() : zone;
-    // Try to remove circular references safely; fall back to a minimal payload if needed
+    // Try to remove circular references; fall back to a minimal payload if needed
     let cleanZoneData;
     try {
       cleanZoneData = JSON.parse(JSON.stringify(zoneData));
@@ -495,7 +494,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session created.
    * @param {Object} payload - Payload.
    */
   handleSessionCreated(payload) {
@@ -504,7 +502,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session joined.
    * @param {Object} payload - Payload.
    */
   handleSessionJoined(payload) {
@@ -513,7 +510,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session left.
    * @param {Object} payload - Payload.
    */
   handleSessionLeft(payload) {
@@ -522,7 +518,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session ended.
    * @param {Object} payload - Payload.
    */
   handleSessionEnded(payload) {
@@ -531,7 +526,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session list.
    * @param {Object} payload - Payload.
    */
   handleSessionList(payload) {
@@ -539,7 +533,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session participant joined.
    * @param {Object} payload - Payload.
    */
   handleSessionParticipantJoined(payload) {
@@ -547,7 +540,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session participant left.
    * @param {Object} payload - Payload.
    */
   handleSessionParticipantLeft(payload) {
@@ -555,7 +547,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session commentary.
    * @param {Object} payload - Payload.
    */
   handleSessionCommentary(payload) {
@@ -563,7 +554,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session cue.
    * @param {Object} payload - Payload.
    */
   handleSessionCue(payload) {
@@ -571,7 +561,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle session role changed.
    * @param {Object} payload - Payload.
    */
   handleSessionRoleChanged(payload) {
@@ -640,7 +629,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle zone loaded.
    * @param {object} payload - The payload containing zoneId.
    */
   handleZoneLoaded(payload) {
@@ -650,7 +638,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle zone joined.
    * @param {object} payload - The payload containing zoneId and players.
    */
   handleZoneJoined(payload) {
@@ -681,7 +668,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle zone change.
    * @param {object} payload - The payload containing zoneId.
    */
   handleZoneChange(payload) {
@@ -771,7 +757,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle player joined.
    * @param {object} payload - The payload containing client info.
    */
   handlePlayerJoined(payload) {
@@ -802,7 +787,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle player left.
    * @param {object} payload - The payload containing clientId.
    */
   handlePlayerLeft(payload) {
@@ -832,7 +816,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle players update.
    * @param {object} payload - The payload containing updated players list.
    */
   handlePlayersUpdate(payload) {
@@ -881,7 +864,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle action.
    * @param {object} payload - The payload containing action details.
    */
   handleAction(payload) {
@@ -924,7 +906,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle zone state.
    * @param {object} payload - The payload containing zoneId and sprites.
    */
   handleZoneState(payload) {
@@ -1008,7 +989,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle avatar update.
    * @param {object} payload - The payload containing clientId and avatar data.
    */
   handleAvatarUpdate(payload) {
@@ -1080,7 +1060,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Handles incoming turn commits from peers and dispatches them to engine/UI listeners.
    * @param {object} payload
    */
   handleTurnCommit(payload) {
@@ -1115,7 +1094,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Executes handle vote.
    * @param {object} payload
    */
   handleVote(payload) {
@@ -1171,7 +1149,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Handles incoming shared-data broadcasts from peers.
    * @param {object} payload
    */
   handleSharedDataUpload(payload) {
@@ -1195,7 +1172,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Handles incoming persisted shared-data lists from the server and caches them locally.
    * @param {object} payload
    * @returns {Array<any>}
    */
@@ -1258,7 +1234,6 @@ export default class NetworkManager {
   }
 
   /**
-   * Handles incoming game-defined custom events from peers.
    * @param {object} payload
    */
   handleCustomEvent(payload) {

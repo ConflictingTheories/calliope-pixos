@@ -28,7 +28,6 @@ export function parseVec(raw, fallback) {
 }
 
 /**
- * Executes handle camera command.
  * @param {PxcPlayer} player - Player.
  * @param {string} subcmd - Subcmd.
  * @param {{ map?: any }} [params] - Params.
@@ -201,7 +200,6 @@ export async function handleCameraCommand(player, subcmd, params = [], args = {}
 }
 
 /**
- * Executes handle effect command.
  * @param {PxcPlayer} player - Player.
  * @param {string} subcmd - Subcmd.
  * @param {Array} [params] - Params.
@@ -256,7 +254,6 @@ export function handleEffectCommand(player, subcmd, params = [], args = {}) {
 export { ATMOSPHERE_PRESETS, ATMOSPHERE_ALIASES };
 
 /**
- * Executes handle fog command.
  * @param {PxcPlayer} player - Player.
  * @param {boolean} enabled - Enabled.
  * @param {{ color?: string, near?: any, far?: any }} [args] - Args.
@@ -277,7 +274,6 @@ export function handleFogCommand(player, enabled, args = {}) {
 }
 
 /**
- * Executes handle bloom command.
  * @param {PxcPlayer} player - Player.
  * @param {boolean} enabled - Enabled.
  * @param {{ threshold?: any, intensity?: any, radius?: number, duration?: number }} [args] - Args.
@@ -303,7 +299,6 @@ export function handleBloomCommand(player, enabled, args = {}) {
 }
 
 /**
- * Executes handle focal command.
  * @param {PxcPlayer} player - Player.
  * @param {boolean} enabled - Enabled.
  * @param {{ y?: number, focusY?: any, range?: any, focusRange?: any, [key: string]: any }} [args] - Args.
@@ -331,7 +326,6 @@ export function handleFocalCommand(player, enabled, args = {}) {
 }
 
 /**
- * Executes handle atmosphere command.
  * @param {PxcPlayer} player - Player.
  * @param {*} preset - Preset.
  * @param {Object} [args] - Args.
@@ -381,7 +375,6 @@ export function handleAtmosphereCommand(player, preset, args = {}) {
 }
 
 /**
- * Executes handle skybox command.
  * @param {PxcPlayer} player - Player.
  * @param {string} shaderName - Shader name.
  * @param {{ timeScale?: number, speed?: number, tint?: any, density?: any, sunDir?: any }} [args] - Args.
@@ -403,7 +396,6 @@ export async function handleSkyboxCommand(player, shaderName, args = {}) {
 }
 
 /**
- * Executes handle light command.
  * @param {PxcPlayer} player - Player.
  * @param {string} subcmd - Subcmd.
  * @param {string} id - ID.

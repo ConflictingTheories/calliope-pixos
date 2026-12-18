@@ -274,22 +274,17 @@ export default class GLEngine {
   }
 
   /**
-   * Executes active pixel effects.
    * @param {*} value - Value.
    */
   set _activePixelEffects(value) {
     this.pixelVfxRenderer.activeEffects = Array.isArray(value) ? value : [];
   }
 
-  /**
-   * Handles pixel VFX frame.
-   */
   get _pixelVfxFrame() {
     return this.pixelVfxRenderer.frame;
   }
 
   /**
-   * Handles pixel VFX frame.
    * @param {*} value - Value.
    */
   set _pixelVfxFrame(value) {
@@ -297,7 +292,6 @@ export default class GLEngine {
   }
 
   /**
-   * Resolves pixel VFX anchor.
    * @param {Object} entry - Entry.
    * @param {*} frameW - Frame w.
    * @param {*} frameH - Frame h.
@@ -1043,7 +1037,7 @@ export default class GLEngine {
   }
 
   /**
-   * Stops the main render loop and releases input/audio/particle listeners cleanly.
+   * Stops the main render loop and releases input/audio/particle listeners.
    */
   close() {
     if (this.requestId) {

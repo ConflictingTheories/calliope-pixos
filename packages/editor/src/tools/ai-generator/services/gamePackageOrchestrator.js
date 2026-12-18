@@ -53,7 +53,6 @@ class AssetTracker {
   }
 
   /**
-   * Executes mark generated.
    * @param {string} assetType - Asset type.
    * @param {string} path - Path.
    */
@@ -73,7 +72,6 @@ class AssetTracker {
   }
 
   /**
-   * Executes mark failed.
    * @param {string} assetType - Asset type.
    * @param {Error} error - Error.
    */

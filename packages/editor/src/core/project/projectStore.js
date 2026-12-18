@@ -45,7 +45,7 @@ export class ProjectStore {
     this.projectName = '';
     /** @type {Map<string, OpenDocument>} */
     this.documents = new Map();
-    /** @type {Set<string>} Dirty paths reported by direct (non-store) tools (ED-04) */
+    /** @type {Set<string>} Dirty paths reported by direct (non-store) tools */
     this.externalDirtyPaths = new Set();
     this.revisionCounter = REVISION_START;
     /** @type {Map<string, Set<Function>>} */
@@ -76,7 +76,6 @@ export class ProjectStore {
 
   // ---------------------------------------------------------- events
   /**
-   * Executes on.
    * @param {Event} event - Event.
    * @param {Function} fn - Fn.
    * @returns {Function}
@@ -176,7 +175,6 @@ export class ProjectStore {
   }
 
   /**
-   * Executes mark save error.
    * @param {string} path - Path.
    * @param {Error} error - Error.
    */
@@ -287,7 +285,6 @@ export class ProjectStore {
   }
 
   /**
-   * Executes snapshot.
    * @returns {{ projectId: any, projectName: any, documents: any }}
    */
   snapshot() {

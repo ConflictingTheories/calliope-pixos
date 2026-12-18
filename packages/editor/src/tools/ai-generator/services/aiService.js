@@ -217,14 +217,35 @@ export class AIService {
   }
 
   /**
-   * Load configuration from localStorage
+   * Load configuration from localStorage (non-secret settings) and sessionStorage (API key).
    */
   loadConfig() {
     try {
       const saved = localStorage.getItem('pixospritz-ai-config');
       if (saved) {
         const parsed = JSON.parse(saved);
+        // Migrate any legacy plaintext apiKey out of localStorage into session-only memory
+        if (parsed && typeof parsed.apiKey === 'string' && parsed.apiKey) {
+          try {
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.setItem('pixospritz-ai-key', parsed.apiKey);
+            }
+          } catch {
+            // sessionStorage unavailable
+          }
+          const legacyKey = parsed.apiKey;
+          delete parsed.apiKey;
+          localStorage.setItem('pixospritz-ai-config', JSON.stringify(parsed));
+          this.config = { ...this.config, ...parsed, apiKey: legacyKey };
+          return;
+        }
         this.config = { ...this.config, ...parsed };
+      }
+      if (typeof sessionStorage !== 'undefined') {
+        const sessionKey = sessionStorage.getItem('pixospritz-ai-key');
+        if (sessionKey) {
+          this.config.apiKey = sessionKey;
+        }
       }
     } catch {
       // Failed to load AI config, use defaults
@@ -232,11 +253,19 @@ export class AIService {
   }
 
   /**
-   * Save configuration to localStorage
+   * Persist non-secret configuration to localStorage and keep API keys session-only.
    */
   saveConfig() {
     try {
-      localStorage.setItem('pixospritz-ai-config', JSON.stringify(this.config));
+      const { apiKey, ...nonSecretConfig } = this.config;
+      localStorage.setItem('pixospritz-ai-config', JSON.stringify(nonSecretConfig));
+      if (typeof sessionStorage !== 'undefined') {
+        if (apiKey) {
+          sessionStorage.setItem('pixospritz-ai-key', apiKey);
+        } else {
+          sessionStorage.removeItem('pixospritz-ai-key');
+        }
+      }
     } catch {
       // Failed to save AI config
     }

@@ -21,7 +21,6 @@ import { metatable as stringMetatable } from './string.js';
 const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /**
- * Handles ipairs iterator.
  * @param {Table} table - Table.
  * @param {number} index - Index.
  * @returns {LuaType[]}
@@ -41,7 +40,6 @@ function ipairsIterator(table: Table, index: number): LuaType[] {
 const _VERSION = 'Lua 5.3';
 
 /**
- * Handles assert.
  * @param {number} v - V.
  * @param {LuaType} m - M.
  * @returns {[unknown, unknown]}
@@ -54,7 +52,6 @@ function assert(v: LuaType, m?: LuaType): [unknown, unknown] {
 }
 
 /**
- * Handles collectgarbage.
  * @returns {[]}
  */
 function collectgarbage(): [] {
@@ -63,7 +60,6 @@ function collectgarbage(): [] {
 }
 
 /**
- * Handles error.
  * @param {string} message - Message.
  */
 function error(message: LuaType): void {
@@ -385,7 +381,6 @@ function xpcall(
  */
 function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]): Table {
   /**
-   * Handles print.
    * @param {...*} args - Args.
    */
   function print(...args: LuaType[]): void {
@@ -429,7 +424,6 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
   }
 
   /**
-   * Handles dofile.
    * @param {string} filename - Filename.
    * @returns {LuaType[]}
    */
@@ -445,7 +439,6 @@ function createG(cfg: Config, execChunk: (_G: Table, chunk: string) => LuaType[]
   }
 
   /**
-   * Handles loadfile.
    * @param {string} filename - Filename.
    * @param {string} mode - Mode.
    * @param {Table} env - Env.

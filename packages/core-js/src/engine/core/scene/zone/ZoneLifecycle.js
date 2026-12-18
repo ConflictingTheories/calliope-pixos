@@ -7,7 +7,6 @@
 import { normalizeZoneLight } from '@Engine/core/render/LightManager.js';
 
 /**
- * Executes deactivate zone.
  * @param {Zone} zone - Zone.
  */
 export function deactivateZone(zone) {
@@ -48,7 +47,6 @@ export function deactivateZone(zone) {
 }
 
 /**
- * Executes activate zone.
  * @param {Zone} zone - Zone.
  */
 export function activateZone(zone) {

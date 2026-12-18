@@ -27,7 +27,6 @@ function sanitizeTextureKey(raw, fallback = 'TILE') {
 }
 
 /**
- * Executes unique key.
  * @param {string} base - Base.
  * @param {Object} map - Map.
  * @returns {string}

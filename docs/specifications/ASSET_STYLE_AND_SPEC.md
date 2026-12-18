@@ -8,7 +8,7 @@ Machine-readable schema: [`asset-spec.schema.json`](../../packages/specs/formats
 
 ## 1. PixoSpritz Brand Visual Language
 
-- **Canonical Pixel Resolution & 2× Crisp Sampling:** Base tile geometry operates at `32 px = 1.0 world unit` and ships as `2×` nearest-neighbor crisp `64×64` atlas cells (`512×512` or `1024×512` sheets). Base characters operate at `48×64` logical pixels (`2×` crisp `96×128` cells on `384×512` 4-dir sheets).
+- **Canonical Pixel Resolution & 2× Crisp Sampling:** Base tile geometry operates at `32 px = 1.0 world unit` and ships as `2×` nearest-neighbor crisp `64×64` atlas cells (`512×512` or `1024×512` sheets). Base characters operate at `48×64` logical pixels (`2×` crisp `96×128` cells on `384×512` 8-dir (`hd2d_96x128_8dir` canonical; 4-dir compatibility profiles also supported) sheets).
 - **Signature Ink & Silhouette Readability:** Playable sprites and interactive props use a unified `#181224` (dark obsidian-plum) 1-logical-pixel outline and sit cleanly above a grounded contact shadow at `anchor: [0.5, 0.92]`.
 - **Top-Left 45° Key Light & Hue-Shifted Ramps:** Shading shifts highlights slightly warmer and shadows slightly cooler/plum-indigo so terrain recedes softly (`mid_ground_soft` / `bg_low_contrast`) while heroes and interactables pop (`hero_high_contrast` / `interactive_clear`).
 - **Brand Signal Accents:** Aligned with [`tokens.css`](../../packages/tokens/tokens.css) — Obsidian `#0a0a12`, Teal `#4ecdc4`, Warm Gold `#fbbf24`, Ember `#f97316`, and Neon Rose `#ff6b9d`.

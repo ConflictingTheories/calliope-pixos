@@ -244,7 +244,7 @@ export const Direction = {
     return [tileX, tileY];
   },
 
-  // Get camera-relative movement direction (supports all 8 octants cleanly).
+  // Get camera-relative movement direction (supports all 8 octants).
   getCameraRelativeDirection(inputDir, cameraDir = 'N') {
     const baseMap = {
       forward: 'N',

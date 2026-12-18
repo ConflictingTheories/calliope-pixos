@@ -1,11 +1,6 @@
 local choice = pixos.show_choice(
   'Cid: Welcome to the Traverse Town Accessory Shop! Munny: ' .. tostring(pixos.get_flag('kh_munny') or 250),
-  {
-    'Buy Potion (60 Munny)',
-    'Buy Ether (90 Munny)',
-    'Buy Brave Warrior Charm (+ATK, 180 Munny)',
-    'Just browsing!'
-  }
+  { 'Buy Potion (60 Munny)', 'Buy Ether (90 Munny)', 'Buy Brave Warrior Charm (+ATK, 180 Munny)', 'Just browsing!' }
 )
 local munny = pixos.get_flag('kh_munny') or 250
 if choice == 0 then
@@ -15,7 +10,7 @@ if choice == 0 then
     pixos.play_sfx('audio/sfx/sfx_cure.wav')
     pixos.show_banner('Purchased Potion! (-60 Munny)', '#4ade80', 1300)
   else
-    pixos.show_dialogue('Cid: Short on Munny, kid! Go clear some Shadows in Second District!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
+    pixos.show_dialogue('Cid: Short on Munny, kid! Go clear some Heartless in Second District!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
   end
 elseif choice == 1 then
   if munny >= 90 then

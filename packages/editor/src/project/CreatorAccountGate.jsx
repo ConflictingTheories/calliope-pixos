@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Modal, Button as UIButton } from '@pixospritz/ui';
 import { getRuntimeCapabilities } from '../shared/runtimeCapabilities.js';
+import './CreatorAccountGate.css';
 
 const SESSION_KEY = 'pixospritz_account_session';
 const DEFAULT_API_BASE = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';

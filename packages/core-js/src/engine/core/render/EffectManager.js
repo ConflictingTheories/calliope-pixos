@@ -21,7 +21,7 @@ const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
  * Dual-Kawase multi-mip bloom pyramid), and both built-in GLSL and custom
  * GLSL/PXSL post-processing effects.
  *
- * Gracefully degrades to 8-bit LDR FBOs and single-pass bloom on WebGL1 or
+ * degrades to 8-bit LDR FBOs and single-pass bloom on WebGL1 or
  * headless/mock contexts.
  */
 export default class EffectManager {
@@ -1238,7 +1238,6 @@ export default class EffectManager {
   }
 
   /**
-   * Executes handle resize.
    * @param {number} width - Width.
    * @param {number} height - Height.
    */

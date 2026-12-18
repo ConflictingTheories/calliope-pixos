@@ -46,7 +46,6 @@ export const QUEST_STEPS = [
 ];
 
 /**
- * Executes empty quest.
  * @returns {Record<string, any>}
  */
 export function emptyQuest() {
@@ -89,7 +88,6 @@ export function saveQuest(quest) {
 }
 
 /**
- * Executes advance quest.
  * @param {*} quest - Quest.
  * @param {number} step - Step.
  * @param {*} [now] - Now.
@@ -105,7 +103,6 @@ export function advanceQuest(quest, step, now = Date.now()) {
 }
 
 /**
- * Executes quest progress.
  * @param {*} quest - Quest.
  * @returns {number}
  */
@@ -114,7 +111,6 @@ export function questProgress(quest) {
 }
 
 /**
- * Executes time to first export ms.
  * @param {*} quest - Quest.
  * @returns {number|null}
  */

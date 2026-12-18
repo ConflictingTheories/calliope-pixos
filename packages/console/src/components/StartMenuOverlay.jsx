@@ -8,7 +8,6 @@ import {
 } from 'pixospritz-core/components/hudThemes.js';
 
 /**
- * Resolves theme preset.
  * @param {Record<string, any>} manifest - Manifest.
  * @returns {string}
  */

@@ -66,7 +66,6 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
     }
     let cancelled = false;
     /**
-     * Executes index package.
      * @returns {Promise<void>}
      */
     async function indexPackage() {

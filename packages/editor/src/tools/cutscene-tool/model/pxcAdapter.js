@@ -45,7 +45,6 @@ export function serializeBracketMeta(meta) {
 }
 
 /**
- * Handles serialize AST command.
  * @param {*} ast - AST.
  * @returns {string}
  */

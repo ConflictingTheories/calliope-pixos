@@ -6,7 +6,7 @@ import {
 } from '../manifestUrl.js';
 import { DEMO_CATALOG_URLS } from '../App.jsx';
 
-// ECO-03: The console must prefer its own catalog and never silently load
+// The console must prefer its own catalog and never silently load
 // the website catalog as a fallback.
 describe('ECO-03 · Console demo catalog URL resolution', () => {
   it('prefers the console catalog over the website catalog', () => {

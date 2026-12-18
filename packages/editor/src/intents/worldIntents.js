@@ -5,6 +5,7 @@
  * - New Quest (idempotent .pxs quest script + data/quests.json + manifest.scripts)
  */
 
+import { slugify } from '../shared/utils/slugify.js';
 import {
   appendPlacedSpriteToMap,
   applyManifestPatch,
@@ -25,12 +26,7 @@ export const ROOM_MODE_OPTIONS = [
  * @returns {string}
  */
 export function slugifyIntentId(raw, fallback = 'item') {
-  const cleaned = String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || fallback;
+  return slugify(raw, { separator: '-', fallback });
 }
 
 /**

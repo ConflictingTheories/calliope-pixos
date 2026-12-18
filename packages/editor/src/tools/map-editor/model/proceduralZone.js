@@ -1,3 +1,4 @@
+import { mulberry32 } from 'pixospritz-math';
 /*
  * ---------------------------------------------------------------
  *        PixoSpritz – Editor – Procedural Zone Generator
@@ -43,7 +44,6 @@ export const PROCEDURAL_PRESETS = [
 ];
 
 /**
- * Executes hash seed.
  * @param {number} seed - Seed.
  * @returns {number}
  */
@@ -58,23 +58,12 @@ function hashSeed(seed) {
 }
 
 /**
- * Executes mulberry32.
  * @param {*} seedNum - Seed num.
  * @returns {Function}
  */
-function mulberry32(seedNum) {
-  let a = seedNum >>> 0;
-  return function next() {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+
 
 /**
- * Executes pick tile key.
  * @param {*} tileKeys - Tile keys.
  * @param {*} patterns - Patterns.
  * @param {string} fallback - Fallback.
@@ -88,7 +77,6 @@ function pickTileKey(tileKeys, patterns, fallback) {
 }
 
 /**
- * Resolves palette.
  * @param {Array} [availableTiles] - Available tiles.
  * @returns {Record<string, any>}
  */

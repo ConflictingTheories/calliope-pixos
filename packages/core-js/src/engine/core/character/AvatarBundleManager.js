@@ -98,7 +98,7 @@ export default class AvatarBundleManager {
   }
 
   /**
-   * Clears runtime projection and resets mounted Memory Card state cleanly.
+   * Clears runtime projection and resets mounted Memory Card state.
    */
   clear() {
     this.cardDoc = createMemoryCardDoc();

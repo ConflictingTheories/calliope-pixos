@@ -28,7 +28,7 @@ import {
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
 
-// ECO-03: Prefer the console's own demo catalog (assembled at dist/demos/catalog.json).
+// Prefer the console's own demo catalog (assembled at dist/demos/catalog.json).
 // Website catalog URLs (/packages/demos/...) are deliberately excluded as fallback
 // candidates so the console never silently loads the wrong catalog.
 const DEMO_CATALOG_URLS = [
@@ -274,8 +274,6 @@ function App() {
       // Keep the Save Drawer in sync with engine-managed autosaves without a duplicate timer.
       if (typeof engine.on === 'function') {
         engine.on('save:completed', () => refreshSaveSlots(engine));
-      } else if (typeof engine._callbackManager?.on === 'function') {
-        engine._callbackManager.on('save:completed', () => refreshSaveSlots(engine));
       }
       if (persistentAvatarBytesRef.current) {
         applyAvatarToEngine(

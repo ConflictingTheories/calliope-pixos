@@ -1,0 +1,13 @@
+# Secret Waterway — Memory of the Islands
+@char Sora sprite=sprites/sora.json portrait=textures/portraits/sora.png
+@char Kairi sprite=sprites/kairi.json portrait=textures/portraits/kairi.png
+@camera zoom 9.4 [duration=500]
+Sora: Kairi?! Wait—you're here in the Secret Waterway?!
+Kairi: Sora... don't ever change. Wherever we go, our hearts are always connected under the same sky.
+Sora: Kairi! Don't disappear—I'm going to find you, I promise!
+Kairi: I know you will, Sora. Take this light with you... and remember our promise.
+@effect shake 160
+Sora: ...She vanished into starlight. Wait—there's a warm Wayfinder Promise glowing in my hand! I won't stop until I bring both of them home!
+@camera pop 300
+@end
+

@@ -615,7 +615,7 @@ export default class SaveManager {
         if (saveData.player.state) avatar.state = saveData.player.state;
       }
 
-      // Snapshot live state so a mid-restore error rolls back cleanly
+      // Snapshot live state so a mid-restore error rolls back
       const prevFlags =
         typeof this.engine.store?.all === 'function' ? { ...this.engine.store.all() } : null;
       const prevSimTime = this.engine.simTime;

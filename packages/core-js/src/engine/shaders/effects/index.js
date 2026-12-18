@@ -604,7 +604,7 @@ export const colorGrade = {
 
 /**
  * Filmic HDR Tone Mapping Effect (ACES / AgX / Reinhard)
- * Maps linear HDR radiance cleanly into display range with optional color grading.
+ * Maps linear HDR radiance into display range with optional color grading.
  */
 export const toneMap = {
   vs: commonVS,
@@ -830,7 +830,7 @@ export const lightShafts = {
 /**
  * Lightweight Screen-Space Ambient Occlusion (SSAO) Effect
  * Uses the WebGL2 depth texture (when available) to ground sprites, props, and tile corners.
- * Gracefully passes through unchanged when no depth texture is bound.
+ * passes through unchanged when no depth texture is bound.
  */
 export const ssao = {
   vs: commonVS,

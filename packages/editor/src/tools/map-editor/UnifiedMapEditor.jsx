@@ -19,6 +19,7 @@ import { MapCanvas } from './panels/MapCanvas.jsx';
 import { MapNoGridState, MapMissingTilesetState } from './panels/MapEmptyStates.jsx';
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
 import { MapEntityInspector } from './panels/MapEntityInspector.jsx';
+import { MapEditorProvider } from './MapEditorContext.jsx';
 import { ResizablePanel } from '../../shell/ResizablePanel.jsx';
 import {
   createEditorModeMachine,
@@ -54,7 +55,7 @@ import {
 import '../../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
 
-/** Renders the UnifiedMapEditor component. @param {{ content: any, onSave: Function, tileset: Record<string, any>, geometry: Record<string, any>, [key: string]: any }} props - Component props. @returns {JSX.Element} */
+/** @param {{ content: any, onSave: Function, tileset: Record<string, any>, geometry: Record<string, any>, [key: string]: any }} props - Component props. @returns {JSX.Element} */
 function UnifiedMapEditor({
   content,
   onSave,
@@ -616,7 +617,89 @@ function UnifiedMapEditor({
     (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y))
   );
 
+  const mapEditorContextValue = {
+    ...entities,
+    ...pkg,
+    editorMode,
+    editorModeMachine,
+    documentPath,
+    entryName,
+    selectedCell,
+    setSelectedCell,
+    map,
+    setMap,
+    cells,
+    heights,
+    attributes,
+    setAttributes,
+    tileOptions,
+    atlasImage,
+    currentTool,
+    toolMachine,
+    selectedTile,
+    setSelectedTile,
+    currentHeight,
+    setCurrentHeight,
+    preserveHeight,
+    setPreserveHeight,
+    heightBrushOp,
+    setHeightBrushOp,
+    heightHeatmap,
+    setHeightHeatmap,
+    autotileEnabled,
+    setAutotileEnabled,
+    showGrid,
+    setShowGrid,
+    lightsEnabled,
+    setLightsEnabled,
+    skyboxEnabled,
+    setSkyboxEnabled,
+    newMapWidth,
+    setNewMapWidth,
+    newMapHeight,
+    setNewMapHeight,
+    resizeMap: brush.resizeMap,
+    clearMap: brush.clearMap,
+    onGenerateProcedural: opts =>
+      applyProceduralZoneToEditor(opts, {
+        tiles,
+        setCells,
+        setHeights,
+        setAttributes,
+        setNewMapWidth,
+        setNewMapHeight,
+        setMap,
+        lights,
+        setLights,
+        sprites,
+        setSprites,
+        pushHistory,
+        toast,
+      }),
+    confirm,
+    toast,
+    sprites,
+    setSprites,
+    objects,
+    setObjects,
+    animatedTiles,
+    setAnimatedTiles,
+    lights,
+    setLights,
+    triggers,
+    setTriggers,
+    portalEntries,
+    manifest,
+    pushHistory,
+    setDirty,
+    onOpenAsset,
+    onCreateAsset,
+    onNewNpc,
+    onNewPortal,
+  };
+
   return (
+    <MapEditorProvider value={mapEditorContextValue}>
     <div className="map-editor" ref={rootRef}>
       <ConfirmDialog />
       <datalist id="map-editor-scripts-list">
@@ -683,84 +766,7 @@ function UnifiedMapEditor({
                 onToggleHeightHeatmap={setHeightHeatmap}
               />
 
-              <MapLayerInspector
-                {...entities}
-                {...pkg}
-                editorMode={editorMode}
-                editorModeMachine={editorModeMachine}
-                documentPath={documentPath}
-                entryName={entryName}
-                selectedCell={selectedCell}
-                setSelectedCell={setSelectedCell}
-                map={map}
-                setMap={setMap}
-                cells={cells}
-                heights={heights}
-                attributes={attributes}
-                setAttributes={setAttributes}
-                tileOptions={tileOptions}
-                atlasImage={atlasImage}
-                currentTool={currentTool}
-                toolMachine={toolMachine}
-                selectedTile={selectedTile}
-                setSelectedTile={setSelectedTile}
-                currentHeight={currentHeight}
-                setCurrentHeight={setCurrentHeight}
-                preserveHeight={preserveHeight}
-                setPreserveHeight={setPreserveHeight}
-                heightBrushOp={heightBrushOp}
-                setHeightBrushOp={setHeightBrushOp}
-                heightHeatmap={heightHeatmap}
-                setHeightHeatmap={setHeightHeatmap}
-                autotileEnabled={autotileEnabled}
-                setAutotileEnabled={setAutotileEnabled}
-                showGrid={showGrid}
-                setShowGrid={setShowGrid}
-                lightsEnabled={lightsEnabled}
-                setLightsEnabled={setLightsEnabled}
-                skyboxEnabled={skyboxEnabled}
-                setSkyboxEnabled={setSkyboxEnabled}
-                newMapWidth={newMapWidth}
-                setNewMapWidth={setNewMapWidth}
-                newMapHeight={newMapHeight}
-                setNewMapHeight={setNewMapHeight}
-                resizeMap={brush.resizeMap}
-                clearMap={brush.clearMap}
-                onGenerateProcedural={opts =>
-                  applyProceduralZoneToEditor(opts, {
-                    tiles,
-                    setCells,
-                    setHeights,
-                    setAttributes,
-                    setNewMapWidth,
-                    setNewMapHeight,
-                    setMap,
-                    lights,
-                    setLights,
-                    sprites,
-                    setSprites,
-                    pushHistory,
-                    toast,
-                  })
-                }
-                confirm={confirm}
-                toast={toast}
-                sprites={sprites}
-                setSprites={setSprites}
-                objects={objects}
-                animatedTiles={animatedTiles}
-                lights={lights}
-                triggers={triggers}
-                setTriggers={setTriggers}
-                portalEntries={portalEntries}
-                manifest={manifest}
-                pushHistory={pushHistory}
-                setDirty={setDirty}
-                onOpenAsset={onOpenAsset}
-                onCreateAsset={onCreateAsset}
-                onNewNpc={onNewNpc}
-                onNewPortal={onNewPortal}
-              />
+              <MapLayerInspector />
             </div>
           </ResizablePanel>
         )}
@@ -866,34 +872,12 @@ function UnifiedMapEditor({
 
         {hasActiveInspector && rightPanelOpen && (
           <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
-            <MapEntityInspector
-              {...entities}
-              {...pkg}
-              editorMode={editorMode}
-              cells={cells}
-              heights={heights}
-              attributes={attributes}
-              setAttributes={setAttributes}
-              sprites={sprites}
-              setSprites={setSprites}
-              objects={objects}
-              setObjects={setObjects}
-              animatedTiles={animatedTiles}
-              setAnimatedTiles={setAnimatedTiles}
-              lights={lights}
-              setLights={setLights}
-              selectedCell={selectedCell}
-              setSelectedCell={setSelectedCell}
-              manifest={manifest}
-              pushHistory={pushHistory}
-              onOpenAsset={onOpenAsset}
-              onCreateAsset={onCreateAsset}
-              toast={toast}
-            />
+            <MapEntityInspector />
           </aside>
         )}
       </div>
     </div>
+    </MapEditorProvider>
   );
 }
 

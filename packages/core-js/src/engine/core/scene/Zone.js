@@ -165,7 +165,7 @@ export default class Zone extends Loadable {
     this._selectedSet = null;
     /** @type {number[]|null} */
     this._highlight = null;
-    /** @type {Record<string, boolean>} Named entity/prop layer visibility toggles (Phase 5) */
+    /** @type {Record<string, boolean>} Named entity/prop layer visibility toggles */
     this.layerVisibility = Object.create(null);
     /** @type {number} Optional terrain chunk streaming/culling radius in tiles (Infinity = render all) */
     this.chunkStreamRadius = Infinity;
@@ -893,7 +893,7 @@ export default class Zone extends Loadable {
     const rm = this.engine.renderManager;
     const gl = this.engine.gl;
 
-    // Guard: Check if cells are properly loaded
+    // Guard: Check if cells are loaded
     if (!this.cells || this.cells.length === 0) {
       console.error(
         '[Zone.onTilesetDefinitionLoaded] No cells data - tileset may be missing tiles definition'

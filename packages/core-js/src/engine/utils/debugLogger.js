@@ -89,7 +89,6 @@ export function removeLogListener(callback) {
 }
 
 /**
- * Executes safe format arg.
  * @param {Node} value - Value.
  * @returns {string}
  */

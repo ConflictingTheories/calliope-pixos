@@ -243,9 +243,6 @@ export default class InputManager {
     }
   }
 
-  /**
-   * Executes prune suppressed keyboard.
-   */
   _pruneSuppressedKeyboard() {
     if (this._suppressedKeys?.size && this.keyboard) {
       for (const k of Array.from(this._suppressedKeys)) {
@@ -495,7 +492,6 @@ export default class InputManager {
   }
 
   /**
-   * Executes handle input.
    * @param {number} time - The current time.
    * @returns {boolean} True if input was handled by the mode, false otherwise.
    */

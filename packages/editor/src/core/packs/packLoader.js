@@ -54,7 +54,6 @@ export async function loadPack(files) {
 }
 
 /**
- * Executes finalize loaded pack.
  * @param {*} fileMap - File map.
  * @returns {Promise<{ manifest: Record<string, any>, files: any, validation: any }>}
  */

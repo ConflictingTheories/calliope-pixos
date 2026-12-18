@@ -20,7 +20,7 @@
     "id": "trinity_limit",
     "name": "Trinity Limit",
     "mpCost": 28,
-    "power": 410,
+    "power": 420,
     "element": "starlight",
     "vfx": "vfx/trinity_limit.vfx.json",
     "description": "Sora, Donald, and Goofy unite in a burst of starlight!"
@@ -34,6 +34,14 @@
     "description": "Hurls a homing ring of twilight flame."
   },
   {
+    "id": "blizzard",
+    "name": "Blizzard",
+    "mpCost": 10,
+    "power": 165,
+    "element": "ice",
+    "description": "Shoots frost crystals (super effective on Red Nocturnes!)."
+  },
+  {
     "id": "cure",
     "name": "Cure",
     "mpCost": 12,
@@ -45,7 +53,7 @@
     "id": "firaga",
     "name": "Firaga Burst",
     "mpCost": 18,
-    "power": 240,
+    "power": 245,
     "element": "fire",
     "description": "Donald unleashes a blazing sphere of fire."
   },
@@ -53,7 +61,7 @@
     "id": "blizzara",
     "name": "Blizzara",
     "mpCost": 16,
-    "power": 220,
+    "power": 235,
     "element": "ice",
     "description": "Volley of crystalline frost shards."
   },
@@ -61,7 +69,7 @@
     "id": "thundara",
     "name": "Thundara",
     "mpCost": 20,
-    "power": 255,
+    "power": 265,
     "element": "lightning",
     "description": "Calls twin twilight lightning bolts from the stars."
   },
@@ -77,7 +85,7 @@
     "id": "goofy_tornado",
     "name": "Goofy Tornado",
     "mpCost": 14,
-    "power": 210,
+    "power": 225,
     "element": "physical",
     "description": "Spinning shield cyclone that batters Heartless."
   },

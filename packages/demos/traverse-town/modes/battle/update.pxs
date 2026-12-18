@@ -1,4 +1,4 @@
--- Traverse Town 3-Hero Active Turn Battle Update
+-- Traverse Town 3-Hero Battle Update
 local function kh_flag(key, defVal)
   local v = pixos.get_flag(key)
   if v == nil then return defVal end
@@ -6,9 +6,7 @@ local function kh_flag(key, defVal)
 end
 
 local function kh_vfx_target()
-  if pixos.get_sprite_pos('battle_enemy') then
-    return { targetId = 'battle_enemy' }
-  end
+  if pixos.get_sprite_pos('battle_enemy') then return { targetId = 'battle_enemy' } end
   return { space = 'screen' }
 end
 
@@ -45,15 +43,10 @@ return function(time, params)
   local chosen = pixos.consume_menu_action()
   if not chosen then return end
 
-  if chosen == '__cancel__' then
-    kh_open_battle_menu(KHBattle.activeMember)
-    return
-  elseif chosen == 'Retreat' then
-    kh_exit_battle()
-    return
-  end
+  if chosen == '__cancel__' then kh_open_battle_menu(KHBattle.activeMember); return
+  elseif chosen == 'Retreat' then kh_exit_battle(); return end
 
-  local charmBonus = kh_flag('kh_brave_charm', false) and 30 or 0
+  local bonus = (kh_flag('kh_brave_charm', false) and 30 or 0) + (kh_flag('kh_kairi_vision', false) and 25 or 0)
   local m = KHBattle.activeMember
 
   if m == 'sora' then
@@ -62,7 +55,7 @@ return function(time, params)
       pixos.play_pixel_vfx('slash', kh_vfx_target())
       pixos.hit_stop(70)
       pixos.screen_shake(0.25, 160)
-      local dmg = 145 + charmBonus
+      local dmg = 145 + bonus
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('SORA — KEYBLADE COMBO! ' .. tostring(dmg) .. ' DMG', '#fbbf24', 1050)
     elseif string.find(chosen, 'Sonic Blade', 1, true) then
@@ -72,7 +65,7 @@ return function(time, params)
       pixos.play_sfx('audio/sfx/sfx_keyblade.wav')
       pixos.play_pixel_vfx('slash', kh_vfx_target())
       pixos.screen_shake(0.35, 220)
-      local dmg = 265 + charmBonus
+      local dmg = 265 + bonus
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('SORA — SONIC BLADE! ' .. tostring(dmg) .. ' DMG!', '#fde047', 1200)
     elseif string.find(chosen, 'Fire', 1, true) then
@@ -81,9 +74,18 @@ return function(time, params)
       pixos.set_flag('kh_mp', mp - 10)
       pixos.play_sfx('audio/sfx/sfx_magic_fire.wav')
       pixos.play_pixel_vfx('fire', kh_vfx_target())
-      local dmg = 175
+      local dmg = KHBattle.enemyId == 'red_nocturne' and 40 or (KHBattle.weakness == 'fire' and 245 or 175)
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('SORA — FIRE! ' .. tostring(dmg) .. ' DMG', '#fb923c', 1050)
+    elseif string.find(chosen, 'Blizzard', 1, true) then
+      local mp = kh_flag('kh_mp', 90)
+      if mp < 10 then pixos.show_banner('Needs 10 MP!', '#ef4444', 900); kh_open_battle_menu('sora'); return end
+      pixos.set_flag('kh_mp', mp - 10)
+      pixos.play_sfx('audio/sfx/sfx_magic_blizzard.wav')
+      pixos.play_pixel_vfx('ice', kh_vfx_target())
+      local dmg = KHBattle.weakness == 'ice' and 290 or 165
+      KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
+      pixos.show_banner('SORA — BLIZZARD! ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1050)
     elseif string.find(chosen, 'Cure', 1, true) then
       local mp = kh_flag('kh_mp', 90)
       if mp < 12 then pixos.show_banner('Needs 12 MP!', '#ef4444', 900); kh_open_battle_menu('sora'); return end
@@ -100,7 +102,7 @@ return function(time, params)
       pixos.play_pixel_vfx('lightning', kh_vfx_target())
       pixos.hit_stop(120)
       pixos.screen_shake(0.45, 300)
-      local dmg = 430 + charmBonus
+      local dmg = 435 + bonus
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('TRINITY LIMIT — STARLIGHT BURST! ' .. tostring(dmg) .. ' DMG!', '#38bdf8', 1450)
     elseif string.find(chosen, 'Potion', 1, true) then
@@ -124,7 +126,7 @@ return function(time, params)
       KHBattle.donaldMp = KHBattle.donaldMp - 18
       pixos.play_sfx('audio/sfx/sfx_magic_fire.wav')
       pixos.play_pixel_vfx('fire', kh_vfx_target())
-      local dmg = 245
+      local dmg = KHBattle.enemyId == 'red_nocturne' and 50 or (KHBattle.weakness == 'fire' and 320 or 245)
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('DONALD — FIRAGA BURST! ' .. tostring(dmg) .. ' DMG!', '#fb923c', 1150)
     elseif string.find(chosen, 'Blizzara', 1, true) then
@@ -132,7 +134,7 @@ return function(time, params)
       KHBattle.donaldMp = KHBattle.donaldMp - 16
       pixos.play_sfx('audio/sfx/sfx_magic_blizzard.wav')
       pixos.play_pixel_vfx('ice', kh_vfx_target())
-      local dmg = 225
+      local dmg = KHBattle.weakness == 'ice' and 340 or 230
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('DONALD — BLIZZARA! ' .. tostring(dmg) .. ' DMG!', '#60a5fa', 1150)
     elseif string.find(chosen, 'Thundara', 1, true) then
@@ -140,7 +142,7 @@ return function(time, params)
       KHBattle.donaldMp = KHBattle.donaldMp - 20
       pixos.play_sfx('audio/sfx/sfx_magic_thunder.wav')
       pixos.play_pixel_vfx('lightning', kh_vfx_target())
-      local dmg = 265
+      local dmg = KHBattle.weakness == 'lightning' and 340 or 265
       KHBattle.enemyHp = math.max(0, KHBattle.enemyHp - dmg)
       pixos.show_banner('DONALD — THUNDARA! ' .. tostring(dmg) .. ' DMG!', '#facc15', 1150)
     elseif string.find(chosen, 'Curaga', 1, true) then
@@ -193,14 +195,15 @@ return function(time, params)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
     pixos.play_sfx('audio/sfx/sfx_victory.wav')
-    pixos.set_flag('kh_munny', kh_flag('kh_munny', 250) + (KHBattle.enemyId == 'guard_armor' and 350 or 90))
+    local munnyGain = KHBattle.enemyId == 'guard_armor' and 350 or (KHBattle.enemyId == 'soldier' and 140 or 100)
+    pixos.set_flag('kh_munny', kh_flag('kh_munny', 250) + munnyGain)
     pixos.set_flag('kh_potions', kh_flag('kh_potions', 4) + 1)
     if KHBattle.enemyId == 'guard_armor' then
       pixos.set_flag('kh_guard_armor_defeated', true)
       pixos.show_banner('GUARD ARMOR VANQUISHED! Ring the Gizmo Bell to reveal the Keyhole!', '#fbbf24', 2400)
       kh_exit_battle({ removeSpriteIds = { 'guard_armor' } })
     else
-      pixos.show_banner('HEARTLESS DEFEATED! +90 Munny & +1 Potion!', '#4ade80', 1500)
+      pixos.show_banner(KHBattle.enemyName .. ' DEFEATED! +' .. tostring(munnyGain) .. ' Munny & +1 Potion!', '#4ade80', 1500)
       kh_exit_battle()
     end
     return

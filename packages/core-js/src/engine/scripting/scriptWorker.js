@@ -27,7 +27,6 @@ let capSeq = 0;
 const CAPABILITY_TIMEOUT_MS = 10000;
 
 /**
- * Executes serialize.
  * @param {*} value - Value.
  * @returns {string}
  */
@@ -69,7 +68,6 @@ function makeHostBridge(runId, name) {
 }
 
 /**
- * Executes handle run.
  * @param {string} msg - Msg.
  * @returns {Promise<void>}
  */

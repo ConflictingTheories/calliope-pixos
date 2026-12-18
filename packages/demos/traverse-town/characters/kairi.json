@@ -1,0 +1,11 @@
+{
+  "id": "kairi",
+  "name": "Kairi",
+  "classId": "princess_of_heart",
+  "outfitId": "island_dress",
+  "sprite": "sprites/kairi.json",
+  "portraitSrc": "textures/portraits/kairi.png",
+  "skills": [
+    "cure"
+  ]
+}

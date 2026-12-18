@@ -219,11 +219,10 @@ export function normalizePlayerConfig(manifest = null, rosterEntries = []) {
 }
 
 /**
- * Infers a character's effective role cleanly even for legacy `characters/*.json` files
+ * Infers a character's effective role even for legacy `characters/*.json` files
  * that predate the explicit `role` field.
  */
 /**
- * Executes infer character role.
  * @param {Object} [charData] - Char data.
  * @param {*} [playerConfig] - Player config.
  * @returns {string}

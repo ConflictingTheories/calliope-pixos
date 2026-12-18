@@ -5,7 +5,7 @@ Every PixoSpritz game is a transparent, inspectable `.pxz` archive. PixoSpritz S
 ## 1. Remixing & Modding Any `.pxz` Cartridge
 
 1. **Open a `.pxz` in Studio**: Click **Remix in Studio** on any Game Gallery title, or drag-and-drop a `.pxz` file into Desktop Studio.
-2. **Inspect the World Graph (`World` Workspace)**: See every zone and portal connection at a glance. Click any zone to edit its 2.5D terrain, elevation, lights, or NPC placements.
+2. **Inspect the World Graph (`World` Workspace)**: See every zone and portal connection in one view. Click any zone to edit its 2.5D terrain, elevation, lights, or NPC placements.
 3. **Inspect State & Story (`Story` & `Systems` Workspaces)**: Open the RPG Database to inspect quest flags, items, and dialogue variables, or open SpritzCut 2.0 to tweak cutscenes.
 4. **Swap Art & Audio (`Tiles` / `Chars` Workspaces)**: Replace tilesets, drop in new 48×64 modular character overlays, or tweak native pixel-art VFX presets.
 5. **Playtest & Export (`Ctrl+T`)**: Test your mod live in seconds and export a fresh `.pxz` cartridge.

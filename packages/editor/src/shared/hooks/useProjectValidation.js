@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *     PixoSpritz – Editor – Project Validation Hook (ED-01/ED-05)
+ *     PixoSpritz – Editor – Project Validation Hook
  * ---------------------------------------------------------------
  * Runs the unified preflight validator (`runPreflightValidation`)
  * against the active package whenever the archive, manifest, dirty

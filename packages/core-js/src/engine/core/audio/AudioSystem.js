@@ -331,7 +331,6 @@ export default class AudioSystem {
   }
 
   /**
-   * Resolves and loads an audio buffer from loaded zip package or URL.
    * @param {string} url - Audio file path or URL
    * @returns {Promise<AudioBuffer|null>}
    */
@@ -1122,7 +1121,7 @@ export default class AudioSystem {
    * @returns {{ left: number, right: number }}
    */
   getVolumeLevels() {
-    // This would require an AnalyserNode to implement properly
+    // This would require an AnalyserNode to implement
     return { left: 0, right: 0 };
   }
 

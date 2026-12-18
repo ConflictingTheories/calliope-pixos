@@ -3,7 +3,6 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 /**
- * Executes fs.
  * @returns {string}
  */
 export default function fs() {

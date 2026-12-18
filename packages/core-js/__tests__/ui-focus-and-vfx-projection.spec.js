@@ -192,7 +192,7 @@ describe('World Dialogue & DeclarativeHudManager Non-Blocking Menu Polling', () 
     expect(ui.hasOpenMenu()).toBe(true);
     expect(engine.uiFocus.isGameplayLocked()).toBe(true);
 
-    // Reopening the same menu cleanly resolves the prior promise with null
+    // Reopening the same menu resolves the prior promise with null
     const secondPromise = ui.showMenu('radial', {
       layout: 'radial',
       items: [
@@ -435,7 +435,7 @@ describe('Camera Direction, Mirroring, Transitions & Particle Alignment Regressi
     spr.pos = new Vector(4, 6, 1);
     spr._worldSize = [1, 1.5];
 
-    // Billboarded sprites pivot cleanly on the tile center (4.5, 6.5, 1.75) across all camera yaws
+    // Billboarded sprites pivot on the tile center (4.5, 6.5, 1.75) across all camera yaws
     const c0 = spr.getVisualCenterWorldPos(0);
     expect(c0[0]).toBeCloseTo(4.5, 4);
     expect(c0[1]).toBeCloseTo(6.5, 4);

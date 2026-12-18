@@ -193,7 +193,6 @@ export function createDefaultRule(id = 'rule-1') {
 }
 
 /**
- * Executes lua quote.
  * @param {*} val - Val.
  * @returns {string}
  */
@@ -207,7 +206,6 @@ function luaQuote(val) {
 }
 
 /**
- * Executes lua literal.
  * @param {number} val - Val.
  * @returns {string}
  */

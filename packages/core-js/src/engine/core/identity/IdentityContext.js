@@ -129,7 +129,6 @@ export default class IdentityContext {
   }
 
   /**
-   * Executes on mode change.
    * @param {Function} cb - Cb.
    * @returns {Function}
    */

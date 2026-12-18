@@ -12,6 +12,7 @@ import {
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import './CutscenePlayer.css';
+import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;
@@ -66,7 +67,6 @@ function getVfxPalette(preset) {
 }
 
 /**
- * Executes generate placeholder.
  * @param {string} name - Name.
  * @param {string} [color] - Color.
  * @returns {string}
@@ -79,7 +79,6 @@ function generatePlaceholder(name, color = '#112430') {
 }
 
 /**
- * Executes generate backdrop placeholder.
  * @param {string} name - Name.
  * @returns {string}
  */
@@ -268,7 +267,7 @@ const CutscenePlayer = forwardRef(
 
       let rafId = null;
       // Each instance owns a live library effect and an offscreen canvas so concurrent
-      // effects composite cleanly instead of overwriting via putImageData.
+      // effects composite instead of overwriting via putImageData.
       const instances = activeVfxList.map(fx => ({
         ...fx,
         effect: null,
@@ -433,7 +432,6 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Handles spawn preview VFX.
      * @param {{ preset: any, x: number, y: number, z: number, [key: string]: any }} options - Options object.
      */
     function spawnPreviewVfx({ preset, x, y, z, duration = 750, count = 20, args = {} }) {
@@ -658,7 +656,6 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Executes wait stage input.
      * @returns {Promise}
      */
     function waitStageInput() {
@@ -1041,7 +1038,6 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Executes internal play.
      * @param {{ forExport?: boolean, onStepProgress?: Function }} [options] - Options object.
      * @returns {Promise<void>}
      */
@@ -1077,9 +1073,6 @@ const CutscenePlayer = forwardRef(
       }
     }
 
-    /**
-     * Executes internal stop.
-     */
     function internalStop() {
       stopFlag.current = true;
       if (playerRef.current) {
@@ -1090,9 +1083,6 @@ const CutscenePlayer = forwardRef(
       clearPendingInteractions();
     }
 
-    /**
-     * Executes internal skip.
-     */
     function internalSkip() {
       stopFlag.current = true;
       if (playerRef.current) {
@@ -1111,7 +1101,6 @@ const CutscenePlayer = forwardRef(
     // Video Export Functionality (drives canonical PxcPlayer in auto-advance mode)
     // ==========================================================================
     /**
-     * Executes internal export.
      * @returns {Promise<Promise|Object|null>}
      */
     async function internalExport() {
@@ -1351,14 +1340,7 @@ const CutscenePlayer = forwardRef(
               return;
             }
 
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `cutscene-export-${Date.now()}.webm`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            downloadBlob(blob, `cutscene-export-${Date.now()}.webm`, { revokeMs: 60000 });
 
             setPlaying(false);
             setIsExporting(false);

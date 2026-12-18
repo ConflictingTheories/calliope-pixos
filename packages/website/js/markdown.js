@@ -36,7 +36,6 @@
   }
 
   /**
-   * Handles safe URL.
    * @param {*} rawHref - Raw href.
    * @param {Function} rewriteDocLink - Rewrite doc link.
    * @returns {string}

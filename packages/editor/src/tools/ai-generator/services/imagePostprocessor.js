@@ -36,7 +36,6 @@ export function rgbToHsv(r, g, b) {
 }
 
 /**
- * Executes hue distance.
  * @param {number} h1 - H1.
  * @param {number} h2 - H2.
  * @returns {number}

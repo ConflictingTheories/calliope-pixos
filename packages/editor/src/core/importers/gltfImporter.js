@@ -6,8 +6,10 @@
 /**
  * glTF 2.0 (.gltf / .glb) PBR & skinned-model inspector and package importer for PixoSpritz.
  * Validates glTF 2.0 headers/JSON, extracts PBR materials, skin/joint counts, and animation clips,
- * and maps model + external buffer/texture URIs cleanly into `models/` and `models/Textures/`.
+ * and maps model + external buffer/texture URIs into `models/` and `models/Textures/`.
  */
+
+import { slugify as sharedSlugify } from '../../shared/utils/slugify.js';
 
 const GLB_MAGIC = 0x46546c67; // "glTF"
 const GLB_JSON_CHUNK = 0x4e4f534a; // "JSON"
@@ -18,14 +20,7 @@ const GLB_JSON_CHUNK = 0x4e4f534a; // "JSON"
  * @param {string} [fallback] - Fallback.
  * @returns {string}
  */
-function slugify(name, fallback = 'model') {
-  const s = String(name || '')
-    .toLowerCase()
-    .replace(/\.[^.]+$/, '')
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return s || fallback;
-}
+const slugify = (name, fallback = 'model') => sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
 
 /**
  * Extracts the JSON header from either a .gltf JSON string/object or a binary .glb Uint8Array.

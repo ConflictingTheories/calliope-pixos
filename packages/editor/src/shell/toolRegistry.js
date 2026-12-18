@@ -18,7 +18,6 @@
 import React from 'react';
 
 /**
- * Executes importer.
  * @typedef {Object} ToolDefinition
  * @property {string} id
  * @property {string} title

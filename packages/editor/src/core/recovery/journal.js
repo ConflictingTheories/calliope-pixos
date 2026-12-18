@@ -56,9 +56,6 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   if (typeof indexedDB === 'undefined') return createMemoryBackend();
   let dbPromise = null;
 
-  /**
-   * Executes db.
-   */
   function db() {
     if (!dbPromise) {
       dbPromise = new Promise((resolve, reject) => {
@@ -78,7 +75,6 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   }
 
   /**
-   * Executes tx.
    * @param {ProjectStore} store - Store.
    * @param {string} mode - Mode.
    * @param {Function} fn - Fn.
@@ -123,9 +119,6 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   };
 }
 
-/**
- * Executes default backend.
- */
 export function defaultBackend() {
   return createIndexedDBBackend();
 }

@@ -26,7 +26,7 @@
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--px-text-secondary);
   background: transparent;
   border: none;
   border-radius: 4px;
@@ -39,17 +39,17 @@
 }
 
 .px-nav-item:hover {
-  color: var(--text-primary);
-  background: var(--btn-subtle-hover, rgba(255, 255, 255, 0.1));
+  color: var(--px-text-primary);
+  background: var(--px-bg-hover, rgba(255, 255, 255, 0.1));
 }
 
 .px-nav-item-active {
-  color: var(--text-primary);
-  background: var(--btn-primary-bg, var(--color-brand-primary));
+  color: var(--px-text-primary);
+  background: var(--px-brand-primary, var(--px-brand-primary));
 }
 
 .px-nav-item-active:hover {
-  background: var(--btn-primary-hover);
+  background: var(--px-brand-primary-hover);
 }
 
 .px-nav-item-disabled {
@@ -72,13 +72,13 @@
 
 .px-nav-subtle .px-nav-item:hover {
   background: transparent;
-  border-bottom-color: var(--border-color);
+  border-bottom-color: var(--px-border-default);
 }
 
 .px-nav-subtle .px-nav-item-active {
   background: transparent;
-  border-bottom-color: var(--btn-primary-bg, var(--color-brand-primary));
-  color: var(--btn-primary-bg, var(--color-brand-primary));
+  border-bottom-color: var(--px-brand-primary, var(--px-brand-primary));
+  color: var(--px-brand-primary, var(--px-brand-primary));
 }
 
 /* Tabs appearance */
@@ -90,8 +90,8 @@
 }
 
 .px-nav-tabs .px-nav-item-active {
-  background: var(--panel-bg);
-  border-color: var(--border-color);
+  background: var(--px-bg-surface);
+  border-color: var(--px-border-default);
 }
 
 /* Pills appearance */

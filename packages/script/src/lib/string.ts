@@ -43,7 +43,6 @@ const ROSETTA_STONE: Record<string, string> = {
 };
 
 /**
- * Handles translate pattern.
  * @param {string} pattern - Pattern.
  * @returns {string}
  */

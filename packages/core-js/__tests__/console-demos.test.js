@@ -325,7 +325,7 @@ describe('Console Demos Integration', () => {
       zone.tileset.onLoadActions.run();
     }
 
-    // Every sprite & 3D OBJ model must load cleanly without throwing!
+    // Every sprite & 3D OBJ model must load without throwing!
     expect(zone.spriteList.length).toBeGreaterThanOrEqual(5);
     expect(zone.objectList.length).toBeGreaterThanOrEqual(12);
     for (const spr of zone.spriteList) {

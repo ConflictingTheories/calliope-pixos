@@ -1,7 +1,7 @@
 # Tutorial 1: Build Your First Playable World
 
 **Time:** ~10 minutes  
-**Perspective:** World  
+**Workspace:** World  
 **Goal:** Create a new Spritz (`.pxz`) project, paint a multi-elevation courtyard zone, place an interactive NPC, and playtest it live.
 
 ## 1. Start a New Spritz Project

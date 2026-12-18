@@ -36,7 +36,6 @@ export default class SessionHandler {
   }
 
   /**
-   * Handles generate session ID.
    * @returns {string}
    */
   generateSessionId() {
@@ -195,7 +194,6 @@ export default class SessionHandler {
   }
 
   /**
-   * Executes end session.
    * @param {string} sessionId - Session ID.
    * @param {*} reason - Reason.
    */
@@ -300,7 +298,6 @@ export default class SessionHandler {
   }
 
   /**
-   * Executes broadcast to session.
    * @param {string} sessionId - Session ID.
    * @param {string} message - Message.
    * @param {string} [excludeClientId] - Exclude client ID.
@@ -345,7 +342,6 @@ export default class SessionHandler {
 }
 
 /**
- * Handles session ID of.
  * @param {Object} session - Session.
  */
 function sessionIdOf(session) {

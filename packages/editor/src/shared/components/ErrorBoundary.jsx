@@ -42,7 +42,6 @@ export class ErrorBoundary extends React.Component {
   }
 
   /**
-   * Executes component did catch.
    * @param {Error} error - Error.
    * @param {Object} errorInfo - Error info.
    */

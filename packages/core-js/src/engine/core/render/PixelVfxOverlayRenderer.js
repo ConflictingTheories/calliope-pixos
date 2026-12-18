@@ -134,7 +134,6 @@ export default class PixelVfxOverlayRenderer {
   }
 
   /**
-   * Resolves a pixel VFX anchor into 2D coordinates inside the pixel VFX frame.
    * @param {object} entry
    * @param {number} frameW
    * @param {number} frameH
@@ -333,9 +332,6 @@ export default class PixelVfxOverlayRenderer {
     blitPixelFrameToCanvas(this.frame, ctx, 0, 0, hudW, hudH);
   }
 
-  /**
-   * Resolves pending transitions and clears all active effects and buffers.
-   */
   clear() {
     for (const entry of this.activeEffects) {
       entry?._resolve?.();

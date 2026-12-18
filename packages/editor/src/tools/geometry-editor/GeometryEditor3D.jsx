@@ -488,7 +488,6 @@ const SHAPE_PRESETS = {
 };
 
 /**
- * Executes round coord.
  * @param {number} v - V.
  * @returns {number}
  */
@@ -538,7 +537,6 @@ export function deriveWalkPolyFromVertices(vertices = []) {
 }
 
 /**
- * Executes auto box uvs.
  * @param {number[]} vertices - Vertices.
  * @returns {Array}
  */
@@ -690,7 +688,6 @@ export function buildParametricShape({
 }
 
 /**
- * Executes point in triangle2 d.
  * @param {number} px - Px.
  * @param {number} py - Py.
  * @param {number} a - A.

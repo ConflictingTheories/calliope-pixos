@@ -15,8 +15,13 @@
     "order": 3
   },
   {
+    "id": "secret_waterway",
+    "name": "Alleyway & Secret Waterway",
+    "order": 4
+  },
+  {
     "id": "battle_arena",
     "name": "Twilight Plaza (Battle)",
-    "order": 4
+    "order": 5
   }
 ]

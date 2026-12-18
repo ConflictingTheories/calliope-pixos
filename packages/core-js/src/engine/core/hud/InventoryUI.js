@@ -268,7 +268,6 @@ export default class InventoryUI {
   }
 
   /**
-   * Handles mouse click on inventory UI.
    * @param {number} x - Mouse X coordinate.
    * @param {number} y - Mouse Y coordinate.
    * @returns {boolean}

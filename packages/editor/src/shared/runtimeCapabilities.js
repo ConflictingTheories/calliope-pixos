@@ -12,7 +12,7 @@
  * - All local authoring, saving, modding, playtesting, and .pxz/.pxa
  * exports work with zero account requirement.
  * - Account-dependent online features (Store/Gallery publishing,
- * Cloud Avatar Sync, and Cloud Integrations) are cleanly disabled.
+ * Cloud Avatar Sync, and Cloud Integrations) are disabled.
  */
 
 /**

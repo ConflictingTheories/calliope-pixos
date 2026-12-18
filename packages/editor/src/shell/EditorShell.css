@@ -299,7 +299,7 @@
   text-transform: uppercase;
 }
 
-/* Unified History popover (ED-03) */
+/* Unified History popover */
 .editor-shell__history-menu {
   position: relative;
   display: inline-flex;

@@ -239,7 +239,6 @@ export default class TrophyManager {
   }
 
   /**
-   * Executes state for.
    * @param {*} def - Def.
    * @returns {{ def: any, unlocked: boolean, unlockedAt: null }}
    */
@@ -252,16 +251,10 @@ export default class TrophyManager {
   // Persistence (localStorage metadata pattern, like SaveManager)
   // ---------------------------------------------------------------
 
-  /**
-   * Executes storage key.
-   */
   _storageKey() {
     return TROPHY_STORAGE_PREFIX + this.gameId;
   }
 
-  /**
-   * Executes persist.
-   */
   _persist() {
     const unlockedObj = Object.fromEntries(this.unlocked);
     if (typeof this.engine?.avatarBundleManager?.putTrophies === 'function') {
@@ -312,9 +305,6 @@ export default class TrophyManager {
     this.syncProvider = provider;
   }
 
-  /**
-   * Executes schedule sync.
-   */
   _scheduleSync() {
     if (this._syncTimer) clearTimeout(this._syncTimer);
     this._syncTimer = setTimeout(() => {

@@ -44,7 +44,6 @@ export function isPixoPackFile(filename) {
 }
 
 /**
- * Resolves the render viewport dimensions for a manifest using the shared specs rule.
  * @param {object|null|undefined} manifest
  * @returns {{ width: number, height: number }}
  */

@@ -361,7 +361,7 @@ export async function extractRegion(base64, x, y, width, height) {
 }
 
 /**
- * Create a properly formatted spritesheet from individual frames
+ * Create a formatted spritesheet from individual frames
  * @param {string[]} frames - Array of base64 encoded frame images
  * @param {object} config - Spritesheet configuration
  * @returns {Promise<string>} Base64 encoded spritesheet

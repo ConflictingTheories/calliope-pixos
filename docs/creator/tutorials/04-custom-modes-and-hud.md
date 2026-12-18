@@ -1,12 +1,12 @@
 # Tutorial 4: Custom Modes, Input & HUD Studio
 
 **Time:** ~15 minutes  
-**Perspectives:** Story · Code  
+**Workspaces:** Systems · UI · Code  
 **Goal:** Create a custom gameplay mode (`modes/<id>/mode.json`), wire mode-specific input controls, and design a HUD overlay.
 
 ## 1. Add a Custom Mode
 
-1. In the **Systems** workspace (**Story** perspective), click **New Asset (`+`) -> Game Mode** and name it `puzzle`.
+1. In the **Systems** workspace, click **New Asset (`+`) -> Game Mode** and name it `puzzle`.
 2. Studio creates `modes/puzzle/mode.json`, `modes/puzzle/setup.pxs`, and `modes/puzzle/update.pxs`. Clicking `modes/puzzle/mode.json` opens directly in **Systems -> Game Modes**.
 
 ```json

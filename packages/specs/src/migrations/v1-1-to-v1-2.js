@@ -19,7 +19,6 @@ export const description =
   'Remove legacy console fields (consoleVersion, supportedConsoleVersions, callbacks) deprecated in spritz format 1.2.0. Will be fully removed in 2.0.0.';
 
 /**
- * Handles deep clone.
  * @param {*} value - Value.
  * @returns {Record<string, any>}
  */
@@ -28,7 +27,6 @@ function deepClone(value) {
 }
 
 /**
- * Handles migrate.
  * @param {object} manifest - format 1.1.0 manifest document
  * @returns {object} migrated manifest at format 1.2.0
  */

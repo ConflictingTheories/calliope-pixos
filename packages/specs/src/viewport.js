@@ -41,7 +41,6 @@ export function parseAspectRatio(value) {
 }
 
 /**
- * Resolves the render viewport for a manifest.
  *
  * @param {object|null|undefined} manifest Parsed `.pxz` manifest.
  * @param {{ width: number, height: number }} [defaults] Host default viewport.

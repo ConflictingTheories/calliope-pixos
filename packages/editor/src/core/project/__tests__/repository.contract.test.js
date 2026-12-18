@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------
  *     PixoSpritz – Editor – ProjectRepository contract tests
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * The same contract suite runs against every
  * ProjectRepository adapter (in-memory and ZIP).  Deterministic

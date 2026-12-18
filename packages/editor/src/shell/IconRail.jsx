@@ -101,7 +101,7 @@ const BAND_LABELS = {
 
 /**
  * Compute fixed viewport coordinates beside a rail button so the flyout
- * escapes `.editor-shell__rail`'s scroll container cleanly.
+ * escapes `.editor-shell__rail`'s scroll container.
  * @param {*} buttonEl - Button el.
  * @returns {{ top: number, left: number }}
  */

@@ -1,0 +1,2 @@
+pixos.set_flag('kh_enemy_target', 'red_nocturne')
+pixos.set_mode('battle')

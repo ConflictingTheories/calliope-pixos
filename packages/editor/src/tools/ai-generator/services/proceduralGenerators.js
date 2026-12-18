@@ -133,7 +133,6 @@ function mergePrimitives(parts) {
 }
 
 /**
- * Executes hex to rgba01.
  * @param {string} [hex] - Hex.
  * @returns {Array<any>|number[]}
  */
@@ -153,7 +152,7 @@ function hexToRgba01(hex = '#94a3b8') {
 /**
  * Generates a valid binary GLTF 2.0 (`.glb`) buffer for common RPG 3D objects
  * (`sword`, `shield`, `staff`, `axe`, `helmet`, `hat`, `cape`, `chest`, `tree`,
- * `rock`, `pillar`, `potion`, `crystal`, `humanoid`) that parses cleanly in
+ * `rock`, `pillar`, `potion`, `crystal`, `humanoid`) that parses in
  * `parse3DModelAsset()` and renders in the 3D Sprite Baker.
  * @param {object} [opts]
  * @returns {{ glbBytes: Uint8Array, kind: string, name: string, vertexCount: number }}
@@ -345,7 +344,6 @@ export function generateProceduralGlb(opts = {}) {
 // ---------------------------------------------------------------------------
 
 /**
- * Executes generate procedural map.
  * @param {{ id?: string, name?: string, width?: number, height?: number, [key: string]: any }} [options] - Options object.
  * @returns {Record<string, any>}
  */
@@ -456,7 +454,6 @@ const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 /**
- * Executes generate procedural overlay sheet.
  * @param {{ id?: string, slot?: string, primaryColor?: string, secondaryColor?: string, rigProfileId?: string }} [options] - Options object.
  * @returns {{ config: Record<string, any>, image: any, path: string, imagePath: string }}
  */
@@ -572,7 +569,6 @@ export function generateProceduralOverlaySheet({
 // ---------------------------------------------------------------------------
 
 /**
- * Executes generate network config.
  * @param {{ mode?: string, maxPlayers?: number, tickRate?: number, serverUrl?: string, [key: string]: any }} [options] - Options object.
  * @returns {{ config: Record<string, any>, script: string }}
  */
@@ -610,7 +606,6 @@ export function generateNetworkConfig({
 }
 
 /**
- * Executes generate character build offline.
  * @param {{ id?: string, name?: string, role?: string, preset?: string, sprite?: Sprite }} [options] - Options object.
  * @returns {Record<string, any>}
  */

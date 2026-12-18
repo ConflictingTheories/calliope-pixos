@@ -17,7 +17,7 @@
   position: relative;
   width: 44px;
   height: 22px;
-  background: var(--toggle-bg);
+  background: var(--px-bg-elevated);
   border-radius: 11px;
   transition: background 0.2s ease;
 }
@@ -34,7 +34,7 @@
 }
 
 .px-toggle-checked .px-toggle-track {
-  background: var(--btn-primary-bg, var(--color-brand-primary));
+  background: var(--px-brand-primary, var(--px-brand-primary));
 }
 
 .px-toggle-checked .px-toggle-thumb {
@@ -96,5 +96,5 @@
 /* Focus */
 .px-toggle-input:focus + .px-toggle-track {
   box-shadow: 0 0 0 2px
-    var(--input-focus-shadow, var(--color-brand-primary-muted, rgba(236, 236, 241, 0.2)));
+    var(--px-focus-ring, var(--px-brand-primary-muted, rgba(236, 236, 241, 0.2)));
 }

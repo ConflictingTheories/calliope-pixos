@@ -4,7 +4,6 @@
  */
 
 /**
- * Executes vs.
  * @returns {string}
  */
 export default function vs() {

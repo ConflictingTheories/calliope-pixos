@@ -101,7 +101,7 @@ export function addSprite(zone, sprite) {
  * @param {string} id - ID.
  */
 export function removeSprite(zone, id) {
-  const target = zone.spriteDict[id] || zone.world.spriteDict[id];
+  const target = zone.spriteDict[id];
   if (target) {
     target.removed = true;
     target.visible = false;
@@ -112,7 +112,7 @@ export function removeSprite(zone, id) {
       zone.engine?.renderManager?.lightManager?.removeLight?.(target.id);
     }
   }
-  const keep = s => {
+  const keepZone = s => {
     if (s.id !== id) return true;
     s.removed = true;
     s.visible = false;
@@ -121,8 +121,17 @@ export function removeSprite(zone, id) {
     zone.engine?.physicsManager?.removeBody?.(s);
     return false;
   };
-  zone.spriteList = zone.spriteList.filter(keep);
-  zone.world.spriteList = zone.world.spriteList.filter(keep);
+  const keepWorld = s => {
+    if (s !== target && !(s.id === id && s.zone === zone)) return true;
+    s.removed = true;
+    s.visible = false;
+    s.blocking = false;
+    s.removeAllActions?.();
+    zone.engine?.physicsManager?.removeBody?.(s);
+    return false;
+  };
+  zone.spriteList = zone.spriteList.filter(keepZone);
+  zone.world.spriteList = zone.world.spriteList.filter(keepWorld);
   delete zone.spriteDict[id];
   if (zone.world.spriteDict[id] === target || zone.world.spriteDict[id]?.zone === zone) {
     delete zone.world.spriteDict[id];
@@ -135,7 +144,7 @@ export function removeSprite(zone, id) {
  * @param {string} id - ID.
  */
 export function removeObject(zone, id) {
-  const target = zone.objectDict[id] || zone.world.objectDict[id];
+  const target = zone.objectDict[id];
   if (target) {
     target.removed = true;
     target.visible = false;
@@ -146,7 +155,7 @@ export function removeObject(zone, id) {
       zone.engine?.renderManager?.lightManager?.removeLight?.(target.id);
     }
   }
-  const keep = o => {
+  const keepZone = o => {
     if (o.id !== id) return true;
     o.removed = true;
     o.visible = false;
@@ -155,8 +164,17 @@ export function removeObject(zone, id) {
     zone.engine?.physicsManager?.removeStaticBody?.(o);
     return false;
   };
-  zone.objectList = zone.objectList.filter(keep);
-  zone.world.objectList = zone.world.objectList.filter(keep);
+  const keepWorld = o => {
+    if (o !== target && !(o.id === id && o.zone === zone)) return true;
+    o.removed = true;
+    o.visible = false;
+    o.blocking = false;
+    o.removeAllActions?.();
+    zone.engine?.physicsManager?.removeStaticBody?.(o);
+    return false;
+  };
+  zone.objectList = zone.objectList.filter(keepZone);
+  zone.world.objectList = zone.world.objectList.filter(keepWorld);
   delete zone.objectDict[id];
   if (zone.world.objectDict[id] === target || zone.world.objectDict[id]?.zone === zone) {
     delete zone.world.objectDict[id];
@@ -203,7 +221,6 @@ export function addPortal(zone, sprites, x, y) {
 }
 
 /**
- * Executes on select tile.
  * @param {Zone} zone - Zone.
  * @param {number} row - Row.
  * @param {*} cell - Cell.
@@ -274,7 +291,6 @@ export async function moveSprite(zone, id, location, running = false) {
 }
 
 /**
- * Executes sprite dialogue.
  * @param {Zone} zone - Zone.
  * @param {string} id - ID.
  * @param {*} dialogue - Dialogue.

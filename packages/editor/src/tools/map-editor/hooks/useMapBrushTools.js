@@ -263,7 +263,6 @@ export function useMapBrushTools({
   }
 
   /**
-   * Executes erase line.
    * @param {number} x0 - X0.
    * @param {number} y0 - Y0.
    * @param {number} x1 - X1.
@@ -285,7 +284,6 @@ export function useMapBrushTools({
   }
 
   /**
-   * Executes erase cell.
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {Object} [options] - Options.
@@ -308,7 +306,6 @@ export function useMapBrushTools({
   }
 
   /**
-   * Executes fill cell.
    * @param {*} startX - Start x.
    * @param {*} startY - Start y.
    */
@@ -384,7 +381,6 @@ export function useMapBrushTools({
   }
 
   /**
-   * Executes pick cell.
    * @param {number} x - X.
    * @param {number} y - Y.
    */
@@ -398,7 +394,6 @@ export function useMapBrushTools({
   }
 
   /**
-   * Executes resize map.
    * @param {number} width - Width.
    * @param {number} height - Height.
    */
@@ -465,9 +460,6 @@ export function useMapBrushTools({
     toast.info(`Copied cell (${target.x}, ${target.y})`);
   }
 
-  /**
-   * Executes paste cell.
-   */
   function pasteCell() {
     if (!copiedCell) return;
     const target = hoveredCell || selectedCell;

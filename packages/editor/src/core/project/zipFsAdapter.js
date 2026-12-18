@@ -16,7 +16,6 @@ const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 let nextEntryId = 1;
 
 /**
- * Executes data uri to uint8 array.
  * @param {*} dataUri - Data uri.
  */
 function dataUriToUint8Array(dataUri) {
@@ -70,30 +69,22 @@ export class ZipFileEntry {
     this._fullName = null;
   }
 
-  /**
-   * Executes full name.
-   */
   get fullName() {
     return this._fullName || this.getFullname();
   }
 
   /**
-   * Executes full name.
    * @param {*} value - Value.
    */
   set fullName(value) {
     this._fullName = value ? String(value) : null;
   }
 
-  /**
-   * Executes fullname.
-   */
   get fullname() {
     return this.fullName;
   }
 
   /**
-   * Executes fullname.
    * @param {*} value - Value.
    */
   set fullname(value) {
@@ -204,30 +195,22 @@ export class ZipDirEntry {
     this._fullName = null;
   }
 
-  /**
-   * Executes full name.
-   */
   get fullName() {
     return this._fullName || this.getFullname();
   }
 
   /**
-   * Executes full name.
    * @param {*} value - Value.
    */
   set fullName(value) {
     this._fullName = value ? String(value) : null;
   }
 
-  /**
-   * Executes fullname.
-   */
   get fullname() {
     return this.fullName;
   }
 
   /**
-   * Executes fullname.
    * @param {*} value - Value.
    */
   set fullname(value) {
@@ -258,7 +241,6 @@ export class ZipDirEntry {
   }
 
   /**
-   * Executes replace or append.
    * @param {{ name?: string, directory?: any }} entry - Entry.
    */
   _replaceOrAppend(entry) {
@@ -338,15 +320,11 @@ export class ZipFileSystem {
     this.root = new ZipDirEntry('', null);
   }
 
-  /**
-   * Executes children.
-   */
   get children() {
     return this.root.children;
   }
 
   /**
-   * Executes entries.
    * @returns {Array<any>}
    */
   get entries() {

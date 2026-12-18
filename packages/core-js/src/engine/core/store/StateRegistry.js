@@ -9,7 +9,7 @@
  * Loads `data/flags.json`, `data/objects.json`, `data/items.json`, and
  * `data/state-schema.json` from a `.pxz` spritz package, seeds default flags
  * into `engine.store`, tracks live object/entity states by ID, and binds
- * cleanly to `SaveManager` for deterministic save/load persistence.
+ * to `SaveManager` for deterministic save/load persistence.
  */
 export default class StateRegistry {
   /**

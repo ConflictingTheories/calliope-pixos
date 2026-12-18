@@ -20,7 +20,7 @@
 
 import JSZip from 'jszip';
 
-/** Fixed entry timestamp used for deterministic exports (P3-15). */
+/** Fixed entry timestamp used for deterministic exports. */
 export const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 
 /**
@@ -141,7 +141,6 @@ async function toBytes(data) {
 }
 
 /**
- * Handles SHA256 hex.
  * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
  * @returns {Promise<string>}
  */
@@ -186,7 +185,6 @@ export class InMemoryProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Executes exists.
    * @param {string} path - Path.
    * @returns {Promise<boolean>}
    */
@@ -298,7 +296,6 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Executes ensure loaded.
    * @returns {Promise<void>}
    */
   async _ensureLoaded() {
@@ -306,9 +303,6 @@ export class ZipProjectRepository extends ProjectRepository {
     this.loaded = true;
   }
 
-  /**
-   * Executes all paths.
-   */
   _allPaths() {
     return Object.keys(this.zip.files)
       .filter(p => !this.zip.files[p].dir)
@@ -329,7 +323,6 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Executes exists.
    * @param {string} path - Path.
    * @returns {Promise<boolean>}
    */
@@ -468,7 +461,6 @@ export class BridgedProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Executes exists.
    * @param {string} path - Path.
    * @returns {Promise<*>}
    */

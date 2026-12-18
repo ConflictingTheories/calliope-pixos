@@ -1,3 +1,4 @@
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
@@ -38,6 +39,7 @@ import { CastRosterSidebar } from './CastRosterSidebar.jsx';
 import { CharacterRolePanel } from './CharacterRolePanel.jsx';
 import { CharacterSchemaEditor } from './CharacterSchemaEditor.jsx';
 import './CharacterBuilderTool.css';
+import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
 const EMPTY_FILES = [];
@@ -131,7 +133,6 @@ function findEntryInZip(zip, targetPath) {
 }
 
 /**
- * Handles collect ZIP paths.
  * @param {JSZip} zip - ZIP.
  * @returns {Array<any>}
  */
@@ -499,7 +500,7 @@ export default function CharacterBuilderTool({
     [charHistory]
   );
 
-  // Persist manifest.player updates cleanly
+  // Persist manifest.player updates
   const handleSavePlayerConfig = useCallback(
     async nextPlayerBlock => {
       if (!zip || typeof writeFile !== 'function') {
@@ -806,14 +807,7 @@ export default function CharacterBuilderTool({
     if (!canvas) return;
     canvas.toBlob(blob => {
       if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${charData.id || 'character'}_preview.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      downloadBlob(blob, `${charData.id || 'character'}_preview.png`);
     }, 'image/png');
   }, [charData.id]);
 
@@ -904,14 +898,7 @@ export default function CharacterBuilderTool({
           return;
         }
         const blob = new Blob([pxaBytes], { type: 'application/zip' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        downloadBlob(blob, fileName);
         toast.success(`Exported ${fileName}`);
       } catch (err) {
         toast.error(`Failed to export .pxa avatar: ${err?.message || err}`);
@@ -1090,20 +1077,12 @@ export default function CharacterBuilderTool({
     }
   }, [zip, schema, statusesFromDb, onSave, filePath, writeFile, onRefresh, toast]);
 
-  useEffect(() => {
-    const onShellSave = e => {
-      const targetTab = e?.detail?.tabId;
-      if (targetTab && targetTab !== activeTabDocPath) return;
-      const tasks = [];
-      if (schemaDirty) tasks.push(Promise.resolve(handleSaveSchemaOnly()));
-      if (dirty) tasks.push(Promise.resolve(handleSaveCharacter()));
-      if (tasks.length && Array.isArray(e?.detail?.promises)) {
-        e.detail.promises.push(Promise.all(tasks));
-      }
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [activeTabDocPath, dirty, schemaDirty, handleSaveCharacter, handleSaveSchemaOnly]);
+  useShellSave(activeTabDocPath, () => {
+    const tasks = [];
+    if (schemaDirty) tasks.push(Promise.resolve(handleSaveSchemaOnly()));
+    if (dirty) tasks.push(Promise.resolve(handleSaveCharacter()));
+    return tasks.length ? Promise.all(tasks) : undefined;
+  });
 
   const isDefaultAvatar = Boolean(
     playerConfig.defaultCharacterId && charData.id === playerConfig.defaultCharacterId

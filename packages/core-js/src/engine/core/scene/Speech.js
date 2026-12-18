@@ -5,7 +5,6 @@
 
 /**
  * @fileoverview Speech class for Pixos game engine.
- * Handles speech bubbles and text rendering.
  */
 
 import ActionQueue from '@Engine/core/queue/index.js';

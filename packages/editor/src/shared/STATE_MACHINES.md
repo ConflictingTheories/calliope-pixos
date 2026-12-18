@@ -17,7 +17,7 @@ backward-compatible migration path for each.
 
 ## The New Infrastructure
 
-### `packages/editor/src/shared/state-machine.js`
+### `packages/editor/src/shared/stateMachine.js`
 
 A tiny, zero-dependency finite state machine:
 
@@ -68,7 +68,7 @@ function SavePill() {
 }
 ```
 
-Exports are re-exported from `packages/editor/src/shared/hooks/index.js`:
+Exports are re-exported from `packages/editor/src/shared/hooks/useMachine.js`:
 
 - `createMachine`, `createBooleanMachine`
 - `useMachine`
@@ -206,9 +206,9 @@ Run all tests: `npm test` (53 files, 529 tests, all passing).
 
 | File                                                         | Change                                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `packages/editor/src/shared/state-machine.js`                | **New** — explicit FSM utility                                |
+| `packages/editor/src/shared/stateMachine.js`                | **New** — explicit FSM utility                                |
 | `packages/editor/src/shared/hooks/useMachine.js`             | **New** — React hook binding                                  |
-| `packages/editor/src/shared/hooks/index.js`                  | Exports `createMachine`, `createBooleanMachine`, `useMachine` |
+| `packages/editor/src/shared/hooks/useMachine.js`                  | Exports `createMachine`, `createBooleanMachine`, `useMachine` |
 | `packages/editor/src/shell/saveStatus.js`                    | Refactored to use `createMachine` internally; same public API |
 | `packages/editor/src/shared/__tests__/state-machine.test.js` | **New** — 15 tests                                            |
 | `packages/editor/src/shell/__tests__/saveStatus.test.js`     | **New** — 6 tests                                             |

@@ -39,7 +39,6 @@ function clamp(val, min, max, fallback) {
 }
 
 /**
- * Executes finite or.
  * @param {*} val - Val.
  * @param {string} fallback - Fallback.
  * @returns {number}
@@ -178,7 +177,7 @@ export class Camera {
   };
 
   /**
-   * Synchronizes radian and degree orientation fields safely.
+   * Synchronizes radian and degree orientation fields.
    * @private
    */
   _setOrientationDeg = (yawDeg, pitchDeg, distance, fov) => {
@@ -547,7 +546,7 @@ export class Camera {
   };
 
   /**
-   * Restores a previously captured camera snapshot cleanly, unwinding any cutaways,
+   * Restores a previously captured camera snapshot, unwinding any cutaways,
    * orbit mode, tweens, and optional camera effects, and returning focus to the
    * bound character or original world coordinates.
    * @param {object} snap
@@ -1124,7 +1123,7 @@ export class Camera {
   };
 
   /**
-   * Zooms the camera in/out safely across all modes.
+   * Zooms the camera in/out across all modes.
    * @param {number} delta - Positive zooms out (increases distance), negative zooms in.
    */
   zoom = delta => {
@@ -1224,7 +1223,7 @@ export class Camera {
 
   /**
    * Pushes a dramatic cutaway camera state onto the stack (e.g. for skill animations or cutscenes).
-   * Snapshots the true active camera state so `popCutaway()` always returns cleanly.
+   * Snapshots the true active camera state so `popCutaway()` always returns.
    * @param {object} opts - { target, yaw, pitch, distance, fov, durationMs }
    */
   pushCutaway = (opts = {}) => {
@@ -1449,7 +1448,7 @@ export default class CameraManager {
   }
 
   /**
-   * Releases singleton reference so subsequent engine instances bind cleanly.
+   * Releases singleton reference so subsequent engine instances bind.
    */
   dispose() {
     if (CameraManager.instance === this) {

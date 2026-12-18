@@ -4,7 +4,6 @@
  */
 
 /**
- * Resolves a trigger/script/cutscene reference against a set of archive file paths.
  * @param {string} rawRef
  * @param {Set<string>} fileSet
  * @returns {{ resolvedPath: string|null, broken: boolean, kind: 'script'|'cutscene' }}

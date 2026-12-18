@@ -36,7 +36,6 @@ class ErrorBoundary extends React.Component {
   }
 
   /**
-   * Handles uncaught errors thrown by descendant components.
    * @param {Error} error - Error.
    * @param {Object} errorInfo - Error info.
    */

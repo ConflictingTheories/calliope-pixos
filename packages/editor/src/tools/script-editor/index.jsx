@@ -13,6 +13,7 @@
  * back to the underlying entry.
  */
 
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
@@ -25,7 +26,7 @@ import {
   registerAllEditorLanguages,
   resolveMonacoLanguage,
 } from '../../shared/monacoLanguages.js';
-// (UX Phase 2) Live pixoscript diagnostics (finding A5.1) — errors
+// Live pixoscript diagnostics (finding A5.1) — errors
 // surface in the editor, not only at play time.
 import { lintPixoScript, toMonacoMarkers } from './pixoscriptLint.js';
 import VisualEventBuilder from './VisualEventBuilder.jsx';
@@ -33,6 +34,7 @@ import { VISUAL_EVENT_MARKER } from './visualEventCompiler.js';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import './script-editor.css';
 
 // Configure Monaco to use local bundle instead of CDN
 loader.config({ monaco });
@@ -92,7 +94,7 @@ function ScriptEditor({
   const [hasChanges, setHasChanges] = useState(false);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
-  // (UX Phase 2) Live diagnostics: { errors, warnings } for the pill.
+  // Live diagnostics: { errors, warnings } for the pill.
   const [diagCounts, setDiagCounts] = useState({ errors: 0, warnings: 0 });
   const [runStatus, setRunStatus] = useState(null);
   const [viewMode, setViewMode] = useState(() =>
@@ -126,7 +128,7 @@ function ScriptEditor({
     [documentPath]
   );
 
-  // (UX Phase 2) Live pixoscript diagnostics (finding A5.1).
+  // Live pixoscript diagnostics (finding A5.1).
   /** Run the linter and push markers into Monaco. */
   const runLint = useCallback(
     (value, editor, monacoInstance) => {
@@ -193,7 +195,8 @@ function ScriptEditor({
    */
   const commitHistory = history.commit;
   const handleEditorChange = useCallback(
-    (value, { immediate = false } = {}) => {
+    (value, opts) => {
+      const immediate = Boolean(opts && opts.immediate);
       const nextValue = value || '';
       commitHistory(nextValue, { debounced: !immediate });
       setHasChanges(true);
@@ -352,16 +355,7 @@ function ScriptEditor({
   // Only saves when the event targets this tab (detail.tabId matches the
   // tabId prop) and there are actual unsaved changes — an empty document
   // that was never touched has hasChanges === false, so it is never written.
-  useEffect(() => {
-    const handleShellSave = event => {
-      const targetTabId = event && event.detail ? event.detail.tabId : undefined;
-      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
-      if (!hasChanges) return;
-      saveChanges();
-    };
-    document.addEventListener('px:shell-save', handleShellSave);
-    return () => document.removeEventListener('px:shell-save', handleShellSave);
-  }, [saveChanges, hasChanges, effectiveTabId]);
+  useShellSave(effectiveTabId, () => (hasChanges ? saveChanges() : undefined));
 
   return (
     <div className="script-editor">

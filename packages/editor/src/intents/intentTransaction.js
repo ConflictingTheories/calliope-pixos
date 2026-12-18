@@ -14,9 +14,6 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   const listeners = new Set();
   let seq = 0;
 
-  /**
-   * Executes notify.
-   */
   function notify() {
     const snapshot = {
       canUndo: undoStack.length > 0,
@@ -34,7 +31,6 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   }
 
   /**
-   * Executes restore changes.
    * @param {*} changes - Changes.
    * @param {{ writeFile: any, removeFile: any }} options - Options object.
    * @returns {Promise<void>}
@@ -51,7 +47,6 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   }
 
   /**
-   * Executes replay changes.
    * @param {*} changes - Changes.
    * @param {{ writeFile: any, removeFile: any }} options - Options object.
    * @returns {Promise<void>}

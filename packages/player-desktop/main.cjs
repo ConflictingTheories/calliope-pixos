@@ -1,6 +1,6 @@
 /**
  * @fileoverview Electron main process for PixoSpritz Offline Desktop
- * (Console Player and Studio Editor windows, local saves, and BYOC avatar storage).
+ * (PixoSpritz Player and Studio Editor windows, local saves, and BYOC avatar storage).
  */
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
 const path = require('path');

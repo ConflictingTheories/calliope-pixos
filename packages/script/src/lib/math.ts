@@ -18,7 +18,6 @@ function getRandom(): number {
 }
 
 /**
- * Handles abs.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -28,7 +27,6 @@ function abs(x: LuaType): number {
 }
 
 /**
- * Handles acos.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -38,7 +36,6 @@ function acos(x: LuaType): number {
 }
 
 /**
- * Handles asin.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -48,7 +45,6 @@ function asin(x: LuaType): number {
 }
 
 /**
- * Handles atan.
  * @param {number} y - Y.
  * @param {number} x - X.
  * @returns {number}
@@ -60,7 +56,6 @@ function atan(y: LuaType, x?: LuaType): number {
 }
 
 /**
- * Handles atan2.
  * @param {number} y - Y.
  * @param {number} x - X.
  * @returns {number}
@@ -70,7 +65,6 @@ function atan2(y: LuaType, x: LuaType): number {
 }
 
 /**
- * Handles ceil.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -80,7 +74,6 @@ function ceil(x: LuaType): number {
 }
 
 /**
- * Handles cos.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -90,7 +83,6 @@ function cos(x: LuaType): number {
 }
 
 /**
- * Handles cosh.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -100,7 +92,6 @@ function cosh(x: LuaType): number {
 }
 
 /**
- * Handles deg.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -110,7 +101,6 @@ function deg(x: LuaType): number {
 }
 
 /**
- * Handles exp.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -120,7 +110,6 @@ function exp(x: LuaType): number {
 }
 
 /**
- * Handles floor.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -130,7 +119,6 @@ function floor(x: LuaType): number {
 }
 
 /**
- * Handles fmod.
  * @param {number} x - X.
  * @param {number} y - Y.
  * @returns {number}
@@ -142,7 +130,6 @@ function fmod(x: LuaType, y: LuaType): number {
 }
 
 /**
- * Handles frexp.
  * @param {number} x - X.
  * @returns {number[]}
  */
@@ -163,7 +150,6 @@ function frexp(x: LuaType): number[] {
 }
 
 /**
- * Handles ldexp.
  * @param {LuaType} m - M.
  * @param {Event} e - E.
  * @returns {number}
@@ -191,7 +177,6 @@ function log(x: LuaType, base?: LuaType): number {
 }
 
 /**
- * Handles log10.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -202,7 +187,6 @@ function log10(x: LuaType): number {
 }
 
 /**
- * Handles max.
  * @param {...*} args - Args.
  * @returns {number}
  */
@@ -212,7 +196,6 @@ function max(...args: LuaType[]): number {
 }
 
 /**
- * Handles min.
  * @param {...*} args - Args.
  * @returns {number}
  */
@@ -222,7 +205,6 @@ function min(...args: LuaType[]): number {
 }
 
 /**
- * Handles modf.
  * @param {number} x - X.
  * @returns {number[]}
  */
@@ -234,7 +216,6 @@ function modf(x: LuaType): number[] {
 }
 
 /**
- * Handles pow.
  * @param {number} x - X.
  * @param {number} y - Y.
  * @returns {number}
@@ -246,7 +227,6 @@ function pow(x: LuaType, y: LuaType): number {
 }
 
 /**
- * Handles rad.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -256,7 +236,6 @@ function rad(x: LuaType): number {
 }
 
 /**
- * Handles random.
  * @param {number} min - Min.
  * @param {number} max - Max.
  * @returns {number}
@@ -272,7 +251,6 @@ function random(min?: LuaType, max?: LuaType): number {
 }
 
 /**
- * Handles randomseed.
  * @param {number} x - X.
  */
 function randomseed(x: LuaType): void {
@@ -280,7 +258,6 @@ function randomseed(x: LuaType): void {
 }
 
 /**
- * Handles sin.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -290,7 +267,6 @@ function sin(x: LuaType): number {
 }
 
 /**
- * Handles sinh.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -300,7 +276,6 @@ function sinh(x: LuaType): number {
 }
 
 /**
- * Handles sqrt.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -310,7 +285,6 @@ function sqrt(x: LuaType): number {
 }
 
 /**
- * Handles tan.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -320,7 +294,6 @@ function tan(x: LuaType): number {
 }
 
 /**
- * Handles tanh.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -330,7 +303,6 @@ function tanh(x: LuaType): number {
 }
 
 /**
- * Handles tointeger.
  * @param {number} x - X.
  * @returns {number}
  */
@@ -341,7 +313,6 @@ function tointeger(x: LuaType): number {
 }
 
 /**
- * Handles type.
  * @param {number} x - X.
  * @returns {string}
  */
@@ -353,7 +324,6 @@ function type(x: LuaType): string {
 }
 
 /**
- * Handles ult.
  * @param {LuaType} m - M.
  * @param {number} n - N.
  * @returns {boolean}

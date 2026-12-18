@@ -54,7 +54,7 @@ export default class DynamicSpritz extends Spritz {
         }
 
         // load initial zone(s) from zip file. We await each load sequentially so that
-        // screen transitions complete cleanly between zones. Each call will fade
+        // screen transitions complete between zones. Each call will fade
         // out the current view, load the zone and then fade back in. Note: if
         // multiple zones are specified, they will be loaded one after the other.
         for (const zone of manifest.initialZones) {

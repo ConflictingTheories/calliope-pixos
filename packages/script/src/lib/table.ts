@@ -10,7 +10,6 @@ import {
 import { LuaError } from '../LuaError.js';
 
 /**
- * Handles getn.
  * @param {LuaType} table - Table.
  * @returns {number}
  */
@@ -58,7 +57,6 @@ function insert(table: LuaType, pos: LuaType, value?: LuaType): void {
 }
 
 /**
- * Handles maxn.
  * @param {LuaType} table - Table.
  * @returns {number}
  */

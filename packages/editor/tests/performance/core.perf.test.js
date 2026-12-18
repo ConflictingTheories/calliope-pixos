@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------
  *      PixoSpritz – Editor – core perf tests
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ * Copyright (c) 2020-2026 Kyle Derby MacInnis
  *
  * Command throughput, history coalescing, journal append,
  * and deterministic export.

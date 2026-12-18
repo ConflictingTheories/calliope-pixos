@@ -16,7 +16,7 @@
       "id": "kh2",
       "timeMs": 300,
       "command": "@vfx",
-      "args": "starburst [x=11] [y=3] [z=1.8] [count=96]"
+      "args": "starburst [x=9] [y=3] [z=2.4] [count=96]"
     },
     {
       "id": "kh3",
