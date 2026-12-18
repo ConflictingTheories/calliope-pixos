@@ -9,14 +9,14 @@
 When you open PixoSpritz Studio, you can:
 
 - **Try a Flagship Demo** (such as _Emberfall Haven_ or _Verdant Sanctum_) — or click **Remix in Studio** on any cartridge in **PixoSpritz Console** — to inspect working maps, modular 48×64 character overlays, pixel-art VFX, cutscenes, and PixoScript triggers.
-- **Start from a Template** (7 built-in templates including Starter Courtyard, Hello World, Dialog Sequence, Tactical Grid RPG, Pixel Art Challenge, Space Shooter, and more). The template picker is the authoritative list.
+- **Start from a Template** (8 built-in templates including Starter Courtyard, Hello World, Dialog Sequence, Tactical Grid RPG, Pixel Art Challenge, Space Shooter, Action Platformer, and Multiplayer Plaza). The template picker is the authoritative list.
 - **Open a Local `.pxz` Package** by clicking **Open package** or dragging a `.pxz` file onto the Assets drawer.
 
 ---
 
 ## 2. Navigating the Workspace
 
-- **Top Workspace Switcher (`World | Tiles | Chars | Story | Systems | UI | Code`)**: Switches the left tool rail to match your active discipline (grouped into Spatial, Narrative, and Logic bands, with **All** available in the rail).
+- **Left Rail Workspaces (`World | Tiles | Chars | Story | Systems | UI | Code`)**: Grouped into **Space**, **Play**, and **Tech** bands to organize tools by discipline.
 - **Assets Drawer (Left)**: Lists all Zones, Sprites, Tilesets, Cutscenes, VFX, State DB tables, Scripts, and Audio in your spritz. Click any item to open it in its dedicated visual editor.
 - **Document Tabs (Top)**: Keep multiple maps, scripts, and cutscenes open side by side. Unsaved tabs show a dot (`●`).
 - **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump to any tool, command, or editor dialog without leaving the keyboard.
@@ -31,7 +31,7 @@ When you open PixoSpritz Studio, you can:
 
 - **Tiles Mode**: Paint terrain (`P`), erase (`E`), flood-fill (`F`), draw rectangles (`R`) or lines (`M`), sample tiles (`I`), and sculpt 3D elevation (`H`).
 - **Entities Mode**: Place NPCs, interactive objects, lights (`L`), portals, and script triggers directly on the grid.
-- **2D / 3D Toggle**: Switch seamlessly between top-down 2D editing and isometric 3D preview.
+- **2D / 3D Toggle**: Switch between top-down 2D editing and isometric 3D preview.
 
 ### Character Designer & Sprite Editor (`Chars`)
 

@@ -630,4 +630,4 @@ error("Fatal error", 2)  -- Level 2 = caller's context
 
 ---
 
-_PixoScript is a Lua 5.3 compatible scripting language for the PixoSpritz game engine._
+_PixoScript is a Lua 5.4 compatible scripting language for the PixoSpritz game engine._

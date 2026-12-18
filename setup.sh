@@ -9,7 +9,12 @@ echo "=========================="
 
 # Check Node
 if ! command -v node &> /dev/null; then
-    echo "❌ Node.js not found. Install Node 20+ from https://nodejs.org"
+    echo "❌ Node.js not found. Install Node 22+ from https://nodejs.org"
+    exit 1
+fi
+NODE_MAJOR=$(node -p "process.versions.node.split('.')[0]")
+if [ "$NODE_MAJOR" -lt 22 ]; then
+    echo "❌ Node.js 22+ required (found $(node --version))."
     exit 1
 fi
 echo "✅ Node $(node --version)"
@@ -28,7 +33,11 @@ npm install
 # Verify
 echo ""
 echo "🔍 Verifying setup..."
-npm run verify 2>/dev/null || echo "⚠️  Verify script not found, skipping"
+if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts.verify ? 0 : 1)"; then
+    npm run verify
+else
+    echo "⚠️  Verify script not found in package.json, skipping"
+fi
 
 echo ""
 echo "✅ Setup complete!"

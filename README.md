@@ -23,7 +23,7 @@ A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packag
 
 ### Prerequisites
 
-- **Node.js** `>= 20.0.0`
+- **Node.js** `>= 22.0.0`
 - **npm** `>= 10.0.0`
 
 ### Install & Run

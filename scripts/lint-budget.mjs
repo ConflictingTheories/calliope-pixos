@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * P0-05 — Ratcheted lint baseline.
+ * Ratcheted lint baseline.
  *
  * Runs eslint with the JSON formatter, then enforces:
  *  - zero errors (including parse errors) — always fails the gate
@@ -12,9 +12,6 @@
  *   node scripts/lint-budget.mjs --snapshot # (re)capture the baseline; commit it
  *
  * Notes:
- *  - packages/server/src/pixopress/** is excluded from lint via eslint.config.js:
- *    the prototype has a known parse error and is quarantined pending deletion
- *    (calliope-pixos#14). It must not set the baseline.
  *  - First run on a new checkout with no snapshot captures the baseline and
  *    exits 0; CI always enforces.
  */

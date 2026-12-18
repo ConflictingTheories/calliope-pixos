@@ -1,23 +1,24 @@
 #!/usr/bin/env node
 /**
- * P0-10 — Release-readiness gate: the single local/CI command.
+ * Release-readiness verification gate: the single local/CI command.
  *
  * Composes, in order (fail fast, named steps):
  *   1. format:check   (prettier)
  *   2. lint budget    (ratcheted warnings, zero errors)
- *   3. unit tests     (vitest)
- *   4. ordered build  (scripts/build.mjs)
- *   5. contracts      (package manifest checks)
- *   6. conformance    (packages/specs conformance runner)
- *   7. markdown-links (relative Markdown link check across README.md and docs/)
- *   8. secret scan    (hardcoded-secret patterns in tracked source)
+ *   3. demos          (ensure demo .pxz archives exist)
+ *   4. unit tests     (vitest)
+ *   5. ordered build  (scripts/build.mjs)
+ *   6. contracts      (package manifest checks)
+ *   7. conformance    (packages/specs conformance runner)
+ *   8. markdown-links (relative Markdown link & code-spanned path check across README.md and docs/)
+ *   9. secret scan    (hardcoded-secret patterns in tracked source)
  *
  * Usage: node scripts/verify.mjs
  * (Also wired as `npm run verify`.)
  */
 import { spawnSync, execSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,27 +37,39 @@ function sh(label, cmd, args) {
   console.log(`[verify] OK ${label}`);
 }
 
-// Relative Markdown link checker across README.md, docs/, and synced website docs (DOC-01, DOC-C-03).
+function walkMarkdownFiles(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir)) {
+    if (entry === 'node_modules' || entry === '.git') continue;
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      walkMarkdownFiles(full, out);
+    } else if (entry.endsWith('.md')) {
+      out.push(relative(root, full).replace(/\\/g, '/'));
+    }
+  }
+  return out;
+}
+
+// Relative Markdown link and repo-path checker across README.md, docs/, and synced website docs.
 function markdownLinkCheck() {
   console.log('[verify] STEP markdown-links');
   const mdFiles = execSync('git ls-files README.md "docs/**/*.md"', { cwd: root, encoding: 'utf8' })
     .split('\n')
     .filter((f) => f && existsSync(join(root, f)));
-  const extraMd = execSync('find docs packages/website/docs -name "*.md" 2>/dev/null || true', {
-    cwd: root,
-    encoding: 'utf8',
-  })
-    .split('\n')
-    .filter(Boolean);
+  const extraMd = [
+    ...walkMarkdownFiles(join(root, 'docs')),
+    ...walkMarkdownFiles(join(root, 'packages', 'website', 'docs')),
+  ];
   const allMd = [...new Set([...mdFiles, ...extraMd])];
   const broken = [];
   const linkRe = /!?\[[^\]]*\]\(([^)]+)\)/g;
 
   for (const relFile of allMd) {
     const absFile = join(root, relFile);
-    const text = readFileSync(absFile, 'utf8')
-      .replace(/```[\s\S]*?```/g, '')
-      .replace(/`[^`]+`/g, '');
+    const rawText = readFileSync(absFile, 'utf8');
+    const text = rawText.replace(/```[\s\S]*?```/g, '').replace(/`[^`]+`/g, '');
     let m;
     while ((m = linkRe.exec(text)) !== null) {
       const rawTarget = m[1].trim().split(/\s+/)[0];
@@ -111,7 +124,7 @@ function secretScan() {
     try {
       text = readFileSync(join(root, f), 'utf8');
     } catch {
-      continue; // binary/unreadable — skip
+      continue;
     }
     for (const re of patterns) {
       if (re.test(text)) hits.push(`${f}: ${re}`);

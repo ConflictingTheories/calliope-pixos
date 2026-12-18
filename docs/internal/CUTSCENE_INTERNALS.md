@@ -11,8 +11,8 @@ PixoSpritz cutscenes use the SpritzCut 2.0 DSL (`.pxc` files) and a shared parse
 ### Bracket parsing rules
 
 - Commas split top-level key=value pairs.
-- Numeric continuations after a `key=` are re-joined into a tuple: `target=9.5,9.5,0.5` → `{ target: "9.5,9.5,0.5", duration: 900 }`.
-- Quoted values preserve internal commas: `label="Hello, world"` → `{ label: "Hello, world" }`.
+- Numeric continuations after a `key=` are re-joined into a tuple: `target=9.5,9.5,0.5` -> `{ target: "9.5,9.5,0.5", duration: 900 }`.
+- Quoted values preserve internal commas: `label="Hello, world"` -> `{ label: "Hello, world" }`.
 - Bare tokens (no `=`) become boolean `true` flags.
 - Numeric strings are coerced to `int`/`float`; `true`/`false` become booleans.
 
@@ -24,15 +24,15 @@ Unknown commands return `null` with a `console.warn` (not an error), so malforme
 
 ## Player State Machine (`PxcPlayer.js`)
 
-**File:** `packages/core-js/src/engine/core/cutscene/PxcPlayer.js` (~1,712 lines)
+**File:** `packages/core-js/src/engine/core/cutscene/PxcPlayer.js`
 
 `PxcPlayer` is a stateful playback engine with three states managed by `createMachine`:
 
-| State     | Entry                         | Transitions                              |
-| --------- | ----------------------------- | ---------------------------------------- |
-| `stopped` | `pauseStartTime = null`       | `PLAY` → `playing`                       |
-| `playing` | —                             | `PAUSE` → `paused`, `STOP` → `stopped`   |
-| `paused`  | `pauseStartTime = Date.now()` | `RESUME` → `playing`, `STOP` → `stopped` |
+| State     | Entry                         | Transitions                            |
+| --------- | ----------------------------- | -------------------------------------- |
+| `stopped` | `pauseStartTime = null`       | `PLAY` -> `playing`                    |
+| `playing` | none                          | `PAUSE` -> `paused`, `STOP` -> `stopped` |
+| `paused`  | `pauseStartTime = Date.now()` | `RESUME` -> `playing`, `STOP` -> `stopped` |
 
 ### Playback flow (`playCutscene`)
 
@@ -67,7 +67,7 @@ Each event type maps to a handler:
 | `timescale`  | `engine.setTimeScale(scale, durationMs)`                               | No        |
 | `stagemode`  | `handleStageMode`                                                      | Yes       |
 | `live3d`     | `handleLive3d`                                                         | No        |
-| `parallel`   | `handleParallel` (Promise.allSettled)                                  | Yes       |
+| `parallel`   | `handleParallel` (`Promise.allSettled`)                                | Yes       |
 | `set`        | Sets `this.variables[key]`                                             | No        |
 
 ### Teardown (`cleanup`)
@@ -83,23 +83,23 @@ Each event type maps to a handler:
 
 ## Cutscene Manager (`CutsceneManager.js`)
 
-**File:** `packages/core-js/src/engine/core/cutscene/manager.js`
+**File:** `packages/core-js/src/engine/core/cutscene/CutsceneManager.js`
 
 `CutsceneManager` owns a single `PxcPlayer` instance (`this.player`) created in the constructor. It provides:
 
-- `register(name, steps)` / `unregister(name)` / `isRegistered(name)` — legacy step-queue cutscenes.
-- `start(name)` — runs a registered step queue via `runSteps`.
-- `runSteps(steps)` — pause-aware frame clock execution of ad-hoc step arrays (`action`, `wait`, `transition`, `load_zone`, `set_backdrop`, `show_cutout`, `pxc`, `vfx`, `camera`, `audio`, `bubble`, `hitstop`, `effect`).
-- `playPxc(scriptText, callbacks)` — SpritzCut DSL playback through the owned `PxcPlayer`.
-- `playVfxTimeline(vfxDef)` — `.vfx.json` timeline playback through the owned `PxcPlayer`.
-- `pause()` / `resume()` / `skip()` / `isRunning()` — playback control.
-- `update(dtMs)` — frame-clock advancement called by `GLEngine.update()` each frame.
+- `register(name, steps)` / `unregister(name)` / `isRegistered(name)`: legacy step-queue cutscenes.
+- `start(name)`: runs a registered step queue via `runSteps`.
+- `runSteps(steps)`: pause-aware frame clock execution of ad-hoc step arrays (`action`, `wait`, `transition`, `load_zone`, `set_backdrop`, `show_cutout`, `pxc`, `vfx`, `camera`, `audio`, `bubble`, `hitstop`, `effect`).
+- `playPxc(scriptText, callbacks)`: SpritzCut DSL playback through the owned `PxcPlayer`.
+- `playVfxTimeline(vfxDef)`: `.vfx.json` timeline playback through the owned `PxcPlayer`.
+- `pause()` / `resume()` / `skip()` / `isRunning()`: playback control.
+- `update(dtMs)`: frame-clock advancement called by `GLEngine.update()` each frame.
 
-`skip()` calls `this.player.stop()` (→ `cleanup()`), flushes completion resolvers, and resets backdrop/cutout state.
+`skip()` calls `this.player.stop()` (which invokes `cleanup()`), flushes completion resolvers, and resets backdrop/cutout state.
 
 ## Preview vs Runtime Parity
 
-The editor preview (`packages/editor/src/cutscene-tool/CutscenePlayer.jsx`) shares `PxcParser` with the runtime but implements a **subset** of directives:
+The editor preview (`packages/editor/src/tools/cutscene-tool/CutscenePlayer.jsx`) shares `PxcParser` with the runtime but implements a **subset** of directives:
 
 | Directive                                   | Preview behavior               | Runtime behavior                       |
 | ------------------------------------------- | ------------------------------ | -------------------------------------- |
@@ -121,26 +121,26 @@ The editor preview (`packages/editor/src/cutscene-tool/CutscenePlayer.jsx`) shar
 
 `packages/core-js/src/engine/scripting/bindings/cutsceneBindings.js` exposes these PixoScript functions:
 
-- `register_cutscene(name, steps)` — `cutsceneManager.register`
-- `start_cutscene(name)` — `cutsceneManager.start`
-- `skip_cutscene()` — `cutsceneManager.skip`
-- `set_backdrop(backdrop)` — `cutsceneManager.setBackdrop`
-- `show_cutout(sprite, cutout, position)` — `cutsceneManager.showCutout`
-- `play_pixel_vfx(kind, opts)` — `engine.playPixelVfx`
-- `play_transition(kind, opts)` — `engine.playPixelTransition` or `renderManager.startTransition`
-- `play_vfx(pathOrDef)` — `cutsceneManager.playVfxTimeline` / `playPxc`
-- `play_cutscene(cutscene)` — `cutsceneManager.playPxc` / `cutsceneManager.start` / `zone.playCutscene`
-- `run_cutscene(steps)` — `cutsceneManager.runSteps`
-- `run_transition(effect, direction, duration)` — `renderManager.startTransition`
-- `play_pxc_cutscene(filePath, options)` — `cutsceneManager.playPxc` with callbacks
-- `play_pxc_script(scriptText, options)` — `cutsceneManager.playPxc` with callbacks
+- `register_cutscene(name, steps)`: `cutsceneManager.register`
+- `start_cutscene(name)`: `cutsceneManager.start`
+- `skip_cutscene()`: `cutsceneManager.skip`
+- `set_backdrop(backdrop)`: `cutsceneManager.setBackdrop`
+- `show_cutout(sprite, cutout, position)`: `cutsceneManager.showCutout`
+- `play_pixel_vfx(kind, opts)`: `engine.playPixelVfx`
+- `play_transition(kind, opts)`: `engine.playPixelTransition` or `renderManager.startTransition`
+- `play_vfx(pathOrDef)`: `cutsceneManager.playVfxTimeline` / `playPxc`
+- `play_cutscene(cutscene)`: `cutsceneManager.playPxc` / `cutsceneManager.start` / `zone.playCutscene`
+- `run_cutscene(steps)`: `cutsceneManager.runSteps`
+- `run_transition(effect, direction, duration)`: `renderManager.startTransition`
+- `play_pxc_cutscene(filePath, options)`: `cutsceneManager.playPxc` with callbacks
+- `play_pxc_script(scriptText, options)`: `cutsceneManager.playPxc` with callbacks
 
-All bindings route through `cutsceneManager` — no binding creates its own `PxcPlayer`.
+All bindings route through `cutsceneManager`; no binding creates its own `PxcPlayer`.
 
 ## Known Divergences
 
-1. **Preview is not WYSIWYG**: Camera moves, VFX, and transitions render as banners/overlays in preview but execute fully in playtest. See `CutscenePlayer.jsx:980-991` and `PxcPlayer.js:738-901`.
+1. **Preview is not WYSIWYG**: Camera moves, VFX, and transitions render as banners/overlays in preview but execute fully in playtest (see `CutscenePlayer.jsx` and `PxcPlayer.js`).
 2. **`@camera reset`/`target=`**: Parsed and dispatched by both preview and runtime, but preview shows a CSS transform while runtime applies a WebGL camera cutaway.
-3. **Choice UI dependency**: `showChoice()` returns option 0 automatically if the React HUD (`TacticalHudOverlay`) hasn't reported itself mounted via `world._dialogUIActive`. Headless play always takes option 0.
-4. **`@timescale` permanence**: `engine.setTimeScale(scale, 0)` is permanent unless `cleanup()` restores it — `cleanup()` does restore via `_prevTimeScale`.
-5. **Two transition systems**: `engine.playPixelTransition` (pixel VFX library) vs `renderManager.startTransition` (shader transitions). `doTransition` prefers pixel transitions for known names, falls back to shader transitions, and warns + fades for unknown names.
+3. **Choice UI dependency**: `showChoice()` returns option 0 automatically if the React HUD (`TacticalHudOverlay`) has not reported itself mounted via `world._dialogUIActive`. Headless play always takes option 0.
+4. **`@timescale` permanence**: `engine.setTimeScale(scale, 0)` is permanent unless `cleanup()` restores it; `cleanup()` restores via `_prevTimeScale`.
+5. **Two transition systems**: `engine.playPixelTransition` (pixel VFX library) vs `renderManager.startTransition` (shader transitions). `doTransition` prefers pixel transitions for known names, falls back to shader transitions, and warns and fades for unknown names.

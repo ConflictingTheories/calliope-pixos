@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * P6-04 — SBOM generation + dependency policy gate.
+ * SBOM generation + dependency policy gate.
  *
  * 1. Generates a CycloneDX SBOM via `npm sbom` into sbom/sbom.cyclonedx.json.
  * 2. Runs `npm audit --audit-level=<policy>` and fails on violations.

@@ -16,21 +16,15 @@ Workspace membership and tool IDs are declared in `STUDIO_WORKSPACES` (`src/shel
 | **Play**  | `ui` (UI)            | `hud-editor`          | `hud-editor`, `menu-editor`                                                                     |
 | **Tech**  | `code` (Code)        | `script-editor`       | `script-editor`, `shader-editor`, `network-editor`, `ai-generator` (optional), `update-tracker` |
 
-_(Legacy `PERSPECTIVES` is retained only as a `@deprecated` compatibility shim.)_
+_(Internal `PERSPECTIVES` is retained for compatibility grouping in `getPerspectiveForTool`, `useWorkspaceTabs`, and rail helpers.)_
 
 ### Tool ID normalization (`normalizeToolId`)
 
-Legacy tab/tool IDs are mapped to canonical IDs in `src/shell/perspectives.js:93-98`:
-
-- `project-overview` → `world-overview`
-- `geometry-editor-3d` → `geometry-editor`
-- Any falsy/unknown input → `world-overview`
-
-`normalizeToolId()` is **not** identity — callers should pass raw IDs through it before lookup.
+`normalizeToolId(toolId)` in `src/shell/perspectives.js` normalizes falsy tool IDs to `'world-overview'` (`toolId || 'world-overview'`).
 
 ### Perspective lookup (`getPerspectiveForTool`)
 
-`getPerspectiveForTool(toolId)` (`perspectives.js:104-111`) returns the owning perspective ID string, or `null` for unknown tool IDs. Callers must handle `null` explicitly; it does **not** fall back to `world`. The related `getDefaultToolForPerspective(perspectiveId)` (`:114-116`) returns `'world-overview'` only when the perspective ID itself is unknown.
+`getPerspectiveForTool(toolId)` in `src/shell/perspectives.js` returns the owning internal perspective ID string, or `null` for unknown tool IDs. Callers must handle `null` explicitly; it does **not** fall back to `world`. The related `getDefaultToolForPerspective(perspectiveId)` returns `'world-overview'` only when the perspective ID itself is unknown.
 
 ## File-to-Tool Routing (`src/shell/toolRegistry.js`)
 
@@ -57,9 +51,9 @@ Auxiliary panels (`portal-editor`, `light-editor`, `behavior-editor`, `skybox-ed
 | `useWorkspaceTabs`       | `src/shared/hooks/useWorkspaceTabs.js`     | Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, keyboard tab cycling                                               |
 | `useUnifiedHistory`      | `src/shared/hooks/useUnifiedHistory.js`    | Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`) |
 | `useProjectValidation`   | `src/shared/hooks/useProjectValidation.js` | Reactive package preflight validation (`runPreflightValidation`)                                                                                             |
-| `useDemoLoader`          | `src/shared/hooks/useDemoLoader.js`        | Unified 7-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing               |
+| `useDemoLoader`          | `src/shared/hooks/useDemoLoader.js`        | Unified 8-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing               |
 | `useShellSave`           | `src/shared/hooks/useShellSave.js`         | Shared `px:shell-save` and `px:tool-dirty` hook for editor tools                                                                                             |
-| `useModalManager`        | `src/shared/hooks/useModalManager.js`      | Dialog stack, modal open/close, focus restore                                                                                                                |
+| `useModalManager`        | `src/shared/hooks/useModalManager.js`      | Modal open/close state management                                                                                                                            |
 | `usePlaytestSession`     | `src/shared/hooks/usePlaytestSession.js`   | Live Zone/Game playtesting (`Ctrl+T`)                                                                                                                        |
 | `useProjectLifecycle`    | `src/shared/hooks/useProjectLifecycle.js`  | Project create/open/close/save-as, ZIP I/O                                                                                                                   |
 | `useExportPipeline`      | `src/shared/hooks/useExportPipeline.js`    | `.pxz` export state, download trigger                                                                                                                        |
@@ -79,8 +73,8 @@ Tools should not call `writeFile` directly; they route through `useShellSave(tab
 
 ## Map Editor & SpritzCut Authoring Models
 
-- **Map Editor (`src/map-editor/`)**: `useMapHistory.js` (`MapHistoryStore` + `useSyncExternalStore`) provides a single history source driving both React UI and synchronous CommandBus/keymap queries without mirrored refs. Pure grid/brush/autotile/height operations live in `src/map-editor/model/mapBrushOps.js`. The 3D viewport delegates directly to `pixospritz-core`'s `UnifiedViewportRenderer` (zero duplicate shader/lighting/post-processing code), and `AtmosphereAndLensPanel.jsx` exposes live controls for HDR tone mapping, Dual-Kawase bloom, SSAO, surface wetness, wind sway strength/direction, shadows, and fog with real-time `.pxz`-safe persistence.
-- **SpritzCut (`src/cutscene-tool/`)**: `src/cutscene-tool/model/pxcAdapter.js` parses `.pxc` scripts through the canonical `pixospritz-core` `PxcParser`, preserving lossless round-trip serialization and feeding `FlowView.jsx` from canonical AST nodes. Preview renders through `CutscenePlayer.jsx`, which shares the same parser as the runtime `PxcPlayer` but implements a subset of directives (dialogue/blocking preview; camera/VFX/hitstop show as stage banners in preview, full execution in playtest).
+- **Map Editor (`src/tools/map-editor/`)**: `useMapHistory.js` (`MapHistoryStore` + `useSyncExternalStore`) provides a single history source driving both React UI and synchronous CommandBus/keymap queries without mirrored refs. Pure grid/brush/autotile/height operations live in `src/tools/map-editor/model/mapBrushOps.js`. The 3D viewport delegates directly to `pixospritz-core`'s `UnifiedViewportRenderer` (zero duplicate shader/lighting/post-processing code), and `AtmosphereAndLensPanel.jsx` exposes live controls for HDR tone mapping, Dual-Kawase bloom, SSAO, surface wetness, wind sway strength/direction, shadows, and fog with real-time `.pxz`-safe persistence.
+- **SpritzCut (`src/tools/cutscene-tool/`)**: `src/tools/cutscene-tool/model/pxcAdapter.js` parses `.pxc` scripts through the canonical `pixospritz-core` `PxcParser`, preserving lossless round-trip serialization and feeding `FlowView.jsx` from canonical AST nodes. Preview renders through `CutscenePlayer.jsx`, which shares the same parser as the runtime `PxcPlayer` but implements a subset of directives (dialogue/blocking preview; camera/VFX/hitstop show as stage banners in preview, full execution in playtest).
 
 ## Validation (`src/core/validation/preflightValidator.js`)
 
@@ -88,7 +82,7 @@ Both the live Problems panel (`useProjectValidation`) and the Export dialog (`Ex
 
 ## Shared UI Primitives (`@pixospritz/ui`)
 
-`packages/ui/src/index.jsx` exports shared design-system primitives (`Button`, `Input`, `Select`, `Panel`, `Tabs`, `Tooltip`, `IconButton`, `Divider`, `Toast`, `Modal` with focus trap) re-exported via `packages/editor/src/ui/index.js`. `ToolInspectorLayout` (`packages/ui/src/index.jsx:318`) is the canonical 2-column stage + inspector layout but is **not yet adopted by all tools** — 16 of 23 registered tools still render their own inspector chrome (see `perspectives.js:73-90`, `TOOLS_WITH_OWN_INSPECTOR`).
+`packages/ui/src/index.jsx` exports shared design-system primitives (`Button`, `Input`, `Select`, `Panel`, `Tabs`, `Tooltip`, `IconButton`, `Divider`, `Toast`, `Modal` with focus trap). `ToolInspectorLayout` in `packages/ui/src/index.jsx` is the canonical 2-column stage + inspector layout, though 18 of 24 registered tools currently render their own inspector chrome (listed in `TOOLS_WITH_OWN_INSPECTOR` in `src/shell/perspectives.js`).
 
 ## Known Divergences & Tech Debt
 

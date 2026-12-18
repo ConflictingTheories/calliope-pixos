@@ -481,19 +481,21 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Tactics
 
-| Function                                                                          | Description                                                                    |
-| :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `pixos.clear_tile_highlights()`                                                   | Clears all tactical tile highlights.                                           |
-| `pixos.clear_tile_overlay(layer: number)`                                         | Clears a layer of the GPU tactical tile overlay.                               |
-| `pixos.find_path(startX: number, startY: number, endX: number, endY: number)`     | Computes a walkable grid path between two tile coordinates.                    |
-| `pixos.get_geo_effects_at(x: number, y: number)`                                  | Returns active tile-zone effects on tile (x, y).                               |
-| `pixos.highlight_tile(x: number, y: number, color?: string)`                      | Highlights a single map tile on the tactical overlay.                          |
-| `pixos.highlight_tiles(tiles: table, color?: string)`                             | Highlights a list of map tiles on the tactical overlay.                        |
-| `pixos.highlight_units(units: table, style?: string \| table)`                    | Highlights a set of unit sprites on the tactical battlefield.                  |
-| `pixos.lift_unit(carrierId: string, targetId: string)`                            | Stacks target unit onto carrier unit for Lift/Throw towers.                    |
-| `pixos.resolve_geo_chain(symbolId: string, x: number, y: number, label?: string)` | Triggers a tile-zone flood-fill chain reaction and returns the chain timeline. |
-| `pixos.set_tile_overlay(layer: number, tiles: table, value?: number)`             | Paints tactical range/cursor/path tiles onto the GPU RGBA8 grid overlay.       |
-| `pixos.throw_unit(carrierId: string, tx: number, ty: number, opts?: table)`       | Detaches carried unit and animates a 3D parabolic throw arc to (tx, ty).       |
+| Function                                                                                 | Description                                                                    |
+| :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `pixos.check_hit_cone(origin: string \| table, target: string \| table, opts?: table)`   | Checks whether target lies within a directional melee/attack cone from origin. |
+| `pixos.check_hit_radius(origin: string \| table, target: string \| table, opts?: table)` | Checks whether target lies within a circular AoE radius around origin.         |
+| `pixos.clear_tile_highlights()`                                                          | Clears all tactical tile highlights.                                           |
+| `pixos.clear_tile_overlay(layer: number)`                                                | Clears a layer of the GPU tactical tile overlay.                               |
+| `pixos.find_path(startX: number, startY: number, endX: number, endY: number)`            | Computes a walkable grid path between two tile coordinates.                    |
+| `pixos.get_geo_effects_at(x: number, y: number)`                                         | Returns active tile-zone effects on tile (x, y).                               |
+| `pixos.highlight_tile(x: number, y: number, color?: string)`                             | Highlights a single map tile on the tactical overlay.                          |
+| `pixos.highlight_tiles(tiles: table, color?: string)`                                    | Highlights a list of map tiles on the tactical overlay.                        |
+| `pixos.highlight_units(units: table, style?: string \| table)`                           | Highlights a set of unit sprites on the tactical battlefield.                  |
+| `pixos.lift_unit(carrierId: string, targetId: string)`                                   | Stacks target unit onto carrier unit for Lift/Throw towers.                    |
+| `pixos.resolve_geo_chain(symbolId: string, x: number, y: number, label?: string)`        | Triggers a tile-zone flood-fill chain reaction and returns the chain timeline. |
+| `pixos.set_tile_overlay(layer: number, tiles: table, value?: number)`                    | Paints tactical range/cursor/path tiles onto the GPU RGBA8 grid overlay.       |
+| `pixos.throw_unit(carrierId: string, tx: number, ty: number, opts?: table)`              | Detaches carried unit and animates a 3D parabolic throw arc to (tx, ty).       |
 
 ### Utility
 
@@ -524,8 +526,11 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.get_cell_height(x: number, y: number, currentZ?: number)`                               | Returns the terrain or elevated deck height at tile (x, y). Defaults currentZ to the active avatar Z so overpasses and underpasses disambiguate automatically. |
 | `pixos.get_world()`                                                                            | Returns the world object containing all zones.                                                                                                                 |
 | `pixos.get_zone()`                                                                             | Returns the current active zone object.                                                                                                                        |
+| `pixos.get_zone_stack_depth()`                                                                 | Returns the number of stacked parent zones currently saved on the zone stack.                                                                                  |
 | `pixos.load_zone(zone_name: string)`                                                           | Loads a zone from the package and transitions to it.                                                                                                           |
 | `pixos.load_zone_from_zip(zone_name: string, zip: ZipObject)`                                  | Loads a zone from a specific zip package.                                                                                                                      |
+| `pixos.pop_zone(opts?: table)`                                                                 | Pops the top zone from the zone stack and restores the previous zone state and player position.                                                                |
+| `pixos.push_zone(zoneId: string, opts?: table)`                                                | Pushes the current zone onto the zone stack and transitions to a sub-zone.                                                                                     |
 | `pixos.remove_all_zones()`                                                                     | Unloads all currently loaded zones from the world.                                                                                                             |
 | `pixos.is_layer_visible(layerName: string)`                                                    | Returns whether the given named biome/state layer is currently visible.                                                                                        |
 | `pixos.remove_trigger_volume(id: string)`                                                      | Removes a spatial trigger volume from the active zone by ID.                                                                                                   |

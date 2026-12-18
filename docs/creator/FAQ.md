@@ -2,7 +2,7 @@
 
 ## What is a Spritz (`.pxz`)?
 
-A **Spritz** is a self-contained PixoSpritz package. It can be an 2.5HD RPG, a tactical adventure, a visual novel, an interactive movie, a puzzle game, or an explorable diorama. Everything — zones, sprites, cutscenes, pixel-art VFX, audio, State Database tables, and PixoScript — is bundled into a single `.pxz` file that runs anywhere the PixoSpritz Console runs.
+A **Spritz** is a self-contained PixoSpritz package. It can be a 2.5HD RPG, a tactical adventure, a visual novel, an interactive movie, a puzzle game, or an explorable diorama. Everything — zones, sprites, cutscenes, pixel-art VFX, audio, State Database tables, and PixoScript — is bundled into a single `.pxz` file that runs anywhere the PixoSpritz Console runs.
 
 ## Do I need to know JavaScript or programming?
 

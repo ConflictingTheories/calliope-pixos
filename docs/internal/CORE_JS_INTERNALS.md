@@ -11,7 +11,7 @@
 
 - **`PxcParser`** (`src/engine/core/cutscene/PxcParser.js`) is a pure, zero-DOM SpritzCut 2.0 parser shared by both `core-js` (`PxcPlayer.js`) and `packages/editor` (`CutscenePlayer.jsx`). `CutscenePlayer.jsx` previews dialogue, portraits, timing, choices, and 2D backdrop transitions, while `PxcPlayer.js` executes the full live 3D directive set (`@live3d`, `@camera`, `@sprite`, `@vfx`, `@damage`, `@hitstop`, `@timescale`, `@zone`, `@mode`). Preview/runtime divergences are documented in [`CUTSCENE_INTERNALS.md`](./CUTSCENE_INTERNALS.md).
 - **`PxcPlayer`** (`src/engine/core/cutscene/PxcPlayer.js`) unifies pixel-art transitions (`engine.playPixelTransition`) and WebGL shader transitions (`renderManager.startTransition`), tracks cancellable input/choice waiters for deterministic `skip()`/`cleanup()`, and restores `timeScale` and camera orbit state on teardown.
-- **`CutsceneManager`** (`src/engine/core/cutscene/manager.js`) owns a single `PxcPlayer` instance (`this.player`) and uses a pause-aware frame clock (`update(dt)` / `pause()` / `resume()`) rather than raw `setTimeout`. It deterministically clears `_currentPromise`, `currentBackdrop`, and `currentCutouts` on `skip()`. All imperative cutscene bindings (`register_cutscene`, `start_cutscene`, `skip_cutscene`, `play_vfx`, `play_cutscene`, `play_pxc_cutscene`, `play_pxc_script`) route through `CutsceneManager` — no binding creates its own `PxcPlayer`.
+- **`CutsceneManager`** (`src/engine/core/cutscene/CutsceneManager.js`) owns a single `PxcPlayer` instance (`this.player`) and uses a pause-aware frame clock (`update(dt)` / `pause()` / `resume()`) rather than raw `setTimeout`. It deterministically clears `_currentPromise`, `currentBackdrop`, and `currentCutouts` on `skip()`. All imperative cutscene bindings (`register_cutscene`, `start_cutscene`, `skip_cutscene`, `play_vfx`, `play_cutscene`, `play_pxc_cutscene`, `play_pxc_script`) route through `CutsceneManager` — no binding creates its own `PxcPlayer`.
 
 ## Modular `PixoScriptLibrary` Bindings
 
@@ -28,15 +28,15 @@
 
 ## HUD Layer Ownership Matrix
 
-Four HUD/menu layers exist. Each has documented ownership:
+Five HUD/menu layers exist. Each has documented ownership:
 
-| Layer                 | File                                                              | Owns                                                                    | Precedence                                                |
-| --------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
-| Canvas HUD            | `src/engine/core/hud/index.js`                                    | Backdrop, dialogue box, inventory, button rendering on the WebGL canvas | Lowest — can be overridden by declarative or React layers |
-| MenuManager           | `src/engine/core/ui/MenuManager.js`                               | Named menu registry (`register/show/hide/moveSelection/select`)         | Mid                                                       |
-| DeclarativeHudManager | `src/engine/core/ui/DeclarativeHudManager.js`                     | `pixos.ui` declarative HUD widgets                                      | Mid                                                       |
-| TacticalHudOverlay    | `src/engine/core/components/TacticalHudOverlay.jsx` (1,174 lines) | React DOM HUD, dialogue bubbles, damage popups, in-world VFX overlays   | Highest — renders on top of canvas HUD                    |
-| UiFocusManager        | `src/engine/core/ui/UiFocusManager.js`                            | Focus arbitration across modals, dialogs, and gameplay input            | Arbitrates input focus across all layers                  |
+| Layer                 | File                                                  | Owns                                                                    | Precedence                                                |
+| --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| Canvas HUD            | `src/engine/core/hud/index.js`                        | Backdrop, dialogue box, inventory, button rendering on the WebGL canvas | Lowest — can be overridden by declarative or React layers |
+| MenuManager           | `src/engine/core/ui/MenuManager.js`                   | Named menu registry (`register/show/hide/moveSelection/select`)         | Mid                                                       |
+| DeclarativeHudManager | `src/engine/core/ui/DeclarativeHudManager.js`         | `pixos.ui` declarative HUD widgets                                      | Mid                                                       |
+| TacticalHudOverlay    | `packages/core-js/src/components/TacticalHudOverlay.jsx` | React DOM HUD, dialogue bubbles, damage popups, in-world VFX overlays   | Highest — renders on top of canvas HUD                    |
+| UiFocusManager        | `src/engine/core/ui/UiFocusManager.js`                | Focus arbitration across modals, dialogs, and gameplay input            | Arbitrates input focus across all layers                  |
 
 When multiple layers could render the same element (e.g. a dialogue box), the React overlay (`TacticalHudOverlay`) takes precedence. `UiFocusManager.isGameplayLocked()` suppresses gameplay input when any modal or dialogue holds focus.
 

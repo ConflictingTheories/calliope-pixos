@@ -4,7 +4,7 @@ PixoSpritz has two rendering subsystems in `packages/core-js`: the WebGL2 render
 
 ## Render Pipeline (`renderManager`)
 
-**File:** `packages/core-js/src/engine/core/render/manager.js`
+**File:** `packages/core-js/src/engine/core/render/RenderManager.js`
 
 `RenderManager` owns the WebGL2 context, scene graph, and per-frame render loop:
 
@@ -35,7 +35,7 @@ PixoSpritz maintains **two** transition systems:
 | Shader transitions | `renderManager.startTransition()` | `fade`, `cross`, `swirl`, `blur`, `iris_in/out`, `diamond_wipe`, `pixel_dissolve`, `curtain`, `wipe`                              | `PxcPlayer.doTransition` fallback, `run_transition` binding   |
 | Pixel transitions  | `engine.playPixelTransition()`    | `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out` | `PxcPlayer.doTransition` preferred, `play_transition` binding |
 
-### `PxcPlayer.doTransition` resolution (`PxcPlayer.js:1869-1934`)
+### `PxcPlayer.doTransition` resolution (`packages/core-js/src/engine/core/cutscene/PxcPlayer.js`)
 
 1. If the effect name matches a `pixelAliases` key and `engine.playPixelTransition` exists → pixel transition.
 2. Else if the name is in `shaderTransitions` set → `renderManager.startTransition`.
@@ -55,7 +55,7 @@ The pixel aliases map:
 
 ## Lighting
 
-`LightManager` (`src/engine/core/render/lightManager.js` or inline in render manager) manages point/directional/spot/ambient lights:
+`LightManager` (`src/engine/core/render/LightManager.js`) manages point/directional/spot/ambient lights:
 
 - `addLight(id, position, color, attenuation, direction, intensity, scattering, castShadow, flicker)`
 - `updateLight(id, { position, color, density })`
@@ -65,7 +65,7 @@ Lights created by `@light` commands in cutscenes are registered with id `cutscen
 
 ## Skybox
 
-`SkyboxManager` (`src/engine/core/render/skyboxManager.js`):
+`SkyboxManager` (`src/engine/core/render/SkyboxManager.js`):
 
 - `setSkyboxShader(shaderName)` — e.g. `'cosmic'`
 - Skybox falls back to a clean sky gradient when no cubemap texture is supplied.
@@ -79,17 +79,17 @@ Managed through `RenderManager` and `EffectManager` (`src/engine/core/render/Eff
 - **Filmic Tone Mapping (`toneMap`):** Supports ACES Filmic (`uMode: 0`), AgX (`uMode: 1`), and Reinhard (`uMode: 2`) with exposure, gamma, contrast, saturation, and tint. Automatically appended at the end of `endScene()` whenever HDR rendering is active and no explicit `toneMap` pass is queued.
 - **Depth-Aware Depth-of-Field (`focalShift`):** Supports both classic 2.5HD tilt-shift (`uUseDepth: 0.0`) and true depth-buffer Circle-of-Confusion DoF (`uUseDepth: 1.0`, `uFocusDistance`, `uFocusDepthRange`) reading `uDepthTexture`.
 - **Anti-Aliasing (`fxaa`), Depth-Buffer SSAO (`ssao`) & Volumetric Light Shafts (`lightShafts`):** Built-in FXAA 3.11-style luma edge smoothing, 8-tap rotated depth-buffer Screen-Space Ambient Occlusion (`uDepthTexture`), and depth-masked radial screen-space god-rays.
-- **2.5D HD Surface Maps, Indirect Bounce & Contact Shadows (Phase 2B):** `fs.js` supports tangent-space normal maps (`uUseNormalMap`/`uNormalMap`/`uNormalStrength` on `TEXTURE3`), emissive maps (`uUseEmissiveMap`/`uEmissiveMap`/`uEmissiveStrength` on `TEXTURE4`), and hemisphere/sun-ground indirect bounce (`uBounceStrength`). `Sprite.js` loads optional `normalMapSrc`/`emissiveMapSrc` textures, and `ShadowManager` renders always-grounded sprite contact shadows (`contactShadow`) alongside directional PCF shadows.
-- **Hybrid PBR, Surface Wetness, Sort Layers, Decals & Pixel-Art Scaling (Phase 3):** `fs.js` uses a Cook-Torrance GGX microfacet specular term paired with global surface wetness (`uWetness` — darkening albedo and boosting specular sheen/roughness tightness). Entities support explicit `SORT_LAYERS` (`background`, `ground`, `default`, `character`, `foreground`, `overlay`) plus per-entity clip-space `uDepthBias`. `DecalManager` (`src/engine/core/render/DecalManager.js`) renders procedural ground decals (`rune`, `scorch`, `crater`, `blood`, `puddle`, `ring`) with full PixoScript lifecycle (`spawn_decal`, `remove_decal`, `get_decal_count`, `clear_decals`). `RenderManager.setPixelArtScaling(enabled)` configures crisp nearest-neighbor/integer canvas presentation alongside MSAA/FXAA.
-- **Game Feel & GPU Secondary Motion (Phase 4):** `InputManager` provides action input buffering (`bufferAction`, `consumeBufferedAction`) and Web Gamepad haptics (`triggerHaptics`); `PhysicsBody` provides jump coyote time (`coyoteTimeMs`, `canCoyoteJump`); `Sprite.js` supports foot-anchored elastic squash & stretch (`triggerSquashStretch`); and `vs.js` drives GPU wind-sway vertex displacement via `uWindStrength`, `uWindDirection`, `uTime`, and per-entity `swayWeight`.
-- **Spatial Reverb, Chunk Streaming, Frame Profiling & Shader Precaching (Phase 5):** `AudioSystem` supports algorithmic convolution reverb presets (`none`, `outdoor`, `room`, `hall`, `cavern`, `cathedral`), 3D spatial reverb zones (`addReverbZone` / `updateReverbZones` ticked per frame in `GLEngine.render()`), and surface-aware footsteps (`playFootstep`). `Zone` and `ZoneRenderer` support named biome/state layer visibility toggles (`setLayerVisible`) and radial chunk culling (`chunkStreamRadius`) using chunk `center`/`radius` bounds built in `ZoneMeshBuilder`. `RenderStats.recordFrameTime()` tracks rolling 60-frame budget reports (`avgFrameMs`, `p95FrameMs`, `fps`, `withinBudget`), and `RenderManager.precacheShaders()` warms core/effect/post shader programs upfront.
-- **Fog:** `fogEnabled`, `fogColor`, `fogNear`, `fogFar`, `fogHeightFalloff` — evaluated with projection-independent `vCameraDist` from `vs.js` so both 3D perspective and 2D ortho views stay clean.
+- **2.5D HD Surface Maps, Indirect Bounce & Contact Shadows:** `fs.js` supports tangent-space normal maps (`uUseNormalMap`/`uNormalMap`/`uNormalStrength` on `TEXTURE3`), emissive maps (`uUseEmissiveMap`/`uEmissiveMap`/`uEmissiveStrength` on `TEXTURE4`), and hemisphere/sun-ground indirect bounce (`uBounceStrength`). `Sprite.js` loads optional `normalMapSrc`/`emissiveMapSrc` textures, and `ShadowManager` renders always-grounded sprite contact shadows (`contactShadow`) alongside directional PCF shadows.
+- **Hybrid PBR, Surface Wetness, Sort Layers, Decals & Pixel-Art Scaling:** `fs.js` uses a Cook-Torrance GGX microfacet specular term paired with global surface wetness (`uWetness`, darkening albedo and boosting specular sheen/roughness tightness). Entities support explicit `SORT_LAYERS` (`background`, `ground`, `default`, `character`, `foreground`, `overlay`) plus per-entity clip-space `uDepthBias`. `DecalManager` (`src/engine/core/render/DecalManager.js`) renders procedural ground decals (`rune`, `scorch`, `crater`, `blood`, `puddle`, `ring`) with full PixoScript lifecycle (`spawn_decal`, `remove_decal`, `get_decal_count`, `clear_decals`). `RenderManager.setPixelArtScaling(enabled)` configures crisp nearest-neighbor/integer canvas presentation alongside MSAA/FXAA.
+- **Game Feel & GPU Secondary Motion:** `InputManager` provides action input buffering (`bufferAction`, `consumeBufferedAction`) and Web Gamepad haptics (`triggerHaptics`); `PhysicsBody` provides jump coyote time (`coyoteTimeMs`, `canCoyoteJump`); `Sprite.js` supports foot-anchored elastic squash & stretch (`triggerSquashStretch`); and `vs.js` drives GPU wind-sway vertex displacement via `uWindStrength`, `uWindDirection`, `uTime`, and per-entity `swayWeight`.
+- **Spatial Reverb, Chunk Streaming, Frame Profiling & Shader Precaching:** `AudioSystem` supports algorithmic convolution reverb presets (`none`, `outdoor`, `room`, `hall`, `cavern`, `cathedral`), 3D spatial reverb zones (`addReverbZone` / `updateReverbZones` ticked per frame in `GLEngine.render()`), and surface-aware footsteps (`playFootstep`). `Zone` and `ZoneRenderer` support named biome/state layer visibility toggles (`setLayerVisible`) and radial chunk culling (`chunkStreamRadius`) using chunk `center`/`radius` bounds built in `ZoneMeshBuilder`. `RenderStats.recordFrameTime()` tracks rolling 60-frame budget reports (`avgFrameMs`, `p95FrameMs`, `fps`, `withinBudget`), and `RenderManager.precacheShaders()` warms core/effect/post shader programs upfront.
+- **Fog:** `fogEnabled`, `fogColor`, `fogNear`, `fogFar`, `fogHeightFalloff`, evaluated with projection-independent `vCameraDist` from `vs.js` so both 3D perspective and 2D ortho views stay clean.
 
 ## Single-Renderer Unification & Shared Debug Overlays
 
-Both the runtime engine and the Studio Map Editor viewport now share a single WebGL rendering pipeline in `packages/core-js`:
+Both the runtime engine and the Studio Map Editor viewport share a single WebGL rendering pipeline in `packages/core-js`:
 
-- **`UnifiedViewportRenderer.js` (`src/engine/core/render/UnifiedViewportRenderer.js`):** Runs the exact same `core-js` rendering pipeline as the live runtime: canonical `vs.js`/`fs.js` shaders, `resolveAtmosphereConfig`, `LightManager` light normalization (zeroed inactive slots, unscaled color + density), real `ShadowManager` directional depth shadow pass, real `EffectManager` HDR/MSAA/Dual-Kawase/ToneMap/SSAO/DoF post-processing via `ZonePostEffects.applyPostEffects`, and optional `uShowGrid` / `uHeightHeatmap` debug uniforms gated to `0.0` at runtime. `packages/editor/src/map-editor/render/mapWebGLRenderer.js` is a thin facade delegating directly to `UnifiedViewportRenderer`.
+- **`UnifiedViewportRenderer.js` (`src/engine/core/render/UnifiedViewportRenderer.js`):** Runs the exact same `core-js` rendering pipeline as the live runtime: canonical `vs.js`/`fs.js` shaders, `resolveAtmosphereConfig`, `LightManager` light normalization (zeroed inactive slots, unscaled color + density), real `ShadowManager` directional depth shadow pass, real `EffectManager` HDR/MSAA/Dual-Kawase/ToneMap/SSAO/DoF post-processing via `ZonePostEffects.applyPostEffects`, and optional `uShowGrid` / `uHeightHeatmap` debug uniforms gated to `0.0` at runtime. `packages/editor/src/tools/map-editor/render/mapWebGLRenderer.js` is a thin facade delegating directly to `UnifiedViewportRenderer`.
 - **`ViewportMeshBuilder.js` (`src/engine/core/render/ViewportMeshBuilder.js`):** Shared static terrain, cliff-skirt, multi-level structure (`emitMultiLevelStructure`), effective-elevation, and 2D/3D ray-box picking (`screenToCell`) implementation.
 - **`DebugOverlayRenderer.js` (`src/engine/core/debug/DebugOverlayRenderer.js`):** Canonical 3D WebGL debug & editor overlay renderer wired into both `UnifiedViewportRenderer` (editor halos, cell attributes, ground contact shadows, entity/light/emitter markers, trigger volumes) and `RenderManager.debugOverlay` (runtime grid/heatmap toggles via `setDebugOverlayOptions`, immediate-mode `drawBox` / `drawMarker` / `drawTriggerVolume`, and `renderDebugOverlays(zone)`).
 

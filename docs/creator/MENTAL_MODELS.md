@@ -8,7 +8,7 @@ Before diving into individual tools in **PixoSpritz Studio**, it helps to unders
 
 A **Spritz** (`.pxz`) is a self-contained interactive package. It isn't limited to RPGs — a spritz can be:
 
-- An **2.5HD RPG** or tactical adventure
+- A **2.5HD RPG** or tactical adventure
 - A **visual novel** or branching story
 - An **interactive movie** or animated short
 - A **puzzle box**, **platformer**, or **explorable diorama**
@@ -44,11 +44,11 @@ Think of your spritz as a **live stage**:
 
 ## 4. The Seven Studio Workspaces
 
-PixoSpritz Studio organizes its tools into seven always-visible workspaces in the left icon rail across three semantic bands (**Spatial**, **Narrative**, **Logic**):
+PixoSpritz Studio organizes its tools into seven always-visible workspaces in the left icon rail across three bands (**Space**, **Play**, **Tech**):
 
 - **World**: World Overview portal graph, 2.5D Map Editor (tiles, heights, portals, lights, entities), and Skybox & Atmosphere.
 - **Tiles**: Tileset Atlas, Tile Composer, and 3D Block Geometry.
-- **Chars**: Sprite & Animation Editor, Character Designer (`48×64` modular rigs), `.pxa` Avatar Viewer, 3D-to-2.5HD Sprite Baker, and 3D Model Previewer.
+- **Chars**: Sprite & Animation Editor, Character Designer (modular `48×64` / 2× crisp `96×128` rigs; see `packages/specs/src/overlay-rig.js`), `.pxa` Avatar Viewer, 3D-to-2.5HD Sprite Baker, and 3D Model Previewer.
 - **Story**: SpritzCut 2.0 Cutscene Director and VFX & Skill Timeline Editor.
 - **Systems**: State & World Database and Game Mode Editor.
 - **UI**: HUD & UI Theme Studio and Menu Editor.

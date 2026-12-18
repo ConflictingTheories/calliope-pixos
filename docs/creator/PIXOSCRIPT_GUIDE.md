@@ -1,6 +1,6 @@
 # PixoScript (`.pxs`) Guide & Event Scripting
 
-**PixoScript** (`.pxs`) is PixoSpritz's clean, Lua-inspired scripting language. You never need to write JavaScript or touch engine internals — everything you need to script quests, NPCs, puzzles, battles, HUDs, and custom game modes is available through `pixos.*` inside PixoSpritz Studio's **Code** perspective.
+**PixoScript** (`.pxs`) is PixoSpritz's clean, Lua-inspired scripting language. You never need to write JavaScript or touch engine internals — everything you need to script quests, NPCs, puzzles, battles, HUDs, and custom game modes is available through `pixos.*` inside PixoSpritz Studio's **Code** workspace.
 
 ---
 

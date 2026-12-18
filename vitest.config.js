@@ -2,6 +2,17 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+const ALIASES = {
+  '@Engine': path.resolve(__dirname, 'packages/core-js/src/engine'),
+  '@Editor': path.resolve(__dirname, 'packages/editor/src'),
+  '@Script': path.resolve(__dirname, 'packages/script/src'),
+  '@Math': path.resolve(__dirname, 'packages/math/src'),
+  '@Components': path.resolve(__dirname, 'packages/core-js/src/components'),
+  '@Spritz': path.resolve(__dirname, 'packages/core-js/src/spritz'),
+  '@pixospritz/ui/studio': path.resolve(__dirname, 'packages/ui/src/studio/index.js'),
+  '@pixospritz/ui': path.resolve(__dirname, 'packages/ui/src/index.jsx'),
+};
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -59,9 +70,6 @@ export default defineConfig({
       html: './coverage/vitest-report/index.html',
     },
 
-    // Watch mode settings
-    watch: false,
-
     // Pool settings for parallel execution (forks avoids Node 24 worker_threads shutdown hang)
     pool: 'forks',
     poolOptions: {
@@ -71,28 +79,10 @@ export default defineConfig({
     },
 
     // Alias resolution for imports
-    alias: {
-      '@Engine': path.resolve(__dirname, 'packages/core-js/src/engine'),
-      '@Editor': path.resolve(__dirname, 'packages/editor/src'),
-      '@Script': path.resolve(__dirname, 'packages/script/src'),
-      '@Math': path.resolve(__dirname, 'packages/math/src'),
-      '@Components': path.resolve(__dirname, 'packages/core-js/src/components'),
-      '@Spritz': path.resolve(__dirname, 'packages/core-js/src/spritz'),
-      '@pixospritz/ui/studio': path.resolve(__dirname, 'packages/ui/src/studio/index.js'),
-      '@pixospritz/ui': path.resolve(__dirname, 'packages/ui/src/index.jsx'),
-    },
+    alias: ALIASES,
   },
 
   resolve: {
-    alias: {
-      '@Engine': path.resolve(__dirname, 'packages/core-js/src/engine'),
-      '@Editor': path.resolve(__dirname, 'packages/editor/src'),
-      '@Script': path.resolve(__dirname, 'packages/script/src'),
-      '@Math': path.resolve(__dirname, 'packages/math/src'),
-      '@Components': path.resolve(__dirname, 'packages/core-js/src/components'),
-      '@Spritz': path.resolve(__dirname, 'packages/core-js/src/spritz'),
-      '@pixospritz/ui/studio': path.resolve(__dirname, 'packages/ui/src/studio/index.js'),
-      '@pixospritz/ui': path.resolve(__dirname, 'packages/ui/src/index.jsx'),
-    },
+    alias: ALIASES,
   },
 });

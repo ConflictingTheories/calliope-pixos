@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * P0-03 — Package contract check (CI "package-contract" job).
+ * Package contract check (CI "package-contract" job).
  *
  * Verifies every workspace honours its declared package contract:
  *  - package.json has name + version

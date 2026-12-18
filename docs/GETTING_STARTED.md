@@ -6,7 +6,7 @@ Build your first game in 10 minutes.
 
 Open the PixoSpritz Studio (`npm run dev:editor`). Switch between creator workflows at any time using the top **Studio Workspaces** bar (**World | Tiles | Chars | Story | Systems | UI | Code**) or open any tool via the command palette (`Ctrl+K` / `Cmd+K`).
 
-Type "Project Settings" and hit Enter (or click the **Settings** icon in the rail). Fill in:
+Type "Project Settings" and hit Enter (or click the **Settings** icon in the rail, or **Project settings** in the shell overflow menu `⋮`). Fill in:
 
 - **Title:** My First Game
 - **Version:** 1.0.0
@@ -57,7 +57,7 @@ Press **Ctrl+T** (or click **Test Zone** in the header transport bar) to playtes
 
 - **WASD/Arrows:** Move
 - **E/Space:** Interact
-- **Esc:** Stop testing
+- **Shift+Esc:** Stop testing (`Esc` closes open in-game dialogs/menus first)
 
 ## 6. Add a Second Map
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * P0-02 — Ordered workspace build.
+ * Ordered workspace build.
  *
  * Build dependency graph (fail fast, named steps):
  *   1. pixoscript        (tsc -> dist; core-js imports it)
@@ -27,10 +27,17 @@ const STEPS = [
 ];
 
 const args = process.argv.slice(2);
-const onlyIdx = args.indexOf('--only');
-const skipIdx = args.indexOf('--skip');
-const only = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
-const skip = new Set(skipIdx >= 0 ? args.slice(skipIdx + 1) : []);
+let only = null;
+const skip = new Set();
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--only' && i + 1 < args.length) {
+    only = args[++i];
+  } else if (args[i] === '--skip') {
+    while (i + 1 < args.length && !args[i + 1].startsWith('--')) {
+      skip.add(args[++i]);
+    }
+  }
+}
 
 for (const step of STEPS) {
   if (only && step.pkg !== only) continue;
