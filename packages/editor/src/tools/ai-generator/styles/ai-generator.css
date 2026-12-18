@@ -885,3 +885,19 @@
   font-size: 11px;
   color: var(--text-secondary);
 }
+
+.ai-inline-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-inline-row--tight {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ai-mode-select {
+  width: 180px;
+}

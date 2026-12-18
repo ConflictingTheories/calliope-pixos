@@ -147,7 +147,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
 
       <div className="ps-hud-section">
         <div className="ps-hud-section-title">Typography</div>
-        <div className="ps-hud-chip-row" style={{ marginBottom: 8 }}>
+        <div className="ps-hud-chip-row ps-hud-chip-row--spaced">
           {HUD_THEME_OPTIONS.fontStacks.map(fs => (
             <button
               key={fs.label}

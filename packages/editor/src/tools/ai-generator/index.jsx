@@ -583,7 +583,7 @@ function AIGenerator({
             {/* Selected Template Banner */}
             {selectedTemplate && (
               <div className="ai-template-banner">
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span className="ai-inline-row">
                   <ClipboardList size={13} aria-hidden="true" /> Using template:{' '}
                   <strong>{selectedTemplate.name}</strong>
                 </span>
@@ -621,7 +621,7 @@ function AIGenerator({
                   cleanable={false}
                   disabled={loading}
                   searchable={false}
-                  style={{ width: 180 }}
+                  className="ai-mode-select"
                   size="sm"
                 />
                 <Button
@@ -658,10 +658,7 @@ function AIGenerator({
           <section className="ai-analysis">
             {analysis.isGameRequest ? (
               <>
-                <div
-                  className="ai-analysis-label ai-game-detected"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
+                <div className="ai-analysis-label ai-game-detected ai-inline-row">
                   <Gamepad2 size={14} aria-hidden="true" /> Full Game Detected! Will generate:
                 </div>
                 <div className="ai-analysis-tags">
@@ -745,7 +742,7 @@ function AIGenerator({
         {/* Game Concept Summary (for full game generation) */}
         {results && results.concept && (
           <section className="ai-game-concept">
-            <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <h3 className="ai-inline-row">
               <Gamepad2 size={16} aria-hidden="true" /> {results.concept.title}
             </h3>
             <p className="ai-game-synopsis">{results.concept.synopsis}</p>
@@ -790,17 +787,11 @@ function AIGenerator({
           >
             <div className="ai-validation-header">
               {results.validation.isComplete ? (
-                <span
-                  className="ai-validation-status"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                >
+                <span className="ai-validation-status ai-inline-row--tight">
                   <Check size={13} aria-hidden="true" /> Package Complete
                 </span>
               ) : (
-                <span
-                  className="ai-validation-status"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                >
+                <span className="ai-validation-status ai-inline-row--tight">
                   <AlertTriangle size={13} aria-hidden="true" /> Package Incomplete
                 </span>
               )}

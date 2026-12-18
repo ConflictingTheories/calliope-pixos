@@ -104,13 +104,13 @@ export function useProjectLifecycle({
     recordDirectWrite,
     recordBatchWrite,
   } = useProjectArchitecture({
-      sessionRef,
-      manifestData,
-      hasZip: Boolean(zip),
-      autosaveEnabled,
-      hasExternalDirtyRef,
-      onAutosaveExternalRef,
-    });
+    sessionRef,
+    manifestData,
+    hasZip: Boolean(zip),
+    autosaveEnabled,
+    hasExternalDirtyRef,
+    onAutosaveExternalRef,
+  });
 
   hasExternalDirtyRef.current = () => (toolCore.store?.externalDirtyDocuments?.().length || 0) > 0;
   onAutosaveExternalRef.current = () => {

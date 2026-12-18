@@ -430,9 +430,8 @@ export default function SkyboxEditor({
           {sourceMode !== 'texture' && (
             <canvas
               ref={canvasRef}
-              className="ps-skybox-editor__canvas"
+              className={`ps-skybox-editor__canvas${webglReady ? ' is-ready' : ''}`}
               aria-label="Live WebGL skybox preview"
-              style={{ opacity: webglReady ? 1 : 0 }}
             />
           )}
           <div className="ps-skybox-editor__preview-badge">
@@ -568,7 +567,7 @@ export default function SkyboxEditor({
         <p className="ps-skybox-editor__current" aria-live="polite">
           Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
         </p>
-        <p className="ps-muted-xs" style={{ margin: '0 0 8px' }}>
+        <p className="ps-muted-xs ps-skybox-editor__note">
           Fog, HDR bloom, tone mapping, SSAO, wetness, and wind live alongside this skybox in the
           Map Editor&apos;s Atmosphere &amp; Lens inspector.
         </p>
@@ -598,11 +597,9 @@ export default function SkyboxEditor({
               step={0.05}
               value={timeScale}
               onChange={e => setTimeScale(parseFloat(e.target.value))}
-              style={{ flex: 1 }}
+              className="ps-skybox-editor__range"
             />
-            <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: 38 }}>
-              {timeScale.toFixed(2)}x
-            </span>
+            <span className="ps-skybox-editor__speed-val">{timeScale.toFixed(2)}x</span>
           </div>
         </Field>
 
@@ -611,7 +608,7 @@ export default function SkyboxEditor({
           htmlFor="skybox-tint"
           hint="Passes a uTint vec3 uniform to custom PXSL skybox shaders."
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="ps-skybox-editor__tint-row">
             <label className="ps-row-sm-text">
               <input
                 type="checkbox"

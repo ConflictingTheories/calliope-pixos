@@ -41,6 +41,7 @@ import { keymap } from '../../shell/commands/keymap.js';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import { CommandHistory } from '../../core/commands/history.js';
 import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undoPrecedence.js';
 import {
@@ -114,6 +115,7 @@ function TileEditor({
   tabId = null,
   documentPath = null,
 }) {
+  const toast = useToast();
   const effectiveTabId = tabId || documentPath;
   const [dirty, setDirty] = useState(false);
   const [atlasImage, setAtlasImage] = useState(null);
@@ -827,10 +829,11 @@ function TileEditor({
       await onSave({ ...tileMeta, ...tiles });
       setDirty(false);
       setError(null);
+      toast.success(documentPath ? `Saved ${documentPath}` : 'Saved tiles');
     } catch (err) {
       setError(`Failed to save tiles: ${err?.message || err}`);
     }
-  }, [tileMeta, tiles, onSave]);
+  }, [tileMeta, tiles, onSave, documentPath, toast]);
 
   useShellSave(effectiveTabId, () => (dirty ? handleSave() : undefined), { dirty });
 

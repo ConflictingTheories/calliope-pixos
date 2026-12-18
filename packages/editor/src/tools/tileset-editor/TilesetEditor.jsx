@@ -33,6 +33,7 @@ import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import { listPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
@@ -177,6 +178,7 @@ export default function TilesetEditor({
   onOpenSibling = null,
   onRegisterUndoHandler = null,
 }) {
+  const toast = useToast();
   const [localTiles, setLocalTiles] = useState(tiles);
   useEffect(() => {
     setLocalTiles(tiles);
@@ -910,10 +912,11 @@ export default function TilesetEditor({
     try {
       await onSave?.(data);
       setDirty(false);
+      toast.success(documentPath ? `Saved ${documentPath}` : 'Saved tileset');
     } catch (cause) {
       setSaveError(cause?.message || 'Save failed');
     }
-  }, [data, onSave]);
+  }, [data, onSave, documentPath, toast]);
 
   useEffect(() => {
     if (!documentPath) return;

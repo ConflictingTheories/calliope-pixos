@@ -19,7 +19,8 @@ export default {
     this.options = options;
     this.completed = false;
     this.lastKey = 0;
-    this.listenerId = this.engine.inputManager?.gamepad?.attachListener?.(this.hookListener()) ?? null;
+    this.listenerId =
+      this.engine.inputManager?.gamepad?.attachListener?.(this.hookListener()) ?? null;
     this.touches = [];
     this.menuDict = menu ?? {};
     this.activeMenus = activeMenus ?? [];

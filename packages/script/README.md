@@ -8,11 +8,15 @@ Sandboxed Lua 5.4-compatible scripting parser and VM for the PixoSpritz game eng
 import { createEnv, Table, LuaError, utils } from 'pixoscript';
 
 const env = createEnv();
-const result = env.parse(`
+const result = env
+  .parse(
+    `
   local x = 10
   local y = 20
   return x + y
-`).exec();
+`
+  )
+  .exec();
 ```
 
 ## Development

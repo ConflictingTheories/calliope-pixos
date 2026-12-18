@@ -23,6 +23,7 @@ import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import './menu-editor.css';
 
 /**
@@ -185,6 +186,7 @@ export default function MenuEditor({
   onOpenHudStudio = null,
   onRegisterUndoHandler = null,
 }) {
+  const toast = useToast();
   const effectiveTabId = tabId || documentPath;
   const {
     current: menus,
@@ -460,6 +462,7 @@ export default function MenuEditor({
     resetMenus(normalized);
     setDirty(false);
     setError('');
+    toast.success(documentPath ? `Saved ${documentPath}` : 'Saved menus');
   };
 
   const hasUnsavedChanges = dirty || themeDirty;
@@ -757,8 +760,7 @@ export default function MenuEditor({
                             />
                             <select
                               aria-label="Choose engine action preset"
-                              className="ps-input"
-                              style={{ maxWidth: 180 }}
+                              className="ps-input ps-menu-editor__action-select"
                               value={
                                 ENGINE_ACTIONS.some(a => a.value === item.action) ? item.action : ''
                               }
@@ -841,7 +843,7 @@ export default function MenuEditor({
                   <div className="ps-menu-editor__theme-studio">
                     <div className="ps-menu-editor__theme-head">
                       <strong>Manifest UI &amp; HUD Theme (manifest.json → theme)</strong>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <div className="ps-menu-editor__theme-actions">
                         {onOpenHudStudio && (
                           <Button size="sm" appearance="subtle" onClick={onOpenHudStudio}>
                             Open Full HUD &amp; Layout Studio →
@@ -895,42 +897,17 @@ export default function MenuEditor({
                     <div className="ps-menu-editor__preview-head">Preview</div>
                     <div
                       className="ps-menu-editor__preview-box pixos-themed-panel"
-                      style={{
-                        ...previewVars,
-                        position: 'relative',
-                        overflow: 'hidden',
-                        background: previewVars['--pixos-panel-surface'],
-                        borderColor: previewVars['--pixos-panel-border'],
-                        borderWidth: previewVars['--pixos-border-width'],
-                        borderStyle: 'solid',
-                        color: previewVars['--pixos-text'],
-                        borderRadius: previewVars['--pixos-radius'],
-                        padding: previewVars['--pixos-panel-padding'],
-                        fontFamily: previewVars['--pixos-font'],
-                        boxShadow: previewVars['--pixos-shadow'],
-                      }}
+                      style={previewVars}
                       {...previewAttrs}
                       tabIndex={0}
                       onKeyDown={onPreviewKeyDown}
                       aria-label={`${menu.title} preview — use arrow keys to move selection`}
                     >
                       <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
-                      <div
-                        className="ps-menu-editor__preview-title pixos-hud-action-title"
-                        style={{
-                          color: previewVars['--pixos-accent'],
-                          fontFamily: previewVars['--pixos-title-font'],
-                        }}
-                      >
+                      <div className="ps-menu-editor__preview-title pixos-hud-action-title">
                         {menu.title || '(no title)'}
                       </div>
-                      <ul
-                        style={{
-                          position: 'relative',
-                          zIndex: 3,
-                          gap: previewVars['--pixos-item-gap'],
-                        }}
-                      >
+                      <ul className="ps-menu-editor__preview-list">
                         {menu.items.map((row, index) => {
                           const isSel = index === previewSelection;
                           return (
@@ -939,27 +916,11 @@ export default function MenuEditor({
                               className={`ps-menu-editor__preview-item${isSel ? ' is-selected' : ''}${
                                 row.enabled === false ? ' is-disabled' : ''
                               }`}
-                              style={{
-                                padding: previewVars['--pixos-item-padding'],
-                                fontSize: previewVars['--pixos-font-size'],
-                                color: isSel
-                                  ? previewVars['--pixos-text']
-                                  : previewVars['--pixos-text-muted'],
-                                background: isSel
-                                  ? previewVars['--pixos-selection-bg']
-                                  : 'transparent',
-                                borderColor: isSel
-                                  ? previewVars['--pixos-selection-border']
-                                  : 'transparent',
-                              }}
                               onMouseEnter={() => setPreviewSelection(index)}
                               onClick={() => setSelectedItem(index)}
                             >
                               {isSel && (
-                                <span
-                                  className="ps-menu-editor__preview-cursor"
-                                  style={{ color: previewVars['--pixos-accent'] }}
-                                >
+                                <span className="ps-menu-editor__preview-cursor">
                                   {previewCursor}{' '}
                                 </span>
                               )}
@@ -984,81 +945,37 @@ export default function MenuEditor({
                       style={previewVars}
                       {...previewAttrs}
                     >
-                      <div
-                        className="ps-menu-editor__hud-mini-card pixos-themed-panel"
-                        style={{
-                          background: previewVars['--pixos-panel-surface'],
-                          border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
-                          borderRadius: previewVars['--pixos-radius'],
-                          color: previewVars['--pixos-text'],
-                          padding: '8px 10px',
-                          fontFamily: previewVars['--pixos-font'],
-                        }}
-                      >
-                        <div
-                          className="pixos-hud-unit-header"
-                          style={{ color: previewVars['--pixos-accent'] }}
-                        >
+                      <div className="ps-menu-editor__hud-mini-card pixos-themed-panel">
+                        <div className="pixos-hud-unit-header ps-menu-editor__hud-unit-header">
                           <span>PLAYER 1</span>
                           <span>100/100</span>
                         </div>
                         <div className="pixos-hud-bar-row">
                           <span>HP</span>
                           <div className="pixos-hud-bar-track">
-                            <div className="pixos-hud-bar-fill hp" style={{ width: '86%' }} />
+                            <div className="pixos-hud-bar-fill hp ps-menu-editor__bar-fill--hp" />
                           </div>
                         </div>
                         <div className="pixos-hud-bar-row">
                           <span>SP</span>
                           <div className="pixos-hud-bar-track">
-                            <div className="pixos-hud-bar-fill sp" style={{ width: '64%' }} />
+                            <div className="pixos-hud-bar-fill sp ps-menu-editor__bar-fill--sp" />
                           </div>
                         </div>
                       </div>
 
                       <div
                         className="ps-menu-editor__hud-mini-dialogue pixos-themed-panel"
-                        style={{
-                          position: 'relative',
-                          overflow: 'hidden',
-                          background: previewVars['--pixos-panel-surface'],
-                          border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
-                          borderRadius: previewVars['--pixos-radius'],
-                          color: previewVars['--pixos-text'],
-                          padding: '10px 12px',
-                          fontFamily: previewVars['--pixos-font'],
-                        }}
                         {...previewAttrs}
                       >
                         <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            position: 'relative',
-                            zIndex: 3,
-                          }}
-                        >
-                          <div
-                            className="pixos-hud-dialogue-portrait-frame"
-                            style={{ width: 40, height: 40, flex: '0 0 40px', fontSize: 16 }}
-                          >
+                        <div className="ps-menu-editor__hud-dialogue-row">
+                          <div className="pixos-hud-dialogue-portrait-frame ps-menu-editor__hud-portrait-frame">
                             <span>{previewCursor}</span>
                           </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontFamily: previewVars['--pixos-title-font'],
-                                fontSize: 10,
-                                fontWeight: 800,
-                                letterSpacing: previewVars['--pixos-letter-spacing'],
-                                color: previewVars['--pixos-accent'],
-                              }}
-                            >
-                              SPEAKER NAME
-                            </div>
-                            <div style={{ fontSize: 11, color: previewVars['--pixos-text'] }}>
+                          <div className="ps-menu-editor__hud-dialogue-copy">
+                            <div className="ps-menu-editor__hud-speaker">SPEAKER NAME</div>
+                            <div className="ps-menu-editor__hud-sample-text">
                               Sample dialogue preview.
                             </div>
                           </div>

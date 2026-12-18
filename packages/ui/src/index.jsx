@@ -669,8 +669,7 @@ export function Tabs({
     } else {
       const pos = enabledIndices.indexOf(index);
       const step = event.key === 'ArrowRight' ? 1 : -1;
-      const nextPos =
-        pos === -1 ? 0 : (pos + step + enabledIndices.length) % enabledIndices.length;
+      const nextPos = pos === -1 ? 0 : (pos + step + enabledIndices.length) % enabledIndices.length;
       next = enabledIndices[nextPos];
     }
     const target = list[next];

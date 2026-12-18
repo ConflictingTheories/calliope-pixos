@@ -126,7 +126,7 @@ static inline Direction direction_from_angle(float angle) {
     while (angle < 0) angle += TWO_PI;
     while (angle >= TWO_PI) angle -= TWO_PI;
     /* Divide by sector size (2π/8) and round */
-    int sector = (int)((angle + 0.39269908f) / 0.78539816f) % 8;
+    int sector = (int)((angle + (TWO_PI / (2.0f * DIR_COUNT))) / (TWO_PI / DIR_COUNT)) % DIR_COUNT;
     return (Direction)sector;
 }
 

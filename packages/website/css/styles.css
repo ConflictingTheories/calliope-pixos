@@ -2,56 +2,62 @@
  * PixoSpritz Website — Lantern & Cartridge Design System
  * Zero external frameworks. Shared tokens synced from @pixospritz/tokens.
  *
- * Site-wide accent policy (calm mode):
- * - One primary accent (teal) for every interactive signal: buttons, links,
- *   eyebrows, active states, badges.
- * - Ember/gold token rules are intentionally retired; keep legacy class names
- *   working by mapping them to the single accent so markup can lag behind.
+ * Signature Brand Palette (matching the PixoSpritz Cartridge Emblem):
+ * - Electric Teal (#4ecdc4) — Studio craft, 2.5HD tech, interactive links
+ * - Lantern Ember (#ff6b3d) — Play energy, flagship CTAs, warm lantern glow
+ * - Cartridge Gold (#f5b942) — Shared Universes, verified kits, prestige
  * ========================================================================== */
 
 @import './tokens.css';
 
 :root {
-  /* Core surfaces */
-  --bg-ink: var(--px-bg-base);
-  --bg-deep: #10131c;
-  --bg-surface: #151925;
-  --bg-elevated: #1c2233;
-  --bg-hover: #232a3e;
+  /* Core surfaces — deep velvety obsidian */
+  --bg-ink: #070910;
+  --bg-deep: #0c101b;
+  --bg-surface: #121726;
+  --bg-elevated: #192034;
+  --bg-hover: #212a42;
 
-  /* Brand accents — single-accent policy: ember/gold aliases fold into teal */
-  --ember: var(--px-brand-secondary);
-  --ember-bright: #6ee7df;
-  --ember-dim: rgba(78, 205, 196, 0.14);
-  --gold: var(--px-brand-secondary);
-  --gold-dim: rgba(78, 205, 196, 0.14);
-  --teal: var(--px-brand-secondary);
-  --teal-bright: #6ee7df;
-  --teal-dim: rgba(78, 205, 196, 0.14);
+  /* Signature Tri-Accent Brand Palette */
+  --ember: #ff6b3d;
+  --ember-bright: #ff8a63;
+  --ember-dim: rgba(255, 107, 61, 0.15);
+  --gold: #f5b942;
+  --gold-bright: #ffd36e;
+  --gold-dim: rgba(245, 185, 66, 0.15);
+  --teal: #4ecdc4;
+  --teal-bright: #6ef3ea;
+  --teal-dim: rgba(78, 205, 196, 0.15);
+
+  /* Prism gradient signature */
+  --brand-gradient: linear-gradient(120deg, var(--teal-bright) 0%, var(--gold-bright) 52%, var(--ember-bright) 100%);
+  --cta-gradient: linear-gradient(135deg, #ff7a45 0%, #f95738 100%);
+  --cta-gradient-hover: linear-gradient(135deg, #ff8f5e 0%, #ff6b4a 100%);
 
   /* Text */
-  --text-primary: #f2efe9;
-  --text-secondary: #adb7c9;
-  --text-muted: #7c879e;
+  --text-primary: #f6f4ef;
+  --text-secondary: #b4bfd4;
+  --text-muted: #7f8ca6;
 
   /* Borders & shadows */
-  --border-subtle: rgba(232, 238, 248, 0.08);
-  --border-default: rgba(232, 238, 248, 0.14);
-  --border-strong: rgba(232, 238, 248, 0.24);
-  --shadow-card: var(--px-shadow-md);
-  --shadow-lift: var(--px-shadow-lg);
+  --border-subtle: rgba(232, 238, 248, 0.09);
+  --border-default: rgba(232, 238, 248, 0.16);
+  --border-strong: rgba(232, 238, 248, 0.28);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-lift: 0 20px 48px rgba(0, 0, 0, 0.56);
 
   /* Typography */
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', var(--px-font-sans);
   --font-sans: var(--px-font-sans);
   --font-mono: var(--px-font-mono);
 
   /* Layout */
   --max-w: 1180px;
-  --nav-h: 64px;
+  --nav-h: 68px;
   --radius-sm: var(--px-radius-sm);
   --radius-md: var(--px-radius-md);
   --radius-lg: var(--px-radius-lg);
-  --transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* ---------- Reset & Base ---------- */
@@ -74,11 +80,9 @@ body {
   line-height: 1.62;
   color: var(--text-primary);
   background-color: var(--bg-ink);
-  background-image: radial-gradient(
-    ellipse 80% 50% at 50% -12%,
-    rgba(78, 205, 196, 0.08),
-    transparent 65%
-  );
+  background-image:
+    radial-gradient(ellipse 60% 42% at 18% -6%, rgba(78, 205, 196, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 84% 2%, rgba(255, 107, 61, 0.13), transparent 62%);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -2045,3 +2049,218 @@ pre code {
   }
 }
 
+
+
+/* ---------- Brand Pop Signature (Ember × Teal × Gold) ---------- */
+
+.brand {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.brand__mark {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  background: transparent;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(78, 205, 196, 0.28),
+    0 2px 12px rgba(255, 107, 61, 0.22);
+}
+
+.brand__icon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.brand__tag {
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.16), rgba(255, 107, 61, 0.14));
+  border-color: rgba(78, 205, 196, 0.34);
+  color: var(--teal-bright);
+}
+
+/* Luminous Ember Primary CTAs (distinct from cool Teal tools & links) */
+.btn-primary {
+  background: var(--cta-gradient);
+  color: #fffaf5;
+  border-color: rgba(255, 152, 112, 0.45);
+  box-shadow:
+    0 6px 22px rgba(255, 107, 61, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-primary:hover {
+  background: var(--cta-gradient-hover);
+  border-color: rgba(255, 180, 145, 0.65);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 28px rgba(255, 107, 61, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.btn-teal {
+  background: linear-gradient(135deg, #4ecdc4 0%, #2eb5ac 100%);
+  color: #061013;
+  border-color: rgba(110, 243, 234, 0.45);
+  box-shadow: 0 4px 16px rgba(78, 205, 196, 0.26);
+}
+
+.btn-teal:hover {
+  background: linear-gradient(135deg, #6ef3ea 0%, #4ecdc4 100%);
+  color: #061013;
+  box-shadow: 0 8px 22px rgba(78, 205, 196, 0.38);
+}
+
+/* Signature Display Headlines & Prism Accent */
+.hero {
+  position: relative;
+  padding: 64px 0 72px;
+}
+
+.hero__title {
+  font-family: var(--font-display);
+  font-size: clamp(2.45rem, 4.6vw, 3.6rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.hero__title em {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.section-title,
+.page-hero h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+/* Authentic Tri-Color Eyebrows & Badges */
+.eyebrow {
+  color: var(--ember-bright);
+}
+
+.eyebrow--teal {
+  color: var(--teal-bright);
+}
+
+.eyebrow--gold {
+  color: var(--gold-bright);
+}
+
+.badge--ember {
+  background: rgba(255, 107, 61, 0.18);
+  border-color: rgba(255, 138, 99, 0.42);
+  color: #ffb094;
+}
+
+.badge--gold {
+  background: rgba(245, 185, 66, 0.16);
+  border-color: rgba(245, 185, 66, 0.38);
+  color: var(--gold-bright);
+}
+
+.badge--teal {
+  background: rgba(78, 205, 196, 0.16);
+  border-color: rgba(78, 205, 196, 0.38);
+  color: var(--teal-bright);
+}
+
+/* Cartridge Stage & Showcase Luminous Prism Trim */
+.cartridge-stage,
+.showcase-frame {
+  position: relative;
+  border-color: rgba(232, 238, 248, 0.18);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(78, 205, 196, 0.12),
+    0 0 64px rgba(255, 107, 61, 0.08);
+}
+
+.cartridge-stage::before,
+.showcase-frame::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--brand-gradient);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cartridge-stage__dot--ember {
+  background: var(--ember);
+  box-shadow: 0 0 8px rgba(255, 107, 61, 0.7);
+}
+
+.cartridge-stage__dot--gold {
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(245, 185, 66, 0.6);
+}
+
+.cartridge-stage__dot--teal {
+  background: var(--teal);
+  box-shadow: 0 0 8px rgba(78, 205, 196, 0.7);
+}
+
+.cartridge-switcher__btn.is-active {
+  border-color: var(--ember);
+  background: rgba(255, 107, 61, 0.14);
+  box-shadow: 0 0 16px rgba(255, 107, 61, 0.16);
+}
+
+.showcase-tab.is-active {
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.2), rgba(255, 107, 61, 0.16));
+  border-color: rgba(110, 243, 234, 0.55);
+  color: #ffffff;
+  box-shadow: 0 4px 18px rgba(78, 205, 196, 0.18);
+}
+
+/* Tactile Card Elevation & Featured Glow */
+.catalog-card--featured {
+  border-color: rgba(255, 107, 61, 0.32);
+}
+
+.catalog-card:hover {
+  border-color: rgba(78, 205, 196, 0.44);
+  transform: translateY(-3px);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.48),
+    0 0 28px rgba(78, 205, 196, 0.08);
+}
+
+.ecosystem-step {
+  background: linear-gradient(180deg, rgba(25, 32, 52, 0.72), rgba(18, 23, 38, 0.92));
+  border-color: var(--border-default);
+}
+
+.ecosystem-step__num {
+  color: var(--gold-bright);
+}
+
+.ethos-box {
+  background:
+    radial-gradient(ellipse 65% 80% at 0% 0%, rgba(255, 107, 61, 0.11), transparent 60%),
+    radial-gradient(ellipse 60% 80% at 100% 100%, rgba(78, 205, 196, 0.11), transparent 60%),
+    var(--bg-surface);
+  border-color: rgba(232, 238, 248, 0.18);
+}
+
+.page-hero {
+  background:
+    radial-gradient(ellipse 55% 85% at 12% 0%, rgba(78, 205, 196, 0.12), transparent 65%),
+    radial-gradient(ellipse 50% 80% at 88% 0%, rgba(255, 107, 61, 0.1), transparent 65%),
+    linear-gradient(180deg, rgba(18, 23, 38, 0.78), transparent);
+}

@@ -5,6 +5,7 @@ import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitch
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import { buildTileTriangles, paintTileTriangles } from '../tileset-editor/tileGeometry.js';
 import './GeometryEditor3D.css';
 
@@ -1148,6 +1149,7 @@ export default function GeometryEditor3D({
   onOpenSibling = null,
   onRegisterUndoHandler = null,
 }) {
+  const toast = useToast();
   const [atlasImage, setAtlasImage] = useState(null);
   useEffect(() => {
     if (!atlasSrc) {
@@ -1436,10 +1438,11 @@ export default function GeometryEditor3D({
     try {
       await onSave?.(payload);
       setDirty(false);
+      toast.success(documentPath ? `Saved ${documentPath}` : 'Saved geometry');
     } catch (err) {
       setError(`Failed to save geometry: ${err?.message || err}`);
     }
-  }, [names.length, error, wrapperMeta, geometry, onSave]);
+  }, [names.length, error, wrapperMeta, geometry, onSave, documentPath, toast]);
 
   useShellSave(documentPath, () => (dirty ? handleSave() : undefined), { dirty });
 

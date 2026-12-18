@@ -87,7 +87,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
     >
       <form className="px-new-npc-dialog" onSubmit={handleSubmit}>
         <div className="px-new-npc-row">
-          <Field label="Quest Title" htmlFor="px-quest-title" style={{ marginBottom: 0 }}>
+          <Field label="Quest Title" htmlFor="px-quest-title" className="px-new-npc-field-flush">
             <Input
               id="px-quest-title"
               value={title}
@@ -96,7 +96,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
               autoFocus
             />
           </Field>
-          <Field label="Quest ID" htmlFor="px-quest-slug" style={{ marginBottom: 0 }}>
+          <Field label="Quest ID" htmlFor="px-quest-slug" className="px-new-npc-field-flush">
             <Input
               id="px-quest-slug"
               value={slugTouched ? slug : plan.slug}
@@ -109,7 +109,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
           </Field>
         </div>
 
-        <Field label="Quest Giver" htmlFor="px-quest-giver" style={{ marginBottom: 0 }}>
+        <Field label="Quest Giver" htmlFor="px-quest-giver" className="px-new-npc-field-flush">
           <Input
             id="px-quest-giver"
             value={giver}
@@ -118,7 +118,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
           />
         </Field>
 
-        <Field label="Summary" htmlFor="px-quest-summary" style={{ marginBottom: 0 }}>
+        <Field label="Summary" htmlFor="px-quest-summary" className="px-new-npc-field-flush">
           <Input
             id="px-quest-summary"
             value={summary}
@@ -130,7 +130,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
         <Field
           label="Objectives (one per line)"
           htmlFor="px-quest-stages"
-          style={{ marginBottom: 0 }}
+          className="px-new-npc-field-flush"
         >
           <textarea
             id="px-quest-stages"
@@ -143,7 +143,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
         </Field>
 
         <div className="px-new-npc-row">
-          <Field label="Reward Gold" htmlFor="px-quest-gold" style={{ marginBottom: 0 }}>
+          <Field label="Reward Gold" htmlFor="px-quest-gold" className="px-new-npc-field-flush">
             <Input
               id="px-quest-gold"
               type="number"
@@ -155,7 +155,7 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
           <Field
             label="Reward Item ID (optional)"
             htmlFor="px-quest-item"
-            style={{ marginBottom: 0 }}
+            className="px-new-npc-field-flush"
           >
             <Input
               id="px-quest-item"

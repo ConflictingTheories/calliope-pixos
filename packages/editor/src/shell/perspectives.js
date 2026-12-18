@@ -135,7 +135,8 @@ export const STUDIO_WORKSPACES = [
     label: 'Systems',
     band: 'narrative',
     perspective: 'story',
-    description: 'Systems & Database — State & World Database, archetypes, items/parts & game modes',
+    description:
+      'Systems & Database — State & World Database, archetypes, items/parts & game modes',
     defaultTool: 'game-database-editor',
     tools: [
       {

@@ -21,6 +21,7 @@ import { Button } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import './VFXSkillEditor.css';
 
 const EMPTY_FILES = [];
@@ -1302,6 +1303,7 @@ export default function VFXSkillEditor({
   onSelectVfxFile = null,
   onRegisterUndoHandler = null,
 }) {
+  const toast = useToast();
   const parsedPxc = useMemo(
     () => (initialPxcContent ? parsePxcToTracks(initialPxcContent) : null),
     [initialPxcContent]
@@ -1468,6 +1470,7 @@ export default function VFXSkillEditor({
             await onSave(buildSavePayload());
             setSaveError('');
             setDirty(false);
+            toast.success(documentPath ? `Saved ${documentPath}` : 'Saved VFX timeline');
           } catch (err) {
             setSaveError(err?.message || 'Failed to save VFX file.');
           }
@@ -1477,7 +1480,7 @@ export default function VFXSkillEditor({
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, documentPath, onSave, buildSavePayload]);
+  }, [dirty, documentPath, onSave, buildSavePayload, toast]);
 
   const vfxFiles = useMemo(
     () => (packageFiles || []).filter(p => p.endsWith('.vfx.json')).sort(),
@@ -1718,6 +1721,7 @@ export default function VFXSkillEditor({
                   await onSave(buildSavePayload());
                   setSaveError('');
                   setDirty(false);
+                  toast.success(documentPath ? `Saved ${documentPath}` : 'Saved VFX timeline');
                 } catch (err) {
                   setSaveError(err?.message || 'Failed to save VFX file.');
                 }
@@ -1749,6 +1753,7 @@ export default function VFXSkillEditor({
                   await onSave({ ...payload, id: `vfx_${slug}`, newPath: `vfx/${slug}.vfx.json` });
                   setSaveError('');
                   setDirty(false);
+                  toast.success(`Saved vfx/${slug}.vfx.json`);
                 } catch (err) {
                   setSaveError(err?.message || 'Failed to save new VFX file.');
                 }

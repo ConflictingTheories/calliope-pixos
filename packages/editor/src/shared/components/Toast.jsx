@@ -194,9 +194,12 @@ function ToastItem({ toast, onClose }) {
   const [isExiting, setIsExiting] = useState(false);
   const exitTimerRef = useRef(null);
 
-  useEffect(() => () => {
-    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    },
+    []
+  );
 
   const handleClose = useCallback(() => {
     setIsExiting(true);

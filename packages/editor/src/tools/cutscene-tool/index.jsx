@@ -28,6 +28,7 @@ import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import {
   parsePxcToVisualEvents as parseDSLToEvents,
   serializeVisualEventsToPxc as serializeEvents,
@@ -111,6 +112,7 @@ function CutsceneTool({
   onOpenAsset = null,
   onRegisterUndoHandler = null,
 }) {
+  const toast = useToast();
   const [events, setEvents] = useState([
     { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
   ]);
@@ -412,10 +414,11 @@ function CutsceneTool({
         await onSave(eventsToSave);
       }
       setDirty(false);
+      toast.success(documentPath ? `Saved ${documentPath}` : 'Saved cutscene');
     } else {
       debug('CutsceneTool', 'Cutscene saved:', JSON.stringify(events, null, 2));
     }
-  }, [onSave, fileExtension, editorMode, textContent, events]);
+  }, [onSave, fileExtension, editorMode, textContent, events, documentPath, toast]);
 
   saveRef.current = handleSave;
 

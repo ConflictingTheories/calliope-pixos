@@ -274,3 +274,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ps-skybox-editor__canvas {
+  opacity: 0;
+}
+
+.ps-skybox-editor__canvas.is-ready {
+  opacity: 1;
+}
+
+.ps-skybox-editor__note {
+  margin: 0 0 8px;
+}
+
+.ps-skybox-editor__range {
+  flex: 1;
+}
+
+.ps-skybox-editor__speed-val {
+  font-variant-numeric: tabular-nums;
+  min-width: 38px;
+}
+
+.ps-skybox-editor__tint-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

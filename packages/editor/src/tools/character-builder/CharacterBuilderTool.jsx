@@ -1664,7 +1664,8 @@ export default function CharacterBuilderTool({
                     {itemsCatalog.length === 0 && (
                       <p className="char-builder__hint">
                         Add items with <code>equipSlot</code> &amp; <code>overlayLayer</code> in{' '}
-                        <code>data/items.json</code> via the Game Database Editor to equip them here.
+                        <code>data/items.json</code> via the Game Database Editor to equip them
+                        here.
                       </p>
                     )}
                   </section>

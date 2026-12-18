@@ -490,3 +490,7 @@
   aspect-ratio: 4 / 3;
   margin-inline: auto;
 }
+
+.ps-hud-chip-row--spaced {
+  margin-bottom: 8px;
+}

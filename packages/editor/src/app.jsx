@@ -534,20 +534,7 @@ const App = () => {
         }
       >
         {lifecycle.zip && lifecycle.recoveryInfo?.hasRecovery && (
-          <div
-            role="status"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              padding: '6px 14px',
-              background: 'rgba(251, 191, 36, 0.14)',
-              borderBottom: '1px solid rgba(251, 191, 36, 0.4)',
-              fontSize: 12,
-              color: 'var(--color-text-primary, #e2e8f0)',
-            }}
-          >
+          <div role="status" className="ps-recovery-banner">
             <span>
               <strong>Unsaved session detected:</strong>{' '}
               {lifecycle.recoveryInfo.batches?.length || 1} uncommitted edit batch(es) recorded in
@@ -585,31 +572,14 @@ const App = () => {
                   }
                   await lifecycle.dismissRecovery();
                 }}
-                style={{
-                  background: 'rgba(251, 191, 36, 0.25)',
-                  border: '1px solid rgba(251, 191, 36, 0.7)',
-                  borderRadius: 4,
-                  color: 'inherit',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: '2px 8px',
-                  cursor: 'pointer',
-                }}
+                className="ps-recovery-btn"
               >
                 Restore
               </button>
               <button
                 type="button"
                 onClick={lifecycle.dismissRecovery}
-                style={{
-                  background: 'transparent',
-                  border: '1px solid rgba(251, 191, 36, 0.5)',
-                  borderRadius: 4,
-                  color: 'inherit',
-                  fontSize: 11,
-                  padding: '2px 8px',
-                  cursor: 'pointer',
-                }}
+                className="ps-recovery-btn ps-recovery-btn--ghost"
               >
                 Dismiss
               </button>
@@ -617,20 +587,7 @@ const App = () => {
           </div>
         )}
         {lifecycle.zip && remixSource && (
-          <div
-            role="status"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              padding: '6px 14px',
-              background: 'rgba(56, 189, 248, 0.12)',
-              borderBottom: '1px solid rgba(56, 189, 248, 0.35)',
-              fontSize: 12,
-              color: 'var(--color-text-primary, #e2e8f0)',
-            }}
-          >
+          <div role="status" className="ps-remix-banner">
             <span>
               <strong>Remixing {lifecycle.manifestData?.title || remixSource}:</strong> Changes are
               yours — export anytime to create your own <code>.pxz</code> cartridge.
@@ -639,14 +596,7 @@ const App = () => {
               type="button"
               onClick={() => setRemixSource(null)}
               aria-label="Dismiss remix banner"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'inherit',
-                cursor: 'pointer',
-                fontSize: 14,
-                padding: '0 4px',
-              }}
+              className="ps-remix-dismiss"
             >
               ×
             </button>

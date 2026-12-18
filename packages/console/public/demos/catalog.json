@@ -12,7 +12,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 6.12,
+    "uncompressedMB": 6.18,
     "armReady": true,
     "tags": [
       "Sci-Fantasy Tactical RPG",
@@ -36,7 +36,7 @@
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 7.29,
+    "uncompressedMB": 7.35,
     "armReady": true,
     "tags": [
       "Flagship",
@@ -62,7 +62,7 @@
     "manifest": "../demos/balamb-garden/manifest.json",
     "pxzUrl": "../demos/balamb-garden/balamb-garden.pxz",
     "zones": 4,
-    "uncompressedMB": 21.76,
+    "uncompressedMB": 22.2,
     "armReady": true,
     "tags": [
       "Classic JRPG Academy & Trial",
@@ -86,15 +86,9 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 11.08,
+    "uncompressedMB": 11.14,
     "armReady": true,
-    "tags": [
-      "Mythic Lantern Action-RPG",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "example-spritz",
@@ -109,7 +103,7 @@
     "manifest": "../demos/example-spritz/manifest.json",
     "pxzUrl": "../demos/example-spritz/elemental-trials.pxz",
     "zones": 15,
-    "uncompressedMB": 16.03,
+    "uncompressedMB": 16.09,
     "armReady": true,
     "tags": [
       "Classic Elemental Adventure RPG",
@@ -133,7 +127,7 @@
     "manifest": "../demos/lantern-plaza-mp/manifest.json",
     "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
     "zones": 2,
-    "uncompressedMB": 5.19,
+    "uncompressedMB": 5.25,
     "armReady": true,
     "tags": [
       "Multiplayer Guild Hub & Arena",
@@ -157,15 +151,9 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 6.53,
+    "uncompressedMB": 6.59,
     "armReady": true,
-    "tags": [
-      "2.5HD Action-Platformer",
-      "platformer",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "verdant-sanctum",
@@ -180,16 +168,9 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 7.93,
+    "uncompressedMB": 7.99,
     "armReady": true,
-    "tags": [
-      "Botanical Tactical RPG",
-      "explore",
-      "tactics",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "yuletide-nocturne",
@@ -204,14 +185,8 @@
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 9.04,
+    "uncompressedMB": 9.1,
     "armReady": true,
-    "tags": [
-      "Festive JRPG Mystery",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   }
 ]

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Upload, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button, Modal } from '@pixospritz/ui';
+import './AssetImportDialog.css';
 import { importTiledMap } from '../core/importers/tiledImporter.js';
 import { importLdtkProject } from '../core/importers/ldtkImporter.js';
 import { importAsepriteSprite } from '../core/importers/asepriteImporter.js';
@@ -156,7 +157,7 @@ export default function AssetImportDialog({
         </Button>
       }
     >
-      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div className="asset-import__tabs">
         {[
           ['pack', 'Asset Pack (.pxpack)'],
           ['tiled', 'Tiled (.tmj / .tsx)'],
@@ -189,14 +190,7 @@ export default function AssetImportDialog({
         />
       )}
 
-      <p
-        style={{
-          fontSize: 12,
-          color: 'var(--color-text-secondary)',
-          marginBottom: 12,
-          display: format === 'pack' ? 'none' : undefined,
-        }}
-      >
+      <p className={`asset-import__desc${format === 'pack' ? ' is-hidden' : ''}`}>
         {format === 'tiled' &&
           'Select a Tiled .tmj/.json map (and optional .tsx tileset + PNG atlas) to convert tile layers, elevation, portals, and entities into a native PixoSpritz map.'}
         {format === 'ldtk' &&
@@ -209,26 +203,13 @@ export default function AssetImportDialog({
 
       <label
         hidden={format === 'pack'}
-        style={{
-          display: format === 'pack' ? 'none' : 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          padding: '24px 16px',
-          borderRadius: 8,
-          border: '2px dashed var(--color-border-strong, #334155)',
-          background: 'var(--color-bg-base, #0e1118)',
-          cursor: busy ? 'wait' : 'pointer',
-        }}
+        className={`asset-import__dropzone${format === 'pack' ? ' is-hidden' : ''}${busy ? ' is-busy' : ''}`}
       >
         <Upload size={20} />
-        <span style={{ fontSize: 13, fontWeight: 600 }}>
+        <span className="asset-import__drop-title">
           {busy ? 'Importing…' : `Choose ${format.toUpperCase()} file(s)`}
         </span>
-        <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
-          Accepts: {acceptMap[format]}
-        </span>
+        <span className="asset-import__drop-accept">Accepts: {acceptMap[format]}</span>
         <input
           type="file"
           multiple
@@ -240,40 +221,14 @@ export default function AssetImportDialog({
       </label>
 
       {error && (
-        <div
-          style={{
-            marginTop: 12,
-            padding: '8px 10px',
-            borderRadius: 6,
-            background: 'rgba(248, 81, 73, 0.12)',
-            border: '1px solid rgba(248, 81, 73, 0.45)',
-            color: '#ff7b72',
-            fontSize: 12,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
+        <div className="asset-import__error">
           <AlertTriangle size={14} />
           <span>{error}</span>
         </div>
       )}
 
       {status && (
-        <div
-          style={{
-            marginTop: 12,
-            padding: '10px 12px',
-            borderRadius: 6,
-            background: 'rgba(63, 185, 80, 0.12)',
-            border: '1px solid rgba(63, 185, 80, 0.45)',
-            color: '#3fb950',
-            fontSize: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
+        <div className="asset-import__success">
           <div className="ps-row">
             <CheckCircle2 size={14} />
             <span>{status.text}</span>

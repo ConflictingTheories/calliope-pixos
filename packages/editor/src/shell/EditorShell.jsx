@@ -1458,7 +1458,8 @@ export default function EditorShell({
               className={`editor-shell__statusbar__item${cartridgeBytes > ARM_MAX_PACKAGE_BYTES * 0.875 ? ' is-warn' : ''}`}
               title={`Last exported cartridge size (${Math.min(100, Math.round((cartridgeBytes / ARM_MAX_PACKAGE_BYTES) * 100))}% of ${Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB ARM handheld budget)`}
             >
-              Cartridge: {formatBytes(cartridgeBytes)} / {Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB
+              Cartridge: {formatBytes(cartridgeBytes)} /{' '}
+              {Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB
             </span>
           ) : null}
           {zip && onToggleAutosave && (

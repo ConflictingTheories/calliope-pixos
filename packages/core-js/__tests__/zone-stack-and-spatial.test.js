@@ -48,7 +48,11 @@ describe('Genre-agnostic World Zone Stack (pushZone / popZone)', () => {
     const bindTarget = vi.fn();
     const engine = {
       allocateObjId: () => 1,
-      modeManager: { currentMode: { name: 'explore', handlers: {} }, getMode: () => 'explore', set: modeSet },
+      modeManager: {
+        currentMode: { name: 'explore', handlers: {} },
+        getMode: () => 'explore',
+        set: modeSet,
+      },
       _callbackManager: { emit },
       renderManager: { camera: { boundTargetId: 'avatar', bindTarget } },
     };
@@ -107,7 +111,11 @@ describe('Genre-agnostic World Zone Stack (pushZone / popZone)', () => {
 describe('Input Isolation, Focus Locks & Zone Collision Restoration', () => {
   it('unlocks gameplay cleanly on reset_hud() after battleResults and suppresses movement/attack while action menu is open', async () => {
     const world = { _tacticalHudState: {}, isPaused: false };
-    const engine = { world, spritz: { world }, isGameplayLocked: () => engine.uiFocus.isGameplayLocked() };
+    const engine = {
+      world,
+      spritz: { world },
+      isGameplayLocked: () => engine.uiFocus.isGameplayLocked(),
+    };
     engine.uiFocus = new UiFocusManager(engine);
 
     const interp = new PixoScriptInterpreter(engine);
@@ -178,8 +186,18 @@ describe('Genre-agnostic 3D Spatial Hit Queries (check_hit_cone / check_hit_radi
   it('aligns hitboxes with sprite worldSize radii, facing cones, and Z-elevation tolerance', async () => {
     const sprites = {
       avatar: { id: 'avatar', pos: [5.0, 5.0, 0.0], facing: 'E', worldSize: [1.2, 1.6] },
-      target_front: { id: 'target_front', pos: [6.8, 5.0, 0.2], facing: 'W', worldSize: [1.4, 1.8] },
-      target_behind: { id: 'target_behind', pos: [3.2, 5.0, 0.0], facing: 'E', worldSize: [1.0, 1.4] },
+      target_front: {
+        id: 'target_front',
+        pos: [6.8, 5.0, 0.2],
+        facing: 'W',
+        worldSize: [1.4, 1.8],
+      },
+      target_behind: {
+        id: 'target_behind',
+        pos: [3.2, 5.0, 0.0],
+        facing: 'E',
+        worldSize: [1.0, 1.4],
+      },
       target_high: { id: 'target_high', pos: [6.0, 5.0, 2.4], facing: 'W', worldSize: [1.0, 1.4] },
     };
     const zone = {
@@ -187,7 +205,12 @@ describe('Genre-agnostic 3D Spatial Hit Queries (check_hit_cone / check_hit_radi
       spriteList: Object.values(sprites),
       getSpriteById: id => sprites[id] || null,
     };
-    const world = { currentZoneId: 'arena', currentZone: zone, spriteDict: sprites, _zoneStack: [] };
+    const world = {
+      currentZoneId: 'arena',
+      currentZone: zone,
+      spriteDict: sprites,
+      _zoneStack: [],
+    };
     const engine = { world, spritz: { world } };
 
     const interp = new PixoScriptInterpreter(engine);

@@ -276,7 +276,10 @@ export function useUnifiedHistory({
         const label = top?.command?.undoLabel || top?.command?.label || null;
         const did =
           typeof bus?.undoBusStack === 'function' ? bus.undoBusStack() : Boolean(bus?.undo());
-        if (did && toast) (toast.info ? toast.info(label ? `Undid: ${label}` : 'Undone') : toast(label ? `Undid: ${label}` : 'Undone'));
+        if (did && toast)
+          toast.info
+            ? toast.info(label ? `Undid: ${label}` : 'Undone')
+            : toast(label ? `Undid: ${label}` : 'Undone');
         sync();
         return Boolean(did);
       }
@@ -288,7 +291,10 @@ export function useUnifiedHistory({
         const label =
           (typeof handler.getUndoLabel === 'function' && handler.getUndoLabel()) || null;
         const did = Boolean(bus?.undo());
-        if (did && toast) (toast.info ? toast.info(label ? `Undid: ${label}` : 'Undone') : toast(label ? `Undid: ${label}` : 'Undone'));
+        if (did && toast)
+          toast.info
+            ? toast.info(label ? `Undid: ${label}` : 'Undone')
+            : toast(label ? `Undid: ${label}` : 'Undone');
         sync();
         return did;
       }
@@ -309,7 +315,10 @@ export function useUnifiedHistory({
         const label = top?.command?.undoLabel || top?.command?.label || null;
         const did =
           typeof bus?.redoBusStack === 'function' ? bus.redoBusStack() : Boolean(bus?.redo());
-        if (did && toast) (toast.info ? toast.info(label ? `Redid: ${label}` : 'Redone') : toast(label ? `Redid: ${label}` : 'Redone'));
+        if (did && toast)
+          toast.info
+            ? toast.info(label ? `Redid: ${label}` : 'Redone')
+            : toast(label ? `Redid: ${label}` : 'Redone');
         sync();
         return Boolean(did);
       }
@@ -321,7 +330,10 @@ export function useUnifiedHistory({
         const label =
           (typeof handler.getRedoLabel === 'function' && handler.getRedoLabel()) || null;
         const did = Boolean(bus?.redo());
-        if (did && toast) (toast.info ? toast.info(label ? `Redid: ${label}` : 'Redone') : toast(label ? `Redid: ${label}` : 'Redone'));
+        if (did && toast)
+          toast.info
+            ? toast.info(label ? `Redid: ${label}` : 'Redone')
+            : toast(label ? `Redid: ${label}` : 'Redone');
         sync();
         return did;
       }

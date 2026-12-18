@@ -1593,3 +1593,52 @@ button.editor-shell__pill:hover {
     width: min(82vw, 300px);
   }
 }
+
+.ps-recovery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  background: var(--color-warning-quiet);
+  border-bottom: 1px solid var(--color-warning);
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.ps-recovery-btn {
+  background: var(--color-warning-quiet);
+  border: 1px solid var(--color-warning);
+  border-radius: 4px;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.ps-recovery-btn--ghost {
+  background: transparent;
+  font-weight: 400;
+}
+
+.ps-remix-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  background: var(--color-info-quiet);
+  border-bottom: 1px solid var(--color-info);
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.ps-remix-dismiss {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 4px;
+}

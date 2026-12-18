@@ -30,6 +30,7 @@ import {
 import { lintPixoScript, toMonacoMarkers } from './pixoscriptLint.js';
 import VisualEventBuilder from './VisualEventBuilder.jsx';
 import { VISUAL_EVENT_MARKER } from './visualEventCompiler.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 
 // Configure Monaco to use local bundle instead of CDN
 loader.config({ monaco });
@@ -70,6 +71,7 @@ function ScriptEditor({
   onOpenAsset = null,
   onOpenMode = null,
 }) {
+  const toast = useToast();
   const effectiveTabId = tabId || documentPath;
   const modeScriptMatch = useMemo(
     () =>
@@ -306,6 +308,7 @@ function ScriptEditor({
         await onSave(content);
         setHasChanges(false);
         setRunStatus({ ok: true, text: 'Saved' });
+        toast.success(documentPath ? `Saved ${documentPath}` : 'Saved script');
       } catch (err) {
         console.error('Save failed:', err);
         setRunStatus({ ok: false, text: `Save failed: ${err?.message || err}` });
@@ -313,7 +316,7 @@ function ScriptEditor({
     } else {
       console.warn('ScriptEditor: No onSave callback provided');
     }
-  }, [content, onSave]);
+  }, [content, onSave, documentPath, toast]);
 
   // Save via shell command (Ctrl+S). Listens for 'px:shell-save' dispatched by
   // the shell's command system, instead of a rogue window-level listener.
