@@ -1,5 +1,5 @@
 /**
- * PixoSpritz migration runner — P1-04.
+ * PixoSpritz migration runner
  *
  * Pure, sequential migrations: each migration declares source/target format
  * versions and a pure `migrate` function. `migrateManifest` walks the chain

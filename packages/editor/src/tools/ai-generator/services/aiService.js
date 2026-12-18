@@ -1,21 +1,20 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Service - Core Provider Abstraction
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Service - Core Provider Abstraction
  * Provides a unified interface for AI providers. Local-first: Ollama,
  * llama.cpp server, and LM Studio work with no API key and no account.
  * Cloud providers (OpenAI, Anthropic, Google) are opt-in and require
  * your own key.
- *
  * IMPORTANT: Direct browser calls to OpenAI/Anthropic APIs will fail
  * due to CORS restrictions. For cloud providers in production use,
  * you should either:
- *   1. Use the "Custom" provider with a proxy server endpoint
- *   2. Use a CORS-enabled proxy service
- *   3. Run the AI calls through a backend server
- *
+ * 1. Use the "Custom" provider with a proxy server endpoint
+ * 2. Use a CORS-enabled proxy service
+ * 3. Run the AI calls through a backend server
  * Local providers run on localhost and are not subject to CORS issues.
  */
 
@@ -200,9 +199,6 @@ function isRateLimitError(response, errorBody) {
  * AI Service class for managing AI provider connections and requests
  */
 export class AIService {
-  /**
-   * Creates a new AIService instance.
-   */
   constructor() {
     this.config = {
       provider: AI_PROVIDERS.OLLAMA, // local-first: no key, no account needed

@@ -1,23 +1,6 @@
 # pixospritz-core
 
-The core WebGL-based game engine for PixoSpritz.
-
-## Features
-
-- WebGL2 rendering with shader support
-- Sprite and tileset management
-- Map loading and rendering
-- Entity/Actor system
-- Event system (keyboard, mouse, touch, gamepad)
-- Audio engine with Web Audio spatialization and stem mixing
-- Cutscene player with DSL support
-- HUD/UI overlay system
-
-## Installation
-
-```bash
-npm install pixospritz-core
-```
+Core WebGL2 game engine, `SpritzPlayer`, scripting bridge, and HUD/cutscene runtime for PixoSpritz.
 
 ## Usage
 
@@ -41,21 +24,25 @@ export function GameEmbed({ manifestUrl }) {
 
 ## Package Structure
 
-```
+```text
 src/
-├── components/     # React components (WebGLView)
+├── components/     # WebGLView, TacticalHudOverlay, PanelOrnaments, hudThemes
 ├── engine/
 │   ├── actions/    # Action system (prompt, delay, move, etc.)
-│   ├── core/       # Core systems (render, HUD, audio)
-│   ├── dynamic/    # Dynamic assets (sprites, maps, actors)
-│   ├── events/     # Event handlers (menu, keyboard)
-│   ├── scripting/  # Script execution engine
+│   ├── core/       # Core systems (render, HUD, audio, cutscene, persistence, input)
+│   ├── dynamic/    # Dynamic assets (sprites, maps, avatars)
+│   ├── events/     # Event handlers (camera, menu)
+│   ├── scripting/  # PixoScript interpreter & pixos.* bindings
 │   ├── shaders/    # GLSL shaders
 │   └── utils/      # Utility functions
-└── spritz/         # Spritz player integration
+└── spritz/         # SpritzPlayer loader & validation integration
 ```
 
-## Dependencies
+## Development & Docs
 
-- `pixospritz-math` - Math utilities
-- `pixoscript` - Scripting engine
+```bash
+npm run build:core-js
+npm test -- packages/core-js
+```
+
+See [core-js Runtime Internals](../../docs/internal/CORE_JS_INTERNALS.md).

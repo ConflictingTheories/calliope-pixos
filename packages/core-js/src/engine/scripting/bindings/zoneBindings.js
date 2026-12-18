@@ -327,5 +327,199 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       if (!zone || typeof zone.isLayerVisible !== 'function') return true;
       return zone.isLayerVisible(String(layerName));
     },
+    push_zone: async (zoneId, optsTable = null) => {
+      const world = engine.world || engine.spritz?.world;
+      const requested = toPlainVal(zoneId);
+      const resolvedZone = Array.isArray(requested) ? requested[0] : requested;
+      if (!world || typeof resolvedZone !== 'string' || !resolvedZone) return false;
+      const opts = toPlainVal(optsTable) || {};
+      if (typeof world.pushZone === 'function') {
+        await world.pushZone(resolvedZone, opts);
+        return true;
+      }
+      return false;
+    },
+    pop_zone: async (optsTable = null) => {
+      const world = engine.world || engine.spritz?.world;
+      if (!world || typeof world.popZone !== 'function') return false;
+      const opts = toPlainVal(optsTable) || {};
+      const restored = await world.popZone(opts);
+      return Boolean(restored);
+    },
+    get_zone_stack_depth: () => {
+      const world = engine.world || engine.spritz?.world;
+      return Array.isArray(world?._zoneStack) ? world._zoneStack.length : 0;
+    },
+    check_hit_cone: (originRef, targetRef, optsTable = null) => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope?.zone;
+      const opts = toPlainVal(optsTable) || {};
+
+      const resolveEntity = ref => {
+        const val = toPlainVal(ref);
+        if (typeof val === 'string') {
+          const sp =
+            zone?.getSpriteById?.(val) ||
+            world?.spriteDict?.[val] ||
+            zone?.spriteList?.find?.(s => s?.id === val) ||
+            null;
+          if (!sp || sp.removed) return null;
+          const p = sp.pos;
+          const x = Array.isArray(p) ? Number(p[0]) || 0 : Number(p?.x) || 0;
+          const y = Array.isArray(p) ? Number(p[1]) || 0 : Number(p?.y) || 0;
+          const z = Array.isArray(p) ? Number(p[2]) || 0 : Number(p?.z) || 0;
+          const wSize = Array.isArray(sp.worldSize) ? Number(sp.worldSize[0]) : Number(sp.radius);
+          const radius = Number.isFinite(wSize) && wSize > 0 ? wSize * 0.42 : 0.35;
+          return { x, y, z, radius, facing: sp.facing || null };
+        }
+        if (Array.isArray(val)) {
+          return {
+            x: Number(val[0]) || 0,
+            y: Number(val[1]) || 0,
+            z: Number(val[2]) || 0,
+            radius: 0,
+            facing: null,
+          };
+        }
+        if (val && typeof val === 'object') {
+          return {
+            x: Number(val.x) || 0,
+            y: Number(val.y) || 0,
+            z: Number(val.z) || 0,
+            radius: Number(val.radius) || 0,
+            facing: val.facing || null,
+          };
+        }
+        return null;
+      };
+
+      const facingToVec = facing => {
+        const f = String(facing || 'S').toUpperCase();
+        const diag = 0.70710678;
+        const map = {
+          N: [0, -1],
+          S: [0, 1],
+          E: [1, 0],
+          W: [-1, 0],
+          NE: [diag, -diag],
+          NW: [-diag, -diag],
+          SE: [diag, diag],
+          SW: [-diag, diag],
+        };
+        return map[f] || [0, 1];
+      };
+
+      const a = resolveEntity(originRef);
+      const b = resolveEntity(targetRef);
+      if (!a || !b) {
+        return toLuaVal({
+          hit: false,
+          distance: Infinity,
+          effectiveDistance: Infinity,
+          zDiff: Infinity,
+          dot: -1,
+        });
+      }
+      const vx = b.x - a.x;
+      const vy = b.y - a.y;
+      const dist = Math.hypot(vx, vy);
+      const includeRadii = opts.includeRadii !== false;
+      const effectiveDist = includeRadii ? Math.max(0, dist - a.radius - b.radius) : dist;
+      const zDiff = Math.abs(b.z - a.z);
+
+      let fx = Number(opts.dirX);
+      let fy = Number(opts.dirY);
+      if (!Number.isFinite(fx) || !Number.isFinite(fy) || Math.hypot(fx, fy) < 1e-6) {
+        [fx, fy] = facingToVec(opts.facing || a.facing);
+      } else {
+        const fmag = Math.hypot(fx, fy);
+        fx /= fmag;
+        fy /= fmag;
+      }
+      const dot = dist > 1e-5 ? (vx / dist) * fx + (vy / dist) * fy : 1.0;
+
+      const range = Number.isFinite(Number(opts.range)) ? Number(opts.range) : 1.6;
+      const zTolerance = Number.isFinite(Number(opts.zTolerance)) ? Number(opts.zTolerance) : 1.0;
+      const minDot = Number.isFinite(Number(opts.minDot)) ? Number(opts.minDot) : 0.25;
+      const pointBlank = Number.isFinite(Number(opts.pointBlank)) ? Number(opts.pointBlank) : 0.75;
+      const hit =
+        effectiveDist <= range &&
+        zDiff <= zTolerance &&
+        (dot >= minDot || effectiveDist <= pointBlank);
+
+      return toLuaVal({
+        hit,
+        distance: dist,
+        effectiveDistance: effectiveDist,
+        zDiff,
+        dot,
+      });
+    },
+    check_hit_radius: (originRef, targetRef, optsTable = null) => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope?.zone;
+      const opts = toPlainVal(optsTable) || {};
+
+      const resolveEntity = ref => {
+        const val = toPlainVal(ref);
+        if (typeof val === 'string') {
+          const sp =
+            zone?.getSpriteById?.(val) ||
+            world?.spriteDict?.[val] ||
+            zone?.spriteList?.find?.(s => s?.id === val) ||
+            null;
+          if (!sp || sp.removed) return null;
+          const p = sp.pos;
+          const x = Array.isArray(p) ? Number(p[0]) || 0 : Number(p?.x) || 0;
+          const y = Array.isArray(p) ? Number(p[1]) || 0 : Number(p?.y) || 0;
+          const z = Array.isArray(p) ? Number(p[2]) || 0 : Number(p?.z) || 0;
+          const wSize = Array.isArray(sp.worldSize) ? Number(sp.worldSize[0]) : Number(sp.radius);
+          const radius = Number.isFinite(wSize) && wSize > 0 ? wSize * 0.42 : 0.35;
+          return { x, y, z, radius };
+        }
+        if (Array.isArray(val)) {
+          return {
+            x: Number(val[0]) || 0,
+            y: Number(val[1]) || 0,
+            z: Number(val[2]) || 0,
+            radius: 0,
+          };
+        }
+        if (val && typeof val === 'object') {
+          return {
+            x: Number(val.x) || 0,
+            y: Number(val.y) || 0,
+            z: Number(val.z) || 0,
+            radius: Number(val.radius) || 0,
+          };
+        }
+        return null;
+      };
+
+      const a = resolveEntity(originRef);
+      const b = resolveEntity(targetRef);
+      if (!a || !b) {
+        return toLuaVal({
+          hit: false,
+          distance: Infinity,
+          effectiveDistance: Infinity,
+          zDiff: Infinity,
+        });
+      }
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const includeRadii = opts.includeRadii !== false;
+      const effectiveDist = includeRadii ? Math.max(0, dist - a.radius - b.radius) : dist;
+      const zDiff = Math.abs(b.z - a.z);
+      const radius = Number.isFinite(Number(opts.radius)) ? Number(opts.radius) : 2.0;
+      const zTolerance = Number.isFinite(Number(opts.zTolerance)) ? Number(opts.zTolerance) : 1.2;
+      const hit = effectiveDist <= radius && zDiff <= zTolerance;
+
+      return toLuaVal({
+        hit,
+        distance: dist,
+        effectiveDistance: effectiveDist,
+        zDiff,
+      });
+    },
   };
 }

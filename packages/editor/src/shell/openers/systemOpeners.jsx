@@ -52,6 +52,7 @@ export function openSystemWorkspaceTab(toolId, ctx) {
         key="hud-editor"
         tabId="hud-editor"
         manifest={manifestDataRef.current}
+        onRegisterUndoHandler={handler => ctx.bus?.registerUndoHandler?.('hud-editor', handler)}
         onSaveManifest={nextManifest => handleSaveManifestRef.current?.(nextManifest)}
         onSaveUiTheme={async uiTheme => {
           if (!zip) return;
@@ -77,6 +78,7 @@ export function openSystemWorkspaceTab(toolId, ctx) {
         packageFiles={Array.from(assetCatalog.byPath.keys())}
         manifestMaps={manifestData?.maps || []}
         readScript={readPackageText}
+        onRegisterUndoHandler={handler => ctx.bus?.registerUndoHandler?.('mode-editor', handler)}
         onSave={handleSaveMode}
         onDelete={handleDeleteMode}
         onPreview={playtest.handlePreviewMode}
@@ -105,6 +107,7 @@ export function openSystemWorkspaceTab(toolId, ctx) {
         shaders={manifestData?.shaders || []}
         textures={assets}
         readShader={readPackageText}
+        onRegisterUndoHandler={handler => ctx.bus?.registerUndoHandler?.('skybox-editor', handler)}
         onSaveShader={handleSaveShader}
         onOpenShaderEditor={shaderPath => {
           modals.setSelectedShader?.(shaderPath);
@@ -131,6 +134,7 @@ export function openSystemWorkspaceTab(toolId, ctx) {
         shaders={manifestData?.shaders || []}
         maps={manifestData?.maps || []}
         readShader={readPackageText}
+        onRegisterUndoHandler={handler => ctx.bus?.registerUndoHandler?.('shader-editor', handler)}
         onSave={handleSaveShader}
         onApplyToMap={handleApplyShaderToMap}
         onDelete={handleDeleteShader}
@@ -199,10 +203,10 @@ export function openSystemWorkspaceTab(toolId, ctx) {
 }
 
 /**
- * Opens an RPG Database table tab for an existing package file.
+ * Opens a Game Database table tab for an existing package file.
  * @param {Record<string, any>} ctx
  */
-export function openRpgDatabaseTab({
+export function openGameDatabaseTab({
   fullPath,
   entryName,
   text,
@@ -220,13 +224,13 @@ export function openRpgDatabaseTab({
   handleRailToolSelectRef,
   modals,
   openTab,
-  RPGDatabaseEditor,
+  GameDatabaseEditor,
 }) {
   const packageFilePaths = Array.from(assetCatalog.byPath.keys());
   openTab(
     fullPath,
     entryName,
-    <RPGDatabaseEditor
+    <GameDatabaseEditor
       key={fullPath}
       documentPath={fullPath}
       filePath={fullPath}

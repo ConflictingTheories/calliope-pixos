@@ -143,3 +143,7 @@
   gap: 8px;
   margin-top: 4px;
 }
+
+.px-new-npc-dialog .px-new-npc-field-flush {
+  margin-bottom: 0;
+}

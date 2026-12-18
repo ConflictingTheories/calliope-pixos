@@ -1,13 +1,13 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – ShortcutHelp
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (UX Phase 2 / finding A3.1) Shortcut reference dialog.  The
- * command palette exists but its contents are undiscoverable;
- * this dialog lists every registered command with its shortcut,
- * generated from the same registries so it never goes stale.
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ShortcutHelp
+ * Shortcut reference dialog. Lists live registered commands from
+ * the command registry alongside contextual map, playtest, and
+ * desktop shortcuts that are active outside the global command bus.
  * Opened from the palette ("Keyboard shortcuts") or the ? key.
  */
 
@@ -45,17 +45,88 @@ export function prettyChord(chord) {
 
 const STATIC_SHORTCUTS = [
   {
-    id: 'map.layers',
-    group: 'map layers & history',
-    title: 'Switch map layer (Tiles … Skybox)',
+    id: 'map.tool.select',
+    group: 'map',
+    title: 'Map: Select tool (all sub-modes)',
+    shortcut: 'v',
+  },
+  {
+    id: 'map.tool.paint',
+    group: 'map',
+    title: 'Map: Paint / Place tool (all sub-modes)',
+    shortcut: 'p',
+  },
+  {
+    id: 'map.tool.pick',
+    group: 'map',
+    title: 'Map: Pick / Sample tool (all sub-modes)',
+    shortcut: 'i',
+  },
+  {
+    id: 'map.tool.erase',
+    group: 'map',
+    title: 'Map: Erase tool (all sub-modes)',
+    shortcut: 'e',
+  },
+  {
+    id: 'map.tool.fill',
+    group: 'map',
+    title: 'Map: Flood-fill tool',
+    shortcut: 'f',
+  },
+  {
+    id: 'map.tool.rect',
+    group: 'map',
+    title: 'Map: Rectangle tool',
+    shortcut: 'r',
+  },
+  {
+    id: 'map.tool.line',
+    group: 'map',
+    title: 'Map: Line tool',
+    shortcut: 'm',
+  },
+  {
+    id: 'map.tool.height',
+    group: 'map',
+    title: 'Map: Height brush tool',
+    shortcut: 'h',
+  },
+  {
+    id: 'map.toggle.grid',
+    group: 'map',
+    title: 'Map: Toggle grid overlay',
+    shortcut: 'g',
+  },
+  {
+    id: 'map.toggle.lights',
+    group: 'map',
+    title: 'Map: Toggle lights preview',
+    shortcut: 'l',
+  },
+  {
+    id: 'map.copy-cell',
+    group: 'map',
+    title: 'Map: Copy selected cell',
+    shortcut: 'ctrl+c',
+  },
+  {
+    id: 'map.paste-cell',
+    group: 'map',
+    title: 'Map: Paste cell',
+    shortcut: 'ctrl+v',
+  },
+  {
+    id: 'map.modes',
+    group: 'map modes & history',
+    title: 'Switch map mode (Tiles … Skybox)',
     shortcut: '1 – 9',
   },
-  { id: 'map.undo.ref', group: 'map layers & history', title: 'Undo map edit', shortcut: 'ctrl+z' },
   {
-    id: 'map.redo.ref',
-    group: 'map layers & history',
-    title: 'Redo map edit',
-    shortcut: 'ctrl+shift+z',
+    id: 'map.redo.alt',
+    group: 'map modes & history',
+    title: 'Redo edit (alternate)',
+    shortcut: 'ctrl+y',
   },
   {
     id: 'playtest.move',
@@ -96,22 +167,25 @@ const STATIC_SHORTCUTS = [
 ];
 
 /**
- * Renders the ShortcutHelp component.
  * @param {{ open: boolean, onClose: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
 export function ShortcutHelp({ open, onClose }) {
   const [query, setQuery] = React.useState('');
+  const [selectedGroup, setSelectedGroup] = React.useState('all');
 
-  const groups = useMemo(() => {
+  const allGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = commands.list(query);
     const byGroup = new Map();
+    const seenIds = new Set();
     for (const c of list) {
+      seenIds.add(c.id);
       if (!byGroup.has(c.group)) byGroup.set(c.group, []);
       byGroup.get(c.group).push(c);
     }
     for (const sc of STATIC_SHORTCUTS) {
+      if (seenIds.has(sc.id)) continue;
       if (
         q &&
         !sc.title.toLowerCase().includes(q) &&
@@ -126,10 +200,16 @@ export function ShortcutHelp({ open, onClose }) {
     return [...byGroup.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [query, open]);
 
+  const visibleGroups = useMemo(
+    () =>
+      selectedGroup === 'all' ? allGroups : allGroups.filter(([group]) => group === selectedGroup),
+    [allGroups, selectedGroup]
+  );
+
   if (!open) return null;
 
   return (
-    <Modal title="Keyboard shortcuts" onClose={onClose} modalStyle={{ width: 'min(100%, 560px)' }}>
+    <Modal title="Keyboard shortcuts" onClose={onClose} modalStyle={{ width: 'min(100%, 580px)' }}>
       <div className="shortcut-help">
         <Input
           placeholder="Filter commands…"
@@ -137,10 +217,33 @@ export function ShortcutHelp({ open, onClose }) {
           onChange={e => setQuery(e.target.value)}
           aria-label="Filter commands"
         />
-        {groups.length === 0 ? (
+        {allGroups.length > 1 && (
+          <div className="shortcut-help__filters" role="group" aria-label="Filter shortcut groups">
+            <button
+              type="button"
+              className={`shortcut-help__chip${selectedGroup === 'all' ? ' is-active' : ''}`}
+              onClick={() => setSelectedGroup('all')}
+              aria-pressed={selectedGroup === 'all'}
+            >
+              All
+            </button>
+            {allGroups.map(([group, cmds]) => (
+              <button
+                key={group}
+                type="button"
+                className={`shortcut-help__chip${selectedGroup === group ? ' is-active' : ''}`}
+                onClick={() => setSelectedGroup(g => (g === group ? 'all' : group))}
+                aria-pressed={selectedGroup === group}
+              >
+                {group} ({cmds.length})
+              </button>
+            ))}
+          </div>
+        )}
+        {visibleGroups.length === 0 ? (
           <p className="shortcut-help__empty">No commands match “{query}”.</p>
         ) : (
-          groups.map(([group, cmds]) => (
+          visibleGroups.map(([group, cmds]) => (
             <section key={group} className="shortcut-help__group">
               <h4 className="shortcut-help__group-title">{group}</h4>
               <ul className="shortcut-help__list">

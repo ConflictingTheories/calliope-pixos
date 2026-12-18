@@ -120,6 +120,18 @@ describe('Editor CSS token hygiene and light theme completeness', () => {
         contrast(palette['--px-text-inverse'], palette['--px-brand-primary']),
         `${label} inverse text on brand primary`
       ).toBeGreaterThanOrEqual(7.0);
+      expect(
+        contrast(palette['--px-text-tertiary'], palette['--px-bg-surface']),
+        `${label} tertiary text on surface`
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(palette['--px-brand-secondary'], palette['--px-bg-surface']),
+        `${label} brand secondary on surface`
+      ).toBeGreaterThanOrEqual(3.0);
+      expect(
+        contrast(palette['--px-brand-accent'], palette['--px-bg-surface']),
+        `${label} brand accent on surface`
+      ).toBeGreaterThanOrEqual(3.0);
       for (const semKey of [
         '--px-success-text',
         '--px-warning-text',
@@ -132,5 +144,32 @@ describe('Editor CSS token hygiene and light theme completeness', () => {
         ).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it('forbids hardcoded hex color literals in @pixospritz/ui component styles', () => {
+    const UI_CSS = path.resolve(__dirname, '../../../../../ui/src/styles.css');
+    const lines = fs.readFileSync(UI_CSS, 'utf8').split('\n');
+    const violations = [];
+    lines.forEach((line, idx) => {
+      const stripped = line.trim().replace(/\/\*[\s\S]*?\*\//g, '');
+      if (stripped.startsWith('*') || stripped.includes('token-exempt')) return;
+      const hexMatches = stripped.match(/#[0-9a-fA-F]{3,8}\b/g);
+      if (hexMatches) violations.push(`ui/src/styles.css:${idx + 1} (${hexMatches.join(', ')})`);
+    });
+    expect(violations).toEqual([]);
+  });
+
+  it('enforces a minimum 10px typography legibility floor across editor CSS', () => {
+    const violations = [];
+    for (const file of listCssFiles(EDITOR_SRC)) {
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, idx) => {
+        const match = line.match(/font-size\s*:\s*([0-9.]+)px\b/);
+        if (match && Number(match[1]) < 10) {
+          violations.push(`${path.relative(EDITOR_SRC, file)}:${idx + 1} (${match[1]}px)`);
+        }
+      });
+    }
+    expect(violations).toEqual([]);
   });
 });

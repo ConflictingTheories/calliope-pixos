@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import Inventory from '../inventory/Inventory.js';
 import Item from '../inventory/Item.js';
@@ -213,7 +205,6 @@ export default class CharacterSheet {
    * Removes item.
    * @param {string} itemId - Item ID.
    * @param {number} [quantity] - Quantity.
-   * @returns {*}
    */
   removeItem(itemId, quantity = 1) {
     const ok = this.inventory.removeItem(itemId, quantity);
@@ -225,7 +216,6 @@ export default class CharacterSheet {
    * Checks whether item.
    * @param {string} itemId - Item ID.
    * @param {number} [quantity] - Quantity.
-   * @returns {*}
    */
   hasItem(itemId, quantity = 1) {
     return this.inventory.hasItem(itemId, quantity);
@@ -337,7 +327,6 @@ export default class CharacterSheet {
    * Applies status.
    * @param {*} statusIdOrDef - Status ID or def.
    * @param {Object} [opts] - Opts.
-   * @returns {*}
    */
   applyStatus(statusIdOrDef, opts = {}) {
     return this.statuses.apply(statusIdOrDef, opts);
@@ -346,7 +335,6 @@ export default class CharacterSheet {
   /**
    * Removes status.
    * @param {string} statusId - Status ID.
-   * @returns {*}
    */
   removeStatus(statusId) {
     return this.statuses.remove(statusId);
@@ -406,7 +394,6 @@ export default class CharacterSheet {
   /**
    * Executes tick time.
    * @param {*} dtSec - Dt sec.
-   * @returns {*}
    */
   tickTime(dtSec) {
     return this.statuses.tickTime(dtSec, (resourceId, delta) => {

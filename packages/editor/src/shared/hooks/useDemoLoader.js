@@ -15,7 +15,7 @@ import verdantSanctumPackageUrl from '../../../../demos/verdant-sanctum/verdant-
 import aetherChroniclesPackageUrl from '../../../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
- * Canonical catalog of all 8 shipped PixoSpritz demo cartridges (ED-08).
+ * Canonical catalog of all 8 shipped PixoSpritz demo cartridges.
  */
 export const DEMO_CATALOG = Object.freeze([
   {

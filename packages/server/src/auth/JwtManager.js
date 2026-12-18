@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *               PixoSpritz – Server – JWT Authentication
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz – Server – JWT Authentication
  * JWT (JSON Web Token) authentication manager for secure WebSocket connections.
  * Provides token generation, verification, and refresh capabilities.
  */
@@ -207,9 +208,6 @@ export class JwtManager {
  * Token store for tracking revoked tokens with expiration-aware cleanup.
  */
 export class TokenStore {
-  /**
-   * Creates a new TokenStore instance.
-   */
   constructor() {
     /** @type {Map<string, number>} token -> expiresAtMs */
     this.revokedTokens = new Map();

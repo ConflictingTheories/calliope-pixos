@@ -1,10 +1,11 @@
 /*
- * ---------------------------------------------------------------
- *              PixoSpritz – Editor – Blob URL previews
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P3-14) Binary previews (images, audio) must use Blob URLs, not
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Blob URL previews
+ * Binary previews (images, audio) must use Blob URLs, not
  * base64 data URIs.  Data URIs inflate memory ~33% and keep the
  * whole payload in the React tree; Blob URLs reference the bytes
  * without copying.  Every created URL MUST be revoked on
@@ -41,7 +42,6 @@ export function revokePreviewUrl(url) {
  * repeated preview changes cannot grow retained memory.
  * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
  * @param {*} mime - Mime.
- * @returns {*}
  */
 export function usePreviewUrl(bytes, mime) {
   const urlRef = useRef('');

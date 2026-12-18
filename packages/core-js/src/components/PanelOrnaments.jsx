@@ -3,7 +3,6 @@ import PropTypes from 'prop-types';
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 
 /**
- * Renders the CornerSvg component.
  * @param {{ ornament: string, corner: string }} props - Component props.
  * @returns {JSX.Element|null}
  */

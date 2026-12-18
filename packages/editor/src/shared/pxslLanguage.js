@@ -1,12 +1,12 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- *                    PXSL Monaco Language Definition
- * ═══════════════════════════════════════════════════════════════════════════
- * Copyright (c) 2020-2025 Kyle Derby MacInnis
- *
+ * PXSL Monaco Language Definition
  * Provides syntax highlighting, autocompletion, and hover documentation
  * for PXSL (PixoSpritz Shader Language) in Monaco Editor.
- * ═══════════════════════════════════════════════════════════════════════════
  */
 
 /**

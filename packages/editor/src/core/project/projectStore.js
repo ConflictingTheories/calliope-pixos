@@ -1,14 +1,14 @@
 /*
- * ---------------------------------------------------------------
- *            PixoSpritz – Editor – ProjectStore
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-02) Framework-free project state owner.  Holds project
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ProjectStore
+ * Framework-free project state owner.  Holds project
  * identity, the set of open documents, per-document revision IDs,
  * the dirty set, and lifecycle events — all outside React so tools
  * can share one source of truth without prop drilling.
- *
  * Lifecycle events: 'open' | 'change' | 'save' | 'save-error' |
  * 'close' | 'conflict' | 'dirty-change'
  */
@@ -117,7 +117,7 @@ export class ProjectStore {
   // ---------------------------------------------------------- documents
   /**
    * Open (or re-open) a document.  Unknown kinds stay inspectable —
-   * the registry decides how to parse them (P2-03).
+   * the registry decides how to parse them.
    * @param {string} path
    * @param {string} [kind]
    * @param {*} [data]
@@ -146,7 +146,6 @@ export class ProjectStore {
    * Record an edit; marks the document dirty. Returns the new editCount.
    * @param {string} path - Path.
    * @param {Object} data - Data.
-   * @returns {*}
    */
   touchDocument(path, data) {
     const doc = this.documents.get(path);
@@ -162,9 +161,8 @@ export class ProjectStore {
 
   /**
    * Mark a document saved at a new revision.  Failed writes must NOT
-   * call this — the document stays dirty (P2-07).
+   * call this — the document stays dirty.
    * @param {string} path - Path.
-   * @returns {*}
    */
   markSaved(path) {
     const doc = this.documents.get(path);
@@ -213,7 +211,7 @@ export class ProjectStore {
 
   /**
    * Mark or clear dirty status for a direct (non-ProjectStore) tool tab/path
-   * so ProjectStore remains the single source of truth for editor dirty state (ED-04).
+   * so ProjectStore remains the single source of truth for editor dirty state.
    * @param {string} path
    * @param {boolean} dirty
    */

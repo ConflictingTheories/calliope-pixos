@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Generator - Image Generator
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Image Generator
  * Handles generation of images including sprites, portraits, and
  * spritesheets. Uses strict prompting for consistent results
  * and post-processing for proper formatting.

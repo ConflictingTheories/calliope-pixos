@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *                  PixoSpritz – Editor – ResizablePanel
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ResizablePanel
  * Generic resizable panel wrapper. Renders children in a fixed-width
  * flex child with a drag handle on one edge. Width persists to
  * localStorage so the layout survives reloads.
@@ -117,6 +118,43 @@ export function ResizablePanel({
     };
   }, []);
 
+  const persistWidth = useCallback(
+    nextWidth => {
+      try {
+        window.localStorage.setItem(storageKey, String(nextWidth));
+      } catch {
+        // ignore storage failures
+      }
+      if (onResize) onResize(nextWidth);
+    },
+    [storageKey, onResize]
+  );
+
+  const handleKeyDown = useCallback(
+    e => {
+      const step = e.shiftKey ? 4 : 16;
+      const sign = handleSide === 'right' ? 1 : -1;
+      let next = null;
+      if (e.key === 'ArrowRight') next = width + step * sign;
+      else if (e.key === 'ArrowLeft') next = width - step * sign;
+      else if (e.key === 'Home') next = minWidth;
+      else if (e.key === 'End') next = maxWidth;
+      else if (e.key === 'Enter' || e.key === ' ') next = initialWidth;
+      if (next === null) return;
+      e.preventDefault();
+      const clamped = Math.min(Math.max(next, minWidth), maxWidth);
+      setWidth(clamped);
+      persistWidth(clamped);
+    },
+    [handleSide, width, minWidth, maxWidth, initialWidth, persistWidth]
+  );
+
+  const handleResetWidth = useCallback(() => {
+    const clamped = Math.min(Math.max(initialWidth, minWidth), maxWidth);
+    setWidth(clamped);
+    persistWidth(clamped);
+  }, [initialWidth, minWidth, maxWidth, persistWidth]);
+
   return (
     <div
       className={`resizable-panel ${className}`.trim()}
@@ -125,9 +163,18 @@ export function ResizablePanel({
     >
       <div className="resizable-panel__content">{children}</div>
       <div
+        role="separator"
+        tabIndex={0}
+        aria-orientation="vertical"
+        aria-label={`Resize ${id || 'panel'} panel`}
+        aria-valuenow={Math.round(width)}
+        aria-valuemin={minWidth}
+        aria-valuemax={maxWidth}
         className={`resizable-panel__handle resizable-panel__handle--${handleSide}${isDragging ? ' is-dragging' : ''}`}
         onMouseDown={handleMouseDown}
-        title="Drag to resize"
+        onDoubleClick={handleResetWidth}
+        onKeyDown={handleKeyDown}
+        title="Drag to resize · Double-click to reset · Arrow keys when focused"
       />
     </div>
   );

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 // Shaders
 import Spritz from '@Engine/core/scene/Spritz.js';
@@ -123,9 +115,7 @@ export default class DynamicSpritz extends Spritz {
         },
         onEnter: true,
         onOpen: menu => {
-          // tood - needs a way to trigger on open
           this.isPaused = true;
-          // loadZipFile(true);
         },
         trigger: menu => {
           loadZipFile(menu);

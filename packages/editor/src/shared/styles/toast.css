@@ -27,22 +27,22 @@
   border-radius: var(--radius-md, 6px);
   box-shadow: var(--shadow-lg, 0 10px 15px rgba(0, 0, 0, 0.25));
   pointer-events: auto;
-  animation: toast-slide-in 0.3s ease;
+  animation: toast-slide-in var(--px-duration-base, 160ms) var(--px-ease, ease);
 }
 
 @keyframes toast-slide-in {
   from {
     opacity: 0;
-    transform: translateX(100%);
+    transform: translateX(24px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateX(0) scale(1);
   }
 }
 
 .toast--exiting {
-  animation: toast-slide-out 0.2s ease forwards;
+  animation: toast-slide-out var(--px-duration-fast, 110ms) var(--px-ease, ease) forwards;
 }
 
 @keyframes toast-slide-out {
@@ -52,7 +52,7 @@
   }
   to {
     opacity: 0;
-    transform: translateX(100%);
+    transform: translateX(24px);
   }
 }
 
@@ -130,15 +130,27 @@
   height: 20px;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm, 2px);
-  color: var(--color-text-muted, rgba(228, 228, 231, 0.5));
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-text-muted);
   cursor: pointer;
   transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+    color var(--px-duration-fast, 110ms) ease,
+    background-color var(--px-duration-fast, 110ms) ease;
 }
 
 .toast__close:hover {
   color: var(--color-text);
   background: var(--color-bg-active);
+}
+
+.toast__close:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .toast--exiting {
+    animation: none;
+  }
 }

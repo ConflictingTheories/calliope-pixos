@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *                 PixoSpritz – Editor – Audio Preview
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Audio Preview
  * This component provides a simple audio player for previewing
  * sound effects and music contained within a PixoSpritz package.
  * Given a data URI encoded audio file, the component renders
@@ -13,6 +14,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '@pixospritz/ui';
+import { useToast } from '../../shared/components/Toast.jsx';
 import './audio-preview.css';
 
 /**
@@ -51,7 +54,7 @@ const deriveMetadataFromContent = (content, byteLength = 0) => {
   };
   if (!content) return empty;
 
-  // (P3-14) Blob URLs carry no inline metadata; fall back to the known byte length.
+  // Blob URLs carry no inline metadata; fall back to the known byte length.
   if (typeof content === 'string' && content.startsWith('blob:')) {
     return {
       ...empty,
@@ -78,11 +81,11 @@ const deriveMetadataFromContent = (content, byteLength = 0) => {
 };
 
 /**
- * Renders the AudioPreview component.
  * @param {{ content: any }} props - Component props.
  * @returns {JSX.Element}
  */
-const AudioPreview = ({ content }) => {
+const AudioPreview = ({ content, assetPath = '' }) => {
+  const toast = useToast();
   const audioRef = useRef(null);
   const canvasRef = useRef(null);
   const animationFrameRef = useRef(null);
@@ -90,6 +93,14 @@ const AudioPreview = ({ content }) => {
   const analyserRef = useRef(null);
   const [stats, setStats] = useState(() => deriveMetadataFromContent(content));
   const [audioElementKey, setAudioElementKey] = useState(0);
+  const [durationSec, setDurationSec] = useState(0);
+  const [loopEnabled, setLoopEnabled] = useState(() => /bgm|music|theme|loop/i.test(assetPath));
+  const [loopStart, setLoopStart] = useState(0);
+  const [loopEnd, setLoopEnd] = useState(0);
+  const [gain, setGain] = useState(1);
+  const [busChannel, setBusChannel] = useState(() =>
+    /bgm|music|theme/i.test(assetPath) ? 'bgm' : /ambient|env/i.test(assetPath) ? 'ambient' : 'sfx'
+  );
 
   useEffect(() => {
     setStats(prev => ({ ...prev, ...deriveMetadataFromContent(content), durationLabel: '—' }));
@@ -104,10 +115,12 @@ const AudioPreview = ({ content }) => {
     if (!audioEl || !content) return undefined;
 
     const handleMetadata = () => {
+      const duration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+      setDurationSec(duration);
+      setLoopEnd(prev => (prev > 0 ? Math.min(prev, duration) : Number(duration.toFixed(2))));
       setStats(prev => {
-        const duration = audioEl.duration;
         const bitrateLabel =
-          prev.sizeBytes && Number.isFinite(duration) && duration > 0
+          prev.sizeBytes && duration > 0
             ? `${Math.max(1, Math.round((prev.sizeBytes * 8) / duration / 1000))} kbps`
             : prev.bitrateLabel;
         return {
@@ -121,6 +134,22 @@ const AudioPreview = ({ content }) => {
     audioEl.addEventListener('loadedmetadata', handleMetadata);
     return () => audioEl.removeEventListener('loadedmetadata', handleMetadata);
   }, [content]);
+
+  useEffect(() => {
+    const audioEl = audioRef.current;
+    if (!audioEl) return undefined;
+    audioEl.loop = loopEnabled;
+    audioEl.volume = Math.max(0, Math.min(1, gain));
+    const onTimeUpdate = () => {
+      if (!loopEnabled) return;
+      const effectiveEnd = loopEnd > loopStart ? loopEnd : durationSec;
+      if (effectiveEnd > loopStart && audioEl.currentTime >= effectiveEnd) {
+        audioEl.currentTime = Math.max(0, loopStart);
+      }
+    };
+    audioEl.addEventListener('timeupdate', onTimeUpdate);
+    return () => audioEl.removeEventListener('timeupdate', onTimeUpdate);
+  }, [loopEnabled, loopStart, loopEnd, gain, durationSec, audioElementKey]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -280,7 +309,7 @@ const AudioPreview = ({ content }) => {
           </audio>
         </header>
         <div className="audio-visualizer">
-          <canvas ref={canvasRef} />
+          <canvas ref={canvasRef} aria-label="Audio frequency spectrum visualizer" />
           <div className="pixel-grid-overlay" aria-hidden="true" />
         </div>
         <div className="audio-stats">
@@ -291,6 +320,75 @@ const AudioPreview = ({ content }) => {
             </div>
           ))}
         </div>
+        <div className="audio-bus-inspector" aria-label="Audio loop and bus inspector">
+          <div className="audio-bus-inspector__row">
+            <label className="audio-bus-inspector__check">
+              <input
+                type="checkbox"
+                checked={loopEnabled}
+                onChange={e => setLoopEnabled(e.target.checked)}
+              />
+              <span>Audition Loop</span>
+            </label>
+            <label className="audio-bus-inspector__field">
+              <span>Loop Start (s)</span>
+              <input
+                type="number"
+                min={0}
+                max={durationSec || 999}
+                step={0.1}
+                value={loopStart}
+                onChange={e => setLoopStart(Math.max(0, Number(e.target.value) || 0))}
+              />
+            </label>
+            <label className="audio-bus-inspector__field">
+              <span>Loop End (s)</span>
+              <input
+                type="number"
+                min={0}
+                max={durationSec || 999}
+                step={0.1}
+                value={loopEnd}
+                onChange={e => setLoopEnd(Math.max(0, Number(e.target.value) || 0))}
+              />
+            </label>
+            <label className="audio-bus-inspector__field">
+              <span>Gain ({Math.round(gain * 100)}%)</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={gain}
+                onChange={e => setGain(Number(e.target.value))}
+              />
+            </label>
+            <label className="audio-bus-inspector__field">
+              <span>Audio Bus</span>
+              <select value={busChannel} onChange={e => setBusChannel(e.target.value)}>
+                <option value="bgm">BGM</option>
+                <option value="sfx">SFX</option>
+                <option value="ambient">Ambient</option>
+                <option value="ui">UI</option>
+              </select>
+            </label>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const audioPath = assetPath || 'audio/track.ogg';
+                const snippet =
+                  busChannel === 'bgm'
+                    ? `pixos.play_bgm("${audioPath}", { volume = ${gain.toFixed(2)}, loop = ${loopEnabled}, loopStart = ${loopStart.toFixed(2)} })`
+                    : `pixos.play_sfx("${audioPath}", { volume = ${gain.toFixed(2)}, bus = "${busChannel}" })`;
+                navigator.clipboard?.writeText(snippet);
+                toast.success('Copied PixoScript audio snippet');
+              }}
+            >
+              Copy PixoScript
+            </Button>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -298,6 +396,7 @@ const AudioPreview = ({ content }) => {
 
 AudioPreview.propTypes = {
   content: PropTypes.any,
+  assetPath: PropTypes.string,
 };
 
 export default AudioPreview;

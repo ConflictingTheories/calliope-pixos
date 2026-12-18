@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *                 PixoSpritz – Editor – Model Preview
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Model Preview
  * This component previews 3D models packaged within a PixoSpritz
  * zip archive using our self-contained offline WebGL2 renderer for
  * OBJ, GLTF, and GLB files, with skeletal animation playback
@@ -13,7 +14,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { Button, EmptyState } from '@pixospritz/ui';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
+import './model-preview.css';
 
 const EMPTY_TEXTURES = {};
 const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 1.5, 2];
@@ -160,7 +163,6 @@ function decodeGltfMetadata(content) {
 }
 
 /**
- * Renders the GltfPreview component.
  * @param {{ content: string, mtlContent: string, textures: Record<string, any>, fileName: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -351,62 +353,29 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
   };
 
   return (
-    <div
-      className="editor-tool-container"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        minHeight: 0,
-        overflow: 'hidden',
-        padding: '0.75rem',
-        gap: '0.5rem',
-      }}
-    >
+    <div className="editor-tool-container model-preview">
       {missingBanner}
 
       {/* Top Transport & Viewer Controls */}
-      <div
-        style={{
-          flexShrink: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.5rem',
-          flexWrap: 'wrap',
-          padding: '0.45rem 0.65rem',
-          background: 'var(--color-bg-surface)',
-          border: '1px solid var(--color-border-default)',
-          borderRadius: 'var(--radius-md)',
-          fontSize: 12,
-          color: 'var(--color-text-primary)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <div className="model-preview__toolbar">
+        <div className="model-preview__group">
           {clips.length > 0 ? (
             <>
-              <button
-                type="button"
+              <Button
+                size="xs"
+                variant="secondary"
                 onClick={() => setPlaying(p => !p)}
-                style={{
-                  padding: '3px 9px',
-                  borderRadius: 4,
-                  border: '1px solid var(--color-border-default)',
-                  background: playing ? 'var(--color-warning)' : 'var(--color-success)',
-                  color: '#fff',
-                  cursor: 'pointer',
-                  fontSize: 11,
-                  fontWeight: 600,
-                }}
+                className={
+                  playing ? 'model-preview__play-btn--playing' : 'model-preview__play-btn--paused'
+                }
               >
                 {playing ? '⏸ Pause' : '▶ Play'}
-              </button>
+              </Button>
               <select
                 aria-label="Animation clip"
                 value={activeClip}
                 onChange={e => setActiveClip(e.target.value)}
-                className="ps-input"
-                style={{ padding: '3px 6px', fontSize: 11 }}
+                className="ps-input model-preview__select"
               >
                 {clips.map(c => (
                   <option key={c} value={c}>
@@ -418,8 +387,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                 aria-label="Playback speed"
                 value={speed}
                 onChange={e => setSpeed(Number(e.target.value))}
-                className="ps-input"
-                style={{ padding: '3px 6px', fontSize: 11 }}
+                className="ps-input model-preview__select"
               >
                 {PLAYBACK_SPEEDS.map(s => (
                   <option key={s} value={s}>
@@ -445,38 +413,21 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                         viewerRef.current.renderFrame({ transparent: false });
                       }
                     }}
-                    style={{ width: 90 }}
+                    className="model-preview__timeline"
                   />
-                  <span
-                    style={{
-                      fontSize: 10,
-                      color: 'var(--color-text-tertiary)',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
+                  <span className="model-preview__time">
                     {currentTime.toFixed(2)}s / {duration.toFixed(2)}s
                   </span>
                 </div>
               )}
             </>
           ) : (
-            <span style={{ color: 'var(--color-text-tertiary)', fontSize: 11 }}>
-              Static model (no animation clips)
-            </span>
+            <span className="model-preview__muted">Static model (no animation clips)</span>
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              fontSize: 11,
-              cursor: 'pointer',
-              color: 'var(--color-text-secondary)',
-            }}
-          >
+        <div className="model-preview__group model-preview__group--wide">
+          <label className="model-preview__control-label model-preview__control-label--clickable">
             <input
               type="checkbox"
               checked={autoRotate}
@@ -484,15 +435,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
             />
             Auto-rotate
           </label>
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              fontSize: 11,
-              color: 'var(--color-text-secondary)',
-            }}
-          >
+          <label className="model-preview__control-label">
             Exposure
             <input
               type="range"
@@ -501,12 +444,14 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
               step={0.1}
               value={exposure}
               onChange={e => setExposure(Number(e.target.value))}
-              style={{ width: 64 }}
+              className="model-preview__exposure"
             />
           </label>
           {onBakeToSprite && (
-            <button
-              type="button"
+            <Button
+              size="xs"
+              variant="secondary"
+              className="model-preview__bake-btn"
               onClick={() =>
                 onBakeToSprite({
                   url: content,
@@ -515,92 +460,37 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                   textures: textures || {},
                 })
               }
-              style={{
-                padding: '3px 9px',
-                borderRadius: 4,
-                border: '1px solid var(--color-brand-primary)',
-                background: 'var(--color-brand-primary-muted)',
-                color: 'var(--color-text-primary)',
-                cursor: 'pointer',
-                fontSize: 11,
-                fontWeight: 600,
-              }}
               title="Bake this 3D model into a pixelated 4/8-direction PixoSpritz sprite sheet"
             >
               Bake to Sprite
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={resetCamera}
-            style={{
-              padding: '3px 8px',
-              borderRadius: 4,
-              border: '1px solid var(--color-border-default)',
-              background: 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              cursor: 'pointer',
-              fontSize: 11,
-            }}
-          >
+          <Button size="xs" variant="secondary" onClick={resetCamera}>
             Reset view
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="xs"
+            variant="secondary"
+            aria-pressed={inspectorOpen}
+            className={`model-preview__inspector-toggle${inspectorOpen ? ' is-active' : ''}`}
             onClick={() => setInspectorOpen(v => !v)}
-            style={{
-              padding: '3px 8px',
-              borderRadius: 4,
-              border: `1px solid ${inspectorOpen ? 'var(--color-brand-secondary)' : 'var(--color-border-default)'}`,
-              background: inspectorOpen
-                ? 'var(--color-brand-secondary-muted)'
-                : 'var(--color-bg-elevated)',
-              color: inspectorOpen ? 'var(--color-brand-secondary)' : 'var(--color-text-primary)',
-              cursor: 'pointer',
-              fontSize: 11,
-            }}
           >
             🦴 Rig & Scene
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Main Viewer + Rigging/Scene Drawer */}
-      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: '0.5rem' }}>
+      <div className="model-preview__stage">
         {parsedAsset && !webglError ? (
           <canvas
             ref={canvasRef}
-            style={{
-              flex: '1 1 auto',
-              width: '100%',
-              height: '100%',
-              minHeight: 0,
-              borderRadius: 'var(--radius-md)',
-              background: '#14171f',
-              cursor: 'grab',
-            }}
+            className="model-preview__canvas"
             aria-label={`3D preview of ${fileName || 'GLTF model'}`}
           />
         ) : (
-          <div
-            style={{
-              flex: '1 1 auto',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              padding: '1.5rem',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--color-bg-base)',
-              border: '1px solid var(--color-border-subtle)',
-              color: 'var(--color-text-secondary)',
-              textAlign: 'center',
-            }}
-          >
-            <strong style={{ color: 'var(--color-text-primary)', fontSize: 13 }}>
-              GLTF / GLB Asset Inspector
-            </strong>
+          <div className="model-preview__fallback">
+            <strong className="model-preview__fallback-title">GLTF / GLB Asset Inspector</strong>
             <span className="ps-text-sm">
               {webglError ||
                 (meta
@@ -611,43 +501,25 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
         )}
 
         {inspectorOpen && (
-          <aside
-            aria-label="GLTF Rigging and Scene Inspector"
-            style={{
-              width: 240,
-              minWidth: 240,
-              background: 'var(--color-bg-surface)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 'var(--radius-md)',
-              padding: '0.65rem',
-              overflowY: 'auto',
-              fontSize: 11,
-              color: 'var(--color-text-secondary)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem',
-            }}
-          >
+          <aside aria-label="GLTF Rigging and Scene Inspector" className="model-preview__inspector">
             <div>
-              <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-text-primary)' }}>
-                Scene Overview
-              </div>
+              <div className="model-preview__section-title">Scene Overview</div>
               {meta ? (
-                <div style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                <div className="model-preview__overview">
                   {meta.meshes.length} mesh(es) · {meta.materials.length} material(s) ·{' '}
                   {meta.nodeCount} node(s)
                 </div>
               ) : (
-                <div style={{ color: 'var(--color-text-tertiary)' }}>Metadata unavailable</div>
+                <div className="model-preview__muted">Metadata unavailable</div>
               )}
             </div>
 
             <div>
-              <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-text-primary)' }}>
+              <div className="model-preview__section-title">
                 Animations ({meta?.animations?.length || clips.length})
               </div>
               {meta?.animations?.length ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <div className="model-preview__clip-list">
                   {meta.animations.map(a => (
                     <button
                       key={a.name}
@@ -656,70 +528,33 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                         setActiveClip(a.name);
                         setPlaying(true);
                       }}
-                      style={{
-                        textAlign: 'left',
-                        padding: '4px 6px',
-                        borderRadius: 4,
-                        border: `1px solid ${activeClip === a.name ? 'var(--color-brand-secondary)' : 'transparent'}`,
-                        background:
-                          activeClip === a.name
-                            ? 'var(--color-brand-secondary-muted)'
-                            : 'var(--color-bg-base)',
-                        color:
-                          activeClip === a.name
-                            ? 'var(--color-brand-secondary)'
-                            : 'var(--color-text-primary)',
-                        cursor: 'pointer',
-                        fontSize: 11,
-                      }}
+                      className={`model-preview__clip-btn${activeClip === a.name ? ' is-active' : ''}`}
                     >
-                      {a.name}{' '}
-                      <span style={{ color: 'var(--color-text-tertiary)', fontSize: 10 }}>
-                        ({a.channels} ch)
-                      </span>
+                      {a.name} <span className="model-preview__clip-meta">({a.channels} ch)</span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <div style={{ color: 'var(--color-text-tertiary)' }}>
-                  No animation clips embedded
-                </div>
+                <div className="model-preview__muted">No animation clips embedded</div>
               )}
             </div>
 
             <div>
-              <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-text-primary)' }}>
+              <div className="model-preview__section-title">
                 Rigging & Skeleton ({meta?.skins?.length || 0})
               </div>
               {meta?.skins?.length ? (
                 meta.skins.map(skin => (
                   <div key={skin.name} className="ps-mb-sm">
-                    <div
-                      style={{ color: 'var(--color-info-text)', fontWeight: 600, marginBottom: 3 }}
-                    >
+                    <div className="model-preview__skin-title">
                       {skin.name} ({skin.jointCount} joints)
                     </div>
-                    <div
-                      style={{
-                        maxHeight: 220,
-                        overflowY: 'auto',
-                        fontFamily: 'monospace',
-                        fontSize: 10,
-                      }}
-                    >
+                    <div className="model-preview__joint-tree">
                       {skin.tree.map(j => (
                         <div
                           key={j.index}
-                          style={{
-                            paddingLeft: `${Math.min(6, j.depth) * 10}px`,
-                            color:
-                              j.depth === 0
-                                ? 'var(--color-warning-text)'
-                                : 'var(--color-text-secondary)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
+                          className={`model-preview__joint${j.depth === 0 ? ' is-root' : ''}`}
+                          style={{ paddingLeft: `${Math.min(6, j.depth) * 10}px` }}
                         >
                           {j.depth > 0 ? '└ ' : '🦴 '}
                           {j.name}
@@ -729,9 +564,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                   </div>
                 ))
               ) : (
-                <div style={{ color: 'var(--color-text-tertiary)' }}>
-                  No skin/skeleton joints found
-                </div>
+                <div className="model-preview__muted">No skin/skeleton joints found</div>
               )}
             </div>
           </aside>
@@ -762,16 +595,8 @@ function ModelPreview({
   if (error) {
     return (
       <div
-        className="editor-tool-container"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100%',
-          color: '#e08080',
-          padding: '2rem',
-          textAlign: 'center',
-        }}
+        role="alert"
+        className="editor-tool-container model-preview__centered model-preview__centered--error"
       >
         {error}
       </div>
@@ -780,86 +605,34 @@ function ModelPreview({
 
   if (!content) {
     return (
-      <div
-        className="editor-tool-container"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.75rem',
-          height: '100%',
-          padding: '2rem',
-          textAlign: 'center',
-          color: 'var(--color-text-secondary)',
-        }}
-      >
-        <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--color-text-primary)' }}>
-          No 3D Model Open
-        </h3>
-        <p style={{ margin: 0, maxWidth: 400, fontSize: '0.85rem', lineHeight: 1.5 }}>
-          Select any <code>.glb</code>, <code>.gltf</code>, or <code>.obj</code> model from Assets,
-          import a 3D mesh into your cartridge, or open the 3D-to-2.5HD Sprite Baker.
-        </p>
-        {(onImportModel || onOpenBaker) && (
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
-            {onImportModel && (
-              <button
-                type="button"
-                onClick={onImportModel}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-sm, 4px)',
-                  border: '1px solid var(--color-brand-secondary)',
-                  background: 'var(--color-brand-secondary-muted)',
-                  color: 'var(--color-text-primary)',
-                  font: 'inherit',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Import .glb / .gltf / .obj…
-              </button>
-            )}
-            {onOpenBaker && (
-              <button
-                type="button"
-                onClick={onOpenBaker}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-sm, 4px)',
-                  border: '1px solid var(--color-border-default)',
-                  background: 'var(--color-bg-elevated)',
-                  color: 'var(--color-text-primary)',
-                  font: 'inherit',
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                }}
-              >
-                Open 3D Sprite Baker
-              </button>
-            )}
-          </div>
-        )}
+      <div className="editor-tool-container model-preview__centered">
+        <EmptyState
+          title="No 3D Model Open"
+          message="Select any .glb, .gltf, or .obj model from Assets, import a 3D mesh into your cartridge, or open the 3D-to-2.5HD Sprite Baker."
+          action={
+            (onImportModel || onOpenBaker) && (
+              <div className="model-preview__empty-actions">
+                {onImportModel && (
+                  <Button size="small" variant="primary" onClick={onImportModel}>
+                    Import .glb / .gltf / .obj…
+                  </Button>
+                )}
+                {onOpenBaker && (
+                  <Button size="small" variant="secondary" onClick={onOpenBaker}>
+                    Open 3D Sprite Baker
+                  </Button>
+                )}
+              </div>
+            )
+          }
+        />
       </div>
     );
   }
 
   if (isMTLOnly(content, fileName)) {
     return (
-      <div
-        className="editor-tool-container"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100%',
-          color: '#888',
-          padding: '2rem',
-          textAlign: 'center',
-        }}
-      >
+      <div className="editor-tool-container model-preview__centered model-preview__centered--muted">
         MTL material files can&rsquo;t be previewed alone &mdash; open the accompanying .obj
         instead.
       </div>
@@ -869,24 +642,13 @@ function ModelPreview({
   const missingList = Array.isArray(missingRefs) ? missingRefs.filter(Boolean) : [];
   const missingBanner =
     missingList.length > 0 ? (
-      <div
-        role="alert"
-        style={{
-          flex: '0 0 auto',
-          padding: '0.6rem 0.8rem',
-          border: '1px solid #7a5c1e',
-          borderRadius: '4px',
-          background: '#2a2113',
-          color: '#e8c766',
-          fontSize: '0.85rem',
-        }}
-      >
-        <div style={{ fontWeight: 'bold', marginBottom: '0.25rem' }}>
+      <div role="alert" className="model-preview__missing-banner">
+        <div className="model-preview__missing-title">
           {missingList.length === 1
             ? '1 referenced file is missing from the package:'
             : `${missingList.length} referenced files are missing from the package:`}
         </div>
-        <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+        <ul className="model-preview__missing-list">
           {missingList.map(name => (
             <li key={name}>Missing: {name} &mdash; preview may show untextured/missing geometry</li>
           ))}

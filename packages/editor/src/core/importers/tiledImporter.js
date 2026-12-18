@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * Lossless Tiled (.tmj / JSON map + optional .tsx XML tileset) importer for PixoSpritz.
@@ -160,7 +152,6 @@ function decodeFlipFlags(rawGid) {
  * @param {string} mapId - Map ID.
  * @param {*} tileW - Tile w.
  * @param {*} tsxFiles - Tsx files.
- * @returns {*}
  */
 function resolveTilesets(tmj, mapId, tileW, tsxFiles) {
   const rawList = Array.isArray(tmj.tilesets) && tmj.tilesets.length > 0 ? tmj.tilesets : [{}];

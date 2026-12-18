@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *        PixoSpritz – Map Editor – Single History Store (ED-02)
+ *        PixoSpritz – Map Editor – Single History Store
  * ---------------------------------------------------------------
  * Eliminates the duplicated React state (`history`, `historyIndex`)
  * and mirrored refs (`historyRef`, `historyIndexRef`) previously kept
@@ -22,7 +22,6 @@ const DEFAULT_MAX_DEPTH = 100;
  */
 export class MapHistoryStore {
   /**
-   * Creates a new MapHistoryStore instance.
    * @param {{ maxDepth?: any }} [options] - Options object.
    */
   constructor({ maxDepth = DEFAULT_MAX_DEPTH } = {}) {
@@ -35,7 +34,6 @@ export class MapHistoryStore {
 
   /**
    * Builds snapshot.
-   * @returns {*}
    */
   _buildSnapshot() {
     const canUndo = this.index > 0;
@@ -73,7 +71,6 @@ export class MapHistoryStore {
    * Push a new map snapshot (or replace top when coalescing drag strokes).
    * @param {object} snapshot
    * @param {{ label?: string, replaceTop?: boolean }} [options]
-   * @returns {*}
    */
   push(snapshot, options = {}) {
     const label = options.label || 'Map edit';
@@ -98,7 +95,6 @@ export class MapHistoryStore {
    * Reset history to a single initial snapshot (e.g. when loading a new map).
    * @param {*} [initialSnapshot] - Initial snapshot.
    * @param {string} [label] - Label.
-   * @returns {*}
    */
   reset(initialSnapshot = null, label = 'Load map') {
     if (initialSnapshot) {
@@ -154,7 +150,6 @@ export class MapHistoryStore {
 
   /**
    * Gets undo label.
-   * @returns {*}
    */
   getUndoLabel() {
     return this._snapshot.undoLabel;
@@ -162,7 +157,6 @@ export class MapHistoryStore {
 
   /**
    * Gets redo label.
-   * @returns {*}
    */
   getRedoLabel() {
     return this._snapshot.redoLabel;

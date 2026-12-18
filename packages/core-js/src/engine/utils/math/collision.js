@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { Vector } from './vector.js';
 
@@ -18,7 +10,6 @@ import { Vector } from './vector.js';
  */
 export class Plane {
   /**
-   * Creates a new Plane instance.
    * @param {number} [a] - A.
    * @param {number} [b] - B.
    * @param {number} [c] - C.
@@ -61,7 +52,6 @@ export class Plane {
  */
 export class AABB {
   /**
-   * Creates a new AABB instance.
    * @param {Vector} [min] - Min.
    * @param {Vector} [max] - Max.
    */
@@ -146,7 +136,6 @@ export class AABB {
  */
 export class BoundingSphere {
   /**
-   * Creates a new BoundingSphere instance.
    * @param {Vector} [center] - Center.
    * @param {number} [radius] - Radius.
    */

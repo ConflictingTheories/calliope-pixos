@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import SaveSlot from './SaveSlot';
 import SaveMigration from './SaveMigration';
@@ -623,50 +615,60 @@ export default class SaveManager {
         if (saveData.player.state) avatar.state = saveData.player.state;
       }
 
-      // Clear stale store flags before restoring saved flags
-      if (typeof this.engine.store?.clear === 'function') {
-        this.engine.store.clear();
-      }
-      if (saveData.flags && typeof saveData.flags === 'object' && this.engine.store?.set) {
-        for (const [k, v] of Object.entries(saveData.flags)) {
-          this.engine.store.set(k, v);
+      // Snapshot live state so a mid-restore error rolls back cleanly
+      const prevFlags =
+        typeof this.engine.store?.all === 'function' ? { ...this.engine.store.all() } : null;
+      const prevSimTime = this.engine.simTime;
+      try {
+        if (typeof this.engine.store?.clear === 'function') {
+          this.engine.store.clear();
         }
-      }
-
-      // Restore StateRegistry persisted object states
-      if (
-        saveData.stateRegistry &&
-        typeof this.engine.stateRegistry?.restoreFromSave === 'function'
-      ) {
-        this.engine.stateRegistry.restoreFromSave(saveData.stateRegistry);
-      }
-
-      // Restore full party state (CharacterManager + UnitDatabase) if saved
-      if (saveData.party?.characters && typeof world.characters?.deserialize === 'function') {
-        world.characters.deserialize(saveData.party.characters);
-      }
-      if (
-        saveData.party?.unitDatabase &&
-        typeof this.engine.unitDatabase?.deserialize === 'function'
-      ) {
-        this.engine.unitDatabase.deserialize(saveData.party.unitDatabase);
-      }
-
-      // Restore active character sheet state & sprite binding if saved
-      if (saveData.character && world.characters?.createCharacter) {
-        const restoredSheet = world.characters.createCharacter(saveData.character);
-        if (avatar && typeof world.characters.bindSprite === 'function') {
-          world.characters.bindSprite(restoredSheet.id, avatar);
+        if (saveData.flags && typeof saveData.flags === 'object' && this.engine.store?.set) {
+          for (const [k, v] of Object.entries(saveData.flags)) {
+            this.engine.store.set(k, v);
+          }
         }
-      }
 
-      if (typeof saveData.playTime === 'number' && Number.isFinite(saveData.playTime)) {
-        this.engine.simTime = saveData.playTime;
-      }
+        if (
+          saveData.stateRegistry &&
+          typeof this.engine.stateRegistry?.restoreFromSave === 'function'
+        ) {
+          this.engine.stateRegistry.restoreFromSave(saveData.stateRegistry);
+        }
 
-      // Restore zone states
-      if (saveData.zones) {
-        this.applyZoneStates(world, saveData.zones);
+        if (saveData.party?.characters && typeof world.characters?.deserialize === 'function') {
+          world.characters.deserialize(saveData.party.characters);
+        }
+        if (
+          saveData.party?.unitDatabase &&
+          typeof this.engine.unitDatabase?.deserialize === 'function'
+        ) {
+          this.engine.unitDatabase.deserialize(saveData.party.unitDatabase);
+        }
+
+        if (saveData.character && world.characters?.createCharacter) {
+          const restoredSheet = world.characters.createCharacter(saveData.character);
+          if (avatar && typeof world.characters.bindSprite === 'function') {
+            world.characters.bindSprite(restoredSheet.id, avatar);
+          }
+        }
+
+        if (typeof saveData.playTime === 'number' && Number.isFinite(saveData.playTime)) {
+          this.engine.simTime = saveData.playTime;
+        }
+
+        if (saveData.zones) {
+          this.applyZoneStates(world, saveData.zones);
+        }
+      } catch (restoreErr) {
+        if (prevFlags && typeof this.engine.store?.clear === 'function') {
+          this.engine.store.clear();
+          for (const [k, v] of Object.entries(prevFlags)) {
+            this.engine.store.set(k, v);
+          }
+        }
+        this.engine.simTime = prevSimTime;
+        throw restoreErr;
       }
 
       this.engine?._callbackManager?.emit?.('save:loaded', {

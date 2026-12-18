@@ -1,16 +1,16 @@
 /*
- * ---------------------------------------------------------------
- *                PixoSpritz – Editor – Tile Editor
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Tile Editor
  * The TileEditor allows composition of tiles from multiple geometry
  * pieces. Tiles are defined in tiles.json as named entries, where each
  * tile is an array of triplets: [geometry, texture, zOffset, ...]
- *
  * Example format:
- *   "FLOOR": ["FLAT_ALL", "FLOOR", 0],
- *   "N_WALL": ["WALL_T", "WALL", 2, "FLAT_ALL", "EMPTY_B", 2]
+ * "FLOOR": ["FLAT_ALL", "FLOOR", 0],
+ * "N_WALL": ["WALL_T", "WALL", 2, "FLAT_ALL", "EMPTY_B", 2]
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -40,6 +40,7 @@ import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitch
 import { keymap } from '../../shell/commands/keymap.js';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { CommandHistory } from '../../core/commands/history.js';
 import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undoPrecedence.js';
 import {
@@ -97,7 +98,6 @@ export function coalesceTileEdit(prev, next) {
 }
 
 /**
- * Renders the TileEditor component.
  * @param {{ content: string, onSave: Function, geometryContent: string, textureList?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -137,6 +137,8 @@ function TileEditor({
   const [tileMeta, setTileMeta] = useState({});
   const [tileNames, setTileNames] = useState([]);
   const [selectedTileName, setSelectedTileName] = useState(null);
+  const selectedTileNameRef = useRef(selectedTileName);
+  selectedTileNameRef.current = selectedTileName;
   const [selectedTileNames, setSelectedTileNames] = useState([]);
   const [lastSelectedIndex, setLastSelectedIndex] = useState(-1);
   const [isolatedLayerIdx, setIsolatedLayerIdx] = useState(null);
@@ -219,7 +221,7 @@ function TileEditor({
           setTileMeta(parsedMeta);
           const names = Object.keys(parsedTiles);
           setTileNames(names);
-          if (names.length > 0 && !selectedTileName) {
+          if (names.length > 0 && !selectedTileNameRef.current) {
             setSelectedTileName(names[0]);
             setSelectedTileNames([names[0]]);
           }
@@ -819,29 +821,18 @@ function TileEditor({
   );
 
   // Save handler (preserving non-array metadata keys like extends)
-  const handleSave = useCallback(() => {
-    if (onSave) {
-      onSave({ ...tileMeta, ...tiles });
+  const handleSave = useCallback(async () => {
+    if (!onSave) return;
+    try {
+      await onSave({ ...tileMeta, ...tiles });
       setDirty(false);
+      setError(null);
+    } catch (err) {
+      setError(`Failed to save tiles: ${err?.message || err}`);
     }
   }, [tileMeta, tiles, onSave]);
 
-  useEffect(() => {
-    if (!effectiveTabId) return;
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty } })
-    );
-  }, [effectiveTabId, dirty]);
-
-  useEffect(() => {
-    const onShellSave = e => {
-      const targetTabId = e?.detail?.tabId;
-      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
-      if (dirty) handleSave();
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, effectiveTabId, handleSave]);
+  useShellSave(effectiveTabId, () => (dirty ? handleSave() : undefined), { dirty });
 
   useEffect(() => {
     const onAdd = () => {

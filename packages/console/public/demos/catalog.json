@@ -12,7 +12,7 @@
     "manifest": "../demos/aether-chronicles/manifest.json",
     "pxzUrl": "../demos/aether-chronicles/aether-chronicles.pxz",
     "zones": 2,
-    "uncompressedMB": 0.71,
+    "uncompressedMB": 6.12,
     "armReady": true,
     "tags": [
       "Sci-Fantasy Tactical RPG",
@@ -32,11 +32,11 @@
     "version": "1.0.0",
     "genre": "JRPG Boss & Overdrive Showcase",
     "featured": true,
-    "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.",
+    "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions. Original fan-style homage — not affiliated with any existing game franchise.",
     "manifest": "../demos/astral-sanctum/manifest.json",
     "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
     "zones": 2,
-    "uncompressedMB": 0.86,
+    "uncompressedMB": 7.29,
     "armReady": true,
     "tags": [
       "Flagship",
@@ -58,11 +58,11 @@
     "version": "1.0.0",
     "genre": "Classic JRPG Academy & Trial",
     "featured": true,
-    "description": "Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.",
+    "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute — not affiliated with any existing game franchise.",
     "manifest": "../demos/balamb-garden/manifest.json",
     "pxzUrl": "../demos/balamb-garden/balamb-garden.pxz",
     "zones": 4,
-    "uncompressedMB": 15.15,
+    "uncompressedMB": 21.76,
     "armReady": true,
     "tags": [
       "Classic JRPG Academy & Trial",
@@ -86,9 +86,15 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 3.05,
+    "uncompressedMB": 11.08,
     "armReady": true,
-    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Mythic Lantern Action-RPG",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "example-spritz",
@@ -103,7 +109,7 @@
     "manifest": "../demos/example-spritz/manifest.json",
     "pxzUrl": "../demos/example-spritz/elemental-trials.pxz",
     "zones": 15,
-    "uncompressedMB": 10.13,
+    "uncompressedMB": 16.03,
     "armReady": true,
     "tags": [
       "Classic Elemental Adventure RPG",
@@ -127,7 +133,7 @@
     "manifest": "../demos/lantern-plaza-mp/manifest.json",
     "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
     "zones": 2,
-    "uncompressedMB": 0.75,
+    "uncompressedMB": 5.19,
     "armReady": true,
     "tags": [
       "Multiplayer Guild Hub & Arena",
@@ -151,9 +157,15 @@
     "manifest": "../demos/skyward-citadel/manifest.json",
     "pxzUrl": "../demos/skyward-citadel/skyward-citadel.pxz",
     "zones": 2,
-    "uncompressedMB": 1.58,
+    "uncompressedMB": 6.53,
     "armReady": true,
-    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "2.5HD Action-Platformer",
+      "platformer",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "verdant-sanctum",
@@ -168,9 +180,16 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 1.48,
+    "uncompressedMB": 7.93,
     "armReady": true,
-    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Botanical Tactical RPG",
+      "explore",
+      "tactics",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "yuletide-nocturne",
@@ -181,12 +200,18 @@
     "version": "1.0.0",
     "genre": "Festive JRPG Mystery",
     "featured": true,
-    "description": "A festive JRPG winter mystery reminiscent of Disgaea 2, Sword of Mana, and The Nightmare Before Christmas. Investigate clues across North Pole Square and Santa’s Workshop, fly Santa’s Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch’s Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
+    "description": "A festive JRPG winter mystery in the spirit of classic holiday adventures. Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch's Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
     "manifest": "../demos/yuletide-nocturne/manifest.json",
     "pxzUrl": "../demos/yuletide-nocturne/yuletide-nocturne.pxz",
     "zones": 4,
-    "uncompressedMB": 2.5,
+    "uncompressedMB": 9.04,
     "armReady": true,
-    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Festive JRPG Mystery",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   }
 ]

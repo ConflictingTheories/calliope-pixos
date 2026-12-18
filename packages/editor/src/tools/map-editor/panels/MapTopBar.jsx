@@ -14,7 +14,6 @@ import { MapModeTabs } from './MapModeTabs.jsx';
 import { inBounds, extractCellTile } from '../model/mapDocument.js';
 
 /**
- * Renders the MapTopBar component.
  * @param {{ map: Record<string, any>, entryName: string, cells: Array<any>, heights: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

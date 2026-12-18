@@ -5,7 +5,7 @@ import { createIntentTransactionManager } from '../../intents/intentTransaction.
 
 /**
  * Coordinates cross-asset creator intent transactions (New NPC, New Room,
- * New Portal, New Quest) and their undo/redo stack (ED-01).
+ * New Portal, New Quest) and their undo/redo stack.
  * @param {{ zip: JSZip, manifestData: any, manifestDataRef: any, setManifestData: any, [key: string]: any }} [options] - Options object.
  * @returns {Record<string, any>}
  */
@@ -497,8 +497,10 @@ export function useIntentActions({
             try {
               const rawDb = await getData(dbEntry);
               existingDb = typeof rawDb === 'string' ? JSON.parse(rawDb) : rawDb;
-            } catch {
-              existingDb = null;
+            } catch (parseErr) {
+              throw new Error(
+                `Cannot add quest: ${plan.databasePath} contains invalid JSON (${parseErr?.message || 'parse error'}). Fix it before creating a quest.`
+              );
             }
           }
           const nextDb = mergeQuestIntoDatabase(existingDb, plan.questRecord);

@@ -2,43 +2,43 @@
 
 :root {
   --color-bg-base: var(--px-bg-base);
-  --color-bg-surface: #12121a;
+  --color-bg-surface: var(--px-bg-surface);
   --color-bg-elevated: var(--px-bg-elevated);
   --color-bg-hover: var(--px-bg-hover);
   --color-bg-active: var(--px-bg-active);
-  --color-bg-black: #000000;
+  --color-bg-black: var(--px-bg-base);
   --color-text-primary: var(--px-text-primary);
   --color-text-secondary: var(--px-text-secondary);
-  --color-text-tertiary: #777786;
-  --color-text-inverse: #081212;
+  --color-text-tertiary: var(--px-text-tertiary);
+  --color-text-inverse: var(--px-text-inverse);
   --color-border-subtle: var(--px-border-subtle);
   --color-border-default: var(--px-border-default);
   --color-border-strong: var(--px-border-strong);
   --color-brand-primary: var(--px-brand-primary);
   --color-brand-secondary: var(--px-brand-secondary);
-  --color-brand-secondary-hover: #5ed9d0;
-  --color-brand-secondary-bright: #70ddd5;
+  --color-brand-secondary-hover: var(--px-brand-secondary-hover);
+  --color-brand-secondary-bright: var(--px-brand-secondary-hover);
   --color-brand-accent: var(--px-brand-accent);
-  --color-brand-warm: #ffd27f;
+  --color-brand-warm: var(--px-brand-warm);
   --color-success: var(--px-success);
-  --color-success-text: #86efac;
-  --color-warning: var(--px-brand-warm);
-  --color-warning-text: #fef3c7;
+  --color-success-text: var(--px-success-text);
+  --color-warning: var(--px-warning);
+  --color-warning-text: var(--px-warning-text);
   --color-error: var(--px-error);
-  --color-error-strong: #dc2626;
-  --color-error-text: #ffb3b3;
+  --color-error-strong: var(--px-error-dark);
+  --color-error-text: var(--px-error-text);
 }
 
 [data-theme='light'] {
   --color-bg-surface: var(--px-bg-surface);
-  --color-text-tertiary: #475569;
-  --color-text-inverse: #ffffff;
-  --color-brand-secondary-hover: #0f766e;
-  --color-brand-secondary-bright: #0d9488;
-  --color-brand-warm: #b45309;
-  --color-success-text: #15803d;
-  --color-warning-text: #b45309;
-  --color-error-text: #b91c1c;
+  --color-text-tertiary: var(--px-text-tertiary);
+  --color-text-inverse: var(--px-text-inverse);
+  --color-brand-secondary-hover: var(--px-brand-secondary-hover);
+  --color-brand-secondary-bright: var(--px-brand-secondary);
+  --color-brand-warm: var(--px-brand-warm);
+  --color-success-text: var(--px-success-text);
+  --color-warning-text: var(--px-warning-text);
+  --color-error-text: var(--px-error-text);
 }
 
 .App {
@@ -181,16 +181,6 @@
   background: var(--color-success);
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
-}
-
 .status-text {
   font-size: 10px;
   color: var(--color-text-secondary);
@@ -223,24 +213,7 @@
   }
 }
 
-.loading-screen.fade-out {
-  animation: fadeOut 0.3s forwards;
-}
 
-@keyframes fadeOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.loading-logo {
-  font-size: 24px;
-  margin-bottom: 30px;
-  letter-spacing: 4px;
-}
 
 .loading-bar {
   width: 280px;
@@ -879,8 +852,9 @@
     transform 140ms ease;
 }
 
-.hub-cartridge:hover {
-  border-color: rgba(78, 205, 196, 0.45);
+.hub-cartridge:hover,
+.hub-cartridge:focus-within {
+  border-color: var(--color-brand-secondary);
   transform: translateY(-1px);
 }
 
@@ -1258,7 +1232,10 @@
 .start-menu-theme--illuminated-parchment {
   --sm-border: var(--pixos-panel-border, #8b6939);
   --sm-accent: var(--pixos-accent, #9e2a2b);
-  --sm-surface: var(--pixos-panel-surface, linear-gradient(168deg, rgba(243, 233, 208, 0.96), rgba(222, 206, 171, 0.96)));
+  --sm-surface: var(
+    --pixos-panel-surface,
+    linear-gradient(168deg, rgba(243, 233, 208, 0.96), rgba(222, 206, 171, 0.96))
+  );
   --sm-text: var(--pixos-text, #2b1e12);
   --sm-text-muted: var(--pixos-text-muted, #6b533b);
   --sm-selection-bg: var(--pixos-selection-bg, rgba(158, 42, 43, 0.14));
@@ -1282,7 +1259,9 @@
   border-radius: var(--pixos-radius, 12px);
   border: var(--pixos-border-width, 2px) solid var(--sm-border);
   background: var(--sm-surface);
-  box-shadow: var(--pixos-shadow, 0 20px 60px rgba(0, 0, 0, 0.75)), 0 0 32px var(--sm-glow);
+  box-shadow:
+    var(--pixos-shadow, 0 20px 60px rgba(0, 0, 0, 0.75)),
+    0 0 32px var(--sm-glow);
   color: var(--sm-text);
   display: flex;
   flex-direction: column;
@@ -1334,7 +1313,10 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
 }
 .start-menu-item.is-selected,
 .start-menu-item:hover {
@@ -1444,8 +1426,8 @@
   flex-shrink: 0;
 }
 .trophy-status.is-unlocked {
-  background: rgba(245, 196, 81, 0.22);
-  color: #fde68a;
+  background: var(--px-warning-quiet);
+  color: var(--color-warning-text);
 }
 .trophy-toast {
   position: absolute;
@@ -1454,11 +1436,11 @@
   z-index: 50;
   padding: 10px 14px;
   border-radius: 8px;
-  background: rgba(16, 20, 34, 0.94);
-  border: 1px solid rgba(245, 196, 81, 0.65);
-  color: #fde68a;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning-text);
   font-size: 12px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--px-shadow-lg);
 }
 
 /* Unified keyboard focus & tactile polish (aligned with @pixospritz/ui) */
@@ -1466,7 +1448,7 @@
 .App a:focus-visible,
 .App input:focus-visible,
 .App select:focus-visible {
-  outline: 2px solid var(--px-brand-secondary, #4ecdc4);
+  outline: 2px solid var(--px-brand-secondary);
   outline-offset: 2px;
 }
 

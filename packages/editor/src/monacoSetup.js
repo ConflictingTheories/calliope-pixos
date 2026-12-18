@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                Monaco Editor Worker Configuration
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * Monaco Editor Worker Configuration
  * Configures Monaco Editor web workers for Vite builds.
  * This must be imported before any Monaco Editor usage.
  */

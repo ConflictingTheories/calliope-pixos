@@ -76,7 +76,6 @@ const CORE_RPG_ACTION_ORDER = ['idle', 'walk', 'run', 'attack', 'skill', 'jump',
 /**
  * Gets direction list.
  * @param {number} [dirCount] - Dir count.
- * @returns {*}
  */
 export function getDirectionList(dirCount = 4) {
   return Number(dirCount) === 8 ? DIRECTIONS_8 : DIRECTIONS_4;
@@ -539,7 +538,6 @@ export function buildBlenderCommand({
  * @param {number} cellWidth - Cell width.
  * @param {number} cellHeight - Cell height.
  * @param {Object} [filterOpts] - Filter opts.
- * @returns {*}
  */
 export function processCapturedFrame(sourceImage, cellWidth, cellHeight, filterOpts = {}) {
   const cellCanvas = document.createElement('canvas');

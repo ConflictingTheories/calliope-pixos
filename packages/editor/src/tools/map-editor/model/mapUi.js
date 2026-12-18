@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – Map UI helpers
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Map UI helpers
  * Small, render-free helpers shared by the map toolbar, tile palette and
  * the inline inspectors. Kept apart from the editor component so they can
  * be unit-tested and so the sidebar stays readable.

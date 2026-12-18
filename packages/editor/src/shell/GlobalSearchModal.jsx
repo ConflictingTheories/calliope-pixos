@@ -10,6 +10,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Search, FileCode2, FileText, Clapperboard, Map as MapIcon } from 'lucide-react';
 import { Modal } from '@pixospritz/ui';
+import './GlobalSearchModal.css';
 
 const SEARCHABLE_EXTS = ['.pxs', '.pxc', '.pxsl', '.json', '.lua', '.txt', '.js', '.tile'];
 
@@ -40,7 +41,6 @@ function getFileIcon(path) {
 }
 
 /**
- * Renders the GlobalSearchModal component.
  * @param {{ open: boolean, onClose: Function, zip: Record<string, any>, readText: Function, onSelectPath: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -168,19 +168,8 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
       onClose={onClose}
       modalStyle={{ width: 'min(100%, 560px)' }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '6px 10px',
-          borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--color-border-default)',
-          background: 'var(--color-bg-base)',
-          marginBottom: 10,
-        }}
-      >
-        <Search size={15} style={{ color: 'var(--color-text-secondary)' }} aria-hidden="true" />
+      <div className="ps-global-search__bar">
+        <Search size={15} className="ps-global-search__icon" aria-hidden="true" />
         <input
           ref={inputRef}
           type="text"
@@ -189,45 +178,18 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
           onKeyDown={handleKeyDown}
           placeholder="Search dialogue, functions, flags, tile names, or file paths…"
           aria-label="Search project content"
-          style={{
-            flex: 1,
-            border: 'none',
-            background: 'transparent',
-            color: 'var(--color-text-primary)',
-            outline: 'none',
-            fontFamily: 'inherit',
-            fontSize: 13,
-          }}
+          className="ps-global-search__input"
         />
       </div>
 
       {!zip ? (
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
-          Open a package first to search across its files.
-        </p>
+        <p className="ps-global-search__status">Open a package first to search across its files.</p>
       ) : indexing ? (
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
-          Indexing package files…
-        </p>
+        <p className="ps-global-search__status">Indexing package files…</p>
       ) : results.length === 0 ? (
-        <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
-          No matches found for “{query}”.
-        </p>
+        <p className="ps-global-search__status">No matches found for “{query}”.</p>
       ) : (
-        <ul
-          role="listbox"
-          aria-label="Search results"
-          style={{
-            listStyle: 'none',
-            margin: 0,
-            padding: 0,
-            maxHeight: 320,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-          }}
-        >
+        <ul role="listbox" aria-label="Search results" className="ps-global-search__list">
           {results.map((item, idx) => {
             const isSelected = idx === activeIndex;
             return (
@@ -240,42 +202,18 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
                     onSelectPath?.(item.path, item.lineNumber);
                     onClose?.();
                   }}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 2,
-                    padding: '7px 10px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: `1px solid ${isSelected ? 'var(--color-brand-secondary)' : 'transparent'}`,
-                    background: isSelected ? 'var(--color-bg-active)' : 'var(--color-bg-elevated)',
-                    color: 'var(--color-text-primary)',
-                    fontFamily: 'inherit',
-                    cursor: 'pointer',
-                  }}
+                  className={`ps-global-search__item${
+                    isSelected ? ' ps-global-search__item--active' : ''
+                  }`}
                 >
                   <div className="ps-row-sm-text">
                     {getFileIcon(item.path)}
-                    <strong style={{ fontWeight: 600 }}>{item.path}</strong>
+                    <strong className="ps-global-search__item-path">{item.path}</strong>
                     {item.lineNumber != null && (
-                      <span style={{ color: 'var(--color-brand-secondary)', fontSize: 11 }}>
-                        :{item.lineNumber}
-                      </span>
+                      <span className="ps-global-search__item-line">:{item.lineNumber}</span>
                     )}
                   </div>
-                  <code
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 11,
-                      color: 'var(--color-text-secondary)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {item.snippet}
-                  </code>
+                  <code className="ps-global-search__item-snippet">{item.snippet}</code>
                 </button>
               </li>
             );

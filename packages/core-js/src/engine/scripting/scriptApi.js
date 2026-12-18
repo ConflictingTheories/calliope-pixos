@@ -1,5 +1,5 @@
 /**
- * Versioned host scripting API — P4-08.
+ * Versioned host scripting API
  *
  * Declares the scripting API version and the capability registry. A spritz
  * manifest declares `scriptApiVersion` + `capabilities`; the runtime grants a
@@ -76,7 +76,7 @@ export function validateCapabilities(declared) {
 }
 
 /**
- * Create an in-process API adapter (editor preview / guarded mode) — P4-08.
+ * Create an in-process API adapter (editor preview / guarded mode)
  * Binds only default + declared capabilities into a pixoscript env.
  *
  * @param {object} env - pixoscript env (from createEnv)
@@ -145,7 +145,7 @@ export function createApiAdapter(env, Table, declared = [], hostHandlers = {}) {
 }
 
 /**
- * Static forbidden-pattern scan for published scripts — P4-07.
+ * Static forbidden-pattern scan for published scripts
  *
  * Defense-in-depth layer (worker isolation + capability allowlist are the
  * primary boundary). Catches direct references to ambient host capabilities

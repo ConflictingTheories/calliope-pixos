@@ -1,18 +1,10 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
- * Canonical read-only content tables authored in Studio's RPG Database Editor
+ * Canonical read-only content tables authored in Studio's Game Database Editor
  * and packaged inside `.pxz` cartridges (or layered `.pxpack` mod overlays).
  */
 export const CONTENT_TABLE_PATHS = Object.freeze({

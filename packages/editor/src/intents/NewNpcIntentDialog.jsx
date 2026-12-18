@@ -5,7 +5,6 @@ import { NPC_BEHAVIOR_OPTIONS, NPC_FACING_OPTIONS, buildNewNpcPlan } from './new
 import './NewNpcIntentDialog.css';
 
 /**
- * Renders the NewNpcIntentDialog component.
  * @param {{ open: boolean, onClose: Function, onSubmit: Function, existingSprites?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -148,7 +147,7 @@ export function NewNpcIntentDialog({
     >
       <form className="px-new-npc-dialog" onSubmit={handleSubmit}>
         <div className="px-new-npc-row">
-          <Field label="NPC Name" htmlFor="px-npc-name" style={{ marginBottom: 0 }}>
+          <Field label="NPC Name" htmlFor="px-npc-name" className="px-new-npc-field-flush">
             <Input
               id="px-npc-name"
               value={name}
@@ -157,7 +156,11 @@ export function NewNpcIntentDialog({
               autoFocus
             />
           </Field>
-          <Field label="Sprite / Script ID" htmlFor="px-npc-slug" style={{ marginBottom: 0 }}>
+          <Field
+            label="Sprite / Script ID"
+            htmlFor="px-npc-slug"
+            className="px-new-npc-field-flush"
+          >
             <Input
               id="px-npc-slug"
               value={slugTouched ? slug : plan.slug}
@@ -170,7 +173,7 @@ export function NewNpcIntentDialog({
           </Field>
         </div>
 
-        <Field label="Sprite Appearance" style={{ marginBottom: 0 }}>
+        <Field label="Sprite Appearance" className="px-new-npc-field-flush">
           <div className="px-new-npc-mode-toggle" role="tablist" aria-label="Sprite visual source">
             <button
               type="button"
@@ -201,7 +204,7 @@ export function NewNpcIntentDialog({
           <Field
             label="Existing Sprite Definition"
             htmlFor="px-npc-existing-sprite"
-            style={{ marginBottom: 0 }}
+            className="px-new-npc-field-flush"
           >
             <select
               id="px-npc-existing-sprite"
@@ -225,7 +228,7 @@ export function NewNpcIntentDialog({
             <Field
               label="Spritesheet Image Asset"
               htmlFor="px-npc-image-src"
-              style={{ marginBottom: 0 }}
+              className="px-new-npc-field-flush"
             >
               <select
                 id="px-npc-image-src"
@@ -258,7 +261,11 @@ export function NewNpcIntentDialog({
           </>
         )}
 
-        <Field label="Greeting Dialogue" htmlFor="px-npc-greeting" style={{ marginBottom: 0 }}>
+        <Field
+          label="Greeting Dialogue"
+          htmlFor="px-npc-greeting"
+          className="px-new-npc-field-flush"
+        >
           <textarea
             id="px-npc-greeting"
             className="px-new-npc-textarea"
@@ -270,7 +277,7 @@ export function NewNpcIntentDialog({
         </Field>
 
         <div className="px-new-npc-row">
-          <Field label="Initial Facing" htmlFor="px-npc-facing" style={{ marginBottom: 0 }}>
+          <Field label="Initial Facing" htmlFor="px-npc-facing" className="px-new-npc-field-flush">
             <select
               id="px-npc-facing"
               className="px-new-npc-select"
@@ -284,7 +291,11 @@ export function NewNpcIntentDialog({
               ))}
             </select>
           </Field>
-          <Field label="Behavior Preset" htmlFor="px-npc-behavior" style={{ marginBottom: 0 }}>
+          <Field
+            label="Behavior Preset"
+            htmlFor="px-npc-behavior"
+            className="px-new-npc-field-flush"
+          >
             <select
               id="px-npc-behavior"
               className="px-new-npc-select"
@@ -312,7 +323,7 @@ export function NewNpcIntentDialog({
 
         {placeOnMap && maps.length > 0 && (
           <>
-            <Field label="Target Map" htmlFor="px-npc-map" style={{ marginBottom: 0 }}>
+            <Field label="Target Map" htmlFor="px-npc-map" className="px-new-npc-field-flush">
               <select
                 id="px-npc-map"
                 className="px-new-npc-select"
@@ -327,7 +338,7 @@ export function NewNpcIntentDialog({
               </select>
             </Field>
             <div className="px-new-npc-row px-new-npc-row--coords">
-              <Field label="Tile X" htmlFor="px-npc-x" style={{ marginBottom: 0 }}>
+              <Field label="Tile X" htmlFor="px-npc-x" className="px-new-npc-field-flush">
                 <Input
                   id="px-npc-x"
                   type="number"
@@ -336,7 +347,7 @@ export function NewNpcIntentDialog({
                   onChange={e => setX(Number(e.target.value))}
                 />
               </Field>
-              <Field label="Tile Y" htmlFor="px-npc-y" style={{ marginBottom: 0 }}>
+              <Field label="Tile Y" htmlFor="px-npc-y" className="px-new-npc-field-flush">
                 <Input
                   id="px-npc-y"
                   type="number"
@@ -345,7 +356,7 @@ export function NewNpcIntentDialog({
                   onChange={e => setY(Number(e.target.value))}
                 />
               </Field>
-              <Field label="Elevation Z" htmlFor="px-npc-z" style={{ marginBottom: 0 }}>
+              <Field label="Elevation Z" htmlFor="px-npc-z" className="px-new-npc-field-flush">
                 <Input
                   id="px-npc-z"
                   type="number"

@@ -16,21 +16,21 @@
   };
 
   const PACK_ART_BY_ID = {
-    'asset-ancient-colossus-ruins': 'assets/packs/ancient-colossus-ruins.svg',
-    'asset-celestial-sanctuary': 'assets/packs/celestial-sanctuary.svg',
-    'asset-hearth-chiptune-ost': 'assets/packs/hearth-chiptune-ost.svg',
-    'asset-hero-rig-pack': 'assets/packs/hero-rig-pack.svg',
-    'asset-jungle-mana-overworld': 'assets/packs/jungle-mana-overworld.svg',
-    'asset-magitek-precursor-foundry': 'assets/packs/magitek-precursor-foundry.svg',
-    'asset-medieval-twilight-citadel': 'assets/packs/medieval-twilight-citadel.svg',
-    'asset-pixel-vfx-grimoire': 'assets/packs/pixel-vfx-grimoire.svg',
-    'asset-quest-journal': 'assets/packs/quest-journal.svg',
-    'asset-rpg-props-interactables': 'assets/packs/rpg-props-interactables.svg',
-    'asset-space-opera-station': 'assets/packs/space-opera-station.svg',
-    'asset-turn-battle': 'assets/packs/turn-battle.svg',
-    'asset-verdant-terrace-tiles': 'assets/packs/verdant-terrace-tiles.svg',
-    'asset-vn-dialogue-frames': 'assets/packs/vn-dialogue-frames.svg',
-    'asset-world-clock': 'assets/packs/world-clock.svg',
+    'asset-ancient-colossus-ruins': 'assets/packs/ancient-colossus-ruins.jpg',
+    'asset-celestial-sanctuary': 'assets/packs/celestial-sanctuary.jpg',
+    'asset-hearth-chiptune-ost': 'assets/packs/hearth-chiptune-ost.jpg',
+    'asset-hero-rig-pack': 'assets/packs/hero-rig-pack.jpg',
+    'asset-jungle-mana-overworld': 'assets/packs/jungle-mana-overworld.jpg',
+    'asset-magitek-precursor-foundry': 'assets/packs/magitek-precursor-foundry.jpg',
+    'asset-medieval-twilight-citadel': 'assets/packs/medieval-twilight-citadel.jpg',
+    'asset-pixel-vfx-grimoire': 'assets/packs/pixel-vfx-grimoire.jpg',
+    'asset-quest-journal': 'assets/packs/quest-journal.jpg',
+    'asset-rpg-props-interactables': 'assets/packs/rpg-props-interactables.jpg',
+    'asset-space-opera-station': 'assets/packs/space-opera-station.jpg',
+    'asset-turn-battle': 'assets/packs/turn-battle.jpg',
+    'asset-verdant-terrace-tiles': 'assets/packs/verdant-terrace-tiles.jpg',
+    'asset-vn-dialogue-frames': 'assets/packs/vn-dialogue-frames.jpg',
+    'asset-world-clock': 'assets/packs/world-clock.jpg',
   };
 
   /**
@@ -232,6 +232,29 @@
   }
 
   /**
+   * Initializes interactive product showcase tabs.
+   */
+  function initShowcaseTabs() {
+    document.querySelectorAll('[data-showcase-tabs]').forEach(container => {
+      const tabs = container.querySelectorAll('[data-showcase-target]');
+      const panels = container.querySelectorAll('[data-showcase-panel]');
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-showcase-target');
+          tabs.forEach(t => {
+            const active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+          panels.forEach(p => {
+            p.classList.toggle('is-active', p.getAttribute('data-showcase-panel') === target);
+          });
+        });
+      });
+    });
+  }
+
+  /**
    * Initializes the devlog email capture (stores locally until a hub endpoint exists).
    */
   function initDevlogSubscribe() {
@@ -276,6 +299,7 @@
     initHeaderNav();
     initConfigLinks();
     initCodeProofTabs();
+    initShowcaseTabs();
     initDevlogSubscribe();
   });
 })();

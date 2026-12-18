@@ -95,7 +95,6 @@ const DEFAULT_CATALOG = SHARED_SEED.catalog;
  */
 export class EcosystemStore {
   /**
-   * Creates a new EcosystemStore instance.
    * @param {{ filePath?: string, storage?: any, seedDemo?: any, emailTransport?: any }} [options] - Options.
    */
   constructor(options = {}) {
@@ -235,7 +234,6 @@ export class EcosystemStore {
   /**
    * Runs sqlite transaction.
    * @param {Function} fn - Fn.
-   * @returns {*}
    */
   _runSqliteTransaction(fn) {
     if (!this._db) return fn();
@@ -512,7 +510,6 @@ export class EcosystemStore {
   /**
    * Registers user.
    * @param {{ email: any, password: any, username: any, displayName: string, studioName?: string }} options - Options object.
-   * @returns {*}
    */
   registerUser({ email, password, username, displayName, studioName = '' }) {
     const cleanEmail = String(email || '')
@@ -585,7 +582,6 @@ export class EcosystemStore {
   /**
    * Gets user by ID.
    * @param {string} userId - User ID.
-   * @returns {*}
    */
   getUserById(userId) {
     return this._sanitizeUser(this.users.get(userId) || null);
@@ -595,7 +591,6 @@ export class EcosystemStore {
    * Updates creator profile.
    * @param {string} userId - User ID.
    * @param {Object} [patch] - Patch.
-   * @returns {*}
    */
   updateCreatorProfile(userId, patch = {}) {
     const user = this.users.get(userId);
@@ -1124,7 +1119,6 @@ export class EcosystemStore {
    * @param {string} userId - User ID.
    * @param {string} listingId - Listing ID.
    * @param {Object} [patch] - Patch.
-   * @returns {*}
    */
   updateListing(userId, listingId, patch = {}) {
     const user = this.users.get(userId);
@@ -1345,7 +1339,6 @@ export class EcosystemStore {
 
   /**
    * Lists announcements.
-   * @returns {*}
    */
   listAnnouncements() {
     return this.announcements;
@@ -1353,7 +1346,6 @@ export class EcosystemStore {
 
   /**
    * Lists tutorials.
-   * @returns {*}
    */
   listTutorials() {
     return this.tutorials;

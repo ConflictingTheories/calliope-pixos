@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *      PixoSpritz – Editor – BridgedProjectRepository test (P3-10)
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – BridgedProjectRepository test
  * The bridge delegates storage to the live session and adapts it
  * to the ProjectRepository interface.
  */

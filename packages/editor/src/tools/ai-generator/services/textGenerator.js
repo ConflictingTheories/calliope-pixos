@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Generator - Text Generator
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Text Generator
  * Handles generation of text content including scripts (.pxs),
  * cutscenes/dialogues (.pxc), and configuration files (.json).
  * Uses comprehensive DSL specifications for guaranteed valid output.
@@ -189,7 +190,7 @@ Write engaging, natural dialogue that fits the scene.`;
 }
 
 /**
- * Generate a PixosScript behavior script
+ * Generate a PixoScript behavior script
  * @param {string} description - Script description/purpose
  * @param {string} triggerType - Type of trigger (callback, trigger, zone, event)
  * @param {object} options - Generation options
@@ -283,7 +284,7 @@ return nil`,
 
   const systemPrompt = getSystemPrompt('script', { type: triggerType });
 
-  const prompt = `Generate a PixosScript for: ${description}
+  const prompt = `Generate a PixoScript for: ${description}
 
 Script type: ${triggerType}
 ${context ? `Context: ${context}` : ''}

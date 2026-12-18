@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – PixoScript Language Definition
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – PixoScript Language Definition
  * Monaco Editor language definition for PixoScript (.pxs files).
  * PixoScript is a Lua-based scripting language with extensions
  * for the PixoSpritz game engine.
@@ -47,6 +48,52 @@ export const PIXOS_API = {
     params: ['zoneId: Target zone ID', 'specTable: { cells, heights, bounds, attributes }'],
     returns: 'boolean',
     category: 'Zone',
+  },
+  'pixos.push_zone': {
+    signature: 'push_zone(zoneId: string, opts?: table)',
+    description:
+      'Pushes the current zone onto the zone stack and transitions to a sub-zone (e.g., interior or battle arena) so it can be restored with pop_zone.',
+    params: ['zoneId: Target zone ID', 'opts: Optional transition/spawn options'],
+    returns: 'Promise<boolean>',
+    category: 'Zone',
+  },
+  'pixos.pop_zone': {
+    signature: 'pop_zone(opts?: table)',
+    description:
+      'Pops the top zone from the zone stack and restores the previous zone state and player position.',
+    params: ['opts: Optional transition options'],
+    returns: 'Promise<boolean>',
+    category: 'Zone',
+  },
+  'pixos.get_zone_stack_depth': {
+    signature: 'get_zone_stack_depth()',
+    description: 'Returns the number of stacked parent zones currently saved on the zone stack.',
+    returns: 'number',
+    category: 'Zone',
+  },
+  'pixos.check_hit_cone': {
+    signature: 'check_hit_cone(origin: string|table, target: string|table, opts?: table)',
+    description:
+      'Checks whether target lies within a directional melee/attack cone from origin, returning { hit, distance, effectiveDistance, zDiff, dot }.',
+    params: [
+      'origin: Sprite ID or {x, y, z, facing}',
+      'target: Sprite ID or {x, y, z}',
+      'opts: { range, zTolerance, minDot, pointBlank, facing, dirX, dirY, includeRadii }',
+    ],
+    returns: 'table',
+    category: 'Tactics',
+  },
+  'pixos.check_hit_radius': {
+    signature: 'check_hit_radius(origin: string|table, target: string|table, opts?: table)',
+    description:
+      'Checks whether target lies within a circular AoE radius around origin, returning { hit, distance, effectiveDistance, zDiff }.',
+    params: [
+      'origin: Sprite ID or {x, y, z}',
+      'target: Sprite ID or {x, y, z}',
+      'opts: { radius, zTolerance, includeRadii }',
+    ],
+    returns: 'table',
+    category: 'Tactics',
   },
 
   // 2.5HD Tactical Camera & FX

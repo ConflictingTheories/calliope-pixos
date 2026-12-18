@@ -1,45 +1,24 @@
 # pixospritz-math
 
-Math utilities for PixoSpritz - vectors, matrices, and geometric operations.
-
-## Features
-
-- 2D, 3D, and 4D vector classes
-- 4x4 matrix operations for 3D graphics
-- WebGL-compatible data types
-
-## Installation
-
-```bash
-npm install pixospritz-math
-```
+Shared vector and 4x4 matrix math library for PixoSpritz.
 
 ## Usage
 
 ```javascript
-import { Vec3, Mat4 } from 'pixospritz-math';
+import { V3, vec3, Vector, Vector4, Matrix4 } from 'pixospritz-math';
 
-// Create vectors
-const position = new Vec3(1, 2, 3);
-const direction = new Vec3(0, 0, -1);
+// Functional 3D vector helpers
+const a = vec3(1, 2, 3);
+const b = V3.normalize(vec3(0, 0, -1));
 
-// Create transformation matrix
-const modelMatrix = Mat4.identity();
-modelMatrix.translate(position);
-modelMatrix.rotateY(Math.PI / 4);
-
-// Get WebGL-compatible array
-const uniformData = modelMatrix.toFloat32Array();
+// Vector and Matrix4 utilities
+const pos = new Vector(1, 2, 3);
+const proj = Matrix4.perspective(Math.PI / 4, 16 / 9, 0.1, 100);
 ```
 
-## API
+## Development
 
-### Vector Classes
-
-- `Vec2` - 2D vector (x, y)
-- `Vec3` - 3D vector (x, y, z)
-- `Vec4` - 4D vector (x, y, z, w)
-
-### Matrix Classes
-
-- `Mat4` - 4x4 matrix with common transformations
+```bash
+npm test -- packages/math
+npm run contracts
+```

@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – Unified Monaco Languages & Themes
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Unified Monaco Languages & Themes
  * Single source of truth for registering all custom Monaco languages
  * (PixoScript, SpritzCut, PXSL, GLSL), resolving file paths/extensions
  * to Monaco language IDs, and defining unified Forge Dark & Studio Light

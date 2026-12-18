@@ -1,0 +1,228 @@
+/* ---- Tab Bar, Magnifier PIP, Inspector Helpers & Context Menu ---- */
+.ps-tileset-editor__tab-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ps-tileset-editor__texture-icons {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.ps-tileset-editor__pip {
+  position: sticky;
+  bottom: 8px;
+  left: 8px;
+  align-self: flex-end;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg, 8px);
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ps-tileset-editor__pip-meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ps-tileset-editor__pip-title {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ps-tileset-editor__multi-summary {
+  margin: 4px 0 10px;
+}
+
+.ps-tileset-editor__inspector-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 11px;
+}
+
+.ps-tileset-editor__inspector-stack--mt {
+  margin-top: 8px;
+}
+
+.ps-tileset-editor__inspector-stack--compact {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ps-tileset-editor__subheading {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.ps-tileset-editor__flag-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ps-tileset-editor__flag-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ps-tileset-editor__tile-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.ps-tileset-editor__tile-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.ps-tileset-editor__field-full {
+  grid-column: 1 / -1;
+}
+
+.ps-tileset-editor__field-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.ps-tileset-editor__context-menu {
+  position: fixed;
+  z-index: var(--z-popover, 1000);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 6px);
+  padding: 4px;
+  min-width: 180px;
+  box-shadow: var(--elevation-3, 0 8px 24px rgba(0, 0, 0, 0.45));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-tileset-editor__context-header {
+  font-size: 10px;
+  padding: 4px 8px;
+  color: var(--color-text-tertiary);
+}
+
+.ps-tileset-editor__context-item {
+  justify-content: flex-start;
+}
+
+.ps-tileset-editor__context-item--danger {
+  justify-content: flex-start;
+  color: var(--color-error-text);
+}
+
+/* TilesetAnimationPanel & TilesetLightingVfxPanel */
+.ps-tileset-anim__preview-meta {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}
+
+.ps-tileset-anim__preview-title {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ps-tileset-anim__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.ps-tileset-anim__frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ps-tileset-anim__frame-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+}
+
+.ps-tileset-anim__frame-btn {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  padding: 0 2px;
+}
+
+.ps-tileset-anim__frame-btn--danger {
+  color: var(--color-error-text);
+}
+
+.ps-tileset-anim__grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+}
+
+.ps-tileset-vfx__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.ps-tileset-vfx__card {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-tileset-vfx__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-tileset-vfx__grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+}
+
+.ps-tileset-vfx__grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.ps-tileset-vfx__emitter-grid {
+  display: grid;
+  grid-template-columns: 1fr 68px;
+  gap: 4px;
+}

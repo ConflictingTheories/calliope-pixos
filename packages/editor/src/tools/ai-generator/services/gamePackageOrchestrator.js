@@ -1,13 +1,13 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Generator - Game Package Orchestrator
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Game Package Orchestrator
  * High-level orchestrator for generating complete game packages
  * from a single prompt. Creates sprites, maps, scripts, cutscenes,
  * audio, and manifest in proper PixoSpritz structure.
- *
  * CRITICAL: This orchestrator VALIDATES that all required assets
  * are generated before declaring success. A game package is NOT
  * complete without:
@@ -29,9 +29,6 @@ import { debug } from '../../../shared/debugLogger.js';
  * Asset tracking for validation
  */
 class AssetTracker {
-  /**
-   * Creates a new AssetTracker instance.
-   */
   constructor() {
     this.reset();
   }
@@ -126,7 +123,6 @@ class AssetTracker {
  */
 export class GameConcept {
   /**
-   * Creates a new GameConcept instance.
    * @param {{ title?: string, genre?: any, setting?: any, synopsis?: any, [key: string]: any }} data - Data.
    */
   constructor(data) {
@@ -199,7 +195,6 @@ export class GameConcept {
  */
 export class GamePackageOrchestrator {
   /**
-   * Creates a new GamePackageOrchestrator instance.
    * @param {{ writeFile?: any, onProgress?: Function, onStatusChange?: Function, assembledContext?: any, projectRepository?: any }} [options] - Options.
    */
   constructor(options = {}) {

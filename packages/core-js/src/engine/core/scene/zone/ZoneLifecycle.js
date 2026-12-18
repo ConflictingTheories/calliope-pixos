@@ -78,7 +78,7 @@ export function activateZone(zone) {
   if (Array.isArray(zone.spriteList)) {
     for (const s of zone.spriteList) {
       if (!s || s.removed || s.visible === false) continue;
-      if (s.loaded) phys?.addBody?.(s);
+      if (s.loaded !== false) phys?.addBody?.(s);
       if (s.isLit && lm?.addLight && s.pos) {
         s.lightIndex = lm.addLight(
           s.id,
@@ -96,7 +96,8 @@ export function activateZone(zone) {
   if (Array.isArray(zone.objectList)) {
     for (const o of zone.objectList) {
       if (!o || o.removed || o.visible === false) continue;
-      if (o.loaded) phys?.addStaticBody?.(o);
+      const isSolid = o.contactMode !== 'none' && o.blocking !== false;
+      if (o.loaded !== false && isSolid) phys?.addStaticBody?.(o);
       if (o.isLit && lm?.addLight && o.pos) {
         o.lightIndex = lm.addLight(
           o.id,
@@ -109,6 +110,12 @@ export function activateZone(zone) {
           true
         );
       }
+    }
+  }
+  if (Array.isArray(zone._triggerVolumeSpecs) && phys?.addTriggerVolume) {
+    phys.removeTriggerVolumesByPrefix?.(`zone:${zone.id}:`);
+    for (const spec of zone._triggerVolumeSpecs) {
+      if (spec) phys.addTriggerVolume(spec);
     }
   }
   if (typeof zone.applyAtmosphere === 'function') {

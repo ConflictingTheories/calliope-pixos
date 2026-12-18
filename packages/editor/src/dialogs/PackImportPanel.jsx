@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Package, FolderOpen, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
+import './PackImportPanel.css';
 import { loadPack } from '../core/packs/packLoader.js';
 import {
   PACK_CATEGORIES,
@@ -155,22 +156,9 @@ export default function PackImportPanel({
           { key: 'archive', label: 'Choose .pxpack / .zip', icon: Package, dir: false },
           { key: 'folder', label: 'Choose pack folder', icon: FolderOpen, dir: true },
         ].map(({ key, label, icon: Icon, dir }) => (
-          <label
-            key={key}
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              padding: '18px 16px',
-              borderRadius: 8,
-              border: '2px dashed var(--color-border-strong, #334155)',
-              cursor: busy ? 'wait' : 'pointer',
-            }}
-          >
+          <label key={key} className={`pack-import__dropzone${busy ? ' is-busy' : ''}`}>
             <Icon size={18} />
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{busy ? 'Working…' : label}</span>
+            <span className="pack-import__drop-label">{busy ? 'Working…' : label}</span>
             <input
               type="file"
               hidden
@@ -185,7 +173,7 @@ export default function PackImportPanel({
       </div>
 
       {pack && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="pack-import__stack">
           <div className="ps-row">
             <Package size={16} />
             <strong>{pack.manifest.name}</strong>
@@ -196,7 +184,7 @@ export default function PackImportPanel({
             </span>
           </div>
           {pack.manifest.description && (
-            <p style={{ fontSize: 12, margin: 0, opacity: 0.8 }}>{pack.manifest.description}</p>
+            <p className="pack-import__desc">{pack.manifest.description}</p>
           )}
           <div className="ps-text-xs-muted">
             {summarizePack(pack.manifest)
@@ -206,10 +194,8 @@ export default function PackImportPanel({
 
           {entriesByCategory.map(({ category, entries }) => (
             <div key={category}>
-              <div style={{ fontSize: 11, fontWeight: 700, margin: '6px 0' }}>
-                {PACK_CATEGORIES[category].label}
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div className="pack-import__section-title">{PACK_CATEGORIES[category].label}</div>
+              <div className="pack-import__grid">
                 {entries.map(entry => {
                   const id = entry[PACK_CATEGORIES[category].idFrom];
                   const thumb = [entry.preview, ...entry.files].find(f => f && previews[f]);
@@ -229,24 +215,12 @@ export default function PackImportPanel({
                         gap: 4,
                       }}
                     >
-                      <div
-                        style={{
-                          height: 64,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          background: 'var(--color-bg-base, #0e1118)',
-                        }}
-                      >
+                      <div className="pack-import__thumb-box">
                         {thumb ? (
                           <img
                             src={previews[thumb]}
                             alt={entry.name || id}
-                            style={{
-                              maxWidth: '100%',
-                              maxHeight: '100%',
-                              imageRendering: 'pixelated',
-                            }}
+                            className="pack-import__thumb-img"
                           />
                         ) : (
                           <Package size={20} opacity={0.4} />
@@ -257,7 +231,7 @@ export default function PackImportPanel({
                           type="checkbox"
                           checked={on}
                           onChange={() => toggle(category, id)}
-                          style={{ marginRight: 4 }}
+                          className="pack-import__btn-icon"
                         />
                         {entry.name || id}
                       </span>
@@ -268,7 +242,7 @@ export default function PackImportPanel({
             </div>
           ))}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+          <div className="pack-import__row">
             <span>If a file already exists:</span>
             <select value={conflict} onChange={e => setConflict(e.target.value)}>
               <option value="rename">Keep both (rename)</option>
@@ -278,7 +252,7 @@ export default function PackImportPanel({
           </div>
 
           {plan && (
-            <div style={{ fontSize: 11, opacity: 0.75 }}>
+            <div className="pack-import__subtext">
               {plan.writes.length} file(s) will be written
               {plan.conflicts.length ? `, ${plan.conflicts.length} conflict(s)` : ''}
               {plan.missing.length
@@ -289,15 +263,7 @@ export default function PackImportPanel({
           )}
 
           {!hasProject && (
-            <div
-              style={{
-                color: 'var(--color-warning-text, #fbbf24)',
-                fontSize: 12,
-                display: 'flex',
-                gap: 6,
-                alignItems: 'center',
-              }}
-            >
+            <div className="pack-import__feedback pack-import__feedback--warn">
               <AlertTriangle size={14} />
               <span>Open or create a project first to import these assets into a package.</span>
             </div>
@@ -314,17 +280,13 @@ export default function PackImportPanel({
       )}
 
       {error && (
-        <div
-          style={{ color: 'var(--color-error, #ff7b72)', fontSize: 12, display: 'flex', gap: 6 }}
-        >
+        <div className="pack-import__feedback pack-import__feedback--error">
           <AlertTriangle size={14} />
           <span>{error}</span>
         </div>
       )}
       {result && (
-        <div
-          style={{ color: 'var(--color-success, #3fb950)', fontSize: 12, display: 'flex', gap: 6 }}
-        >
+        <div className="pack-import__feedback pack-import__feedback--success">
           <CheckCircle2 size={14} />
           <span>{result}</span>
         </div>

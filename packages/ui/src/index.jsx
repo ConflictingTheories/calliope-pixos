@@ -33,7 +33,7 @@ const BTN_SIZE_MAP = {
  * @param {object} props
  * @param {'primary'|'secondary'|'ghost'|'danger'} [props.variant] - Visual variant.
  * @param {'default'|'primary'|'ghost'|'subtle'|'link'} [props.appearance] - Studio appearance alias.
- * @param {string} [props.color] - Optional accent color (`red`, `green`, `blue`, etc.).
+ * @param {'red'|'green'} [props.color] - Optional accent color (`red` or `green`).
  * @param {'xs'|'sm'|'small'|'md'|'medium'|'lg'|'large'} [props.size='medium'] - Control size.
  * @param {boolean} [props.block=false] - Stretches to full container width when true.
  * @param {boolean} [props.disabled=false] - Disables interaction when true.
@@ -141,7 +141,14 @@ export const Input = React.forwardRef(function Input(
       : undefined;
 
   return (
-    <Component ref={ref} className={cls} disabled={disabled} onKeyDown={handleKeyDown} {...props} />
+    <Component
+      ref={ref}
+      className={cls}
+      disabled={disabled}
+      aria-invalid={error ? true : props['aria-invalid']}
+      onKeyDown={handleKeyDown}
+      {...props}
+    />
   );
 });
 
@@ -183,6 +190,9 @@ export function Modal({
   footerStyle,
 }) {
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const titleId = useId();
 
   useEffect(() => {
     if (embedded) return undefined;
@@ -198,9 +208,9 @@ export function Modal({
     }
 
     const onKeyDown = e => {
-      if (e.key === 'Escape' && onClose) {
+      if (e.key === 'Escape' && onCloseRef.current) {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && container) {
@@ -231,7 +241,7 @@ export function Modal({
         prevFocus.focus();
       }
     };
-  }, [embedded, onClose]);
+  }, [embedded]);
 
   if (embedded) {
     return (
@@ -258,15 +268,15 @@ export function Modal({
   return (
     <div
       className="ps-modal-overlay"
-      role="dialog"
-      aria-modal
-      aria-label={title}
       onClick={e => {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
       <div
         ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={`ps-modal${wide ? ' ps-modal-wide' : ''}${modalClassName ? ` ${modalClassName}` : ''}`}
         style={modalStyle}
@@ -275,10 +285,10 @@ export function Modal({
           {eyebrow ? (
             <div>
               <span className={eyebrowClassName || 'ps-modal-eyebrow'}>{eyebrow}</span>
-              <h2>{title}</h2>
+              <h2 id={titleId}>{title}</h2>
             </div>
           ) : (
-            <h2>{title}</h2>
+            <h2 id={titleId}>{title}</h2>
           )}
           {onClose && (
             <button type="button" className="ps-btn-icon" onClick={onClose} aria-label={closeLabel}>
@@ -317,6 +327,18 @@ export function Modal({
  * @returns {JSX.Element}
  */
 export function Field({ label, htmlFor, hint, error, required, className = '', style, children }) {
+  const autoId = useId();
+  const hintId = hint ? `${autoId}-hint` : undefined;
+  const errorId = error ? `${autoId}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+  const enhancedChildren = React.isValidElement(children)
+    ? React.cloneElement(children, {
+        ...(describedBy && !children.props['aria-describedby']
+          ? { 'aria-describedby': describedBy }
+          : {}),
+        ...(error && children.props['aria-invalid'] === undefined ? { 'aria-invalid': true } : {}),
+      })
+    : children;
   return (
     <div className={`ps-field${className ? ` ${className}` : ''}`} style={style}>
       {label && (
@@ -325,9 +347,17 @@ export function Field({ label, htmlFor, hint, error, required, className = '', s
           {required && <span className="ps-required">*</span>}
         </label>
       )}
-      {hint && <div className="ps-field-hint">{hint}</div>}
-      {children}
-      {error && <div className="ps-field-error">{error}</div>}
+      {hint && (
+        <div id={hintId} className="ps-field-hint">
+          {hint}
+        </div>
+      )}
+      {enhancedChildren}
+      {error && (
+        <div id={errorId} className="ps-field-error" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }
@@ -628,13 +658,23 @@ export function Tabs({
   const handleKeyDown = (event, index) => {
     const navKeys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
     if (!navKeys.includes(event.key) || list.length === 0) return;
+    const enabledIndices = list.map((t, i) => (t.disabled ? -1 : i)).filter(i => i >= 0);
+    if (enabledIndices.length === 0) return;
     event.preventDefault();
-    let next = index;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = list.length - 1;
-    else next = (index + (event.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+    let next;
+    if (event.key === 'Home') {
+      next = enabledIndices[0];
+    } else if (event.key === 'End') {
+      next = enabledIndices[enabledIndices.length - 1];
+    } else {
+      const pos = enabledIndices.indexOf(index);
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      const nextPos =
+        pos === -1 ? 0 : (pos + step + enabledIndices.length) % enabledIndices.length;
+      next = enabledIndices[nextPos];
+    }
     const target = list[next];
-    if (!target) return;
+    if (!target || target.disabled) return;
     onChange?.(target.key);
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => focusTab(target.key));
@@ -690,6 +730,11 @@ export function Tooltip({ text, shortcut, placement = 'top', className = '', chi
   const [open, setOpen] = useState(false);
   const tipId = useId();
   if (!text && !shortcut) return children;
+  const trigger = React.isValidElement(children)
+    ? React.cloneElement(children, {
+        'aria-describedby': open ? tipId : children.props['aria-describedby'],
+      })
+    : children;
   return (
     <span
       className={`ps-tooltip ps-tooltip--${placement}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
@@ -697,9 +742,8 @@ export function Tooltip({ text, shortcut, placement = 'top', className = '', chi
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
-      aria-describedby={open ? tipId : undefined}
     >
-      {children}
+      {trigger}
       {open && (
         <span id={tipId} role="tooltip" className="ps-tooltip__bubble">
           {text && <span className="ps-tooltip__text">{text}</span>}

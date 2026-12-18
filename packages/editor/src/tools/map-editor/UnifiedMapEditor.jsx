@@ -1,6 +1,10 @@
 /*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
  * PixoSpritz – Editor – UnifiedMapEditor (3-region WebGL 2D/3D map composer shell)
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -138,7 +142,7 @@ function UnifiedMapEditor({
   const isPainting = paintingState.matches('painting');
   const lastPaintedCell = paintingState.context.lastCell;
 
-  // Single-source history store (ED-02)
+  // Single-source history store
   const restoreSnapshot = useCallback(state => {
     setCells(state.cells);
     setHeights(state.heights);

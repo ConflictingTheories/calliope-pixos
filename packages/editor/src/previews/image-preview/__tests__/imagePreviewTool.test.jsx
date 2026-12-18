@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *      PixoSpritz – Editor – image-preview migration test (P2-10)
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – image-preview migration test
  * Golden fixture parity: the migrated tool container loads the
  * fixture through the DocumentRegistry, registers zoom commands
  * on the shell, and never touches ZIP internals.

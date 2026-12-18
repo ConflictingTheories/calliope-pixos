@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useState } from 'react';
 import PropTypes from 'prop-types';
@@ -18,7 +10,6 @@ import { Badge, Button, Field, Input } from '@pixospritz/ui';
 const RARITY_OPTIONS = ['common', 'rare', 'epic', 'legendary'];
 
 /**
- * Renders the ProjectSettingsPublishingTab component.
  * @param {{ values: Record<string, any>, onChange: Function, onNestedChange: Function, ListEditor: any }} props - Component props.
  * @returns {JSX.Element}
  */

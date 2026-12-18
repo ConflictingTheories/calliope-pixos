@@ -1,0 +1,74 @@
+/* Image Preview Tool */
+
+.ps-image-preview__empty {
+  padding: 1rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.ps-image-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ps-image-preview__panel {
+  margin: 1rem;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ps-image-preview__toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem;
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.ps-image-preview__meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ps-image-preview__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ps-image-preview__hint {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.ps-image-preview__viewport {
+  flex: 1 1 auto;
+  overflow: auto;
+  min-height: 0;
+  background: repeating-conic-gradient(var(--color-bg-base) 0% 25%, var(--color-bg-elevated) 0% 50%)
+    50% / 20px 20px;
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  text-align: center;
+}
+
+.ps-image-preview__img {
+  max-width: none;
+  transform-origin: top left;
+  image-rendering: auto;
+}
+
+.ps-image-preview__img.is-pixelated {
+  image-rendering: pixelated;
+}

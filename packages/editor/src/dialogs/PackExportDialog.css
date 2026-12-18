@@ -1,0 +1,70 @@
+/* Pack Export Dialog — Token-Driven Styles */
+
+.pack-export__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pack-export__btn-icon {
+  margin-right: 6px;
+}
+
+.pack-export__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pack-export__row-name {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 8px;
+}
+
+.pack-export__row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pack-export__field-flush {
+  margin-bottom: 0;
+}
+
+.pack-export__assets-box {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md, 6px);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pack-export__muted {
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-secondary);
+}
+
+.pack-export__group-title {
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.pack-export__feedback {
+  font-size: var(--text-sm, 12px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pack-export__feedback--error {
+  color: var(--color-error-text);
+}
+
+.pack-export__feedback--success {
+  color: var(--color-success-text);
+}

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 // Vector exports
 export {
@@ -21,6 +13,7 @@ export {
   set,
   negate,
   lerp,
+  clamp,
   degToRad,
   radToDeg,
   lineRectCollide,
@@ -56,5 +49,5 @@ export {
   ortho,
 } from './matrix4.js';
 
-// Canonical vector contract (P4-01)
+// Canonical vector contract
 export { VECTOR_CONTRACT } from './contract.js';

@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                 PixoSpritz – Debug Logger
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
- *
+ * PixoSpritz – Debug Logger
  * Re-exports the canonical centralized debug logger from
  * `pixospritz-core` so editor and engine share a single
  * toggleable logging utility and listener bus.

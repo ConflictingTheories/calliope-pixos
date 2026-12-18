@@ -6,7 +6,7 @@ import CommandPalette from '../commands/CommandPalette.jsx';
 import { CommandRegistry } from '../commands/commands.js';
 import { MapToolbar } from '../../tools/map-editor/panels/MapToolbar.jsx';
 import ProjectOverview from '../../project/ProjectOverview.jsx';
-import RPGDatabaseEditor from '../../tools/rpg-database/RPGDatabaseEditor.jsx';
+import GameDatabaseEditor from '../../tools/game-database/GameDatabaseEditor.jsx';
 import VFXSkillEditor from '../../tools/vfx-skill-editor/VFXSkillEditor.jsx';
 import { buildAssetCatalog } from '../useAssetCatalog.js';
 import AssetCatalog from '../AssetCatalog.jsx';
@@ -220,13 +220,13 @@ describe('UX Overhaul — World Overview unreachable-zone detection', () => {
   });
 });
 
-describe('Phase 3 — RPGDatabaseEditor, VFXSkillEditor, AssetCatalog & Map Builder live tiles', () => {
-  it('filters RPG database entries and duplicates the selected entry', () => {
+describe('Phase 3 — GameDatabaseEditor, VFXSkillEditor, AssetCatalog & Map Builder live tiles', () => {
+  it('filters Game Database entries and duplicates the selected entry', () => {
     const initial = JSON.stringify([
       { id: 'warrior', name: 'Warrior', hp: 120 },
       { id: 'mage', name: 'Mage', hp: 70 },
     ]);
-    render(<RPGDatabaseEditor filePath="data/classes.json" content={initial} onSave={vi.fn()} />);
+    render(<GameDatabaseEditor filePath="data/classes.json" content={initial} onSave={vi.fn()} />);
 
     const search = screen.getByRole('searchbox', { name: /Filter database entries/i });
     fireEvent.change(search, { target: { value: 'mage' } });

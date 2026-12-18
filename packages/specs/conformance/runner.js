@@ -1,5 +1,5 @@
 /**
- * Cross-runtime conformance runner — P4-10.
+ * Cross-runtime conformance runner
  *
  * Executes the conformance corpus in `packages/specs/conformance/*.json`
  * against the JavaScript implementations. JS is authoritative; the native
@@ -38,7 +38,6 @@ function loadJson(p) {
 /**
  * Handles codes of.
  * @param {Object} result - Result.
- * @returns {*}
  */
 function codesOf(result) {
   return [...new Set(result.issues.map(i => i.code))].sort();

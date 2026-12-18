@@ -4,7 +4,7 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (P2-07) Domain save paths report through this bus — never
+ * Domain save paths report through this bus — never
  * `alert()`.  The shell renders the latest status; the
  * SaveCoordinator (core/project/saveCoordinator.js) is the
  * programmatic counterpart for tools migrated to the new core.
@@ -28,7 +28,6 @@ const SAVE_ERROR = 'SAVE_ERROR';
 
 /**
  * Build the save status machine.  Each instance owns its own state.
- * @returns {*}
  */
 function createSaveStatusMachine() {
   return createMachine({
@@ -156,7 +155,6 @@ export function reportSaveProgress(path, stage, message) {
 
 /**
  * React hook: the latest save status for shell chrome.
- * @returns {*}
  */
 export function useSaveStatus() {
   const [status, setStatus] = useState(() => {

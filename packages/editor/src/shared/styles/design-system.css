@@ -164,7 +164,6 @@
   --color-secondary: var(--color-brand-secondary);
   --color-accent: var(--color-brand-warm);
   --accent-color: var(--color-brand-secondary);
-  --color-purple: #a78bfa;
 
   /* ============================================================
    * TYPOGRAPHY
@@ -510,26 +509,91 @@
   min-width: 0;
 }
 
-
-.ps-mb-0 { margin-bottom: 0; }
-.ps-mb-sm { margin-bottom: 6px; }
-.ps-mt-xs { margin-top: 4px; }
-.ps-mt-sm { margin-top: 6px; }
-.ps-mt-md { margin-top: 8px; }
-.ps-m-0 { margin: 0; }
-.ps-text-xxs { font-size: 10px; }
-.ps-text-xs { font-size: 11px; }
-.ps-text-sm { font-size: 12px; }
-.ps-text-xs-muted { font-size: 11px; opacity: 0.7; }
-.ps-opacity-70 { opacity: 0.7; }
-.ps-rel { position: relative; }
-.ps-row-tight { display: flex; gap: 4px; }
-.ps-row-gap-sm { display: flex; gap: 6px; }
-.ps-row-gap-md { display: flex; gap: 8px; }
-.ps-row-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.ps-row-sm-text { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.ps-row-wrap-sm { display: flex; flex-wrap: wrap; gap: 6px; }
-.ps-row-wrap-grow { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; align-items: center; }
-.ps-flex-col-xs { display: flex; flex-direction: column; gap: 4px; }
-.ps-flex-col-tight { display: flex; flex-direction: column; gap: 6px; }
-.ps-grid-3-md { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.ps-mb-0 {
+  margin-bottom: 0;
+}
+.ps-mb-sm {
+  margin-bottom: 6px;
+}
+.ps-mt-xs {
+  margin-top: 4px;
+}
+.ps-mt-sm {
+  margin-top: 6px;
+}
+.ps-mt-md {
+  margin-top: 8px;
+}
+.ps-m-0 {
+  margin: 0;
+}
+.ps-text-xxs {
+  font-size: 10px;
+}
+.ps-text-xs {
+  font-size: 11px;
+}
+.ps-text-sm {
+  font-size: 12px;
+}
+.ps-text-xs-muted {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.ps-opacity-70 {
+  opacity: 0.7;
+}
+.ps-rel {
+  position: relative;
+}
+.ps-row-tight {
+  display: flex;
+  gap: 4px;
+}
+.ps-row-gap-sm {
+  display: flex;
+  gap: 6px;
+}
+.ps-row-gap-md {
+  display: flex;
+  gap: 8px;
+}
+.ps-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.ps-row-sm-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.ps-row-wrap-sm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ps-row-wrap-grow {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+}
+.ps-flex-col-xs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ps-flex-col-tight {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ps-grid-3-md {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}

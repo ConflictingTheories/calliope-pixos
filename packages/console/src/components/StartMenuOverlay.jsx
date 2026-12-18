@@ -18,7 +18,6 @@ export function resolveThemePreset(manifest) {
 }
 
 /**
- * Renders the StartMenuOverlay component.
  * @param {{ manifest: Record<string, any>, unlockedCount?: number, disabled?: boolean, onStart: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -112,6 +111,9 @@ export default function StartMenuOverlay({
     setShowBriefing(v => !v);
   };
 
+  const activateItemRef = useRef(activateItem);
+  activateItemRef.current = activateItem;
+
   useEffect(() => {
     if (disabled) return undefined;
     const onKeyDown = e => {
@@ -123,10 +125,18 @@ export default function StartMenuOverlay({
         e.preventDefault();
         e.stopPropagation();
         setSelectedIndex(i => (i - 1 + items.length) % items.length);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedIndex(items.length - 1);
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
-        activateItem(selectedIndex);
+        activateItemRef.current(selectedIndex);
       } else if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -136,7 +146,7 @@ export default function StartMenuOverlay({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [disabled, items.length, selectedIndex, showBriefing, onStart]);
+  }, [disabled, items, selectedIndex, showBriefing, onStart]);
 
   return (
     <div

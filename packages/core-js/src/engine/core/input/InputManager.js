@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import Keyboard from './Keyboard.js';
 import Mouse from './Mouse.js';
@@ -289,6 +281,7 @@ export default class InputManager {
       return;
     }
 
+    const actionMenuOpen = Boolean(this.engine?.uiFocus?.isActionMenuOpen?.());
     const activeMode = this.engine?.modeManager?.getMode?.() || this.currentMode;
     const modeMappings =
       this.mappings[activeMode] || this.mappings[this.currentMode] || this.mappings['default'];
@@ -298,6 +291,18 @@ export default class InputManager {
     for (const action in actions) {
       const mapping = actions[action];
       if (!mapping) continue;
+      // While an action menu is open, suppress movement/attack/interact actions so
+      // menu navigation keys never leak into sprite movement or attacks.
+      if (
+        actionMenuOpen &&
+        action !== 'switch_unit' &&
+        action !== 'cam_left' &&
+        action !== 'cam_right'
+      ) {
+        this.actionStates[action] = false;
+        this.actionPressed[action] = false;
+        continue;
+      }
       let active = false;
 
       const checkKeyboard = key => {

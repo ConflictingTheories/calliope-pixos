@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – SpritzCut Language Definition
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – SpritzCut Language Definition
  * Monaco Editor language definition for the SpritzCut DSL (.pxc files).
  * This provides syntax highlighting for cutscene scripts.
  */

@@ -21,7 +21,6 @@ const ACTION_LABELS = {
 };
 
 /**
- * Renders the FirstCartridgeQuest component.
  * @param {{ quest: Record<string, any>, onDismiss: Function, onReset: Function, onAction: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */

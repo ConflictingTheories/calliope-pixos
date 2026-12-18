@@ -1,12 +1,13 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – NewFileDialog
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – NewFileDialog
  * Visual asset creation & import dialog supporting every PixoSpritz
  * asset type (maps + sidecars, sprites, tilesets, scripts, cutscenes,
- * modes, shaders, menus, RPG database, VFX, data, and binary imports).
+ * modes, shaders, menus, Game Database, VFX, data, and binary imports).
  */
 
 import { useState, useEffect, useRef } from 'react';
@@ -451,7 +452,7 @@ const TEMPLATES = [
   {
     value: 'rpg_db',
     shortLabel: 'RPG DB',
-    label: 'RPG Database (data/*.json)',
+    label: 'Game Database (data/*.json)',
     Icon: Database,
     desc: 'Classes, skills, items, or stages',
     placeholder: 'data/classes.json',
@@ -522,7 +523,6 @@ const BINARY_FOLDERS = [
 ];
 
 /**
- * Renders the NewFileDialog component.
  * @param {{ open: boolean, onClose: Function, onCreate: Function, onImportFiles: Function, initialTemplate?: string }} props - Component props.
  * @returns {JSX.Element|null}
  */

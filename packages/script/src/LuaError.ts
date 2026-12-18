@@ -1,6 +1,5 @@
 export class LuaError extends Error {
   /**
-   * Creates a new LuaError instance.
    * @param {string} message - Message.
    */
   public constructor(message: string) {

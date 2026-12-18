@@ -173,7 +173,6 @@ export const BYOC_TARGET_MODES = [
 /**
  * Gets role meta.
  * @param {string} roleId - Role ID.
- * @returns {*}
  */
 export function getRoleMeta(roleId) {
   return CHARACTER_ROLES.find(r => r.id === roleId) || CHARACTER_ROLES.find(r => r.id === 'npc');

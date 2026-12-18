@@ -1,5 +1,5 @@
 /**
- * Script boundary worker host — P4-07.
+ * Script boundary worker host
  *
  * Runs inside a Web Worker (no DOM, no document, no storage). Published
  * scripts execute here — never in the host realm — behind a message API:

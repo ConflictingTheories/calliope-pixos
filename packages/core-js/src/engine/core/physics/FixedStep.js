@@ -1,5 +1,5 @@
 /**
- * Fixed-step physics harness — P4-03.
+ * Fixed-step physics harness
  *
  * Separates the three phases the old `PhysicsManager.update(deltaTime)` fused:
  *
@@ -35,7 +35,6 @@ export function mulberry32(seed) {
 /**
  * Executes fnv1a.
  * @param {string} str - Str.
- * @returns {*}
  */
 function fnv1a(str) {
   let h = 0x811c9dc5;
@@ -50,7 +49,6 @@ function fnv1a(str) {
  * Deterministic state hash over physics bodies.
  * Rounds to 1e-6 to absorb float noise; sorts by stable body id when present.
  * @param {*} bodies - Bodies.
- * @returns {*}
  */
 export function hashState(bodies) {
   const parts = bodies.map(b => {

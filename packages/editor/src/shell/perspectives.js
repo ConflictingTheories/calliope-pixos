@@ -135,14 +135,14 @@ export const STUDIO_WORKSPACES = [
     label: 'Systems',
     band: 'narrative',
     perspective: 'story',
-    description: 'Systems & Database — State & World Database, classes, items & game modes',
-    defaultTool: 'rpg-database-editor',
+    description: 'Systems & Database — State & World Database, archetypes, items/parts & game modes',
+    defaultTool: 'game-database-editor',
     tools: [
       {
-        id: 'rpg-database-editor',
+        id: 'game-database-editor',
         label: 'Database',
         title: 'State & World Database',
-        hint: 'Flags, items, classes, skills, factions & saves',
+        hint: 'Flags, items/parts, archetypes, abilities, teams & saves',
       },
       {
         id: 'mode-editor',
@@ -236,7 +236,7 @@ const PERSPECTIVE_META = [
   {
     id: 'story',
     label: 'Story',
-    description: 'Cutscenes, VFX Timelines, RPG Database & Game Modes',
+    description: 'Cutscenes, VFX Timelines, Game Database & Game Modes',
     workspaces: ['story', 'systems'],
   },
   {
@@ -287,7 +287,7 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set([
   'geometry-editor',
   'cutscene-tool',
   'character-builder',
-  'rpg-database-editor',
+  'game-database-editor',
   'vfx-skill-editor',
   'menu-editor',
   'mode-editor',
@@ -301,6 +301,7 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set([
  * @returns {string}
  */
 export function normalizeToolId(toolId) {
+  if (toolId === 'rpg-database-editor') return 'game-database-editor';
   return toolId || 'world-overview';
 }
 

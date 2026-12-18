@@ -33,7 +33,6 @@ import {
 } from './GroupedEntityList.jsx';
 
 /**
- * Renders the MapLayerInspector component.
  * @param {{ editorMode: string, editorModeMachine: Record<string, any>, documentPath: string, entryName: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

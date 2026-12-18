@@ -45,13 +45,13 @@ describe('Studio UX & Workflow Regression Fixes', () => {
     const scrubber = container.querySelector('input[type="range"]');
     const playBtn = screen.getByRole('button', { name: 'Play' });
     expect(stage).toBeTruthy();
-    expect(stage.style.background).toContain('#0b1120');
-    expect(stage.style.boxShadow).toBe('var(--shadow-md)');
+    expect(stage.className).toContain('cutscene-player__stage');
     expect(container.querySelector('.platform')).toBeNull();
-    expect(dialogue.style.color).toBe('rgb(248, 250, 252)');
-    expect(controls.style.color).toBe('rgb(248, 250, 252)');
-    expect(scrubber.style.background).toBe('transparent');
+    expect(dialogue.className).toContain('cutscene-player__dialogue');
+    expect(controls.className).toContain('cutscene-player__controls');
+    expect(scrubber.className).toContain('cutscene-player__scrub-range');
     expect(playBtn.className).toContain('ps-btn-small');
+    expect(playBtn.className).toContain('cutscene-player__btn-play');
     expect(playBtn.className).not.toContain('ps-btn-sm ');
   });
 

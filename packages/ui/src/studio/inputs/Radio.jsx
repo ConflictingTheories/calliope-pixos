@@ -8,7 +8,6 @@ import './Radio.css';
 const RadioContext = createContext(null);
 
 /**
- * Renders the RadioGroup component.
  * @param {{ children: React.ReactNode, value: any, defaultValue: any, name: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -45,20 +44,29 @@ export function RadioGroup({
 }
 
 /**
- * Renders the Radio component.
  * @param {{ children: React.ReactNode, value: any, disabled?: boolean, className?: string, style: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */
-export function Radio({ children, value, disabled = false, className = '', style, ...props }) {
+export function Radio({
+  children,
+  value,
+  disabled = false,
+  className = '',
+  style,
+  checked: checkedProp,
+  name: nameProp,
+  onChange: onChangeProp,
+  ...props
+}) {
   const context = useContext(RadioContext);
-  const checked = context ? context.value === value : props.checked;
-  const name = context?.name || props.name;
+  const checked = context ? context.value === value : checkedProp;
+  const name = context?.name || nameProp;
 
   const handleChange = e => {
     if (context) {
       context.onChange(value, e);
     }
-    props.onChange?.(value, e);
+    onChangeProp?.(value, e);
   };
 
   const classes = ['px-radio', disabled && 'px-radio-disabled', className]
@@ -75,6 +83,7 @@ export function Radio({ children, value, disabled = false, className = '', style
         checked={checked}
         disabled={disabled}
         onChange={handleChange}
+        {...props}
       />
       <span className="px-radio-control" />
       {children && <span className="px-radio-label">{children}</span>}

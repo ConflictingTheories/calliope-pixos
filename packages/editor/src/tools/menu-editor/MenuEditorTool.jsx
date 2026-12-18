@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – MenuEditorTool
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – MenuEditorTool
  * Package-backed menu editor. Documents are JSON files that contain a
  * `menus` object (or a legacy single menu). Save routes through the
  * repository so unsaved-state tracking and the shell Save button work

@@ -1,14 +1,14 @@
 /*
- * ---------------------------------------------------------------
- *            PixoSpritz – Editor – CommandBus
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-04) Named command execution with undo/redo and transactions.
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – CommandBus
+ * Named command execution with undo/redo and transactions.
  * Every command declares: a unique name, preconditions, the set of
  * affected document IDs, and operation-specific do/undo functions.
  * No snapshots: undo applies the recorded inverse.
- *
  * Depends on P2-02 (ProjectStore) for document bookkeeping.  The
  * P1-04 seam (cross-track precondition helpers) is represented by
  * the optional `guards` registry — see `registerGuard`.
@@ -86,7 +86,7 @@ export class CommandBus {
   }
 
   /**
-   * Register (or unregister) a tab-scoped undo handler (ED-03).
+   * Register (or unregister) a tab-scoped undo handler.
    * Switching tabs via `setActiveUndoScope(tabId)` deterministically activates
    * that tab's handler without last-mounted-wins collisions.
    * @param {string} scopeId
@@ -162,7 +162,7 @@ export class CommandBus {
   }
 
   /**
-   * Return newest-first inspection entries for the global CommandBus stack (ED-03).
+   * Return newest-first inspection entries for the global CommandBus stack.
    * @returns {{ undo: any, redo: any }}
    */
   getStackEntries() {
@@ -347,14 +347,23 @@ export class CommandBus {
    * @returns {{ ok: boolean, reason: any }|{ ok: boolean }}
    */
   transaction(name, commands) {
+    const prevRedo = [...this.redoStack];
     const done = [];
     for (const command of commands) {
       const r = this.execute(command);
       if (!r.ok) {
-        for (const entry of done.reverse()) entry.command.undo(this.ctx(), entry.doResult);
-        // Remove the partial entries from the undo stack.
+        for (const entry of [...done].reverse()) {
+          entry.command.undo(this.ctx(), entry.doResult);
+          for (const docPath of entry.command.documents || []) {
+            const doc = this.store.getDocument(docPath);
+            if (doc) this.store.touchDocument(docPath, doc.data);
+          }
+        }
+        // Remove partial entries from the undo stack and restore prior redo stack.
         this.undoStack.splice(this.undoStack.length - done.length, done.length);
+        this.redoStack = prevRedo;
         this.emit('transaction-aborted', { name, reason: r.reason });
+        this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
         return { ok: false, reason: r.reason };
       }
       done.push({ command, doResult: r.result });
@@ -408,9 +417,9 @@ export class CommandBus {
   }
 
   /**
-   * Gets service.
-   * @param {string} name - Name.
-   * @returns {undefined}
+   * Returns a registered service by name, or undefined if not registered.
+   * @param {string} name - Service key.
+   * @returns {any}
    */
   getService(name) {
     if (!this.services) return undefined;
@@ -418,7 +427,7 @@ export class CommandBus {
   }
 
   /**
-   * Cross-tool asset navigation helper (ED-07).
+   * Cross-tool asset navigation helper.
    * Resolves a package path to its target tool via the registered opener
    * service or emits an `open-asset-reference` event so the EditorShell
    * routes directly to the owning editor tool.

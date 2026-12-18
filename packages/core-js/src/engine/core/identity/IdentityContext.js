@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import PermissionEvaluator from '../permissions/PermissionEvaluator.js';
 
@@ -117,7 +109,6 @@ export default class IdentityContext {
    * Capability gates still apply (mode + package permissions).
    * @param {string} mode - Mode.
    * @param {{ silent?: boolean }} [options] - Options object.
-   * @returns {*}
    */
   setMode(mode, { silent = false } = {}) {
     if (!Object.values(IdentityModes).includes(mode)) {
@@ -170,7 +161,6 @@ export default class IdentityContext {
    * Full gate: mode capability AND package permission.
    * e.g. canMergeWorld(manifest) = mode allows 'merge' AND package allows this identity.
    * @param {Record<string, any>} manifest - Manifest.
-   * @returns {*}
    */
   canMergeWorld(manifest) {
     return this.can('merge') && this.permissions.canMerge(manifest);
@@ -179,7 +169,6 @@ export default class IdentityContext {
   /**
    * Checks whether fork package.
    * @param {Record<string, any>} manifest - Manifest.
-   * @returns {*}
    */
   canForkPackage(manifest) {
     return this.can('fork') && this.permissions.canFork(manifest);
@@ -188,7 +177,6 @@ export default class IdentityContext {
   /**
    * Checks whether host session.
    * @param {Record<string, any>} manifest - Manifest.
-   * @returns {*}
    */
   canHostSession(manifest) {
     // Hosting is a mode capability; joining is gated by package liveSession policy
@@ -198,7 +186,6 @@ export default class IdentityContext {
   /**
    * Checks whether join session.
    * @param {Record<string, any>} manifest - Manifest.
-   * @returns {*}
    */
   canJoinSession(manifest) {
     return this.permissions.canJoinLiveSession(manifest);
@@ -206,7 +193,6 @@ export default class IdentityContext {
 
   /**
    * Checks whether commentate.
-   * @returns {*}
    */
   canCommentate() {
     return this.can('commentate');
@@ -214,7 +200,6 @@ export default class IdentityContext {
 
   /**
    * Checks whether live art.
-   * @returns {*}
    */
   canLiveArt() {
     return this.can('live-art') || this.can('build');

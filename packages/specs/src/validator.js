@@ -1,5 +1,5 @@
 /**
- * PixoSpritz package validator — P1-03.
+ * PixoSpritz package validator
  *
  * Compiles the JSON schemas in `../formats/*.schema.json` into validator
  * functions exposing validateManifest / validateMap / validateSave /

@@ -1,5 +1,5 @@
 /**
- * Published-script trust policy — P4-06 (DECIDED: sandbox-by-default).
+ * Published-script trust policy (DECIDED: sandbox-by-default).
  *
  * Kyle's decision (2026-10-06): all published spritz scripts run inside the
  * ScriptBoundary worker sandbox with default-deny capabilities. There is no

@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Generator - Asset Orchestrator
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Asset Orchestrator
  * Orchestrates the generation of complete asset packages,
  * handling dependencies, file linking, and proper placement
  * in the package structure.
@@ -64,7 +65,6 @@ export const GenerationStatus = {
  */
 export class AssetOrchestrator {
   /**
-   * Creates a new AssetOrchestrator instance.
    * @param {{ writeFile?: any, onProgress?: Function, onStatusChange?: Function, assembledContext?: any, [key: string]: any }} [options] - Options.
    */
   constructor(options = {}) {

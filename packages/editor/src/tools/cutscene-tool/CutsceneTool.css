@@ -373,7 +373,7 @@
 }
 
 .storyboard-card__type-badge {
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -598,7 +598,7 @@
 }
 
 .storyboard-cmd-group {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -615,4 +615,93 @@
   font-size: 10px;
   font-weight: 500;
   transition: all 0.15s;
+}
+
+.cutscene-tool__speed-slider {
+  width: 80px;
+}
+
+.cutscene-tool__auto-checkbox {
+  margin: 0;
+}
+
+.cutscene-tool__spinner {
+  animation: spin 1s linear infinite;
+}
+
+.cutscene-tool__mode-nav {
+  margin-bottom: 0;
+}
+
+.cutscene-tool__mode-nav .cutscene-tool__mode-item {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+.cutscene-tool__monaco-loading {
+  padding: 1rem;
+  color: var(--color-text-secondary);
+}
+
+.cutscene-tool__save-btn {
+  flex: 1;
+}
+
+.storyboard-accent--dialogue {
+  color: var(--color-text-primary);
+}
+
+.storyboard-accent--cutin,
+.storyboard-accent--action,
+.storyboard-accent--comment {
+  color: var(--color-text-secondary);
+}
+
+.storyboard-accent--wait {
+  color: var(--color-warning);
+}
+
+.storyboard-card__icon {
+  display: inline-flex;
+}
+
+.storyboard-card__placeholder {
+  opacity: 0.5;
+  font-style: italic;
+}
+
+.storyboard-card__placeholder-muted {
+  opacity: 0.5;
+}
+
+.storyboard-card__expr {
+  font-size: 12px;
+}
+
+.storyboard-card__wait {
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.storyboard-card__mono--comment {
+  color: var(--color-text-tertiary);
+  font-style: italic;
+}
+
+.storyboard-portrait-label {
+  min-width: 54px;
+}
+
+.storyboard-wait-readout {
+  color: var(--color-warning);
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 40px;
+  text-align: right;
+}
+
+.storyboard-field-input--italic {
+  font-style: italic;
 }

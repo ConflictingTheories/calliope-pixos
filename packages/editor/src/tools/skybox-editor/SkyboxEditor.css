@@ -121,7 +121,9 @@
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.12s ease;
+  transition:
+    border-color 0.15s ease,
+    transform 0.12s ease;
 }
 
 .ps-skybox-editor__preset-card:hover {

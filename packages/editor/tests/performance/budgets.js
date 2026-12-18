@@ -1,15 +1,15 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – Performance budgets
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P3-11) The perf harness lives under editor/tests/performance/.
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Performance budgets
+ * The perf harness lives under editor/tests/performance/.
  * Budgets are generous wall-clock ceilings for regression
  * detection on CI hardware — not absolute targets.  A test fails
  * only when an operation blows its budget by a clear margin, so
  * normal machine variance does not flake the suite.
- *
  * To run:  npx vitest run tests/performance
  */
 

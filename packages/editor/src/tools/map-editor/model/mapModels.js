@@ -20,7 +20,6 @@ const FORMAT_PRIORITY = { glb: 3, gltf: 2, obj: 1, sprite: 0 };
  * `type` matches the engine ObjectLoader contract:
  *   models/<type>.{glb,gltf,obj}  or  sprites/<type>.json
  * @param {Array} [entries] - Entries.
- * @returns {*}
  */
 export function discoverPackageModels(entries = []) {
   const mtlByDirAndStem = new Map();

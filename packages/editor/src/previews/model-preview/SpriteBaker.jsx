@@ -66,7 +66,6 @@ function canvasToBlob(canvas) {
 }
 
 /**
- * Renders the SpriteBaker component.
  * @param {{ initialModelUrl?: string, initialModelName?: string, initialMtlContent?: string, initialTextures?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -901,7 +900,7 @@ export default function SpriteBaker({
               </label>
               {parsedAsset && (
                 <div className="sprite-baker__modular-box">
-                  <div className="sprite-baker__row" style={{ justifyContent: 'space-between' }}>
+                  <div className="sprite-baker__row sprite-baker__row--between">
                     <strong>Modular 3D Overlays</strong>
                     <div className="sprite-baker__presets">
                       <button
@@ -975,10 +974,7 @@ export default function SpriteBaker({
                     <div className="sprite-baker__parts-list">
                       {attachments.map(att => (
                         <div key={att.id} className="sprite-baker__att-row">
-                          <div
-                            className="sprite-baker__row"
-                            style={{ justifyContent: 'space-between' }}
-                          >
+                          <div className="sprite-baker__row sprite-baker__row--between">
                             <label className="sprite-baker__check">
                               <input
                                 type="checkbox"
@@ -1241,7 +1237,7 @@ export default function SpriteBaker({
                       <span>
                         {clip}
                         {mapped && mapped.action !== clip.toLowerCase() ? (
-                          <em style={{ opacity: 0.65, marginLeft: 4 }}>→ {mapped.action}</em>
+                          <em className="sprite-baker__clip-alias">→ {mapped.action}</em>
                         ) : null}
                       </span>
                     </label>
@@ -1372,29 +1368,19 @@ export default function SpriteBaker({
               </div>
             </div>
           )}
-          <div style={{ display: activeTab === 'blender' ? 'none' : 'contents' }}>
+          <div
+            className={`sprite-baker__stage-contents${activeTab === 'blender' ? ' is-hidden' : ''}`}
+          >
             <div className="sprite-baker__viewport ps-rel">
               {parsedAsset ? (
                 <>
                   <canvas
                     ref={canvasRef}
-                    style={{ width: '100%', height: '100%', display: 'block', cursor: 'grab' }}
+                    className="sprite-baker__canvas"
                     aria-label={`3D preview of ${modelName || spriteId}`}
                   />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 8,
-                      left: 8,
-                      right: 8,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 8,
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+                  <div className="sprite-baker__hud">
+                    <div className="sprite-baker__hud-controls">
                       {availableClips.length > 0 && (
                         <>
                           <Button
@@ -1405,11 +1391,10 @@ export default function SpriteBaker({
                             {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
                           </Button>
                           <select
-                            className="ps-input"
+                            className="ps-input sprite-baker__clip-select"
                             aria-label="Preview animation clip"
                             value={previewClip}
                             onChange={e => setPreviewClip(e.target.value)}
-                            style={{ padding: '2px 6px', fontSize: 11 }}
                           >
                             {availableClips.map(c => (
                               <option key={c} value={c}>
@@ -1420,15 +1405,7 @@ export default function SpriteBaker({
                         </>
                       )}
                     </div>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        padding: '2px 8px',
-                        borderRadius: 4,
-                        background: 'rgba(12,14,20,0.72)',
-                        color: 'var(--color-text-secondary)',
-                      }}
-                    >
+                    <span className="sprite-baker__hud-hint">
                       Drag to orbit · Scroll to zoom · WebGL2 Offline
                     </span>
                   </div>
@@ -1441,11 +1418,7 @@ export default function SpriteBaker({
                     Drop or select any rigged 3D character (e.g. Kenney Mini Characters GLB +
                     colormap.png) to preview and bake offline into an 2.5HD sprite sheet.
                   </span>
-                  {loadError && (
-                    <span style={{ color: 'var(--color-danger-text)', fontSize: 11 }}>
-                      {loadError}
-                    </span>
-                  )}
+                  {loadError && <span className="sprite-baker__error">{loadError}</span>}
                   <Button
                     appearance="primary"
                     size="sm"
@@ -1473,7 +1446,7 @@ export default function SpriteBaker({
                   <img
                     src={bakedDataUrl}
                     alt={`Baked sprite sheet for ${spriteId}`}
-                    style={{ imageRendering: 'pixelated' }}
+                    className="sprite-baker__pixelated"
                   />
                 </div>
                 {bakedLayerResults.length > 1 && (
@@ -1486,7 +1459,7 @@ export default function SpriteBaker({
                         <img
                           src={layer.dataUrl}
                           alt={`Layer ${layer.slot}`}
-                          style={{ imageRendering: 'pixelated' }}
+                          className="sprite-baker__pixelated"
                         />
                       </div>
                     ))}

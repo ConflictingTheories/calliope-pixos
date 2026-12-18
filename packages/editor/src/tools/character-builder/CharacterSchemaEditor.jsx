@@ -7,7 +7,6 @@ import { Button, Input } from '@pixospritz/ui';
 import { BYOC_TARGET_MODES, PLAYER_PARTY_MODES } from './characterModel.js';
 
 /**
- * Renders the CharacterSchemaEditor component.
  * @param {{ schema: Record<string, any>, schemaDirty: boolean, onMutateSchema: Function, onSaveSchema: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -380,7 +379,7 @@ export function CharacterSchemaEditor({
               variant="primary"
               onClick={() => onOpenAsset('data/statuses.json')}
             >
-              Edit Statuses in RPG Database →
+              Edit Modifiers in Game Database →
             </Button>
           )}
         </div>

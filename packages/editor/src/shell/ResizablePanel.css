@@ -32,7 +32,20 @@
   cursor: ew-resize;
   background: transparent;
   z-index: 5;
-  transition: background 0.15s ease;
+  transition: background var(--transition-fast, 110ms ease);
+}
+
+.resizable-panel__handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 28px;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  transform: translate(-50%, -50%);
+  transition: background var(--transition-fast, 110ms ease);
 }
 
 .resizable-panel__handle--right {
@@ -44,6 +57,14 @@
 }
 
 .resizable-panel__handle:hover,
-.resizable-panel__handle.is-dragging {
-  background: var(--color-border-strong);
+.resizable-panel__handle.is-dragging,
+.resizable-panel__handle:focus-visible {
+  background: var(--color-brand-secondary-muted);
+  outline: none;
+}
+
+.resizable-panel__handle:hover::after,
+.resizable-panel__handle.is-dragging::after,
+.resizable-panel__handle:focus-visible::after {
+  background: var(--color-brand-secondary);
 }

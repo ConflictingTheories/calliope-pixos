@@ -13,25 +13,8 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
   const emitter = data?.tileEmitters?.[selectedTexture];
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-        marginTop: 8,
-        fontSize: 11,
-      }}
-    >
-      <div
-        style={{
-          border: '1px solid var(--color-border-subtle)',
-          borderRadius: 6,
-          padding: 6,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}
-      >
+    <div className="ps-tileset-vfx__panel">
+      <div className="ps-tileset-vfx__card">
         <label className="ps-row-sm">
           <input
             type="checkbox"
@@ -49,7 +32,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
           <span>Self-Illuminated (Emissive Glow)</span>
         </label>
         {Boolean(emissiveVal) && (
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <label className="ps-tileset-vfx__field">
             <span>
               Glow Intensity:{' '}
               <strong>{Number(emissiveVal === true ? 1 : emissiveVal).toFixed(2)}</strong>
@@ -76,16 +59,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
         )}
       </div>
 
-      <div
-        style={{
-          border: '1px solid var(--color-border-subtle)',
-          borderRadius: 6,
-          padding: 6,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}
-      >
+      <div className="ps-tileset-vfx__card">
         <label className="ps-row-sm">
           <input
             type="checkbox"
@@ -148,7 +122,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
                 }}
               />
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+            <div className="ps-tileset-vfx__grid-3">
               <label>
                 <span>Radius</span>
                 <input
@@ -242,7 +216,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
               <span>Torch / Flame Flicker</span>
             </label>
             {light.flicker && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+              <div className="ps-tileset-vfx__grid-2">
                 <label>
                   <span>Flicker Speed</span>
                   <input
@@ -303,16 +277,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
         )}
       </div>
 
-      <div
-        style={{
-          border: '1px solid var(--color-border-subtle)',
-          borderRadius: 6,
-          padding: 6,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}
-      >
+      <div className="ps-tileset-vfx__card">
         <label className="ps-row-sm">
           <input
             type="checkbox"
@@ -333,7 +298,7 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
           <span>Attached Particle Emitter</span>
         </label>
         {emitter && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 68px', gap: 4 }}>
+          <div className="ps-tileset-vfx__emitter-grid">
             <label>
               <span>Preset</span>
               <select

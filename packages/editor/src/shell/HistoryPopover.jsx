@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *         PixoSpritz – Editor – Unified History Popover (ED-03)
+ *         PixoSpritz – Editor – Unified History Popover
  * ---------------------------------------------------------------
  * Surfaces all three undo/redo scopes in one inspectable panel:
  *   1. Active Tool (tab-scoped)
@@ -19,7 +19,6 @@ import { Button } from '@pixospritz/ui';
 const MAX_VISIBLE_ENTRIES = 6;
 
 /**
- * Renders the ScopeSection component.
  * @param {{ title: string, scopeKey: string, undoEntries: Array<any>, redoEntries: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -112,7 +111,6 @@ ScopeSection.propTypes = {
 };
 
 /**
- * Renders the HistoryPopover component.
  * @param {{ disabled?: boolean, historyStacks?: Record<string, any>, onUndoScope?: Function, onRedoScope?: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */

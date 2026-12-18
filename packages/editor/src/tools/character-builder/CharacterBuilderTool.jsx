@@ -29,6 +29,8 @@ import {
 import { compositeLayersToCanvas } from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
 import { Button, Input } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { readZipEntryData } from '../../shell/zipEntryData.js';
 import { buildAvatarDocumentFromSheet, exportAvatarArchive } from './exportAvatarBundle.js';
 import { getRoleMeta, inferCharacterRole, normalizePlayerConfig } from './characterModel.js';
@@ -220,7 +222,6 @@ async function readZipImage(zip, srcPath, cache) {
 }
 
 /**
- * Renders the CharacterBuilderTool component.
  * @param {{ documentPath?: string, filePath?: string, initialContent?: string, zip?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -238,6 +239,7 @@ export default function CharacterBuilderTool({
   onOpenTool = null,
   onSelectCharacter = null,
   onOpenAvatarHub = null,
+  onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
   const isStandaloneSchema = Boolean(
@@ -252,9 +254,31 @@ export default function CharacterBuilderTool({
   const [skillsCatalog, setSkillsCatalog] = useState([]);
   const [rosterEntries, setRosterEntries] = useState([]);
   const [linkedMaps, setLinkedMaps] = useState([]);
-  const [charData, setCharData] = useState(() =>
-    createDefaultCharacter(resolveCharacterSchema('classic-rpg'))
+  const charHistory = useUndoHistory(
+    createDefaultCharacter(resolveCharacterSchema('classic-rpg')),
+    { debounceMs: 250 }
   );
+  const charData = charHistory.current;
+  const setCharData = useCallback(
+    next => {
+      charHistory.reset(typeof next === 'function' ? next(charHistory.current) : next);
+    },
+    [charHistory]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: charData?.name ? `Character: ${charData.name}` : 'Character Designer',
+    canUndo: charHistory.canUndo,
+    canRedo: charHistory.canRedo,
+    undoLabel: charHistory.canUndo ? 'Character edit' : null,
+    redoLabel: charHistory.canRedo ? 'Character edit' : null,
+    undo: () => {
+      if (charHistory.undo()) setDirty(true);
+    },
+    redo: () => {
+      if (charHistory.redo()) setDirty(true);
+    },
+  });
   const [spriteDefs, setSpriteDefs] = useState({});
   const [dirty, setDirty] = useState(false);
   const [schemaDirty, setSchemaDirty] = useState(false);
@@ -464,10 +488,16 @@ export default function CharacterBuilderTool({
     return keys.length > 0 ? keys : ['idle', 'walk', 'attack'];
   }, [baseSpriteDef]);
 
-  const mutateChar = useCallback(updater => {
-    setCharData(prev => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }));
-    setDirty(true);
-  }, []);
+  const mutateChar = useCallback(
+    updater => {
+      charHistory.commit(
+        prev => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }),
+        { debounced: true }
+      );
+      setDirty(true);
+    },
+    [charHistory]
+  );
 
   // Persist manifest.player updates cleanly
   const handleSavePlayerConfig = useCallback(
@@ -1064,11 +1094,11 @@ export default function CharacterBuilderTool({
     const onShellSave = e => {
       const targetTab = e?.detail?.tabId;
       if (targetTab && targetTab !== activeTabDocPath) return;
-      if (schemaDirty) {
-        void handleSaveSchemaOnly();
-      }
-      if (dirty) {
-        void handleSaveCharacter();
+      const tasks = [];
+      if (schemaDirty) tasks.push(Promise.resolve(handleSaveSchemaOnly()));
+      if (dirty) tasks.push(Promise.resolve(handleSaveCharacter()));
+      if (tasks.length && Array.isArray(e?.detail?.promises)) {
+        e.detail.promises.push(Promise.all(tasks));
       }
     };
     document.addEventListener('px:shell-save', onShellSave);
@@ -1634,7 +1664,7 @@ export default function CharacterBuilderTool({
                     {itemsCatalog.length === 0 && (
                       <p className="char-builder__hint">
                         Add items with <code>equipSlot</code> &amp; <code>overlayLayer</code> in{' '}
-                        <code>data/items.json</code> via the RPG Database Editor to equip them here.
+                        <code>data/items.json</code> via the Game Database Editor to equip them here.
                       </p>
                     )}
                   </section>
@@ -1817,7 +1847,7 @@ export default function CharacterBuilderTool({
                             e.target.value = '';
                           }}
                         >
-                          <option value="">+ Assign skill from RPG Database…</option>
+                          <option value="">+ Assign skill from Game Database…</option>
                           {skillsCatalog.map(sk => (
                             <option key={sk.id} value={sk.id}>
                               {sk.name || sk.id} ({sk.element || 'none'})
@@ -1886,4 +1916,5 @@ CharacterBuilderTool.propTypes = {
   onOpenTool: PropTypes.func,
   onSelectCharacter: PropTypes.func,
   onOpenAvatarHub: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };

@@ -37,7 +37,6 @@ class Table {
   public values: LuaType[] = [];
   public metatable: Table | null = null;
   /**
-   * Creates a new Table instance.
    * @param {Record<string, LuaType> | LuaType[] | ((t: Table) => void)} initialiser - Initialiser.
    */
   public constructor(initialiser?: Record<string, LuaType> | LuaType[] | ((t: Table) => void)) {

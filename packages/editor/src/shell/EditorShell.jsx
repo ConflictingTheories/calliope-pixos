@@ -1,15 +1,16 @@
 /*
- * ---------------------------------------------------------------
- *             PixoSpritz – Editor – EditorShell Layout
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – EditorShell Layout
  * Canonical PixoSpritz editing workspace:
- *   • Left Icon Rail (vector tools) + Collapsible Asset Catalog (with thumbnails)
- *   • Center Header + Document Tabs + Full-Bleed Tool Stage
- *   • Right Context-Aware Inspector (preview, wiring, quick actions, issues)
- *   • Bottom Tabbed Diagnostics Dock (Console + clickable Problems)
- *   • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
+ * • Left Icon Rail (vector tools) + Collapsible Asset Catalog (with thumbnails)
+ * • Center Header + Document Tabs + Full-Bleed Tool Stage
+ * • Right Context-Aware Inspector (preview, wiring, quick actions, issues)
+ * • Bottom Tabbed Diagnostics Dock (Console + clickable Problems)
+ * • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react';
@@ -57,6 +58,7 @@ import {
 } from '../shared/utils/uiSfx.js';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
+import ResizablePanel from './ResizablePanel.jsx';
 import ConsolePanel from '../tools/script-editor/ConsolePanel.jsx';
 import ToolCoach from './ToolCoach.jsx';
 import HistoryPopover from './HistoryPopover.jsx';
@@ -66,10 +68,12 @@ import {
   isWorkspaceToolId,
   normalizeToolId,
 } from './perspectives.js';
+import { resolveToolForFile } from './toolRegistry.js';
+import { ARM_MAX_PACKAGE_BYTES } from '../core/validation/preflightValidator.js';
 
 /**
- * Formats bytes.
- * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+ * Formats a byte count into a human-readable KB/MB string.
+ * @param {number} bytes - Byte count.
  * @returns {string|null}
  */
 function formatBytes(bytes) {
@@ -80,7 +84,6 @@ function formatBytes(bytes) {
 }
 
 /**
- * Renders the EditorShell component.
  * @param {{ children: React.ReactNode, className?: string, project: Record<string, any>, onSave: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -211,11 +214,9 @@ export default function EditorShell({
     };
   }, []);
 
-  const autoOpenedInspectorRef = useRef(false);
   useEffect(() => {
     // A tool that owns its inspector must never be shadowed by the shell inspector.
     if (!toolOwnsInspector) return;
-    autoOpenedInspectorRef.current = false;
     setInspectorOpen(false);
   }, [toolOwnsInspector]);
 
@@ -226,7 +227,6 @@ export default function EditorShell({
     if (lastSelectedRef.current === undefined) {
       lastSelectedRef.current = selected;
       if (!isNarrow) {
-        autoOpenedInspectorRef.current = true;
         setInspectorOpen(true);
       }
       return;
@@ -234,7 +234,6 @@ export default function EditorShell({
     if (selected === lastSelectedRef.current) return;
     lastSelectedRef.current = selected;
     if (isNarrow) onToggleAssets?.(false);
-    autoOpenedInspectorRef.current = true;
     setInspectorOpen(true);
   }, [project?.selectedAssetId, isNarrow, onToggleAssets, toolOwnsInspector]);
 
@@ -250,7 +249,6 @@ export default function EditorShell({
   const handleInspectorVisibility = useCallback(
     nextOpen => {
       const shouldOpen = typeof nextOpen === 'boolean' ? nextOpen : !inspectorOpen;
-      autoOpenedInspectorRef.current = false;
       if (isNarrow && shouldOpen) handleAssetsVisibility(false);
       setInspectorOpen(shouldOpen);
     },
@@ -428,7 +426,12 @@ export default function EditorShell({
   }
   const activeWorkspace = matchedWorkspace || lastWorkspaceRef.current;
   const canonicalActiveTool = normalizeToolId(activeTool);
-  const openToolIds = new Set(tabs.map(t => t.id));
+  const openToolIds = new Set(
+    tabs.flatMap(t => {
+      const resolved = resolveToolForFile(t.id);
+      return resolved ? [t.id, resolved.id] : [t.id];
+    })
+  );
 
   return (
     <div className={`editor-shell ${className}`.trim()}>
@@ -537,6 +540,7 @@ export default function EditorShell({
               placement="bottom"
             >
               <Button
+                className="editor-shell__undo-btn"
                 appearance="subtle"
                 size="sm"
                 onClick={() => {
@@ -544,7 +548,7 @@ export default function EditorShell({
                   onUndo();
                 }}
                 disabled={!zip || !canUndo}
-                title="Undo (Ctrl+Z)"
+                title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
                 aria-label={`Undo${undoLabel ? `: ${undoLabel}` : ''}`}
               >
                 <Undo size={14} aria-hidden="true" />
@@ -559,6 +563,7 @@ export default function EditorShell({
               placement="bottom"
             >
               <Button
+                className="editor-shell__undo-btn"
                 appearance="subtle"
                 size="sm"
                 onClick={() => {
@@ -566,7 +571,7 @@ export default function EditorShell({
                   onRedo();
                 }}
                 disabled={!zip || !canRedo}
-                title="Redo (Ctrl+Shift+Z)"
+                title={redoLabel ? `Redo: ${redoLabel} (Ctrl+Shift+Z)` : 'Redo (Ctrl+Shift+Z)'}
                 aria-label={`Redo${redoLabel ? `: ${redoLabel}` : ''}`}
               >
                 <Redo size={14} aria-hidden="true" />
@@ -658,6 +663,26 @@ export default function EditorShell({
                   className="editor-shell__overflow-menu__items"
                   role="menu"
                   aria-label="More editor actions"
+                  onKeyDown={e => {
+                    const items = Array.from(
+                      e.currentTarget.querySelectorAll('[role="menuitem"]:not(:disabled)')
+                    );
+                    if (items.length === 0) return;
+                    const idx = items.indexOf(document.activeElement);
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      items[(idx + 1 + items.length) % items.length]?.focus();
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      items[(idx - 1 + items.length) % items.length]?.focus();
+                    } else if (e.key === 'Home') {
+                      e.preventDefault();
+                      items[0]?.focus();
+                    } else if (e.key === 'End') {
+                      e.preventDefault();
+                      items[items.length - 1]?.focus();
+                    }
+                  }}
                 >
                   {onOpenPackage && (
                     <Button
@@ -967,25 +992,23 @@ export default function EditorShell({
         </nav>
 
         {/* Left Collapsible: Assets Panel */}
-        {assetsOpen && (
+        {assetsOpen && isNarrow && (
           <aside
             className="editor-shell__assets"
             id="editor-assets-panel"
             aria-label="Project assets"
-            role={isNarrow ? 'dialog' : undefined}
+            role="dialog"
           >
-            {isNarrow && (
-              <div className="editor-shell__drawer-switch">
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  onClick={() => handleInspectorVisibility(true)}
-                  aria-expanded={false}
-                >
-                  Switch to inspector
-                </Button>
-              </div>
-            )}
+            <div className="editor-shell__drawer-switch">
+              <Button
+                appearance="subtle"
+                size="sm"
+                onClick={() => handleInspectorVisibility(true)}
+                aria-expanded={false}
+              >
+                Switch to inspector
+              </Button>
+            </div>
             <AssetCatalog
               categories={project?.assetCategories ?? []}
               recentPaths={recentPaths}
@@ -1001,6 +1024,36 @@ export default function EditorShell({
               onDropFiles={onAssetsDropFiles}
             />
           </aside>
+        )}
+        {assetsOpen && !isNarrow && (
+          <ResizablePanel
+            id="shell-assets"
+            initialWidth={248}
+            minWidth={190}
+            maxWidth={420}
+            handleSide="right"
+          >
+            <aside
+              className="editor-shell__assets editor-shell__assets--resizable"
+              id="editor-assets-panel"
+              aria-label="Project assets"
+            >
+              <AssetCatalog
+                categories={project?.assetCategories ?? []}
+                recentPaths={recentPaths}
+                selectedId={project?.selectedAssetId ?? null}
+                thumbnails={thumbnails}
+                issuesByPath={issuesByPath}
+                onSelect={onAssetSelect}
+                onAdd={onAssetAdd}
+                onImport={onAssetImport}
+                onDelete={onAssetDelete}
+                onOpenLink={onAssetLink}
+                onClose={onToggleAssets ? () => handleAssetsVisibility(false) : undefined}
+                onDropFiles={onAssetsDropFiles}
+              />
+            </aside>
+          </ResizablePanel>
         )}
 
         {/* Center: Main Workspace (tool content + tabs) */}
@@ -1402,10 +1455,10 @@ export default function EditorShell({
           </span>
           {zip && cartridgeBytes ? (
             <span
-              className={`editor-shell__statusbar__item${cartridgeBytes > 56 * 1024 * 1024 ? ' is-warn' : ''}`}
-              title={`Last exported cartridge size (${Math.min(100, Math.round((cartridgeBytes / (64 * 1024 * 1024)) * 100))}% of 64 MB ARM handheld budget)`}
+              className={`editor-shell__statusbar__item${cartridgeBytes > ARM_MAX_PACKAGE_BYTES * 0.875 ? ' is-warn' : ''}`}
+              title={`Last exported cartridge size (${Math.min(100, Math.round((cartridgeBytes / ARM_MAX_PACKAGE_BYTES) * 100))}% of ${Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB ARM handheld budget)`}
             >
-              Cartridge: {formatBytes(cartridgeBytes)} / 64 MB
+              Cartridge: {formatBytes(cartridgeBytes)} / {Math.round(ARM_MAX_PACKAGE_BYTES / (1024 * 1024))} MB
             </span>
           ) : null}
           {zip && onToggleAutosave && (

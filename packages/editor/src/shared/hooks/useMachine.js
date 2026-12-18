@@ -1,16 +1,16 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Shared Hook – useMachine
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Shared Hook – useMachine
  * React hook that binds a state-machine instance to a component.
  * Forces a re-render on every transition so the UI always reflects
  * the current state and context.
- *
  * @param {import('../stateMachine.js').ReturnType<typeof createMachine>} machine
  * @returns {{state:string, context:Object, send:Function, canSend:Function,
- *            matches:Function, setContext:Function, toJSON:Function}}
+ * matches:Function, setContext:Function, toJSON:Function}}
  */
 
 import { useState, useEffect, useCallback } from 'react';

@@ -7,7 +7,6 @@ import PropTypes from 'prop-types';
 import './SelectPicker.css';
 
 /**
- * Renders the SelectPicker component.
  * @param {{ data?: Array<any>, value: any, defaultValue: any, placeholder?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -243,7 +242,7 @@ export function SelectPicker({
       </div>
 
       {isOpen && (
-        <div className="px-select-picker-menu">
+        <div className={`px-select-picker-menu px-select-picker-menu--${placement}`}>
           {searchable && (
             <div className="px-select-picker-search">
               <input

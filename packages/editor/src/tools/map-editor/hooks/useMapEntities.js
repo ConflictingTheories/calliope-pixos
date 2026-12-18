@@ -166,7 +166,6 @@ export function useMapEntities({
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {*} [presetOverride] - Preset override.
-   * @returns {*}
    */
   function snapForCell(x, y, presetOverride = null) {
     const cellAttr = attributes?.[y]?.[x];

@@ -1,14 +1,14 @@
 /*
- * ---------------------------------------------------------------
- *          PixoSpritz – Editor – DocumentRegistry
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-03) Typed document adapters, registered by declared document
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – DocumentRegistry
+ * Typed document adapters, registered by declared document
  * kind.  Each adapter provides load / migrate / validate /
  * serialize.  Unknown kinds fall back to a raw passthrough adapter
  * so unfamiliar files remain inspectable instead of crashing tools.
- *
  * Document kinds used by the editor: map, tileset, sprite, script,
  * cutscene, image, audio, geometry, json, text, unknown.
  */
@@ -27,13 +27,11 @@ const passthroughAdapter = {
   /**
    * Loads the resource.
    * @param {string} raw - Raw.
-   * @returns {*}
    */
   load: raw => (typeof raw === 'string' ? raw : raw),
   /**
    * Handles migrate.
    * @param {Object} data - Data.
-   * @returns {*}
    */
   migrate: data => data,
   /**
@@ -44,15 +42,11 @@ const passthroughAdapter = {
   /**
    * Executes constructor.
    * @param {string} data - Data.
-   * @returns {*}
    */
   serialize: data => (typeof data === 'string' ? data : data),
 };
 
 export class DocumentRegistry {
-  /**
-   * Creates a new DocumentRegistry instance.
-   */
   constructor() {
     /** @type {Map<string, DocumentAdapter>} */
     this.adapters = new Map();
@@ -99,7 +93,6 @@ export class DocumentRegistry {
   /**
    * Executes adapter for.
    * @param {string} kind - Kind.
-   * @returns {*}
    */
   adapterFor(kind) {
     return this.adapters.get(kind) || passthroughAdapter;
@@ -124,7 +117,6 @@ export class DocumentRegistry {
    * @param {string} kind - Kind.
    * @param {Object} data - Data.
    * @param {string} [path] - Path.
-   * @returns {*}
    */
   serializeDocument(kind, data, path = '') {
     return this.adapterFor(kind).serialize(data, path);
@@ -135,7 +127,6 @@ export class DocumentRegistry {
    * @param {string} kind - Kind.
    * @param {Object} data - Data.
    * @param {string} [path] - Path.
-   * @returns {*}
    */
   validateDocument(kind, data, path = '') {
     return this.adapterFor(kind).validate(data, path);
@@ -183,7 +174,6 @@ function issuesWarning(message, at) {
 /**
  * Register the editor's built-in document kinds.
  * @param {*} registry - Registry.
- * @returns {*}
  */
 export function registerBuiltins(registry) {
   registry.register(
@@ -336,7 +326,6 @@ export function registerBuiltins(registry) {
 
 /**
  * Creates default registry.
- * @returns {*}
  */
 export function createDefaultRegistry() {
   return registerBuiltins(new DocumentRegistry());

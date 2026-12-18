@@ -6,7 +6,6 @@ export class Scope {
   private readonly _variables: Record<string, LuaType>;
 
   /**
-   * Creates a new Scope instance.
    * @param {*} [variables] - Variables.
    */
   public constructor(variables = Object.create(null)) {

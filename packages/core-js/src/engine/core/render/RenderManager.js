@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 // Absolute imports
 import {
@@ -246,7 +238,7 @@ export default class RenderManager {
     /** @type {import('../index.js').SpritzGame} */
     const { spritz, gl } = this.engine;
 
-    // Context loss/recovery instrumentation (P4-05). GPU resources must be
+    // Context loss/recovery instrumentation. GPU resources must be
     // re-created after a restore; the counters make silent losses visible.
     if (gl.canvas && typeof gl.canvas.addEventListener === 'function') {
       if (this._contextCanvas && this._onContextLost) {
@@ -1036,7 +1028,7 @@ export default class RenderManager {
   };
 
   /**
-   * Snapshot of render resource counters (P4-05). Safe to call every frame
+   * Snapshot of render resource counters. Safe to call every frame
    * for the dev HUD; the returned object is a copy.
    * @returns {object} stats snapshot including per-frame debug counters
    */
@@ -1096,7 +1088,7 @@ export default class RenderManager {
   };
 
   /**
-   * Effect-program cache lookup with hit/miss instrumentation (P4-05).
+   * Effect-program cache lookup with hit/miss instrumentation.
    * @param {string} id - program id
    * @returns {WebGLProgram|undefined}
    */

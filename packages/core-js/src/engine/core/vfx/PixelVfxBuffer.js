@@ -8,6 +8,8 @@
  * - Deterministic PRNG and 4x4 Bayer ordered dithering for authentic retro effects & transitions
  */
 
+import { mulberry32 } from '../physics/FixedStep.js';
+
 export const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /**
@@ -46,14 +48,7 @@ export function clearPixelFrame(frame) {
  * @returns {Function}
  */
 export function createRng(seed = 1337) {
-  let a = Number(seed) >>> 0 || 1;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(Number(seed) >>> 0 || 1);
 }
 
 /**
@@ -78,7 +73,6 @@ export function packRgba(r, g, b, a = 255) {
  * Parses `#rgb` or `#rrggbb` hex into packed ABGR Uint32 with optional alpha (0-255).
  * @param {string} [hex] - Hex.
  * @param {number} [alpha] - Alpha.
- * @returns {*}
  */
 export function parseHexColor(hex = '#ffffff', alpha = 255) {
   const s = String(hex || '#ffffff')
@@ -117,7 +111,6 @@ export function bayerTest(x, y, t) {
  * Alpha-over blends src onto dst (both packed ABGR).
  * @param {*} dst - Dst.
  * @param {string} src - Src.
- * @returns {*}
  */
 function blendOver(dst, src) {
   const sa = (src >>> 24) & 0xff;
@@ -137,7 +130,6 @@ function blendOver(dst, src) {
  * Additive blend for the emissive light buffer.
  * @param {*} dst - Dst.
  * @param {string} src - Src.
- * @returns {*}
  */
 function blendAdd(dst, src) {
   const sa = (src >>> 24) & 0xff;

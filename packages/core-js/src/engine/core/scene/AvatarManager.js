@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * AvatarManager: the player character & party leader as a persistent traveler.
@@ -25,7 +17,6 @@ import { debug } from '@Engine/utils/debugLogger.js';
 
 export default class AvatarManager {
   /**
-   * Creates a new AvatarManager instance.
    * @param {World} world - World.
    */
   constructor(world) {
@@ -58,7 +49,6 @@ export default class AvatarManager {
   /**
    * Initializes player, party, and default avatar rules from `manifest.player` & `manifest.byoc`.
    * @param {object} manifest
-   * @returns {*}
    */
   configureFromManifest(manifest = {}) {
     const p = manifest?.player || {};

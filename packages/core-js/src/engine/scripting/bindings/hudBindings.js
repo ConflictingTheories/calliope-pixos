@@ -34,7 +34,22 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
       emitHudEvent('interactionPrompt', { visible: true, text });
     },
     hide_interaction_prompt: () => emitHudEvent('interactionPrompt', { visible: false }),
-    reset_hud: () => emitHudEvent('reset', {}),
+    reset_hud: () => {
+      const world = engine.getContext?.()?.world || engine.world || engine.spritz?.world;
+      if (world) {
+        world._tacticalHudState = { reset: {} };
+        world._selectedMenuAction = null;
+      }
+      const ctx = engine.getContext?.();
+      if (ctx) ctx.selectedMenuAction = null;
+      engine.uiFocus?.pop?.('hud:battle-results');
+      engine.uiFocus?.pop?.('hud:action-menu');
+      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('pixos:tactical-hud', { detail: { type: 'reset', payload: {} } })
+        );
+      }
+    },
     set_hud_theme: themeOrPreset => {
       if (typeof themeOrPreset === 'string') {
         emitHudEvent('theme', { theme: { preset: themeOrPreset } });
@@ -64,6 +79,7 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
       const world = ctx?.world || engine.world || engine.spritz?.world;
       if (world) world._selectedMenuAction = null;
       if (ctx) ctx.selectedMenuAction = null;
+      engine.uiFocus?.pop?.('hud:action-menu');
       emitHudEvent('actionMenu', { visible: false });
     },
     consume_menu_action: () => {

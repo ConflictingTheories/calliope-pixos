@@ -62,8 +62,11 @@ describe('Map Editor UI consistency', () => {
       />
     );
 
+    expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: /Display/i }));
+
     for (const label of [
-      'Grid',
       'Skybox',
       'Lights',
       'Shadows',

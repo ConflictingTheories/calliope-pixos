@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *         PixoSpritz – Editor – JSZip-backed FS Tree Adapter
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – JSZip-backed FS Tree Adapter
  * Replaces the deprecated `@zip.js/zip.js` FS tree API with a
  * lightweight, deterministic JSZip-backed tree adapter so all
  * editor package I/O runs on a single ZIP engine (`jszip`).
@@ -17,7 +18,6 @@ let nextEntryId = 1;
 /**
  * Executes data uri to uint8 array.
  * @param {*} dataUri - Data uri.
- * @returns {*}
  */
 function dataUriToUint8Array(dataUri) {
   const str = String(dataUri || '');
@@ -55,7 +55,6 @@ function uint8ArrayToBase64(bytes) {
  */
 export class ZipFileEntry {
   /**
-   * Creates a new ZipFileEntry instance.
    * @param {Object} name - Name.
    * @param {*} parent - Parent.
    * @param {*} rawData - Raw data.
@@ -73,7 +72,6 @@ export class ZipFileEntry {
 
   /**
    * Executes full name.
-   * @returns {*}
    */
   get fullName() {
     return this._fullName || this.getFullname();
@@ -89,7 +87,6 @@ export class ZipFileEntry {
 
   /**
    * Executes fullname.
-   * @returns {*}
    */
   get fullname() {
     return this.fullName;
@@ -195,7 +192,6 @@ export class ZipFileEntry {
  */
 export class ZipDirEntry {
   /**
-   * Creates a new ZipDirEntry instance.
    * @param {Object} [name] - Name.
    * @param {*} [parent] - Parent.
    */
@@ -210,7 +206,6 @@ export class ZipDirEntry {
 
   /**
    * Executes full name.
-   * @returns {*}
    */
   get fullName() {
     return this._fullName || this.getFullname();
@@ -226,7 +221,6 @@ export class ZipDirEntry {
 
   /**
    * Executes fullname.
-   * @returns {*}
    */
   get fullname() {
     return this.fullName;
@@ -266,7 +260,6 @@ export class ZipDirEntry {
   /**
    * Executes replace or append.
    * @param {{ name?: string, directory?: any }} entry - Entry.
-   * @returns {*}
    */
   _replaceOrAppend(entry) {
     const idx = this.children.findIndex(
@@ -280,7 +273,6 @@ export class ZipDirEntry {
   /**
    * Adds directory.
    * @param {string} name - Name.
-   * @returns {*}
    */
   addDirectory(name) {
     const existing = this.children.find(c => c.directory && c.name === name);
@@ -292,7 +284,6 @@ export class ZipDirEntry {
    * Adds text.
    * @param {string} name - Name.
    * @param {string} [text] - Text.
-   * @returns {*}
    */
   addText(name, text = '') {
     return this._replaceOrAppend(new ZipFileEntry(name, this, String(text), 'text/plain'));
@@ -302,7 +293,6 @@ export class ZipDirEntry {
    * Adds blob.
    * @param {string} name - Name.
    * @param {*} blob - Blob.
-   * @returns {*}
    */
   addBlob(name, blob) {
     const type = blob?.type || 'application/octet-stream';
@@ -312,7 +302,6 @@ export class ZipDirEntry {
   /**
    * Adds file.
    * @param {*} file - File.
-   * @returns {*}
    */
   addFile(file) {
     const name = file?.name || 'untitled';
@@ -323,7 +312,6 @@ export class ZipDirEntry {
    * Adds uint8 array.
    * @param {string} name - Name.
    * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
-   * @returns {*}
    */
   addUint8Array(name, bytes) {
     const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
@@ -334,7 +322,6 @@ export class ZipDirEntry {
    * Adds data64 uri.
    * @param {string} name - Name.
    * @param {*} dataUri - Data uri.
-   * @returns {*}
    */
   addData64URI(name, dataUri) {
     const m = String(dataUri || '').match(/^data:([^;,]+)/i);
@@ -347,16 +334,12 @@ export class ZipDirEntry {
  * ZipFileSystem class.
  */
 export class ZipFileSystem {
-  /**
-   * Creates a new ZipFileSystem instance.
-   */
   constructor() {
     this.root = new ZipDirEntry('', null);
   }
 
   /**
    * Executes children.
-   * @returns {*}
    */
   get children() {
     return this.root.children;

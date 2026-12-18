@@ -87,7 +87,7 @@
 
 .ps-btn-danger {
   background: var(--px-error, var(--color-error));
-  color: #ffffff;
+  color: var(--px-text-on-accent, white);
 }
 
 .ps-btn-danger:hover:not(:disabled) {
@@ -125,12 +125,27 @@
 
 .ps-btn-color-green {
   background: var(--px-success, var(--color-success));
-  color: #ffffff;
+  color: var(--px-text-on-accent, white);
 }
 
 .ps-btn-color-red {
   background: var(--px-error, var(--color-error));
-  color: #ffffff;
+  color: var(--px-text-on-accent, white);
+}
+
+.ps-btn-loading {
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.ps-btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: ps-spin 0.75s linear infinite;
 }
 
 .ps-btn-icon {
@@ -483,6 +498,35 @@ textarea.ps-input {
   transition: width var(--px-duration-base, 160ms) var(--px-ease, ease);
 }
 
+.ps-progress-active .ps-progress-fill {
+  background: var(--px-brand-secondary, var(--color-secondary));
+}
+
+.ps-progress-success .ps-progress-fill {
+  background: var(--px-success, var(--color-success));
+}
+
+.ps-progress-fail .ps-progress-fill {
+  background: var(--px-error, var(--color-error));
+}
+
+.ps-progress-vertical {
+  flex-direction: column;
+  width: auto;
+  height: 100%;
+}
+
+.ps-progress-vertical .ps-progress-bar {
+  width: 6px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ps-progress-vertical .ps-progress-fill {
+  width: 100%;
+}
+
 .ps-panel {
   display: flex;
   flex-direction: column;
@@ -686,6 +730,19 @@ textarea.ps-input {
 
 .ps-tooltip--bottom .ps-tooltip__bubble {
   top: calc(100% + 6px);
+}
+
+.ps-tooltip--right .ps-tooltip__bubble {
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.ps-tooltip--left .ps-tooltip__bubble {
+  left: auto;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .ps-tooltip__kbd {

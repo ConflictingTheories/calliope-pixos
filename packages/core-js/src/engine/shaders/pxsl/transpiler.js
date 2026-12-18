@@ -1,12 +1,12 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- *                    PXSL Transpiler - PixoSpritz Shader Language
- * ═══════════════════════════════════════════════════════════════════════════
- * Copyright (c) 2020-2025 Kyle Derby MacInnis
- *
+ * PXSL Transpiler - PixoSpritz Shader Language
  * Transpiles PXSL (.pxsl) files to WebGL GLSL shaders.
  * Supports both vertex and fragment shaders in a single file.
- * ═══════════════════════════════════════════════════════════════════════════
  */
 
 import {
@@ -39,7 +39,6 @@ const TokenType = {
  */
 class PXSLLexer {
   /**
-   * Creates a new PXSLLexer instance.
    * @param {string} source - Source.
    */
   constructor(source) {
@@ -53,7 +52,6 @@ class PXSLLexer {
   /**
    * Executes peek.
    * @param {number} [offset] - Offset.
-   * @returns {*}
    */
   peek(offset = 0) {
     return this.source[this.pos + offset];
@@ -61,7 +59,6 @@ class PXSLLexer {
 
   /**
    * Executes advance.
-   * @returns {*}
    */
   advance() {
     const char = this.source[this.pos++];
@@ -263,7 +260,6 @@ class PXSLLexer {
 
   /**
    * Executes tokenize.
-   * @returns {*}
    */
   tokenize() {
     while (!this.isAtEnd()) {
@@ -367,7 +363,6 @@ class PXSLLexer {
  */
 class PXSLParser {
   /**
-   * Creates a new PXSLParser instance.
    * @param {Array} tokens - Tokens.
    */
   constructor(tokens) {
@@ -384,7 +379,6 @@ class PXSLParser {
   /**
    * Executes peek.
    * @param {number} [offset] - Offset.
-   * @returns {*}
    */
   peek(offset = 0) {
     return this.tokens[this.pos + offset];
@@ -392,7 +386,6 @@ class PXSLParser {
 
   /**
    * Executes advance.
-   * @returns {*}
    */
   advance() {
     return this.tokens[this.pos++];
@@ -410,7 +403,6 @@ class PXSLParser {
    * Executes expect.
    * @param {string} type - Type.
    * @param {*} [value] - Value.
-   * @returns {*}
    */
   expect(type, value = null) {
     const token = this.peek();
@@ -438,7 +430,6 @@ class PXSLParser {
 
   /**
    * Parses the input.
-   * @returns {*}
    */
   parse() {
     while (!this.isAtEnd()) {
@@ -541,7 +532,6 @@ class PXSLParser {
 
   /**
    * Executes expect identifier name.
-   * @returns {*}
    */
   expectIdentifierName() {
     const token = this.peek();
@@ -705,7 +695,6 @@ class PXSLParser {
  */
 class PXSLCodeGenerator {
   /**
-   * Creates a new PXSLCodeGenerator instance.
    * @param {*} ast - AST.
    */
   constructor(ast) {

@@ -1,5 +1,5 @@
 /**
- * Deterministic PixoPack (`.pxpack`) exporter for PixoSpritz Studio (ED-01).
+ * Deterministic PixoPack (`.pxpack`) exporter for PixoSpritz Studio.
  *
  * Categorizes selected project asset paths, generates a schema-valid `pack.json`,
  * validates the archive via `validatePackArchive`, and outputs deterministic ZIP bytes.

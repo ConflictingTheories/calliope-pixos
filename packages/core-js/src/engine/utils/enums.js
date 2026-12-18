@@ -1,16 +1,9 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 import { Vector } from '@Engine/utils/math/vector.js';
+import { degToRad } from 'pixospritz-math';
 
 // Mouse event enumeration
 export const Mouse = {
@@ -18,15 +11,6 @@ export const Mouse = {
   UP: 2,
   MOVE: 3,
 };
-
-/**
- * Degrees to Radians.
- * @param {number} degrees - Degrees.
- * @returns {number}
- */
-function degToRad(degrees) {
-  return (degrees * Math.PI) / 180;
-}
 
 // Directions enumeration & methods
 const OCTANTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -343,7 +327,6 @@ export const isObject = item => {
  * Merges deep.
  * @param {*} target - Target.
  * @param {...*} sources - Sources.
- * @returns {*}
  */
 export const mergeDeep = (target, ...sources) => {
   if (!sources.length) return target;

@@ -1,19 +1,18 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – PixoScript Linter
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – PixoScript Linter
  * (UX Phase 2, backlog 2.10 / finding A5.1) Lightweight
  * pixoscript diagnostics for Monaco.  This is not a full
  * language server — it catches the common, cheap-to-detect
  * mistakes so errors surface in the editor instead of only
  * at play time:
- *
- *  - unbalanced (), [], {} (checked at end of file)
- *  - unbalanced Lua block keywords (function/if/for/while/do vs end)
- *  - unknown pixos.* API calls (checked against PIXOS_API)
- *
+ * - unbalanced (), [], {} (checked at end of file)
+ * - unbalanced Lua block keywords (function/if/for/while/do vs end)
+ * - unknown pixos.* API calls (checked against PIXOS_API)
  * Conservative by design: no diagnostic is emitted unless the
  * linter is confident, to avoid training users to ignore the
  * markers.

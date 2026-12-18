@@ -1,10 +1,11 @@
 /*
- * ---------------------------------------------------------------
- *             PixoSpritz – Editor – MapCanvas
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P3-07) Memoized map canvas.  Panel interactions (toolbar,
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – MapCanvas
+ * Memoized map canvas.  Panel interactions (toolbar,
  * tabs, dialogs) change parent state constantly; the WebGL canvas
  * must not rerender for those.  React.memo with a targeted
  * comparator re-renders only when canvas-relevant inputs change:

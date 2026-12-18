@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 export default {
   /**
@@ -27,7 +19,7 @@ export default {
     this.options = options;
     this.completed = false;
     this.lastKey = 0;
-    this.listenerId = this.engine.inputManager.gamepad.attachListener(this.hookListener());
+    this.listenerId = this.engine.inputManager?.gamepad?.attachListener?.(this.hookListener()) ?? null;
     this.touches = [];
     this.menuDict = menu ?? {};
     this.activeMenus = activeMenus ?? [];
@@ -38,7 +30,6 @@ export default {
   /**
    * Update & Scroll.
    * @param {number} time - Time.
-   * @returns {*}
    */
   tick: function (time) {
     if (!this.loaded) return;
@@ -81,7 +72,6 @@ export default {
 
     if (this.completed) {
       this.unhookListener();
-      // this.engine.hud.clearHud();
     }
     return this.completed;
   },
@@ -90,8 +80,9 @@ export default {
    * Executes function.
    */
   unhookListener: function () {
-    // remove listener
-    this.engine.inputManager.gamepad.removeListener(this.listenerId);
+    if (this.listenerId != null) {
+      this.engine.inputManager?.gamepad?.removeListener?.(this.listenerId);
+    }
     this.listenerId = null;
   },
 
@@ -215,7 +206,7 @@ export default {
       return;
     }
 
-    // TOOD -- Is there a cleaner way to do this? I feel like this should be less hacky
+    // Keyboard input polling
     // Keyboard
     if (time > this.lastKey + 200) {
       let skipChar = false;

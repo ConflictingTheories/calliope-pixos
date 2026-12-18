@@ -1,22 +1,23 @@
 /*
- * ---------------------------------------------------------------
- *                 PixoSpritz – Editor – Image Preview
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Image Preview
  * This component renders an image using a provided data URI.
  * It receives the encoded image via the `content` prop.
  * If no content is provided the component renders a placeholder.
- *
  * Features:
- *  - Zoom controls (mouse wheel or buttons)
- *  - Image dimensions display
- *  - Format detection
+ * - Zoom controls (mouse wheel or buttons)
+ * - Image dimensions display
+ * - Format detection
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Panel, ButtonToolbar, IconButton, ButtonGroup } from '@pixospritz/ui';
+import './image-preview.css';
 
 /**
  * ImagePreview - Displays an image with zoom and info features.
@@ -77,7 +78,7 @@ function ImagePreview({ content }) {
   const zoomOut = () => setZoom(z => Math.max(0.1, z - 0.25));
   const zoomReset = () => setZoom(1);
 
-  // (P2-10) Shell command integration: the tool container registers
+  // Shell command integration: the tool container registers
   // zoom commands that drive the view through these events.
   useEffect(() => {
     const onZoom = e => {
@@ -97,60 +98,27 @@ function ImagePreview({ content }) {
   };
 
   if (!content) {
-    return (
-      <div style={{ padding: '1rem', color: '#888', textAlign: 'center' }}>
-        No image to preview.
-      </div>
-    );
+    return <div className="ps-image-preview__empty">No image to preview.</div>;
   }
 
   return (
-    <div
-      className="editor-tool-container"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        minHeight: 0,
-        overflow: 'hidden',
-      }}
-    >
-      <Panel
-        bordered
-        style={{
-          margin: '1rem',
-          flex: '1 1 auto',
-          display: 'flex',
-          flexDirection: 'column',
-          minHeight: 0,
-          overflow: 'hidden',
-        }}
-      >
+    <div className="editor-tool-container ps-image-preview">
+      <Panel bordered className="ps-image-preview__panel">
         {/* Toolbar */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '0.5rem',
-            background: 'var(--rs-bg-card, #1a1d24)',
-            borderRadius: '4px',
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ fontSize: '12px', color: '#888' }}>
+        <div className="ps-image-preview__toolbar">
+          <div className="ps-image-preview__meta">
             {imageInfo.width > 0 && (
               <>
                 <span>
                   {imageInfo.width} × {imageInfo.height}px
                 </span>
-                <span style={{ marginLeft: '1rem' }}>{imageInfo.format}</span>
-                <span style={{ marginLeft: '1rem' }}>{Math.round(zoom * 100)}%</span>
+                <span>{imageInfo.format}</span>
+                <span>{Math.round(zoom * 100)}%</span>
               </>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '11px', color: '#666' }}>Shift+Scroll to zoom</span>
+          <div className="ps-image-preview__controls">
+            <span className="ps-image-preview__hint">Shift+Scroll to zoom</span>
             <ButtonToolbar>
               <ButtonGroup size="xs">
                 <IconButton
@@ -173,30 +141,14 @@ function ImagePreview({ content }) {
         </div>
 
         {/* Image Container */}
-        <div
-          ref={containerRef}
-          style={{
-            flex: '1 1 auto',
-            overflow: 'auto',
-            minHeight: 0,
-            background: 'repeating-conic-gradient(#222 0% 25%, #333 0% 50%) 50% / 20px 20px',
-            borderRadius: '4px',
-            padding: '1rem',
-            textAlign: 'center',
-          }}
-          onWheel={handleWheel}
-        >
+        <div ref={containerRef} className="ps-image-preview__viewport" onWheel={handleWheel}>
           <img
             ref={imgRef}
             src={content}
             alt="Preview"
             onLoad={handleImageLoad}
-            style={{
-              maxWidth: 'none',
-              transform: `scale(${zoom})`,
-              transformOrigin: 'top left',
-              imageRendering: zoom > 1 ? 'pixelated' : 'auto',
-            }}
+            className={`ps-image-preview__img${zoom > 1 ? ' is-pixelated' : ''}`}
+            style={{ transform: `scale(${zoom})` }}
           />
         </div>
       </Panel>

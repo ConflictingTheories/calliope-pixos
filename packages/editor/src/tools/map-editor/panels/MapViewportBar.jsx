@@ -1,14 +1,20 @@
 /*
- * PixoSpritz – Editor – MapViewportBar (viewport toolbar strip & preview toggles)
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+/**
+ * PixoSpritz – Editor – MapViewportBar (viewport toolbar strip & display popover)
+ */
+
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { LAYER_LEGEND, getEditorModeLabel, getEditorModeHint } from '../model/mapUi.js';
 
 /**
- * Renders the map editor viewport toolbar strip (view presets, Grid/Skybox/Lights/
- * Shadows/Textures/Atmosphere/Wireframe preview toggles, panel toggles, and layer legend).
+ * Renders the map editor viewport toolbar strip (view presets, Grid quick toggle,
+ * Display popover for Skybox/Lights/Shadows/Textures/Atmosphere/Wireframe/Height Map,
+ * panel toggles, and layer legend).
  * @param {Record<string, any>} props - Component props.
  * @returns {JSX.Element}
  */
@@ -35,8 +41,28 @@ export function MapViewportBar({
   viewFlags,
   onToggleViewFlag,
 }) {
-  const toggles = [
-    ['Grid', showGrid, onToggleGrid, 'Toggle tile grid overlay'],
+  const [displayOpen, setDisplayOpen] = useState(false);
+  const displayMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!displayOpen) return undefined;
+    const onDocDown = e => {
+      if (displayMenuRef.current && !displayMenuRef.current.contains(e.target)) {
+        setDisplayOpen(false);
+      }
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') setDisplayOpen(false);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [displayOpen]);
+
+  const displayToggles = [
     ['Skybox', skyboxEnabled, onToggleSkybox, 'Toggle skybox background'],
     ['Lights', lightsEnabled, onToggleLights, 'Toggle scene lighting'],
     ['Shadows', viewFlags.shadows, () => onToggleViewFlag('shadows'), 'Toggle directional shadows'],
@@ -63,13 +89,12 @@ export function MapViewportBar({
       : []),
   ];
 
+  const activeDisplayCount = displayToggles.filter(([, checked]) => Boolean(checked)).length;
+
   return (
     <div className="map-editor__toolbar-strip">
       <div className="map-editor__toolbar-group">
-        <span
-          className="map-editor__meta-pill"
-          style={{ textTransform: 'capitalize', color: 'var(--color-brand-secondary)' }}
-        >
+        <span className="map-editor__meta-pill map-editor__meta-pill--mode">
           {getEditorModeLabel(editorMode)}
         </span>
         <span>{getEditorModeHint(editorMode, currentTool)}</span>
@@ -79,6 +104,7 @@ export function MapViewportBar({
           type="button"
           className={`map-segmented__btn map-segmented__btn--compact${leftPanelOpen ? ' is-active' : ''}`}
           onClick={onToggleLeftPanel}
+          aria-pressed={leftPanelOpen}
           title="Toggle left tool panel"
         >
           {leftPanelOpen ? '◀ Tools' : '▶ Tools'}
@@ -95,6 +121,7 @@ export function MapViewportBar({
           type="button"
           className={`map-segmented__btn map-segmented__btn--compact${viewMode === '3D' ? ' is-active' : ''}`}
           onClick={onSwitch3D}
+          aria-pressed={viewMode === '3D'}
           title="Switch to 3D Isometric view"
         >
           3D Iso
@@ -103,21 +130,58 @@ export function MapViewportBar({
           type="button"
           className={`map-segmented__btn map-segmented__btn--compact${viewMode === '2D' ? ' is-active' : ''}`}
           onClick={onSwitch2D}
+          aria-pressed={viewMode === '2D'}
           title="Switch to 2D Top-Down view"
         >
           2D Top
         </button>
-        {toggles.map(([label, checked, onChange, tip]) => (
-          <label key={label} className="map-editor__toggle ps-text-xs" title={tip}>
-            <input type="checkbox" checked={checked} onChange={onChange} />
-            {label}
-          </label>
-        ))}
+        <button
+          type="button"
+          className={`map-segmented__btn map-segmented__btn--compact${showGrid ? ' is-active' : ''}`}
+          onClick={onToggleGrid}
+          aria-pressed={showGrid}
+          title="Toggle tile grid overlay"
+        >
+          Grid
+        </button>
+        <div className="map-editor__display-menu" ref={displayMenuRef}>
+          <button
+            type="button"
+            className={`map-segmented__btn map-segmented__btn--compact${displayOpen ? ' is-active' : ''}`}
+            onClick={() => setDisplayOpen(v => !v)}
+            aria-haspopup="menu"
+            aria-expanded={displayOpen}
+            title="Viewport display & shading layers"
+          >
+            Display ({activeDisplayCount}/{displayToggles.length}) ▾
+          </button>
+          {displayOpen && (
+            <div
+              className="map-editor__display-popover"
+              role="menu"
+              aria-label="Viewport display options"
+            >
+              {displayToggles.map(([label, checked, onChange, tip]) => (
+                <label
+                  key={label}
+                  className="map-editor__display-item"
+                  title={tip}
+                  role="menuitemcheckbox"
+                  aria-checked={Boolean(checked)}
+                >
+                  <input type="checkbox" checked={Boolean(checked)} onChange={onChange} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
         {hasActiveInspector && (
           <button
             type="button"
             className={`map-segmented__btn map-segmented__btn--compact${rightPanelOpen ? ' is-active' : ''}`}
             onClick={onToggleRightPanel}
+            aria-pressed={rightPanelOpen}
             title="Toggle right inspector panel"
           >
             Inspector

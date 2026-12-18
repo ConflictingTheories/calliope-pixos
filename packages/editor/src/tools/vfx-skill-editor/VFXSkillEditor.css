@@ -248,7 +248,7 @@
   background: var(--color-info);
   color: var(--color-on-yellow);
   font-weight: 700;
-  font-size: 9px;
+  font-size: 10px;
   font-family: var(--font-mono);
   line-height: 14px;
   cursor: pointer;
@@ -335,4 +335,208 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ---- Typed Args & Compact Stage Controls ---- */
+.vfx-input {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm, 4px);
+  padding: 2px 5px;
+  font-size: 11px;
+  width: 58px;
+}
+
+.vfx-input--42 {
+  width: 42px;
+}
+
+.vfx-input--44 {
+  width: 44px;
+}
+
+.vfx-input--48 {
+  width: 48px;
+}
+
+.vfx-input--52 {
+  width: 52px;
+}
+
+.vfx-input--64 {
+  width: 64px;
+}
+
+.vfx-input--68 {
+  width: 68px;
+}
+
+.vfx-input--72 {
+  width: 72px;
+}
+
+.vfx-input--88 {
+  width: 88px;
+}
+
+.vfx-input--92 {
+  width: 92px;
+}
+
+.vfx-input--96 {
+  width: 96px;
+}
+
+.vfx-input--108 {
+  width: 108px;
+}
+
+.vfx-input--118 {
+  width: 118px;
+}
+
+.vfx-input--120 {
+  width: 120px;
+}
+
+.vfx-input--124 {
+  width: 124px;
+}
+
+.vfx-input--flex {
+  flex: 1;
+  min-width: 120px;
+  width: auto;
+}
+
+.vfx-input--flex-wide {
+  flex: 1;
+  min-width: 130px;
+  width: auto;
+}
+
+.vfx-input--raw {
+  flex: 1;
+  width: auto;
+  padding: 4px;
+}
+
+.vfx-input--compact-42 {
+  width: 42px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+.vfx-input--compact-120 {
+  width: 120px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+.vfx-input--id-148 {
+  width: 148px;
+}
+
+.vfx-input--id-155 {
+  width: 155px;
+}
+
+.vfx-input--id-180 {
+  width: 180px;
+}
+
+.vfx-input--track-cmd {
+  width: 72px;
+  padding: 3px 6px;
+}
+
+.vfx-input--track-args {
+  flex: 1;
+  padding: 3px 6px;
+}
+
+.vfx-skill-editor__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border-default);
+  display: inline-block;
+}
+
+.vfx-skill-editor__color-picker {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.vfx-skill-editor__desc {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  max-width: 200px;
+}
+
+.vfx-skill-editor__check {
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vfx-skill-editor__flex-label {
+  font-size: 10px;
+  flex: 1;
+}
+
+.vfx-skill-editor__inline-group {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.vfx-skill-editor__error {
+  color: var(--color-error-text);
+  font-size: var(--text-sm, 12px);
+}
+
+.vfx-skill-editor__used-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  background: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.vfx-skill-editor__used-by-label {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.vfx-skill-editor__canvas {
+  width: 100%;
+  max-width: 560px;
+  height: 220px;
+  display: block;
+}
+
+.vfx-skill-editor__stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.vfx-skill-editor__coord-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }

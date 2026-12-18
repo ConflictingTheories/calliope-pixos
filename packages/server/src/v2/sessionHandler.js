@@ -46,7 +46,6 @@ export default class SessionHandler {
   /**
    * Gets session.
    * @param {string} sessionId - Session ID.
-   * @returns {*}
    */
   getSession(sessionId) {
     return this.sessions.get(sessionId);
@@ -348,7 +347,6 @@ export default class SessionHandler {
 /**
  * Handles session ID of.
  * @param {Object} session - Session.
- * @returns {*}
  */
 function sessionIdOf(session) {
   return session.id;

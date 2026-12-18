@@ -1,19 +1,13 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
+import { useToast } from '../../shared/components/Toast.jsx';
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 
 const DEFAULT_NETWORK = {
   enabled: false,
@@ -33,6 +27,7 @@ const DEFAULT_NETWORK = {
  * @returns {JSX.Element}
  */
 export default function NetworkEditor({ network, onSave, onClose, embedded = false }) {
+  const toast = useToast();
   const [config, setConfig] = useState({ ...DEFAULT_NETWORK });
   const [testStatus, setTestStatus] = useState(null);
   const [error, setError] = useState('');
@@ -61,6 +56,7 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
       setTestStatus({ ok: false, message: 'WebSocket is unavailable in this environment.' });
       return;
     }
+    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
     setTestStatus({ ok: null, message: `Testing ${url}…` });
     try {
       const ws = new WebSocket(url);
@@ -77,8 +73,14 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
       }, 3000);
       ws.onopen = () => {
         clearTimeout(timer);
+        const elapsed = Math.max(
+          1,
+          Math.round(
+            (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt
+          )
+        );
         ws.close();
-        setTestStatus({ ok: true, message: `Connected to ${url}` });
+        setTestStatus({ ok: true, message: `Connected to ${url} (${elapsed} ms)` });
       };
       ws.onerror = () => {
         clearTimeout(timer);
@@ -89,42 +91,29 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
     }
   };
 
-  const saveRef = useRef(null);
-
-  const handleSave = () => {
+  const handleSave = async () => {
     if (config.enabled && !/^wss?:\/\/.+/i.test((config.url || '').trim())) {
       setError('A valid ws:// or wss:// server URL is required when networking is enabled.');
       return;
     }
-    onSave?.({
-      ...config,
-      tickRate: Math.max(1, Math.min(120, Number(config.tickRate) || 20)),
-      maxPlayers: Math.max(1, Math.min(64, Number(config.maxPlayers) || 8)),
-      reconnectIntervalMs: Math.max(500, Number(config.reconnectIntervalMs) || 3000),
-    });
-    setDirty(false);
+    try {
+      await onSave?.({
+        ...config,
+        tickRate: Math.max(1, Math.min(120, Number(config.tickRate) || 20)),
+        maxPlayers: Math.max(1, Math.min(64, Number(config.maxPlayers) || 8)),
+        reconnectIntervalMs: Math.max(500, Number(config.reconnectIntervalMs) || 3000),
+      });
+      setDirty(false);
+      toast.success('Saved multiplayer network settings');
+    } catch (err) {
+      setError(err?.message || 'Failed to save network settings');
+    }
   };
 
-  saveRef.current = handleSave;
-
-  useEffect(() => {
-    if (!embedded) return;
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: 'network-editor', dirty } })
-    );
-  }, [embedded, dirty]);
-
-  useEffect(() => {
-    if (!embedded) return undefined;
-    const onShellSave = event => {
-      const targetTabId = event.detail?.tabId;
-      if (targetTabId && targetTabId !== 'network-editor') return;
-      event.preventDefault?.();
-      saveRef.current?.();
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [embedded]);
+  useShellSave('network-editor', () => (dirty ? handleSave() : undefined), {
+    dirty,
+    enabled: embedded,
+  });
 
   return (
     <Modal
@@ -170,12 +159,14 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
         {testStatus && (
           <div
             className="ps-field-hint"
+            role="status"
+            aria-live="polite"
             style={{
               color:
                 testStatus.ok === true
-                  ? 'var(--color-success, #22c55e)'
+                  ? 'var(--color-success-text)'
                   : testStatus.ok === false
-                    ? 'var(--color-error, #ef4444)'
+                    ? 'var(--color-error-text)'
                     : 'var(--color-text-secondary)',
             }}
           >

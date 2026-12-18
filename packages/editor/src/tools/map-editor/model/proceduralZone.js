@@ -78,7 +78,6 @@ function mulberry32(seedNum) {
  * @param {*} tileKeys - Tile keys.
  * @param {*} patterns - Patterns.
  * @param {string} fallback - Fallback.
- * @returns {*}
  */
 function pickTileKey(tileKeys, patterns, fallback) {
   for (const pat of patterns) {
@@ -448,7 +447,6 @@ export function generateProceduralZone({
  * Applies a generated procedural zone into UnifiedMapEditor state with undo history.
  * @param {{ includeProps?: any, preset?: any }} opts - Opts.
  * @param {CanvasRenderingContext2D} ctx - Ctx.
- * @returns {*}
  */
 export function applyProceduralZoneToEditor(opts, ctx) {
   const gen = generateProceduralZone({

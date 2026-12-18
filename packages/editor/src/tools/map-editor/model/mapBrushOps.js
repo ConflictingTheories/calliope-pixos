@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *       PixoSpritz – Map Editor – Pure Brush Operations (ED-02)
+ *       PixoSpritz – Map Editor – Pure Brush Operations
  * ---------------------------------------------------------------
  * Pure grid / brush / autotile / height-sculpt helpers extracted
  * from `UnifiedMapEditor.jsx` so they are independently testable
@@ -49,7 +49,6 @@ export function lineCells(x0, y0, x1, y1) {
  * @param {string} grid - Grid.
  * @param {Array} tiles - Tiles.
  * @param {*} autotileEnabled - Autotile enabled.
- * @returns {*}
  */
 export function resolveAutotileVariant(x, y, baseTile, grid, tiles, autotileEnabled) {
   if (!autotileEnabled || !baseTile || !tiles) return baseTile;

@@ -3,6 +3,9 @@ import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import { SelectPicker } from '@pixospritz/ui';
 import { monaco } from '../../monacoSetup.js';
 import {
@@ -227,7 +230,6 @@ function normalizeShader(shader) {
 }
 
 /**
- * Renders the ShaderEditor component.
  * @param {{ shader: any, shaders?: Array<any>, maps?: Array<any>, readShader: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -240,13 +242,44 @@ export default function ShaderEditor({
   onApplyToMap,
   onClose,
   onDelete,
+  onRegisterUndoHandler = null,
   embedded = false,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
+  const toast = useToast();
   const [editing, setEditing] = useState(() => normalizeShader(shader));
   const [selectedPath, setSelectedPath] = useState(() => normalizeShader(shader)?.path || '');
-  const [name, setName] = useState(() => normalizeShader(shader)?.name || 'custom-shader');
-  const [source, setSource] = useState(shader?.source || DEFAULT_SOURCE);
+  const history = useUndoHistory(
+    {
+      name: normalizeShader(shader)?.name || 'custom-shader',
+      source: shader?.source || DEFAULT_SOURCE,
+    },
+    { debounceMs: 350 }
+  );
+  const name = history.current.name;
+  const source = history.current.source;
+  const setName = useCallback(
+    v => history.commit(prev => ({ ...prev, name: v }), { debounced: true }),
+    [history]
+  );
+  const setSource = useCallback(
+    v => history.commit(prev => ({ ...prev, source: v }), { debounced: true }),
+    [history]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: name ? `Shader: ${name}` : 'Shader Editor',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'Shader edit' : null,
+    redoLabel: history.canRedo ? 'Shader edit' : null,
+    undo: () => {
+      if (history.undo()) setDirty(true);
+    },
+    redo: () => {
+      if (history.redo()) setDirty(true);
+    },
+  });
   const [loading, setLoading] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [targetMapId, setTargetMapId] = useState(maps[0] || '');
@@ -378,6 +411,7 @@ export default function ShaderEditor({
     setEditing({ name: cleanName, path });
     setSelectedPath(path);
     setDirty(false);
+    toast.success(`Saved shader ${path}`);
     return path;
   };
 
@@ -389,13 +423,16 @@ export default function ShaderEditor({
       const savedPath = await handleSave();
       if (!savedPath) return;
       await onApplyToMap({ mapId: targetMapId, shaderPath: savedPath, role: applyRole });
-      setApplyMessage(
+      const msg =
         applyRole === 'skybox'
           ? `Applied ${savedPath} as Skybox on map "${targetMapId}"`
-          : `Applied ${savedPath} as Custom Post-FX on map "${targetMapId}"`
-      );
+          : `Applied ${savedPath} as Custom Post-FX on map "${targetMapId}"`;
+      setApplyMessage(msg);
+      toast.success(msg);
     } catch (err) {
-      setApplyMessage(`Apply failed: ${err?.message || err}`);
+      const msg = `Apply failed: ${err?.message || err}`;
+      setApplyMessage(msg);
+      toast.error(msg);
     } finally {
       setApplying(false);
     }
@@ -415,8 +452,8 @@ export default function ShaderEditor({
     const onShellSave = event => {
       const targetTabId = event.detail?.tabId;
       if (targetTabId && targetTabId !== 'shader-editor') return;
-      event.preventDefault?.();
-      saveRef.current?.();
+      const p = Promise.resolve(saveRef.current?.());
+      if (Array.isArray(event?.detail?.promises)) event.detail.promises.push(p);
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
@@ -818,5 +855,6 @@ ShaderEditor.propTypes = {
   onApplyToMap: PropTypes.func,
   onClose: PropTypes.func,
   onDelete: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
   embedded: PropTypes.bool,
 };

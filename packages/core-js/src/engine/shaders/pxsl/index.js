@@ -1,11 +1,11 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- *                    PXSL - PixoSpritz Shader Language
- * ═══════════════════════════════════════════════════════════════════════════
- * Copyright (c) 2020-2025 Kyle Derby MacInnis
- *
+ * PXSL - PixoSpritz Shader Language
  * Main entry point for the PXSL shader system.
- * ═══════════════════════════════════════════════════════════════════════════
  */
 
 export { PXSLTranspiler } from './transpiler.js';

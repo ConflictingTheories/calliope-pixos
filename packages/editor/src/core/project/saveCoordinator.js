@@ -1,14 +1,15 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – SaveCoordinator
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-07) The single save path for the editor.  One coordinator
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – SaveCoordinator
+ * The single save path for the editor.  One coordinator
  * owns validation, conflict detection, write status, and retry.
  * Domain code reports success/failure through events — never
  * `alert()`.  A failed write leaves the document dirty; a
- * successful write advances the revision (P2-02).
+ * successful write advances the revision.
  */
 
 export const SaveStatus = Object.freeze({
@@ -43,7 +44,6 @@ function sleep(ms) {
  */
 export class SaveCoordinator {
   /**
-   * Creates a new SaveCoordinator instance.
    * @param {{ maxRetries?: any, retryDelayMs?: any }} options - Options.
    */
   constructor(options) {
@@ -91,7 +91,6 @@ export class SaveCoordinator {
   /**
    * Executes status of.
    * @param {string} path - Path.
-   * @returns {*}
    */
   statusOf(path) {
     return this.statusByPath.get(path) || SaveStatus.IDLE;
@@ -172,7 +171,7 @@ export class SaveCoordinator {
 
   /**
    * Coordinated direct write for tools that persist payloads outside
-   * `ProjectStore.openDocument` (ED-04). Routes through the exact same
+   * `ProjectStore.openDocument`. Routes through the exact same
    * conflict check, status lifecycle, retry/backoff, and event bus as `save()`.
    *
    * @param {string} path
@@ -243,7 +242,7 @@ export class SaveCoordinator {
    *
    * Coordinates external tool tabs (e.g. tools writing via `px:shell-save`)
    * alongside `ProjectStore` documents so SaveCoordinator remains the single
-   * autosave timer owner across the editor (ED-04).
+   * autosave timer owner across the editor.
    *
    * @param {object} [options]
    * @param {number} [options.intervalMs=30000]

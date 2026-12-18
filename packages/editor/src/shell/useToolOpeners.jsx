@@ -33,7 +33,7 @@ import {
   openOverviewTabEntry,
   openMenuWorkspaceTab,
 } from './openers/workspaceOpeners.jsx';
-import { openSystemWorkspaceTab, openRpgDatabaseTab } from './openers/systemOpeners.jsx';
+import { openSystemWorkspaceTab, openGameDatabaseTab } from './openers/systemOpeners.jsx';
 import {
   openVfxFileTab,
   openCharacterFileTab,
@@ -51,7 +51,7 @@ const GeometryEditor3D = getTool('geometry-editor').component;
 const AIGenerator = getTool('ai-generator')?.component || null;
 const MenuEditorTool = getTool('menu-editor').component;
 const HudEditorTool = getTool('hud-editor').component;
-const RPGDatabaseEditor = getTool('rpg-database-editor').component;
+const GameDatabaseEditor = getTool('game-database-editor').component;
 const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
 const ProjectOverview = getTool('world-overview').component;
@@ -67,7 +67,7 @@ const ScriptEditorTool = React.lazy(() => import('../tools/script-editor/ScriptE
 
 /**
  * Coordinates opening package files, rendering tool tabs, rail tool selection,
- * cross-asset linking, and asset deletion (ED-01).
+ * cross-asset linking, and asset deletion.
  * @param {{ lifecycle: Record<string, any>, workspace: any, modals: any, playtest: any, [key: string]: any }} options - Options object.
  * @returns {Record<string, any>}
  */
@@ -641,7 +641,7 @@ export function useToolOpeners({
           )
         ) {
           const text = await getData(entry, true);
-          openRpgDatabaseTab({
+          openGameDatabaseTab({
             fullPath,
             entryName: entry.name,
             text,
@@ -658,7 +658,7 @@ export function useToolOpeners({
             handleRailToolSelectRef,
             modals,
             openTab,
-            RPGDatabaseEditor,
+            GameDatabaseEditor,
           });
           return;
         }
@@ -795,7 +795,7 @@ export function useToolOpeners({
     [findEntryByPath, openPackageAsset, toast]
   );
 
-  // Register cross-tool asset navigation on the shared CommandBus (ED-07).
+  // Register cross-tool asset navigation on the shared CommandBus.
   useEffect(() => {
     if (!bus || typeof bus.registerService !== 'function') return undefined;
     bus.registerService('openAssetReference', (assetPath, opts) => {
@@ -1101,7 +1101,7 @@ export function useToolOpeners({
           openTab,
           toast,
           VFXSkillEditor,
-          RPGDatabaseEditor,
+          GameDatabaseEditor,
           CharacterBuilder,
           CutsceneTool,
         })

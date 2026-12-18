@@ -432,7 +432,6 @@ const TIMELINE_LANES = [
 ];
 
 /**
- * Renders the TypedArgsEditor component.
  * @param {{ step: Record<string, any>, onChangeArgs: Function, spriteIds?: Array<any>, audioFiles?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -445,15 +444,6 @@ function TypedArgsEditor({
   onOpenAsset = null,
 }) {
   const parsed = parseBracketArgs(step.args);
-  const inputStyle = {
-    background: 'var(--color-bg-elevated)',
-    color: 'var(--color-text-primary)',
-    border: '1px solid var(--color-border-default)',
-    borderRadius: 4,
-    padding: '2px 5px',
-    fontSize: 11,
-    width: 58,
-  };
 
   if (step.command === '@camera') {
     const camMode = parsed.positional[0] || 'zoom';
@@ -483,7 +473,7 @@ function TypedArgsEditor({
               });
             }
           }}
-          style={{ ...inputStyle, width: 72 }}
+          className="vfx-input vfx-input--72"
         >
           {['zoom', 'shake', 'pan', 'focus', 'pop', 'reset'].map(m => (
             <option key={m} value={m}>
@@ -505,7 +495,7 @@ function TypedArgsEditor({
                   duration: parsed.duration ?? 260,
                 })
               }
-              style={inputStyle}
+              className="vfx-input"
             />
           </label>
         )}
@@ -524,7 +514,7 @@ function TypedArgsEditor({
                     duration: parsed.duration ?? 350,
                   })
                 }
-                style={{ ...inputStyle, width: 44 }}
+                className="vfx-input vfx-input--44"
               />
             </label>
             <label className="ps-text-xxs">
@@ -540,7 +530,7 @@ function TypedArgsEditor({
                     duration: parsed.duration ?? 350,
                   })
                 }
-                style={{ ...inputStyle, width: 44 }}
+                className="vfx-input vfx-input--44"
               />
             </label>
           </>
@@ -560,7 +550,7 @@ function TypedArgsEditor({
                     duration: parsed.duration ?? 350,
                   })
                 }
-                style={inputStyle}
+                className="vfx-input"
               />
             </label>
             <label className="ps-text-xxs">
@@ -576,7 +566,7 @@ function TypedArgsEditor({
                     duration: parsed.duration ?? 350,
                   })
                 }
-                style={inputStyle}
+                className="vfx-input"
               />
             </label>
           </>
@@ -599,7 +589,7 @@ function TypedArgsEditor({
               }
               emitCam(camMode, params);
             }}
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -634,7 +624,7 @@ function TypedArgsEditor({
           aria-label="VFX effect"
           value={kind}
           onChange={e => emit({ kind: e.target.value })}
-          style={{ ...inputStyle, width: 108 }}
+          className="vfx-input vfx-input--108"
         >
           {categories.map(cat => (
             <optgroup key={cat} label={cat}>
@@ -655,7 +645,7 @@ function TypedArgsEditor({
             aria-label="VFX X"
             value={Number(parsed.x ?? 5)}
             onChange={e => emit({ x: e.target.value })}
-            style={{ ...inputStyle, width: 42 }}
+            className="vfx-input vfx-input--42"
           />
         </label>
         <label className="ps-text-xxs">
@@ -665,7 +655,7 @@ function TypedArgsEditor({
             aria-label="VFX Y"
             value={Number(parsed.y ?? 5)}
             onChange={e => emit({ y: e.target.value })}
-            style={{ ...inputStyle, width: 42 }}
+            className="vfx-input vfx-input--42"
           />
         </label>
         <label className="ps-text-xxs">
@@ -676,7 +666,7 @@ function TypedArgsEditor({
             aria-label="VFX Z"
             value={Number(parsed.z ?? 1)}
             onChange={e => emit({ z: e.target.value })}
-            style={{ ...inputStyle, width: 42 }}
+            className="vfx-input vfx-input--42"
           />
         </label>
         <label className="ps-text-xxs">
@@ -686,7 +676,7 @@ function TypedArgsEditor({
             aria-label="VFX particle count"
             value={Number(parsed.count ?? 48)}
             onChange={e => emit({ count: e.target.value })}
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
         <label className="ps-text-xxs" title="Scale multiplier">
@@ -698,7 +688,7 @@ function TypedArgsEditor({
             value={parsed.scale !== undefined ? Number(parsed.scale) : ''}
             placeholder="1"
             onChange={e => emit({ scale: e.target.value === '' ? undefined : e.target.value })}
-            style={{ ...inputStyle, width: 52 }}
+            className="vfx-input vfx-input--52"
           />
         </label>
         <label className="ps-text-xxs" title="Intensity multiplier">
@@ -710,7 +700,7 @@ function TypedArgsEditor({
             value={parsed.intensity !== undefined ? Number(parsed.intensity) : ''}
             placeholder="1"
             onChange={e => emit({ intensity: e.target.value === '' ? undefined : e.target.value })}
-            style={{ ...inputStyle, width: 48 }}
+            className="vfx-input vfx-input--48"
           />
         </label>
         <label className="ps-text-xxs" title="Duration in seconds">
@@ -722,7 +712,7 @@ function TypedArgsEditor({
             value={parsed.duration !== undefined ? Number(parsed.duration) : ''}
             placeholder="auto"
             onChange={e => emit({ duration: e.target.value === '' ? undefined : e.target.value })}
-            style={{ ...inputStyle, width: 48 }}
+            className="vfx-input vfx-input--48"
           />
         </label>
         <label className="ps-text-xxs" title="Deterministic RNG seed">
@@ -733,13 +723,10 @@ function TypedArgsEditor({
             value={parsed.seed !== undefined ? Number(parsed.seed) : ''}
             placeholder="rnd"
             onChange={e => emit({ seed: e.target.value === '' ? undefined : e.target.value })}
-            style={{ ...inputStyle, width: 48 }}
+            className="vfx-input vfx-input--48"
           />
         </label>
-        <label
-          style={{ fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 2 }}
-          title="Loop effect"
-        >
+        <label className="vfx-skill-editor__check" title="Loop effect">
           <input
             type="checkbox"
             aria-label="VFX loop"
@@ -756,21 +743,15 @@ function TypedArgsEditor({
             value={parsed.palette || ''}
             placeholder="#fff,#f43f5e"
             onChange={e => emit({ palette: e.target.value || undefined })}
-            style={{ ...inputStyle, width: 120 }}
+            className="vfx-input vfx-input--120"
           />
         </label>
         {palette.map((hex, i) => (
           <span
             key={`${hex}-${i}`}
             title={hex}
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: 2,
-              background: hex,
-              border: '1px solid var(--color-border-default)',
-              display: 'inline-block',
-            }}
+            className="vfx-skill-editor__swatch"
+            style={{ background: hex }}
           />
         ))}
         <input
@@ -783,13 +764,10 @@ function TypedArgsEditor({
             else next[0] = e.target.value;
             emit({ palette: next.join(',') });
           }}
-          style={{ width: 26, height: 22, padding: 0, border: 'none', background: 'none' }}
+          className="vfx-skill-editor__color-picker"
         />
         {info?.description && (
-          <span
-            title={info.description}
-            style={{ fontSize: 10, color: 'var(--color-text-tertiary)', maxWidth: 200 }}
-          >
+          <span title={info.description} className="vfx-skill-editor__desc">
             {info.description}
           </span>
         )}
@@ -799,14 +777,14 @@ function TypedArgsEditor({
 
   if (step.command === '@hitstop') {
     return (
-      <label style={{ fontSize: 10, flex: 1 }}>
+      <label className="vfx-skill-editor__flex-label">
         Duration (ms){' '}
         <input
           type="number"
           aria-label="Hitstop duration"
           value={Number(parsed.positional[0] ?? 120)}
           onChange={e => onChangeArgs(String(e.target.value))}
-          style={inputStyle}
+          className="vfx-input"
         />
       </label>
     );
@@ -814,7 +792,7 @@ function TypedArgsEditor({
 
   if (step.command === '@damage') {
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+      <div className="vfx-skill-editor__inline-group">
         <label className="ps-text-xxs">
           Amount{' '}
           <input
@@ -830,7 +808,7 @@ function TypedArgsEditor({
                 })
               )
             }
-            style={{ ...inputStyle, width: 64 }}
+            className="vfx-input vfx-input--64"
           />
         </label>
         <select
@@ -845,7 +823,7 @@ function TypedArgsEditor({
               })
             )
           }
-          style={{ ...inputStyle, width: 72 }}
+          className="vfx-input vfx-input--72"
         >
           <option value="">normal</option>
           <option value="crit">crit</option>
@@ -874,7 +852,7 @@ function TypedArgsEditor({
               })
             )
           }
-          style={{ ...inputStyle, width: 88 }}
+          className="vfx-input vfx-input--88"
         />
         <input
           type="text"
@@ -888,7 +866,7 @@ function TypedArgsEditor({
               })
             )
           }
-          style={{ ...inputStyle, width: 72 }}
+          className="vfx-input vfx-input--72"
         />
         {onOpenAsset && hasSpriteAsset && (
           <Button
@@ -913,7 +891,7 @@ function TypedArgsEditor({
           aria-label="Audio mode"
           value={sub}
           onChange={e => onChangeArgs(formatBracketArgs([e.target.value, target]))}
-          style={{ ...inputStyle, width: 68 }}
+          className="vfx-input vfx-input--68"
         >
           <option value="sfx">sfx</option>
           <option value="play">bgm</option>
@@ -926,7 +904,7 @@ function TypedArgsEditor({
           placeholder="audio/sfx/impact.ogg"
           value={target}
           onChange={e => onChangeArgs(formatBracketArgs([sub, e.target.value]))}
-          style={{ ...inputStyle, flex: 1, minWidth: 120 }}
+          className="vfx-input vfx-input--flex"
         />
       </div>
     );
@@ -948,7 +926,7 @@ function TypedArgsEditor({
               })
             )
           }
-          style={{ ...inputStyle, width: 118 }}
+          className="vfx-input vfx-input--118"
         >
           {listTransitions().map(tr => (
             <option key={tr.id} value={tr.id}>
@@ -968,7 +946,7 @@ function TypedArgsEditor({
               })
             )
           }
-          style={{ ...inputStyle, width: 58 }}
+          className="vfx-input"
         >
           <option value="out">out</option>
           <option value="in">in</option>
@@ -988,7 +966,7 @@ function TypedArgsEditor({
                 })
               )
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1023,7 +1001,7 @@ function TypedArgsEditor({
           onChange={e =>
             onChangeArgs(formatBracketArgs([e.target.value, parsed.positional[1] || '180']))
           }
-          style={{ ...inputStyle, width: 124 }}
+          className="vfx-input vfx-input--124"
         >
           {EFFECT_OPTIONS.map(k => (
             <option key={k} value={k}>
@@ -1038,7 +1016,7 @@ function TypedArgsEditor({
             aria-label="Effect duration"
             value={Number(parsed.positional[1] ?? 180)}
             onChange={e => onChangeArgs(formatBracketArgs([eff, e.target.value]))}
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1060,7 +1038,7 @@ function TypedArgsEditor({
             aria-label="Time scale"
             value={scaleVal}
             onChange={e => onChangeArgs(formatBracketArgs([e.target.value], { duration: durVal }))}
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
         <label className="ps-text-xxs">
@@ -1072,7 +1050,7 @@ function TypedArgsEditor({
             onChange={e =>
               onChangeArgs(formatBracketArgs([String(scaleVal)], { duration: e.target.value }))
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1088,7 +1066,7 @@ function TypedArgsEditor({
           aria-label="Atmosphere preset"
           value={preset}
           onChange={e => onChangeArgs(formatBracketArgs([e.target.value], { duration: durVal }))}
-          style={{ ...inputStyle, width: 96 }}
+          className="vfx-input vfx-input--96"
         >
           {['day', 'dawn', 'dusk', 'night', 'storm', 'cavern', 'sanctum', 'void'].map(p => (
             <option key={p} value={p}>
@@ -1103,7 +1081,7 @@ function TypedArgsEditor({
             aria-label="Atmosphere duration"
             value={durVal}
             onChange={e => onChangeArgs(formatBracketArgs([preset], { duration: e.target.value }))}
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1128,7 +1106,7 @@ function TypedArgsEditor({
                 })
               )
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
         <label className="ps-text-xxs">
@@ -1146,7 +1124,7 @@ function TypedArgsEditor({
                 })
               )
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1167,7 +1145,7 @@ function TypedArgsEditor({
                 formatBracketArgs([], { distance: e.target.value, blur: parsed.blur ?? 2.5 })
               )
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
         <label className="ps-text-xxs">
@@ -1182,7 +1160,7 @@ function TypedArgsEditor({
                 formatBracketArgs([], { distance: parsed.distance ?? 12, blur: e.target.value })
               )
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1206,7 +1184,7 @@ function TypedArgsEditor({
                 })
               )
             }
-            style={{ width: 28, height: 22, padding: 0, border: 'none', background: 'none' }}
+            className="vfx-skill-editor__color-picker"
           />
         </label>
         <label className="ps-text-xxs">
@@ -1224,7 +1202,7 @@ function TypedArgsEditor({
                 })
               )
             }
-            style={inputStyle}
+            className="vfx-input"
           />
         </label>
       </div>
@@ -1239,7 +1217,7 @@ function TypedArgsEditor({
         aria-label="Skybox preset"
         value={sky}
         onChange={e => onChangeArgs(formatBracketArgs([e.target.value]))}
-        style={{ ...inputStyle, width: 120 }}
+        className="vfx-input vfx-input--120"
       />
     );
   }
@@ -1259,7 +1237,7 @@ function TypedArgsEditor({
           onChange={e =>
             onChangeArgs(formatBracketArgs([e.target.value], hookName ? { hook: hookName } : {}))
           }
-          style={{ ...inputStyle, flex: 1, minWidth: 130 }}
+          className="vfx-input vfx-input--flex-wide"
         />
         <input
           type="text"
@@ -1271,7 +1249,7 @@ function TypedArgsEditor({
               formatBracketArgs([scriptPath], e.target.value ? { hook: e.target.value } : {})
             )
           }
-          style={{ ...inputStyle, width: 92 }}
+          className="vfx-input vfx-input--92"
         />
         {onOpenAsset && hasScriptAsset && (
           <Button
@@ -1292,14 +1270,7 @@ function TypedArgsEditor({
       type="text"
       value={step.args}
       onChange={e => onChangeArgs(e.target.value)}
-      style={{
-        flex: 1,
-        background: 'var(--color-bg-elevated)',
-        color: 'var(--color-text-primary)',
-        border: '1px solid var(--color-border-default)',
-        borderRadius: 4,
-        padding: 4,
-      }}
+      className="vfx-input vfx-input--raw"
     />
   );
 }
@@ -1314,7 +1285,6 @@ TypedArgsEditor.propTypes = {
 };
 
 /**
- * Renders the VFXSkillEditor component.
  * @param {{ documentPath?: string, initialSkillName?: string, initialTracks?: Array<any>, initialPxcContent?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -1489,17 +1459,20 @@ export default function VFXSkillEditor({
   }, [documentPath, dirty]);
 
   useEffect(() => {
-    const onShellSave = async e => {
+    const onShellSave = e => {
       const tabId = e?.detail?.tabId;
       if (tabId && documentPath && tabId !== documentPath) return;
       if (dirty && onSave) {
-        try {
-          await onSave(buildSavePayload());
-          setSaveError('');
-          setDirty(false);
-        } catch (err) {
-          setSaveError(err?.message || 'Failed to save VFX file.');
-        }
+        const p = (async () => {
+          try {
+            await onSave(buildSavePayload());
+            setSaveError('');
+            setDirty(false);
+          } catch (err) {
+            setSaveError(err?.message || 'Failed to save VFX file.');
+          }
+        })();
+        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
       }
     };
     document.addEventListener('px:shell-save', onShellSave);
@@ -1686,8 +1659,7 @@ export default function VFXSkillEditor({
                 const next = e.target.value;
                 if (next) (onSelectVfxFile || onOpenAsset)?.(next);
               }}
-              className="ps-input"
-              style={{ width: 155 }}
+              className="ps-input vfx-input--id-155"
             >
               <option value="">VFX Files ({vfxFiles.length})</option>
               {vfxFiles.map(vf => (
@@ -1702,8 +1674,7 @@ export default function VFXSkillEditor({
             aria-label="Skill name"
             value={skillName}
             onChange={e => commitState(e.target.value, tracks, { debounced: true })}
-            className="ps-input"
-            style={{ width: 180 }}
+            className="ps-input vfx-input--id-180"
           />
           <select
             aria-label="Load VFX preset"
@@ -1720,8 +1691,7 @@ export default function VFXSkillEditor({
                 setIsPlaying(true);
               }
             }}
-            className="ps-input"
-            style={{ width: 148 }}
+            className="ps-input vfx-input--id-148"
           >
             <option value="">Load preset…</option>
             {Object.keys(VFX_PRESETS).map(name => (
@@ -1788,7 +1758,7 @@ export default function VFXSkillEditor({
             </Button>
           )}
           {saveError && (
-            <span role="alert" style={{ color: 'var(--color-error)', fontSize: 12 }}>
+            <span role="alert" className="vfx-skill-editor__error">
               {saveError}
             </span>
           )}
@@ -1888,19 +1858,8 @@ export default function VFXSkillEditor({
 
       <div className="vfx-skill-editor__body">
         {usedBy && usedBy.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: 6,
-              padding: '4px 10px',
-              fontSize: 11,
-              background: 'var(--color-bg-elevated)',
-              borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
-            }}
-          >
-            <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>Used by:</span>
+          <div className="vfx-skill-editor__used-by">
+            <span className="vfx-skill-editor__used-by-label">Used by:</span>
             {usedBy.map(ref => {
               const refPath = typeof ref === 'string' ? ref : ref.path;
               const refLabel = typeof ref === 'string' ? ref : ref.label || ref.path;
@@ -1927,8 +1886,7 @@ export default function VFXSkillEditor({
                 aria-label="Library category"
                 value={libraryCategory}
                 onChange={e => setLibraryCategory(e.target.value)}
-                className="ps-input"
-                style={{ width: 120 }}
+                className="ps-input vfx-input--120"
               >
                 {libraryCategories.map(cat => (
                   <option key={cat} value={cat}>
@@ -1973,26 +1931,15 @@ export default function VFXSkillEditor({
               width={560}
               height={220}
               aria-label="VFX Live Preview"
-              style={{ width: '100%', maxWidth: 560, height: 220, display: 'block' }}
+              className="vfx-skill-editor__canvas"
             />
           </div>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 8,
-              alignItems: 'center',
-              padding: '4px 8px',
-              fontSize: 11,
-              borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
-            }}
-          >
+          <div className="vfx-skill-editor__stage-bar">
             <label className="ps-row-xs">
               Caster:
               <select
                 aria-label="Preview caster sprite"
-                className="ps-input"
-                style={{ width: 120, padding: '2px 4px', fontSize: 11 }}
+                className="ps-input vfx-input--compact-120"
                 value={previewCaster}
                 onChange={e => setPreviewCaster(e.target.value)}
               >
@@ -2021,7 +1968,7 @@ export default function VFXSkillEditor({
                 )}
               </select>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <label className="vfx-skill-editor__coord-label">
               Caster XY:
               <input
                 type="number"
@@ -2035,8 +1982,7 @@ export default function VFXSkillEditor({
                     x: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
                   }))
                 }
-                className="ps-input"
-                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+                className="ps-input vfx-input--compact-42"
               />
               <input
                 type="number"
@@ -2050,11 +1996,10 @@ export default function VFXSkillEditor({
                     y: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
                   }))
                 }
-                className="ps-input"
-                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+                className="ps-input vfx-input--compact-42"
               />
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <label className="vfx-skill-editor__coord-label">
               Target XY:
               <input
                 type="number"
@@ -2068,8 +2013,7 @@ export default function VFXSkillEditor({
                     x: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
                   }))
                 }
-                className="ps-input"
-                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+                className="ps-input vfx-input--compact-42"
               />
               <input
                 type="number"
@@ -2083,8 +2027,7 @@ export default function VFXSkillEditor({
                     y: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
                   }))
                 }
-                className="ps-input"
-                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+                className="ps-input vfx-input--compact-42"
               />
             </label>
           </div>
@@ -2217,8 +2160,7 @@ export default function VFXSkillEditor({
                         )
                       )
                     }
-                    className="ps-input"
-                    style={{ width: 72, padding: '3px 6px' }}
+                    className="ps-input vfx-input--track-cmd"
                   />
                   <code className="vfx-skill-editor__cmd-badge">{step.command}</code>
                   {rawMode ? (
@@ -2231,8 +2173,7 @@ export default function VFXSkillEditor({
                           tracks.map((t, i) => (i === idx ? { ...t, args: e.target.value } : t))
                         )
                       }
-                      className="ps-input"
-                      style={{ flex: 1, padding: '3px 6px' }}
+                      className="ps-input vfx-input--track-args"
                     />
                   ) : (
                     <TypedArgsEditor

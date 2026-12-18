@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – ExportDialog
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ExportDialog
  * Offers format choice (.pxz / .zip), pre-export package health
  * summary, deterministic exportPath, and progress feedback.
  */
@@ -45,7 +46,6 @@ const FORMATS = [
 ];
 
 /**
- * Renders the ExportDialog component.
  * @param {{ open: boolean, onClose: Function, zip: Record<string, any>, repository: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -82,7 +82,7 @@ export function ExportDialog({
       setStandalonePreflight(null);
       return undefined;
     }
-    // Prefer the shell's unified validator so Problems dock and Export gate never disagree (ED-05).
+    // Prefer the shell's unified validator so Problems dock and Export gate never disagree.
     if (typeof onRevalidateRef.current === 'function') {
       void onRevalidateRef.current();
       return undefined;
@@ -256,7 +256,7 @@ export function ExportDialog({
                 onExportPack();
               }}
               disabled={busy}
-              style={{ marginRight: 'auto' }}
+              className="export-dialog__preflight-btn"
             >
               Export PixoPack (.pxpack)…
             </Button>
@@ -277,22 +277,11 @@ export function ExportDialog({
     >
       <div className="export-dialog">
         <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            padding: '8px 10px',
-            borderRadius: 'var(--radius-md)',
-            border: `1px solid ${
-              effectiveErrors > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.3)'
-            }`,
-            background:
-              effectiveErrors > 0 ? 'var(--color-error-quiet)' : 'var(--color-success-quiet)',
-            fontSize: '12px',
-            color: effectiveErrors > 0 ? '#fca5a5' : '#86efac',
-          }}
+          className={`export-dialog__preflight-banner${
+            effectiveErrors > 0 ? ' export-dialog__preflight-banner--error' : ''
+          }`}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="export-dialog__preflight-head">
             {effectiveErrors > 0 ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
             <span>
               {effectiveErrors > 0
@@ -304,20 +293,11 @@ export function ExportDialog({
             </span>
           </div>
           {activeIssues.length > 0 && (
-            <ul
-              style={{
-                margin: 0,
-                paddingLeft: 16,
-                maxHeight: 110,
-                overflowY: 'auto',
-                fontSize: 11,
-                color: 'var(--color-text-primary)',
-              }}
-            >
+            <ul className="export-dialog__issue-list">
               {activeIssues.slice(0, 8).map((iss, idx) => {
                 const targetPath = iss.filePath || iss.path;
                 return (
-                  <li key={idx} style={{ marginBottom: 2 }}>
+                  <li key={idx} className="export-dialog__issue-item">
                     <strong>[{iss.severity}]</strong> {iss.message}{' '}
                     {onNavigateFile && targetPath && (
                       <button
@@ -326,15 +306,7 @@ export function ExportDialog({
                           onNavigateFile(targetPath);
                           onClose();
                         }}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--color-brand-secondary)',
-                          cursor: 'pointer',
-                          textDecoration: 'underline',
-                          padding: 0,
-                          fontSize: 11,
-                        }}
+                        className="export-dialog__issue-link"
                       >
                         Jump to fix
                       </button>
@@ -345,18 +317,7 @@ export function ExportDialog({
             </ul>
           )}
           {effectiveErrors > 0 && (
-            <label
-              htmlFor="export-ack-errors"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                marginTop: 4,
-                fontSize: 11,
-                cursor: 'pointer',
-                color: 'var(--color-text-primary)',
-              }}
-            >
+            <label htmlFor="export-ack-errors" className="export-dialog__ack-label">
               <input
                 id="export-ack-errors"
                 type="checkbox"
@@ -369,7 +330,7 @@ export function ExportDialog({
           )}
         </div>
 
-        <Field label="File name" htmlFor="export-filename" style={{ marginBottom: 0 }}>
+        <Field label="File name" htmlFor="export-filename" className="export-dialog__field-flush">
           <Input
             id="export-filename"
             value={fileName}

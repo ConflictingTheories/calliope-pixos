@@ -176,25 +176,16 @@ export default function CreatorAccountGate({
         modalStyle={{ width: 'min(100%, 480px)' }}
       >
         <div className="ps-flex-col-md">
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              background: 'rgba(78, 205, 196, 0.12)',
-              border: '1px solid rgba(78, 205, 196, 0.4)',
-              fontSize: 13,
-              lineHeight: 1.5,
-            }}
-          >
+          <div className="creator-gate__highlight">
             <strong>No account required offline.</strong> You have full access to all PixoSpritz
             Studio authoring, modding, local saving, playtesting, and <code>.pxz</code> /{' '}
             <code>.pxa</code> export tools.
           </div>
-          <p style={{ margin: 0, fontSize: 12, opacity: 0.85, lineHeight: 1.5 }}>
+          <p className="creator-gate__muted">
             Account-linked online services (Game Gallery publishing, Cloud Avatar Sync, and Cloud
             Integrations) are disabled in {caps.modeLabel} mode.
           </p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div className="creator-gate__actions-end">
             <UIButton variant="primary" onClick={onClose}>
               Continue Working Offline
             </UIButton>
@@ -212,28 +203,21 @@ export default function CreatorAccountGate({
     >
       {session?.user ? (
         <div className="ps-flex-col-md">
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              background: 'rgba(78, 205, 196, 0.12)',
-              border: '1px solid rgba(78, 205, 196, 0.4)',
-            }}
-          >
-            <div style={{ fontWeight: 700, fontSize: 15 }}>
+          <div className="creator-gate__highlight">
+            <div className="creator-gate__handle">
               {session.user.displayName} (@{session.user.username})
             </div>
-            <div style={{ fontSize: 12, opacity: 0.85 }}>{session.user.email}</div>
+            <div className="creator-gate__meta">{session.user.email}</div>
             {session.user.studioName && (
-              <div style={{ fontSize: 12, marginTop: 4 }}>Studio: {session.user.studioName}</div>
+              <div className="creator-gate__meta--mt">Studio: {session.user.studioName}</div>
             )}
           </div>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+          <p className="creator-gate__copy">
             Your Studio session is linked to your PixoSpritz Creator Account. Exported{' '}
             <code>.pxz</code> cartridges can be uploaded directly to your Creator Portal on a
             configured PixoSpritz server.
           </p>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <div className="creator-gate__actions-end">
             <UIButton variant="ghost" onClick={handleSignOut}>
               Sign Out (Use Offline)
             </UIButton>
@@ -244,20 +228,8 @@ export default function CreatorAccountGate({
         </div>
       ) : (
         <div className="ps-flex-col-md">
-          {reason && (
-            <div
-              style={{
-                padding: '8px 10px',
-                borderRadius: 6,
-                background: 'var(--color-brand-accent-muted)',
-                border: '1px solid var(--color-brand-accent)',
-                fontSize: 12,
-              }}
-            >
-              {reason}
-            </div>
-          )}
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>
+          {reason && <div className="creator-gate__notice">{reason}</div>}
+          <p className="creator-gate__copy">
             <strong>Offline &amp; Local Authoring</strong> gives you the complete Studio IDE,
             playtesting, and <code>.pxz</code> export with no account required. Sign in to publish
             to a PixoSpritz Creator Portal server.
@@ -313,8 +285,8 @@ export default function CreatorAccountGate({
               required
               className="ps-input"
             />
-            {error && <div style={{ color: 'var(--color-error-text)', fontSize: 12 }}>{error}</div>}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+            {error && <div className="creator-gate__error">{error}</div>}
+            <div className="creator-gate__btn-row">
               <UIButton type="submit" variant="primary" disabled={busy}>
                 {mode === 'register' ? 'Register & Link Editor' : 'Sign In'}
               </UIButton>
@@ -331,16 +303,8 @@ export default function CreatorAccountGate({
             </div>
           </form>
 
-          <div
-            style={{
-              borderTop: '1px solid var(--color-border, #3f3f46)',
-              paddingTop: 10,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span style={{ fontSize: 12, opacity: 0.8 }}>Just browsing?</span>
+          <div className="creator-gate__footer-bar">
+            <span className="creator-gate__footer-copy">Just browsing?</span>
             <UIButton
               type="button"
               variant="ghost"

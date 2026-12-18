@@ -6,7 +6,7 @@ import { Toggle, InputNumber } from '@pixospritz/ui/studio';
 import CharacterBuilderTool from '../src/tools/character-builder/CharacterBuilderTool.jsx';
 import { buildAssetCatalog } from '../src/shell/useAssetCatalog.js';
 import VFXSkillEditor from '../src/tools/vfx-skill-editor/VFXSkillEditor.jsx';
-import RPGDatabaseEditor from '../src/tools/rpg-database/RPGDatabaseEditor.jsx';
+import GameDatabaseEditor from '../src/tools/game-database/GameDatabaseEditor.jsx';
 import ModeEditor from '../src/tools/mode-editor/ModeEditor.jsx';
 import { generateProceduralMap } from '../src/tools/ai-generator/services/proceduralGenerators.js';
 import { resolveExtends } from '../src/shared/extendsUtils.js';
@@ -174,10 +174,10 @@ describe('Editor audit regression suite', () => {
     expect(onOpenAsset).toHaveBeenCalledWith('data/skills.json');
   });
 
-  it('provides cross-reference datalist suggestions and Create & Open in RPGDatabaseEditor', () => {
+  it('provides cross-reference datalist suggestions and Create & Open in GameDatabaseEditor', () => {
     const onCreateAsset = vi.fn();
     render(
-      <RPGDatabaseEditor
+      <GameDatabaseEditor
         filePath="data/skills.json"
         content={JSON.stringify([
           { id: 'renzokuken', name: 'Renzokuken', cutawayScript: 'cutscenes/missing.pxc' },
@@ -191,7 +191,7 @@ describe('Editor audit regression suite', () => {
       />
     );
     expect(
-      document.getElementById('rpgdb-list-mapId')?.querySelectorAll('option').length
+      document.getElementById('gamedb-list-mapId')?.querySelectorAll('option').length
     ).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Create & Open' }));
     expect(onCreateAsset).toHaveBeenCalledWith(

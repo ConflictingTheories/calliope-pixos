@@ -71,7 +71,6 @@ function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onIn
 }
 
 /**
- * Renders the MapToolbar component.
  * @param {{ editorMode: string, currentTool: string, onSelectTool: Function, selectedTile: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */

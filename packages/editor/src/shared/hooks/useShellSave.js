@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *       PixoSpritz – Editor – Shared Shell Save Hook (ED-11)
+ *       PixoSpritz – Editor – Shared Shell Save Hook
  * ---------------------------------------------------------------
  * Centralises the `px:shell-save` listener and `px:tool-dirty`
  * notification boilerplate shared across editor tools.

@@ -90,7 +90,12 @@ export async function openAudioPreviewEntry({
   const tabId = getEntryFullPath(entry);
   const url = createPreviewUrl(audioBytes, mime);
   previewUrlsRef.current.set(tabId, url);
-  openTab(tabId, entry.name, <AudioPreview key={tabId} content={url} />, 'preview');
+  openTab(
+    tabId,
+    entry.name,
+    <AudioPreview key={tabId} content={url} assetPath={tabId} />,
+    'preview'
+  );
 }
 
 /**

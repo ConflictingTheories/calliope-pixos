@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 // Shaders
 import DynamicSpritz from '@Engine/dynamic/spritz.js';
@@ -28,13 +20,12 @@ import { resolveViewportDimensions } from 'pixospritz-specs/viewport';
 import RemotePackage from '../engine/utils/RemotePackage.js';
 
 /**
- * Typed error for package validation failures — P1-09.
+ * Typed error for package validation failures
  * Invalid or future packages fail with this (carrying structured issues),
  * never with partial scene state.
  */
 export class PackageValidationError extends Error {
   /**
-   * Creates a new PackageValidationError instance.
    * @param {string} message - Message.
    * @param {Array} [issues] - Issues.
    */
@@ -200,7 +191,7 @@ export default class SpritzPlayer extends DynamicSpritz {
    * @returns {{ manifest: object, warnings: Array, info: Array, migration: string }}
    * @throws {PackageValidationError} on structural or semantic errors
    */
-  static prepareManifest(manifest) {
+  static prepareManifest(manifest, options = {}) {
     let migrated;
     let applied = [];
     try {
@@ -222,7 +213,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       );
     }
 
-    const semantic = validateSemantics(migrated);
+    const semantic = validateSemantics(migrated, options);
     const semErrors = semantic.issues.filter(i => i.severity === 'error');
     if (semErrors.length > 0) {
       throw new PackageValidationError(
@@ -255,7 +246,7 @@ export default class SpritzPlayer extends DynamicSpritz {
   }
 
   /**
-   * Inspect a Spritz (.pxz) archive WITHOUT executing anything — P1-09.
+   * Inspect a Spritz (.pxz) archive WITHOUT executing anything
    * Optionally verifies the archive against an expected SHA-256 checksum.
    * Returns the parsed `zip` and `manifest` so callers (such as Console Player)
    * can hand them directly to `SpritzPlayer` without decompressing twice (CN-05).
@@ -646,7 +637,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     }
 
     // Zip path: same start-menu flow as the base class, but the manifest is
-    // validated before any zone is created (P1-09).
+    // validated before any zone is created.
     const loadZipFile = (menu, skipClick = false) => {
       if (!skipClick || engine.fileUpload.files.length === 0) {
         engine.fileUpload.click();
@@ -772,7 +763,8 @@ export default class SpritzPlayer extends DynamicSpritz {
     }
 
     const rawManifest = JSON.parse(manifestText);
-    const prepared = SpritzPlayer.prepareManifest(rawManifest);
+    const archiveFiles = Object.keys(zip.files).filter(n => !zip.files[n].dir);
+    const prepared = SpritzPlayer.prepareManifest(rawManifest, { archiveFiles });
 
     // Create canvases (main, hud, mipmap, gamepad)
     const canvas = document.createElement('canvas');
@@ -813,7 +805,6 @@ export default class SpritzPlayer extends DynamicSpritz {
     // Create player (SpritzProvider)
     const player = new SpritzPlayer();
     player.manifest = prepared.manifest;
-    player.bundleZip = zip;
     player.bundleGame = { zip, manifest: prepared.manifest };
 
     // Error handler

@@ -1,5 +1,5 @@
 /**
- * Published-script trust policy acceptance tests — P4-06.
+ * Published-script trust policy acceptance tests
  *
  * Policy: sandbox-by-default. Default-deny capabilities; Tier-2 host
  * capabilities (network, storage) require an explicit, scoped host grant.

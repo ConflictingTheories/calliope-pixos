@@ -271,7 +271,7 @@ export async function openAvatarViewerWorkspaceTab({
           }
           if (entry) openFileRef.current?.(entry);
         } else {
-          handleRailToolSelectRef.current?.('rpg-database-editor');
+          handleRailToolSelectRef.current?.('game-database-editor');
         }
       }}
       onOpenByocSettings={() => {

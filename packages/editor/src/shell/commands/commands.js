@@ -1,10 +1,11 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – CommandRegistry
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-09) Named UI commands for the command palette.  Tools
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – CommandRegistry
+ * Named UI commands for the command palette.  Tools
  * register { id, title, shortcut, when, run, undoHint } — the
  * palette renders them, the keymap executes them.
  */
@@ -12,9 +13,6 @@
 import { keymap, parseShortcut } from './keymap.js';
 
 export class CommandRegistry {
-  /**
-   * Creates a new CommandRegistry instance.
-   */
   constructor() {
     /** @type {Map<string, Array<{def: Object, offKey: Function|null}>>} */
     this.commands = new Map();
@@ -108,7 +106,6 @@ export class CommandRegistry {
   /**
    * Palette listing, optionally filtered.
    * @param {string} [filter] - Filter.
-   * @returns {*}
    */
   list(filter = '') {
     const q = filter.trim().toLowerCase();

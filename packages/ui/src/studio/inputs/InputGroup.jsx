@@ -5,7 +5,6 @@ import PropTypes from 'prop-types';
 import './InputGroup.css';
 
 /**
- * Renders the InputGroup component.
  * @param {{ children: React.ReactNode, inside?: boolean, size: string, className?: string, style: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */

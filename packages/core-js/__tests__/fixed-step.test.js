@@ -1,5 +1,5 @@
 /**
- * Fixed-step physics harness tests — P4-03.
+ * Fixed-step physics harness tests
  * Same inputs -> same state hash across runs (determinism).
  */
 import { describe, it, expect } from 'vitest';

@@ -185,7 +185,6 @@ export function removeAllObjects(zone) {
  * @param {*} sprites - Sprites.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @returns {*}
  */
 export function addPortal(zone, sprites, x, y) {
   if (!zone.portals?.length) return sprites;

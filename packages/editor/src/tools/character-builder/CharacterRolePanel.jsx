@@ -11,7 +11,6 @@ import {
 } from './characterModel.js';
 
 /**
- * Renders the CharacterRolePanel component.
  * @param {{ charData: Record<string, any>, playerConfig: Record<string, any>, linkedMaps: Array<any>, onMutateChar: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

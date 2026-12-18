@@ -1,16 +1,8 @@
 #!/usr/bin/env node
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * Generate C headers from specs JSON files.
@@ -92,7 +84,6 @@ function headerPostamble(filename) {
 /**
  * Generate C code from directions.json.
  * @param {{ directions?: any, byIndex?: number, opposite?: any, clockwise?: any, counterClockwise?: any }} spec - Spec.
- * @returns {*}
  */
 function generateDirections(spec) {
     let output = headerPreamble('directions', 'Direction constants for 8-directional movement');
@@ -108,7 +99,8 @@ function generateDirections(spec) {
     });
     output += `} Direction;\n\n`;
     
-    output += `#define DIR_COUNT 8\n\n`;
+    const dirCount = spec.byIndex.length;
+    output += `#define DIR_COUNT ${dirCount}\n\n`;
     
     // Direction vectors (normalized)
     output += `/* Direction unit vectors (x, y) */\n`;
@@ -119,7 +111,7 @@ function generateDirections(spec) {
         const len = Math.sqrt(vec[0] * vec[0] + vec[1] * vec[1]);
         const nx = (vec[0] / len).toFixed(6);
         const ny = (vec[1] / len).toFixed(6);
-        output += `    { ${nx}f, ${ny}f }${i < 7 ? ',' : ''}  /* ${key} */\n`;
+        output += `    { ${nx}f, ${ny}f }${i < dirCount - 1 ? ',' : ''}  /* ${key} */\n`;
     });
     output += `};\n\n`;
     
@@ -128,7 +120,7 @@ function generateDirections(spec) {
     output += `static const float DIR_ANGLES[DIR_COUNT] = {\n`;
     spec.byIndex.forEach((key, i) => {
         const angle = spec.directions[key].angle.toFixed(4);
-        output += `    ${angle}f${i < 7 ? ',' : ''}  /* ${key} */\n`;
+        output += `    ${angle}f${i < dirCount - 1 ? ',' : ''}  /* ${key} */\n`;
     });
     output += `};\n\n`;
     
@@ -137,7 +129,7 @@ function generateDirections(spec) {
     output += `static const Direction DIR_OPPOSITE[DIR_COUNT] = {\n`;
     spec.byIndex.forEach((key, i) => {
         const opposite = spec.opposite[key];
-        output += `    DIR_${opposite}${i < 7 ? ',' : ''}  /* ${key} -> ${opposite} */\n`;
+        output += `    DIR_${opposite}${i < dirCount - 1 ? ',' : ''}  /* ${key} -> ${opposite} */\n`;
     });
     output += `};\n\n`;
     
@@ -146,7 +138,7 @@ function generateDirections(spec) {
     output += `static const Direction DIR_CLOCKWISE[DIR_COUNT] = {\n`;
     spec.byIndex.forEach((key, i) => {
         const cw = spec.clockwise[key];
-        output += `    DIR_${cw}${i < 7 ? ',' : ''}  /* ${key} -> ${cw} */\n`;
+        output += `    DIR_${cw}${i < dirCount - 1 ? ',' : ''}  /* ${key} -> ${cw} */\n`;
     });
     output += `};\n\n`;
     
@@ -155,7 +147,7 @@ function generateDirections(spec) {
     output += `static const Direction DIR_COUNTER_CLOCKWISE[DIR_COUNT] = {\n`;
     spec.byIndex.forEach((key, i) => {
         const ccw = spec.counterClockwise[key];
-        output += `    DIR_${ccw}${i < 7 ? ',' : ''}  /* ${key} -> ${ccw} */\n`;
+        output += `    DIR_${ccw}${i < dirCount - 1 ? ',' : ''}  /* ${key} -> ${ccw} */\n`;
     });
     output += `};\n\n`;
     
@@ -198,7 +190,7 @@ function generateDirections(spec) {
     output += `    while (angle < 0) angle += TWO_PI;\n`;
     output += `    while (angle >= TWO_PI) angle -= TWO_PI;\n`;
     output += `    /* Divide by sector size (2π/8) and round */\n`;
-    output += `    int sector = (int)((angle + 0.39269908f) / 0.78539816f) % 8;\n`;
+    output += `    int sector = (int)((angle + (TWO_PI / (2.0f * DIR_COUNT))) / (TWO_PI / DIR_COUNT)) % DIR_COUNT;\n`;
     output += `    return (Direction)sector;\n`;
     output += `}\n`;
     
@@ -209,7 +201,6 @@ function generateDirections(spec) {
 /**
  * Generate C code from events.json.
  * @param {{ events?: any, categories?: any }} spec - Spec.
- * @returns {*}
  */
 function generateEvents(spec) {
     let output = headerPreamble('events', 'Event type constants for engine events');
@@ -257,7 +248,6 @@ function generateEvents(spec) {
 /**
  * Generate C code from shader-types.json.
  * @param {{ shaderTypes?: any, uniformTypes?: any }} spec - Spec.
- * @returns {*}
  */
 function generateShaderTypes(spec) {
     let output = headerPreamble('shader_types', 'Shader type constants');

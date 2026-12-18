@@ -1,61 +1,31 @@
 # pixospritz-server
 
-WebSocket multiplayer server for PixoSpritz games.
-
-## Features
-
-- WebSocket-based real-time communication
-- Zone/room management for multiplayer areas
-- Client session management
-- Action queue processing
-
-## Installation
-
-```bash
-npm install pixospritz-server
-```
+WebSocket multiplayer zone server and ecosystem catalog API for PixoSpritz.
 
 ## Usage
 
 ```bash
-# Start server
-npm run start
+# Start server (default port 8080)
+npm run start:server
 
-# Start with file watching (development)
-npm run dev
+# Custom port
+PORT=3000 npm run start:server
 ```
 
-## API
+## WebSocket Protocol
 
-The server accepts JSON messages over WebSocket:
+Clients exchange JSON envelopes over WebSocket (`src/v2/api.js`, `src/v2/zoneHandler.js`):
 
-```javascript
-// Join a zone
-{ "type": "join", "zone": "town-square" }
-
-// Send action
-{ "type": "action", "action": "move", "data": { "x": 10, "y": 20 } }
+```json
+{ "type": "join-zone", "zoneId": "town-square" }
+{ "type": "update-avatar", "x": 10, "y": 20, "facing": "S" }
 ```
 
-## Package Structure
+Server events include `zone-joined`, `player-joined`, `player-left`, and `zone-state`. See [Multiplayer Guide](../../docs/creator/MULTIPLAYER_GUIDE.md) for the complete protocol reference.
 
-```
-src/
-├── main.js           # Server entry point
-├── auth/             # Authentication utilities
-├── utils/            # Shared utilities
-└── v2/
-    ├── api.js           # WebSocket API handler
-    ├── clientManager.js # Client session management
-    └── zoneHandler.js   # Zone/room management
-```
+## Structure
 
-## Configuration
-
-Default port: 8080
-
-Set via environment variable:
-
-```bash
-PORT=3000 npm run start
-```
+- `src/main.js`: HTTP + WebSocket server entry point
+- `src/v2/`: WebSocket API router, `clientManager.js`, `zoneHandler.js`
+- `src/ecosystem/`: Catalog and listing API (`ecosystemRouter.js`, `ecosystemStore.js`)
+- `src/auth/`, `src/utils/`: Authentication, upload validation, and security helpers

@@ -135,17 +135,24 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
   if (meta.avatarCount !== undefined) params.set('avatarCount', String(meta.avatarCount));
   if (meta.saveCount !== undefined) params.set('saveCount', String(meta.saveCount));
   const qs = params.toString() ? `?${params.toString()}` : '';
-  const res = await fetch(`${apiBase}/cards/${encodeURIComponent(cardId || 'default-card')}${qs}`, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/octet-stream',
-    },
-    body: bytes,
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) return { ok: false, error: json.error || `Cloud sync failed (${res.status})` };
-  return { ok: true, card: json.card };
+  try {
+    const res = await fetch(
+      `${apiBase}/cards/${encodeURIComponent(cardId || 'default-card')}${qs}`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/octet-stream',
+        },
+        body: bytes,
+      }
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json.error || `Cloud sync failed (${res.status})` };
+    return { ok: true, card: json.card };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Network error syncing Memory Card to cloud.' };
+  }
 }
 
 /**
@@ -157,14 +164,18 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
  */
 export async function pullCardFromCloud(apiBase, token, cardId = 'default-card') {
   if (!token) return { ok: false, error: 'Sign in to pull your Cloud Memory Card.' };
-  const res = await fetch(`${apiBase}/cards/${encodeURIComponent(cardId)}`, {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const json = await res.json().catch(() => ({}));
-    return { ok: false, error: json.error || `Cloud pull failed (${res.status})` };
+  try {
+    const res = await fetch(`${apiBase}/cards/${encodeURIComponent(cardId)}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      return { ok: false, error: json.error || `Cloud pull failed (${res.status})` };
+    }
+    const buf = await res.arrayBuffer();
+    return { ok: true, bytes: new Uint8Array(buf) };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Network error pulling Memory Card from cloud.' };
   }
-  const buf = await res.arrayBuffer();
-  return { ok: true, bytes: new Uint8Array(buf) };
 }

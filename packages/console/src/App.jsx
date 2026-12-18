@@ -40,8 +40,8 @@ const DEMO_CATALOG_URLS = [
 export { DEMO_CATALOG_URLS };
 
 /**
- * Normalizes catalog URL.
- * @param {string} raw - Raw.
+ * Normalizes a catalog entry URL so `/packages/demos/` paths resolve relative to the console.
+ * @param {string} raw - Raw catalog URL string.
  * @returns {string|null}
  */
 function normalizeCatalogUrl(raw) {
@@ -88,7 +88,6 @@ function getStudioUrl() {
 }
 
 /**
- * Renders the App component.
  * @returns {JSX.Element}
  */
 function App() {
@@ -273,7 +272,9 @@ function App() {
       refreshSaveSlots(engine);
       engine.saveManager?.reconcileMetadataFromDb?.().then(() => refreshSaveSlots(engine));
       // Keep the Save Drawer in sync with engine-managed autosaves without a duplicate timer.
-      if (typeof engine._callbackManager?.on === 'function') {
+      if (typeof engine.on === 'function') {
+        engine.on('save:completed', () => refreshSaveSlots(engine));
+      } else if (typeof engine._callbackManager?.on === 'function') {
         engine._callbackManager.on('save:completed', () => refreshSaveSlots(engine));
       }
       if (persistentAvatarBytesRef.current) {
@@ -714,15 +715,19 @@ function App() {
     const mgr = engineRef.current?.avatarBundleManager;
     if (!token || !mgr?.exportToBytes) return;
     const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
-    const bytes = await mgr.exportToBytes();
-    const cardId = mgr.cardDoc?.cardId || 'default-card';
-    const res = await pushCardToCloud(apiBase, token, cardId, bytes, {
-      name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
-      activeAvatarId: mgr.activeAvatarId,
-      avatarCount: mgr.avatars?.size || 0,
-      saveCount: mgr.saves?.size || 0,
-    });
-    setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
+    try {
+      const bytes = await mgr.exportToBytes();
+      const cardId = mgr.cardDoc?.cardId || 'default-card';
+      const res = await pushCardToCloud(apiBase, token, cardId, bytes, {
+        name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
+        activeAvatarId: mgr.activeAvatarId,
+        avatarCount: mgr.avatars?.size || 0,
+        saveCount: mgr.saves?.size || 0,
+      });
+      setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
+    } catch (err) {
+      setSaveNotice(err?.message || 'Cloud sync failed');
+    }
   };
 
   const handlePullCloudCard = async () => {
@@ -730,13 +735,17 @@ function App() {
     if (!token) return;
     const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
     const cardId = engineRef.current?.avatarBundleManager?.cardDoc?.cardId || 'default-card';
-    const res = await pullCardFromCloud(apiBase, token, cardId);
-    if (!res.ok || !res.bytes) {
-      setSaveNotice(res.error || 'No cloud Memory Card found');
-      return;
+    try {
+      const res = await pullCardFromCloud(apiBase, token, cardId);
+      if (!res.ok || !res.bytes) {
+        setSaveNotice(res.error || 'No cloud Memory Card found');
+        return;
+      }
+      await loadAvatarBytes(res.bytes, `${cardId}.pxa`);
+      setSaveNotice(`Pulled ${cardId}.pxa from Cloud`);
+    } catch (err) {
+      setSaveNotice(err?.message || 'Cloud pull failed');
     }
-    await loadAvatarBytes(res.bytes, `${cardId}.pxa`);
-    setSaveNotice(`Pulled ${cardId}.pxa from Cloud`);
   };
 
   const returnToLauncher = useCallback(async () => {

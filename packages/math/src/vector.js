@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * @fileoverview 2D, 3D, and 4D vector math, angle conversions, and simple
@@ -88,6 +80,35 @@ export const V3 = {
     const length = Math.hypot(a[0], a[1], a[2]) || 1;
     return [a[0] / length, a[1] / length, a[2] / length];
   },
+
+  /**
+   * Computes the Euclidean distance between two 3D vectors.
+   * @param {Vec3Tuple} a - First vector.
+   * @param {Vec3Tuple} b - Second vector.
+   * @returns {number} Distance between `a` and `b`.
+   */
+  distance: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+
+  /**
+   * Returns the negated 3D vector `[-x, -y, -z]`.
+   * @param {Vec3Tuple} a - Input vector.
+   * @returns {Vec3Tuple} Negated vector.
+   */
+  negate: a => [-a[0], -a[1], -a[2]],
+
+  /**
+   * Returns a shallow copy of the 3D vector as a plain array.
+   * @param {Vec3Tuple} a - Input vector.
+   * @returns {Vec3Tuple} Plain `[x, y, z]` tuple.
+   */
+  toArray: a => [a[0], a[1], a[2]],
+
+  /**
+   * Formats the 3D vector as a human-readable string.
+   * @param {Vec3Tuple} a - Input vector.
+   * @returns {string} String representation.
+   */
+  toString: a => `( ${a[0]}, ${a[1]}, ${a[2]} )`,
 };
 
 /**
@@ -576,6 +597,17 @@ export function lerp(vec, vec2, t, dest) {
   target.y = vec.y + t * (vec2.y - vec.y);
   target.z = vec.z + t * (vec2.z - vec.z);
   return target;
+}
+
+/**
+ * Clamps a numeric value to the inclusive range `[min, max]`.
+ * @param {number} value - Value to clamp.
+ * @param {number} min - Lower bound.
+ * @param {number} max - Upper bound.
+ * @returns {number} Clamped value.
+ */
+export function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
 }
 
 /**

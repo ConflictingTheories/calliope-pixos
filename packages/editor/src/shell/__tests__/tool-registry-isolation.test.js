@@ -1,5 +1,5 @@
 /*
- * P6-10 — AI generator isolation tests.
+ * AI generator isolation tests.
  *
  * The AI generator is optional: excluded at build time via
  * VITE_AI_GENERATOR=0, and capability-gated at runtime (requires a

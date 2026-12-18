@@ -1,5 +1,5 @@
 /**
- * Collision mask tests — P4-02.
+ * Collision mask tests
  * Table-driven symmetric cases over every layer pair, plus nullish-default
  * behavior in PhysicsManager._detectCollisions.
  */

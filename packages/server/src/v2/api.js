@@ -19,7 +19,6 @@ import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
  */
 export default class API {
   /**
-   * Creates a new API instance.
    * @param {{ port?: any, ecosystemStorePath?: string }} [options] - Options.
    */
   constructor(options = {}) {

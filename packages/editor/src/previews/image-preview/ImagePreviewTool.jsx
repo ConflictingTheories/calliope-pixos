@@ -1,10 +1,11 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – ImagePreviewTool
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-10) Proof migration of one small tool onto the new core.
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ImagePreviewTool
+ * Proof migration of one small tool onto the new core.
  * Project access goes through the DocumentRegistry (kind
  * 'image'), zoom actions register as shell commands, and the
  * view stays the existing ImagePreview component — no redesign.

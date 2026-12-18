@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *              PixoSpritz – Editor – Cutscene Tool
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Cutscene Tool
  * The CutsceneTool allows authors to construct simple scripted
  * sequences for storytelling. A cutscene consists of an ordered
  * list of events such as dialogue lines, waits, or actions.
@@ -26,6 +27,7 @@ import './CutsceneTool.css';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import {
   parsePxcToVisualEvents as parseDSLToEvents,
   serializeVisualEventsToPxc as serializeEvents,
@@ -93,7 +95,6 @@ const QUICK_INSERT_TEMPLATES = [
 ];
 
 /**
- * Renders the CutsceneTool component.
  * @param {{ content: string, documentPath?: string, onSave: Function, assets?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -279,12 +280,7 @@ function CutsceneTool({
 
   useEffect(() => {
     const isActive = () => Boolean(containerRef.current?.offsetParent);
-    const offs = [
-      keymap.register('cutscene.save', 'ctrl+s', () => saveRef.current?.(), {
-        when: isActive,
-        priority: 10,
-      }),
-    ];
+    const offs = [];
     if (typeof onRegisterUndoHandler !== 'function') {
       offs.push(
         keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), {
@@ -423,22 +419,7 @@ function CutsceneTool({
 
   saveRef.current = handleSave;
 
-  useEffect(() => {
-    if (!documentPath) return;
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
-    );
-  }, [documentPath, dirty]);
-
-  useEffect(() => {
-    const onShellSave = e => {
-      const tabId = e?.detail?.tabId;
-      if (tabId && documentPath && tabId !== documentPath) return;
-      if (dirty) handleSave();
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, documentPath, handleSave]);
+  useShellSave(documentPath, () => (dirty ? handleSave() : undefined), { dirty });
 
   const exportFillClass =
     exportProgress?.status === 'complete'
@@ -468,7 +449,7 @@ function CutsceneTool({
                   max="200"
                   value={speed}
                   onChange={e => setSpeed(Number(e.target.value))}
-                  style={{ width: '80px' }}
+                  className="cutscene-tool__speed-slider"
                 />
                 <span className="cutscene-tool__speed-val">{speed}</span>
               </div>
@@ -477,7 +458,7 @@ function CutsceneTool({
                   type="checkbox"
                   checked={autoAdvance}
                   onChange={e => setAutoAdvance(e.target.checked)}
-                  style={{ margin: 0 }}
+                  className="cutscene-tool__auto-checkbox"
                 />
                 Auto
               </label>
@@ -490,11 +471,7 @@ function CutsceneTool({
               >
                 {isExporting ? (
                   <>
-                    <Loader2
-                      size={12}
-                      style={{ animation: 'spin 1s linear infinite' }}
-                      aria-hidden="true"
-                    />
+                    <Loader2 size={12} className="cutscene-tool__spinner" aria-hidden="true" />
                     {exportProgress?.progress || 0}%
                   </>
                 ) : (
@@ -573,15 +550,15 @@ function CutsceneTool({
               appearance="subtle"
               activeKey={editorMode}
               onSelect={setEditorMode}
-              style={{ marginBottom: 0 }}
+              className="cutscene-tool__mode-nav"
             >
-              <Nav.Item eventKey="text" style={{ fontSize: '11px', padding: '3px 8px' }}>
+              <Nav.Item eventKey="text" className="cutscene-tool__mode-item">
                 Code
               </Nav.Item>
-              <Nav.Item eventKey="visual" style={{ fontSize: '11px', padding: '3px 8px' }}>
+              <Nav.Item eventKey="visual" className="cutscene-tool__mode-item">
                 Visual
               </Nav.Item>
-              <Nav.Item eventKey="flow" style={{ fontSize: '11px', padding: '3px 8px' }}>
+              <Nav.Item eventKey="flow" className="cutscene-tool__mode-item">
                 Flow
               </Nav.Item>
             </Nav>
@@ -746,11 +723,7 @@ function CutsceneTool({
                       console.warn('Parse error:', err);
                     }
                   }}
-                  loading={
-                    <div style={{ padding: '1rem', color: 'var(--color-text-secondary)' }}>
-                      Loading editor...
-                    </div>
-                  }
+                  loading={<div className="cutscene-tool__monaco-loading">Loading editor...</div>}
                   options={{
                     minimap: { enabled: false },
                     fontSize: 12,
@@ -785,7 +758,12 @@ function CutsceneTool({
             )}
 
             <div className="cutscene-tool__footer">
-              <Button appearance="primary" size="sm" style={{ flex: 1 }} onClick={handleSave}>
+              <Button
+                appearance="primary"
+                size="sm"
+                className="cutscene-tool__save-btn"
+                onClick={handleSave}
+              >
                 Save
               </Button>
               <Button appearance="default" size="sm" onClick={undo} disabled={!canUndo}>

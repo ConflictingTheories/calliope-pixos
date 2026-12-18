@@ -1,5 +1,5 @@
 /**
- * Canonical vector contract — P4-01.
+ * Canonical vector contract
  *
  * PixoSpritz historically shipped two vector systems: class-based
  * (`Coord`/`Vector`/`Vector4` in `packages/core-js/src/engine/utils/math/`)

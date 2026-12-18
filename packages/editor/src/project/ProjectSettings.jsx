@@ -1,21 +1,14 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { BYOC_POLICIES, RIG_PROFILES, resolveByocPolicy } from 'pixospritz-specs';
 import ProjectSettingsPublishingTab from './ProjectSettingsPublishingTab.jsx';
+import './ProjectSettings.css';
 
 const BYOC_PRESET_INFO = [
   {
@@ -119,7 +112,6 @@ const FIELD_DEFS = [
 ];
 
 /**
- * Renders the ProjectSettings component.
  * @param {{ manifest: Record<string, any>, initialSection?: string, onSave: Function, onClose: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -323,15 +315,7 @@ export default function ProjectSettings({
       onClose={onClose}
       wide
       beforeBody={
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 6,
-            padding: '8px 16px',
-            borderBottom: '1px solid var(--color-border-subtle)',
-          }}
-        >
+        <div className="project-settings__tabs">
           {[
             { id: 'general', label: 'Identity & World' },
             { id: 'display', label: 'Display, Audio & Game Saves' },
@@ -342,7 +326,7 @@ export default function ProjectSettings({
             <Button
               key={tab.id}
               variant={section === tab.id ? 'primary' : 'secondary'}
-              style={{ fontSize: 12, padding: '4px 10px' }}
+              size="small"
               onClick={() => setSection(tab.id)}
             >
               {tab.label}
@@ -355,7 +339,7 @@ export default function ProjectSettings({
           {onOpenHudStudio && (
             <Button
               variant="secondary"
-              style={{ marginRight: 'auto' }}
+              className="project-settings__hud-btn"
               onClick={() => {
                 onClose?.();
                 onOpenHudStudio();
@@ -408,7 +392,7 @@ export default function ProjectSettings({
       {section === 'display' && (
         <>
           <Field label="Target Resolution (W × H)">
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div className="project-settings__res-row">
               <Input
                 type="number"
                 min={320}
@@ -500,8 +484,8 @@ export default function ProjectSettings({
             </Field>
           </div>
 
-          <hr style={{ margin: '12px 0', opacity: 0.2 }} />
-          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Avatar Movement &amp; Direction Basis</h3>
+          <hr className="project-settings__divider" />
+          <h3 className="project-settings__heading">Avatar Movement &amp; Direction Basis</h3>
           <div className="ps-grid-3-md">
             <Field label="Movement Mode" hint="Snap to grid tiles or smooth sub-tile roam">
               <select
@@ -554,7 +538,7 @@ export default function ProjectSettings({
               />
             </Field>
           </div>
-          <label className="ps-row-sm" style={{ marginTop: 4 }}>
+          <label className="ps-row-sm project-settings__mt-xs">
             <input
               type="checkbox"
               checked={settings.movement?.diagonals !== false}
@@ -568,8 +552,8 @@ export default function ProjectSettings({
             Allow 8-Directional Diagonal Movement &amp; Facing
           </label>
 
-          <hr style={{ margin: '12px 0', opacity: 0.2 }} />
-          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>
+          <hr className="project-settings__divider" />
+          <h3 className="project-settings__heading">
             Game Save System Configuration (Runtime Player Slots)
           </h3>
           <div className="ps-grid-2-md">
@@ -604,7 +588,7 @@ export default function ProjectSettings({
               />
             </Field>
           </div>
-          <div style={{ display: 'flex', gap: 16 }}>
+          <div className="project-settings__check-row">
             <label className="ps-row-sm">
               <input
                 type="checkbox"
@@ -626,17 +610,8 @@ export default function ProjectSettings({
       )}
 
       {section === 'effects' && (
-        <div style={{ display: 'grid', gap: 14 }}>
-          <div
-            style={{
-              display: 'grid',
-              gap: 10,
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--color-border-subtle)',
-              background: 'var(--color-bg-elevated)',
-            }}
-          >
+        <div className="project-settings__stack">
+          <div className="project-settings__surface-card">
             <label className="ps-row-title">
               <input
                 type="checkbox"
@@ -647,7 +622,7 @@ export default function ProjectSettings({
             </label>
             {shadowsEnabled && (
               <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div className="project-settings__style-row">
                   <span className="ps-muted-sm">Sprite Shadow Style:</span>
                   <Button
                     variant={spriteShadowMode === 'directional' ? 'primary' : 'secondary'}
@@ -747,7 +722,7 @@ export default function ProjectSettings({
                   </div>
                 )}
                 {spriteShadowMode === 'pixel-vfx' && (
-                  <div style={{ display: 'grid', gap: 10 }}>
+                  <div className="project-settings__stack--sm">
                     <div className="ps-grid-2-md">
                       <label className="ps-text-sm">
                         Pixel Resolution ({pixelVfx.resolution ?? 32}px)
@@ -776,7 +751,7 @@ export default function ProjectSettings({
                         />
                       </label>
                     </div>
-                    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
+                    <div className="project-settings__check-row--compact">
                       <label className="ps-row-sm">
                         <input
                           type="checkbox"
@@ -796,7 +771,7 @@ export default function ProjectSettings({
                     </div>
                   </div>
                 )}
-                <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
+                <div className="project-settings__check-row--compact">
                   <label className="ps-row-sm">
                     <input
                       type="checkbox"
@@ -836,14 +811,7 @@ export default function ProjectSettings({
               2.5HD Bloom
             </label>
             {pp.bloom?.enabled && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
-                  marginTop: 6,
-                }}
-              >
+              <div className="project-settings__grid-2">
                 <label className="ps-text-sm">
                   Threshold ({(pp.bloom?.threshold ?? 0.78).toFixed(2)})
                   <input
@@ -884,14 +852,7 @@ export default function ProjectSettings({
               Cinematic Vignette
             </label>
             {pp.vignette?.enabled && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
-                  marginTop: 6,
-                }}
-              >
+              <div className="project-settings__grid-2">
                 <label className="ps-text-sm">
                   Intensity ({(pp.vignette?.intensity ?? 0.35).toFixed(2)})
                   <input
@@ -934,7 +895,7 @@ export default function ProjectSettings({
               Chromatic Aberration
             </label>
             {pp.chromaticAberration?.enabled && (
-              <label style={{ fontSize: 12, marginTop: 6, display: 'block' }}>
+              <label className="project-settings__range-block">
                 Intensity ({(pp.chromaticAberration?.intensity ?? 0.004).toFixed(4)})
                 <input
                   type="range"
@@ -964,14 +925,7 @@ export default function ProjectSettings({
               Tilt-Shift / Focal Depth of Field
             </label>
             {pp.focalShift?.enabled && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
-                  marginTop: 6,
-                }}
-              >
+              <div className="project-settings__grid-2">
                 <label className="ps-text-sm">
                   Focus Y ({(pp.focalShift?.focusY ?? 0.5).toFixed(2)})
                   <input
@@ -1038,14 +992,7 @@ export default function ProjectSettings({
               Color Grading
             </label>
             {pp.colorGrade?.enabled && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr 1fr',
-                  gap: 8,
-                  marginTop: 6,
-                }}
-              >
+              <div className="project-settings__grid-3">
                 <label className="ps-text-sm">
                   Exposure ({(pp.colorGrade?.exposure ?? 1.0).toFixed(2)})
                   <input
@@ -1099,7 +1046,7 @@ export default function ProjectSettings({
               Film Grain
             </label>
             {pp.filmGrain?.enabled && (
-              <label style={{ fontSize: 12, marginTop: 6, display: 'block' }}>
+              <label className="project-settings__range-block">
                 Intensity ({(pp.filmGrain?.intensity ?? 0.08).toFixed(2)})
                 <input
                   type="range"
@@ -1138,20 +1085,8 @@ export default function ProjectSettings({
       )}
 
       {section === 'byoc' && (
-        <div style={{ display: 'grid', gap: 14 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 12,
-              padding: '10px 12px',
-              borderRadius: 6,
-              border: '1px solid var(--color-border-subtle)',
-              background: 'var(--color-bg-elevated)',
-            }}
-          >
+        <div className="project-settings__stack">
+          <div className="project-settings__byoc-banner">
             <label className="ps-row-title">
               <input
                 type="checkbox"
@@ -1180,7 +1115,7 @@ export default function ProjectSettings({
           </div>
 
           {!byoc.enabled ? (
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-secondary)' }}>
+            <p className="project-settings__muted-copy">
               When enabled, players can load their local <code>.pxa</code> avatar file into this
               game. You control whether visitors start fresh at Level 1 with visual cosmetics only,
               carry over gear within a shared universe, or bring everything freely.
@@ -1199,31 +1134,10 @@ export default function ProjectSettings({
                         key={preset.id}
                         type="button"
                         onClick={() => handleByocPresetChange(preset.id)}
-                        style={{
-                          fontFamily: 'inherit',
-                          textAlign: 'left',
-                          padding: '10px 12px',
-                          borderRadius: 'var(--radius-md)',
-                          cursor: 'pointer',
-                          border: active
-                            ? '1px solid var(--color-brand-primary)'
-                            : '1px solid var(--color-border-subtle)',
-                          background: active ? 'var(--color-brand-primary-muted)' : 'transparent',
-                          color: 'inherit',
-                        }}
+                        className={`project-settings__preset-btn${active ? ' is-active' : ''}`}
                       >
-                        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 3 }}>
-                          {preset.label}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: 'var(--color-text-secondary)',
-                            lineHeight: 1.4,
-                          }}
-                        >
-                          {preset.desc}
-                        </div>
+                        <div className="project-settings__preset-title">{preset.label}</div>
+                        <div className="project-settings__preset-desc">{preset.desc}</div>
                       </button>
                     );
                   })}
@@ -1286,7 +1200,7 @@ export default function ProjectSettings({
                 </div>
               </Field>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
+              <div className="project-settings__grid-1-2">
                 <Field label="Level Cap" hint="Leave blank for no cap">
                   <Input
                     type="number"
@@ -1311,10 +1225,7 @@ export default function ProjectSettings({
                 >
                   <div className="ps-row-wrap">
                     {Object.values(RIG_PROFILES).map(rig => (
-                      <label
-                        key={rig.id}
-                        style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}
-                      >
+                      <label key={rig.id} className="project-settings__rig-label">
                         <input
                           type="checkbox"
                           checked={byoc.allowedRigProfiles.includes(rig.id)}
@@ -1348,7 +1259,7 @@ export default function ProjectSettings({
                 </Field>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="project-settings__grid-2--lg">
                 <Field
                   label="Default Stats"
                   hint="Starting stat values for new BYOC visitors (e.g. hp, atk)"
@@ -1368,11 +1279,11 @@ export default function ProjectSettings({
             </>
           )}
 
-          <hr style={{ margin: '8px 0', opacity: 0.2 }} />
-          <h3 style={{ margin: 0, fontSize: 13 }}>
+          <hr className="project-settings__divider project-settings__divider--compact" />
+          <h3 className="project-settings__heading project-settings__heading--flush">
             Shared Universe, Episodic Saga Continuity &amp; Modding
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="project-settings__grid-2--lg">
             <Field
               label="Universe ID"
               hint="Shared universe namespace (e.g. pixospritz-festival, aether)"
@@ -1422,7 +1333,6 @@ ProjectSettings.propTypes = {
 };
 
 /**
- * Renders the ListEditor component.
  * @param {{ items: Array<any>, onChange: Function, onBlur: Function, hasError: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -1483,7 +1393,6 @@ ListEditor.propTypes = {
 };
 
 /**
- * Renders the StatMapEditor component.
  * @param {{ map: Record<string, any>, onChange: Function }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -1538,7 +1447,7 @@ function StatMapEditor({ map, onChange }) {
               add();
             }
           }}
-          style={{ width: 76 }}
+          className="project-settings__stat-val"
         />
         <Button variant="secondary" onClick={add}>
           Add

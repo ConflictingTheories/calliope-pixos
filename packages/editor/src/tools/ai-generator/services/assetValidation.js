@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Generator - Asset Validation
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Asset Validation
  * Validates generated assets to ensure they are usable.
  * Includes image processing for proper formatting.
  */
@@ -269,7 +270,7 @@ export function validateCutscene(content) {
 }
 
 /**
- * Validate PixosScript (Lua) content with block-balance & syntax verification.
+ * Validate PixoScript (Lua) content with block-balance & syntax verification.
  * @param {React.ReactNode} content - Content.
  * @returns {{ valid: boolean, errors: Array<any>, warnings: Array<any>, content: any }}
  */

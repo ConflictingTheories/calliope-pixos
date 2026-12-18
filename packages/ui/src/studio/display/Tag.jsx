@@ -5,7 +5,6 @@ import PropTypes from 'prop-types';
 import './Tag.css';
 
 /**
- * Renders the Tag component.
  * @param {{ children: React.ReactNode, color: string, size?: string, closable?: boolean, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

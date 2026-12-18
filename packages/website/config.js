@@ -40,23 +40,11 @@ const config = {
   },
 
   /**
-   * Returns the active configuration.
-   * @returns {*}
+   * Returns the active environment URL table.
+   * @returns {Record<string, string>}
    */
   get current() {
     return this.urls[this.environment];
-  },
-
-  features: {
-    enableAnalytics: false,
-    enableEasterEgg: true,
-    enableDynamicGames: true,
-    enableEcosystemPortal: true,
-  },
-
-  api: {
-    ecosystem: 'data/ecosystem.json',
-    docs: 'docs/',
   },
 };
 

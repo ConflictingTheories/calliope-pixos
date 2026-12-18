@@ -4,7 +4,6 @@ import { Button } from '@pixospritz/ui';
 import { groupRosterByRole, PLAYER_PARTY_MODES } from './characterModel.js';
 
 /**
- * Renders the CastRosterSidebar component.
  * @param {{ rosterEntries: Array<any>, playerConfig: Record<string, any>, currentPath: string, currentCharId: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

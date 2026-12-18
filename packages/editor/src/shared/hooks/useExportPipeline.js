@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 
 /**
  * Coordinates .pxz cartridge and .pxpack asset pack export modal workflows
- * and tracks last exported cartridge size telemetry (ED-01).
+ * and tracks last exported cartridge size telemetry.
  * @param {{ flushDirtySaves: any, onExported: Function }} [options] - Options object.
  * @returns {Record<string, any>}
  */

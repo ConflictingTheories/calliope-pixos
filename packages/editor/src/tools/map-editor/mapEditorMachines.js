@@ -1,19 +1,18 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – Map Editor State Machines
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Map Editor State Machines
  * Explicit finite state machines for the map editor workflow,
  * replacing scattered booleans and string enums that were implicit
  * state machines.
- *
  * Machines:
- *  - editorModeMachine: tiles / sprites / objects / triggers /
- *                       lights / animatedTiles / attributes
- *  - toolMachine: paint / erase / pick (only valid in tiles mode)
- *  - paintingMachine: idle / painting (drag-painting across cells)
- *
+ * - editorModeMachine: tiles / sprites / objects / triggers /
+ * lights / animatedTiles / attributes
+ * - toolMachine: paint / erase / pick (only valid in tiles mode)
+ * - paintingMachine: idle / painting (drag-painting across cells)
  * Each machine is a factory function so multiple editor instances
  * can each own independent state.
  */
@@ -38,7 +37,6 @@ const EDITOR_MODES = [
 
 /**
  * Build an editor-mode machine for one map editor instance.
- * @returns {*}
  */
 export function createEditorModeMachine() {
   const states = {};
@@ -82,7 +80,6 @@ export function setEditorMode(machine, mode) {
 
 /**
  * Build a tool machine.
- * @returns {*}
  */
 export function createToolMachine() {
   const toolStates = ['select', 'paint', 'erase', 'pick', 'fill', 'rect', 'line', 'height'];
@@ -132,7 +129,6 @@ export function setTool(machine, tool) {
  *  - PAINT_END    : end the stroke (painting -> idle)
  *  - TOOL_CHANGE  : tool changed mid-stroke -> end stroke (painting -> idle)
  *  - MODE_CHANGE  : left tiles mode -> end stroke (painting -> idle)
- * @returns {*}
  */
 export function createPaintingMachine() {
   return createMachine({
@@ -184,7 +180,6 @@ export function createPaintingMachine() {
  * Paints start.
  * @param {StateMachine} machine - Machine.
  * @param {*} cell - Cell.
- * @returns {*}
  */
 export function paintStart(machine, cell) {
   return machine.send({ type: 'PAINT_START' }, cell);
@@ -194,7 +189,6 @@ export function paintStart(machine, cell) {
  * Paints move.
  * @param {StateMachine} machine - Machine.
  * @param {*} cell - Cell.
- * @returns {*}
  */
 export function paintMove(machine, cell) {
   return machine.send({ type: 'PAINT_MOVE' }, cell);
@@ -203,7 +197,6 @@ export function paintMove(machine, cell) {
 /**
  * Paints end.
  * @param {StateMachine} machine - Machine.
- * @returns {*}
  */
 export function paintEnd(machine) {
   return machine.send({ type: 'PAINT_END' });
@@ -212,7 +205,6 @@ export function paintEnd(machine) {
 /**
  * Paints tool change.
  * @param {StateMachine} machine - Machine.
- * @returns {*}
  */
 export function paintToolChange(machine) {
   return machine.send({ type: 'TOOL_CHANGE' });
@@ -221,7 +213,6 @@ export function paintToolChange(machine) {
 /**
  * Paints mode change.
  * @param {StateMachine} machine - Machine.
- * @returns {*}
  */
 export function paintModeChange(machine) {
   return machine.send({ type: 'MODE_CHANGE' });

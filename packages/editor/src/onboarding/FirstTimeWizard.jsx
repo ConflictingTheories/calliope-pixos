@@ -8,7 +8,6 @@ import './FirstTimeWizard.css';
 /**
  * Creates wizard machine.
  * @param {number} stepCount - Step count.
- * @returns {*}
  */
 function createWizardMachine(stepCount) {
   const states = {};
@@ -46,7 +45,6 @@ function createWizardMachine(stepCount) {
 }
 
 /**
- * Renders the FirstTimeWizard component.
  * @param {{ onClose: Function, onTryDemo: Function, onCreateBlank: Function, onOpenPackage: Function, onOpenShortcuts: Function }} props - Component props.
  * @returns {JSX.Element}
  */

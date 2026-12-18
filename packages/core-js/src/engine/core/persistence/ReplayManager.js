@@ -1,15 +1,9 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+import { mulberry32 } from '../physics/FixedStep.js';
 
 export const REPLAY_FORMAT = 'pxa-replay';
 export const REPLAY_VERSION = '1.0.0';
@@ -53,13 +47,7 @@ export function deriveDailySeed(gameId, utcDate = new Date().toISOString().slice
  * @returns {() => number} Function returning floats in [0, 1)
  */
 export function createSeededRng(seed) {
-  let state = Number(seed) >>> 0 || 1;
-  return function nextFloat() {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return mulberry32(Number(seed) >>> 0 || 1);
 }
 
 /**

@@ -17,7 +17,6 @@ export const DEFAULT_SIDECAR_URL = 'http://localhost:11435';
  */
 export class LocalModelManager {
   /**
-   * Creates a new LocalModelManager instance.
    * @param {{ ramBudgetGB?: any, autoUnload?: any }} [options] - Options.
    */
   constructor(options = {}) {

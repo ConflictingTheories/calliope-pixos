@@ -6,7 +6,6 @@ import PropTypes from 'prop-types';
 import './Message.css';
 
 /**
- * Renders the Message component.
  * @param {{ type?: string, showIcon?: boolean, closable?: boolean, header: React.ReactNode, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -47,7 +46,12 @@ export function Message({
     .join(' ');
 
   return (
-    <div className={classes} style={style} role="alert" {...props}>
+    <div
+      className={classes}
+      style={style}
+      role={type === 'error' ? 'alert' : 'status'}
+      {...props}
+    >
       {showIcon && <span className="px-message-icon">{icons[type]}</span>}
       <div className="px-message-content">
         {header && <div className="px-message-header">{header}</div>}

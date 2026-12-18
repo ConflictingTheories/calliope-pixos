@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * SpritzPlayer tests — P1-09.
+ * SpritzPlayer tests
  *
  * Covers the validation gate: valid packages prepare cleanly, invalid
  * packages fail with typed PackageValidationError (never partial state),

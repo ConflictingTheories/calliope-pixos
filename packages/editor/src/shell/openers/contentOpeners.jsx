@@ -81,6 +81,7 @@ export function openCharacterFileTab({
   zip,
   setZip,
   assetCatalog,
+  bus,
   findEntryByPath,
   writeFile,
   writeFileRef,
@@ -103,6 +104,7 @@ export function openCharacterFileTab({
       initialContent={text}
       zip={zip}
       packageFiles={packageFilePaths}
+      onRegisterUndoHandler={handler => bus?.registerUndoHandler?.(fullPath, handler)}
       writeFile={writeFile}
       deleteFile={async targetPath => {
         const targetEntry = findEntryByPath(targetPath);
@@ -132,7 +134,7 @@ export function openCharacterFileTab({
 }
 
 /**
- * Opens default rail tabs for VFX, RPG Database, Character Builder, or Cutscene Tool.
+ * Opens default rail tabs for VFX, Game Database, Character Builder, or Cutscene Tool.
  * Returns true if handled.
  * @param {string} toolId
  * @param {Record<string, any>} ctx
@@ -156,7 +158,7 @@ export function openContentRailTab(toolId, ctx) {
     openTab,
     toast,
     VFXSkillEditor,
-    RPGDatabaseEditor,
+    GameDatabaseEditor,
     CharacterBuilder,
     CutsceneTool,
   } = ctx;
@@ -223,10 +225,10 @@ export function openContentRailTab(toolId, ctx) {
     return true;
   }
 
-  if (toolId === 'rpg-database-editor') {
+  if (toolId === 'game-database-editor') {
     const firstDbPath = Array.from(assetCatalog.byPath.keys())
       .filter(p =>
-        /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
+        /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits|localization)\.json$/i.test(
           p
         )
       )
@@ -250,16 +252,16 @@ export function openContentRailTab(toolId, ctx) {
       else toast.info('Open or create a package to edit State Database tables.');
     };
     openTab(
-      'rpg-database-editor',
+      'game-database-editor',
       'State Database',
-      <RPGDatabaseEditor
-        key="rpg-database-editor"
-        documentPath="rpg-database-editor"
+      <GameDatabaseEditor
+        key="game-database-editor"
+        documentPath="game-database-editor"
         filePath="data/flags.json"
         content="[]"
         packageFiles={Array.from(assetCatalog.byPath.keys())}
         assets={assets}
-        onRegisterUndoHandler={handler => bus.registerUndoHandler('rpg-database-editor', handler)}
+        onRegisterUndoHandler={handler => bus.registerUndoHandler('game-database-editor', handler)}
         onOpenAsset={targetPath => {
           const targetEntry = findEntryByPath(targetPath);
           if (targetEntry) openFileRef.current?.(targetEntry);
@@ -272,7 +274,7 @@ export function openContentRailTab(toolId, ctx) {
         onSelectTable={loadTableIntoTab}
         onSave={async (serialized, tableKey) => {
           if (!zip) {
-            toast.info('Open or create a package to save RPG database tables.');
+            toast.info('Open or create a package to save Game Database tables.');
             return;
           }
           const targetPath = `data/${tableKey || 'classes'}.json`;
@@ -307,6 +309,7 @@ export function openContentRailTab(toolId, ctx) {
         filePath="characters/hero_custom.json"
         zip={zip}
         packageFiles={Array.from(assetCatalog.byPath.keys())}
+        onRegisterUndoHandler={handler => bus?.registerUndoHandler?.('character-builder', handler)}
         writeFile={writeFile}
         deleteFile={async targetPath => {
           const targetEntry = findEntryByPath(targetPath);

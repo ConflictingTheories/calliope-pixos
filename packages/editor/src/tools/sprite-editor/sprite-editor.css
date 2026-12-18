@@ -173,7 +173,7 @@
 }
 
 .sprite-editor__dir-count {
-  font-size: 9px;
+  font-size: 10px;
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }
@@ -308,7 +308,7 @@
   position: absolute;
   top: 1px;
   left: 3px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--color-text-primary);
   text-shadow: 0 0 2px var(--color-text-inverse);
@@ -505,4 +505,98 @@
     max-width: 120px;
     max-height: 120px;
   }
+}
+
+/* ---- Sprite Editor Status, Tag Chips & Direction Cards ---- */
+.ps-sprite-editor__status-strip {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm, 12px);
+}
+
+.ps-sprite-editor__chip-list {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.ps-sprite-editor__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 11px;
+}
+
+.ps-sprite-editor__chip-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ps-sprite-editor__wrap-sm {
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ps-sprite-editor__wrap-md {
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ps-sprite-editor__sublabel {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ps-sprite-editor__check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.ps-sprite-editor__dir-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ps-sprite-editor__dir-btn {
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-md, 6px);
+  padding: 4px 6px;
+  font-size: 11px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.ps-sprite-editor__dir-btn.is-current {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary-muted);
+}
+
+.ps-sprite-editor__dir-name {
+  font-weight: 700;
+}
+
+.ps-sprite-editor__dir-meta {
+  font-size: 10px;
+  color: var(--color-text-secondary);
 }

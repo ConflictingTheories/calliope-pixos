@@ -4,6 +4,7 @@ import { Button, Input, InputNumber } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { buildTileTriangles, paintTileTriangles } from '../tileset-editor/tileGeometry.js';
 import './GeometryEditor3D.css';
 
@@ -719,7 +720,6 @@ function formatTriSummary(tri) {
 }
 
 /**
- * Renders the GeometryPreview component.
  * @param {{ shape: Record<string, any>, highlightedTriangle?: number, onSelectTriangle?: Function, tilesetData?: Record<string, any>, atlasImage?: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -1038,8 +1038,7 @@ function GeometryPreview({
           <>
             <select
               aria-label="Preview atlas texture"
-              className="ps-input"
-              style={{ width: 110, padding: '2px 4px', fontSize: 11, marginLeft: 'auto' }}
+              className="ps-input geo-editor__texture-select"
               value={previewTexture}
               onChange={e => {
                 setPreviewTexture(e.target.value);
@@ -1434,26 +1433,15 @@ export default function GeometryEditor3D({
     }
     if (error) return;
     const payload = wrapperMeta ? { ...wrapperMeta, geometry } : geometry;
-    await onSave?.(payload);
-    setDirty(false);
+    try {
+      await onSave?.(payload);
+      setDirty(false);
+    } catch (err) {
+      setError(`Failed to save geometry: ${err?.message || err}`);
+    }
   }, [names.length, error, wrapperMeta, geometry, onSave]);
 
-  useEffect(() => {
-    if (!documentPath) return;
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
-    );
-  }, [documentPath, dirty]);
-
-  useEffect(() => {
-    const onShellSave = e => {
-      const tabId = e?.detail?.tabId;
-      if (tabId && documentPath && tabId !== documentPath) return;
-      if (dirty) handleSave();
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, documentPath, handleSave]);
+  useShellSave(documentPath, () => (dirty ? handleSave() : undefined), { dirty });
 
   const addShape = (presetKey = null) => {
     let suffix = names.length + 1;
@@ -1645,7 +1633,7 @@ export default function GeometryEditor3D({
                   </Button>
                 </div>
 
-                <div className="geo-editor__meta-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="geo-editor__meta-row geo-editor__meta-row--wrap">
                   <div className="ps-row-sm">
                     <Input
                       size="xs"
@@ -1653,7 +1641,7 @@ export default function GeometryEditor3D({
                       value={renameDraft}
                       onChange={e => setRenameDraft(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && renameShape()}
-                      style={{ width: 150 }}
+                      className="geo-editor__rename-input"
                     />
                     <Button
                       size="xs"
@@ -1693,13 +1681,12 @@ export default function GeometryEditor3D({
                   </div>
                 </div>
 
-                <div className="geo-editor__meta-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div className="geo-editor__meta-row geo-editor__meta-row--wrap">
                   <label className="geo-editor__type-field">
                     <span>Walkability Mask</span>
                     <select
                       aria-label="Collision type preset"
-                      className="ps-input"
-                      style={{ width: 175, fontSize: 12, padding: '3px 6px' }}
+                      className="ps-input geo-editor__type-select"
                       value={
                         GEOMETRY_TYPE_OPTIONS.some(o => o.value === (shape.type ?? 0))
                           ? String(shape.type ?? 0)
@@ -1729,21 +1716,13 @@ export default function GeometryEditor3D({
                   <div
                     role="group"
                     aria-label="Directional walkability flags"
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}
+                    className="geo-editor__walk-flags"
                   >
                     {WALKABILITY_BITS.map(({ bit, label }) => {
                       const mask = Number(shape.type ?? 0) | 0;
                       const checked = (mask & bit) !== 0;
                       return (
-                        <label
-                          key={bit}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 3,
-                            cursor: 'pointer',
-                          }}
-                        >
+                        <label key={bit} className="geo-editor__walk-flag-item">
                           <input
                             type="checkbox"
                             checked={checked}
@@ -1759,16 +1738,7 @@ export default function GeometryEditor3D({
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    border: '1px solid var(--color-border-subtle)',
-                    borderRadius: 6,
-                    padding: '8px 10px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                  }}
-                >
+                <div className="geo-editor__walkpoly-box">
                   <div className="geo-editor__transform-bar">
                     <span className="geo-editor__bar-label">
                       Walk Surface (walkPoly){' '}
@@ -2037,7 +2007,6 @@ export default function GeometryEditor3D({
 }
 
 /**
- * Renders the ParametricShapeBuilder component.
  * @param {{ onApply: Function }} props - Component props.
  * @returns {JSX.Element}
  */

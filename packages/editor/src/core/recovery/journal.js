@@ -1,16 +1,16 @@
 /*
- * ---------------------------------------------------------------
- *          PixoSpritz – Editor – Crash-recovery journal
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-06) Persists validated command batches to IndexedDB (with an
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Crash-recovery journal
+ * Persists validated command batches to IndexedDB (with an
  * in-memory fallback outside browsers).  After a crash/forced
  * reload, recovery replays the journal into a FORK of the project —
  * it never overwrites the last exported/saved bytes.
- *
  * A journal batch is a list of serializable command descriptors:
- *   { name, documents, label, payload }
+ * { name, documents, label, payload }
  * Only commands that pass CommandBus preconditions are journaled.
  */
 
@@ -58,7 +58,6 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
 
   /**
    * Executes db.
-   * @returns {*}
    */
   function db() {
     if (!dbPromise) {
@@ -83,7 +82,6 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
    * @param {ProjectStore} store - Store.
    * @param {string} mode - Mode.
    * @param {Function} fn - Fn.
-   * @returns {*}
    */
   function tx(store, mode, fn) {
     return db().then(
@@ -127,7 +125,6 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
 
 /**
  * Executes default backend.
- * @returns {*}
  */
 export function defaultBackend() {
   return createIndexedDBBackend();

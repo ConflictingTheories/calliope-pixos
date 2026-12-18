@@ -8,6 +8,13 @@ button {
   font-family: inherit;
 }
 
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
 input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='color']),
 select,
 textarea {
@@ -38,6 +45,24 @@ textarea:focus {
   outline: none;
   border-color: var(--color-border-focus);
   box-shadow: var(--shadow-focus);
+}
+
+input[type='range']:focus-visible,
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 input::placeholder,
@@ -74,27 +99,13 @@ textarea::placeholder {
 .ps-tab-embed {
   width: 100%;
   height: 100%;
+  min-height: 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 16px 20px;
-  overflow: auto;
+  padding: 0;
+  overflow: hidden;
   background: var(--color-bg-base);
-}
-
-.ps-tab-embed > .ps-modal,
-.ps-tab-embed > .ps-modal.ps-modal-wide,
-.ps-tab-embed > .ps-modal.ps-mode-editor,
-.ps-tab-embed > .ps-modal.ps-shader-editor,
-.ps-tab-embed > .ps-modal.ps-skybox-editor {
-  width: 100%;
-  max-width: 1280px;
-  max-height: none;
-  margin: 0 auto;
-  flex: 1 1 auto;
-  box-shadow: none;
-  border-color: var(--color-border-subtle);
-  border-radius: var(--radius-md);
 }
 
 /* Shared checkbox & form helpers */

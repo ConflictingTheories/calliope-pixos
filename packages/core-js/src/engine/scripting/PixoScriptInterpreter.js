@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import PixoScriptLibrary from '@Engine/scripting/PixoScriptLibrary.js';
 import ScriptBoundary, {
@@ -43,7 +35,6 @@ function scanHostEscapePatterns(source) {
  */
 export default class PixoScriptInterpreter {
   /**
-   * Creates a new PixoScriptInterpreter instance.
    * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {
@@ -258,7 +249,7 @@ export default class PixoScriptInterpreter {
     if (!this.env) this.createEnv();
     if (!this.library) this.initLibrary();
     const hasYieldingCall =
-      /\bpixos\.(wait|move_to|play_cutscene|show_choice|show_dialogue|transition_zone|sprite_dialogue|ui\.menu|save|load|delete_save|has_save|quick_save|fork_save|play_transition|play_vfx|load_locale|set_skybox)\b/.test(
+      /\bpixos\.(wait|move_to|play_cutscene|show_choice|show_dialogue|transition_zone|push_zone|pop_zone|sprite_dialogue|ui\.menu|save|load|delete_save|has_save|quick_save|fork_save|play_transition|play_vfx|load_locale|set_skybox)\b/.test(
         source
       );
     const isModeRegistrar = /\bpixos\.register_mode\b/.test(source);

@@ -2,13 +2,14 @@
  * ---------------------------------------------------------------
  *           PixoSpritz – Editor – PackExportDialog
  * ---------------------------------------------------------------
- * Export reusable Studio assets as a schema-valid `.pxpack` archive (ED-01).
+ * Export reusable Studio assets as a schema-valid `.pxpack` archive.
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Package, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
+import './PackExportDialog.css';
 import { PACK_CATEGORIES } from '../core/packs/packManifest.js';
 import {
   buildPixoPack,
@@ -17,7 +18,6 @@ import {
 } from '../core/packs/packExporter.js';
 
 /**
- * Renders the PackExportDialog component.
  * @param {{ open: boolean, onClose: Function, availablePaths?: Array<any>, readFileBytes: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -131,7 +131,7 @@ export default function PackExportDialog({
       onClose={busy ? undefined : onClose}
       modalStyle={{ width: 'min(100%, 540px)' }}
       footer={
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <div className="pack-export__footer">
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Close
           </Button>
@@ -140,15 +140,15 @@ export default function PackExportDialog({
             onClick={handleExport}
             disabled={busy || selectedPaths.size === 0 || !name.trim()}
           >
-            <Package size={14} style={{ marginRight: 6 }} />
+            <Package size={14} className="pack-export__btn-icon" />
             {busy ? 'Building .pxpack…' : `Export .pxpack (${selectedPaths.size})`}
           </Button>
         </div>
       }
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
-          <Field label="Pack Name" htmlFor="pxpack-name" style={{ marginBottom: 0 }}>
+      <div className="pack-export__form">
+        <div className="pack-export__row-name">
+          <Field label="Pack Name" htmlFor="pxpack-name" className="pack-export__field-flush">
             <Input
               id="pxpack-name"
               value={name}
@@ -157,7 +157,7 @@ export default function PackExportDialog({
               placeholder="Verdant Terrace Tiles"
             />
           </Field>
-          <Field label="Version" htmlFor="pxpack-version" style={{ marginBottom: 0 }}>
+          <Field label="Version" htmlFor="pxpack-version" className="pack-export__field-flush">
             <Input
               id="pxpack-version"
               value={version}
@@ -168,8 +168,8 @@ export default function PackExportDialog({
           </Field>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <Field label="Author" htmlFor="pxpack-author" style={{ marginBottom: 0 }}>
+        <div className="pack-export__row-2col">
+          <Field label="Author" htmlFor="pxpack-author" className="pack-export__field-flush">
             <Input
               id="pxpack-author"
               value={author}
@@ -178,7 +178,7 @@ export default function PackExportDialog({
               placeholder="Your Studio"
             />
           </Field>
-          <Field label="License" htmlFor="pxpack-license" style={{ marginBottom: 0 }}>
+          <Field label="License" htmlFor="pxpack-license" className="pack-export__field-flush">
             <Input
               id="pxpack-license"
               value={license}
@@ -189,7 +189,7 @@ export default function PackExportDialog({
           </Field>
         </div>
 
-        <Field label="Description" htmlFor="pxpack-desc" style={{ marginBottom: 0 }}>
+        <Field label="Description" htmlFor="pxpack-desc" className="pack-export__field-flush">
           <Input
             id="pxpack-desc"
             value={description}
@@ -199,26 +199,15 @@ export default function PackExportDialog({
           />
         </Field>
 
-        <div
-          style={{
-            maxHeight: 220,
-            overflowY: 'auto',
-            border: '1px solid var(--color-border, #2a3140)',
-            borderRadius: 6,
-            padding: 8,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
+        <div className="pack-export__assets-box">
           {categories.length === 0 ? (
-            <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+            <span className="pack-export__muted">
               No packable assets found in the current project.
             </span>
           ) : (
             categories.map(({ category, label, entries }) => (
               <div key={category}>
-                <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>{label}</div>
+                <div className="pack-export__group-title">{label}</div>
                 <div className="ps-row-wrap-sm">
                   {entries.map(entry => {
                     const key = entry.id || entry.path;
@@ -255,22 +244,13 @@ export default function PackExportDialog({
         </div>
 
         {error && (
-          <div
-            style={{ color: 'var(--color-error, #ff7b72)', fontSize: 12, display: 'flex', gap: 6 }}
-          >
+          <div className="pack-export__feedback pack-export__feedback--error">
             <AlertTriangle size={14} />
             <span>{error}</span>
           </div>
         )}
         {result && (
-          <div
-            style={{
-              color: 'var(--color-success, #3fb950)',
-              fontSize: 12,
-              display: 'flex',
-              gap: 6,
-            }}
-          >
+          <div className="pack-export__feedback pack-export__feedback--success">
             <CheckCircle2 size={14} />
             <span>{result}</span>
           </div>

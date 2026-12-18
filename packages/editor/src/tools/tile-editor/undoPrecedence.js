@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *         PixoSpritz – Editor – Tile Editor – Undo precedence
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Tile Editor – Undo precedence
  * Decides whether the tile editor's local undo/redo bindings claim a
  * keystroke. The tile editor wins while keyboard focus is inside its
  * own DOM subtree — never inside a text field, so native input

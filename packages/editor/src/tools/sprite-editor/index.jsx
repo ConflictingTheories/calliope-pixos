@@ -1,15 +1,16 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – Sprite Editor (canvas view)
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Sprite Editor (canvas view)
  * Spritesheet-frame editor for PixoSpritz sprites:
- *  - Viewport-sized canvas with clean pan/zoom/cell-picking (no double-offsetting)
- *  - 8-way direction pill bar (S, SW, W, NW, N, NE, E, SE)
- *  - Quick Slice Row & Auto-Fill 8 Directions generators
- *  - Onion-skinning & step controls in sticky Preview rail
- *  - Package image picker for Source sheet
+ * - Viewport-sized canvas with clean pan/zoom/cell-picking (no double-offsetting)
+ * - 8-way direction pill bar (S, SW, W, NW, N, NE, E, SE)
+ * - Quick Slice Row & Auto-Fill 8 Directions generators
+ * - Onion-skinning & step controls in sticky Preview rail
+ * - Package image picker for Source sheet
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,6 +27,8 @@ import {
 } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import './sprite-editor.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
@@ -152,7 +155,6 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor, onionFra
 }
 
 /**
- * Renders the SpriteEditor component.
  * @param {{ content: string, onSave: Function, resolveSpriteImage: Function, listPackageImages: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -163,8 +165,10 @@ export default function SpriteEditor({
   listPackageImages,
   tabId,
   documentPath,
+  onRegisterUndoHandler = null,
 }) {
   const effectiveTabId = tabId || documentPath;
+  const toast = useToast();
   const [spriteData, setSpriteData] = useState(null);
   const [spriteImage, setSpriteImage] = useState(null);
   const [packageImages, setPackageImages] = useState([]);
@@ -355,7 +359,18 @@ export default function SpriteEditor({
   const redoRef = useRef(redo);
   redoRef.current = redo;
 
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: spriteData?.type ? `Sprite: ${spriteData.type}` : 'Sprite Editor',
+    canUndo: historyIndex > 0,
+    canRedo: historyIndex >= 0 && historyIndex < historyLength - 1,
+    undoLabel: historyIndex > 0 ? 'Sprite edit' : null,
+    redoLabel: historyIndex >= 0 && historyIndex < historyLength - 1 ? 'Sprite edit' : null,
+    undo: () => undoRef.current?.(),
+    redo: () => redoRef.current?.(),
+  });
+
   useEffect(() => {
+    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isSpriteActive = () => {
       const el = rootRef.current;
       if (!el) return false;
@@ -378,7 +393,7 @@ export default function SpriteEditor({
       }),
     ];
     return () => unsubs.forEach(off => off());
-  }, []);
+  }, [onRegisterUndoHandler]);
 
   // ---- sheet rendering (viewport-sized canvas) ----------------------
   useEffect(() => {
@@ -798,11 +813,14 @@ export default function SpriteEditor({
         await onSave(spriteData);
         setDirty(false);
         setError(null);
+        toast.success(`Saved ${spriteData.type || 'sprite'}`);
       } catch (err) {
-        setError(err?.message || 'Failed to save sprite.');
+        const msg = err?.message || 'Failed to save sprite.';
+        setError(msg);
+        toast.error(msg);
       }
     }
-  }, [onSave, spriteData]);
+  }, [onSave, spriteData, toast]);
 
   useEffect(() => {
     if (!effectiveTabId) return;
@@ -815,7 +833,10 @@ export default function SpriteEditor({
     const onShellSave = e => {
       const targetTabId = e?.detail?.tabId;
       if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
-      if (dirty) handleSave();
+      if (dirty) {
+        const p = Promise.resolve(handleSave());
+        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
+      }
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
@@ -902,14 +923,7 @@ export default function SpriteEditor({
         </div>
       </header>
 
-      <div
-        style={{
-          padding: '6px 12px',
-          borderBottom: '1px solid var(--color-border-subtle)',
-          color: 'var(--color-text-tertiary)',
-          fontSize: 12,
-        }}
-      >
+      <div className="ps-sprite-editor__status-strip">
         Slice and animate imported sheets here. Draw or edit pixels in Aseprite (or any pixel
         editor), then import the sheet.
       </div>
@@ -1205,26 +1219,14 @@ export default function SpriteEditor({
                     {getAnimFrames(spriteData.animations[selectedAnimation], selectedDirection)
                       .length > 0 && (
                       <div
-                        style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}
+                        className="ps-sprite-editor__chip-list"
                         aria-label="Animation sequence reorder"
                       >
                         {getAnimFrames(
                           spriteData.animations[selectedAnimation],
                           selectedDirection
                         ).map((fIdx, seqIdx, arr) => (
-                          <span
-                            key={`${seqIdx}-${fIdx}`}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 2,
-                              padding: '2px 6px',
-                              borderRadius: 4,
-                              background: 'var(--color-bg-elevated)',
-                              border: '1px solid var(--color-border-subtle)',
-                              fontSize: 11,
-                            }}
-                          >
+                          <span key={`${seqIdx}-${fIdx}`} className="ps-sprite-editor__chip">
                             <span>#{fIdx + 1}</span>
                             <button
                               type="button"
@@ -1235,12 +1237,7 @@ export default function SpriteEditor({
                                 [next[seqIdx - 1], next[seqIdx]] = [next[seqIdx], next[seqIdx - 1]];
                                 updateAnimationFrames(selectedAnimation, next);
                               }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: 'inherit',
-                                cursor: 'pointer',
-                              }}
+                              className="ps-sprite-editor__chip-btn"
                             >
                               ◀
                             </button>
@@ -1253,12 +1250,7 @@ export default function SpriteEditor({
                                 [next[seqIdx], next[seqIdx + 1]] = [next[seqIdx + 1], next[seqIdx]];
                                 updateAnimationFrames(selectedAnimation, next);
                               }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: 'inherit',
-                                cursor: 'pointer',
-                              }}
+                              className="ps-sprite-editor__chip-btn"
                             >
                               ▶
                             </button>
@@ -1269,12 +1261,7 @@ export default function SpriteEditor({
                                 const next = arr.filter((_, i) => i !== seqIdx);
                                 updateAnimationFrames(selectedAnimation, next);
                               }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: 'inherit',
-                                cursor: 'pointer',
-                              }}
+                              className="ps-sprite-editor__chip-btn"
                             >
                               ×
                             </button>
@@ -1587,13 +1574,10 @@ export default function SpriteEditor({
                 </div>
 
                 <div
-                  className="sprite-editor__row"
-                  style={{ marginTop: 8, flexWrap: 'wrap', gap: 6 }}
+                  className="sprite-editor__row ps-sprite-editor__wrap-sm"
                   aria-label="2.5HD Sprite Size Presets"
                 >
-                  <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                    2.5HD Presets:
-                  </span>
+                  <span className="ps-sprite-editor__sublabel">2.5HD Presets:</span>
                   {[
                     [48, 64, '48×64 Compact'],
                     [64, 96, '64×96 Compact 2.5HD'],
@@ -1609,15 +1593,7 @@ export default function SpriteEditor({
                       {label}
                     </Button>
                   ))}
-                  <label
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      marginLeft: 6,
-                      fontSize: 11,
-                    }}
-                  >
+                  <label className="ps-sprite-editor__check-inline">
                     <span>World scale</span>
                     <InputNumber
                       min={0.1}
@@ -1761,10 +1737,7 @@ export default function SpriteEditor({
                     />
                   </label>
                 </div>
-                <div
-                  className="sprite-editor__row"
-                  style={{ marginTop: 8, flexWrap: 'wrap', gap: 12 }}
-                >
+                <div className="sprite-editor__row ps-sprite-editor__wrap-md">
                   {[
                     ['castShadow', 'Cast shadow', true],
                     ['receiveShadow', 'Receive shadow', true],
@@ -1802,14 +1775,8 @@ export default function SpriteEditor({
           </div>
           {/* 4-Direction Turntable (N / S / E / W) */}
           <div
-            className="sprite-editor__turntable"
+            className="sprite-editor__turntable ps-sprite-editor__dir-grid"
             aria-label="4-direction turntable"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-              gap: 6,
-              marginTop: 8,
-            }}
           >
             {['N', 'E', 'S', 'W'].map(dirKey => {
               const dirFrames = spriteData?.directions?.[dirKey] || spriteData?.frames?.[dirKey];
@@ -1827,27 +1794,10 @@ export default function SpriteEditor({
                   key={dirKey}
                   type="button"
                   onClick={() => setSelectedDirection(dirKey)}
-                  style={{
-                    border: isCurrent
-                      ? '1px solid var(--color-brand-primary)'
-                      : '1px solid var(--color-border-subtle)',
-                    background: isCurrent
-                      ? 'var(--color-brand-primary-muted)'
-                      : 'var(--color-bg-elevated)',
-                    borderRadius: 6,
-                    padding: '4px 6px',
-                    fontSize: 11,
-                    color: 'var(--color-text-primary)',
-                    cursor: 'pointer',
-                    textAlign: 'center',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 3,
-                  }}
+                  className={`ps-sprite-editor__dir-btn${isCurrent ? ' is-current' : ''}`}
                   title={`Inspect ${DIRECTION_LABEL[dirKey] || dirKey} direction`}
                 >
-                  <div style={{ fontWeight: 700 }}>{dirKey}</div>
+                  <div className="ps-sprite-editor__dir-name">{dirKey}</div>
                   {spriteImage && mapped && imageRef.current ? (
                     <div
                       style={{
@@ -1867,7 +1817,7 @@ export default function SpriteEditor({
                       }}
                     />
                   ) : (
-                    <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
+                    <div className="ps-sprite-editor__dir-meta">
                       {mapped ? `[${mapped[0]},${mapped[1]}]` : '—'}
                     </div>
                   )}
@@ -2032,6 +1982,7 @@ SpriteEditor.propTypes = {
   listPackageImages: PropTypes.func,
   tabId: PropTypes.string,
   documentPath: PropTypes.string,
+  onRegisterUndoHandler: PropTypes.func,
 };
 
 FrameThumb.propTypes = {

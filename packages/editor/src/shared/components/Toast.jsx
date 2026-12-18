@@ -1,26 +1,25 @@
-/**
- * ---------------------------------------------------------------
- *                 PixoSpritz – Toast Component
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
- * A notification toast system for the editor.
- *
- * Usage:
- *   import { useToast, ToastContainer } from './Toast';
- *
- *   function App() {
- *     const toast = useToast();
- *     return (
- *       <>
- *         <button onClick={() => toast.success('Saved!')}>Save</button>
- *         <ToastContainer />
- *       </>
- *     );
- *   }
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { useState, useCallback, createContext, useContext } from 'react';
+/**
+ * PixoSpritz – Toast Component
+ * A notification toast system for the editor.
+ * Usage:
+ * import { useToast, ToastContainer } from './Toast';
+ * function App() {
+ * const toast = useToast();
+ * return (
+ * <>
+ * <button onClick={() => toast.success('Saved!')}>Save</button>
+ * <ToastContainer />
+ * </>
+ * );
+ * }
+ */
+
+import { useState, useCallback, useEffect, useRef, createContext, useContext } from 'react';
 import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
 import '../styles/toast.css';
@@ -49,14 +48,28 @@ const ToastContext = createContext(null);
  */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const timersRef = useRef(new Map());
 
   const removeToast = useCallback(id => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+    const t = timersRef.current.get(id);
+    if (t) {
+      clearTimeout(t);
+      timersRef.current.delete(id);
+    }
+    setToasts(prev => prev.filter(item => item.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const map = timersRef.current;
+    return () => {
+      for (const t of map.values()) clearTimeout(t);
+      map.clear();
+    };
   }, []);
 
   const addToast = useCallback(
     toast => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
       const newToast = {
         id,
         duration: 4000,
@@ -65,12 +78,13 @@ export function ToastProvider({ children }) {
 
       setToasts(prev => [...prev, newToast]);
 
-      // Auto-remove after duration (if not persistent)
       if (newToast.duration > 0) {
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+          timersRef.current.delete(id);
           removeToast(id);
           newToast.onClose?.();
         }, newToast.duration);
+        timersRef.current.set(id, timer);
       }
 
       return id;
@@ -80,7 +94,8 @@ export function ToastProvider({ children }) {
 
   const toast = useCallback(
     (message, options = {}) => {
-      return addToast({ message, type: 'info', ...options });
+      const opts = typeof options === 'string' ? { type: options } : options || {};
+      return addToast({ message, type: 'info', ...opts });
     },
     [addToast]
   );
@@ -125,7 +140,6 @@ export function ToastProvider({ children }) {
 
 /**
  * useToast - Hook to access toast functionality
- * @returns {*}
  */
 export function useToast() {
   const context = useContext(ToastContext);
@@ -178,25 +192,42 @@ function ToastContainer({ toasts = [], onClose }) {
  */
 function ToastItem({ toast, onClose }) {
   const [isExiting, setIsExiting] = useState(false);
+  const exitTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+  }, []);
 
   const handleClose = useCallback(() => {
     setIsExiting(true);
-    setTimeout(() => {
+    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+    exitTimerRef.current = setTimeout(() => {
       onClose?.(toast.id);
       toast.onClose?.();
     }, 200);
   }, [toast, onClose]);
 
+  const isUrgent = toast.type === 'error' || toast.type === 'warning';
+
   return (
-    <div className={`toast toast--${toast.type} ${isExiting ? 'toast--exiting' : ''}`} role="alert">
-      <div className="toast__icon">
+    <div
+      className={`toast toast--${toast.type} ${isExiting ? 'toast--exiting' : ''}`}
+      role={isUrgent ? 'alert' : 'status'}
+      aria-live={isUrgent ? 'assertive' : 'polite'}
+    >
+      <div className="toast__icon" aria-hidden="true">
         <ToastIcon type={toast.type} />
       </div>
       <div className="toast__content">
         {toast.title && <div className="toast__title">{toast.title}</div>}
         <div className="toast__message">{toast.message}</div>
       </div>
-      <button className="toast__close" onClick={handleClose} aria-label="Close notification">
+      <button
+        type="button"
+        className="toast__close"
+        onClick={handleClose}
+        aria-label="Close notification"
+      >
         <CloseIcon />
       </button>
     </div>
@@ -239,7 +270,6 @@ function ToastIcon({ type }) {
 }
 
 /**
- * Renders the CloseIcon component.
  * @returns {JSX.Element}
  */
 function CloseIcon() {

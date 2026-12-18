@@ -779,7 +779,6 @@ export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
  * Unified 3D model parser supporting .glb, .gltf, and .obj (+ optional .mtl & textures).
  * @param {string} source - Source.
  * @param {Object} [options] - Options.
- * @returns {*}
  */
 export function parse3DModelAsset(source, options = {}) {
   const { fileName = '', mtlText = '', textures = {} } = options;
@@ -1193,7 +1192,6 @@ const FRAG_SHADER = `
  * @param {WebGLRenderingContext} gl - GL.
  * @param {string} type - Type.
  * @param {string} src - Src.
- * @returns {*}
  */
 function compileShader(gl, type, src) {
   const shader = gl.createShader(type);
@@ -1212,7 +1210,6 @@ function compileShader(gl, type, src) {
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} vertSrc - Vert src.
  * @param {*} fragSrc - Frag src.
- * @returns {*}
  */
 function createProgram(gl, vertSrc, fragSrc) {
   const vs = compileShader(gl, gl.VERTEX_SHADER, vertSrc);
@@ -1235,7 +1232,6 @@ function createProgram(gl, vertSrc, fragSrc) {
  * Creates texture from image.
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} img - Img.
- * @returns {*}
  */
 function createTextureFromImage(gl, img) {
   const tex = gl.createTexture();

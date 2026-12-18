@@ -54,7 +54,7 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     }
 
     expect(getTool('world-overview')?.title).toBe('World Overview');
-    expect(getTool('rpg-database-editor')?.title).toBe('State & World Database');
+    expect(getTool('game-database-editor')?.title).toBe('State & World Database');
     expect(ALL_WORKSPACE_TOOL_IDS).toContain('avatar-viewer');
     expect(ALL_WORKSPACE_TOOL_IDS).toContain('shader-editor');
     expect(ALL_WORKSPACE_TOOL_IDS).toContain('update-tracker');
@@ -67,7 +67,7 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(getWorkspaceForTool('avatar-viewer')?.id).toBe('characters');
     expect(getWorkspaceForTool('model-preview')?.id).toBe('characters');
     expect(getWorkspaceForTool('cutscene-tool')?.id).toBe('story');
-    expect(getWorkspaceForTool('rpg-database-editor')?.id).toBe('systems');
+    expect(getWorkspaceForTool('game-database-editor')?.id).toBe('systems');
     expect(getWorkspaceForTool('hud-editor')?.id).toBe('ui');
     expect(getWorkspaceForTool('menu-editor')?.id).toBe('ui');
     expect(getWorkspaceForTool('shader-editor')?.id).toBe('code');
@@ -77,7 +77,7 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(getPerspectiveForTool('geometry-editor')).toBe('world');
     expect(getPerspectiveForTool('character-builder')).toBe('craft');
     expect(getPerspectiveForTool('hud-editor')).toBe('craft');
-    expect(getPerspectiveForTool('rpg-database-editor')).toBe('story');
+    expect(getPerspectiveForTool('game-database-editor')).toBe('story');
     expect(getPerspectiveForTool('shader-editor')).toBe('code');
     expect(getDefaultToolForPerspective('craft')).toBe('sprite-editor');
     expect(getDefaultToolForPerspective('tilesets')).toBe('tileset-editor');

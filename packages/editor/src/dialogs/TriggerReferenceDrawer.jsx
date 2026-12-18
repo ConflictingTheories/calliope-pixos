@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
@@ -23,8 +15,9 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { Button } from '@pixospritz/ui';
+import { Badge, Button, Input } from '@pixospritz/ui';
 import { scanProjectTriggers } from '../core/validation/triggerIndex.js';
+import './TriggerReferenceDrawer.css';
 
 /**
  * Project-Wide Trigger & Reference Drawer (M2-05).
@@ -75,203 +68,118 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
   if (!open) return null;
 
   return (
-    <aside
-      aria-label="Project Triggers & References"
-      style={{
-        position: 'fixed',
-        top: 44,
-        right: 0,
-        bottom: 0,
-        width: 420,
-        maxWidth: '92vw',
-        background: 'var(--color-bg-elevated, #151923)',
-        borderLeft: '1px solid var(--color-border-strong, #2d3548)',
-        boxShadow: '-8px 0 28px rgba(0,0,0,0.45)',
-        zIndex: 950,
-        display: 'flex',
-        flexDirection: 'column',
-        color: 'var(--color-text-primary, #e6edf3)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 14px',
-          borderBottom: '1px solid var(--color-border-default, #252c3d)',
-        }}
-      >
+    <aside aria-label="Project Triggers & References" className="trigger-drawer">
+      <div className="trigger-drawer__header">
         <div className="ps-row">
-          <strong style={{ fontSize: 13 }}>Triggers &amp; References</strong>
-          <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-            {refs.length} wired
-          </span>
-          {brokenCount > 0 && (
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                padding: '1px 6px',
-                borderRadius: 10,
-                background: 'rgba(248, 81, 73, 0.16)',
-                color: '#f85149',
-              }}
-            >
-              {brokenCount} broken
-            </span>
-          )}
+          <strong className="trigger-drawer__title">Triggers &amp; References</strong>
+          <span className="trigger-drawer__count">{refs.length} wired</span>
+          {brokenCount > 0 && <Badge variant="danger">{brokenCount} broken</Badge>}
         </div>
         <div className="ps-row-tight">
-          <Button size="xs" appearance="ghost" onClick={refresh} title="Rescan project">
-            <RefreshCw size={12} />
+          <Button
+            size="xs"
+            appearance="ghost"
+            onClick={refresh}
+            title="Rescan project"
+            aria-label="Rescan project triggers"
+          >
+            <RefreshCw size={12} aria-hidden="true" />
           </Button>
-          <Button size="xs" appearance="ghost" onClick={onClose} title="Close drawer">
-            <X size={14} />
+          <Button
+            size="xs"
+            appearance="ghost"
+            onClick={onClose}
+            title="Close drawer"
+            aria-label="Close triggers drawer"
+          >
+            <X size={14} aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      <div
-        style={{
-          padding: '10px 14px',
-          borderBottom: '1px solid var(--color-border-default, #252c3d)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-        }}
-      >
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-          <Search
-            size={13}
-            style={{ position: 'absolute', left: 9, color: 'var(--color-text-tertiary)' }}
-          />
-          <input
+      <div className="trigger-drawer__filters">
+        <div className="trigger-drawer__search-wrap">
+          <Search size={13} className="trigger-drawer__search-icon" aria-hidden="true" />
+          <Input
             type="search"
-            className="ps-input"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Filter by map, entity, hook, or script path…"
-            style={{ width: '100%', paddingLeft: 28, fontSize: 12 }}
+            aria-label="Filter triggers and references"
+            className="trigger-drawer__search-input"
           />
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div className="trigger-drawer__filter-row">
           {[
             ['all', `All (${refs.length})`],
             ['broken', `Broken (${brokenCount})`],
             ['script', 'Scripts'],
             ['cutscene', 'Cutscenes'],
           ].map(([id, label]) => (
-            <button
+            <Button
               key={id}
-              type="button"
+              size="xs"
+              variant={filter === id ? 'primary' : 'secondary'}
+              aria-pressed={filter === id}
               onClick={() => setFilter(id)}
-              style={{
-                padding: '3px 8px',
-                borderRadius: 4,
-                fontSize: 11,
-                cursor: 'pointer',
-                border: '1px solid var(--color-border-default, #2d3548)',
-                background: filter === id ? 'var(--color-brand-primary, #38bdf8)' : 'transparent',
-                color: filter === id ? '#09101a' : 'var(--color-text-secondary)',
-                fontWeight: filter === id ? 600 : 400,
-              }}
             >
               {label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
-      <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: 12,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-        }}
-      >
-        {loading && (
-          <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-            Scanning maps and wired triggers…
-          </div>
-        )}
+      <div className="trigger-drawer__list">
+        {loading && <div className="trigger-drawer__status">Scanning maps and wired triggers…</div>}
         {!loading && filtered.length === 0 && (
-          <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', padding: 12 }}>
+          <div className="trigger-drawer__empty">
             {refs.length === 0
               ? 'No triggers or cutscenes wired in this package yet.'
               : 'No references match your current filter.'}
           </div>
         )}
         {filtered.map(item => (
-          <div
-            key={item.id}
-            style={{
-              padding: '8px 10px',
-              borderRadius: 6,
-              background: item.broken ? 'rgba(248, 81, 73, 0.08)' : 'var(--color-bg-base, #0e1118)',
-              border: `1px solid ${
-                item.broken ? 'rgba(248, 81, 73, 0.45)' : 'var(--color-border-default, #252c3d)'
-              }`,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 6,
-              }}
-            >
-              <span
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
-              >
+          <div key={item.id} className={`trigger-drawer__item${item.broken ? ' is-broken' : ''}`}>
+            <div className="trigger-drawer__item-head">
+              <span className="trigger-drawer__item-title">
                 {item.broken ? (
-                  <AlertTriangle size={13} color="#f85149" />
+                  <AlertTriangle
+                    size={13}
+                    className="trigger-drawer__icon--broken"
+                    aria-hidden="true"
+                  />
                 ) : item.kind === 'cutscene' ? (
-                  <Film size={13} color="#c084fc" />
+                  <Film size={13} className="trigger-drawer__icon--cutscene" aria-hidden="true" />
                 ) : (
-                  <FileCode2 size={13} color="#38bdf8" />
+                  <FileCode2
+                    size={13}
+                    className="trigger-drawer__icon--script"
+                    aria-hidden="true"
+                  />
                 )}
                 <span>{item.ownerId}</span>
-                <span style={{ fontSize: 10, opacity: 0.7, fontWeight: 400 }}>
+                <span className="trigger-drawer__item-meta">
                   ({item.mapId} · {item.hook})
                 </span>
               </span>
-              {!item.broken && <CheckCircle2 size={12} color="#3fb950" />}
+              {!item.broken && (
+                <CheckCircle2 size={12} className="trigger-drawer__icon--ok" aria-hidden="true" />
+              )}
             </div>
 
-            <div
-              style={{
-                fontFamily: 'monospace',
-                fontSize: 11,
-                color: item.broken ? '#ff7b72' : 'var(--color-text-secondary)',
-                wordBreak: 'break-all',
-              }}
-            >
+            <div className={`trigger-drawer__path${item.broken ? ' is-broken' : ''}`}>
               {item.ref}
               {item.broken ? ' (missing file)' : ''}
             </div>
 
-            <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>
+            <div className="trigger-drawer__item-actions">
               <Button
                 size="xs"
                 appearance="ghost"
                 onClick={() => onOpenFile?.(item.mapPath)}
                 title={`Open ${item.mapPath}`}
               >
-                <ExternalLink size={11} /> Map
+                <ExternalLink size={11} aria-hidden="true" /> Map
               </Button>
               {item.resolvedPath && (
                 <Button
@@ -280,7 +188,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
                   onClick={() => onOpenFile?.(item.resolvedPath)}
                   title={`Open ${item.resolvedPath}`}
                 >
-                  <ExternalLink size={11} /> Open {item.kind}
+                  <ExternalLink size={11} aria-hidden="true" /> Open {item.kind}
                 </Button>
               )}
             </div>

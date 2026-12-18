@@ -10,7 +10,7 @@ import { loadTemplatesData } from '../../data/loadTemplates.js';
 import { getZipEntries } from '../../shell/zipHelpers.js';
 
 /**
- * Coordinates the full package lifecycle for PixoSpritz Studio (ED-01):
+ * Coordinates the full package lifecycle for PixoSpritz Studio:
  * ZIP filesystem state, manifest & update-log loading, dirty tracking,
  * SaveCoordinator / RecoveryJournal integration, file/asset/mode/shader/skybox
  * persistence, template loading, and baked sprite imports.
@@ -29,7 +29,7 @@ export function useProjectLifecycle({
   const sessionRef = useRef({});
   const inFlightWritesRef = useRef(new Set());
 
-  // Single dirty-state mirror synced from ProjectStore (store docs + external tools) (ED-04).
+  // Single dirty-state mirror synced from ProjectStore (store docs + external tools).
   const [dirtyPaths, setDirtyPaths] = useState([]);
   const dirtyPathsRef = useRef([]);
   useEffect(() => {
@@ -92,12 +92,18 @@ export function useProjectLifecycle({
     }
   }, []);
 
-  // External (direct-tool) dirty tab coordination refs for SaveCoordinator (ED-04).
+  // External (direct-tool) dirty tab coordination refs for SaveCoordinator.
   const hasExternalDirtyRef = useRef(() => false);
   const onAutosaveExternalRef = useRef(() => {});
 
-  const { toolCore, recoveryInfo, dismissRecovery, markProjectSaved, recordDirectWrite } =
-    useProjectArchitecture({
+  const {
+    toolCore,
+    recoveryInfo,
+    dismissRecovery,
+    markProjectSaved,
+    recordDirectWrite,
+    recordBatchWrite,
+  } = useProjectArchitecture({
       sessionRef,
       manifestData,
       hasZip: Boolean(zip),
@@ -113,7 +119,7 @@ export function useProjectLifecycle({
     }
   };
 
-  // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty' -> ProjectStore (ED-04).
+  // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty' -> ProjectStore.
   useEffect(() => {
     const store = toolCore.store;
     if (!store) return undefined;
@@ -308,7 +314,7 @@ export function useProjectLifecycle({
           await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
-      recordDirectWrite(entries[entries.length - 1][0], null);
+      recordBatchWrite(filesMap);
       if (typeof document !== 'undefined') {
         document.dispatchEvent(
           new CustomEvent('px:package-file-saved', {
@@ -319,10 +325,10 @@ export function useProjectLifecycle({
       refreshPackageView();
       return entries.length;
     },
-    [zip, rawWriteFile, recordDirectWrite, refreshPackageView]
+    [zip, rawWriteFile, recordBatchWrite, refreshPackageView]
   );
 
-  // Public editor writeFile routes every direct write through SaveCoordinator (ED-04).
+  // Public editor writeFile routes every direct write through SaveCoordinator.
   const writeFile = useCallback(
     async (filePath, content) => {
       if (!zip) {

@@ -143,21 +143,7 @@ export default function PlaytestSaveInspector({
   const flagEntries = Object.entries(liveState.flags || {});
 
   return (
-    <aside
-      aria-label="Playtest Save & State Inspector"
-      style={{
-        width: 340,
-        maxWidth: '92vw',
-        background: 'var(--color-bg-elevated, #151923)',
-        borderLeft: '1px solid var(--color-border-default, #2d3748)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-        padding: 12,
-        overflowY: 'auto',
-        fontSize: 12,
-      }}
-    >
+    <aside aria-label="Playtest Save & State Inspector" className="playtest-saves">
       <div className="ps-row-between">
         <strong>Save &amp; State Inspector</strong>
         <div className="ps-row-tight">
@@ -175,23 +161,16 @@ export default function PlaytestSaveInspector({
       </div>
 
       {notice && (
-        <div
-          role="status"
-          style={{
-            padding: '4px 8px',
-            borderRadius: 4,
-            background: 'rgba(78,205,196,0.14)',
-            color: '#5eead4',
-            fontSize: 11,
-          }}
-        >
+        <div role="status" className="playtest-saves__status">
           {notice}
         </div>
       )}
 
       <section className="ps-flex-col-tight">
         <div className="ps-row-between">
-          <span style={{ fontWeight: 600 }}>Live StateRegistry Flags ({flagEntries.length})</span>
+          <span className="playtest-saves__heading">
+            Live StateRegistry Flags ({flagEntries.length})
+          </span>
           <Button size="small" variant="ghost" onClick={refreshLiveState}>
             Refresh
           </Button>
@@ -201,40 +180,24 @@ export default function PlaytestSaveInspector({
             placeholder="flag_id"
             value={newFlagKey}
             onChange={e => setNewFlagKey(e.target.value)}
-            style={{ flex: 1 }}
+            className="ps-flex-1"
           />
           <Input
             placeholder="value"
             value={newFlagVal}
             onChange={e => setNewFlagVal(e.target.value)}
-            style={{ width: 72 }}
+            className="playtest-saves__flag-val"
           />
           <Button size="small" variant="secondary" onClick={handleSetFlag}>
             Set
           </Button>
         </div>
-        <div
-          style={{
-            maxHeight: 140,
-            overflowY: 'auto',
-            border: '1px solid var(--color-border-subtle, #2d3748)',
-            borderRadius: 4,
-            padding: 6,
-          }}
-        >
+        <div className="playtest-saves__flags-list">
           {flagEntries.length === 0 ? (
-            <div style={{ opacity: 0.65, fontSize: 11 }}>No live flags set yet.</div>
+            <div className="playtest-saves__muted">No live flags set yet.</div>
           ) : (
             flagEntries.map(([k, v]) => (
-              <div
-                key={k}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '2px 0',
-                  borderBottom: '1px solid var(--px-bg-subtle)',
-                }}
-              >
+              <div key={k} className="playtest-saves__flag-row">
                 <code>{k}</code>
                 <strong>{String(v)}</strong>
               </div>
@@ -245,35 +208,25 @@ export default function PlaytestSaveInspector({
 
       <section className="ps-flex-col-tight">
         <div className="ps-row-between">
-          <span style={{ fontWeight: 600 }}>Mock Playtest Save Slots ({slots.length})</span>
+          <span className="playtest-saves__heading">Mock Playtest Save Slots ({slots.length})</span>
           <Button size="small" variant="primary" onClick={handleSaveSlot}>
             + Snapshot
           </Button>
         </div>
         {slots.length === 0 ? (
-          <div style={{ opacity: 0.65, fontSize: 11 }}>
+          <div className="playtest-saves__muted">
             Take a snapshot to test Save, Load, Fork, and Delete flows.
           </div>
         ) : (
           slots.map(slot => (
-            <div
-              key={slot.id}
-              style={{
-                border: '1px solid var(--color-border-subtle, #2d3748)',
-                borderRadius: 6,
-                padding: 8,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div key={slot.id} className="playtest-saves__slot-card">
+              <div className="playtest-saves__slot-head">
                 <strong>{slot.label}</strong>
-                <span style={{ opacity: 0.7, fontSize: 10 }}>
+                <span className="playtest-saves__slot-time">
                   {slot.zone || 'main'} · {new Date(slot.timestamp).toLocaleTimeString()}
                 </span>
               </div>
-              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              <div className="playtest-saves__actions">
                 <Button size="small" variant="secondary" onClick={() => handleLoadSlot(slot)}>
                   Load
                 </Button>
@@ -301,9 +254,9 @@ export default function PlaytestSaveInspector({
       </section>
       <section className="ps-flex-col-tight">
         <div className="ps-row-between">
-          <span style={{ fontWeight: 600 }}>.pxa Memory Card &amp; Mod Overlays</span>
+          <span className="playtest-saves__heading">.pxa Memory Card &amp; Mod Overlays</span>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <div className="playtest-saves__actions--md">
           {typeof onLoadPxaCard === 'function' && (
             <Button
               size="small"

@@ -21,7 +21,7 @@ export default defineConfig(() => {
       chunkSizeWarningLimit: 2000,
       rollupOptions: {
         output: {
-          // (P3-12) Heavy capabilities split into on-demand chunks.
+          // Heavy capabilities split into on-demand chunks.
           // Tool panels themselves code-split via React.lazy (see
           // src/shell/toolRegistry.js); these entries keep the big
           // third-party and engine payloads out of the initial shell bundle.

@@ -1,42 +1,28 @@
 # pixoscript
 
-A Lua-inspired scripting language for the PixoSpritz game engine.
-
-## Features
-
-- Lua-compatible syntax parsing
-- Custom scope and table implementation
-- Operator overloading support
-- Built-in library functions
-
-## Installation
-
-```bash
-npm install pixoscript
-```
+Sandboxed Lua 5.4-compatible scripting parser and VM for the PixoSpritz game engine.
 
 ## Usage
 
 ```javascript
-import PixoScript from 'pixoscript';
+import { createEnv, Table, LuaError, utils } from 'pixoscript';
 
-const script = new PixoScript();
-const result = script.execute(`
+const env = createEnv();
+const result = env.parse(`
   local x = 10
   local y = 20
   return x + y
-`);
+`).exec();
 ```
 
-## Package Structure
+## Development
 
+```bash
+npm run build:script
+npm test -- packages/script
 ```
-src/
-├── index.ts       # Main entry point
-├── parser.ts      # Lua parser
-├── Scope.ts       # Variable scope management
-├── Table.ts       # Lua table implementation
-├── operators.ts   # Operator definitions
-├── utils.ts       # Utility functions
-└── lib/           # Standard library functions
-```
+
+## Documentation
+
+- [PixoScript Engine API Reference](../../docs/scripting/PIXOSCRIPT_REFERENCE.md)
+- [PixoScript Standard Library](../../docs/scripting/stdlib.md)

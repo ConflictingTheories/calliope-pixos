@@ -1,10 +1,11 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *                AI Generator - DSL Specifications
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
- * Comprehensive DSL specifications for PixosScript, PixoCut, and
+ * AI Generator - DSL Specifications
+ * Comprehensive DSL specifications for PixoScript, SpritzCut, and
  * package structure. These are used as system prompts for AI
  * to generate valid, usable game assets.
  */
@@ -12,12 +13,12 @@
 import { ASSET_LAYOUTS } from 'pixospritz-specs/asset-layouts';
 
 /**
- * PixosScript (Lua) DSL Specification
+ * PixoScript (Lua) DSL Specification
  * Used for .pxs script files (callbacks, triggers)
  */
-export const PIXOSCRIPT_SPEC = `# PixosScript DSL Specification
+export const PIXOSCRIPT_SPEC = `# PixoScript DSL Specification
 
-PixosScript is a Lua 5.3-based scripting language for the PixoSpritz game engine.
+PixoScript is a Lua 5.3-based scripting language for the PixoSpritz game engine.
 
 ## Core API Functions
 
@@ -129,12 +130,12 @@ return nil
 `;
 
 /**
- * PixoCut Cutscene DSL Specification
+ * SpritzCut Cutscene DSL Specification
  * Used for .pxc cutscene files
  */
-export const PIXOCUT_SPEC = `# PixoCut Cutscene DSL Specification
+export const PIXOCUT_SPEC = `# SpritzCut Cutscene DSL Specification
 
-PixoCut (.pxc) is a markdown-like DSL for creating visual novel-style cutscenes.
+SpritzCut (.pxc) is a markdown-like DSL for creating visual novel-style cutscenes.
 
 ## Commands
 

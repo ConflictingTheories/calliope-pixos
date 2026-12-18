@@ -37,7 +37,6 @@ class MemExpr extends String {
   public property: string | MemExpr;
 
   /**
-   * Creates a new MemExpr instance.
    * @param {string | MemExpr} base - Base.
    * @param {string | MemExpr} property - Property.
    */

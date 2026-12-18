@@ -48,7 +48,6 @@ const COLOR_FIELDS = [
 ];
 
 /**
- * Renders the ThemeControlsPanel component.
  * @param {{ value: Record<string, any>, onChange: Function }} props - Component props.
  * @returns {JSX.Element}
  */

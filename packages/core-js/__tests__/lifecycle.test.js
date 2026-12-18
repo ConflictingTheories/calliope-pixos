@@ -1,5 +1,5 @@
 /**
- * Scene lifecycle tests — P4-04.
+ * Scene lifecycle tests
  * Ten load/unload cycles must leave zero tracked handles.
  */
 import { describe, it, expect } from 'vitest';

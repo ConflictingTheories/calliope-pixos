@@ -181,7 +181,7 @@ export const ASSET_SPEC_EXAMPLES = Object.freeze({
     world_units_per_tile: 1.0,
     target_texel_density: '32 px/unit (2x crisp -> 64 px/unit)',
     dimensions_world_units: '0.8 x 0.8 x 1.75',
-    dimensions_px: '64x64',
+    dimensions_px: '96x128',
     pivot_anchor: 'bottom_center_ground',
     socket_anchors: ['hand_r', 'bow_nock', 'hat_crown', 'ground_shadow'],
     collision_shape: 'capsule_2d',
@@ -194,7 +194,7 @@ export const ASSET_SPEC_EXAMPLES = Object.freeze({
     tiling_mode: 'non_tileable',
     readability_tier: 'hero_high_contrast',
     anim_fps: 12,
-    frame_grid_px: '64x64 per cell, 8 directions',
+    frame_grid_px: '96x128 per cell (2x crisp 48x64 logical), 8 directions (hd2d_96x128_8dir)',
     states_and_loops: {
       idle: 'loop',
       walk: 'loop',

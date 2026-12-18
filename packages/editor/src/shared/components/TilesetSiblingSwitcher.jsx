@@ -9,7 +9,6 @@
 import PropTypes from 'prop-types';
 
 /**
- * Renders the TilesetSiblingSwitcher component.
  * @param {{ active: string, siblingLinks?: Array<any>, onOpenSibling: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */

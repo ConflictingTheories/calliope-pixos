@@ -26,7 +26,6 @@ export default class SharedDataStore {
   /**
    * Sanitizes key.
    * @param {*} collection - Collection.
-   * @returns {*}
    */
   _sanitizeKey(collection) {
     return String(collection || 'default')

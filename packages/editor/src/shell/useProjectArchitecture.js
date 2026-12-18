@@ -126,7 +126,7 @@ export function useProjectArchitecture({
     };
   }, [toolCore]);
 
-  // Single autosave timer owned by SaveCoordinator (ED-04).
+  // Single autosave timer owned by SaveCoordinator.
   useEffect(() => {
     const { saveCoordinator } = toolCore;
     if (!saveCoordinator || !autosaveEnabled || !hasZip) {
@@ -157,7 +157,28 @@ export function useProjectArchitecture({
       const pid = projectIdRef.current;
       if (!pid || !command?.name) return;
       const docs = Array.isArray(command.documents) ? command.documents : [];
-      const payload = command.payload ?? null;
+      let payload = command.payload ?? null;
+      if (!payload && docs.length > 0 && store.documents) {
+        const files = {};
+        let hasFiles = false;
+        for (const docPath of docs) {
+          const doc = store.documents.get(docPath);
+          if (!doc) continue;
+          const serialized =
+            typeof doc.serialize === 'function'
+              ? doc.serialize()
+              : typeof doc.raw === 'string'
+                ? doc.raw
+                : doc.data !== undefined
+                  ? JSON.stringify(doc.data, null, 2)
+                  : null;
+          if (typeof serialized === 'string' && serialized.length <= MAX_JOURNAL_TEXT_BYTES) {
+            files[docPath] = serialized;
+            hasFiles = true;
+          }
+        }
+        if (hasFiles) payload = { files };
+      }
       journal
         .journalBatch(
           pid,
@@ -227,7 +248,7 @@ export function useProjectArchitecture({
 
   /**
    * Journal a direct `writeFile` mutation into RecoveryJournal so edits made
-   * outside CommandBus are also crash-recoverable (ED-04).
+   * outside CommandBus are also crash-recoverable.
    */
   const recordDirectWrite = useCallback(
     (filePath, content) => {
@@ -255,6 +276,43 @@ export function useProjectArchitecture({
     [toolCore]
   );
 
+  const recordBatchWrite = useCallback(
+    filesMap => {
+      const pid = projectIdRef.current;
+      const entries = Object.entries(filesMap || {});
+      if (!pid || entries.length === 0) return;
+      const docs = entries.map(([p]) => p);
+      const files = {};
+      let totalBytes = 0;
+      for (const [p, content] of entries) {
+        if (typeof content === 'string' && content.length <= MAX_JOURNAL_TEXT_BYTES) {
+          if (totalBytes + content.length <= MAX_JOURNAL_TEXT_BYTES * 4) {
+            files[p] = content;
+            totalBytes += content.length;
+          }
+        }
+      }
+      const payload = Object.keys(files).length > 0 ? { files } : null;
+      toolCore.journal
+        .journalBatch(
+          pid,
+          [
+            {
+              name: 'direct.batch-write',
+              documents: docs,
+              label: `Batch write (${docs.length} files)`,
+              payload,
+            },
+          ],
+          toolCore.store.revisionCounter
+        )
+        .catch(() => {
+          /* non-fatal: recovery journaling is best-effort */
+        });
+    },
+    [toolCore]
+  );
+
   return {
     toolCore,
     projectId,
@@ -262,5 +320,6 @@ export function useProjectArchitecture({
     dismissRecovery,
     markProjectSaved,
     recordDirectWrite,
+    recordBatchWrite,
   };
 }

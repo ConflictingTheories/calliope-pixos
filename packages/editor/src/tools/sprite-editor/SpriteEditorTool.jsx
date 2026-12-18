@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – SpriteEditorTool
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – SpriteEditorTool
  * Repository-backed sprite editor tool. Spritesheet lookups resolve
  * through `resolveAsset` and saves execute through `CommandBus`.
  */
@@ -64,11 +65,20 @@ export function SpriteEditorTool({ documentPath, core, bytes, text, initialProps
     [resolveAsset]
   );
 
+  const onRegisterUndoHandler = useMemo(
+    () =>
+      core?.bus?.registerUndoHandler && documentPath
+        ? handler => core.bus.registerUndoHandler(documentPath, handler)
+        : null,
+    [core, documentPath]
+  );
+
   return (
     <SpriteEditor
       tabId={documentPath}
       documentPath={documentPath}
       toDataUri={bytesToDataUri}
+      onRegisterUndoHandler={onRegisterUndoHandler}
       {...assetHelpers}
       {...initialProps}
       content={content}

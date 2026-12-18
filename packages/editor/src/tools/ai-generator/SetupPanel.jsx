@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *            AI Generator - Setup Panel
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Setup Panel
  * Local-first provider setup: choose a local model server
  * (Ollama / llama.cpp / LM Studio — no key, no account) or opt
  * in to a cloud provider with your own key. Shows hardware tier,
@@ -52,7 +53,6 @@ const PROVIDER_OPTIONS = [
 ];
 
 /**
- * Renders the SetupPanel component.
  * @param {{ contextFlags: Record<string, any>, onContextFlagsChange: Function, onConfigChange: Function }} props - Component props.
  * @returns {JSX.Element}
  */

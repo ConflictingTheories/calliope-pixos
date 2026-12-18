@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *            AI Generator - Local Model Catalog
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
- *
+ * AI Generator - Local Model Catalog
  * Curated small-purposed local offline models per task domain and
  * hardware tier, engineered to run inside <= 16 GB total system RAM
  * via sequential single-specialist model loading/unloading.
@@ -51,7 +52,7 @@ export const MODEL_CATALOG = [
     params: '3.8B (Q4_K_M)',
     ramGB: 2.6,
     diskGB: 2.5,
-    why: 'Compact reasoning specialist for structured level layouts and RPG database balancing.',
+    why: 'Compact reasoning specialist for structured level layouts and game database balancing.',
   },
   {
     id: 'qwen2.5:7b',

@@ -424,3 +424,48 @@
     grid-template-columns: 1fr;
   }
 }
+
+.geo-editor__texture-select {
+  width: 110px;
+  padding: 2px 4px;
+  font-size: 11px;
+  margin-left: auto;
+}
+
+.geo-editor__meta-row--wrap {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.geo-editor__rename-input {
+  width: 150px;
+}
+
+.geo-editor__type-select {
+  width: 175px;
+  font-size: 12px;
+  padding: 3px 6px;
+}
+
+.geo-editor__walk-flags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.geo-editor__walk-flag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.geo-editor__walkpoly-box {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

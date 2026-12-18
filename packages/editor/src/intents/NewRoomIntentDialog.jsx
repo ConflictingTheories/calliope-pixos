@@ -5,7 +5,6 @@ import { ROOM_MODE_OPTIONS, buildNewRoomPlan } from './worldIntents.js';
 import './NewNpcIntentDialog.css';
 
 /**
- * Renders the NewRoomIntentDialog component.
  * @param {{ open: boolean, onClose: Function, onSubmit: Function, existingMaps?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -127,7 +126,7 @@ export function NewRoomIntentDialog({
     >
       <form className="px-new-npc-dialog" onSubmit={handleSubmit}>
         <div className="px-new-npc-row">
-          <Field label="Room Name" htmlFor="px-room-name" style={{ marginBottom: 0 }}>
+          <Field label="Room Name" htmlFor="px-room-name" className="px-new-npc-field-flush">
             <Input
               id="px-room-name"
               value={name}
@@ -136,7 +135,7 @@ export function NewRoomIntentDialog({
               autoFocus
             />
           </Field>
-          <Field label="Map ID" htmlFor="px-room-slug" style={{ marginBottom: 0 }}>
+          <Field label="Map ID" htmlFor="px-room-slug" className="px-new-npc-field-flush">
             <Input
               id="px-room-slug"
               value={slugTouched ? slug : plan.slug}
@@ -150,7 +149,7 @@ export function NewRoomIntentDialog({
         </div>
 
         <div className="px-new-npc-row">
-          <Field label="Width (tiles)" htmlFor="px-room-width" style={{ marginBottom: 0 }}>
+          <Field label="Width (tiles)" htmlFor="px-room-width" className="px-new-npc-field-flush">
             <Input
               id="px-room-width"
               type="number"
@@ -160,7 +159,7 @@ export function NewRoomIntentDialog({
               onChange={e => setWidth(Number(e.target.value))}
             />
           </Field>
-          <Field label="Height (tiles)" htmlFor="px-room-height" style={{ marginBottom: 0 }}>
+          <Field label="Height (tiles)" htmlFor="px-room-height" className="px-new-npc-field-flush">
             <Input
               id="px-room-height"
               type="number"
@@ -173,7 +172,7 @@ export function NewRoomIntentDialog({
         </div>
 
         <div className="px-new-npc-row">
-          <Field label="Tileset" htmlFor="px-room-tileset" style={{ marginBottom: 0 }}>
+          <Field label="Tileset" htmlFor="px-room-tileset" className="px-new-npc-field-flush">
             {availableTilesets.length > 0 ? (
               <select
                 id="px-room-tileset"
@@ -196,7 +195,7 @@ export function NewRoomIntentDialog({
               />
             )}
           </Field>
-          <Field label="Play Mode" htmlFor="px-room-mode" style={{ marginBottom: 0 }}>
+          <Field label="Play Mode" htmlFor="px-room-mode" className="px-new-npc-field-flush">
             <select
               id="px-room-mode"
               className="px-new-npc-select"
@@ -224,7 +223,11 @@ export function NewRoomIntentDialog({
 
         {connectFromMap && existingMaps.length > 0 && (
           <>
-            <Field label="Source Map" htmlFor="px-room-source-map" style={{ marginBottom: 0 }}>
+            <Field
+              label="Source Map"
+              htmlFor="px-room-source-map"
+              className="px-new-npc-field-flush"
+            >
               <select
                 id="px-room-source-map"
                 className="px-new-npc-select"
@@ -239,7 +242,7 @@ export function NewRoomIntentDialog({
               </select>
             </Field>
             <div className="px-new-npc-row px-new-npc-row--coords">
-              <Field label="Portal X" htmlFor="px-room-src-x" style={{ marginBottom: 0 }}>
+              <Field label="Portal X" htmlFor="px-room-src-x" className="px-new-npc-field-flush">
                 <Input
                   id="px-room-src-x"
                   type="number"
@@ -248,7 +251,7 @@ export function NewRoomIntentDialog({
                   onChange={e => setSourceX(Number(e.target.value))}
                 />
               </Field>
-              <Field label="Portal Y" htmlFor="px-room-src-y" style={{ marginBottom: 0 }}>
+              <Field label="Portal Y" htmlFor="px-room-src-y" className="px-new-npc-field-flush">
                 <Input
                   id="px-room-src-y"
                   type="number"
@@ -257,7 +260,7 @@ export function NewRoomIntentDialog({
                   onChange={e => setSourceY(Number(e.target.value))}
                 />
               </Field>
-              <Field label="Elevation Z" htmlFor="px-room-src-z" style={{ marginBottom: 0 }}>
+              <Field label="Elevation Z" htmlFor="px-room-src-z" className="px-new-npc-field-flush">
                 <Input
                   id="px-room-src-z"
                   type="number"

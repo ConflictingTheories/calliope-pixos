@@ -13,7 +13,6 @@ import { ExternalLink, Plus } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
 
 /**
- * Renders the AssetPicker component.
  * @param {{ label: React.ReactNode, value?: string, onChange: Function, options?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

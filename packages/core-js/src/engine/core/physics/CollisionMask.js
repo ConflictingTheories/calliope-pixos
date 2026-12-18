@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * CollisionMask - Bit-mask system for collision layers.
@@ -26,7 +18,7 @@
  */
 export default class CollisionMask {
   /**
-   * Bit table documenting layer semantics (P4-02). Each layer occupies one
+   * Bit table documenting layer semantics. Each layer occupies one
    * bit; `ALL` is the union. `shouldCollide` is symmetric by construction:
    * A collides with B iff (maskA & layerB) && (maskB & layerA).
    */

@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Modal, SelectPicker } from '@pixospritz/ui';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useShellSave } from '../../shared/hooks/useShellSave.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
 import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skyboxPreview.js';
 import './SkyboxEditor.css';
@@ -16,7 +20,6 @@ const PRESETS = SKYBOX_PRESETS.map(p => ({
 const PREVIEW_BG = Object.fromEntries(SKYBOX_PRESETS.map(p => [p.id, p.bg]));
 
 /**
- * Renders the CUSTOM_SKYBOX_STARTER component.
  * @param {string} [name] - Name.
  * @returns {string}
  */
@@ -86,7 +89,6 @@ function hexToNormRgb(hex) {
 }
 
 /**
- * Renders the SkyboxEditor component.
  * @param {{ maps?: Array<any>, shaders?: Array<any>, textures?: Array<any>, readShader: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -100,18 +102,52 @@ export default function SkyboxEditor({
   onApply,
   onClose,
   readMapSkybox,
+  onRegisterUndoHandler = null,
   embedded = false,
 }) {
+  const toast = useToast();
   const [mapId, setMapId] = useState(maps[0] || '');
-  const [sourceMode, setSourceMode] = useState('preset'); // 'preset' | 'texture' | 'shader'
-  const [shader, setShader] = useState('cosmic');
-  const [customShaderPath, setCustomShaderPath] = useState('');
+  const history = useUndoHistory(
+    {
+      sourceMode: 'preset',
+      shader: 'cosmic',
+      customShaderPath: '',
+      selectedTexture: '',
+      timeScale: 1,
+      tintEnabled: false,
+      tintHex: '#ffffff',
+    },
+    { debounceMs: 200 }
+  );
+  const { sourceMode, shader, customShaderPath, selectedTexture, timeScale, tintEnabled, tintHex } =
+    history.current;
+  const [dirty, setDirty] = useState(false);
+  const patchSkybox = useCallback(
+    patch => {
+      history.commit(prev => ({ ...prev, ...patch }), { debounced: true });
+      setDirty(true);
+    },
+    [history]
+  );
+  const setSourceMode = useCallback(v => patchSkybox({ sourceMode: v }), [patchSkybox]);
+  const setShader = useCallback(v => patchSkybox({ shader: v }), [patchSkybox]);
+  const setCustomShaderPath = useCallback(v => patchSkybox({ customShaderPath: v }), [patchSkybox]);
+  const setSelectedTexture = useCallback(v => patchSkybox({ selectedTexture: v }), [patchSkybox]);
+  const setTimeScale = useCallback(v => patchSkybox({ timeScale: v }), [patchSkybox]);
+  const setTintEnabled = useCallback(v => patchSkybox({ tintEnabled: v }), [patchSkybox]);
+  const setTintHex = useCallback(v => patchSkybox({ tintHex: v }), [patchSkybox]);
   const [customShaderSource, setCustomShaderSource] = useState('');
-  const [selectedTexture, setSelectedTexture] = useState('');
   const [currentSkybox, setCurrentSkybox] = useState('');
-  const [timeScale, setTimeScale] = useState(1);
-  const [tintEnabled, setTintEnabled] = useState(false);
-  const [tintHex, setTintHex] = useState('#ffffff');
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: mapId ? `Skybox: ${mapId}` : 'Skybox Editor',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'Skybox edit' : null,
+    redoLabel: history.canRedo ? 'Skybox edit' : null,
+    undo: () => history.undo(),
+    redo: () => history.redo(),
+  });
   const [saving, setSaving] = useState(false);
   const [previewError, setPreviewError] = useState('');
   const [webglReady, setWebglReady] = useState(false);
@@ -307,12 +343,18 @@ export default function SkyboxEditor({
         });
         setCurrentSkybox(shader);
       }
+      setDirty(false);
+      toast.success(`Applied skybox to "${mapId}"`);
     } catch (err) {
-      setError(err.message || 'Could not apply skybox.');
+      const msg = err.message || 'Could not apply skybox.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
   };
+
+  useShellSave(embedded ? 'skybox-editor' : null, apply, { dirty });
 
   const activePreset = PRESETS.find(p => p.value === shader);
 
@@ -389,6 +431,7 @@ export default function SkyboxEditor({
             <canvas
               ref={canvasRef}
               className="ps-skybox-editor__canvas"
+              aria-label="Live WebGL skybox preview"
               style={{ opacity: webglReady ? 1 : 0 }}
             />
           )}
@@ -617,5 +660,6 @@ SkyboxEditor.propTypes = {
   onApply: PropTypes.func,
   onClose: PropTypes.func,
   readMapSkybox: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
   embedded: PropTypes.bool,
 };

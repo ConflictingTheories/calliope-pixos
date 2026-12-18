@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { debug } from '@Engine/utils/debugLogger.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
@@ -48,7 +40,6 @@ const KEY_NAME_ALIASES = {
 /**
  * Normalizes key name.
  * @param {string} key - Key.
- * @returns {*}
  */
 function normalizeKeyName(key) {
   if (!key || typeof key !== 'string') return key;

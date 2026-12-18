@@ -9,5 +9,11 @@
   "name": "@pixospritz/ui",
   "license": "SEE LICENSE IN ../../LICENSE",
   "type": "module",
-  "version": "1.0.1"
+  "version": "1.0.1",
+  "dependencies": {
+    "prop-types": "^15.8.1"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0"
+  }
 }

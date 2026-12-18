@@ -61,49 +61,42 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
    * Handles y.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   y: (date, utc) => DATE_FORMAT_HANDLERS.Y(date, utc).substr(-2),
   /**
    * Handles b.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   b: (date, utc) => DATE_FORMAT_HANDLERS.B(date, utc).substr(0, 3),
   /**
    * Handles b.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   B: (date, utc) => MONTHS[utc ? date.getUTCMonth() : date.getMonth()],
   /**
    * Handles m.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   m: (date, utc) => `0${(utc ? date.getUTCMonth() : date.getMonth()) + 1}`.substr(-2),
   /**
    * Handles u.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   U: (date, utc) => getWeekOfYear(date, 0, utc),
   /**
    * Handles w.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   W: (date, utc) => getWeekOfYear(date, 1, utc),
   /**
    * Handles j.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   j: (date, utc) => {
     let result = utc ? date.getUTCDate() : date.getDate();
@@ -122,21 +115,18 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
    * Handles d.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   d: (date, utc) => `0${utc ? date.getUTCDate() : date.getDate()}`.substr(-2),
   /**
    * Handles a.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   a: (date, utc) => DATE_FORMAT_HANDLERS.A(date, utc).substr(0, 3),
   /**
    * Handles a.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   A: (date, utc) => DAYS[utc ? date.getUTCDay() : date.getDay()],
   /**
@@ -150,35 +140,30 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
    * Handles h.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   H: (date, utc) => `0${utc ? date.getUTCHours() : date.getHours()}`.substr(-2),
   /**
    * Handles i.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   I: (date, utc) => `0${(utc ? date.getUTCHours() : date.getHours()) % 12 || 12}`.substr(-2),
   /**
    * Handles m.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   M: (date, utc) => `0${utc ? date.getUTCMinutes() : date.getMinutes()}`.substr(-2),
   /**
    * Handles s.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   S: (date, utc) => `0${utc ? date.getUTCSeconds() : date.getSeconds()}`.substr(-2),
   /**
    * Handles c.
    * @param {Date} date - Date.
    * @param {boolean} utc - Utc.
-   * @returns {*}
    */
   c: (date, utc) => date.toLocaleString(undefined, utc ? { timeZone: 'UTC' } : undefined),
   /**

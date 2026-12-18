@@ -45,7 +45,6 @@ function formatCategoryLabel(category) {
  * files, with a lightweight live canvas particle preview.
  */
 /**
- * Renders the VfxPicker component.
  * @param {{ label?: string, value?: string, onChange: Function, projectVfxFiles?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

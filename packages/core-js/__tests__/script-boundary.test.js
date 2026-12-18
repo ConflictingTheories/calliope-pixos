@@ -1,5 +1,5 @@
 /**
- * Script execution boundary + API versioning tests — P4-07, P4-08.
+ * Script execution boundary + API versioning tests, P4-08.
  *
  * The hard termination path is exercised with an injected fake Worker
  * (jsdom has no real Worker); the forbidden-pattern scan and capability

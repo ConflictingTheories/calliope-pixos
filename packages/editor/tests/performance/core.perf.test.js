@@ -1,7 +1,7 @@
 // @vitest-environment node
 /*
  * ---------------------------------------------------------------
- *      PixoSpritz – Editor – core perf tests (P3-11)
+ *      PixoSpritz – Editor – core perf tests
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *

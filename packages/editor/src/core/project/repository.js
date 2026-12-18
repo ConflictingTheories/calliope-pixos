@@ -1,18 +1,17 @@
 /*
- * ---------------------------------------------------------------
- *          PixoSpritz – Editor – ProjectRepository
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-01) Storage-agnostic project file-tree abstraction.
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ProjectRepository
+ * Storage-agnostic project file-tree abstraction.
  * A ProjectRepository owns the raw bytes of one project: a flat
  * namespace of POSIX paths -> file contents.  UI code, the
- * ProjectStore (P2-02) and the save coordinator (P2-07) program
+ * ProjectStore and the save coordinator program
  * against this interface; concrete adapters provide in-memory
  * and ZIP-backed storage.
- *
- * Deterministic export (P3-15) is part of the contract: exporting
+ * Deterministic export is part of the contract: exporting
  * the same logical project twice MUST yield byte-identical output.
  * Entry names are sorted, JSON is serialized with sorted keys,
  * text newlines are normalized to LF, and entry timestamps are
@@ -42,8 +41,8 @@ export function stableStringify(value) {
 }
 
 /**
- * Normalize text content for deterministic storage: LF newlines,
- * no trailing-whitespace-only differences, single trailing newline.
+ * Normalize text content for deterministic storage: LF newlines and
+ * no trailing horizontal whitespace on lines.
  * @param {string} text
  * @returns {string}
  */
@@ -94,7 +93,7 @@ export class ProjectRepository {
     throw new Error('ProjectRepository.delete: not implemented');
   }
   /**
-   * Deterministic export of the whole project (P3-15).
+   * Deterministic export of the whole project.
    * @returns {Promise<{bytes: Uint8Array, hash: string}>} bytes plus hex content hash
    */
   async exportProject() {
@@ -165,9 +164,6 @@ async function sha256Hex(bytes) {
  * staging.  Fully deterministic.
  */
 export class InMemoryProjectRepository extends ProjectRepository {
-  /**
-   * Creates a new InMemoryProjectRepository instance.
-   */
   constructor() {
     super();
     /** @type {Map<string, Uint8Array>} */
@@ -249,70 +245,35 @@ export class InMemoryProjectRepository extends ProjectRepository {
    * @returns {Promise<{ bytes: Uint8Array, hash: any }>}
    */
   async exportProject() {
+    const fresh = new JSZip();
     const names = [...this.files.keys()].sort();
-    const parts = [];
     for (const name of names) {
-      const bytes = this.files.get(name);
-      const len = new Uint8Array(4);
-      new DataView(len.buffer).setUint32(0, name.length, true);
-      parts.push(
-        new TextEncoder().encode(`entry:${name.length}:`),
-        len,
-        new TextEncoder().encode(name),
-        bytes
-      );
+      fresh.file(name, this.files.get(name), {
+        date: DETERMINISTIC_DATE,
+        compression: 'DEFLATE',
+        createFolders: false,
+      });
     }
-    const total = parts.reduce((n, p) => n + p.length, 0);
-    const out = new Uint8Array(total);
-    let o = 0;
-    for (const p of parts) {
-      out.set(p, o);
-      o += p.length;
-    }
-    return { bytes: out, hash: await sha256Hex(out) };
+    const bytes = new Uint8Array(
+      await fresh.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    );
+    return { bytes, hash: await sha256Hex(bytes) };
   }
 
   /**
-   * Imports the project.
-   * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
+   * Imports the project from deterministic ZIP bytes.
+   * @param {Uint8Array|ArrayBuffer} bytes - ZIP archive bytes.
    * @returns {Promise<void>}
    */
   async importProject(bytes) {
     const data = await toBytes(bytes);
-    const dec = new TextDecoder();
+    const archive = await JSZip.loadAsync(data);
     this.files.clear();
-    let o = 0;
-    while (o < data.length) {
-      const marker = 'entry:';
-      for (let i = 0; i < marker.length; i++) {
-        if (data[o + i] !== marker.charCodeAt(i))
-          throw new Error('ProjectRepository: corrupt export stream');
-      }
-      o += marker.length;
-      let colon = o;
-      while (data[colon] !== 0x3a) colon++;
-      const nameLen = parseInt(dec.decode(data.slice(o, colon)), 10);
-      o = colon + 1;
-      const declared = new DataView(data.buffer, data.byteOffset + o, 4).getUint32(0, true);
-      o += 4;
-      if (declared !== nameLen) throw new Error('ProjectRepository: corrupt export stream');
-      const name = dec.decode(data.slice(o, o + nameLen));
-      o += nameLen;
-      // Length-prefixed payload: read until next "entry:" marker or EOF.
-      let end = o;
-      while (end < data.length) {
-        let isMarker = true;
-        for (let i = 0; i < marker.length; i++) {
-          if (end + i >= data.length || data[end + i] !== marker.charCodeAt(i)) {
-            isMarker = false;
-            break;
-          }
-        }
-        if (isMarker) break;
-        end++;
-      }
-      this.files.set(name, data.slice(o, end));
-      o = end;
+    const paths = Object.keys(archive.files)
+      .filter(p => !archive.files[p].dir)
+      .sort();
+    for (const p of paths) {
+      this.files.set(p, new Uint8Array(await archive.file(p).async('uint8array')));
     }
   }
 
@@ -330,9 +291,6 @@ export class InMemoryProjectRepository extends ProjectRepository {
  * for the editor, P3-13).  Export is deterministic per P3-15.
  */
 export class ZipProjectRepository extends ProjectRepository {
-  /**
-   * Creates a new ZipProjectRepository instance.
-   */
   constructor() {
     super();
     this.zip = new JSZip();
@@ -350,7 +308,6 @@ export class ZipProjectRepository extends ProjectRepository {
 
   /**
    * Executes all paths.
-   * @returns {*}
    */
   _allPaths() {
     return Object.keys(this.zip.files)
@@ -426,7 +383,7 @@ export class ZipProjectRepository extends ProjectRepository {
     }
     // The repository is a flat namespace: never let JSZip synthesize parent
     // folder entries, which would carry wall-clock timestamps and break the
-    // deterministic-export contract (P3-15).
+    // deterministic-export contract.
     this.zip.file(path, payload, { date: DETERMINISTIC_DATE, createFolders: false });
   }
 
@@ -485,7 +442,7 @@ export class ZipProjectRepository extends ProjectRepository {
 }
 
 /**
- * (P3-10) Repository bridged onto a live session (e.g. the shell's
+ * Repository bridged onto a live session (e.g. the shell's
  * zip-manager project).  Delegates implement the storage; this class
  * only adapts them to the ProjectRepository interface.  Deterministic
  * export is NOT supported here — export goes through the canonical

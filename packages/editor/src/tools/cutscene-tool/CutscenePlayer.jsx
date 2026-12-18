@@ -11,6 +11,7 @@ import {
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
+import './CutscenePlayer.css';
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;
@@ -53,7 +54,6 @@ const VFX_PRESET_PALETTES = {
 /**
  * Gets VFX palette.
  * @param {*} preset - Preset.
- * @returns {*}
  */
 function getVfxPalette(preset) {
   const key = String(preset || 'spark')
@@ -1407,185 +1407,65 @@ const CutscenePlayer = forwardRef(
     const isShaking = shakeOffset.x !== 0 || shakeOffset.y !== 0 || shakeOffset.rotate !== 0;
 
     return (
-      <div
-        ref={stageRef}
-        data-cutscene-stage="true"
-        style={{
-          position: 'relative',
-          width: '100%',
-          height: '100%',
-          background: 'radial-gradient(circle at 50% 35%, #162033 0%, #0b1120 78%)',
-          color: '#f8fafc',
-          border: '1px solid var(--color-border-strong)',
-          borderRadius: 12,
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-md)',
-        }}
-      >
+      <div ref={stageRef} data-cutscene-stage="true" className="cutscene-player__stage">
         {/* Inner camera-transformed scene viewport (isolated from HUD & controls) */}
         <div
           data-scene-viewport="true"
+          className={`cutscene-player__viewport${isShaking ? ' is-shaking' : ''}`}
           style={{
-            position: 'absolute',
-            inset: 0,
-            overflow: 'hidden',
             transform: `translate(${composedX}px, ${composedY}px) scale(${composedScale}) rotate(${composedRotate}deg)`,
-            transition: isShaking ? 'none' : 'transform 0.25s ease-out',
-            transformOrigin: 'center center',
           }}
         >
           <div
             id="backdrop"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-              backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none',
-              transition: 'opacity 0.35s ease',
-              opacity: backdropSrc ? 1 : 0,
-            }}
+            className={`cutscene-player__backdrop${backdropSrc ? ' is-visible' : ''}`}
+            style={{ backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none' }}
           />
           {sceneMode === 'live' && !backdropSrc && !(liveMapData?.cells?.length > 0) && (
-            <div
-              className="world"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                pointerEvents: 'none',
-              }}
-            >
-              <div
-                className="platform"
-                style={{
-                  width: '64%',
-                  height: 110,
-                  background:
-                    'radial-gradient(ellipse at center, rgba(56, 189, 248, 0.14) 0%, rgba(15, 23, 42, 0.55) 75%)',
-                  border: '1px solid rgba(148, 163, 184, 0.22)',
-                  borderRadius: 12,
-                  marginBottom: 132,
-                }}
-              />
+            <div className="world cutscene-player__world">
+              <div className="platform cutscene-player__platform" />
             </div>
           )}
           {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
-            <div
-              aria-label="In-context 3D map backdrop"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                zIndex: 2,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'radial-gradient(circle at 50% 40%, #1d2b44 0%, #0b1120 85%)',
-                pointerEvents: 'none',
-                overflow: 'hidden',
-              }}
-            >
+            <div aria-label="In-context 3D map backdrop" className="cutscene-player__map-backdrop">
               <div
+                className="cutscene-player__map-grid"
                 style={{
-                  transform: 'perspective(680px) rotateX(52deg) rotateZ(-36deg) scale(1.05)',
-                  display: 'grid',
                   gridTemplateColumns: `repeat(${liveMapData.cells[0]?.length || 1}, 22px)`,
-                  gap: 1,
-                  padding: 8,
-                  background: 'rgba(15, 23, 42, 0.65)',
-                  border: '1px solid rgba(56, 189, 248, 0.35)',
-                  borderRadius: 6,
-                  boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
                 }}
               >
                 {liveMapData.cells.flatMap((row, rIdx) =>
-                  (row || []).map((cell, cIdx) => (
-                    <div
-                      key={`${rIdx}-${cIdx}`}
-                      style={{
-                        width: 22,
-                        height: 22,
-                        background:
-                          !cell || cell === 'EMPTY'
-                            ? 'rgba(15,23,42,0.25)'
-                            : String(cell).toLowerCase().includes('water')
-                              ? '#1d4ed8'
-                              : String(cell).toLowerCase().includes('wall')
-                                ? '#475569'
-                                : '#2f4f4f',
-                        border: '1px solid var(--px-bg-subtle)',
-                      }}
-                    />
-                  ))
+                  (row || []).map((cell, cIdx) => {
+                    const cellClass =
+                      !cell || cell === 'EMPTY'
+                        ? 'cutscene-player__map-cell cutscene-player__map-cell--empty'
+                        : String(cell).toLowerCase().includes('water')
+                          ? 'cutscene-player__map-cell cutscene-player__map-cell--water'
+                          : String(cell).toLowerCase().includes('wall')
+                            ? 'cutscene-player__map-cell cutscene-player__map-cell--wall'
+                            : 'cutscene-player__map-cell';
+                    return <div key={`${rIdx}-${cIdx}`} className={cellClass} />;
+                  })
                 )}
               </div>
-              {liveMapName && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 12,
-                    right: 14,
-                    fontSize: 11,
-                    padding: '3px 8px',
-                    borderRadius: 6,
-                    background: 'rgba(15, 23, 42, 0.8)',
-                    border: '1px solid rgba(148, 163, 184, 0.35)',
-                    color: '#cbd5e1',
-                  }}
-                >
-                  Map: {liveMapName}
-                </div>
-              )}
+              {liveMapName && <div className="cutscene-player__map-badge">Map: {liveMapName}</div>}
             </div>
           )}
           {sceneMode === 'live' && !backdropSrc && Object.keys(liveActors).length > 0 && (
-            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 8 }}>
+            <div className="cutscene-player__actors-layer">
               {Object.values(liveActors).map(actor => (
                 <div
                   key={actor.id}
-                  style={{
-                    position: 'absolute',
-                    left: `${actor.x}%`,
-                    top: `${actor.y}%`,
-                    transform: 'translate(-50%, -50%)',
-                    transition: 'left 0.35s ease, top 0.35s ease',
-                    padding: '6px 10px',
-                    borderRadius: 8,
-                    background: 'rgba(15, 23, 42, 0.86)',
-                    border: '1px solid rgba(56, 189, 248, 0.7)',
-                    color: '#f8fafc',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    textAlign: 'center',
-                  }}
+                  className="cutscene-player__actor"
+                  style={{ left: `${actor.x}%`, top: `${actor.y}%` }}
                 >
                   {liveBubbles[actor.id] && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        bottom: '115%',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        whiteSpace: 'nowrap',
-                        padding: '4px 8px',
-                        borderRadius: 8,
-                        background: '#f8fafc',
-                        color: '#0f172a',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-                      }}
-                    >
-                      {liveBubbles[actor.id]}
-                    </div>
+                    <div className="cutscene-player__bubble">{liveBubbles[actor.id]}</div>
                   )}
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <div className="cutscene-player__actor-name">
                     <User size={11} aria-hidden="true" /> {actor.id}
                   </div>
-                  <div style={{ fontSize: 10, opacity: 0.75 }}>
+                  <div className="cutscene-player__actor-meta">
                     {actor.facing} · {actor.anim}
                   </div>
                 </div>
@@ -1596,31 +1476,18 @@ const CutscenePlayer = forwardRef(
           <canvas
             ref={vfxCanvasRef}
             aria-label="VFX preview layer"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              pointerEvents: 'none',
-              zIndex: 18,
-            }}
+            className="cutscene-player__vfx-canvas"
           />
           {damagePopups.length > 0 && (
-            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 20 }}>
+            <div className="cutscene-player__damage-layer">
               {damagePopups.map(dp => (
                 <div
                   key={dp.id}
+                  className="cutscene-player__damage-popup"
                   style={{
-                    position: 'absolute',
                     left: `${dp.x || 50}%`,
                     top: `${dp.y || 30}%`,
-                    transform: 'translate(-50%, -50%)',
-                    animation: 'damageFloat 1s ease-out forwards',
-                    fontWeight: 800,
-                    fontSize: 16,
                     color: dp.color || '#ffffff',
-                    textShadow: '0 0 10px rgba(0,0,0,0.9)',
-                    whiteSpace: 'nowrap',
                   }}
                 >
                   {dp.amount}
@@ -1630,62 +1497,15 @@ const CutscenePlayer = forwardRef(
           )}
         </div>
 
-        {/* Animations live outside the conditional overlays so they exist before first use */}
-        <style>
-          {`
-            @keyframes damageFloat {
-              0% { transform: translate(-50%, -50%) translateY(0); opacity: 1; }
-              100% { transform: translate(-50%, -50%) translateY(-40px); opacity: 0; }
-            }
-          `}
-        </style>
-
         {/* Static HUD & Controls Overlay (never warped by camera pan/zoom/shake) */}
         <div
-          className="portrait"
-          style={{
-            position: 'absolute',
-            left: 18,
-            bottom: 110,
-            width: 160,
-            height: 160,
-            borderRadius: 8,
-            overflow: 'hidden',
-            background: '#0f172a',
-            border: '1px solid rgba(148, 163, 184, 0.35)',
-            boxShadow: '0 8px 24px rgba(0,0,0,.6)',
-            transition: 'transform 0.25s, opacity 0.25s, z-index 0.1s',
-            opacity: portraitVisible ? 1 : 0,
-            transform: portraitVisible ? 'none' : 'translateY(10px)',
-            zIndex: portraitVisible ? 10 : -1,
-            pointerEvents: 'none',
-          }}
+          className={`portrait cutscene-player__portrait${portraitVisible ? ' is-visible' : ''}`}
         >
           {portraitSrc && (
-            <img
-              src={portraitSrc}
-              alt="portrait"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
+            <img src={portraitSrc} alt="portrait" className="cutscene-player__portrait-img" />
           )}
           {currentExpression && portraitVisible && (
-            <div
-              style={{
-                position: 'absolute',
-                bottom: 4,
-                right: 4,
-                fontSize: '32px',
-                lineHeight: 1,
-                background: 'rgba(0,0,0,0.6)',
-                borderRadius: '50%',
-                width: '40px',
-                height: '40px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
-              }}
-            >
+            <div className="cutscene-player__expression">
               {currentExpression === 'smile' && '😊'}
               {currentExpression === 'sad' && '😢'}
               {currentExpression === 'annoyed' && '😠'}
@@ -1698,71 +1518,18 @@ const CutscenePlayer = forwardRef(
           )}
         </div>
         <div
-          className="cutin"
-          style={{
-            position: 'absolute',
-            left: '6%',
-            top: '6%',
-            width: '88%',
-            height: '62%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            opacity: cutinVisible && cutinSrc ? 1 : 0,
-            transform: cutinVisible && cutinSrc ? 'none' : 'translateY(-8px)',
-            transition: 'opacity 0.3s, transform 0.35s',
-            zIndex: 12,
-          }}
+          className={`cutin cutscene-player__cutin${cutinVisible && cutinSrc ? ' is-visible' : ''}`}
         >
           {cutinSrc && (
             <div
-              className="card"
-              style={{
-                width: '72%',
-                height: '86%',
-                borderRadius: 12,
-                background: 'var(--px-bg-subtle)',
-                boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
-                backgroundImage: `url(${cutinSrc})`,
-                backgroundSize: 'contain',
-                backgroundRepeat: 'no-repeat',
-                backgroundPosition: 'center',
-              }}
+              className="card cutscene-player__cutin-card"
+              style={{ backgroundImage: `url(${cutinSrc})` }}
             />
           )}
         </div>
-        <div
-          style={{
-            position: 'absolute',
-            top: 12,
-            left: 14,
-            zIndex: 15,
-            display: 'flex',
-            gap: 8,
-            alignItems: 'center',
-            pointerEvents: 'none',
-          }}
-        >
+        <div className="cutscene-player__hud-bar">
           <span
-            style={{
-              padding: '3px 8px',
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 600,
-              background:
-                sceneMode === 'live' && !backdropSrc
-                  ? 'rgba(6, 78, 59, 0.84)'
-                  : 'rgba(12, 42, 74, 0.84)',
-              border:
-                sceneMode === 'live' && !backdropSrc
-                  ? '1px solid rgba(52, 211, 153, 0.75)'
-                  : '1px solid rgba(56, 189, 248, 0.75)',
-              color: '#f8fafc',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-            }}
+            className={`cutscene-player__mode-pill${sceneMode === 'live' && !backdropSrc ? ' cutscene-player__mode-pill--live' : ''}`}
           >
             {sceneMode === 'live' && !backdropSrc ? (
               <>
@@ -1776,70 +1543,21 @@ const CutscenePlayer = forwardRef(
           </span>
           <span
             title="Editor stage runs on the canonical PxcPlayer in 2D preview mode. Run Playtest (Ctrl+T) for full 3D WebGL shaders, fog, bloom, focal shift, and particle lighting."
-            style={{
-              padding: '3px 8px',
-              borderRadius: 999,
-              fontSize: 10,
-              fontWeight: 500,
-              background: 'rgba(15, 23, 42, 0.72)',
-              border: '1px solid rgba(148, 163, 184, 0.35)',
-              color: '#cbd5e1',
-            }}
+            className="cutscene-player__hint-pill"
           >
             2D Stage Preview · Run Playtest for 3D WebGL
           </span>
-          {zoneBanner && (
-            <span
-              style={{
-                padding: '3px 10px',
-                borderRadius: 999,
-                fontSize: 11,
-                background: 'rgba(168, 85, 247, 0.35)',
-                border: '1px solid rgba(192, 132, 252, 0.7)',
-                color: '#f8fafc',
-              }}
-            >
-              {zoneBanner}
-            </span>
-          )}
+          {zoneBanner && <span className="cutscene-player__zone-banner">{zoneBanner}</span>}
         </div>
         {pendingChoice && (
-          <div
-            data-player-control="true"
-            style={{
-              position: 'absolute',
-              left: '50%',
-              top: '44%',
-              transform: 'translate(-50%, -50%)',
-              zIndex: 25,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              minWidth: 260,
-              padding: 12,
-              borderRadius: 10,
-              background: 'rgba(9, 14, 26, 0.94)',
-              border: '1px solid rgba(56, 189, 248, 0.7)',
-              boxShadow: '0 16px 40px rgba(0,0,0,0.65)',
-            }}
-          >
+          <div data-player-control="true" className="cutscene-player__choices">
             {pendingChoice.options.map((opt, oIdx) => (
               <button
                 key={oIdx}
                 type="button"
                 data-player-control="true"
                 onClick={() => pendingChoice.onSelect(oIdx)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 6,
-                  border: '1px solid rgba(148, 163, 184, 0.35)',
-                  background: 'rgba(30, 41, 59, 0.9)',
-                  color: '#f8fafc',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
+                className="cutscene-player__choice-btn"
               >
                 ▸ {typeof opt === 'string' ? opt : opt.text}
               </button>
@@ -1847,75 +1565,14 @@ const CutscenePlayer = forwardRef(
           </div>
         )}
         <div
-          className="dialogueBox"
-          style={{
-            position: 'absolute',
-            left: portraitVisible && portraitSrc ? 'clamp(84px, 28%, 180px)' : 16,
-            right: 16,
-            bottom: 62,
-            padding: '12px 14px',
-            background: 'linear-gradient(180deg, rgba(10,16,30,0.94), rgba(15,23,42,0.97))',
-            border: '1px solid rgba(148, 163, 184, 0.32)',
-            borderRadius: 12,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.42)',
-            color: '#f8fafc',
-            boxSizing: 'border-box',
-            zIndex: 15,
-          }}
+          className={`dialogueBox cutscene-player__dialogue${portraitVisible && portraitSrc ? ' has-portrait' : ''}`}
         >
-          <div style={{ fontWeight: 700, color: '#7dd3fc', marginBottom: 6, fontSize: 13 }}>
-            {speaker}
-          </div>
-          <div
-            style={{
-              whiteSpace: 'pre-wrap',
-              lineHeight: 1.4,
-              fontSize: 15,
-              minHeight: 44,
-              color: '#f8fafc',
-            }}
-          >
-            {dialogueText}
-          </div>
+          <div className="cutscene-player__speaker">{speaker}</div>
+          <div className="cutscene-player__text">{dialogueText}</div>
         </div>
-        <div
-          className="stageControls"
-          data-player-control="true"
-          style={{
-            position: 'absolute',
-            left: 16,
-            right: 16,
-            bottom: 10,
-            minHeight: 38,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            padding: '6px 10px',
-            borderRadius: 8,
-            background: 'rgba(10, 16, 30, 0.92)',
-            border: '1px solid rgba(148, 163, 184, 0.28)',
-            color: '#f8fafc',
-            '--color-text-primary': '#f8fafc',
-            '--color-text-secondary': '#cbd5e1',
-            '--color-bg-hover': 'rgba(148, 163, 184, 0.22)',
-            boxSizing: 'border-box',
-            zIndex: 20,
-          }}
-        >
+        <div className="stageControls cutscene-player__controls" data-player-control="true">
           {events.length > 0 ? (
-            <label
-              data-player-control="true"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                fontSize: 11,
-                color: '#cbd5e1',
-                flex: 1,
-                maxWidth: 320,
-              }}
-            >
+            <label data-player-control="true" className="cutscene-player__scrub-label">
               <span>Scrub</span>
               <input
                 type="range"
@@ -1925,18 +1582,9 @@ const CutscenePlayer = forwardRef(
                 max={Math.max(0, events.length - 1)}
                 value={Math.max(0, scrubIndex)}
                 onChange={e => scrubToEvent(Number(e.target.value))}
-                style={{
-                  flex: 1,
-                  accentColor: '#38bdf8',
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 0,
-                  margin: 0,
-                  height: 16,
-                  boxShadow: 'none',
-                }}
+                className="cutscene-player__scrub-range"
               />
-              <span style={{ color: '#f8fafc', fontVariantNumeric: 'tabular-nums' }}>
+              <span className="cutscene-player__scrub-count">
                 {scrubIndex >= 0 ? scrubIndex + 1 : 0}/{events.length}
               </span>
             </label>
@@ -1948,11 +1596,7 @@ const CutscenePlayer = forwardRef(
               variant="ghost"
               size="small"
               data-player-control="true"
-              style={{
-                background: playing ? 'rgba(56, 189, 248, 0.16)' : '#0284c7',
-                color: '#ffffff',
-                border: '1px solid rgba(125, 211, 252, 0.55)',
-              }}
+              className={`cutscene-player__btn-play${playing ? ' is-playing' : ''}`}
               onClick={() => internalPlay()}
               disabled={playing}
             >
@@ -1962,11 +1606,7 @@ const CutscenePlayer = forwardRef(
               variant="ghost"
               size="small"
               data-player-control="true"
-              style={{
-                background: 'rgba(30, 41, 59, 0.85)',
-                color: '#f8fafc',
-                border: '1px solid rgba(148, 163, 184, 0.35)',
-              }}
+              className="cutscene-player__btn-secondary"
               onClick={() => internalStop()}
               disabled={!playing}
             >
@@ -1976,11 +1616,7 @@ const CutscenePlayer = forwardRef(
               variant="ghost"
               size="small"
               data-player-control="true"
-              style={{
-                background: 'rgba(30, 41, 59, 0.85)',
-                color: '#f8fafc',
-                border: '1px solid rgba(148, 163, 184, 0.35)',
-              }}
+              className="cutscene-player__btn-secondary"
               onClick={() => internalSkip()}
             >
               Skip

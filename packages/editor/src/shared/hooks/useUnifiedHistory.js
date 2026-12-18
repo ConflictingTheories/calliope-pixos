@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *      PixoSpritz – Editor – Unified Undo / Redo Hook (ED-03)
+ *      PixoSpritz – Editor – Unified Undo / Redo Hook
  * ---------------------------------------------------------------
  * Unifies the editor's three undo/redo scopes into a single,
  * deterministic, tab-aware precedence model surfaced to the shell
@@ -114,7 +114,7 @@ export function resolveUnifiedHistoryState({ bus, intentTx }) {
 
 /**
  * Pure unified stack snapshot across all three scopes (Active Tool, Global
- * Commands, Creator Intents) for the unified History panel (ED-03).
+ * Commands, Creator Intents) for the unified History panel.
  * @param {{ bus: any, intentTx: any }} options - Options object.
  * @returns {Record<string, any>}
  */
@@ -276,7 +276,7 @@ export function useUnifiedHistory({
         const label = top?.command?.undoLabel || top?.command?.label || null;
         const did =
           typeof bus?.undoBusStack === 'function' ? bus.undoBusStack() : Boolean(bus?.undo());
-        if (did && toast) toast(label ? `Undid: ${label}` : 'Undone', 'info');
+        if (did && toast) (toast.info ? toast.info(label ? `Undid: ${label}` : 'Undone') : toast(label ? `Undid: ${label}` : 'Undone'));
         sync();
         return Boolean(did);
       }
@@ -288,7 +288,7 @@ export function useUnifiedHistory({
         const label =
           (typeof handler.getUndoLabel === 'function' && handler.getUndoLabel()) || null;
         const did = Boolean(bus?.undo());
-        if (did && toast) toast(label ? `Undid: ${label}` : 'Undone', 'info');
+        if (did && toast) (toast.info ? toast.info(label ? `Undid: ${label}` : 'Undone') : toast(label ? `Undid: ${label}` : 'Undone'));
         sync();
         return did;
       }
@@ -309,7 +309,7 @@ export function useUnifiedHistory({
         const label = top?.command?.undoLabel || top?.command?.label || null;
         const did =
           typeof bus?.redoBusStack === 'function' ? bus.redoBusStack() : Boolean(bus?.redo());
-        if (did && toast) toast(label ? `Redid: ${label}` : 'Redone', 'info');
+        if (did && toast) (toast.info ? toast.info(label ? `Redid: ${label}` : 'Redone') : toast(label ? `Redid: ${label}` : 'Redone'));
         sync();
         return Boolean(did);
       }
@@ -321,7 +321,7 @@ export function useUnifiedHistory({
         const label =
           (typeof handler.getRedoLabel === 'function' && handler.getRedoLabel()) || null;
         const did = Boolean(bus?.redo());
-        if (did && toast) toast(label ? `Redid: ${label}` : 'Redone', 'info');
+        if (did && toast) (toast.info ? toast.info(label ? `Redid: ${label}` : 'Redone') : toast(label ? `Redid: ${label}` : 'Redone'));
         sync();
         return did;
       }

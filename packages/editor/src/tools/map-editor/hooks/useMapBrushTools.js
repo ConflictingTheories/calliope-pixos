@@ -168,7 +168,6 @@ export function useMapBrushTools({
    * @param {string} grid - Grid.
    * @param {number} x - X.
    * @param {number} y - Y.
-   * @returns {*}
    */
   function applyHeightOpAt(grid, x, y) {
     return computeHeightOpAt(grid, x, y, {

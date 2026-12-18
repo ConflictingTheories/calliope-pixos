@@ -5,7 +5,6 @@ import { buildNewQuestPlan } from './worldIntents.js';
 import './NewNpcIntentDialog.css';
 
 /**
- * Renders the NewQuestIntentDialog component.
  * @param {{ open: boolean, onClose: Function, onSubmit: Function }} props - Component props.
  * @returns {JSX.Element|null}
  */

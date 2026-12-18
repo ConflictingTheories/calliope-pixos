@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import Utils from '../utils/index.js';
 import Database from './database/index.js';
@@ -291,7 +283,6 @@ export default class GLEngine {
 
   /**
    * Handles pixel VFX frame.
-   * @returns {*}
    */
   get _pixelVfxFrame() {
     return this.pixelVfxRenderer.frame;
@@ -310,7 +301,6 @@ export default class GLEngine {
    * @param {Object} entry - Entry.
    * @param {*} frameW - Frame w.
    * @param {*} frameH - Frame h.
-   * @returns {*}
    */
   _resolvePixelVfxAnchor(entry, frameW, frameH) {
     return this.pixelVfxRenderer.resolveAnchor(entry, frameW, frameH);
@@ -542,7 +532,6 @@ export default class GLEngine {
    * Spawns a native dual-buffer pixel-art VFX onto the engine overlay.
    * @param {string} kind
    * @param {object} [options]
-   * @returns {*}
    */
   playPixelVfx(kind, options = {}) {
     return this.pixelVfxRenderer.playPixelVfx(kind, options);
@@ -552,7 +541,6 @@ export default class GLEngine {
    * Plays a native pixel-art screen transition (`bayer_fade`, `iris_wipe`, `battle_shatter`, etc.).
    * @param {string} kind
    * @param {object} [options]
-   * @returns {*}
    */
   playPixelTransition(kind = 'bayer_fade', options = {}) {
     return this.pixelVfxRenderer.playPixelTransition(kind, options);
@@ -572,7 +560,6 @@ export default class GLEngine {
    * Spawns an ad-hoc VFX definition object (does not require pre-registration).
    * @param {object} definition
    * @param {object} [options]
-   * @returns {*}
    */
   playVfxDefinition(definition, options = {}) {
     return this.pixelVfxRenderer.playVfxDefinition(definition, options);
@@ -581,7 +568,6 @@ export default class GLEngine {
   /**
    * Lists available pixel VFX metadata, optionally filtered by category.
    * @param {string} [category]
-   * @returns {*}
    */
   listPixelVfx(category = null) {
     return this.pixelVfxRenderer.listVfx(category);
@@ -781,7 +767,7 @@ export default class GLEngine {
     if (this.renderManager && this.renderManager.resetDebugCounters) {
       this.renderManager.resetDebugCounters();
     }
-    // Reset per-frame render stats (P4-05).
+    // Reset per-frame render stats.
     if (this.renderManager && this.renderManager.resetFrameStats) {
       this.renderManager.resetFrameStats();
     }
@@ -790,11 +776,11 @@ export default class GLEngine {
     this.hud.clearHud();
     // Draw active mode label (if any)
     if (this.hud.drawModeLabel) this.hud.drawModeLabel();
-    // Single clear per frame (P1-09): the old second clearScreen() below
+    // Single clear per frame: the old second clearScreen() below
     // cleared the still-bound 1x1 picker FBO, not the screen.
     this.renderManager.clearScreen();
 
-    // performance.now() — monotonic and cheaper than new Date() (P1-09).
+    // performance.now() — monotonic and cheaper than new Date().
     const timestamp = performance.now();
 
     // Calculate deltaTime
@@ -824,7 +810,7 @@ export default class GLEngine {
     // Object picking pass — only when the mode has a picker AND the player
     // issued a select action this frame. getSelectedObject() only consumes
     // the pixel on select, so an unconditional picking render was a wasted
-    // full scene draw every frame (P1-09).
+    // full scene draw every frame.
     if (
       !this.isPickerLocked() &&
       this.modeManager.hasPicker() &&
@@ -1146,6 +1132,25 @@ export default class GLEngine {
    * Permanently tears down the engine instance, releasing all resources and
    * transitioning the lifecycle state machine to `destroyed`.
    */
+  /**
+   * Subscribe to a public engine lifecycle event (e.g. 'save:completed').
+   * @param {string} event
+   * @param {Function} fn
+   * @returns {Function|undefined}
+   */
+  on(event, fn) {
+    return this._callbackManager?.on?.(event, fn);
+  }
+
+  /**
+   * Unsubscribe from a public engine lifecycle event.
+   * @param {string} event
+   * @param {Function} fn
+   */
+  off(event, fn) {
+    this._callbackManager?.off?.(event, fn);
+  }
+
   destroy() {
     this.close();
     this.resourceManager = null;

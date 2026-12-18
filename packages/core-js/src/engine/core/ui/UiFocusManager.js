@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * UiFocusManager — Centralized modal input & gameplay focus stack.
@@ -128,6 +120,18 @@ export default class UiFocusManager {
     const world = eng?.spritz?.world || eng?.world;
     if (world?._tacticalHudState?.actionMenu?.visible) return true;
     return false;
+  }
+
+  /**
+   * True when a non-pausing action menu overlay is open and should capture
+   * navigation/confirm keys without bleeding movement or attack inputs into gameplay.
+   * @returns {boolean}
+   */
+  isActionMenuOpen() {
+    if (this.has('hud:action-menu')) return true;
+    const eng = this.engine;
+    const world = eng?.spritz?.world || eng?.world;
+    return Boolean(world?._tacticalHudState?.actionMenu?.visible);
   }
 
   /**

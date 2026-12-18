@@ -78,7 +78,6 @@ export function resolveControlsList(manifest) {
 }
 
 /**
- * Renders the PlayingView component.
  * @param {{ frameRef: Record<string, any>, version: string, gameTitle: string, activeManifest: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -363,6 +362,7 @@ export default function PlayingView({
 
   useEffect(() => {
     if (!showMoreMenu) return undefined;
+    moreWrapRef.current?.querySelector('[role="menuitem"]')?.focus();
     const onKeyDown = e => {
       if (e.key === 'Escape') {
         setShowMoreMenu(false);
@@ -584,7 +584,7 @@ export default function PlayingView({
           typeof window !== 'undefined' &&
           new URLSearchParams(window.location.search).get('controls') === '0'
         ) && (
-          <div className="embed-floating-controls" aria-label="Player controls">
+          <div className="embed-floating-controls" role="toolbar" aria-label="Player controls">
             <Button
               variant="secondary"
               size="small"

@@ -345,7 +345,7 @@ describe('2.5HD Tactical Engine & Core Systems', () => {
       const sprDef = JSON.parse(fs.readFileSync(path.join(demoRoot, `sprites/${id}.json`), 'utf8'));
       expect(sprDef.tileSize[0]).toBeGreaterThanOrEqual(64);
       expect(sprDef.tileSize).toEqual([96, 128]);
-      expect(sprDef.sheetSize).toEqual([384, 512]);
+      expect(sprDef.sheetSize).toEqual([384, 1024]);
       expect(Array.isArray(sprDef.worldSize)).toBe(true);
     }
   });

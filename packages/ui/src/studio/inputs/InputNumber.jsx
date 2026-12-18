@@ -6,7 +6,6 @@ import PropTypes from 'prop-types';
 import './InputNumber.css';
 
 /**
- * Renders the InputNumber component.
  * @param {{ value: any, defaultValue?: any, min: number, max: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

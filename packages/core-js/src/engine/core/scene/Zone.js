@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * @fileoverview Zone class for Pixos game engine.
@@ -756,6 +748,7 @@ export default class Zone extends Loadable {
 
       // Trigger volumes declared on map.json
       const triggerSpecs = Array.isArray(zoneJson.triggerVolumes) ? zoneJson.triggerVolumes : [];
+      this._triggerVolumeSpecs = [];
       if (triggerSpecs.length > 0 && this.engine?.physicsManager?.addTriggerVolume) {
         this.engine.physicsManager.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
         for (let idx = 0; idx < triggerSpecs.length; idx++) {
@@ -772,7 +765,7 @@ export default class Zone extends Loadable {
           const enterFn = enterName ? await this.loadTriggerFromZip(enterName, zip) : null;
           const exitFn = exitName ? await this.loadTriggerFromZip(exitName, zip) : null;
           const onlyAvatar = tv.onlyAvatar !== false;
-          this.engine.physicsManager.addTriggerVolume({
+          const builtSpec = {
             ...tv,
             id: volId,
             onEnter:
@@ -797,7 +790,9 @@ export default class Zone extends Loadable {
                 : typeof tv.onExit === 'function'
                   ? tv.onExit
                   : null,
-          });
+          };
+          this._triggerVolumeSpecs.push(builtSpec);
+          this.engine.physicsManager.addTriggerVolume(builtSpec);
         }
       }
 

@@ -118,16 +118,6 @@ const len = (value: LuaType): number => {
   if (typeof value === 'string') return value.length;
 
   throw new LuaError('attempt to get length of an unsupported value');
-
-  // if (typeof value === 'object') {
-  //     let length = 0
-  //     for (const key in value) {
-  //         if (hasOwnProperty(value, key)) {
-  //             length += 1
-  //         }
-  //     }
-  //     return length
-  // }
 };
 
 /**

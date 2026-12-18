@@ -1,15 +1,15 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *            AI Generator - Hardware Profiler
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Hardware Profiler
  * Detects the machine's capabilities and maps them to a hardware
  * tier used for local-model recommendations. All detection is
  * best-effort with graceful degradation: every probe is guarded
  * and the profiler never throws — unknown values are reported
  * as null and the tier falls back to 'small' (safe default).
- *
  * REVIEW NOTE (for Kyle): the RAM thresholds below (8 / 32 GB)
  * and the discrete-GPU heuristic are starting points. Tune them
  * once we have real-world data on which models run well where.

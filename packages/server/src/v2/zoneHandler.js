@@ -3,7 +3,6 @@
  */
 export default class ZoneHandler {
   /**
-   * Creates a new ZoneHandler instance.
    * @param {ClientManager} clientManager - Client manager.
    * @param {{ authority?: any, maxUpdatesPerSec?: any, maxStepDistance?: any, maxStatePayloadBytes?: any, stateStore?: any }} [opts] - Opts.
    */
@@ -12,7 +11,7 @@ export default class ZoneHandler {
     this.zones = new Map();
     /** @type {Map<string, { version: number, entities: Map<string, object>, bounds?: number[] }>} */
     this.roomSnapshots = new Map();
-    /** @type {Map<string, { lastUpdateMs: number, count: number, windowStartMs: number }>} */
+    /** @type {Map<string, { count: number, windowStartMs: number }>} */
     this._rateState = new Map();
     /** @type {Map<string, string>} */
     this.zoneHosts = new Map();
@@ -33,7 +32,6 @@ export default class ZoneHandler {
   /**
    * Gets zone.
    * @param {string} id - ID.
-   * @returns {*}
    */
   getZone(id) {
     if (!this.zones.has(id)) return;
@@ -44,7 +42,6 @@ export default class ZoneHandler {
    * Sets zone.
    * @param {string} id - ID.
    * @param {ZoneData} zoneData - Zone data.
-   * @returns {*}
    */
   setZone(id, zoneData) {
     return this.zones.set(id, zoneData);
@@ -128,12 +125,26 @@ export default class ZoneHandler {
     const { zoneId } = payload || {};
     if (!zoneId || typeof zoneId !== 'string') return;
 
+    const prevZoneId = client.getZoneId?.();
+    if (prevZoneId && prevZoneId !== zoneId) {
+      const oldZone = this.getZone(prevZoneId);
+      if (oldZone) {
+        oldZone.delete(clientId);
+        if (oldZone.size === 0) {
+          this.zones.delete(prevZoneId);
+          this.roomSnapshots.delete(prevZoneId);
+          this.zoneHosts.delete(prevZoneId);
+        }
+      }
+    }
+
     if (!this.zones.has(zoneId)) {
       this.setZone(zoneId, new Set());
     }
 
     const zone = this.zones.get(zoneId);
     zone.add(clientId);
+    client.setZoneId?.(zoneId);
 
     client.sendMessage('zone-loaded', { zoneId });
     console.info(`Client ${clientId} loaded zone ${zoneId}`);
@@ -414,6 +425,24 @@ export default class ZoneHandler {
     }
 
     const snap = this.getRoomSnapshot(zoneId);
+    const incomingList = Array.isArray(payload.entities)
+      ? payload.entities
+      : Array.isArray(payload.sprites)
+        ? payload.sprites
+        : null;
+    if (incomingList) {
+      snap.entities.clear();
+      for (let i = 0; i < incomingList.length; i++) {
+        const item = incomingList[i];
+        const entityId = String(item.clientId ?? item.id ?? `entity-${i}`);
+        snap.entities.set(entityId, {
+          ...item,
+          x: Number(item.x ?? item.pos?.x ?? 0),
+          y: Number(item.y ?? item.pos?.y ?? 0),
+          z: Number(item.z ?? item.pos?.z ?? 0),
+        });
+      }
+    }
     snap.version += 1;
     const normalizedPayload = {
       ...payload,
@@ -446,7 +475,6 @@ export default class ZoneHandler {
   /**
    * Gets room snapshot.
    * @param {string} zoneId - Zone ID.
-   * @returns {*}
    */
   getRoomSnapshot(zoneId) {
     if (!this.roomSnapshots.has(zoneId)) {
@@ -497,14 +525,13 @@ export default class ZoneHandler {
 
     let rate = this._rateState.get(clientId);
     if (!rate || nowMs - rate.windowStartMs >= 1000) {
-      rate = { windowStartMs: nowMs, count: 0, lastUpdateMs: 0 };
+      rate = { windowStartMs: nowMs, count: 0 };
       this._rateState.set(clientId, rate);
     }
     rate.count += 1;
     if (rate.count > this.maxUpdatesPerSec) {
       return { accepted: false, reason: 'rate-limited' };
     }
-    rate.lastUpdateMs = nowMs;
 
     const zoneId = client.getZoneId();
     const snap = this.getRoomSnapshot(zoneId);

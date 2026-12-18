@@ -5,7 +5,6 @@ import PropTypes from 'prop-types';
 import './ButtonToolbar.css';
 
 /**
- * Renders the ButtonToolbar component.
  * @param {{ children: React.ReactNode, className?: string, style: Record<string, any> }} props - Component props.
  * @returns {JSX.Element}
  */

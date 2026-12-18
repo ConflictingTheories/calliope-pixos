@@ -206,7 +206,9 @@ export default function StoryboardEditor({
   };
 
   const renderEventCard = (ev, idx) => {
-    const visual = EVENT_VISUALS[ev.type] || EVENT_VISUALS.action;
+    const visualKey = EVENT_VISUALS[ev.type] ? ev.type : 'action';
+    const visual = EVENT_VISUALS[visualKey];
+    const accentClass = `storyboard-accent--${visualKey}`;
     const isSelected = selectedIndex === idx;
     const isDragging = draggedIndex === idx;
     const isDropTarget = dropTarget === idx;
@@ -231,10 +233,10 @@ export default function StoryboardEditor({
         className={cardClass}
       >
         <div className="storyboard-card__handle">
-          <span style={{ display: 'inline-flex', color: visual.color }} aria-hidden="true">
+          <span className={`storyboard-card__icon ${accentClass}`} aria-hidden="true">
             <visual.Icon size={14} />
           </span>
-          <span className="storyboard-card__type-badge" style={{ color: visual.color }}>
+          <span className={`storyboard-card__type-badge ${accentClass}`}>
             {visual.label.slice(0, 3)}
           </span>
         </div>
@@ -242,31 +244,23 @@ export default function StoryboardEditor({
         <div className="storyboard-card__preview">
           {(ev.type === 'dialogue' || ev.type === 'cutin') && (
             <>
-              <div className="storyboard-card__speaker" style={{ color: visual.color }}>
-                {ev.speaker || <span style={{ opacity: 0.5, fontStyle: 'italic' }}>Speaker?</span>}
+              <div className={`storyboard-card__speaker ${accentClass}`}>
+                {ev.speaker || <span className="storyboard-card__placeholder">Speaker?</span>}
                 {ev.meta?.expression && (
-                  <span style={{ fontSize: '12px' }}>
+                  <span className="storyboard-card__expr">
                     {EXPRESSION_EMOJIS[ev.meta.expression] || ''}
                   </span>
                 )}
               </div>
               <div className="storyboard-card__line">
                 {ev.content || (
-                  <span style={{ opacity: 0.5, fontStyle: 'italic' }}>Enter dialogue...</span>
+                  <span className="storyboard-card__placeholder">Enter dialogue...</span>
                 )}
               </div>
             </>
           )}
           {ev.type === 'wait' && (
-            <div
-              style={{
-                fontSize: '11px',
-                color: visual.color,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
+            <div className={`storyboard-card__wait ${accentClass}`}>
               {ev.command?.includes('waitInput') ? (
                 <>
                   <Keyboard size={12} aria-hidden="true" /> Wait for input
@@ -280,15 +274,16 @@ export default function StoryboardEditor({
           )}
           {ev.type === 'action' && (
             <div className="storyboard-card__mono">
-              {ev.command || <span style={{ opacity: 0.5 }}>@command...</span>}
+              {ev.command || (
+                <span className="storyboard-card__placeholder-muted">@command...</span>
+              )}
             </div>
           )}
           {ev.type === 'comment' && (
-            <div
-              className="storyboard-card__mono"
-              style={{ color: 'var(--color-text-tertiary)', fontStyle: 'italic' }}
-            >
-              {ev.content || <span style={{ opacity: 0.5 }}># comment...</span>}
+            <div className="storyboard-card__mono storyboard-card__mono--comment">
+              {ev.content || (
+                <span className="storyboard-card__placeholder-muted"># comment...</span>
+              )}
             </div>
           )}
         </div>
@@ -319,7 +314,7 @@ export default function StoryboardEditor({
     }
 
     const ev = events[selectedIndex];
-    const visual = EVENT_VISUALS[ev.type] || EVENT_VISUALS.action;
+    const detailVisualKey = EVENT_VISUALS[ev.type] ? ev.type : 'action';
 
     return (
       <div className="storyboard-detail-panel">
@@ -330,8 +325,7 @@ export default function StoryboardEditor({
               <button
                 key={type}
                 onClick={() => updateEvent(selectedIndex, 'type', type)}
-                className={`storyboard-type-tab ${ev.type === type ? 'storyboard-type-tab--active' : ''}`}
-                style={ev.type === type ? { color: vis.color } : undefined}
+                className={`storyboard-type-tab ${ev.type === type ? `storyboard-type-tab--active storyboard-accent--${type}` : ''}`}
               >
                 <TypeIcon size={13} aria-hidden="true" />
                 <span>{vis.label}</span>
@@ -348,8 +342,7 @@ export default function StoryboardEditor({
                 value={ev.speaker || ''}
                 onChange={e => updateEvent(selectedIndex, 'speaker', e.target.value.toUpperCase())}
                 placeholder="SPEAKER NAME"
-                className="storyboard-field-input storyboard-field-input--speaker"
-                style={{ color: visual.color }}
+                className={`storyboard-field-input storyboard-field-input--speaker storyboard-accent--${detailVisualKey}`}
                 list="speaker-suggestions"
               />
               <datalist id="speaker-suggestions">
@@ -361,7 +354,7 @@ export default function StoryboardEditor({
 
             {Array.isArray(portraitOptions) && portraitOptions.length > 0 && (
               <div className="ps-row-sm">
-                <label className="cutscene-tool__control-label" style={{ minWidth: '54px' }}>
+                <label className="cutscene-tool__control-label storyboard-portrait-label">
                   Portrait
                 </label>
                 <select
@@ -446,17 +439,7 @@ export default function StoryboardEditor({
                   }}
                   className="ps-flex-1"
                 />
-                <span
-                  style={{
-                    color: 'var(--color-warning)',
-                    fontWeight: 600,
-                    fontSize: '14px',
-                    minWidth: '40px',
-                    textAlign: 'right',
-                  }}
-                >
-                  {ev.duration || 1}s
-                </span>
+                <span className="storyboard-wait-readout">{ev.duration || 1}s</span>
               </div>
             )}
           </div>
@@ -502,8 +485,7 @@ export default function StoryboardEditor({
                 updateEvent(selectedIndex, 'content', v.startsWith('#') ? v : `# ${v}`);
               }}
               placeholder="# Comment or scene header"
-              className="storyboard-field-input storyboard-field-input--mono"
-              style={{ fontStyle: 'italic' }}
+              className="storyboard-field-input storyboard-field-input--mono storyboard-field-input--italic"
             />
           </div>
         )}
@@ -543,8 +525,7 @@ export default function StoryboardEditor({
                   <button
                     key={type}
                     onClick={() => addEvent(type)}
-                    className="storyboard-add-item"
-                    style={{ color: vis.color }}
+                    className={`storyboard-add-item storyboard-accent--${type}`}
                   >
                     <AddIcon size={14} aria-hidden="true" />
                     <span>{vis.label}</span>

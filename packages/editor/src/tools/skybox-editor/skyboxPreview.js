@@ -4,7 +4,6 @@ import { createPxslPreview } from '../shader-editor/shaderPreview.js';
 /**
  * Creates fallback cubemap.
  * @param {WebGLRenderingContext} gl - GL.
- * @returns {*}
  */
 function createFallbackCubemap(gl) {
   const tex = gl.createTexture();
@@ -251,7 +250,6 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
  * @param {HTMLCanvasElement} canvas - Canvas.
  * @param {*} pxslSource - PXSL source.
  * @param {*} [uniformOverridesRef] - Uniform overrides ref.
- * @returns {*}
  */
 export function createCustomSkyboxPreview(canvas, pxslSource, uniformOverridesRef = null) {
   return createPxslPreview(canvas, pxslSource, uniformOverridesRef);

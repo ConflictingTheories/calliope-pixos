@@ -1,14 +1,14 @@
 /*
- * ---------------------------------------------------------------
- *            PixoSpritz – Editor – CommandHistory
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-05) Undo/redo over operation-specific inverses — never full
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – CommandHistory
+ * Undo/redo over operation-specific inverses — never full
  * state snapshots.  Entries carry their own undo closures, an
  * estimated byte size, and an optional coalesce key so pointer
  * strokes collapse into a single bounded command.
- *
  * History is capped by bytes (default 8 MiB), not by entry count,
  * so one giant stroke cannot evict a whole session.
  */

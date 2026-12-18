@@ -1,10 +1,11 @@
 /*
- * ---------------------------------------------------------------
- *                     PixoSpritz – Editor App
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * Thin shell composition root for PixoSpritz Studio (ED-01).
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor App
+ * Thin shell composition root for PixoSpritz Studio.
  * Orchestrates the five core controller hooks (useProjectLifecycle,
  * useWorkspaceTabs, useModalManager, usePlaytestSession, useExportPipeline)
  * along with validation, unified history, demo loading, intent actions,
@@ -37,12 +38,10 @@ import EditorShell from './shell/EditorShell.jsx';
 import WelcomeEmptyState from './shell/WelcomeEmptyState.jsx';
 import EditorModals from './shell/EditorModals.jsx';
 import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
-import './onboarding/FirstTimeWizard.css';
 import './shell/EditorShell.css';
 import './shell/tabs.css';
 
 /**
- * Renders the App component.
  * @returns {JSX.Element}
  */
 const App = () => {
@@ -196,7 +195,7 @@ const App = () => {
     toast,
   });
 
-  // Unified tab-scoped undo/redo across active tool, CommandBus, and intent stack (ED-03)
+  // Unified tab-scoped undo/redo across active tool, CommandBus, and intent stack
   const unifiedHistory = useUnifiedHistory({
     bus: lifecycle.toolCore.bus,
     intentTx: intents.intentTxRef.current,

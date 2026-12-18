@@ -19,6 +19,7 @@
   "author": "Kyle Derby MacInnis",
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
+    "pixospritz-specs": "*",
     "ws": "^8.18.3"
   }
 }

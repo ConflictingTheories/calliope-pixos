@@ -60,7 +60,7 @@ const CATEGORY_LABELS = {
   maps: 'Maps',
   modes: 'Game Modes',
   characters: 'Characters',
-  database: 'RPG Database',
+  database: 'Game Database',
   vfx: 'VFX & Skills',
   tilesets: 'Tilesets',
   sprites: 'Sprites',
@@ -161,7 +161,6 @@ function stemOf(name) {
 /**
  * Executes basename of.
  * @param {string} path - Path.
- * @returns {*}
  */
 function basenameOf(path) {
   return path.split('/').pop();
@@ -577,7 +576,6 @@ export { CATEGORY_ORDER, CATEGORY_LABELS, CATEGORY_ICONS };
  * @param {JSZip} zip - ZIP.
  * @param {Record<string, any>} manifest - Manifest.
  * @param {*} getData - Get data.
- * @returns {*}
  */
 export function useAssetCatalog(zip, manifest, getData) {
   return useMemo(() => {

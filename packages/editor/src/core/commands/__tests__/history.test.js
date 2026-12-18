@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – CommandHistory tests (P2-05)
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – CommandHistory tests
  * Verifies: operation-specific inverses, stroke coalescing (one
  * bounded command for a large stroke), byte-cap eviction, exact undo.
  */

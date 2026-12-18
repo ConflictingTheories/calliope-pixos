@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
@@ -36,6 +28,7 @@ import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normali
 import PlaytestDevTools from './PlaytestDevTools.jsx';
 import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
+import './SceneTest.css';
 
 /**
  * Reads a zip.js FS entry in the requested format without re-archiving the package.
@@ -194,7 +187,6 @@ async function readPackageText(zip, path) {
 }
 
 /**
- * Renders the SceneTest component.
  * @param {{ mapId: string, mode: string, zip: Record<string, any>, scope?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -831,9 +823,8 @@ export default function SceneTest({
             {status === 'running' && !paused && (
               <span
                 ref={fpsBadgeRef}
-                className="ps-badge"
+                className="ps-badge ps-scene-test__fps"
                 title="Playtest frame rate"
-                style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {fpsValueRef.current != null ? `${fpsValueRef.current} FPS` : ''}
               </span>
@@ -845,10 +836,9 @@ export default function SceneTest({
             {manifestMeta.maps.length > 0 && scope !== 'game' && (
               <select
                 aria-label="Test map"
-                className="ps-input"
+                className="ps-input ps-scene-test__select"
                 value={activeMapId || mapId || ''}
                 onChange={e => setActiveMapId(e.target.value)}
-                style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
                 title="Switch tested zone"
               >
                 {manifestMeta.maps.map(m => (
@@ -861,10 +851,9 @@ export default function SceneTest({
             {manifestMeta.modes.length > 0 && scope !== 'game' && (
               <select
                 aria-label="Test mode"
-                className="ps-input"
+                className="ps-input ps-scene-test__select"
                 value={activeMode || '__map_default__'}
                 onChange={e => setActiveMode(e.target.value)}
-                style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
                 title="Override map script mode"
               >
                 <option value="__map_default__">Map Default Mode</option>
@@ -877,10 +866,9 @@ export default function SceneTest({
             )}
             <select
               aria-label="Viewport aspect ratio"
-              className="ps-input"
+              className="ps-input ps-scene-test__select"
               value={aspectPreset}
               onChange={e => setAspectPreset(e.target.value)}
-              style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
               title="Preview viewport framing"
             >
               <option value="fit">Fit</option>
@@ -898,17 +886,29 @@ export default function SceneTest({
               type="button"
               className="ps-btn"
               onClick={toggleMute}
+              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+              aria-pressed={muted}
               title={muted ? 'Unmute audio' : 'Mute audio'}
             >
-              {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+              {muted ? (
+                <VolumeX size={13} aria-hidden="true" />
+              ) : (
+                <Volume2 size={13} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
               className="ps-btn"
               onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
+              aria-pressed={isFullscreen}
               title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
             >
-              {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              {isFullscreen ? (
+                <Minimize2 size={13} aria-hidden="true" />
+              ) : (
+                <Maximize2 size={13} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
@@ -916,35 +916,38 @@ export default function SceneTest({
               onClick={() => handleHotReload()}
               title="Hot-reload scripts & data without resetting WebGL"
             >
-              <RefreshCw size={13} />
+              <RefreshCw size={13} aria-hidden="true" />
               Hot-Reload
             </button>
             <button type="button" className="ps-btn" onClick={handleRestart} title="Restart Scene">
-              <RotateCcw size={13} />
+              <RotateCcw size={13} aria-hidden="true" />
               Restart
             </button>
             <button
               type="button"
               className={`ps-btn${showSaveInspector ? ' ps-btn-secondary' : ''}`}
               onClick={() => setShowSaveInspector(v => !v)}
+              aria-pressed={showSaveInspector}
               title="Toggle Live Game Saves & Flags Inspector"
             >
-              <Database size={13} />
+              <Database size={13} aria-hidden="true" />
               Saves
             </button>
             <button
               type="button"
               className={`ps-btn${showDevTools ? ' ps-btn-secondary' : ''}`}
               onClick={() => setShowDevTools(v => !v)}
+              aria-pressed={showDevTools}
               title="Toggle In-Player DevTools Drawer"
             >
-              <Bug size={13} />
+              <Bug size={13} aria-hidden="true" />
               DevTools
             </button>
             <button
               type="button"
               className={`ps-btn${showLogs ? ' ps-btn-secondary' : ''}`}
               onClick={() => setShowLogs(v => !v)}
+              aria-pressed={showLogs}
               title="Toggle Runtime Logs"
             >
               <Terminal size={13} />
@@ -972,23 +975,16 @@ export default function SceneTest({
             tabIndex={-1}
             onKeyDownCapture={handleStageKeyEvent}
             onKeyUpCapture={handleStageKeyEvent}
-            className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : ''}`}
-            style={{
-              display: status === 'error' ? 'none' : undefined,
-              ...(aspectPreset === 'fit'
-                ? { width: '100%', height: '100%', maxWidth: 'none' }
-                : {
-                    aspectRatio: aspectPreset.replace(':', ' / '),
-                    maxHeight: '100%',
-                    maxWidth: '100%',
-                    margin: 'auto',
-                  }),
-            }}
+            className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : 'is-framed'}${status === 'error' ? ' is-hidden' : ''}`}
+            style={
+              aspectPreset === 'fit' ? undefined : { aspectRatio: aspectPreset.replace(':', ' / ') }
+            }
           >
             <canvas
               key={`gl:${stageCanvasKey}`}
               ref={canvasRef}
               className="ps-scene-test-canvas"
+              aria-label="Playtest 3D WebGL viewport"
               width={1280}
               height={720}
             />
@@ -996,18 +992,19 @@ export default function SceneTest({
               key={`hud:${stageCanvasKey}`}
               ref={hudRef}
               tabIndex={0}
-              className="ps-scene-test-canvas ps-scene-test-hud"
+              className="ps-scene-test-canvas ps-scene-test-hud ps-scene-test__canvas"
+              aria-label="Interactive playtest game surface"
               width={1280}
               height={720}
               onClick={handleHudAltClick}
-              style={{
-                touchAction: 'none',
-                cursor: 'pointer',
-                pointerEvents: 'auto',
-                outline: 'none',
-              }}
             />
-            <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
+            <canvas
+              ref={mipmapRef}
+              width={256}
+              height={256}
+              aria-hidden="true"
+              className="ps-scene-test__hidden-audio"
+            />
             <input ref={fileRef} type="file" hidden />
             <TacticalHudOverlay
               key={`overlay:${stageCanvasKey}`}
@@ -1019,26 +1016,7 @@ export default function SceneTest({
               controlsHint="WASD: Move · E: Interact · Alt+Click: Inspect · Drag/Q/R: Rotate · Scroll: Zoom · Shift+Esc: Exit"
             />
             {federatedNotice && (
-              <div
-                role="status"
-                style={{
-                  position: 'absolute',
-                  top: 12,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 40,
-                  background: 'rgba(15, 23, 42, 0.94)',
-                  border: '1px solid #38bdf8',
-                  borderRadius: 8,
-                  padding: '8px 14px',
-                  color: '#f8fafc',
-                  fontSize: 12,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-                }}
-              >
+              <div role="status" className="ps-scene-test__status-toast">
                 <span>
                   <strong>Federated Portal Fired:</strong> <code>{federatedNotice.uri}</code>
                   {federatedNotice.transferableKeys.length > 0 &&
@@ -1048,9 +1026,10 @@ export default function SceneTest({
                   type="button"
                   className="ps-btn-icon"
                   onClick={() => setFederatedNotice(null)}
+                  aria-label="Dismiss federated portal notice"
                   title="Dismiss"
                 >
-                  <X size={13} />
+                  <X size={13} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -1122,9 +1101,10 @@ export default function SceneTest({
                     if (logCountRef.current) logCountRef.current.textContent = 'Logs (0)';
                     setLogs([]);
                   }}
+                  aria-label="Clear logs"
                   title="Clear logs"
                 >
-                  <X size={13} />
+                  <X size={13} aria-hidden="true" />
                 </button>
               </div>
               <div className="ps-scene-test-logs-body">

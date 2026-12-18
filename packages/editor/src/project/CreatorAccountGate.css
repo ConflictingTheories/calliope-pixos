@@ -1,0 +1,78 @@
+/* Creator Account Gate — Token-Driven Styles */
+
+.creator-gate__highlight {
+  padding: 12px;
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-brand-secondary-muted);
+  border: 1px solid var(--color-brand-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.creator-gate__muted {
+  margin: 0;
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.creator-gate__actions-end {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.creator-gate__handle {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.creator-gate__meta {
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-secondary);
+}
+
+.creator-gate__meta--mt {
+  font-size: var(--text-sm, 12px);
+  margin-top: 4px;
+}
+
+.creator-gate__copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.creator-gate__notice {
+  padding: 8px 10px;
+  border-radius: var(--radius-md, 6px);
+  background: var(--color-brand-accent-muted);
+  border: 1px solid var(--color-brand-accent);
+  font-size: var(--text-sm, 12px);
+}
+
+.creator-gate__error {
+  color: var(--color-error-text);
+  font-size: var(--text-sm, 12px);
+}
+
+.creator-gate__btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.creator-gate__footer-bar {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.creator-gate__footer-copy {
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-secondary);
+}

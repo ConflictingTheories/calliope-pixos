@@ -51,7 +51,7 @@ const TIPS = {
     title: 'Stage an effect',
     body: 'Lay tracks on the timeline, preview the burst, then export the VFX for use in cutscenes or skills.',
   },
-  'rpg-database-editor': {
+  'game-database-editor': {
     title: 'The world state',
     body: 'Flags, objects, items, factions and saves live here. Give entries stable ids; scripts read them by name.',
   },
@@ -118,7 +118,6 @@ function readSeen() {
 }
 
 /**
- * Renders the ToolCoach component.
  * @param {{ toolId: string, enabled?: boolean, replayKey?: number }} props - Component props.
  * @returns {JSX.Element|null}
  */

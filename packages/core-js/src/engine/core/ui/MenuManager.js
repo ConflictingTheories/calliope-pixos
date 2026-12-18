@@ -43,7 +43,6 @@ function normalizeMenuItem(item, index) {
  */
 export class MenuManager {
   /**
-   * Creates a new MenuManager instance.
    * @param {GLEngine} engine - Engine.
    */
   constructor(engine) {

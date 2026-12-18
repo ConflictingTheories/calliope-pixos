@@ -160,7 +160,6 @@ export function createMachine({ initial, context = {}, states } = {}) {
   /**
    * Sets context.
    * @param {*} partial - Partial.
-   * @returns {*}
    */
   function setContext(partial) {
     if (partial && typeof partial === 'object') {

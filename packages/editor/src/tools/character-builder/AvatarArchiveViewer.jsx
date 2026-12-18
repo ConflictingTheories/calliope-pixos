@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import PropTypes from 'prop-types';
@@ -24,6 +16,7 @@ import {
   projectAvatarForWorld,
   validateAvatarBundle,
 } from 'pixospritz-specs';
+import './AvatarArchiveViewer.css';
 
 const IMAGE_MIME = {
   png: 'image/png',
@@ -332,17 +325,7 @@ export default function AvatarArchiveViewer({
       embedded={embedded}
       beforeBody={
         avatarDoc ? (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              padding: '8px 16px',
-              borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
-            }}
-          >
+          <div className="pxa-viewer__toolbar">
             <div className="ps-row-wrap-sm">
               {VIEWER_TABS.map(tab => (
                 <Button
@@ -400,17 +383,7 @@ export default function AvatarArchiveViewer({
       />
 
       {loadError && (
-        <div
-          role="alert"
-          style={{
-            padding: '10px 12px',
-            marginBottom: 12,
-            borderRadius: 6,
-            border: '1px solid var(--color-danger, #e53e3e)',
-            background: 'rgba(229, 62, 62, 0.12)',
-            fontSize: 12,
-          }}
-        >
+        <div role="alert" className="pxa-viewer__error">
           Failed to open avatar archive: {loadError}
         </div>
       )}
@@ -423,15 +396,7 @@ export default function AvatarArchiveViewer({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          style={{
-            padding: 28,
-            borderRadius: 8,
-            border: isDragging
-              ? '2px dashed var(--color-accent, #6366f1)'
-              : '2px dashed var(--color-border-subtle, #4a5568)',
-            background: isDragging ? 'rgba(99, 102, 241, 0.08)' : 'transparent',
-            textAlign: 'center',
-          }}
+          className={`pxa-viewer__dropzone${isDragging ? ' is-dragging' : ''}`}
         >
           <EmptyState
             title="Drop a .pxa Universal Avatar here"
@@ -445,7 +410,7 @@ export default function AvatarArchiveViewer({
         </div>
       ) : (
         <div
-          style={{ display: 'grid', gap: 14 }}
+          className="pxa-viewer__content"
           onDragOver={e => {
             e.preventDefault();
             setIsDragging(true);
@@ -454,7 +419,7 @@ export default function AvatarArchiveViewer({
           onDrop={handleDrop}
         >
           {cardDoc && avatarSlots.length > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <div className="pxa-viewer__slots">
               <Badge variant="info">Memory Card v{cardDoc.specVersion || '2.0.0'}</Badge>
               {avatarSlots.map(slot => (
                 <Button
@@ -469,43 +434,13 @@ export default function AvatarArchiveViewer({
             </div>
           )}
           {/* Avatar Identity Summary Banner */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              padding: 12,
-              borderRadius: 8,
-              border: '1px solid var(--color-border-subtle, #2d3748)',
-              background: 'var(--color-bg-elevated, var(--px-bg-subtle))',
-            }}
-          >
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 8,
-                overflow: 'hidden',
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'var(--px-bg-subtle)',
-                border: '1px solid var(--color-border-subtle, #2d3748)',
-                fontWeight: 700,
-                fontSize: 22,
-              }}
-            >
+          <div className="pxa-viewer__banner">
+            <div className="pxa-viewer__portrait">
               {avatarDoc.portrait && assetUrls[avatarDoc.portrait] ? (
                 <img
                   src={assetUrls[avatarDoc.portrait]}
                   alt={avatarDoc.name}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                    imageRendering: 'pixelated',
-                  }}
+                  className="pxa-viewer__portrait-img"
                 />
               ) : (
                 String(avatarDoc.name || '?')
@@ -515,8 +450,8 @@ export default function AvatarArchiveViewer({
             </div>
 
             <div className="ps-flex-1">
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <strong style={{ fontSize: 16 }}>{avatarDoc.name}</strong>
+              <div className="pxa-viewer__title-row">
+                <strong className="pxa-viewer__name">{avatarDoc.name}</strong>
                 <Badge variant="default">{avatarDoc.id}</Badge>
                 {avatarDoc.persona && <Badge variant="info">{avatarDoc.persona}</Badge>}
                 <Badge variant={validation?.valid ? 'success' : 'danger'}>
@@ -527,27 +462,8 @@ export default function AvatarArchiveViewer({
                     : `${errorCount} error${errorCount > 1 ? 's' : ''}`}
                 </Badge>
               </div>
-              {avatarDoc.bio && (
-                <p
-                  style={{
-                    margin: '4px 0 6px',
-                    fontSize: 12,
-                    color: 'var(--color-text-secondary, #a0aec0)',
-                  }}
-                >
-                  {avatarDoc.bio}
-                </p>
-              )}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                  fontSize: 12,
-                  color: 'var(--color-text-secondary, #a0aec0)',
-                  marginTop: 4,
-                }}
-              >
+              {avatarDoc.bio && <p className="pxa-viewer__bio">{avatarDoc.bio}</p>}
+              <div className="pxa-viewer__meta-row">
                 <span>Level {avatarDoc.progression?.level ?? 1}</span>
                 <span>EXP {avatarDoc.progression?.exp ?? 0}</span>
                 <span>Rig: {avatarDoc.rigProfile?.id || 'unknown'}</span>
@@ -561,16 +477,9 @@ export default function AvatarArchiveViewer({
           </div>
 
           {validation?.issues?.length > 0 && (
-            <div
-              style={{
-                padding: '8px 12px',
-                borderRadius: 6,
-                border: '1px solid var(--color-border-subtle, #2d3748)',
-                fontSize: 12,
-              }}
-            >
-              <strong style={{ display: 'block', marginBottom: 4 }}>Validation Report</strong>
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <div className="pxa-viewer__validation">
+              <strong className="pxa-viewer__block-title">Validation Report</strong>
+              <ul className="pxa-viewer__list">
                 {validation.issues.map((issue, idx) => (
                   <li key={idx}>
                     <Badge variant={issue.severity === 'error' ? 'danger' : 'warning'}>
@@ -586,9 +495,9 @@ export default function AvatarArchiveViewer({
           {/* TAB 1: Appearance & Rig */}
           {activeTab === 'appearance' && (
             <div className="ps-stack-md">
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="pxa-viewer__two-col">
                 <SectionCard title="Rig Profile">
-                  <div style={{ fontSize: 12, display: 'grid', gap: 4 }}>
+                  <div className="pxa-viewer__kv-grid">
                     <div>
                       <strong>Profile ID:</strong> <code>{avatarDoc.rigProfile?.id || '—'}</code>
                     </div>
@@ -607,7 +516,7 @@ export default function AvatarArchiveViewer({
                   </div>
                 </SectionCard>
                 <SectionCard title="Base Appearance & Tints">
-                  <div style={{ fontSize: 12, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                  <div className="pxa-viewer__tints">
                     {avatarDoc.appearance?.bodyType && (
                       <span>
                         <strong>Body:</strong> {avatarDoc.appearance.bodyType}
@@ -615,19 +524,10 @@ export default function AvatarArchiveViewer({
                     )}
                     {['skinTint', 'hairTint', 'eyeTint'].map(key =>
                       avatarDoc.appearance?.[key] ? (
-                        <span
-                          key={key}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                        >
+                        <span key={key} className="pxa-viewer__tint-item">
                           <span
-                            style={{
-                              width: 12,
-                              height: 12,
-                              borderRadius: 3,
-                              background: avatarDoc.appearance[key],
-                              border: '1px solid var(--px-border-strong)',
-                              display: 'inline-block',
-                            }}
+                            className="pxa-viewer__tint-swatch"
+                            style={{ background: avatarDoc.appearance[key] }}
                           />
                           {key}: <code>{avatarDoc.appearance[key]}</code>
                         </span>
@@ -651,46 +551,11 @@ export default function AvatarArchiveViewer({
                     const slotMeta = LAYER_SLOT_BY_ID[layer.slot];
                     const previewUrl = assetUrls[layer.src];
                     return (
-                      <div
-                        key={`${layer.slot}-${idx}`}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 10,
-                          padding: '6px 8px',
-                          borderRadius: 6,
-                          border: '1px solid var(--color-border-subtle, #2d3748)',
-                          fontSize: 12,
-                        }}
-                      >
+                      <div key={`${layer.slot}-${idx}`} className="pxa-viewer__layer-row">
                         {previewUrl ? (
-                          <img
-                            src={previewUrl}
-                            alt={layer.slot}
-                            style={{
-                              width: 36,
-                              height: 36,
-                              objectFit: 'contain',
-                              imageRendering: 'pixelated',
-                              background: 'rgba(0,0,0,0.25)',
-                              borderRadius: 4,
-                            }}
-                          />
+                          <img src={previewUrl} alt={layer.slot} className="pxa-viewer__thumb" />
                         ) : (
-                          <div
-                            style={{
-                              width: 36,
-                              height: 36,
-                              borderRadius: 4,
-                              background: 'var(--px-bg-subtle)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 10,
-                            }}
-                          >
-                            img
-                          </div>
+                          <div className="pxa-viewer__thumb-placeholder">img</div>
                         )}
                         <div className="ps-flex-1">
                           <div>
@@ -698,7 +563,7 @@ export default function AvatarArchiveViewer({
                             <Badge variant="default">z:{slotMeta?.zIndex ?? idx}</Badge>{' '}
                             {layer.visible === false && <Badge variant="warning">hidden</Badge>}
                           </div>
-                          <div style={{ opacity: 0.75 }}>
+                          <div className="pxa-viewer__muted">
                             <code>{layer.src}</code>
                             {layer.tint ? ` · tint ${layer.tint}` : ''}
                             {typeof layer.opacity === 'number' ? ` · opacity ${layer.opacity}` : ''}
@@ -728,7 +593,7 @@ export default function AvatarArchiveViewer({
           {activeTab === 'wardrobe' && (
             <SectionCard title={`Accumulated Wardrobe (${wardrobe.length})`}>
               {wardrobe.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
+                <p className="pxa-viewer__empty-copy">
                   No accumulated outfits, armor, or hairstyles stored in this .pxa archive yet.
                 </p>
               ) : (
@@ -736,50 +601,29 @@ export default function AvatarArchiveViewer({
                   {wardrobe.map((entry, idx) => (
                     <div
                       key={`${entry.id || idx}`}
-                      style={{
-                        display: 'flex',
-                        gap: 10,
-                        padding: 8,
-                        borderRadius: 6,
-                        border: '1px solid var(--color-border-subtle, #2d3748)',
-                        fontSize: 12,
-                      }}
+                      className="pxa-viewer__item-card pxa-viewer__item-card--flex"
                     >
                       {entry.src && assetUrls[entry.src] ? (
                         <img
                           src={assetUrls[entry.src]}
                           alt={entry.name || entry.id}
-                          style={{
-                            width: 40,
-                            height: 40,
-                            objectFit: 'contain',
-                            imageRendering: 'pixelated',
-                            background: 'rgba(0,0,0,0.25)',
-                            borderRadius: 4,
-                          }}
+                          className="pxa-viewer__thumb pxa-viewer__thumb--lg"
                         />
                       ) : null}
                       <div className="ps-flex-1">
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            flexWrap: 'wrap',
-                          }}
-                        >
+                        <div className="pxa-viewer__badge-row">
                           <strong>{entry.name || entry.id}</strong>
                           {entry.slot && <Badge variant="default">{entry.slot}</Badge>}
                           <Badge variant={entry.shareable === false ? 'warning' : 'success'}>
                             {entry.shareable === false ? 'world-bound' : 'shareable'}
                           </Badge>
                         </div>
-                        <div style={{ fontSize: 11, opacity: 0.75, marginTop: 3 }}>
+                        <div className="pxa-viewer__submeta">
                           Origin: {entry.originUniverse || 'unknown'}/
                           {entry.originWorld || 'unknown'}
                         </div>
                         {Array.isArray(entry.tags) && entry.tags.length > 0 && (
-                          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                          <div className="pxa-viewer__tags-row">
                             {entry.tags.map(t => (
                               <Badge key={t} variant="info">
                                 #{t}
@@ -800,29 +644,12 @@ export default function AvatarArchiveViewer({
             <div className="ps-stack-md">
               <SectionCard title={`Accumulated Items & Gear (${items.length})`}>
                 {items.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
-                    No cross-world items earned yet.
-                  </p>
+                  <p className="pxa-viewer__empty-copy">No cross-world items earned yet.</p>
                 ) : (
                   <div className="ps-stack-sm">
                     {items.map((item, idx) => (
-                      <div
-                        key={`${item.id || idx}`}
-                        style={{
-                          padding: 8,
-                          borderRadius: 6,
-                          border: '1px solid var(--color-border-subtle, #2d3748)',
-                          fontSize: 12,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            flexWrap: 'wrap',
-                          }}
-                        >
+                      <div key={`${item.id || idx}`} className="pxa-viewer__item-card">
+                        <div className="pxa-viewer__badge-row">
                           <strong>{item.name || item.id}</strong>
                           {item.category && <Badge variant="default">{item.category}</Badge>}
                           {item.quantity > 1 && <Badge variant="info">×{item.quantity}</Badge>}
@@ -830,7 +657,7 @@ export default function AvatarArchiveViewer({
                             {item.shareable === false ? 'world-bound' : 'shareable'}
                           </Badge>
                         </div>
-                        <div style={{ fontSize: 11, opacity: 0.75, marginTop: 3 }}>
+                        <div className="pxa-viewer__submeta">
                           Origin: {item.originUniverse || 'unknown'}/{item.originWorld || 'unknown'}
                           {Array.isArray(item.tags) && item.tags.length > 0
                             ? ` · Tags: ${item.tags.join(', ')}`
@@ -844,36 +671,19 @@ export default function AvatarArchiveViewer({
 
               <SectionCard title={`Learned Skills & Spells (${skills.length})`}>
                 {skills.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
-                    No cross-world skills learned yet.
-                  </p>
+                  <p className="pxa-viewer__empty-copy">No cross-world skills learned yet.</p>
                 ) : (
                   <div className="ps-stack-sm">
                     {skills.map((skill, idx) => (
-                      <div
-                        key={`${skill.id || idx}`}
-                        style={{
-                          padding: 8,
-                          borderRadius: 6,
-                          border: '1px solid var(--color-border-subtle, #2d3748)',
-                          fontSize: 12,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            flexWrap: 'wrap',
-                          }}
-                        >
+                      <div key={`${skill.id || idx}`} className="pxa-viewer__item-card">
+                        <div className="pxa-viewer__badge-row">
                           <strong>{skill.name || skill.id}</strong>
                           {skill.level && <Badge variant="info">Lv.{skill.level}</Badge>}
                           <Badge variant={skill.shareable === false ? 'warning' : 'success'}>
                             {skill.shareable === false ? 'world-bound' : 'shareable'}
                           </Badge>
                         </div>
-                        <div style={{ fontSize: 11, opacity: 0.75, marginTop: 3 }}>
+                        <div className="pxa-viewer__submeta">
                           Origin: {skill.originUniverse || 'unknown'}/
                           {skill.originWorld || 'unknown'}
                           {Array.isArray(skill.tags) && skill.tags.length > 0
@@ -897,22 +707,9 @@ export default function AvatarArchiveViewer({
                     {cardSaves.map(save => (
                       <div
                         key={save.path}
-                        style={{
-                          padding: 10,
-                          borderRadius: 6,
-                          border: '1px solid var(--color-border-subtle, #2d3748)',
-                          fontSize: 12,
-                        }}
+                        className="pxa-viewer__item-card pxa-viewer__item-card--lg"
                       >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            marginBottom: 4,
-                          }}
-                        >
+                        <div className="pxa-viewer__save-header">
                           <strong>
                             <code>
                               {save.universeId}/{save.gameId} ({save.slotId})
@@ -921,9 +718,7 @@ export default function AvatarArchiveViewer({
                           <Badge variant="info">{save.data?.world?.currentZone || 'Saved'}</Badge>
                         </div>
                         {save.data?.savedAt && (
-                          <div style={{ fontSize: 11, opacity: 0.7 }}>
-                            Saved: {save.data.savedAt}
-                          </div>
+                          <div className="pxa-viewer__submeta">Saved: {save.data.savedAt}</div>
                         )}
                       </div>
                     ))}
@@ -932,7 +727,7 @@ export default function AvatarArchiveViewer({
               )}
               <SectionCard title={`Per-World Save States (${saveEntries.length})`}>
                 {saveEntries.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
+                  <p className="pxa-viewer__empty-copy">
                     This avatar has not recorded any per-world save states yet.
                   </p>
                 ) : (
@@ -940,22 +735,9 @@ export default function AvatarArchiveViewer({
                     {saveEntries.map(([namespace, save]) => (
                       <div
                         key={namespace}
-                        style={{
-                          padding: 10,
-                          borderRadius: 6,
-                          border: '1px solid var(--color-border-subtle, #2d3748)',
-                          fontSize: 12,
-                        }}
+                        className="pxa-viewer__item-card pxa-viewer__item-card--lg"
                       >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            marginBottom: 6,
-                          }}
-                        >
+                        <div className="pxa-viewer__save-header pxa-viewer__save-header--lg">
                           <strong>
                             <code>{namespace}</code>
                           </strong>
@@ -965,14 +747,12 @@ export default function AvatarArchiveViewer({
                           </div>
                         </div>
                         {save?.updatedAt && (
-                          <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 4 }}>
+                          <div className="pxa-viewer__submeta--mb">
                             Last saved: {save.updatedAt}
                           </div>
                         )}
                         {save?.stats && Object.keys(save.stats).length > 0 && (
-                          <div
-                            style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}
-                          >
+                          <div className="pxa-viewer__stats-row">
                             {Object.entries(save.stats).map(([k, v]) => (
                               <Badge key={k} variant="default">
                                 {k}: {v}
@@ -980,7 +760,7 @@ export default function AvatarArchiveViewer({
                             ))}
                           </div>
                         )}
-                        <div style={{ fontSize: 11, opacity: 0.8 }}>
+                        <div className="pxa-viewer__submeta">
                           Inventory: {(save?.inventory || []).length} · Flags:{' '}
                           {Object.keys(save?.flags || {}).length}
                         </div>
@@ -996,7 +776,7 @@ export default function AvatarArchiveViewer({
           {activeTab === 'simulator' && simulation && (
             <div className="ps-stack-md">
               <SectionCard title="Simulate Target World Policy">
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                <div className="pxa-viewer__presets-row">
                   {SIM_PRESETS.filter(p => p.id !== 'project' || Boolean(projectManifest)).map(
                     preset => (
                       <Button
@@ -1029,15 +809,7 @@ export default function AvatarArchiveViewer({
               </SectionCard>
 
               <SectionCard title="Projection Result">
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 8,
-                    marginBottom: 8,
-                  }}
-                >
+                <div className="pxa-viewer__badge-row--spaced">
                   <Badge variant={simulation.compat.compatible ? 'success' : 'danger'}>
                     {simulation.compat.compatible ? 'Compatible' : 'Rejected'}
                   </Badge>
@@ -1048,40 +820,22 @@ export default function AvatarArchiveViewer({
                 </div>
 
                 {simulation.compat.reasons.length > 0 && (
-                  <ul style={{ margin: '0 0 8px', paddingLeft: 18, fontSize: 12 }}>
+                  <ul className="pxa-viewer__list--spaced">
                     {simulation.compat.reasons.map((r, i) => (
                       <li key={i}>{r}</li>
                     ))}
                   </ul>
                 )}
 
-                <div
-                  style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 12 }}
-                >
-                  <div
-                    style={{
-                      padding: 8,
-                      borderRadius: 6,
-                      border: '1px solid var(--color-border-subtle, #2d3748)',
-                    }}
-                  >
-                    <strong style={{ display: 'block', marginBottom: 6 }}>
-                      Allowed into World
-                    </strong>
+                <div className="pxa-viewer__two-col--compact">
+                  <div className="pxa-viewer__item-card">
+                    <strong className="pxa-viewer__policy-heading">Allowed into World</strong>
                     <div>Wardrobe: {simulation.projected.wardrobe.length}</div>
                     <div>Items / Inventory: {simulation.projected.inventory.length}</div>
                     <div>Skills: {simulation.projected.skills.length}</div>
                   </div>
-                  <div
-                    style={{
-                      padding: 8,
-                      borderRadius: 6,
-                      border: '1px solid var(--color-border-subtle, #2d3748)',
-                    }}
-                  >
-                    <strong style={{ display: 'block', marginBottom: 6 }}>
-                      Held Back by Policy
-                    </strong>
+                  <div className="pxa-viewer__item-card">
+                    <strong className="pxa-viewer__policy-heading">Held Back by Policy</strong>
                     <div>Wardrobe: {simulation.projected.deniedWardrobe.length}</div>
                     <div>Items: {simulation.projected.deniedItems.length}</div>
                     <div>Skills: {simulation.projected.deniedSkills.length}</div>
@@ -1107,20 +861,13 @@ AvatarArchiveViewer.propTypes = {
 };
 
 /**
- * Renders the SectionCard component.
  * @param {{ title: string, children: React.ReactNode }} props - Component props.
  * @returns {JSX.Element}
  */
 function SectionCard({ title, children }) {
   return (
-    <div
-      style={{
-        padding: 12,
-        borderRadius: 6,
-        border: '1px solid var(--color-border-subtle, #2d3748)',
-      }}
-    >
-      <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>{title}</h3>
+    <div className="pxa-viewer__card">
+      <h3 className="pxa-viewer__card-title">{title}</h3>
       {children}
     </div>
   );

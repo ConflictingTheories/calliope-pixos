@@ -1,12 +1,12 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- *                    PXSL Built-in Shader Library
- * ═══════════════════════════════════════════════════════════════════════════
- * Copyright (c) 2020-2025 Kyle Derby MacInnis
- *
+ * PXSL Built-in Shader Library
  * Pre-built PXSL shaders for common effects.
  * These can be used directly or as templates for custom shaders.
- * ═══════════════════════════════════════════════════════════════════════════
  */
 
 /**

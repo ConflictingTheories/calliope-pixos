@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *          PixoSpritz – Editor – WebGL Utilities
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – WebGL Utilities
  * Minimal WebGL2 context initialization and DPR-aware viewport resize
  * helpers shared by Studio's canonical `WebGL3DCanvas`.
  * All shader programs, lighting, shadows, post-processing, and matrix math

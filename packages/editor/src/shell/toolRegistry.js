@@ -1,16 +1,16 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – ToolRegistry
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P3-12) Lazy tool capabilities.  Every tool panel loads via
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ToolRegistry
+ * Lazy tool capabilities.  Every tool panel loads via
  * React.lazy + dynamic import, so the initial shell bundle no
  * longer parses all 12 tool panels at boot.  Vite code-splits each
  * dynamic import automatically; heavy extras (Monaco workers /
  * languages, html2canvas export, audio analysis, 3D, AI generator)
  * land in their own chunks (see vite.config.js manualChunks).
- *
  * resolveToolForFile(name) centralizes the extension -> tool
  * dispatch that used to live inline in app.jsx.
  */
@@ -36,7 +36,7 @@ function defineTool(def) {
 }
 
 /**
- * P6-10 — AI generator isolation.
+ * AI generator isolation.
  *
  * The AI generator is an optional, network-dependent tool. It is isolated
  * on three axes:
@@ -127,15 +127,15 @@ export const TOOLS = [
     chunk: 'tool-vfx',
   }),
   defineTool({
-    id: 'rpg-database-editor',
+    id: 'game-database-editor',
     title: 'State & World Database',
-    load: () => import('../tools/rpg-database/RPGDatabaseEditor.jsx'),
+    load: () => import('../tools/game-database/GameDatabaseEditor.jsx'),
     matches: n =>
       n.endsWith('.json') &&
-      /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
+      /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits|localization)\.json$/i.test(
         n
       ),
-    chunk: 'tool-rpg-db',
+    chunk: 'tool-game-db',
   }),
   defineTool({
     id: 'character-builder',
@@ -281,11 +281,12 @@ export const FALLBACK_TOOL_ID = 'script-editor';
  * @returns {*|null}
  */
 export function getTool(id) {
-  return TOOLS.find(t => t.id === id) || null;
+  const canonical = id === 'rpg-database-editor' ? 'game-database-editor' : id;
+  return TOOLS.find(t => t.id === canonical) || null;
 }
 
 /**
- * P6-10 — capability gate for optional tools.
+ * capability gate for optional tools.
  *
  * Returns false for tools excluded at build time (`enabled: false`) or
  * requiring a provider that isn't configured. `isProviderConfigured` is
@@ -305,7 +306,6 @@ export function isToolAvailable(id, { isProviderConfigured = false } = {}) {
 
 /**
  * Build-time flag, exported for tests and the shell.
- * @returns {*}
  */
 export function isAiGeneratorEnabled() {
   return AI_GENERATOR_ENABLED;
@@ -329,7 +329,6 @@ export function resolveToolForFile(fileName) {
 /**
  * Preload a tool's chunk (e.g. on hover) without rendering it. Best-effort.
  * @param {string} id - ID.
- * @returns {*}
  */
 export function preloadTool(id) {
   const tool = getTool(id);

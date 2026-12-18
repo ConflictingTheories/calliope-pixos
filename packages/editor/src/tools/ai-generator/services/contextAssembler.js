@@ -1,15 +1,15 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *            AI Generator - Context Assembler
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - Context Assembler
  * Builds the structured project context handed to the model:
  * the current document, the asset inventory (from the
  * ProjectRepository), and the spritz manifest shape. The user
  * controls exactly what is included via explicit toggles in the
  * UI — nothing is sent silently.
- *
  * Everything is budget-capped: large projects are truncated with
  * a note rather than blowing the model's context window.
  */

@@ -1,5 +1,5 @@
 /**
- * Scene lifecycle — P4-04.
+ * Scene lifecycle
  *
  * Defines the canonical scene lifecycle and owns handle collection so that
  * load/start/pause/unload cycles never leak subscriptions, timers, GPU
@@ -75,9 +75,6 @@ function disposeHandle(handle) {
 
 /** Collects heterogeneous handles and disposes them all. */
 export class LifecycleTracker {
-  /**
-   * Creates a new LifecycleTracker instance.
-   */
   constructor() {
     this.handles = new Set();
   }
@@ -110,7 +107,6 @@ export class LifecycleTracker {
   /**
    * Executes track subscription.
    * @param {string} sub - Sub.
-   * @returns {*}
    */
   trackSubscription(sub) {
     return this.track('subscription', sub);
@@ -120,7 +116,6 @@ export class LifecycleTracker {
    * Executes track timer.
    * @param {string} id - ID.
    * @param {boolean} [interval] - Interval.
-   * @returns {*}
    */
   trackTimer(id, interval = false) {
     return this.track('timer', { id, interval });
@@ -129,7 +124,6 @@ export class LifecycleTracker {
   /**
    * Executes track gpu.
    * @param {*} resource - Resource.
-   * @returns {*}
    */
   trackGpu(resource) {
     return this.track('gpu', resource);
@@ -138,7 +132,6 @@ export class LifecycleTracker {
   /**
    * Executes track audio.
    * @param {*} resource - Resource.
-   * @returns {*}
    */
   trackAudio(resource) {
     return this.track('audio', resource);
@@ -161,9 +154,6 @@ export class LifecycleTracker {
 
 /** Canonical scene state machine with handle collection. */
 export class SceneLifecycle {
-  /**
-   * Creates a new SceneLifecycle instance.
-   */
   constructor() {
     this.state = 'unloaded';
     this.tracker = new LifecycleTracker();
@@ -184,7 +174,6 @@ export class SceneLifecycle {
    * Move to a new lifecycle state.
    * @throws {Error} on illegal transitions.
    * @param {*} to - To.
-   * @returns {*}
    */
   transition(to) {
     if (!LEGAL[this.state].includes(to)) {
@@ -207,42 +196,36 @@ export class SceneLifecycle {
 
   /**
    * Convenience wrappers -------------------------------------------------.
-   * @returns {*}
    */
   load() {
     return this.transition('loading');
   }
   /**
    * Executes ready.
-   * @returns {*}
    */
   ready() {
     return this.transition('ready');
   }
   /**
    * Starts execution.
-   * @returns {*}
    */
   start() {
     return this.transition('running');
   }
   /**
    * Pauses execution.
-   * @returns {*}
    */
   pause() {
     return this.transition('paused');
   }
   /**
    * Resumes execution.
-   * @returns {*}
    */
   resume() {
     return this.transition('running');
   }
   /**
    * Executes unload.
-   * @returns {*}
    */
   unload() {
     this.transition('unloading');
@@ -251,7 +234,6 @@ export class SceneLifecycle {
 
   /**
    * Executes tracked handles.
-   * @returns {*}
    */
   get trackedHandles() {
     return this.tracker.count();

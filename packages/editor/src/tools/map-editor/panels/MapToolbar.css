@@ -121,7 +121,7 @@
 
 .map-segmented__btn kbd {
   font-family: inherit;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--color-text-tertiary);
   background: var(--color-bg-surface);
@@ -264,7 +264,7 @@
 }
 
 .map-palette__name {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.15;
   color: var(--color-text-secondary);
   text-align: center;

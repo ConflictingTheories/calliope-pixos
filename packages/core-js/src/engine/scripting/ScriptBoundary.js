@@ -1,5 +1,5 @@
 /**
- * Script execution boundary — P4-07 (mechanism, not policy).
+ * Script execution boundary (mechanism, not policy).
  *
  * Published scripts execute inside a Web Worker behind a message API — never
  * in the host realm. This facade provides:
@@ -60,7 +60,6 @@ export default class ScriptBoundary {
 
   /**
    * Executes ensure worker.
-   * @returns {*}
    */
   _ensureWorker() {
     if (this.disposed) throw new Error('ScriptBoundary is disposed');

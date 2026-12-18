@@ -23,9 +23,7 @@ import {
 import { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS, isPortalSprite } from '../render/mapWebGLRenderer.js';
 
 /**
- * Renders the MapEntityInspector component.
  * @param {{ editorMode: string, cells: Array<any>, heights: Array<any>, attributes: Array<any>, [key: string]: any }} props - Component props.
- * @returns {*}
  */
 export function MapEntityInspector({
   editorMode,
@@ -616,10 +614,7 @@ export function MapEntityInspector({
                           ))}
                         </select>
                       </div>
-                      <div
-                        className="map-editor__row"
-                        style={{ flexWrap: 'wrap', gap: 10, marginTop: 6 }}
-                      >
+                      <div className="map-editor__row map-editor__row--wrap-md">
                         <label className="map-editor__toggle">
                           <input
                             type="checkbox"
@@ -698,7 +693,7 @@ export function MapEntityInspector({
                 />
               ))}
             </div>
-            <div className="map-editor__row" style={{ marginTop: 6, flexWrap: 'wrap', gap: 4 }}>
+            <div className="map-editor__row map-editor__row--wrap-xs">
               <Button
                 size="xs"
                 appearance="ghost"
@@ -767,7 +762,7 @@ export function MapEntityInspector({
                   ))}
                 </div>
                 {(item.snapPreset?.startsWith('wall_') || item.snapPreset === 'floor_overlay') && (
-                  <div className="map-editor__row" style={{ marginTop: 6, alignItems: 'center' }}>
+                  <div className="map-editor__row map-editor__row--mt-center">
                     <span className="map-editor__hint">Anti-clip offset</span>
                     <InputNumber
                       min={0.01}
@@ -1004,7 +999,7 @@ export function MapEntityInspector({
                 <div className="map-editor__section-title">
                   <span>Quick Links (Interact · VFX · Cutscene)</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
+                <div className="map-editor__stack-md">
                   {renderScriptConnector(
                     'Interact Trigger (selectTrigger)',
                     item.selectTrigger || '',
@@ -1027,7 +1022,7 @@ export function MapEntityInspector({
               </div>
 
               <details className="map-editor__divider" open={Object.keys(behaviors).length > 0}>
-                <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
+                <summary className="map-editor__section-title map-editor__section-title--clickable">
                   <span>Behaviors ({Object.keys(behaviors).length})</span>
                 </summary>
                 <div className="map-editor__chips ps-mt-sm">
@@ -1066,10 +1061,10 @@ export function MapEntityInspector({
                 className="map-editor__divider"
                 open={Object.values(scripts).some(v => Boolean(v))}
               >
-                <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
+                <summary className="map-editor__section-title map-editor__section-title--clickable">
                   <span>Script Hooks ({Object.values(scripts).filter(Boolean).length})</span>
                 </summary>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
+                <div className="map-editor__stack-md">
                   {SCRIPT_HOOKS.map(hook => (
                     <Fragment key={hook}>
                       {renderScriptConnector(

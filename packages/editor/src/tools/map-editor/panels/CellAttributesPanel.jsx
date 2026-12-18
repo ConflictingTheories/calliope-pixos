@@ -53,7 +53,6 @@ function classifyCell(attr) {
 }
 
 /**
- * Renders the CellAttributesPanel component.
  * @param {{ cells: Array<any>, heights: Array<any>, attributes: Array<any>, setAttributes: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

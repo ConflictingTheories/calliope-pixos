@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *             PixoSpritz – Editor – AssetCatalog
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – AssetCatalog
  * Spec-driven asset browser with live thumbnails, collapsible
  * folder tree navigation (Folders & Categories views), quick
  * status filters (All / Modified / Issues), validation badges,
@@ -45,7 +46,6 @@ import {
 import { buildAssetFolderTree, collectFolderKeys, getAncestorFolderKeys } from './assetTree.js';
 
 /**
- * Renders the CategoryIcon component.
  * @param {{ category: string, size?: number }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -104,7 +104,6 @@ function SyncDot({ sync }) {
 }
 
 /**
- * Renders the AssetCatalog component.
  * @param {{ categories?: Array<any>, recentPaths?: Array<any>, selectedId: string, thumbnails?: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

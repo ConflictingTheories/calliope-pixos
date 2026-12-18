@@ -1,5 +1,5 @@
 /**
- * Render resource instrumentation tests — P4-05.
+ * Render resource instrumentation tests
  * RenderStats is standalone (no GL needed); RenderManager owns an instance.
  */
 import { describe, it, expect } from 'vitest';

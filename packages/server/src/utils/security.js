@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *               PixoSpritz – Server – Security Utilities
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * PixoSpritz – Server – Security Utilities
  * Security utilities for the WebSocket server including:
  * - Rate limiting
  * - Input validation
@@ -99,9 +100,6 @@ export class RateLimiter {
  * Ensures messages conform to expected schemas.
  */
 export class MessageValidator {
-  /**
-   * Creates a new MessageValidator instance.
-   */
   constructor() {
     // Define expected message schemas
     this.schemas = {
@@ -312,12 +310,11 @@ export class MessageValidator {
      * Recursively clones and sanitizes values.
      * @param {*} value
      * @param {number} depth
-     * @returns {*}
      */
     function cleanValue(value, depth = 0) {
       if (depth > 16 || value === null || value === undefined) return value;
       if (typeof value === 'string') {
-        return value.replace(/</g, '&lt;').replace(/>/g, '&gt;').substring(0, 10000);
+        return value.replace(/<\/?script\b[^>]*>/gi, '').slice(0, 10000);
       }
       if (typeof value !== 'object') return value;
       if (Array.isArray(value)) {

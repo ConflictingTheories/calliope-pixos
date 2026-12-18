@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – Project Linkage Overview
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Project Linkage Overview
  * Visual overview of the game package, manifest settings, world
  * graph linkages, map portals, entity behaviors, and asset health.
  */
@@ -31,7 +32,6 @@ import { validateSemantics } from 'pixospritz-specs/semantic';
 import './ProjectOverview.css';
 
 /**
- * Renders the ProjectOverview component.
  * @param {{ zip: Record<string, any>, onOpenMap: Function, onInspectPortal: Function, onOpenTriggerDrawer: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -211,7 +211,7 @@ export default function ProjectOverview({
 
   if (loading) {
     return (
-      <div className="project-overview" style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <div className="project-overview project-overview--centered">
         <p>Analyzing project linkages and assets…</p>
       </div>
     );
@@ -326,10 +326,7 @@ export default function ProjectOverview({
         <div className="project-overview__stat-card">
           <span className="project-overview__stat-label">Linkage Integrity</span>
           <span
-            className="project-overview__stat-val"
-            style={{
-              color: validationReport.valid ? 'var(--color-brand-secondary)' : 'var(--color-error)',
-            }}
+            className={`project-overview__stat-val ${validationReport.valid ? 'project-overview__status--valid' : 'project-overview__status--error'}`}
           >
             {validationReport.valid ? (
               <>
@@ -407,58 +404,22 @@ export default function ProjectOverview({
                 → Cutscenes &amp; Polish.
               </span>
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                gap: 10,
-              }}
-            >
+            <div className="project-overview__steps-grid">
               {stages.map(st => (
                 <div
                   key={st.step}
-                  className="project-overview__stat-card"
-                  style={{
-                    gap: 6,
-                    justifyContent: 'space-between',
-                    borderColor: st.ok
-                      ? 'var(--color-brand-secondary, #4ade80)'
-                      : 'var(--color-border-subtle)',
-                  }}
+                  className={`project-overview__stat-card project-overview__step-card${st.ok ? ' is-ok' : ''}`}
                 >
                   <div className="ps-flex-col-xs">
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        fontSize: 12,
-                        fontWeight: 600,
-                      }}
-                    >
+                    <div className="project-overview__step-head">
                       <span>
                         {st.step}. {st.title}
                       </span>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          color: st.ok
-                            ? 'var(--color-brand-secondary, #4ade80)'
-                            : 'var(--color-text-tertiary)',
-                        }}
-                      >
+                      <span className={`project-overview__step-badge${st.ok ? ' is-ok' : ''}`}>
                         {st.ok ? '✓ Ready' : '○ Next'}
                       </span>
                     </div>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        color: 'var(--color-text-secondary)',
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      {st.detail}
-                    </span>
+                    <span className="project-overview__step-desc">{st.detail}</span>
                   </div>
                   {st.onClick && (
                     <div>
@@ -485,7 +446,7 @@ export default function ProjectOverview({
 
         {onCreatePortalLink && mapsData.length > 0 && (
           <div className="project-overview__portal-builder">
-            <strong style={{ fontSize: 12, color: 'var(--color-text-primary)' }}>Link Maps:</strong>
+            <strong className="project-overview__link-heading">Link Maps:</strong>
             <select
               aria-label="Source map"
               value={linkSourceMap || mapsData[0]?.id || ''}
@@ -515,17 +476,10 @@ export default function ProjectOverview({
               value={linkPortalId}
               onChange={e => setLinkPortalId(e.target.value)}
               placeholder="Portal ID (optional)"
-              style={{ width: 140 }}
+              className="project-overview__link-input"
             />
             <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                fontSize: 11,
-                color: 'var(--color-text-secondary)',
-                cursor: 'pointer',
-              }}
+              className="project-overview__check-label"
               title="Also create a matching return portal in the target map"
             >
               <input
@@ -687,15 +641,15 @@ export default function ProjectOverview({
                     <span>★ Entry</span>
                     <span>→ 2-way</span>
                     {oneWayCount > 0 && (
-                      <span style={{ color: '#e3b341' }}>⇢ {oneWayCount} 1-way</span>
+                      <span className="project-overview__status--warn">⇢ {oneWayCount} 1-way</span>
                     )}
                     {brokenEdgeCount > 0 && (
-                      <span style={{ color: 'var(--color-error)' }}>
+                      <span className="project-overview__status--error">
                         ✕ {brokenEdgeCount} broken
                       </span>
                     )}
                     {orphanIds.size > 0 && (
-                      <span style={{ color: 'var(--color-warning-text)' }}>
+                      <span className="project-overview__status--warn">
                         ⚠ {orphanIds.size} unreachable zone{orphanIds.size === 1 ? '' : 's'}
                       </span>
                     )}
@@ -707,7 +661,7 @@ export default function ProjectOverview({
                   viewBox={`0 0 ${svgW} ${svgH}`}
                   role="img"
                   aria-label="World topology graph"
-                  style={{ display: 'block', maxWidth: '100%' }}
+                  className="project-overview__graph-svg"
                 >
                   <defs>
                     <marker
@@ -765,7 +719,7 @@ export default function ProjectOverview({
                     return (
                       <g
                         key={e.key}
-                        style={{ cursor: 'pointer' }}
+                        className="project-overview__graph-node"
                         onClick={() => {
                           if (onInspectPortal) {
                             onInspectPortal(e.sourceMapPath, e.portalId);
@@ -792,7 +746,7 @@ export default function ProjectOverview({
                           textAnchor="middle"
                           fill={strokeColor}
                           fontSize={9}
-                          style={{ pointerEvents: 'none', userSelect: 'none' }}
+                          className="project-overview__graph-label"
                         >
                           {e.transition}
                           {e.oneWay ? ' (1-way)' : ''}
@@ -893,7 +847,7 @@ export default function ProjectOverview({
 
         {mapsData.length === 0 ? (
           <div className="project-overview__map-card">
-            <p style={{ margin: '0 0 10px', color: 'var(--color-text-secondary)' }}>
+            <p className="project-overview__muted-p">
               No maps found in this package yet. Create a map to start building your world.
             </p>
             {onAddAsset && (
@@ -961,26 +915,11 @@ export default function ProjectOverview({
                   </div>
 
                   <div>
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: 'var(--color-text-secondary)',
-                        marginBottom: '6px',
-                      }}
-                    >
+                    <div className="project-overview__subhead">
                       Linked Doorways ({portals.length}):
                     </div>
                     {portals.length === 0 ? (
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          color: 'var(--color-text-tertiary)',
-                          fontStyle: 'italic',
-                        }}
-                      >
-                        No outgoing portals
-                      </div>
+                      <div className="project-overview__empty-italic">No outgoing portals</div>
                     ) : (
                       <div className="project-overview__portals-list">
                         {portals.map((p, idx) => {
@@ -1050,12 +989,8 @@ export default function ProjectOverview({
       {/* Linkage & Semantic Diagnostics */}
       <div className="project-overview__diagnostics">
         <div className="ps-row-between">
-          <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>
-            Package & Linkage Diagnostics
-          </strong>
-          <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-            Spec v1.2.0 validation
-          </span>
+          <strong className="project-overview__card-title">Package & Linkage Diagnostics</strong>
+          <span className="project-overview__card-sub">Spec v1.2.0 validation</span>
         </div>
         <ul className="project-overview__diagnostics-list">
           {validationReport.issues.length === 0 ? (
@@ -1075,13 +1010,7 @@ export default function ProjectOverview({
               return (
                 <li
                   key={idx}
-                  className={`project-overview__diagnostics-item is-${issue.severity || 'warning'}`}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
+                  className={`project-overview__diagnostics-item project-overview__row-between is-${issue.severity || 'warning'}`}
                 >
                   <span>
                     <strong>[{issue.code || 'issue'}]</strong> {issue.path ? `${issue.path}: ` : ''}

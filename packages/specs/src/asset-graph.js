@@ -1,5 +1,5 @@
 /**
- * PixoSpritz deterministic asset graph — P1-07.
+ * PixoSpritz deterministic asset graph
  *
  * Indexes every declared asset ID and file path from a manifest into a
  * deterministic graph: nodes sorted by ID, FNV-1a content hashes, inbound
@@ -13,7 +13,6 @@
 /**
  * FNV-1a 32-bit hash — dependency-free, deterministic across runtimes. Accepts string or Uint8Array/Buffer.
  * @param {string} input - Input.
- * @returns {*}
  */
 export function fnv1a(input) {
   let h = 0x811c9dc5;

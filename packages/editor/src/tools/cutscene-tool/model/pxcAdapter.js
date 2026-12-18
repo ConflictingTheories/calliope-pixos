@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *        PixoSpritz – Editor – Canonical SpritzCut Adapter
  * ---------------------------------------------------------------
- * Single-parser adapter (ED-06) built on `pixospritz-core`'s
+ * Single-parser adapter built on `pixospritz-core`'s
  * canonical `parsePxcScript`. Converts `.pxc` scripts into visual
  * storyboard/flow events with lossless round-trip serialization
  * and preserves canonical AST metadata (`ev.ast`) for every node.

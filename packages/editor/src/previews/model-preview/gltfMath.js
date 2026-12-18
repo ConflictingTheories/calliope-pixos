@@ -32,7 +32,6 @@ export function quatFromEulerDeg(deg = [0, 0, 0]) {
 /**
  * Executes mat4 identity.
  * @param {Float32Array} [out] - Out.
- * @returns {*}
  */
 export function mat4Identity(out = new Float32Array(16)) {
   out.fill(0);
@@ -48,7 +47,6 @@ export function mat4Identity(out = new Float32Array(16)) {
  * @param {number} a - A.
  * @param {number} b - B.
  * @param {Float32Array} [out] - Out.
- * @returns {*}
  */
 export function mat4Multiply(a, b, out = new Float32Array(16)) {
   const a00 = a[0],
@@ -88,7 +86,6 @@ export function mat4Multiply(a, b, out = new Float32Array(16)) {
  * @param {*} q - Q.
  * @param {number} s - S.
  * @param {Float32Array} [out] - Out.
- * @returns {*}
  */
 export function mat4FromTRS(t, q, s, out = new Float32Array(16)) {
   const x = q[0],

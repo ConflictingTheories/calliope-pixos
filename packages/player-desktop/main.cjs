@@ -15,7 +15,7 @@ const MAX_AVATAR_BYTES = 32 * 1024 * 1024; // 32 MB
 const STUDIO_WINDOW_SIZE = { width: 1440, height: 900 };
 const CONSOLE_WINDOW_SIZE = { width: 1280, height: 800 };
 const STUDIO_TITLE = 'PixoSpritz Studio (Offline Desktop)';
-const CONSOLE_TITLE = 'PixoSpritz Console Player (Offline Desktop)';
+const CONSOLE_TITLE = 'PixoSpritz Player (Offline Desktop)';
 const AVATAR_DIALOG_FILTERS = [
   { name: 'PixoSpritz Character Avatars', extensions: ['pxa', 'zip'] },
 ];
@@ -115,7 +115,6 @@ function resolveModeEntry(packagedDir, workspacePkg, envUrlVar) {
 /**
  * Resolves entry for mode.
  * @param {string} mode - Mode.
- * @returns {*}
  */
 function resolveEntryForMode(mode) {
   return mode === 'studio'
@@ -397,7 +396,7 @@ function buildAppMenu(bundledGame) {
           click: () => switchWindowMode('studio'),
         },
         {
-          label: 'PixoSpritz Console (Offline Player)',
+          label: 'PixoSpritz Player (Offline Desktop)',
           type: 'radio',
           checked: activeMode === 'console',
           accelerator: 'CmdOrCtrl+Shift+2',
@@ -421,7 +420,6 @@ function buildAppMenu(bundledGame) {
 /**
  * Switches window mode.
  * @param {string} mode - Mode.
- * @returns {*}
  */
 function switchWindowMode(mode) {
   const next = mode === 'studio' ? 'studio' : 'console';

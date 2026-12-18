@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import { SelectPicker } from '@pixospritz/ui';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
 import './ModeEditor.css';
@@ -47,7 +50,6 @@ function normalizeMode(mode) {
 const EMPTY_LIST = [];
 
 /**
- * Renders the ModeEditor component.
  * @param {{ mode: any, modes?: Array<any>, packageFiles?: Array<any>, manifestMaps?: Array<any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -63,21 +65,76 @@ export default function ModeEditor({
   onDelete,
   onOpenAsset = null,
   onOpenInScriptEditor = null,
+  onRegisterUndoHandler = null,
   embedded = false,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
+  const toast = useToast();
   const normalizedModes = modes.map(normalizeMode).filter(Boolean);
   const [editing, setEditing] = useState(() => normalizeMode(mode));
-  const [name, setName] = useState(() => normalizeMode(mode)?.name || '');
-  const [setupScript, setSetupScript] = useState('');
-  const [updateScript, setUpdateScript] = useState('');
-  const [teardownScript, setTeardownScript] = useState('');
-  const [feel, setFeel] = useState({
+  const defaultFeel = {
     coyoteTimeMs: 110,
     inputBufferMs: 120,
     squashStretch: true,
     hapticsEnabled: true,
-  });
+  };
+  const history = useUndoHistory(
+    {
+      name: normalizeMode(mode)?.name || '',
+      setupScript: '',
+      updateScript: '',
+      teardownScript: '',
+      feel: defaultFeel,
+    },
+    { debounceMs: 300 }
+  );
+  const { name, setupScript, updateScript, teardownScript, feel } = history.current;
+  const setName = useCallback(
+    val =>
+      history.commit(
+        prev => ({ ...prev, name: typeof val === 'function' ? val(prev.name) : val }),
+        { debounced: true }
+      ),
+    [history]
+  );
+  const setSetupScript = useCallback(
+    val =>
+      history.commit(
+        prev => ({ ...prev, setupScript: typeof val === 'function' ? val(prev.setupScript) : val }),
+        { debounced: true }
+      ),
+    [history]
+  );
+  const setUpdateScript = useCallback(
+    val =>
+      history.commit(
+        prev => ({
+          ...prev,
+          updateScript: typeof val === 'function' ? val(prev.updateScript) : val,
+        }),
+        { debounced: true }
+      ),
+    [history]
+  );
+  const setTeardownScript = useCallback(
+    val =>
+      history.commit(
+        prev => ({
+          ...prev,
+          teardownScript: typeof val === 'function' ? val(prev.teardownScript) : val,
+        }),
+        { debounced: true }
+      ),
+    [history]
+  );
+  const setFeel = useCallback(
+    val =>
+      history.commit(
+        prev => ({ ...prev, feel: typeof val === 'function' ? val(prev.feel) : val }),
+        { debounced: true }
+      ),
+    [history]
+  );
   const [errors, setErrors] = useState({});
   const [loadError, setLoadError] = useState('');
   const [loadingScripts, setLoadingScripts] = useState(false);
@@ -85,21 +142,38 @@ export default function ModeEditor({
   const [dirty, setDirty] = useState(false);
   const loadToken = useRef(0);
 
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: name ? `Mode: ${name}` : 'Game Modes',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'Mode edit' : null,
+    redoLabel: history.canRedo ? 'Mode edit' : null,
+    undo: () => {
+      if (history.undo()) setDirty(true);
+    },
+    redo: () => {
+      if (history.redo()) setDirty(true);
+    },
+  });
+
   const loadMode = useCallback(
     async candidate => {
       const normalized = normalizeMode(candidate);
       loadToken.current += 1;
       const token = loadToken.current;
       setEditing(normalized);
-      setName(normalized?.name || '');
       setErrors({});
       setLoadError('');
       setDirty(false);
 
       if (!normalized) {
-        setSetupScript('');
-        setUpdateScript('');
-        setTeardownScript('');
+        history.reset({
+          name: '',
+          setupScript: '',
+          updateScript: '',
+          teardownScript: '',
+          feel: defaultFeel,
+        });
         return;
       }
 
@@ -117,15 +191,23 @@ export default function ModeEditor({
             : Promise.resolve(normalized.teardownScript || ''),
         ]);
         if (token !== loadToken.current) return;
-        setSetupScript(setup || '');
-        setUpdateScript(update || '');
-        setTeardownScript(teardown || '');
+        history.reset({
+          name: normalized.name || '',
+          setupScript: setup || '',
+          updateScript: update || '',
+          teardownScript: teardown || '',
+          feel: normalized.feel || defaultFeel,
+        });
       } catch (error) {
         if (token === loadToken.current) {
           setLoadError(`Could not load mode scripts: ${error.message}`);
-          setSetupScript('');
-          setUpdateScript('');
-          setTeardownScript('');
+          history.reset({
+            name: normalized.name || '',
+            setupScript: '',
+            updateScript: '',
+            teardownScript: '',
+            feel: defaultFeel,
+          });
         }
       } finally {
         if (token === loadToken.current) setLoadingScripts(false);
@@ -173,9 +255,12 @@ export default function ModeEditor({
     try {
       await onSave?.(getValue(), editing);
       setDirty(false);
+      toast.success(`Saved mode "${name.trim()}"`);
       return true;
     } catch (error) {
-      setLoadError(`Could not save mode: ${error.message}`);
+      const msg = `Could not save mode: ${error.message}`;
+      setLoadError(msg);
+      toast.error(msg);
       return false;
     } finally {
       setSaving(false);
@@ -196,8 +281,8 @@ export default function ModeEditor({
     const onShellSave = event => {
       const targetTabId = event.detail?.tabId;
       if (targetTabId && targetTabId !== 'mode-editor') return;
-      event.preventDefault?.();
-      saveRef.current?.();
+      const p = Promise.resolve(saveRef.current?.());
+      if (Array.isArray(event?.detail?.promises)) event.detail.promises.push(p);
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
@@ -272,7 +357,7 @@ export default function ModeEditor({
             htmlFor="mode-select"
             className="ps-mode-editor__select"
           >
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div className="mode-editor__row">
               <SelectPicker
                 value={editing?.name || ''}
                 onChange={value => {
@@ -285,7 +370,7 @@ export default function ModeEditor({
                 }))}
                 placeholder="Choose a mode to edit…"
                 aria-label="Choose an existing mode"
-                style={{ flex: 1 }}
+                className="ps-flex-1"
               />
               {editing && (
                 <Button variant="secondary" onClick={() => loadMode(null)}>
@@ -334,30 +419,12 @@ export default function ModeEditor({
         </div>
 
         {/* Visual Mental Model: Game Mode Lifecycle Guide */}
-        <div
-          className="ps-mode-editor__lifecycle"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-            gap: 8,
-            padding: 10,
-            borderRadius: 8,
-            background: 'var(--color-bg-elevated, var(--px-bg-subtle))',
-            border: '1px solid var(--color-border-subtle)',
-            fontSize: 12,
-          }}
-        >
+        <div className="ps-mode-editor__lifecycle mode-editor__lifecycle-grid">
           {LIFECYCLE_STAGES.map(stage => (
-            <div key={stage.key} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <strong style={{ color: 'var(--color-text-primary)', fontSize: 12 }}>
-                {stage.title}
-              </strong>
-              <span style={{ color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
-                {stage.summary}
-              </span>
-              <span style={{ color: 'var(--color-text-tertiary)', fontSize: 11 }}>
-                e.g. {stage.examples}
-              </span>
+            <div key={stage.key} className="mode-editor__stage-col">
+              <strong className="mode-editor__stage-title">{stage.title}</strong>
+              <span className="mode-editor__stage-desc">{stage.summary}</span>
+              <span className="mode-editor__stage-meta">e.g. {stage.examples}</span>
             </div>
           ))}
         </div>
@@ -365,46 +432,18 @@ export default function ModeEditor({
         {/* Genre Blueprint Gallery & Quick PixoScript Snippets */}
         <details
           open={!editing && !setupScript && !updateScript}
-          style={{
-            border: '1px solid var(--color-border-subtle)',
-            borderRadius: 8,
-            padding: '8px 10px',
-            background: 'var(--color-bg-surface, var(--px-bg-subtle))',
-          }}
+          className="mode-editor__disclosure"
         >
-          <summary
-            style={{
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 12,
-              color: 'var(--color-text-primary)',
-            }}
-          >
+          <summary className="mode-editor__summary">
             Start from a Genre Blueprint ({MODE_BLUEPRINTS.length} templates: Start Menu, RPG,
             Battle, Tactics, Action, Platformer, Puzzle, Visual Novel, Movie)
           </summary>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-              gap: 8,
-              marginTop: 8,
-            }}
-          >
+          <div className="mode-editor__blueprint-grid">
             {MODE_BLUEPRINTS.map(bp => (
               <button
                 key={bp.id}
                 type="button"
-                className="ps-btn ps-btn-secondary"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  textAlign: 'left',
-                  padding: '8px 10px',
-                  gap: 3,
-                  height: 'auto',
-                }}
+                className="ps-btn ps-btn-secondary mode-editor__blueprint-btn"
                 onClick={async () => {
                   const hasContent = Boolean(
                     setupScript.trim() || updateScript.trim() || teardownScript.trim()
@@ -425,36 +464,19 @@ export default function ModeEditor({
                   setDirty(true);
                 }}
               >
-                <span style={{ fontSize: 10, opacity: 0.7, textTransform: 'uppercase' }}>
-                  {bp.category}
-                </span>
+                <span className="mode-editor__blueprint-tag">{bp.category}</span>
                 <strong className="ps-text-sm">{bp.label}</strong>
-                <span style={{ fontSize: 11, opacity: 0.8, fontWeight: 400, lineHeight: 1.35 }}>
-                  {bp.summary}
-                </span>
+                <span className="mode-editor__blueprint-desc">{bp.summary}</span>
               </button>
             ))}
           </div>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 6,
-              alignItems: 'center',
-              marginTop: 10,
-              paddingTop: 8,
-              borderTop: '1px solid var(--color-border-subtle)',
-              fontSize: 11,
-            }}
-          >
-            <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-              Quick Insert Snippet:
-            </span>
+          <div className="mode-editor__snippet-bar">
+            <span className="mode-editor__bar-label">Quick Insert Snippet:</span>
             {MODE_SNIPPETS.map(snip => (
               <Button
                 key={snip.id}
                 variant="secondary"
-                style={{ padding: '2px 8px', fontSize: 11 }}
+                className="mode-editor__compact-btn"
                 onClick={() => {
                   if (snip.target === 'setup') {
                     setSetupScript(prev => `${prev}${snip.code}`);
@@ -473,26 +495,11 @@ export default function ModeEditor({
         </details>
 
         {/* Game Feel & Input Tuning (core-js PhysicsBody / InputManager / Sprite) */}
-        <details
-          className="ps-mode-editor__feel"
-          style={{
-            border: '1px solid var(--color-border-subtle)',
-            borderRadius: 8,
-            padding: '8px 10px',
-            background: 'var(--color-bg-surface)',
-          }}
-        >
-          <summary
-            style={{
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 12,
-              color: 'var(--color-text-primary)',
-            }}
-          >
+        <details className="ps-mode-editor__feel mode-editor__disclosure">
+          <summary className="mode-editor__summary">
             Game Feel &amp; Input Tuning (Coyote Time, Input Buffer, Squash &amp; Stretch, Haptics)
           </summary>
-          <div className="ps-grid-2-md" style={{ marginTop: 8 }}>
+          <div className="ps-grid-2-md mode-editor__mt-sm">
             <label className="ps-flex-col-xs">
               <span className="ps-muted-xs">Jump Coyote Time ({feel.coyoteTimeMs} ms)</span>
               <input
@@ -561,7 +568,7 @@ export default function ModeEditor({
                 {onOpenInScriptEditor && editing?.setupPath && (
                   <Button
                     variant="secondary"
-                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    className="mode-editor__compact-btn"
                     onClick={() => onOpenInScriptEditor(editing.setupPath)}
                   >
                     Open in Script Editor
@@ -593,7 +600,7 @@ export default function ModeEditor({
                 {onOpenInScriptEditor && editing?.updatePath && (
                   <Button
                     variant="secondary"
-                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    className="mode-editor__compact-btn"
                     onClick={() => onOpenInScriptEditor(editing.updatePath)}
                   >
                     Open in Script Editor
@@ -625,7 +632,7 @@ export default function ModeEditor({
                 {onOpenInScriptEditor && editing?.teardownPath && (
                   <Button
                     variant="secondary"
-                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    className="mode-editor__compact-btn"
                     onClick={() => onOpenInScriptEditor(editing.teardownPath)}
                   >
                     Open in Script Editor
@@ -659,20 +666,8 @@ export default function ModeEditor({
         )}
         {onOpenAsset &&
           (manifestMaps.length > 0 || packageFiles.some(p => /^triggers\/.*\.pxs$/i.test(p))) && (
-            <div
-              style={{
-                display: 'flex',
-                gap: 8,
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                paddingTop: 8,
-                borderTop: '1px solid var(--color-border-subtle)',
-                fontSize: 12,
-              }}
-            >
-              <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-                Connected Maps &amp; Triggers:
-              </span>
+            <div className="mode-editor__footer-bar">
+              <span className="mode-editor__bar-label">Connected Maps &amp; Triggers:</span>
               {manifestMaps.map(rawMap => {
                 const mId = typeof rawMap === 'string' ? rawMap : rawMap?.id || rawMap?.name;
                 if (!mId) return null;
@@ -680,7 +675,7 @@ export default function ModeEditor({
                   <Button
                     key={mId}
                     variant="secondary"
-                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    className="mode-editor__compact-btn"
                     onClick={() => onOpenAsset(`maps/${mId}/map.json`)}
                   >
                     🗺️ {mId}
@@ -694,7 +689,7 @@ export default function ModeEditor({
                   <Button
                     key={tp}
                     variant="secondary"
-                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    className="mode-editor__compact-btn"
                     onClick={() => onOpenAsset(tp)}
                   >
                     ⚡ {tp.replace(/^triggers\//, '')}
@@ -719,5 +714,6 @@ ModeEditor.propTypes = {
   onDelete: PropTypes.func,
   onOpenAsset: PropTypes.func,
   onOpenInScriptEditor: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
   embedded: PropTypes.bool,
 };

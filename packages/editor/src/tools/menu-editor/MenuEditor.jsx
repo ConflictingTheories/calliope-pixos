@@ -26,7 +26,6 @@ import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistrat
 import './menu-editor.css';
 
 /**
- * Renders the BLANK_MENU component.
  * @returns {{ title: string, items: Array<any> }}
  */
 const BLANK_MENU = () => ({
@@ -54,7 +53,6 @@ const ENGINE_ACTIONS = [
 ];
 
 /**
- * Renders the SLUG component.
  * @param {*} value - Value.
  * @returns {string}
  */
@@ -174,7 +172,6 @@ import 'pixospritz-core/components/TacticalHudOverlay.css';
 const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
 
 /**
- * Renders the MenuEditor component.
  * @param {{ content: string, onSave: Function, tabId?: string, documentPath?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -477,14 +474,17 @@ export default function MenuEditor({
   }, [effectiveTabId, hasUnsavedChanges]);
 
   useEffect(() => {
-    const onShellSave = async e => {
+    const onShellSave = e => {
       const targetTabId = e?.detail?.tabId;
       if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
-      if (dirty) handleSave();
-      if (themeDirty && onSaveTheme) {
-        await onSaveTheme(stripThemePresetMeta(themeDraft));
-        setThemeDirty(false);
-      }
+      const p = (async () => {
+        if (dirty) await handleSave();
+        if (themeDirty && onSaveTheme) {
+          await onSaveTheme(stripThemePresetMeta(themeDraft));
+          setThemeDirty(false);
+        }
+      })();
+      if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);

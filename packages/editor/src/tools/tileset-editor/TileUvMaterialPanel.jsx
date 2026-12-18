@@ -25,7 +25,6 @@ const DEFAULT_MATERIAL = {
 };
 
 /**
- * Renders the UvSlider component.
  * @param {{ label: string, value: number, min: number, max: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -60,7 +59,6 @@ UvSlider.propTypes = {
 };
 
 /**
- * Renders the TileUvMaterialPanel component.
  * @param {{ image: Record<string, any>, tileSize: number, cellPos: Array<any>, cols: number, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Shared – Finite State Machine
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Shared – Finite State Machine
  * Re-exports the canonical zero-dependency finite state machine
  * from `pixospritz-core` so editor and engine share a single,
  * de-duplicated state-machine core, plus `createBooleanMachine`

@@ -19,7 +19,6 @@ import { Button } from '@pixospritz/ui';
  */
 class ErrorBoundary extends React.Component {
   /**
-   * Creates a new ErrorBoundary instance.
    * @param {Object} props - Props.
    */
   constructor(props) {
@@ -60,7 +59,6 @@ class ErrorBoundary extends React.Component {
   };
 
   /**
-   * Renders the ErrorBoundary component.
    * @returns {JSX.Element}
    */
   render() {

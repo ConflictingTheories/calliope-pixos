@@ -5,9 +5,9 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (P2-01) The same contract suite runs against every
+ * The same contract suite runs against every
  * ProjectRepository adapter (in-memory and ZIP).  Deterministic
- * export (P3-15) is asserted: two exports of the same logical
+ * export is asserted: two exports of the same logical
  * project must be byte-identical.
  */
 

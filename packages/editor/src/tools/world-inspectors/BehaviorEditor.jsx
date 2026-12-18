@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
@@ -72,7 +64,6 @@ const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
 const VFX_HOOKS = ['onInteract', 'onEnter', 'onExit', 'ambient'];
 
 /**
- * Renders the BehaviorEditor component.
  * @param {{ object: Record<string, any>, objects?: Array<any>, projectVfxFiles?: Array<any>, onSelectObject: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

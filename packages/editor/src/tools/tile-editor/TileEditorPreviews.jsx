@@ -348,7 +348,13 @@ export function AtlasTextureThumb({ atlasImage, tilesetData, textureName, select
       aria-label={`Texture swatch ${textureName}`}
       className={`tile-editor__swatch-btn ${selected ? 'tile-editor__swatch-btn--selected' : ''}`}
     >
-      <canvas ref={canvasRef} width={28} height={28} className="tile-editor__swatch-canvas" />
+      <canvas
+        ref={canvasRef}
+        width={28}
+        height={28}
+        aria-hidden="true"
+        className="tile-editor__swatch-canvas"
+      />
       <span>{textureName}</span>
     </button>
   );

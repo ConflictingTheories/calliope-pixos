@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *                     PixoSpritz – Editor – IconRail
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – IconRail
  * Crisp vector icon rail showing all 7 cohesive Studio Workspaces
  * at all times (World, Tiles, Chars, Story, Systems, UI, Code)
  * with hover/click unclipped sub-tool flyout menus so every one
@@ -68,7 +69,7 @@ const TOOL_ICONS = {
   'model-preview': Package,
   'cutscene-tool': Clapperboard,
   'vfx-skill-editor': Sparkles,
-  'rpg-database-editor': Database,
+  'game-database-editor': Database,
   'mode-editor': Drama,
   'hud-editor': LayoutTemplate,
   'menu-editor': ListOrdered,
@@ -132,10 +133,11 @@ export function IconRail({
   assetsOpen,
   onToggleAssets,
 }) {
-  const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned }
+  const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned, focusFirst }
   const openTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const railRef = useRef(null);
+  const flyoutRef = useRef(null);
   const canonicalActive = normalizeToolId(activeTool);
 
   const clearTimers = useCallback(() => {
@@ -151,6 +153,14 @@ export function IconRail({
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
+  const closeFlyoutAndReturnFocus = useCallback(workspaceId => {
+    setFlyoutState(null);
+    if (workspaceId && railRef.current) {
+      const trigger = railRef.current.querySelector(`button[data-workspace="${workspaceId}"]`);
+      trigger?.focus();
+    }
+  }, []);
+
   // Close pinned flyout on outside click or Escape
   useEffect(() => {
     if (!flyoutState) return undefined;
@@ -161,7 +171,7 @@ export function IconRail({
     };
     const onKeyDown = event => {
       if (event.key === 'Escape') {
-        setFlyoutState(null);
+        closeFlyoutAndReturnFocus(flyoutState.workspaceId);
       }
     };
     document.addEventListener('mousedown', onDocDown);
@@ -170,14 +180,21 @@ export function IconRail({
       document.removeEventListener('mousedown', onDocDown);
       document.removeEventListener('keydown', onKeyDown);
     };
+  }, [flyoutState, closeFlyoutAndReturnFocus]);
+
+  useEffect(() => {
+    if (!flyoutState?.focusFirst || !flyoutRef.current) return;
+    const activeEl = flyoutRef.current.querySelector('[role="menuitemradio"][aria-checked="true"]');
+    const firstEl = activeEl || flyoutRef.current.querySelector('[role="menuitemradio"]');
+    firstEl?.focus();
   }, [flyoutState]);
 
   const openFlyoutFor = useCallback(
-    (workspaceId, buttonEl, { immediate = false, pinned = false } = {}) => {
+    (workspaceId, buttonEl, { immediate = false, pinned = false, focusFirst = false } = {}) => {
       clearTimers();
       const apply = () => {
         const pos = measureFlyoutPosition(buttonEl);
-        setFlyoutState({ workspaceId, ...pos, pinned });
+        setFlyoutState({ workspaceId, ...pos, pinned, focusFirst });
       };
       if (immediate || flyoutState) {
         apply();
@@ -216,7 +233,34 @@ export function IconRail({
   const handleWorkspaceKeyDown = (ws, event) => {
     if (event.key === 'ArrowRight') {
       event.preventDefault();
-      openFlyoutFor(ws.workspaceId, event.currentTarget, { immediate: true, pinned: true });
+      openFlyoutFor(ws.workspaceId, event.currentTarget, {
+        immediate: true,
+        pinned: true,
+        focusFirst: true,
+      });
+    }
+  };
+
+  const handleFlyoutKeyDown = event => {
+    if (!flyoutRef.current) return;
+    const items = Array.from(flyoutRef.current.querySelectorAll('[role="menuitemradio"]'));
+    if (items.length === 0) return;
+    const currentIdx = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(currentIdx + 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(currentIdx - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      closeFlyoutAndReturnFocus(flyoutState?.workspaceId);
     }
   };
 
@@ -246,7 +290,12 @@ export function IconRail({
             <React.Fragment key={ws.workspaceId}>
               {showSeparator && <div className="icon-rail__separator" role="separator" />}
               {isNewBand && BAND_LABELS[ws.band] && (
-                <div className="icon-rail__group-label" aria-hidden="true">
+                <div
+                  className="icon-rail__group-label"
+                  role="heading"
+                  aria-level={3}
+                  aria-label={`${BAND_LABELS[ws.band]} workspaces`}
+                >
                   {BAND_LABELS[ws.band]}
                 </div>
               )}
@@ -281,12 +330,14 @@ export function IconRail({
 
       {openWorkspace && onSelectTool && (
         <div
+          ref={flyoutRef}
           className="icon-rail__flyout"
           role="menu"
           aria-label={`${openWorkspace.label} workspace tools`}
           style={{ top: `${flyoutState.top}px`, left: `${flyoutState.left}px` }}
           onMouseEnter={clearTimers}
           onMouseLeave={scheduleClose}
+          onKeyDown={handleFlyoutKeyDown}
         >
           <div className="icon-rail__flyout-header">
             <strong>{openWorkspace.label} Workspace</strong>

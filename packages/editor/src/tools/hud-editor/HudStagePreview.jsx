@@ -139,13 +139,13 @@ function buildPreviewState(activeWidgets) {
 }
 
 /**
- * Renders the HudStagePreview component.
  * @param {{ theme: any, hudLayout: Record<string, any>, activeZoneLabel?: string }} props - Component props.
  * @returns {JSX.Element}
  */
 export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = null }) {
   const [activeWidgets, setActiveWidgets] = useState(INITIAL_WIDGET_STATE);
   const [showSafeGrid, setShowSafeGrid] = useState(false);
+  const [viewportPreset, setViewportPreset] = useState('16:9'); // '16:9' | '4:3'
 
   const previewState = useMemo(() => buildPreviewState(activeWidgets), [activeWidgets]);
   const resolvedLayout = resolveHudLayout(hudLayout);
@@ -192,6 +192,28 @@ export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = nu
         </div>
         <div className="ps-hud-stage-meta">
           {activeZoneLabel && <span className="ps-hud-zone-badge">Zone: {activeZoneLabel}</span>}
+          <div
+            className="ps-hud-aspect-group"
+            role="group"
+            aria-label="Preview viewport aspect ratio"
+          >
+            <button
+              type="button"
+              className={`ps-hud-stage-tab${viewportPreset === '16:9' ? ' is-active' : ''}`}
+              aria-pressed={viewportPreset === '16:9'}
+              onClick={() => setViewportPreset('16:9')}
+            >
+              16:9 HD
+            </button>
+            <button
+              type="button"
+              className={`ps-hud-stage-tab${viewportPreset === '4:3' ? ' is-active' : ''}`}
+              aria-pressed={viewportPreset === '4:3'}
+              onClick={() => setViewportPreset('4:3')}
+            >
+              4:3 (640×480)
+            </button>
+          </div>
           <label className="ps-hud-check">
             <input
               type="checkbox"
@@ -203,7 +225,11 @@ export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = nu
         </div>
       </div>
 
-      <div className="ps-hud-stage" data-testid="hud-stage-viewport">
+      <div
+        className={`ps-hud-stage${viewportPreset === '4:3' ? ' ps-hud-stage--4x3' : ''}`}
+        data-testid="hud-stage-viewport"
+        data-aspect={viewportPreset}
+      >
         <div className="ps-hud-stage-backdrop" aria-hidden="true">
           <div className="ps-hud-stage-floor-grid" />
           <div className="ps-hud-stage-pillar is-left" />

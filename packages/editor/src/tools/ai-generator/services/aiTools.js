@@ -1,9 +1,10 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ---------------------------------------------------------------
- *            AI Generator - MCP-Style Tool Layer
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025 Kyle Derby MacInnis
- *
+ * AI Generator - MCP-Style Tool Layer
  * Discrete, JSON-schema-defined tools the model acts through —
  * mirroring the MCP tool pattern used elsewhere in this ecosystem
  * (cf. zine-editor's `server.cjs` MCP implementation). Each tool
@@ -11,7 +12,6 @@
  * Orchestrators dispatch through `runTool` instead of bespoke
  * prompt chains, so new capabilities are added by registering a
  * tool, not by rewriting flows.
- *
  * Tool handlers delegate to the existing generator modules; this
  * layer adds validation, uniform results, and a single place for
  * the model-facing contract.

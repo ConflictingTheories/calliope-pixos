@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *         PixoSpritz – Editor – Extends Utilities
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Extends Utilities
  * Utilities for handling the "extends" feature in tilesets,
  * sprites, maps, and other configurations. Implements deep
  * merging similar to the engine's behavior.

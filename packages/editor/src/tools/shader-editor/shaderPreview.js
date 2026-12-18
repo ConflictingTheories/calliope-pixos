@@ -53,7 +53,6 @@ export function transpilePxsl(source) {
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} vertexSource - Vertex source.
  * @param {*} fragmentSource - Fragment source.
- * @returns {*}
  */
 function compileProgram(gl, vertexSource, fragmentSource) {
   const compileStage = (type, source, label) => {

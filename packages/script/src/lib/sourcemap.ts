@@ -99,7 +99,6 @@ export class SourceMapGenerator {
   private mappings: Mapping[] = [];
 
   /**
-   * Creates a new SourceMapGenerator instance.
    * @param {{ file?: string; sourceRoot?: string }} [options] - Options.
    */
   constructor(options: { file?: string; sourceRoot?: string } = {}) {
@@ -277,7 +276,6 @@ export class SourceMapConsumer {
   private decodedMappings: Mapping[] = [];
 
   /**
-   * Creates a new SourceMapConsumer instance.
    * @param {SourceMap | string} sourceMap - Source map.
    */
   constructor(sourceMap: SourceMap | string) {

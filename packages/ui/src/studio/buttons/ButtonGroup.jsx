@@ -6,7 +6,6 @@ import PropTypes from 'prop-types';
 import './ButtonGroup.css';
 
 /**
- * Renders the ButtonGroup component.
  * @param {{ children: React.ReactNode, size: string, vertical?: boolean, justified?: boolean, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

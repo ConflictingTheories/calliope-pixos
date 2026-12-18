@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
@@ -234,12 +226,18 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
         <span className="ps-devtools-drawer__title">
           <Bug size={13} aria-hidden="true" /> DevTools
         </span>
-        <button type="button" className="ps-btn-icon" onClick={onClose} title="Close DevTools">
+        <button
+          type="button"
+          className="ps-btn-icon"
+          onClick={onClose}
+          aria-label="Close DevTools"
+          title="Close DevTools"
+        >
           <X size={13} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="ps-devtools-drawer__tabs">
+      <div className="ps-devtools-drawer__tabs" role="tablist" aria-label="Playtest DevTools tabs">
         {TABS.map(tab => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -247,6 +245,8 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
               className={`ps-devtools-drawer__tab${active ? ' is-active' : ''}`}
             >

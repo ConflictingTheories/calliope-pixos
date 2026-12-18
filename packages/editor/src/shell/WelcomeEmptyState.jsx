@@ -4,7 +4,7 @@ import { Button as UIButton } from '@pixospritz/ui';
 import { loadTemplatesData } from '../data/loadTemplates.js';
 
 /**
- * Empty workbench start screen shown when no document tabs are open (ED-01).
+ * Empty workbench start screen shown when no document tabs are open.
  * @param {{ creatorSession: Record<string, any>, demoModeBadge: boolean, modals: Record<string, any>, loadDemo: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -34,30 +34,14 @@ export function WelcomeEmptyState({
 
   return (
     <div className="editor-empty-state">
-      <div
-        className="editor-empty-state__eyebrow"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}
-      >
+      <div className="editor-empty-state__eyebrow">
         <span>PACKAGE WORKBENCH</span>
         <button
           type="button"
+          className={`editor-empty-state__account-pill${creatorSession?.user ? ' is-signed-in' : ''}`}
           onClick={() => {
             modals.setCreatorGateReason('');
             modals.setCreatorGateOpen(true);
-          }}
-          style={{
-            background: creatorSession?.user
-              ? 'rgba(78, 205, 196, 0.16)'
-              : 'rgba(255, 107, 157, 0.14)',
-            border: creatorSession?.user
-              ? '1px solid rgba(78, 205, 196, 0.45)'
-              : '1px solid rgba(255, 107, 157, 0.45)',
-            color: 'inherit',
-            borderRadius: 999,
-            padding: '2px 10px',
-            fontSize: 11,
-            fontWeight: 600,
-            cursor: 'pointer',
           }}
         >
           {creatorSession?.user
@@ -220,30 +204,12 @@ export function WelcomeEmptyState({
                     <span className="editor-quickstart-card__level">{t.difficulty}</span>
                   )}
                 </div>
-                {t.genre && (
-                  <div style={{ fontSize: 11, opacity: 0.78, marginBottom: 4 }}>{t.genre}</div>
-                )}
+                {t.genre && <div className="editor-quickstart-card__genre">{t.genre}</div>}
                 <p className="editor-quickstart-card__desc">{t.description}</p>
                 {Array.isArray(t.teaches) && t.teaches.length > 0 && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 4,
-                      marginTop: 8,
-                      fontSize: 10,
-                      opacity: 0.85,
-                    }}
-                  >
+                  <div className="editor-quickstart-card__skills">
                     {t.teaches.map(skill => (
-                      <span
-                        key={skill}
-                        style={{
-                          padding: '2px 6px',
-                          borderRadius: 4,
-                          background: 'var(--px-bg-muted)',
-                        }}
-                      >
+                      <span key={skill} className="editor-quickstart-card__skill">
                         {skill}
                       </span>
                     ))}

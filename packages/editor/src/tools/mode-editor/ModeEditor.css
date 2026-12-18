@@ -149,3 +149,121 @@
     flex-wrap: wrap;
   }
 }
+
+/* ---- ModeEditor Layout & Blueprint Helpers ---- */
+.mode-editor__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mode-editor__lifecycle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  font-size: var(--text-sm, 12px);
+}
+
+.mode-editor__stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mode-editor__stage-title {
+  color: var(--color-text-primary);
+  font-size: var(--text-sm, 12px);
+}
+
+.mode-editor__stage-desc {
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.mode-editor__stage-meta {
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+}
+
+.mode-editor__disclosure {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg, 8px);
+  padding: 8px 10px;
+  background: var(--color-bg-surface);
+}
+
+.mode-editor__summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-primary);
+}
+
+.mode-editor__blueprint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mode-editor__blueprint-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  gap: 3px;
+  height: auto;
+}
+
+.mode-editor__blueprint-tag {
+  font-size: 10px;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.mode-editor__blueprint-desc {
+  font-size: 11px;
+  opacity: 0.8;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.mode-editor__snippet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 11px;
+}
+
+.mode-editor__footer-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-sm, 12px);
+}
+
+.mode-editor__bar-label {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.mode-editor__compact-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.mode-editor__mt-sm {
+  margin-top: 8px;
+}

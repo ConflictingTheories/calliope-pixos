@@ -1,5 +1,5 @@
 /**
- * Vector contract conformance suite — P4-01.
+ * Vector contract conformance suite
  *
  * The same behavioral assertions run against EVERY exported vector
  * implementation: packages/math (V3, vec3, Vector, Vector4, Coord) and the

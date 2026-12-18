@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *   PixoSpritz – Editor – Per-Tool Undo Handler Registration (ED-03)
+ *   PixoSpritz – Editor – Per-Tool Undo Handler Registration
  * ---------------------------------------------------------------
  * Connects a tool's local undo/redo state to the shell's tab-scoped
  * CommandBus registry so Ctrl+Z / Ctrl+Shift+Z, topbar labels, and

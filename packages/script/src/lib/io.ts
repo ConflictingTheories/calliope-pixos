@@ -24,7 +24,6 @@ class FileHandle {
   private lineIndex: number;
 
   /**
-   * Creates a new FileHandle instance.
    * @param {string} name - Name.
    * @param {React.ReactNode} content - Content.
    * @param {string} [mode] - Mode.

@@ -1,5 +1,5 @@
 /**
- * Render resource & frame-budget instrumentation — P4-05 + Phase 5 Profiler.
+ * Render resource & frame-budget instrumentation + Phase 5 Profiler.
  *
  * Standalone counter and frame-budget profiler owned by RenderManager.
  * programs/buffers/textures and cache/context counters are cumulative for the session;
@@ -8,7 +8,6 @@
  */
 export class RenderStats {
   /**
-   * Creates a new RenderStats instance.
    * @param {{ budgetMs?: number, historySize?: number }} [opts={}]
    */
   constructor(opts = {}) {

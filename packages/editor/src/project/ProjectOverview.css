@@ -369,3 +369,127 @@
   list-style-type: none;
   padding-left: 0;
 }
+
+/* ---- ProjectOverview Status, Checklist & Map-Link Helpers ---- */
+.project-overview--centered {
+  align-items: center;
+  justify-content: center;
+}
+
+.project-overview__status--valid {
+  color: var(--color-brand-secondary);
+}
+
+.project-overview__status--error {
+  color: var(--color-error);
+}
+
+.project-overview__status--warn {
+  color: var(--color-warning-text);
+}
+
+.project-overview__steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.project-overview__step-card {
+  gap: 6px;
+  justify-content: space-between;
+  border-color: var(--color-border-subtle);
+}
+
+.project-overview__step-card.is-ok {
+  border-color: var(--color-brand-secondary);
+}
+
+.project-overview__step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+}
+
+.project-overview__step-badge {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+}
+
+.project-overview__step-badge.is-ok {
+  color: var(--color-brand-secondary);
+}
+
+.project-overview__step-desc {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.project-overview__link-heading {
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-primary);
+}
+
+.project-overview__link-input {
+  width: 140px;
+}
+
+.project-overview__check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.project-overview__graph-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.project-overview__graph-node {
+  cursor: pointer;
+}
+
+.project-overview__graph-label {
+  pointer-events: none;
+  user-select: none;
+}
+
+.project-overview__muted-p {
+  margin: 0 0 10px;
+  color: var(--color-text-secondary);
+}
+
+.project-overview__subhead {
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+
+.project-overview__empty-italic {
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-tertiary);
+  font-style: italic;
+}
+
+.project-overview__card-title {
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.project-overview__card-sub {
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-secondary);
+}
+
+.project-overview__row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}

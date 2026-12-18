@@ -1,5 +1,5 @@
 /**
- * Migration: pre-versioned manifest -> spritz format 1.0.0 (P1-04).
+ * Migration: pre-versioned manifest -> spritz format 1.0.0.
  *
  * Pre-1.0 manifests have no `format` / `formatVersion` fields. This migration
  * is pure: it never mutates its input and always returns a new object.

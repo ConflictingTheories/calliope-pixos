@@ -1,0 +1,95 @@
+/* Pack Import Panel — Token-Driven Styles */
+
+.pack-import__dropzone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: var(--radius-lg, 8px);
+  border: 2px dashed var(--color-border-strong);
+  cursor: pointer;
+}
+
+.pack-import__dropzone.is-busy {
+  cursor: wait;
+}
+
+.pack-import__drop-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pack-import__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pack-import__desc {
+  font-size: var(--text-sm, 12px);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.pack-import__section-title {
+  font-size: 11px;
+  font-weight: 700;
+  margin: 6px 0;
+}
+
+.pack-import__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pack-import__thumb-box {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-base);
+}
+
+.pack-import__thumb-img {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+
+.pack-import__btn-icon {
+  margin-right: 4px;
+}
+
+.pack-import__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm, 12px);
+}
+
+.pack-import__subtext {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.pack-import__feedback {
+  font-size: var(--text-sm, 12px);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.pack-import__feedback--warn {
+  color: var(--color-warning-text);
+}
+
+.pack-import__feedback--error {
+  color: var(--color-error-text);
+}
+
+.pack-import__feedback--success {
+  color: var(--color-success-text);
+}

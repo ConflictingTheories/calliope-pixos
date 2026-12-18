@@ -346,7 +346,6 @@ export function parseAtlasJson(jsonText) {
  * Auto-detect format (Tiled .tsx XML, Tiled .tsj JSON, Aseprite JSON,
  * or TexturePacker JSON) and parse into PixoSpritz tileset fields.
  * @param {string} rawText - Raw text.
- * @returns {*}
  */
 export function importThirdPartyTileset(rawText) {
   const trimmed = String(rawText || '').trim();

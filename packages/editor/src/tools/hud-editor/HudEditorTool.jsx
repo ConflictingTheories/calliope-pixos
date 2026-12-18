@@ -18,13 +18,15 @@ import {
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import { Button } from '@pixospritz/ui';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { useToast } from '../../shared/components/Toast.jsx';
 import ThemeControlsPanel from './ThemeControlsPanel.jsx';
 import HudLayoutPanel from './HudLayoutPanel.jsx';
 import HudStagePreview from './HudStagePreview.jsx';
 import './hud-editor.css';
 
 /**
- * Renders the HudEditorTool component.
  * @param {{ manifest?: Record<string, any>, onSaveManifest?: Function, onSaveUiTheme?: Function, tabId?: string }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -33,10 +35,19 @@ export default function HudEditorTool({
   onSaveManifest = null,
   onSaveUiTheme = null,
   tabId = 'hud-editor',
+  onRegisterUndoHandler = null,
 }) {
+  const toast = useToast();
   const [liveManifest, setLiveManifest] = useState(manifest);
-  const [themeDraft, setThemeDraft] = useState(() => stripThemePresetMeta(manifest?.theme));
-  const [hudDraft, setHudDraft] = useState(() => resolveHudLayout(manifest?.hud));
+  const history = useUndoHistory(
+    {
+      theme: stripThemePresetMeta(manifest?.theme),
+      hud: resolveHudLayout(manifest?.hud),
+    },
+    { debounceMs: 250 }
+  );
+  const themeDraft = history.current.theme;
+  const hudDraft = history.current.hud;
   const [inspectorTab, setInspectorTab] = useState('theme');
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -45,10 +56,40 @@ export default function HudEditorTool({
   const [ioNotice, setIoNotice] = useState('');
   const importInputRef = useRef(null);
 
+  const setThemeDraft = useCallback(
+    next => {
+      history.commit(prev => ({ ...prev, theme: next }), { debounced: true });
+    },
+    [history]
+  );
+
+  const setHudDraft = useCallback(
+    next => {
+      history.commit(prev => ({ ...prev, hud: next }), { debounced: true });
+    },
+    [history]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: 'HUD & UI Studio',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'HUD/theme edit' : null,
+    redoLabel: history.canRedo ? 'HUD/theme edit' : null,
+    undo: () => {
+      if (history.undo()) setDirty(true);
+    },
+    redo: () => {
+      if (history.redo()) setDirty(true);
+    },
+  });
+
   useEffect(() => {
     setLiveManifest(manifest);
-    setThemeDraft(stripThemePresetMeta(manifest?.theme));
-    setHudDraft(resolveHudLayout(manifest?.hud));
+    history.reset({
+      theme: stripThemePresetMeta(manifest?.theme),
+      hud: resolveHudLayout(manifest?.hud),
+    });
     setPreviewOverride(null);
     setPreviewZoneName(null);
     setDirty(false);
@@ -65,8 +106,10 @@ export default function HudEditorTool({
       if (!next) return;
       setLiveManifest(next);
       if (!dirtyRef.current) {
-        setThemeDraft(stripThemePresetMeta(next.theme));
-        setHudDraft(resolveHudLayout(next.hud));
+        history.reset({
+          theme: stripThemePresetMeta(next.theme),
+          hud: resolveHudLayout(next.hud),
+        });
         setDirty(false);
       }
     };
@@ -104,25 +147,31 @@ export default function HudEditorTool({
         });
       }
       setDirty(false);
-      setIoNotice(
+      const msg =
         typeof onSaveUiTheme === 'function'
           ? 'Saved HUD & theme to manifest.json and ui/theme.json'
-          : 'Saved HUD & theme to manifest.json'
-      );
+          : 'Saved HUD & theme to manifest.json';
+      setIoNotice(msg);
+      toast.success(msg);
+    } catch (err) {
+      toast.error(`Failed to save HUD & theme: ${err?.message || err}`);
     } finally {
       setSaving(false);
     }
-  }, [onSaveManifest, onSaveUiTheme, themeDraft, hudDraft, liveManifest]);
+  }, [onSaveManifest, onSaveUiTheme, themeDraft, hudDraft, liveManifest, toast]);
 
   useShellSave(tabId, handleSave, { dirty });
 
   const handleResetAll = () => {
-    setThemeDraft(stripThemePresetMeta(DEFAULT_HUD_THEME));
-    setHudDraft(resolveHudLayout(DEFAULT_HUD_LAYOUT));
+    history.commit({
+      theme: stripThemePresetMeta(DEFAULT_HUD_THEME),
+      hud: resolveHudLayout(DEFAULT_HUD_LAYOUT),
+    });
     setPreviewOverride(null);
     setPreviewZoneName(null);
     setDirty(true);
     setIoNotice('Reset HUD & theme draft to defaults');
+    toast.info('Reset HUD & theme draft to defaults');
   };
 
   const handleExportJson = () => {
@@ -275,4 +324,5 @@ HudEditorTool.propTypes = {
   onSaveManifest: PropTypes.func,
   onSaveUiTheme: PropTypes.func,
   tabId: PropTypes.string,
+  onRegisterUndoHandler: PropTypes.func,
 };

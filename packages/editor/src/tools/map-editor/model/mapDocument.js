@@ -1,16 +1,17 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – Map document adapter
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P3-01) The map document model, extracted from
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Map document adapter
+ * The map document model, extracted from
  * UnifiedMapEditor.jsx.  Parsing, normalization, serialization and
  * semantic checks live here — framework-free and testable.  The
  * adapter handles the editor's three-file map layout:
- *   map.json     metadata (tileset, sprites, objects, lights, …)
- *   cells.json   2D tile grid
- *   heights.json 2D height grid (optional)
+ * map.json     metadata (tileset, sprites, objects, lights, …)
+ * cells.json   2D tile grid
+ * heights.json 2D height grid (optional)
  * as well as the legacy single-blob form ({cells, ...meta}).
  */
 
@@ -77,7 +78,6 @@ export function parseMapDocument(content) {
  * the app-level save path.
  * @param {Object} doc - Doc.
  * @param {{ cellsJson: any, heightsJson: any }} [options] - Options object.
- * @returns {*}
  */
 export function attachSidecars(doc, { cellsJson, heightsJson } = {}) {
   if (typeof cellsJson === 'string') {
@@ -102,7 +102,6 @@ export function attachSidecars(doc, { cellsJson, heightsJson } = {}) {
 /**
  * Ensure rectangular grids and coherent dimensions.
  * @param {Object} doc - Doc.
- * @returns {*}
  */
 export function normalizeMapDocument(doc) {
   const height = doc.cells.length;

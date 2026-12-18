@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * spritz CLI — P1-10.
+ * spritz CLI
  *
  * Commands:
  *   inspect <package.pxz>              Validate + migrate + list assets (never executes scripts)
@@ -83,7 +83,6 @@ async function lazyJszip() {
  * @param {string} dir - Dir.
  * @param {string} [base] - Base.
  * @param {Array} [out] - Out.
- * @returns {*}
  */
 function listDirRecursive(dir, base = dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -314,7 +313,7 @@ async function main() {
       process.stderr.write(
         'Usage: spritz <inspect|validate|migrate|pack|unpack|hash> [args]\n'
       );
-      process.exit(cmd ? 2 : 2);
+      process.exit(2);
   }
 }
 

@@ -1820,3 +1820,228 @@ pre code {
   color: var(--text-primary);
   background: rgba(78, 205, 196, 0.04);
 }
+
+/* ---------- Widescreen Cover Media (Hero Stage & Catalog Cards) ---------- */
+
+.cartridge-stage__cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-ink);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cartridge-stage__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cartridge-stage__cover-badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.cartridge-stage__cover-badges .badge {
+  background: rgba(11, 13, 19, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.cartridge-stage__info {
+  margin-bottom: 16px;
+}
+
+.catalog-card__cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-ink);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catalog-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.catalog-card:hover .catalog-card__cover img {
+  transform: scale(1.03);
+}
+
+.catalog-card__cover-badges {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.catalog-card__cover-badges .badge {
+  background: rgba(11, 13, 19, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ---------- Calm Single-Frame Product & Engine Showcase ---------- */
+
+.showcase-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.showcase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.showcase-tab {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    color var(--transition);
+}
+
+.showcase-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.showcase-tab.is-active {
+  background: var(--teal-dim);
+  border-color: var(--teal);
+  color: var(--teal-bright);
+}
+
+.showcase-frame {
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.showcase-panel {
+  display: none;
+  margin: 0;
+}
+
+.showcase-panel.is-active {
+  display: block;
+}
+
+.showcase-media {
+  aspect-ratio: 16 / 9;
+  background: var(--bg-ink);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.showcase-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.showcase-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 22px 26px;
+}
+
+.showcase-caption > div {
+  max-width: 680px;
+}
+
+.showcase-caption h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.showcase-caption p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: var(--text-secondary);
+}
+
+/* ---------- 3-Step Calm Ecosystem Strip ---------- */
+
+.ecosystem-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.ecosystem-step {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.ecosystem-step__num {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 8px;
+}
+
+.ecosystem-step h3 {
+  margin: 0 0 8px;
+  font-size: 1.04rem;
+  font-weight: 700;
+}
+
+.ecosystem-step p {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.56;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .ecosystem-strip {
+    grid-template-columns: 1fr;
+  }
+}
+

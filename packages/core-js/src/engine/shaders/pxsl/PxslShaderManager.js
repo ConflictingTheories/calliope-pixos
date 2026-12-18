@@ -1,13 +1,13 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 /**
- * ═══════════════════════════════════════════════════════════════════════════
- *                    PXSL Shader Manager (Unified Facade)
- * ═══════════════════════════════════════════════════════════════════════════
- * Copyright (c) 2020-2025 Kyle Derby MacInnis
- *
+ * PXSL Shader Manager (Unified Facade)
  * Thin compatibility facade over the canonical `ShaderManager` in
  * `engine/core/render/ShaderManager.js` so PXSL and GLSL compilation,
  * introspection, caching, and hot-reload share one single implementation.
- * ═══════════════════════════════════════════════════════════════════════════
  */
 
 import CoreShaderManager, {

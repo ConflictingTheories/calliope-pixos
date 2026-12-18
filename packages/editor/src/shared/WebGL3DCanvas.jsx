@@ -1,15 +1,17 @@
 /*
- * ---------------------------------------------------------------
- *        PixoSpritz – Editor – 3D Canvas Component
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – 3D Canvas Component
  * Reusable WebGL 2.0 canvas component with built-in camera controls.
  * Provides pan, rotate, and zoom functionality for 3D viewing.
  */
 
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { clamp } from 'pixospritz-math';
 import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
 import { initWebGL2, resizeCanvas } from './webglUtils.js';
 
@@ -541,17 +543,6 @@ export default function WebGL3DCanvas({
       )}
     </div>
   );
-}
-
-/**
- * Clamps the value.
- * @param {number} v - V.
- * @param {*} lo - Lo.
- * @param {*} hi - Hi.
- * @returns {number}
- */
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
 }
 
 WebGL3DCanvas.propTypes = {

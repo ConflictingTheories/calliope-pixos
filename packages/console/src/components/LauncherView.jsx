@@ -60,7 +60,7 @@ export default function LauncherView({
       <section className="launcher-card" aria-labelledby="launcher-heading">
         <div className="hub-header">
           <div>
-            <p className="launcher-kicker">PIXOSPRITZ CONSOLE · WEB SPRITZ PLAYER</p>
+            <p className="launcher-kicker">PixoSpritz Console · Spritz Runtime</p>
             <h1 id="launcher-heading">One spritz, every screen</h1>
             <p className="launcher-copy">
               Play public <code>.pxz</code> spritzes right in your browser, carry your portable{' '}
@@ -217,20 +217,42 @@ export default function LauncherView({
               role="tabpanel"
               className="hub-grid"
               onKeyDown={e => {
-                if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+                if (
+                  !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(
+                    e.key
+                  )
+                ) {
+                  return;
+                }
                 const cards = Array.from(e.currentTarget.querySelectorAll('.hub-cartridge'));
                 if (!cards.length) return;
                 const activeCard = e.target.closest?.('.hub-cartridge');
                 const idx = activeCard ? cards.indexOf(activeCard) : -1;
                 if (idx === -1) return;
-                const delta =
-                  e.key === 'ArrowRight' || e.key === 'ArrowDown'
-                    ? 1
-                    : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-                      ? -1
+
+                let nextIdx = idx;
+                if (e.key === 'Home') {
+                  nextIdx = 0;
+                } else if (e.key === 'End') {
+                  nextIdx = cards.length - 1;
+                } else if (e.key === 'ArrowRight') {
+                  nextIdx = (idx + 1) % cards.length;
+                } else if (e.key === 'ArrowLeft') {
+                  nextIdx = (idx - 1 + cards.length) % cards.length;
+                } else {
+                  const styleCols =
+                    typeof window !== 'undefined' && window.getComputedStyle
+                      ? window
+                          .getComputedStyle(e.currentTarget)
+                          .gridTemplateColumns.split(' ')
+                          .filter(Boolean).length
                       : 0;
-                const next = cards[(idx + delta + cards.length) % cards.length];
-                const focusTarget = next?.querySelector('button, a');
+                  const cols = styleCols > 0 ? styleCols : 1;
+                  const step = e.key === 'ArrowDown' ? cols : -cols;
+                  nextIdx = Math.max(0, Math.min(cards.length - 1, idx + step));
+                }
+
+                const focusTarget = cards[nextIdx]?.querySelector('button, a');
                 if (focusTarget) {
                   e.preventDefault();
                   focusTarget.focus();
@@ -418,7 +440,7 @@ export default function LauncherView({
       />
 
       <p className="launcher-footnote">
-        Packages are validated before opening. Scripts run only after the game starts.
+        Spritz cartridges are validated before opening. Scripts run only after the game starts.
       </p>
     </main>
   );

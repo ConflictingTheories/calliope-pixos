@@ -32,11 +32,14 @@ function resolveCorsOrigin(req) {
     .map(s => s.trim())
     .filter(Boolean);
   if (configured.length === 0) {
-    if (process.env.NODE_ENV === 'production' && !_warnedWildcardCorsInProd) {
-      _warnedWildcardCorsInProd = true;
-      console.warn(
-        '[EcosystemRouter] PIXOS_CORS_ORIGINS is not set in production; falling back to wildcard CORS (*).'
-      );
+    if (process.env.NODE_ENV === 'production') {
+      if (!_warnedWildcardCorsInProd) {
+        _warnedWildcardCorsInProd = true;
+        console.warn(
+          '[EcosystemRouter] PIXOS_CORS_ORIGINS is not set in production; denying cross-origin requests.'
+        );
+      }
+      return null;
     }
     return '*';
   }

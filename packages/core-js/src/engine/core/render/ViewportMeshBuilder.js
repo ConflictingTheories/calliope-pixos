@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * ViewportMeshBuilder — Canonical static terrain, cliff-skirt, multi-level
@@ -241,7 +233,12 @@ function resolveViewportEmissive(tileset, tileId, texId) {
     tileset?.tileMetadata?.[tileId]?.emissive ?? tileset?.tileMetadata?.[texId]?.emissive;
   if (typeof meta === 'number') return meta;
   const mapVal = tileset?.emissive?.[texId];
-  return typeof mapVal === 'number' ? mapVal : 0.0;
+  if (typeof mapVal === 'number') return mapVal;
+  const hasEmissiveMap = Boolean(
+    tileset?.tileMetadata?.[tileId]?.emissiveMapSrc ||
+    tileset?.tiles?.tileProperties?.[tileId]?.emissiveMapSrc
+  );
+  return hasEmissiveMap ? 1.0 : 0.0;
 }
 
 /**

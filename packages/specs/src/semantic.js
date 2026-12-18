@@ -1,7 +1,7 @@
 /**
- * PixoSpritz semantic validation — P1-06.
+ * PixoSpritz semantic validation
  *
- * Structural validation (P1-03) checks shapes; this module checks meaning:
+ * Structural validation checks shapes; this module checks meaning:
  * ID uniqueness, reference integrity, entry-point reachability, sane bounds,
  * media declarations, duplicate script trees, and safe paths.
  *

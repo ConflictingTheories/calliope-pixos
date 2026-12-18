@@ -1,18 +1,18 @@
 /*
- * ---------------------------------------------------------------
- *       PixoSpritz – Editor – Runtime Capabilities & Offline Gate
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2026 Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Runtime Capabilities & Offline Gate
  * Single source of truth for whether PixoSpritz Studio is running
  * in Offline Desktop Mode (Electron app, no account required) vs
  * Online Web Mode.
- *
  * In Offline Desktop Mode:
- *  - All local authoring, saving, modding, playtesting, and .pxz/.pxa
- *    exports work with zero account requirement.
- *  - Account-dependent online features (Store/Gallery publishing,
- *    Cloud Avatar Sync, and Cloud Integrations) are cleanly disabled.
+ * - All local authoring, saving, modding, playtesting, and .pxz/.pxa
+ * exports work with zero account requirement.
+ * - Account-dependent online features (Store/Gallery publishing,
+ * Cloud Avatar Sync, and Cloud Integrations) are cleanly disabled.
  */
 
 /**

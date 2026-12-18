@@ -2,9 +2,6 @@
  * High level Client Manager - Handles client connections, session recovery, and cleanup
  */
 export default class ClientManager {
-  /**
-   * Creates a new ClientManager instance.
-   */
   constructor() {
     /** @type {Map<string, Client>} */
     this.clients = new Map();
@@ -156,7 +153,6 @@ export default class ClientManager {
  */
 export class Client {
   /**
-   * Creates a new Client instance.
    * @param {string} id - ID.
    * @param {*} clientData - Client data.
    */

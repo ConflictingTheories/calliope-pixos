@@ -28,6 +28,7 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react';
+import { clamp as clampNum } from 'pixospritz-math';
 import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
@@ -40,6 +41,7 @@ import { TilesetAnimationPanel } from './TilesetAnimationPanel.jsx';
 import { TilesetLightingVfxPanel } from './TilesetLightingVfxPanel.jsx';
 import { CellSwatch, paintChecker, Tile3DPreview } from './TilesetPreviews.jsx';
 import './tileset-editor.css';
+import './tileset-editor-extras.css';
 
 /**
  * Clamps the value.
@@ -51,7 +53,7 @@ import './tileset-editor.css';
 const clamp = (value, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return min;
-  return Math.max(min, Math.min(max, Math.trunc(n)));
+  return clampNum(Math.trunc(n), min, max);
 };
 
 /**
@@ -158,7 +160,6 @@ export function renameTextureInTileset(current, from, clean) {
 }
 
 /**
- * Renders the TilesetEditor component.
  * @param {{ content: string, documentPath?: string, images?: Array<any>, onSave: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -925,7 +926,10 @@ export default function TilesetEditor({
     const onShellSave = e => {
       const tabId = e?.detail?.tabId;
       if (tabId && documentPath && tabId !== documentPath) return;
-      if (dirty) handleSave();
+      if (dirty) {
+        const p = Promise.resolve(handleSave());
+        if (Array.isArray(e?.detail?.promises)) e.detail.promises.push(p);
+      }
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
@@ -1047,14 +1051,7 @@ export default function TilesetEditor({
               </p>
             )}
 
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-              }}
-            >
+            <div className="ps-tileset-editor__tab-row">
               <Tabs
                 items={tabItems}
                 activeKey={tab}
@@ -1130,16 +1127,7 @@ export default function TilesetEditor({
                                 shared
                               </span>
                             )}
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                gap: 2,
-                                marginLeft: 4,
-                                fontSize: 10,
-                                opacity: 0.85,
-                              }}
-                              aria-hidden="true"
-                            >
+                            <span className="ps-tileset-editor__texture-icons" aria-hidden="true">
                               {data.animations?.[name] ? (
                                 <span title="Animated">
                                   <Film size={11} aria-hidden="true" />
@@ -1278,23 +1266,7 @@ export default function TilesetEditor({
                       />
                     </div>
                     {pip && hoverCell && (
-                      <div
-                        style={{
-                          position: 'sticky',
-                          bottom: 8,
-                          left: 8,
-                          alignSelf: 'flex-end',
-                          background: 'var(--color-bg-elevated)',
-                          border: '1px solid var(--color-border-default)',
-                          borderRadius: 8,
-                          padding: 8,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          pointerEvents: 'none',
-                          zIndex: 4,
-                        }}
-                      >
+                      <div className="ps-tileset-editor__pip">
                         <CellSwatch
                           image={imageRef.current}
                           tileSize={tileSize}
@@ -1303,8 +1275,8 @@ export default function TilesetEditor({
                           rows={rows}
                           large
                         />
-                        <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                          <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                        <div className="ps-tileset-editor__pip-meta">
+                          <div className="ps-tileset-editor__pip-title">
                             Cell {hoverCell[0]}, {hoverCell[1]}
                           </div>
                           <div>
@@ -1391,26 +1363,21 @@ export default function TilesetEditor({
                         Clear multi
                       </Button>
                     </div>
-                    <p className="ps-tileset-editor__hint" style={{ margin: '4px 0 10px' }}>
+                    <p className="ps-tileset-editor__hint ps-tileset-editor__multi-summary">
                       {selectedTextures.slice(0, 8).join(', ')}
                       {selectedTextures.length > 8 ? ` +${selectedTextures.length - 8} more` : ''}
                     </p>
 
-                    <div
-                      style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 11 }}
-                    >
+                    <div className="ps-tileset-editor__inspector-stack">
                       <div>
-                        <div style={{ fontWeight: 600, marginBottom: 4 }}>Bulk Terrain Flags</div>
+                        <div className="ps-tileset-editor__subheading">Bulk Terrain Flags</div>
                         <div className="ps-row-wrap-sm">
                           {TERRAIN_FLAGS.map(flag => {
                             const allOn = selectedTextures.every(
                               n => data.tileMetadata?.[n]?.flags?.[flag]
                             );
                             return (
-                              <label
-                                key={flag}
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                              >
+                              <label key={flag} className="ps-tileset-editor__flag-label">
                                 <input
                                   type="checkbox"
                                   checked={allOn}
@@ -1465,9 +1432,7 @@ export default function TilesetEditor({
                     <div className="ps-tileset-editor__3d-meta">
                       {activeTileDef ? (
                         <>
-                          <div
-                            style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%' }}
-                          >
+                          <div className="ps-tileset-editor__tile-row">
                             {tilesUsingTexture.length > 1 ? (
                               <select
                                 className="ps-tileset-editor__select ps-flex-1"
@@ -1502,14 +1467,7 @@ export default function TilesetEditor({
                           </span>
                         </>
                       ) : (
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 6,
-                            width: '100%',
-                          }}
-                        >
+                        <div className="ps-tileset-editor__tile-empty">
                           <span className="ps-tileset-editor__hint">
                             {localTiles
                               ? 'No tile uses this texture yet.'
@@ -1546,11 +1504,9 @@ export default function TilesetEditor({
                     />
 
                     {inspectorTab === 'mapping' && (
-                      <div
-                        style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}
-                      >
+                      <div className="ps-tileset-editor__inspector-stack--compact">
                         <div className="ps-tileset-editor__coordinate-fields">
-                          <label style={{ gridColumn: '1 / -1' }}>
+                          <label className="ps-tileset-editor__field-full">
                             <span>Name</span>
                             <div className="ps-row-tight">
                               <Input
@@ -1608,14 +1564,7 @@ export default function TilesetEditor({
                         </div>
 
                         {activeTileDef && tileLayerNames.length > 1 && (
-                          <label
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: 3,
-                              fontSize: 11,
-                            }}
-                          >
+                          <label className="ps-tileset-editor__field-col">
                             <span>3D Preview Layer</span>
                             <select
                               className="ps-tileset-editor__select"
@@ -1638,7 +1587,7 @@ export default function TilesetEditor({
                           <Button
                             size="small"
                             variant="secondary"
-                            style={{ flex: 1 }}
+                            className="ps-flex-1"
                             onClick={() => setAtlasMode('assign')}
                           >
                             Pick Cell
@@ -1646,7 +1595,7 @@ export default function TilesetEditor({
                           <Button
                             size="small"
                             variant="secondary"
-                            style={{ flex: 1 }}
+                            className="ps-flex-1"
                             onClick={() => duplicateTexture(selectedTexture)}
                           >
                             Duplicate
@@ -1663,16 +1612,8 @@ export default function TilesetEditor({
                     )}
 
                     {inspectorTab === 'faces' && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 10,
-                          marginTop: 8,
-                          fontSize: 11,
-                        }}
-                      >
-                        <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      <div className="ps-tileset-editor__inspector-stack ps-tileset-editor__inspector-stack--mt">
+                        <label className="ps-tileset-editor__field-col">
                           <span>Cliff / Side Texture</span>
                           <select
                             className="ps-input"
@@ -1698,14 +1639,11 @@ export default function TilesetEditor({
 
                         <div className="ps-flex-col-xs">
                           <span>Collision &amp; Terrain Flags</span>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                          <div className="ps-tileset-editor__flag-grid">
                             {TERRAIN_FLAGS.map(flag => {
                               const flags = data.tileMetadata?.[selectedTexture]?.flags || {};
                               return (
-                                <label
-                                  key={flag}
-                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                                >
+                                <label key={flag} className="ps-tileset-editor__flag-label">
                                   <input
                                     type="checkbox"
                                     checked={Boolean(flags[flag])}
@@ -2113,24 +2051,11 @@ export default function TilesetEditor({
             {contextMenu && (
               <div
                 role="menu"
-                style={{
-                  position: 'fixed',
-                  top: contextMenu.y,
-                  left: contextMenu.x,
-                  zIndex: 1000,
-                  background: 'var(--color-bg-elevated, #181d27)',
-                  border: '1px solid var(--color-border-default, #334155)',
-                  borderRadius: 6,
-                  padding: 4,
-                  minWidth: 180,
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                }}
+                className="ps-tileset-editor__context-menu"
+                style={{ top: contextMenu.y, left: contextMenu.x }}
                 onClick={e => e.stopPropagation()}
               >
-                <div style={{ fontSize: 10, padding: '4px 8px', opacity: 0.7 }}>
+                <div className="ps-tileset-editor__context-header">
                   Cell ({contextMenu.cell[0]}, {contextMenu.cell[1]})
                   {contextMenu.textureName ? ` · ${contextMenu.textureName}` : ' · Unmapped'}
                 </div>
@@ -2139,8 +2064,7 @@ export default function TilesetEditor({
                     <button
                       type="button"
                       role="menuitem"
-                      className="ps-btn ps-btn-ghost ps-btn-small"
-                      style={{ justifyContent: 'flex-start' }}
+                      className="ps-btn ps-btn-ghost ps-btn-small ps-tileset-editor__context-item"
                       onClick={() => {
                         setSelectedTexture(contextMenu.textureName);
                         setSelectedTextures([contextMenu.textureName]);
@@ -2152,8 +2076,7 @@ export default function TilesetEditor({
                     <button
                       type="button"
                       role="menuitem"
-                      className="ps-btn ps-btn-ghost ps-btn-small"
-                      style={{ justifyContent: 'flex-start' }}
+                      className="ps-btn ps-btn-ghost ps-btn-small ps-tileset-editor__context-item"
                       onClick={() => {
                         duplicateTexture(contextMenu.textureName);
                         setContextMenu(null);
@@ -2164,8 +2087,7 @@ export default function TilesetEditor({
                     <button
                       type="button"
                       role="menuitem"
-                      className="ps-btn ps-btn-ghost ps-btn-small"
-                      style={{ justifyContent: 'flex-start', color: 'var(--color-error-text)' }}
+                      className="ps-btn ps-btn-ghost ps-btn-small ps-tileset-editor__context-item--danger"
                       onClick={() => {
                         removeTexture(contextMenu.textureName);
                         setContextMenu(null);
@@ -2178,8 +2100,7 @@ export default function TilesetEditor({
                   <button
                     type="button"
                     role="menuitem"
-                    className="ps-btn ps-btn-ghost ps-btn-small"
-                    style={{ justifyContent: 'flex-start' }}
+                    className="ps-btn ps-btn-ghost ps-btn-small ps-tileset-editor__context-item"
                     onClick={() => {
                       createTextureAtCell(contextMenu.cell[0], contextMenu.cell[1]);
                       setContextMenu(null);
@@ -2192,8 +2113,7 @@ export default function TilesetEditor({
                   <button
                     type="button"
                     role="menuitem"
-                    className="ps-btn ps-btn-ghost ps-btn-small"
-                    style={{ justifyContent: 'flex-start' }}
+                    className="ps-btn ps-btn-ghost ps-btn-small ps-tileset-editor__context-item"
                     onClick={() => {
                       assignToCells(
                         contextMenu.cell[0],

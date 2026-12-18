@@ -1,9 +1,10 @@
 /*
- * ---------------------------------------------------------------
- *                 PixoSpritz – Editor – Script Editor
- * ---------------------------------------------------------------
- * Copyright (c) 2022‑2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – Script Editor
  * This component provides a text editor for viewing and editing
  * scripts and text files contained within a PixoSpritz package.
  * It leverages the Monaco Editor via the @monaco-editor/react
@@ -331,49 +332,16 @@ function ScriptEditor({
   }, [saveChanges, hasChanges, effectiveTabId]);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        minHeight: '400px',
-        padding: '0.5rem',
-        boxSizing: 'border-box',
-      }}
-    >
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          background: 'var(--color-bg-surface)',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--color-border-default)',
-        }}
-      >
+    <div className="script-editor">
+      <div className="script-editor__shell">
         {(isPixoScript || modeScriptMatch) && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-              padding: '6px 12px',
-              background: 'var(--color-bg-elevated)',
-              borderBottom: '1px solid var(--color-border-subtle)',
-              fontSize: 12,
-              flexWrap: 'wrap',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <div className="script-editor__header">
+            <div className="script-editor__header-group">
               {isPixoScript && (
                 <div
                   role="group"
                   aria-label="Script editor mode"
-                  style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}
+                  className="script-editor__mode-tabs"
                 >
                   {[
                     { id: 'code', label: 'Code' },
@@ -421,39 +389,19 @@ function ScriptEditor({
             )}
           </div>
         )}
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
+        <div className="script-editor__workspace">
           {isPixoScript && (viewMode === 'visual' || viewMode === 'split') && (
-            <div
-              style={{
-                flex: viewMode === 'split' ? '0 0 50%' : '1 1 100%',
-                minWidth: 0,
-                minHeight: 0,
-                borderRight:
-                  viewMode === 'split' ? '1px solid var(--color-border-default)' : 'none',
-              }}
-            >
+            <div className={`script-editor__visual-pane${viewMode === 'split' ? ' is-split' : ''}`}>
               <VisualEventBuilder content={content} onChangeCode={handleEditorChange} />
             </div>
           )}
           {(!isPixoScript || viewMode !== 'visual') && (
-            <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>
+            <div className="script-editor__code-pane">
               {/* Display-only placeholder: Monaco has no placeholder prop, so the
                   hint is an overlay shown only when the document is empty. It is
                   never part of editor state, so it can never be saved. */}
               {content === '' && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '8px',
-                    left: '62px',
-                    color: 'var(--color-text-tertiary)',
-                    fontSize: '13px',
-                    fontFamily: 'var(--font-mono)',
-                    pointerEvents: 'none',
-                    userSelect: 'none',
-                    zIndex: 1,
-                  }}
-                >
+                <div className="script-editor__placeholder">
                   {EMPTY_PLACEHOLDERS[lang] || '-- Start writing PixoScript… (Ctrl+S to save)'}
                 </div>
               )}
@@ -464,11 +412,7 @@ function ScriptEditor({
                 language={lang}
                 onChange={handleEditorChange}
                 onMount={handleEditorMount}
-                loading={
-                  <div style={{ padding: '2rem', color: 'var(--color-text-secondary)' }}>
-                    Loading editor…
-                  </div>
-                }
+                loading={<div className="script-editor__loading">Loading editor…</div>}
                 options={{
                   minimap: { enabled: false },
                   fontSize: 14,
@@ -484,18 +428,7 @@ function ScriptEditor({
             </div>
           )}
         </div>
-        <div
-          style={{
-            padding: '8px 12px',
-            borderTop: '1px solid var(--color-border-default)',
-            background: 'var(--color-bg-elevated)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            flexWrap: 'wrap',
-            flexShrink: 0,
-          }}
-        >
+        <div className="script-editor__footer">
           <Button appearance="primary" size="sm" onClick={saveChanges} disabled={!hasChanges}>
             {hasChanges ? 'Save Changes *' : 'Save Changes'}
           </Button>
@@ -518,17 +451,12 @@ function ScriptEditor({
             </Button>
           )}
           {hasChanges && (
-            <span style={{ color: 'var(--color-text-secondary)', fontSize: '12px' }}>
-              Unsaved changes (Ctrl+S)
-            </span>
+            <span className="script-editor__status-muted">Unsaved changes (Ctrl+S)</span>
           )}
           {runStatus && (
             <span
               role="status"
-              style={{
-                fontSize: '12px',
-                color: runStatus.ok ? 'var(--color-success)' : 'var(--color-error)',
-              }}
+              className={`script-editor__run-status${runStatus.ok ? ' is-ok' : ' is-error'}`}
             >
               {runStatus.text}
             </span>
@@ -549,7 +477,7 @@ function ScriptEditor({
           {/* (UX Phase 2) Live validation pill (finding A5.1/A5.2) — the
               manual "click to validate" ritual is replaced by continuous
               linting; the pill reflects the current marker counts. */}
-          <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <span className="script-editor__footer-right">
             <Badge color="blue">{lang}</Badge>
             {(lang === 'pixoscript' || lang === 'lua') && diagCounts.errors > 0 && (
               <Badge color="red">
@@ -572,7 +500,6 @@ function ScriptEditor({
 }
 
 /**
- * Renders the FlagQuickInsert component.
  * @param {{ content: string, onInsert: Function }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -588,17 +515,10 @@ function FlagQuickInsert({ content, onInsert }) {
   return (
     <select
       aria-label="Insert PixoScript snippet or flag"
-      className="ps-input"
+      className="script-editor__snippet-select ps-input"
       value=""
       onChange={e => {
         if (e.target.value) onInsert(e.target.value);
-      }}
-      style={{
-        width: 'auto',
-        minWidth: 168,
-        height: 28,
-        padding: '2px 8px',
-        fontSize: 12,
       }}
     >
       <option value="">Insert Hook / API…</option>

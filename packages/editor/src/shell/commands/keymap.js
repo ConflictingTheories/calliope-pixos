@@ -1,10 +1,11 @@
 /*
- * ---------------------------------------------------------------
- *            PixoSpritz – Editor – KeymapRegistry
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P2-09) The single keyboard dispatcher for the editor.  Tools
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – KeymapRegistry
+ * The single keyboard dispatcher for the editor.  Tools
  * register shortcuts here instead of attaching ad-hoc global
  * keydown listeners.  One listener is installed by the shell;
  * everything else is data.
@@ -67,9 +68,6 @@ const INPUT_ALLOWED_GLOBAL_CHORDS = new Set([
  * KeymapRegistry class.
  */
 export class KeymapRegistry {
-  /**
-   * Creates a new KeymapRegistry instance.
-   */
   constructor() {
     /** @type {Map<string, Array<{id:string, when?:Function, run:Function}>>} */
     this.bindings = new Map();
@@ -147,7 +145,6 @@ export class KeymapRegistry {
 
   /**
    * Human-readable list for the palette/help UI.
-   * @returns {*}
    */
   describe() {
     const out = [];

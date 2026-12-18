@@ -5,7 +5,6 @@ import { buildNewPortalPlan } from './worldIntents.js';
 import './NewNpcIntentDialog.css';
 
 /**
- * Renders the NewPortalIntentDialog component.
  * @param {{ open: boolean, onClose: Function, onSubmit: Function, maps?: Array<any>, initialContext?: Record<string, any> }} props - Component props.
  * @returns {JSX.Element|null}
  */
@@ -135,7 +134,7 @@ export function NewPortalIntentDialog({
     >
       <form className="px-new-npc-dialog" onSubmit={handleSubmit}>
         <div className="px-new-npc-row">
-          <Field label="Source Map" htmlFor="px-portal-src-map" style={{ marginBottom: 0 }}>
+          <Field label="Source Map" htmlFor="px-portal-src-map" className="px-new-npc-field-flush">
             <select
               id="px-portal-src-map"
               className="px-new-npc-select"
@@ -153,7 +152,7 @@ export function NewPortalIntentDialog({
               )}
             </select>
           </Field>
-          <Field label="Portal ID" htmlFor="px-portal-id" style={{ marginBottom: 0 }}>
+          <Field label="Portal ID" htmlFor="px-portal-id" className="px-new-npc-field-flush">
             <Input
               id="px-portal-id"
               value={portalIdTouched ? portalId : plan.portalId}
@@ -167,7 +166,7 @@ export function NewPortalIntentDialog({
         </div>
 
         <div className="px-new-npc-row px-new-npc-row--coords">
-          <Field label="Source X" htmlFor="px-portal-src-x" style={{ marginBottom: 0 }}>
+          <Field label="Source X" htmlFor="px-portal-src-x" className="px-new-npc-field-flush">
             <Input
               id="px-portal-src-x"
               type="number"
@@ -176,7 +175,7 @@ export function NewPortalIntentDialog({
               onChange={e => setSourceX(Number(e.target.value))}
             />
           </Field>
-          <Field label="Source Y" htmlFor="px-portal-src-y" style={{ marginBottom: 0 }}>
+          <Field label="Source Y" htmlFor="px-portal-src-y" className="px-new-npc-field-flush">
             <Input
               id="px-portal-src-y"
               type="number"
@@ -185,7 +184,7 @@ export function NewPortalIntentDialog({
               onChange={e => setSourceY(Number(e.target.value))}
             />
           </Field>
-          <Field label="Source Z" htmlFor="px-portal-src-z" style={{ marginBottom: 0 }}>
+          <Field label="Source Z" htmlFor="px-portal-src-z" className="px-new-npc-field-flush">
             <Input
               id="px-portal-src-z"
               type="number"
@@ -195,7 +194,7 @@ export function NewPortalIntentDialog({
           </Field>
         </div>
 
-        <Field label="Destination Type" style={{ marginBottom: 0 }}>
+        <Field label="Destination Type" className="px-new-npc-field-flush">
           <div
             className="px-new-npc-mode-toggle"
             role="tablist"
@@ -228,7 +227,11 @@ export function NewPortalIntentDialog({
 
         {linkMode === 'internal' ? (
           <>
-            <Field label="Destination Map" htmlFor="px-portal-dst-map" style={{ marginBottom: 0 }}>
+            <Field
+              label="Destination Map"
+              htmlFor="px-portal-dst-map"
+              className="px-new-npc-field-flush"
+            >
               <select
                 id="px-portal-dst-map"
                 className="px-new-npc-select"
@@ -262,7 +265,7 @@ export function NewPortalIntentDialog({
                 <Field
                   label="Return Portal ID"
                   htmlFor="px-portal-return-id"
-                  style={{ marginBottom: 0 }}
+                  className="px-new-npc-field-flush"
                 >
                   <Input
                     id="px-portal-return-id"
@@ -274,7 +277,11 @@ export function NewPortalIntentDialog({
                   />
                 </Field>
                 <div className="px-new-npc-row px-new-npc-row--coords">
-                  <Field label="Dest X" htmlFor="px-portal-dst-x" style={{ marginBottom: 0 }}>
+                  <Field
+                    label="Dest X"
+                    htmlFor="px-portal-dst-x"
+                    className="px-new-npc-field-flush"
+                  >
                     <Input
                       id="px-portal-dst-x"
                       type="number"
@@ -283,7 +290,11 @@ export function NewPortalIntentDialog({
                       onChange={e => setDestX(Number(e.target.value))}
                     />
                   </Field>
-                  <Field label="Dest Y" htmlFor="px-portal-dst-y" style={{ marginBottom: 0 }}>
+                  <Field
+                    label="Dest Y"
+                    htmlFor="px-portal-dst-y"
+                    className="px-new-npc-field-flush"
+                  >
                     <Input
                       id="px-portal-dst-y"
                       type="number"
@@ -292,7 +303,11 @@ export function NewPortalIntentDialog({
                       onChange={e => setDestY(Number(e.target.value))}
                     />
                   </Field>
-                  <Field label="Dest Z" htmlFor="px-portal-dst-z" style={{ marginBottom: 0 }}>
+                  <Field
+                    label="Dest Z"
+                    htmlFor="px-portal-dst-z"
+                    className="px-new-npc-field-flush"
+                  >
                     <Input
                       id="px-portal-dst-z"
                       type="number"
@@ -305,7 +320,11 @@ export function NewPortalIntentDialog({
             )}
           </>
         ) : (
-          <Field label="Federated World URI" htmlFor="px-portal-uri" style={{ marginBottom: 0 }}>
+          <Field
+            label="Federated World URI"
+            htmlFor="px-portal-uri"
+            className="px-new-npc-field-flush"
+          >
             <Input
               id="px-portal-uri"
               value={targetUri}

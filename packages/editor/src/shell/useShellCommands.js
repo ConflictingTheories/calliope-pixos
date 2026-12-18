@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { keymap } from './commands/keymap.js';
 import { commands } from './commands/commands.js';
+import { isToolAvailable } from './toolRegistry.js';
 
 /**
  * Registers all global shell, project, tool, and intent commands with the
- * command palette & single global keydown dispatcher (ED-01).
+ * command palette & single global keydown dispatcher.
  * @param {{ modals: any, exportPipeline: any, playtest: any, sessionRef: any, [key: string]: any }} options - Options object.
  */
 export function useShellCommands({
@@ -71,7 +72,10 @@ export function useShellCommands({
         id: 'tools.avatar-viewer',
         title: 'Universal Avatar (.pxa) Viewer…',
         group: 'tools',
-        run: () => modals.setAvatarViewerOpen(true),
+        run: () =>
+          handleRailToolSelectRef.current
+            ? handleRailToolSelectRef.current('avatar-viewer')
+            : modals.setAvatarViewerOpen(true),
       }),
       commands.register({
         id: 'project.mode-editor',
@@ -233,13 +237,7 @@ export function useShellCommands({
         id: 'tools.menu-editor',
         title: 'Menu Editor…',
         group: 'tools',
-        run: () => {
-          if (handleRailToolSelectRef.current) {
-            handleRailToolSelectRef.current('menu-editor');
-          } else {
-            modals.setMenuEditorOpen(true);
-          }
-        },
+        run: () => handleRailToolSelectRef.current?.('menu-editor'),
       }),
       commands.register({
         id: 'tools.hud-editor',
@@ -303,15 +301,15 @@ export function useShellCommands({
       }),
       commands.register({
         id: 'tools.character-builder',
-        title: 'Character Builder…',
+        title: 'Character Designer…',
         group: 'tools',
         run: () => handleRailToolSelectRef.current?.('character-builder'),
       }),
       commands.register({
-        id: 'tools.rpg-database-editor',
-        title: 'State & World Database…',
+        id: 'tools.game-database-editor',
+        title: 'Game Database…',
         group: 'tools',
-        run: () => handleRailToolSelectRef.current?.('rpg-database-editor'),
+        run: () => handleRailToolSelectRef.current?.('game-database-editor'),
       }),
       commands.register({
         id: 'tools.vfx-skill-editor',
@@ -325,12 +323,16 @@ export function useShellCommands({
         group: 'tools',
         run: () => handleRailToolSelectRef.current?.('sprite-baker'),
       }),
-      commands.register({
-        id: 'tools.ai-generator',
-        title: 'AI Asset Generator…',
-        group: 'tools',
-        run: () => handleRailToolSelectRef.current?.('ai-generator'),
-      }),
+      ...(isToolAvailable('ai-generator')
+        ? [
+            commands.register({
+              id: 'tools.ai-generator',
+              title: 'AI Asset Generator…',
+              group: 'tools',
+              run: () => handleRailToolSelectRef.current?.('ai-generator'),
+            }),
+          ]
+        : []),
       commands.register({
         id: 'shell.shortcuts',
         title: 'Keyboard shortcuts',

@@ -35,7 +35,6 @@
 
   /**
    * Returns the current site configuration.
-   * @returns {*}
    */
   function site() {
     return window.PixoSpritzSite;
@@ -242,33 +241,31 @@
           <span class="cartridge-stage__dot cartridge-stage__dot--gold"></span>
           <span class="cartridge-stage__dot cartridge-stage__dot--teal"></span>
         </span>
-        <span>CARTRIDGE // ${esc((active.id || '').replace(/^game-/, '').toUpperCase())}.PXZ</span>
+        <span>SPRITZ // ${esc((active.id || '').replace(/^game-/, '').toUpperCase())}.PXZ</span>
+      </div>
+      <div class="cartridge-stage__cover">
+        <img src="${esc(worldArtworkUrl(active))}" alt="${esc(active.title)} 2.5HD diorama showcase">
+        <div class="cartridge-stage__cover-badges">
+          <span class="badge badge--ember">${esc(active.previewBadge || active.category)}</span>
+          <span class="badge">${esc(active.format || '.pxz')}</span>
+        </div>
       </div>
       <div class="cartridge-stage__body">
-        <div class="cartridge-stage__featured">
-          <div class="cartridge-art">
-            <img src="${esc(worldArtworkUrl(active))}" alt="${esc(active.title)} cartridge art">
+        <div class="cartridge-stage__info">
+          <h2 class="cartridge-stage__name">${esc(active.title)}</h2>
+          <p class="cartridge-stage__desc">${esc(active.description)}</p>
+          <div class="cartridge-stage__specs">
+            ${meta ? `<span>${meta.zones} zones</span>` : ''}
+            ${meta ? `<span>${meta.uncompressedMB} MB</span>` : ''}
+            ${meta?.modes?.length ? `<span>modes: ${esc(meta.modes.join(', '))}</span>` : ''}
           </div>
-          <div>
-            <div class="cartridge-stage__meta">
-              <span class="badge badge--ember">${esc(active.previewBadge || active.category)}</span>
-              <span class="badge">${esc(active.format || '.pxz')}</span>
-            </div>
-            <h2 class="cartridge-stage__name">${esc(active.title)}</h2>
-            <p class="cartridge-stage__desc">${esc(active.description)}</p>
-            <div class="cartridge-stage__specs">
-              ${meta ? `<span>${meta.zones} zones</span>` : ''}
-              ${meta ? `<span>${meta.uncompressedMB} MB</span>` : ''}
-              ${meta?.modes?.length ? `<span>modes: ${esc(meta.modes.join(', '))}</span>` : ''}
-            </div>
-            <div class="cartridge-stage__actions">
-              <a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(active))}" target="_blank" rel="noopener">
-                Play in Console
-              </a>
-              <a class="btn btn-secondary btn-sm" href="${esc(studioRemixUrl(active))}" target="_blank" rel="noopener">
-                Remix in Studio
-              </a>
-            </div>
+          <div class="cartridge-stage__actions">
+            <a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(active))}" target="_blank" rel="noopener">
+              Play in Console
+            </a>
+            <a class="btn btn-secondary btn-sm" href="${esc(studioRemixUrl(active))}" target="_blank" rel="noopener">
+              Remix in Studio
+            </a>
           </div>
         </div>
         <div class="cartridge-switcher" role="tablist" aria-label="Featured cartridges">
@@ -311,36 +308,38 @@
 
     return `
       <article class="catalog-card ${item.featured ? 'catalog-card--featured' : ''}">
-        <div class="catalog-card__media">
-          <div class="catalog-card__art">
-            <img src="${esc(worldArtworkUrl(item))}" alt="${esc(item.title)} artwork" loading="lazy">
+        <div class="catalog-card__cover">
+          <img src="${esc(worldArtworkUrl(item))}" alt="${esc(item.title)} 2.5HD artwork" loading="lazy">
+          <div class="catalog-card__cover-badges">
+            <span class="badge ${item.featured ? 'badge--ember' : 'badge--teal'}">${esc(item.previewBadge || item.category)}</span>
+            <span class="badge">${esc(formatPrice(item.priceCents))}</span>
           </div>
+        </div>
+        <div class="catalog-card__body">
           <div class="catalog-card__head">
-            <div class="catalog-card__badges">
-              <span class="badge ${item.featured ? 'badge--ember' : 'badge--teal'}">${esc(item.previewBadge || item.category)}</span>
-              <span class="badge">${esc(formatPrice(item.priceCents))}</span>
-            </div>
             <h3 class="catalog-card__title">${esc(item.title)}</h3>
             <p class="catalog-card__byline">
               ${esc(item.creatorName)}${uni ? ` · ${esc(uni.name)}` : ''}${meta ? ` · ${meta.zones} zones` : ''}
             </p>
           </div>
-        </div>
-        <div class="catalog-card__body">
           <p class="catalog-card__desc">${esc(item.description)}</p>
           <div class="tag-row">
             ${(item.tags || [])
-              .slice(0, 4)
+              .slice(0, 3)
               .map(t => `<span class="tag">${esc(t)}</span>`)
               .join('')}
           </div>
           <div class="catalog-card__actions">
-            <a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank" rel="noopener">
+            ${
+              item.pxzUrl || item.manifestUrl
+                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank" rel="noopener">
               Play in Console
             </a>
             <a class="btn btn-secondary btn-sm" href="${esc(studioRemixUrl(item))}" target="_blank" rel="noopener">
               Remix in Studio
-            </a>
+            </a>`
+                : '<span class="badge">Local Preview Only</span>'
+            }
             ${
               item.downloadPath
                 ? `<a class="btn btn-ghost btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>.pxz</a>`
@@ -362,26 +361,24 @@
 
     return `
       <article class="catalog-card">
-        <div class="catalog-card__media">
-          <div class="catalog-card__art">
-            <img src="${esc(packArtworkUrl(item))}" alt="${esc(item.title)} pack artwork" loading="lazy">
+        <div class="catalog-card__cover">
+          <img src="${esc(packArtworkUrl(item))}" alt="${esc(item.title)} pack preview" loading="lazy">
+          <div class="catalog-card__cover-badges">
+            <span class="badge badge--teal">${esc(item.category)}</span>
+            <span class="badge badge--gold">${esc(formatPrice(item.priceCents))}</span>
           </div>
+        </div>
+        <div class="catalog-card__body">
           <div class="catalog-card__head">
-            <div class="catalog-card__badges">
-              <span class="badge badge--teal">${esc(item.category)}</span>
-              <span class="badge badge--gold">${esc(formatPrice(item.priceCents))}</span>
-            </div>
             <h3 class="catalog-card__title">${esc(item.title)}</h3>
             <p class="catalog-card__byline">
               ${esc(item.creatorName)} · <code>${esc(item.format || '.pxpack')}</code>${uni ? ` · ${esc(uni.name)}` : ''}
             </p>
           </div>
-        </div>
-        <div class="catalog-card__body">
           <p class="catalog-card__desc">${esc(item.description)}</p>
           <div class="tag-row">
             ${(item.tags || [])
-              .slice(0, 4)
+              .slice(0, 3)
               .map(t => `<span class="tag">${esc(t)}</span>`)
               .join('')}
           </div>
@@ -992,10 +989,11 @@
             .split(',')
             .map(s => s.trim())
             .filter(Boolean),
-          manifestUrl: '/demos/emberfall-haven/manifest.json',
-          pxzUrl: '/demos/emberfall-haven/emberfall-haven.pxz',
-          downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
+          manifestUrl: null,
+          pxzUrl: pxzFile ? URL.createObjectURL(pxzFile) : null,
+          downloadPath: null,
           previewBadge: 'Local Preview',
+          isLocalPreview: true,
           downloads: 0,
         };
         const local = loadLocalOverlay();

@@ -38,8 +38,8 @@ export function AnimatedCellPreview({
   return (
     <div className="ps-row">
       <CellSwatch image={image} tileSize={tileSize} pos={pos} cols={cols} rows={rows} large />
-      <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
-        <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+      <div className="ps-tileset-anim__preview-meta">
+        <div className="ps-tileset-anim__preview-title">
           Live Preview ({frames.length}f @ {fps} fps)
         </div>
         <div>
@@ -81,15 +81,7 @@ export function TilesetAnimationPanel({
   const updateFrames = nextFrames => onChangeAnimation({ ...animation, frames: nextFrames });
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-        marginTop: 8,
-        fontSize: 11,
-      }}
-    >
+    <div className="ps-tileset-anim__panel">
       <label className="ps-row-sm">
         <input
           type="checkbox"
@@ -111,20 +103,9 @@ export function TilesetAnimationPanel({
           />
           <div className="ps-flex-col-xs">
             <span>Frames ({frames.length})</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            <div className="ps-tileset-anim__frames">
               {frames.map((frameName, fi) => (
-                <div
-                  key={`${frameName}-${fi}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '2px 5px',
-                    borderRadius: 4,
-                    border: '1px solid var(--color-border-subtle)',
-                    background: 'var(--color-bg-elevated)',
-                  }}
-                >
+                <div key={`${frameName}-${fi}`} className="ps-tileset-anim__frame-chip">
                   <CellSwatch
                     image={image}
                     tileSize={tileSize}
@@ -142,13 +123,7 @@ export function TilesetAnimationPanel({
                       [next[fi - 1], next[fi]] = [next[fi], next[fi - 1]];
                       updateFrames(next);
                     }}
-                    style={{
-                      background: 'none',
-                      border: 0,
-                      cursor: 'pointer',
-                      color: 'inherit',
-                      padding: '0 2px',
-                    }}
+                    className="ps-tileset-anim__frame-btn"
                   >
                     ←
                   </button>
@@ -156,13 +131,7 @@ export function TilesetAnimationPanel({
                     type="button"
                     aria-label={`Remove frame ${fi + 1}`}
                     onClick={() => updateFrames(frames.filter((_, i) => i !== fi))}
-                    style={{
-                      background: 'none',
-                      border: 0,
-                      cursor: 'pointer',
-                      color: 'var(--color-error-text)',
-                      padding: '0 2px',
-                    }}
+                    className="ps-tileset-anim__frame-btn ps-tileset-anim__frame-btn--danger"
                   >
                     ×
                   </button>
@@ -185,7 +154,7 @@ export function TilesetAnimationPanel({
               ))}
             </select>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+          <div className="ps-tileset-anim__grid-3">
             <label>
               <span>FPS</span>
               <input

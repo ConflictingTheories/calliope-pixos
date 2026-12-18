@@ -6,7 +6,6 @@ import PropTypes from 'prop-types';
 import './Toggle.css';
 
 /**
- * Renders the Toggle component.
  * @param {{ checked: boolean, defaultChecked: boolean, disabled?: boolean, size?: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */

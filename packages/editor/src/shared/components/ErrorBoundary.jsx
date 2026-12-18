@@ -1,18 +1,18 @@
 /*
- * ---------------------------------------------------------------
- *           PixoSpritz – Editor – ErrorBoundary
- * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+/**
+ * PixoSpritz – Editor – ErrorBoundary
  * (UX Phase 2, backlog 2.1 / finding A1.2) Per-tool crash
  * containment.  A crash in any tool (malformed asset preview,
  * script editor blowup) shows a crash card for that tool instead
  * of white-screening the entire app and losing unsaved work.
- *
  * Usage:
- *   <ErrorBoundary toolName="Sprite editor" onReset={...}>
- *     <SpriteEditorTool ... />
- *   </ErrorBoundary>
+ * <ErrorBoundary toolName="Sprite editor" onReset={...}>
+ * <SpriteEditorTool ... />
+ * </ErrorBoundary>
  */
 
 import React from 'react';
@@ -25,7 +25,6 @@ import './ErrorBoundary.css';
  */
 export class ErrorBoundary extends React.Component {
   /**
-   * Creates a new ErrorBoundary instance.
    * @param {Object} props - Props.
    */
   constructor(props) {
@@ -66,7 +65,6 @@ export class ErrorBoundary extends React.Component {
   };
 
   /**
-   * Renders the ErrorBoundary component.
    * @returns {JSX.Element}
    */
   render() {

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * @fileoverview World class for Pixos game engine.
@@ -109,6 +101,10 @@ export default class World {
     };
     /** @type {string|null} */
     this.currentZoneId = null;
+    /** @type {Array<object>} */
+    this._zoneStack = [];
+    /** @type {Promise<void>} Serializes pushZone/popZone transitions so they never race */
+    this._zoneTransitionQueue = Promise.resolve();
     /** @type {import('./SceneLifecycle.js').SceneLifecycle} */
     this.lifecycle = new SceneLifecycle(); // P4-04: canonical load/start/pause/unload + handle collection
   }
@@ -135,7 +131,6 @@ export default class World {
    * Adds remote avatar.
    * @param {string} clientId - Client ID.
    * @param {*} avatarData - Avatar data.
-   * @returns {*}
    */
   addRemoteAvatar(clientId, avatarData) {
     return this.networkAvatars.addRemoteAvatar(clientId, avatarData);
@@ -144,7 +139,6 @@ export default class World {
   /**
    * Removes remote avatar.
    * @param {string} clientId - Client ID.
-   * @returns {*}
    */
   removeRemoteAvatar(clientId) {
     return this.networkAvatars.removeRemoteAvatar(clientId);
@@ -154,7 +148,6 @@ export default class World {
    * Updates remote avatar.
    * @param {string} clientId - Client ID.
    * @param {*} avatarData - Avatar data.
-   * @returns {*}
    */
   updateRemoteAvatar(clientId, avatarData) {
     return this.networkAvatars.updateRemoteAvatar(clientId, avatarData);
@@ -166,7 +159,6 @@ export default class World {
    * @param {string} action - Action.
    * @param {Object} params - Params.
    * @param {string} spriteId - Sprite ID.
-   * @returns {*}
    */
   applyRemoteAction(clientId, action, params, spriteId) {
     return this.networkAvatars.applyRemoteAction(clientId, action, params, spriteId);
@@ -174,7 +166,6 @@ export default class World {
 
   /**
    * Executes remote avatars.
-   * @returns {*}
    */
   get remoteAvatars() {
     return this.networkAvatars.remoteAvatars;
@@ -462,6 +453,169 @@ export default class World {
 
       return z;
     });
+  };
+
+  /**
+   * Pushes a temporary sub-zone (e.g. battle arena, puzzle room, minigame, interior)
+   * onto the zone stack while preserving the parent zone's cached entities, avatar
+   * position/facing, and active mode for lossless restoration via `popZone()`.
+   * @param {string} zoneId - The sub-zone ID to load.
+   * @param {object} [opts={}] - Optional `{ mode, transition, zip, payload }`.
+   * @returns {Promise<Zone|null>}
+   */
+  pushZone = (zoneId, opts = {}) => {
+    const run = async () => {
+      if (!zoneId || typeof zoneId !== 'string') return null;
+      const parentZone = this.currentZone;
+      const parentZoneId = this.currentZoneId;
+      const avatar =
+        parentZone?.getSpriteById?.('avatar') ||
+        this.spriteDict?.avatar ||
+        this.avatarManager?.avatar ||
+        null;
+      const rawPos = avatar?.pos;
+      const avatarPos = rawPos
+        ? Array.isArray(rawPos)
+          ? [Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0]
+          : [Number(rawPos.x) || 0, Number(rawPos.y) || 0, Number(rawPos.z) || 0]
+        : null;
+      const activeModeName =
+        typeof this.modeManager?.getMode === 'function'
+          ? this.modeManager.getMode()
+          : typeof this.modeManager?.currentMode === 'string'
+            ? this.modeManager.currentMode
+            : this.modeManager?.currentMode?.name || parentZone?.mode || null;
+      const snapshot = {
+        zoneId: parentZoneId,
+        mode: activeModeName,
+        avatarPos,
+        avatarFacing: avatar?.facing || null,
+        cameraTarget:
+          this._cameraTarget || this.engine?.renderManager?.camera?.boundTargetId || null,
+        payload: opts.payload ?? null,
+      };
+      if (!Array.isArray(this._zoneStack)) this._zoneStack = [];
+      this._zoneStack.push(snapshot);
+
+      const transition =
+        opts.transition !== undefined ? opts.transition : { effect: 'fade', duration: 360 };
+      const zip =
+        opts.zip || this.spritz?.zip || this.engine?.spritz?.zip || this.spritz?.bundleZip;
+      let subZone = null;
+      if (zip && typeof this.loadZoneFromZip === 'function') {
+        subZone = await this.loadZoneFromZip(zoneId, zip, true, transition);
+      } else if (typeof this.loadZone === 'function') {
+        subZone = await this.loadZone(zoneId, false, true, transition);
+      }
+
+      if (typeof opts.mode === 'string' && opts.mode && this.modeManager?.set) {
+        await this.modeManager.set(opts.mode, opts.modeParams);
+      }
+      this.engine?.inputManager?.flushTransientInput?.();
+      this.engine?._callbackManager?.emit?.('zone:push', {
+        zoneId,
+        parentZoneId,
+        depth: this._zoneStack.length,
+      });
+      return subZone;
+    };
+    const next = (this._zoneTransitionQueue || Promise.resolve()).then(run);
+    this._zoneTransitionQueue = next.catch(() => {});
+    return next;
+  };
+
+  /**
+   * Pops the current sub-zone, restores the parent zone and exact avatar state
+   * from cache, optionally removes consumed/defeated parent sprites, and disposes
+   * the temporary sub-zone to prevent GPU/memory leaks.
+   * @param {object} [opts={}] - Optional `{ mode, transition, removeSpriteIds, disposeSubZone }`.
+   * @returns {Promise<Zone|null>}
+   */
+  popZone = (opts = {}) => {
+    const run = async () => {
+      if (!Array.isArray(this._zoneStack) || this._zoneStack.length === 0) return null;
+      const snapshot = this._zoneStack.pop();
+      const subZoneId = this.currentZoneId;
+      this.engine?.uiFocus?.pop?.('hud:battle-results');
+      this.engine?.uiFocus?.pop?.('hud:action-menu');
+      this.engine?.inputManager?.flushTransientInput?.();
+      const transition =
+        opts.transition !== undefined ? opts.transition : { effect: 'fade', duration: 360 };
+      const zip =
+        opts.zip || this.spritz?.zip || this.engine?.spritz?.zip || this.spritz?.bundleZip;
+
+      let parentZone = null;
+      if (snapshot.zoneId) {
+        if (zip && typeof this.loadZoneFromZip === 'function') {
+          parentZone = await this.loadZoneFromZip(snapshot.zoneId, zip, false, transition);
+        } else if (typeof this.loadZone === 'function') {
+          parentZone = await this.loadZone(snapshot.zoneId, false, false, transition);
+        } else if (this.zoneDict[snapshot.zoneId]) {
+          parentZone = this.zoneDict[snapshot.zoneId];
+          this.currentZoneId = snapshot.zoneId;
+          parentZone.activate?.();
+          this._syncActiveZoneEntities(parentZone);
+        }
+      }
+
+      if (parentZone) {
+        if (Array.isArray(opts.removeSpriteIds)) {
+          for (const sid of opts.removeSpriteIds) {
+            if (sid && typeof parentZone.removeSprite === 'function') {
+              parentZone.removeSprite(sid);
+            }
+          }
+          this._syncActiveZoneEntities(parentZone);
+        }
+        const avatar =
+          parentZone.getSpriteById?.('avatar') ||
+          this.spriteDict?.avatar ||
+          this.avatarManager?.avatar ||
+          null;
+        if (avatar && Array.isArray(snapshot.avatarPos)) {
+          const [ax, ay, az] = snapshot.avatarPos;
+          if (Array.isArray(avatar.pos)) {
+            avatar.pos[0] = ax;
+            avatar.pos[1] = ay;
+            avatar.pos[2] = az;
+          } else if (avatar.pos && typeof avatar.pos === 'object') {
+            avatar.pos.x = ax;
+            avatar.pos.y = ay;
+            avatar.pos.z = az;
+          }
+          if (snapshot.avatarFacing) {
+            if (typeof avatar.setFacing === 'function') avatar.setFacing(snapshot.avatarFacing);
+            else avatar.facing = snapshot.avatarFacing;
+          }
+        }
+        if (snapshot.cameraTarget) {
+          this._cameraTarget = snapshot.cameraTarget;
+        }
+        this._bindCameraForZone(parentZone);
+      }
+
+      if (subZoneId && subZoneId !== snapshot.zoneId && opts.disposeSubZone !== false) {
+        this.removeZone(subZoneId);
+      }
+
+      const rawRestoreMode = opts.mode !== undefined ? opts.mode : snapshot.mode;
+      const restoreMode =
+        typeof rawRestoreMode === 'string' ? rawRestoreMode : rawRestoreMode?.name || null;
+      if (restoreMode && this.modeManager?.set) {
+        await this.modeManager.set(restoreMode, opts.modeParams);
+      }
+      this.engine?.inputManager?.flushTransientInput?.();
+
+      this.engine?._callbackManager?.emit?.('zone:pop', {
+        zoneId: snapshot.zoneId,
+        disposedZoneId: subZoneId,
+        depth: this._zoneStack.length,
+      });
+      return parentZone;
+    };
+    const next = (this._zoneTransitionQueue || Promise.resolve()).then(run);
+    this._zoneTransitionQueue = next.catch(() => {});
+    return next;
   };
 
   /**
