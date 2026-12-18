@@ -78,7 +78,7 @@ function resolveSpriteTarget(sprite, zoneId) {
 }
 
 /**
- * Handles pick inspect target.
+ * Executes pick inspect target.
  * @param {GLEngine} engine - Engine.
  * @param {number} clickX - Click x.
  * @param {number} clickY - Click y.

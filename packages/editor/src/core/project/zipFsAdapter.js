@@ -15,7 +15,7 @@ const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 let nextEntryId = 1;
 
 /**
- * Handles data uri to uint8 array.
+ * Executes data uri to uint8 array.
  * @param {*} dataUri - Data uri.
  * @returns {*}
  */
@@ -50,6 +50,9 @@ function uint8ArrayToBase64(bytes) {
   return btoa(parts.join(''));
 }
 
+/**
+ * ZipFileEntry class.
+ */
 export class ZipFileEntry {
   /**
    * Creates a new ZipFileEntry instance.
@@ -69,7 +72,7 @@ export class ZipFileEntry {
   }
 
   /**
-   * Handles full name.
+   * Executes full name.
    * @returns {*}
    */
   get fullName() {
@@ -77,7 +80,7 @@ export class ZipFileEntry {
   }
 
   /**
-   * Handles full name.
+   * Executes full name.
    * @param {*} value - Value.
    */
   set fullName(value) {
@@ -85,7 +88,7 @@ export class ZipFileEntry {
   }
 
   /**
-   * Handles fullname.
+   * Executes fullname.
    * @returns {*}
    */
   get fullname() {
@@ -93,7 +96,7 @@ export class ZipFileEntry {
   }
 
   /**
-   * Handles fullname.
+   * Executes fullname.
    * @param {*} value - Value.
    */
   set fullname(value) {
@@ -187,6 +190,9 @@ export class ZipFileEntry {
   }
 }
 
+/**
+ * ZipDirEntry class.
+ */
 export class ZipDirEntry {
   /**
    * Creates a new ZipDirEntry instance.
@@ -203,7 +209,7 @@ export class ZipDirEntry {
   }
 
   /**
-   * Handles full name.
+   * Executes full name.
    * @returns {*}
    */
   get fullName() {
@@ -211,7 +217,7 @@ export class ZipDirEntry {
   }
 
   /**
-   * Handles full name.
+   * Executes full name.
    * @param {*} value - Value.
    */
   set fullName(value) {
@@ -219,7 +225,7 @@ export class ZipDirEntry {
   }
 
   /**
-   * Handles fullname.
+   * Executes fullname.
    * @returns {*}
    */
   get fullname() {
@@ -227,7 +233,7 @@ export class ZipDirEntry {
   }
 
   /**
-   * Handles fullname.
+   * Executes fullname.
    * @param {*} value - Value.
    */
   set fullname(value) {
@@ -258,7 +264,7 @@ export class ZipDirEntry {
   }
 
   /**
-   * Handles replace or append.
+   * Executes replace or append.
    * @param {{ name?: string, directory?: any }} entry - Entry.
    * @returns {*}
    */
@@ -337,6 +343,9 @@ export class ZipDirEntry {
   }
 }
 
+/**
+ * ZipFileSystem class.
+ */
 export class ZipFileSystem {
   /**
    * Creates a new ZipFileSystem instance.
@@ -346,7 +355,7 @@ export class ZipFileSystem {
   }
 
   /**
-   * Handles children.
+   * Executes children.
    * @returns {*}
    */
   get children() {
@@ -354,7 +363,7 @@ export class ZipFileSystem {
   }
 
   /**
-   * Handles entries.
+   * Executes entries.
    * @returns {Array<any>}
    */
   get entries() {
@@ -415,7 +424,7 @@ export class ZipFileSystem {
   }
 
   /**
-   * Handles import uint8 array.
+   * Imports the uint8 array.
    * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
    * @returns {Promise<ZipFileSystem>}
    */
@@ -451,7 +460,7 @@ export class ZipFileSystem {
   }
 
   /**
-   * Handles import blob.
+   * Imports the blob.
    * @param {ArrayBuffer} blob - Blob.
    * @returns {Promise<*>}
    */
@@ -502,7 +511,7 @@ export class ZipFileSystem {
   }
 
   /**
-   * Handles export uint8 array.
+   * Exports the uint8 array.
    * @returns {Promise<*>}
    */
   async exportUint8Array() {
@@ -515,7 +524,7 @@ export class ZipFileSystem {
   }
 
   /**
-   * Handles export blob.
+   * Exports the blob.
    * @returns {Promise<Blob>}
    */
   async exportBlob() {

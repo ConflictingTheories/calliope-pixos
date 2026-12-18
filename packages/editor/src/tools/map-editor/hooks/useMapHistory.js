@@ -53,7 +53,7 @@ export class MapHistoryStore {
   }
 
   /**
-   * Handles notify.
+   * Executes notify.
    */
   _notify() {
     this._snapshot = this._buildSnapshot();

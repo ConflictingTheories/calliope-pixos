@@ -34,25 +34,25 @@ export class RenderStats {
   }
 
   /**
-   * Handles track program.
+   * Executes track program.
    */
   trackProgram() {
     this.programs++;
   }
   /**
-   * Handles track buffer.
+   * Executes track buffer.
    */
   trackBuffer() {
     this.buffers++;
   }
   /**
-   * Handles track texture.
+   * Executes track texture.
    */
   trackTexture() {
     this.textures++;
   }
   /**
-   * Handles track clear.
+   * Executes track clear.
    */
   trackClear() {
     this.clears++;
@@ -73,25 +73,25 @@ export class RenderStats {
     else this.chunksRendered++;
   }
   /**
-   * Handles track cache hit.
+   * Executes track cache hit.
    */
   trackCacheHit() {
     this.cacheHits++;
   }
   /**
-   * Handles track cache miss.
+   * Executes track cache miss.
    */
   trackCacheMiss() {
     this.cacheMisses++;
   }
   /**
-   * Handles track context lost.
+   * Executes track context lost.
    */
   trackContextLost() {
     this.contextLosses++;
   }
   /**
-   * Handles track context restored.
+   * Executes track context restored.
    */
   trackContextRestored() {
     this.contextRecoveries++;

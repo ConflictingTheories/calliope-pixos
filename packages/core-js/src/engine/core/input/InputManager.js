@@ -252,7 +252,7 @@ export default class InputManager {
   }
 
   /**
-   * Handles prune suppressed keyboard.
+   * Executes prune suppressed keyboard.
    */
   _pruneSuppressedKeyboard() {
     if (this._suppressedKeys?.size && this.keyboard) {
@@ -490,7 +490,7 @@ export default class InputManager {
   }
 
   /**
-   * Handles input for the current mode.
+   * Executes handle input.
    * @param {number} time - The current time.
    * @returns {boolean} True if input was handled by the mode, false otherwise.
    */
@@ -610,37 +610,28 @@ export default class InputManager {
             );
           case 'clear_speech':
             return avatar.speech?.clearHud?.() || null;
-          case 'move_up': {
-            // Get the direction the camera is facing and move forward relative to it
-            const upDir = Direction.getCameraRelativeDirection(
-              'forward',
-              this.engine.renderManager.camera.cameraDir
-            );
-            return avatar.handleWalk('w', {}, upDir);
-          }
-          case 'move_down': {
-            // Move backward relative to camera
-            const downDir = Direction.getCameraRelativeDirection(
-              'backward',
-              this.engine.renderManager.camera.cameraDir
-            );
-            return avatar.handleWalk('s', {}, downDir);
-          }
-          case 'move_left': {
-            // Move left relative to camera
-            const leftDir = Direction.getCameraRelativeDirection(
-              'left',
-              this.engine.renderManager.camera.cameraDir
-            );
-            return avatar.handleWalk('a', {}, leftDir);
-          }
+          case 'move_up':
+          case 'move_down':
+          case 'move_left':
           case 'move_right': {
-            // Move right relative to camera
-            const rightDir = Direction.getCameraRelativeDirection(
-              'right',
-              this.engine.renderManager.camera.cameraDir
+            const rawX =
+              (this.isActionActive('move_right') ? 1 : 0) -
+              (this.isActionActive('move_left') ? 1 : 0);
+            const rawY =
+              (this.isActionActive('move_down') ? 1 : 0) - (this.isActionActive('move_up') ? 1 : 0);
+            if (!rawX && !rawY) break;
+            const cfg = avatar.resolveMovementConfig
+              ? avatar.resolveMovementConfig(avatar)
+              : { mode: 'snap-to-tile', basis: 'tile', diagonals: true, speed: 3.5 };
+            const cam = this.engine?.renderManager?.camera;
+            const [wx, wy] = Direction.resolveMovementVector(
+              rawX,
+              rawY,
+              cfg.basis,
+              cam?.cameraDir || 'N',
+              cfg.mode === 'free-roam' ? cam?.getEffectiveYawDeg?.() : null
             );
-            return avatar.handleWalk('d', {}, rightDir);
+            return avatar.handleWalk('', {}, null, { ix: wx, iy: wy, movementConfig: cfg });
           }
           case 'face_up':
             return avatar.faceDir('N'); // Assuming Direction.Up = 0

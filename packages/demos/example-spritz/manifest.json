@@ -201,7 +201,13 @@
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.85,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "snap-to-tile",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 3.5
+    }
   },
   "menus": {
     "start": {
@@ -267,7 +273,7 @@
       "description": "Vanquish the Boss Arena guardian."
     }
   ],
-  "aestheticLineage": "Final Fantasy IV \u00b7 VI \u00b7 Dragon Warrior VII \u00b7 Chrono Trigger",
+  "aestheticLineage": "Final Fantasy IV · VI · Dragon Warrior VII · Chrono Trigger",
   "id": "example-spritz",
   "universe": {
     "id": "standalone",

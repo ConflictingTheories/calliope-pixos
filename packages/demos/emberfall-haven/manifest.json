@@ -227,7 +227,13 @@
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "grid",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 4.5
+    }
   },
   "saveConfig": {
     "enabled": true,
@@ -309,7 +315,7 @@
     "Interact": "Space / E",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Ico \u00b7 Shadow of the Colossus \u00b7 Diablo 2 \u00b7 Chrono Cross",
+  "aestheticLineage": "Ico · Shadow of the Colossus · Diablo 2 · Chrono Cross",
   "id": "emberfall-haven",
   "universe": {
     "id": "pixospritz-festival",

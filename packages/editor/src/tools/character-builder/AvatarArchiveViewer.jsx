@@ -34,7 +34,7 @@ const IMAGE_MIME = {
 };
 
 /**
- * Handles guess image mime.
+ * Executes guess image mime.
  * @param {string} path - Path.
  * @returns {*|null}
  */

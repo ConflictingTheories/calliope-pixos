@@ -19,7 +19,7 @@ import WebGL3DCanvas from '../../../shared/WebGL3DCanvas.jsx';
 import './MapCanvas.css';
 
 /**
- * Handles props equal.
+ * Executes props equal.
  * @param {*} prev - Prev.
  * @param {Record<string, any>} next - Next.
  * @returns {boolean}

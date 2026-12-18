@@ -57,7 +57,7 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   let dbPromise = null;
 
   /**
-   * Handles db.
+   * Executes db.
    * @returns {*}
    */
   function db() {
@@ -79,7 +79,7 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
   }
 
   /**
-   * Handles tx.
+   * Executes tx.
    * @param {ProjectStore} store - Store.
    * @param {string} mode - Mode.
    * @param {Function} fn - Fn.
@@ -126,7 +126,7 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
 }
 
 /**
- * Handles default backend.
+ * Executes default backend.
  * @returns {*}
  */
 export function defaultBackend() {

@@ -49,7 +49,7 @@ function normalizePath(p) {
 }
 
 /**
- * Handles guess image mime.
+ * Executes guess image mime.
  * @param {*} ref - Ref.
  * @returns {string}
  */

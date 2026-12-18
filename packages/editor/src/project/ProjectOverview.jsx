@@ -63,7 +63,7 @@ export default function ProjectOverview({
     let active = true;
 
     /**
-     * Handles analyze project.
+     * Executes analyze project.
      * @returns {Promise<void>}
      */
     async function analyzeProject() {

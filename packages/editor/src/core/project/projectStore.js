@@ -30,6 +30,9 @@ import { RecoveryJournal } from '../recovery/journal.js';
 
 export { SaveCoordinator, RecoveryJournal };
 
+/**
+ * ProjectStore class.
+ */
 export class ProjectStore {
   /**
    * @param {import('./repository.js').ProjectRepository} repository
@@ -73,7 +76,7 @@ export class ProjectStore {
 
   // ---------------------------------------------------------- events
   /**
-   * Handles the value.
+   * Executes on.
    * @param {Event} event - Event.
    * @param {Function} fn - Fn.
    * @returns {Function}
@@ -175,7 +178,7 @@ export class ProjectStore {
   }
 
   /**
-   * Handles mark save error.
+   * Executes mark save error.
    * @param {string} path - Path.
    * @param {Error} error - Error.
    */
@@ -286,7 +289,7 @@ export class ProjectStore {
   }
 
   /**
-   * Handles snapshot.
+   * Executes snapshot.
    * @returns {{ projectId: any, projectName: any, documents: any }}
    */
   snapshot() {

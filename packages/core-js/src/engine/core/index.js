@@ -282,7 +282,7 @@ export default class GLEngine {
   }
 
   /**
-   * Handles active pixel effects.
+   * Executes active pixel effects.
    * @param {*} value - Value.
    */
   set _activePixelEffects(value) {

@@ -51,7 +51,7 @@ class PXSLLexer {
   }
 
   /**
-   * Handles peek.
+   * Executes peek.
    * @param {number} [offset] - Offset.
    * @returns {*}
    */
@@ -60,7 +60,7 @@ class PXSLLexer {
   }
 
   /**
-   * Handles advance.
+   * Executes advance.
    * @returns {*}
    */
   advance() {
@@ -119,7 +119,7 @@ class PXSLLexer {
   }
 
   /**
-   * Handles skip whitespace.
+   * Executes skip whitespace.
    */
   skipWhitespace() {
     while (!this.isAtEnd() && this.isWhitespace(this.peek())) {
@@ -262,7 +262,7 @@ class PXSLLexer {
   }
 
   /**
-   * Handles tokenize.
+   * Executes tokenize.
    * @returns {*}
    */
   tokenize() {
@@ -382,7 +382,7 @@ class PXSLParser {
   }
 
   /**
-   * Handles peek.
+   * Executes peek.
    * @param {number} [offset] - Offset.
    * @returns {*}
    */
@@ -391,7 +391,7 @@ class PXSLParser {
   }
 
   /**
-   * Handles advance.
+   * Executes advance.
    * @returns {*}
    */
   advance() {
@@ -407,7 +407,7 @@ class PXSLParser {
   }
 
   /**
-   * Handles expect.
+   * Executes expect.
    * @param {string} type - Type.
    * @param {*} [value] - Value.
    * @returns {*}
@@ -423,7 +423,7 @@ class PXSLParser {
   }
 
   /**
-   * Handles match.
+   * Executes match.
    * @param {string} type - Type.
    * @param {*} [value] - Value.
    * @returns {*|null}
@@ -540,7 +540,7 @@ class PXSLParser {
   }
 
   /**
-   * Handles expect identifier name.
+   * Executes expect identifier name.
    * @returns {*}
    */
   expectIdentifierName() {
@@ -714,7 +714,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles generate.
+   * Executes generate.
    * @returns {{ name: any, vs: null, fs: null }}
    */
   generate() {
@@ -736,7 +736,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles generate shader.
+   * Executes generate shader.
    * @param {boolean} block - Block.
    * @param {string} type - Type.
    * @returns {string}
@@ -819,7 +819,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles scan for builtins.
+   * Executes scan for builtins.
    * @param {string} code - Code.
    */
   scanForBuiltins(code) {
@@ -844,7 +844,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles generate builtins.
+   * Executes generate builtins.
    * @returns {string}
    */
   generateBuiltins() {
@@ -867,7 +867,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles strip outer parens.
+   * Executes strip outer parens.
    * @param {*} expr - Expr.
    * @returns {string}
    */
@@ -914,7 +914,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles promote type.
+   * Executes promote type.
    * @param {*} types - Types.
    * @returns {string}
    */
@@ -944,7 +944,7 @@ class PXSLCodeGenerator {
   }
 
   /**
-   * Handles infer local type.
+   * Executes infer local type.
    * @param {*} expression - Expression.
    * @param {*} valueTypes - Value types.
    * @returns {string}

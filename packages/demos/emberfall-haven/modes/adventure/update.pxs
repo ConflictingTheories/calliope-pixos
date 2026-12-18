@@ -192,10 +192,11 @@ return function(time, params)
         if Haven.grounded then
           pixos.move_sprite('avatar', sx, sy)
         else
-          if math.abs(sx) >= math.abs(sy) then
-            pixos.set_sprite_facing('avatar', sx > 0 and 'E' or 'W')
-          else
-            pixos.set_sprite_facing('avatar', sy > 0 and 'S' or 'N')
+          local ax, ay = math.abs(sx), math.abs(sy)
+          local ns = ay > ax * 0.4142 and (sy > 0 and 'S' or 'N') or ''
+          local ew = ax > ay * 0.4142 and (sx > 0 and 'E' or 'W') or ''
+          if ns ~= '' or ew ~= '' then
+            pixos.set_sprite_facing('avatar', ns .. ew)
           end
         end
         px, py = nx, ny

@@ -136,6 +136,8 @@ export default function WebGL3DCanvas({
     setCamera(prev => ({ ...prev, ...cameraPreset }));
   }, [cameraPreset]);
 
+  const scheduleRenderRef = useRef(() => {});
+
   // Initialize WebGL (once)
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -161,6 +163,7 @@ export default function WebGL3DCanvas({
       if (restored) {
         glRef.current = restored;
         onInit?.(restored);
+        scheduleRenderRef.current();
       }
     };
     canvas.addEventListener('webglcontextlost', handleContextLost);
@@ -170,7 +173,9 @@ export default function WebGL3DCanvas({
     // tool panels resize when sidebars drag, drawers open, or the tab is
     // shown again — window 'resize' alone leaves a scaled/blurry canvas.
     const observe = () => {
-      resizeCanvas(canvas, gl);
+      if (resizeCanvas(canvas, gl) || (canvas.clientWidth > 0 && canvas.clientHeight > 0)) {
+        scheduleRenderRef.current();
+      }
     };
     observe();
     const observer =
@@ -188,13 +193,14 @@ export default function WebGL3DCanvas({
     };
   }, [onInit]);
 
-  // Render loop — reads camera/viewMode from refs so it can be registered
-  // once and never go stale when the user switches 2D/3D or pans.
+  // Demand-driven WebGL render scheduler — eliminates continuous 60fps GPU burn
+  // on static/hidden tabs while staying responsive at 60fps during interactions.
   const renderRef = useRef(null);
   renderRef.current = () => {
     const gl = glRef.current;
     const canvas = canvasRef.current;
     if (!gl || !canvas) return;
+    if (typeof canvas.closest === 'function' && canvas.closest('[hidden]')) return;
 
     if (transparentBgRef.current) {
       gl.clearColor(0, 0, 0, 0);
@@ -231,37 +237,44 @@ export default function WebGL3DCanvas({
       }
     };
 
-    const tick = () => {
+    const drawOnce = () => {
       animationFrameRef.current = null;
       if (!active || shouldPause()) return;
       const canvas = canvasRef.current;
-      if (canvas && (canvas.clientWidth > 0 || canvas.width > 0)) {
+      if (!canvas) return;
+      if (typeof canvas.closest === 'function' && canvas.closest('[hidden]')) return;
+      if (canvas.clientWidth > 0 || canvas.width > 0) {
         renderRef.current?.();
       }
-      if (active && !shouldPause()) {
-        animationFrameRef.current = requestAnimationFrame(tick);
-      }
     };
+
+    const scheduleRender = () => {
+      if (!active || shouldPause() || animationFrameRef.current) return;
+      animationFrameRef.current = requestAnimationFrame(drawOnce);
+    };
+
+    scheduleRenderRef.current = scheduleRender;
 
     const syncPause = () => {
       if (!active) return;
       if (shouldPause()) {
         stopLoop();
-      } else if (!animationFrameRef.current) {
-        tick();
+      } else {
+        scheduleRender();
       }
     };
 
-    syncPause();
+    scheduleRender();
     window.addEventListener('pixos:playtest-active', syncPause);
     document.addEventListener('visibilitychange', syncPause);
     return () => {
       active = false;
+      scheduleRenderRef.current = () => {};
       window.removeEventListener('pixos:playtest-active', syncPause);
       document.removeEventListener('visibilitychange', syncPause);
       stopLoop();
     };
-  }, [onRender, showGrid]);
+  }, [onRender, showGrid, camera, viewMode, transparentBackground]);
 
   // Mutation / camera helpers
   const panBy = useCallback((dxPixels, dyPixels) => {
@@ -334,7 +347,10 @@ export default function WebGL3DCanvas({
       const localX = e.clientX - rect.left;
       const localY = e.clientY - rect.top;
 
-      if (onCellHover) onCellHover(localX, localY, cameraRef.current, e);
+      if (onCellHover) {
+        onCellHover(localX, localY, cameraRef.current, e);
+        scheduleRenderRef.current();
+      }
       if (!pointerDownRef.current) return;
 
       const state = interactStateRef.current;

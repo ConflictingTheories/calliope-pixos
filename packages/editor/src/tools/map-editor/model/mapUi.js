@@ -175,7 +175,7 @@ export function drawTileThumbnail(canvas, { layers, tileset, atlas, imageForText
 }
 
 /**
- * Handles hash color.
+ * Executes hash color.
  * @param {string} text - Text.
  * @returns {string}
  */

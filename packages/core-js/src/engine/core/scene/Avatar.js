@@ -176,65 +176,182 @@ export default class Avatar extends Sprite {
   };
 
   /**
-   * Handles walking input.
-   * @param {string} key - The key pressed.
+   * Resolves effective movement settings (`zone.movement` overriding `manifest.settings.movement`).
+   * @param {Avatar} avatar
+   * @returns {{ mode: 'snap-to-tile'|'free-roam', basis: 'tile'|'camera', diagonals: boolean, speed: number }}
+   */
+  resolveMovementConfig = avatar => {
+    const manifestMove = this.engine?.spritz?.manifest?.settings?.movement || {};
+    const zoneMove = avatar?.zone?.movement || this.zone?.movement || {};
+    const mode =
+      (zoneMove.mode ?? manifestMove.mode) === 'free-roam' ? 'free-roam' : 'snap-to-tile';
+    const basis = (zoneMove.basis ?? manifestMove.basis) === 'camera' ? 'camera' : 'tile';
+    const diagonals = (zoneMove.diagonals ?? manifestMove.diagonals) !== false;
+    const rawSpeed = Number(zoneMove.speed ?? manifestMove.speed);
+    const speed =
+      Number.isFinite(rawSpeed) && rawSpeed > 0 ? Math.max(0.5, Math.min(20, rawSpeed)) : 3.5;
+    return { mode, basis, diagonals, speed };
+  };
+
+  /**
+   * Executes directional movement in either `snap-to-tile` (grid-aligned) or
+   * `free-roam` (smooth continuous sub-tile) mode with optional 8-way diagonals.
+   * @param {string} key - The key pressed (or '' for vector movement).
    * @param {object} touchmap - The touch map for mobile input.
    * @param {number} [forceFacing=null] - Optional forced facing direction (overrides key-based direction).
+   * @param {{ ix?: number, iy?: number, movementConfig?: object }} [opts={}] - Optional vector/config override.
    * @returns {ActionLoader|null} The action loader or null.
    */
-  handleWalk = (key, touchmap, forceFacing = null) => {
-    let moveTime = 600;
+  handleWalk = (key, touchmap = {}, forceFacing = null, opts = {}) => {
+    const cfg = opts.movementConfig || this.resolveMovementConfig(this);
+    const isRunning = Boolean(
+      this.engine.inputManager?.keyboard?.shift ||
+        this.engine.inputManager?.gamepad?.keyPressed('y') ||
+        this.engine.inputManager?.isActionActive?.('run')
+    );
+    const baseStepMs = Math.max(120, Math.round(1000 / Math.max(0.5, cfg.speed * 0.5)));
+    const moveTime = isRunning ? Math.round(baseStepMs * 0.45) : baseStepMs;
+
+    let dx = 0;
+    let dy = 0;
     let facing = forceFacing !== null ? forceFacing : Direction.None;
 
-    // Only use key-based direction if no forced facing is provided
-    if (forceFacing === null) {
+    if (typeof opts.ix === 'number' || typeof opts.iy === 'number') {
+      dx = Number(opts.ix) || 0;
+      dy = Number(opts.iy) || 0;
+    } else if (forceFacing !== null) {
+      [dx, dy] = Direction.toOffset(forceFacing);
+    } else {
       switch (key) {
         case 'w':
-          facing = Direction.Up;
+          dy = -1;
           break;
         case 's':
-          facing = Direction.Down;
+          dy = 1;
           break;
         case 'a':
-          facing = Direction.Left;
+          dx = -1;
           break;
         case 'd':
-          facing = Direction.Right;
+          dx = 1;
           break;
-        // Debug patrol keys removed - were hardcoded to Vector(8, 13)
       }
     }
 
-    if (touchmap['x-dir'] === 1) {
-      facing = Direction.Right;
-    }
-    if (touchmap['x-dir'] === -1) {
-      facing = Direction.Left;
-    }
-    if (touchmap['y-dir'] === 1) {
-      facing = Direction.Down;
-    }
-    if (touchmap['y-dir'] === -1) {
-      facing = Direction.Up;
+    if (touchmap['x-dir'] === 1) dx = 1;
+    if (touchmap['x-dir'] === -1) dx = -1;
+    if (touchmap['y-dir'] === 1) dy = 1;
+    if (touchmap['y-dir'] === -1) dy = -1;
+
+    if (!cfg.diagonals && dx !== 0 && dy !== 0) {
+      // Collapse diagonal to dominant axis when 4-way movement is configured
+      if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+      else dx = 0;
     }
 
-    if (
-      this.engine.inputManager?.keyboard?.shift ||
-      this.engine.inputManager?.gamepad?.keyPressed('y')
-    ) {
-      moveTime = 200;
-    } else {
-      moveTime = 600;
+    if (facing === Direction.None && (dx !== 0 || dy !== 0)) {
+      facing = Direction.fromOffset([
+        Math.abs(dx) > 0.25 ? Math.sign(dx) : 0,
+        Math.abs(dy) > 0.25 ? Math.sign(dy) : 0,
+      ]);
     }
+    if (facing === Direction.None) return null;
+
+    // FREE-ROAM MODE: continuous sub-tile movement with axis-separated wall sliding
+    if (cfg.mode === 'free-roam') {
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-4) return null;
+      const nx = dx / len;
+      const ny = dy / len;
+      const rawDt = Math.min(0.05, Math.max(0.008, (this.engine?.timer?.deltaTime || 16.67) / 1000));
+      const stepDist = cfg.speed * (isRunning ? 1.65 : 1.0) * rawDt;
+      const curX = this.pos.x;
+      const curY = this.pos.y;
+      const canEnter = (tx, ty) => {
+        if (!this.zone.isInZone(tx, ty)) {
+          const z = this.zone.world?.zoneContaining?.(tx, ty);
+          return Boolean(z && z.loaded && z.isWalkable(tx, ty, Direction.All, this.id));
+        }
+        return Boolean(this.zone.isWalkable(tx, ty, Direction.All, this.id));
+      };
+
+      let nextX = curX + nx * stepDist;
+      let nextY = curY + ny * stepDist;
+      if (!canEnter(nextX, nextY)) {
+        if (canEnter(curX + nx * stepDist, curY)) {
+          nextY = curY;
+        } else if (canEnter(curX, curY + ny * stepDist)) {
+          nextX = curX;
+        } else {
+          this.setFacing(facing);
+          return null;
+        }
+      }
+
+      if (this.facing !== facing) {
+        this.setFacing(facing);
+      }
+      if (!this.zone.isInZone(nextX, nextY)) {
+        const z = this.zone.world?.zoneContaining?.(nextX, nextY);
+        if (z && z.loaded) {
+          return ActionLoader.load(
+            this.engine,
+            'changezone',
+            [this.zone.id, this.pos.toArray(), z.id, [nextX, nextY, this.pos.z], 120],
+            this
+          );
+        }
+        return null;
+      }
+
+      this.pos.x = nextX;
+      this.pos.y = nextY;
+      const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
+      const hy = this.pos.y + (this.hotspotOffset?.y ?? 0);
+      if (typeof this.zone.getHeight === 'function') {
+        const h = this.zone.getHeight(hx, hy, this.pos.z);
+        if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
+      }
+      this._lastMoveTime =
+        typeof performance !== 'undefined' ? performance.now() : (this.engine?.time ?? 0);
+      if (this.currentAnimation !== 'walk') {
+        this.setAnimation?.('walk');
+      }
+      return null;
+    }
+
+    // SNAP-TO-TILE MODE: discrete grid step (cardinal or diagonal)
+    const stepX = Math.abs(dx) > 0.25 ? Math.sign(dx) : 0;
+    const stepY = Math.abs(dy) > 0.25 ? Math.sign(dy) : 0;
     if (this.facing !== facing) {
       return this.faceDir(facing);
     }
-    let from = this.pos;
-    let dp = Direction.toOffset(facing);
-    let to = new Vector(...[Math.round(from.x + dp[0]), Math.round(from.y + dp[1]), 0]);
+    const from = this.pos;
+    const to = new Vector(Math.round(from.x + stepX), Math.round(from.y + stepY), 0);
+
+    // Prevent diagonal corner clipping through two adjacent solid walls
+    if (stepX !== 0 && stepY !== 0 && this.zone.isInZone(to.x, to.y)) {
+      const sideX = this.zone.isWalkable(
+        Math.round(from.x + stepX),
+        Math.round(from.y),
+        Direction.All,
+        this.id
+      );
+      const sideY = this.zone.isWalkable(
+        Math.round(from.x),
+        Math.round(from.y + stepY),
+        Direction.All,
+        this.id
+      );
+      if (!sideX && !sideY) {
+        return this.faceDir(facing);
+      }
+    }
+
+    const enterDir = Direction.reverse(facing);
     if (!this.zone.isInZone(to.x, to.y)) {
-      let z = this.zone.world.zoneContaining(to.x, to.y);
-      if (!z || !z.loaded || !z.isWalkable(to.x, to.y, Direction.reverse(facing))) {
+      const z = this.zone.world.zoneContaining(to.x, to.y);
+      if (!z || !z.loaded || !z.isWalkable(to.x, to.y, enterDir, this.id)) {
         return this.faceDir(facing);
       }
       return ActionLoader.load(
@@ -244,7 +361,7 @@ export default class Avatar extends Sprite {
         this
       );
     }
-    if (!this.zone.isWalkable(to.x, to.y, Direction.reverse(facing))) {
+    if (!this.zone.isWalkable(to.x, to.y, enterDir, this.id)) {
       return this.faceDir(facing);
     }
     return ActionLoader.load(

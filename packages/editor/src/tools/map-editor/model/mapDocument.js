@@ -15,7 +15,7 @@
  */
 
 /**
- * Handles empty map.
+ * Executes empty map.
  * @typedef {Object} MapDocument
  * @property {Object} meta
  * @property {Array<Array<*>>} cells

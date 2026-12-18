@@ -1,7 +1,7 @@
 import { debug } from '../../../utils/debugLogger.js';
 
 /**
- * Handles bubble command.
+ * Executes handle bubble command.
  * @param {PxcPlayer} player - Player.
  * @param {string} spriteId - Sprite ID.
  * @param {string} text - Text.
@@ -185,7 +185,7 @@ export async function showChoice(player, options = []) {
 }
 
 /**
- * Handles define character.
+ * Executes define character.
  * @param {PxcPlayer} player - Player.
  * @param {string} name - Name.
  * @param {Sprite} sprite - Sprite.
@@ -308,7 +308,7 @@ export async function showDialogue(player, event) {
 }
 
 /**
- * Handles type text.
+ * Executes type text.
  * @param {PxcPlayer} player - Player.
  * @param {string} text - Text.
  * @returns {Promise<void>}

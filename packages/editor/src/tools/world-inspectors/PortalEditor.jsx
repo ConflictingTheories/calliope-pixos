@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
-import { useConfirm } from '../shared/hooks/useConfirm.jsx';
+import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 
 /**
  * PortalEditor: visually link doorways between maps.

@@ -148,6 +148,9 @@ function getManifestEntry(zip) {
   return zip?.file?.('manifest.json') || null;
 }
 
+/**
+ * SpritzPlayer class.
+ */
 export default class SpritzPlayer extends DynamicSpritz {
   /** The validated + migrated manifest for the loaded package (null until loaded). */
   validatedManifest = null;

@@ -47,7 +47,7 @@ function clamp(val, min, max, fallback) {
 }
 
 /**
- * Handles finite or.
+ * Executes finite or.
  * @param {*} val - Val.
  * @param {string} fallback - Fallback.
  * @returns {number}

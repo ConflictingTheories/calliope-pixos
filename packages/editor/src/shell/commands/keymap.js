@@ -63,6 +63,9 @@ const INPUT_ALLOWED_GLOBAL_CHORDS = new Set([
   'meta+t',
 ]);
 
+/**
+ * KeymapRegistry class.
+ */
 export class KeymapRegistry {
   /**
    * Creates a new KeymapRegistry instance.

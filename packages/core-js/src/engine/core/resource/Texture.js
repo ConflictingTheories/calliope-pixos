@@ -81,6 +81,9 @@ export class Texture extends Loadable {
   }
 }
 
+/**
+ * ColorTexture class.
+ */
 export class ColorTexture extends Loadable {
   /**
    * Solid colour texture to use in engine

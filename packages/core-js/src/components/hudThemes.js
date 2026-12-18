@@ -440,7 +440,7 @@ export const HUD_THEME_OPTIONS = {
 };
 
 /**
- * Handles to px.
+ * Converts the input to px.
  * @param {number} val - Val.
  * @param {string} fallback - Fallback.
  * @returns {string}

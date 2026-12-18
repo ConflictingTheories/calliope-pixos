@@ -1,9 +1,9 @@
 {
-  "title": "Balamb Garden \u2014 SeeD Exam",
+  "title": "Balamb Garden — SeeD Exam",
   "version": "1.0.0",
   "format": "spritz",
   "formatVersion": "1.2.0",
-  "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute \u2014 not affiliated with any existing game franchise.",
+  "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute — not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
   "initialZones": [
     "balamb_garden"
@@ -211,7 +211,7 @@
     "cornerOrnament": "filigree",
     "headerDecoration": "flourish",
     "bgPattern": "weave",
-    "cursorSymbol": "\u25c6",
+    "cursorSymbol": "◆",
     "portraitStyle": "smooth",
     "portraitShape": "rounded"
   },
@@ -223,7 +223,13 @@
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.9,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "free-roam",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 3.5
+    }
   },
   "saveConfig": {
     "enabled": true,
@@ -243,7 +249,7 @@
   "genre": "Classic JRPG Academy & Trial",
   "menus": {
     "start": {
-      "title": "BALAMB GARDEN \u2014 SeeD EXAM",
+      "title": "BALAMB GARDEN — SeeD EXAM",
       "items": [
         {
           "label": "Begin SeeD Field Exam",
@@ -297,7 +303,7 @@
   "controls": {
     "Move": "WASD / Arrows",
     "Interact": "Space / E",
-    "Camera": "Q / E \u00b7 V",
+    "Camera": "Q / E · V",
     "Menu": "Esc / M"
   },
   "aestheticLineage": "Classic JRPG academies (fan tribute)",

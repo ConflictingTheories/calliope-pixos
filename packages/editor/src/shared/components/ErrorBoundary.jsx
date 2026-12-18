@@ -20,6 +20,9 @@ import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import './ErrorBoundary.css';
 
+/**
+ * ErrorBoundary class.
+ */
 export class ErrorBoundary extends React.Component {
   /**
    * Creates a new ErrorBoundary instance.
@@ -40,7 +43,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   /**
-   * Handles uncaught errors thrown by descendant components.
+   * Executes component did catch.
    * @param {Error} error - Error.
    * @param {Object} errorInfo - Error info.
    */

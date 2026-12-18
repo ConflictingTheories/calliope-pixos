@@ -72,13 +72,36 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       engine.renderManager?.camera?.zoom?.(Number(delta) || 0);
     },
     get_camera_yaw: () => engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0,
+    get_movement_config: () => {
+      const m = engine.spritz?.manifest?.settings?.movement || {};
+      const z = engine.spritz?.world?.currentZone?.movement || {};
+      return toLuaVal({
+        mode: (z.mode ?? m.mode) === 'free-roam' ? 'free-roam' : 'snap-to-tile',
+        basis: (z.basis ?? m.basis) === 'camera' ? 'camera' : 'tile',
+        diagonals: (z.diagonals ?? m.diagonals) !== false,
+        speed: Number(z.speed ?? m.speed) || 3.5,
+      });
+    },
     camera_move_relative: (dx = 0, dy = 0) => {
+      const m = engine.spritz?.manifest?.settings?.movement;
+      const z = engine.spritz?.world?.currentZone?.movement;
+      const basis = z?.basis ?? m?.basis ?? (m || z ? 'tile' : 'camera');
+      const diagonals = (z?.diagonals ?? m?.diagonals) !== false;
+      let ix = Number(dx) || 0;
+      let iy = Number(dy) || 0;
+      if (!diagonals && ix !== 0 && iy !== 0) {
+        if (Math.abs(ix) >= Math.abs(iy)) iy = 0;
+        else ix = 0;
+      }
+      if (basis === 'tile') {
+        return toLuaVal({ x: Math.round(ix), y: Math.round(iy), fx: ix, fy: iy });
+      }
       const yawDeg = engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0;
       const rad = (yawDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-      const wx = cos * dx + sin * dy;
-      const wy = -sin * dx + cos * dy;
+      const wx = cos * ix + sin * iy;
+      const wy = -sin * ix + cos * iy;
       return toLuaVal({ x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy });
     },
     set_atmosphere: cfgTbl => {

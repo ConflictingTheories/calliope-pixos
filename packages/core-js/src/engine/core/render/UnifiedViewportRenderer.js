@@ -104,10 +104,12 @@ export function createViewportState() {
     atlasSize: null,
     effectManager: null,
     effectAdapter: null,
+    lastPostRef: undefined,
     lastPostSig: null,
     shadowManager: null,
     shadowAdapter: null,
     shadowProgram: null,
+    shadowCacheKey: null,
     scratch: {
       positions: new Float32Array(3 * 6 * 6),
       normals: new Float32Array(3 * 6 * 6),
@@ -795,15 +797,18 @@ function syncViewportPostEffects(state, gl, resolvedAtmo, postProcessing) {
   }
 
   const pp = postProcessing && typeof postProcessing === 'object' ? postProcessing : null;
-  let sig = '';
-  try {
-    sig = pp ? JSON.stringify(pp) : '';
-  } catch {
-    sig = String(Date.now());
-  }
-  if (state.lastPostSig !== sig) {
-    state.lastPostSig = sig;
-    applyPostEffects(em, pp, resolvedAtmo, false);
+  if (state.lastPostRef !== pp) {
+    state.lastPostRef = pp;
+    let sig = '';
+    try {
+      sig = pp ? JSON.stringify(pp) : '';
+    } catch {
+      sig = String(Date.now());
+    }
+    if (state.lastPostSig !== sig) {
+      state.lastPostSig = sig;
+      applyPostEffects(em, pp, resolvedAtmo, false);
+    }
   }
 
   return em.activeEffects.length > 0;
@@ -845,18 +850,46 @@ function runViewportShadowPass(
       : rawShadows && typeof rawShadows === 'object'
         ? rawShadows
         : { enabled: true };
-  shadowMgr.configure(shadowCfg);
-  shadowAdapter.atmosphere = resolvedAtmo;
   const cols = cells[0]?.length || 16;
   const rows = cells.length || 16;
+  const sunDir = Array.isArray(resolvedAtmo.sunDirection)
+    ? resolvedAtmo.sunDirection.join(',')
+    : '';
+  const hasAnimatedObjects =
+    Array.isArray(objects) &&
+    modelMeshCache &&
+    objects.some(o => {
+      const m = modelMeshCache.get(o?.type);
+      return Boolean(m?.animations?.length > 0 && (o.animation || o.animationAutoplay !== false));
+    });
+  const shadowKey = hasAnimatedObjects
+    ? null
+    : `${sm.vertexCount}:${cols}x${rows}:${objects?.length || 0}:${sunDir}:${Boolean(shadowCfg.enabled)}:${shadowCfg.resolution || ''}:${shadowCfg.castFromTerrain !== false}:${shadowCfg.castFromObjects !== false}`;
+
+  if (
+    shadowKey &&
+    state.shadowCacheKey === shadowKey &&
+    state.shadowCacheDeps === sm.deps &&
+    state.shadowCacheObjects === objects &&
+    shadowMgr.passRenderedThisFrame
+  ) {
+    return;
+  }
+
+  shadowMgr.configure(shadowCfg);
+  shadowAdapter.atmosphere = resolvedAtmo;
   shadowAdapter.engine.spritz.world.currentZone = { size: [cols, rows], bounds: [0, 0] };
 
   if (shadowCfg.castFromTerrain === false && shadowCfg.castFromObjects === false) {
     shadowMgr.passRenderedThisFrame = false;
+    state.shadowCacheKey = null;
     return;
   }
 
   if (!shadowMgr.beginShadowPass()) return;
+  state.shadowCacheKey = shadowKey;
+  state.shadowCacheDeps = sm.deps;
+  state.shadowCacheObjects = objects;
 
   if (shadowCfg.castFromTerrain !== false) {
     shadowAdapter.uModelMat = IDENTITY_4;

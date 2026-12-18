@@ -25,7 +25,7 @@ const CELL_FILTERS = [
 ];
 
 /**
- * Handles classify cell.
+ * Executes classify cell.
  * @param {*} attr - Attr.
  * @returns {Array<any>}
  */

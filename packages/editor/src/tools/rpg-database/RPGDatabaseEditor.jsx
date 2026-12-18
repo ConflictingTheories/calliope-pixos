@@ -171,7 +171,7 @@ const TABLE_SCHEMAS = {
 };
 
 /**
- * Handles detect table key.
+ * Executes detect table key.
  * @param {string} filePath - File path.
  * @param {*} initialData - Initial data.
  * @returns {string}

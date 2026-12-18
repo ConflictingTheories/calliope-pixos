@@ -27,8 +27,8 @@ vi.mock('../../monacoSetup.js', () => ({
 }));
 
 import CutscenePlayer from '../../tools/cutscene-tool/CutscenePlayer.jsx';
-import SkyboxEditor from '../SkyboxEditor.jsx';
-import ShaderEditor from '../ShaderEditor.jsx';
+import SkyboxEditor from '../../tools/skybox-editor/SkyboxEditor.jsx';
+import ShaderEditor from '../../tools/shader-editor/ShaderEditor.jsx';
 import GeometryEditor3D, { buildParametricShape } from '../../tools/geometry-editor/GeometryEditor3D.jsx';
 import TileEditor from '../../tools/tile-editor/index.jsx';
 

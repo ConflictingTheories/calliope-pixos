@@ -149,7 +149,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
   }
 
   /**
-   * Handles matches.
+   * Executes matches.
    * @param {Object} state - State.
    * @returns {boolean}
    */
@@ -170,7 +170,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
   }
 
   /**
-   * Handles the value.
+   * Executes on.
    * @param {Function} listener - Listener.
    * @returns {Function}
    */

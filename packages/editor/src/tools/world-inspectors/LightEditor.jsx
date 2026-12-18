@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Modal } from '@pixospritz/ui';
-import { useConfirm } from '../shared/hooks/useConfirm.jsx';
+import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 
 /**
  * LightEditor: place and configure point lights in the scene.

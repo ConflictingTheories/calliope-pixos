@@ -71,6 +71,9 @@ function isBrowserStorageAvailable() {
   return typeof localStorage !== 'undefined' && localStorage !== null;
 }
 
+/**
+ * TrophyManager class.
+ */
 export default class TrophyManager {
   /**
    * @param {object|null} engine - Engine reference (optional; used for future hooks).
@@ -244,7 +247,7 @@ export default class TrophyManager {
   }
 
   /**
-   * Handles state for.
+   * Executes state for.
    * @param {*} def - Def.
    * @returns {{ def: any, unlocked: boolean, unlockedAt: null }}
    */
@@ -258,7 +261,7 @@ export default class TrophyManager {
   // ---------------------------------------------------------------
 
   /**
-   * Handles storage key.
+   * Executes storage key.
    * @returns {*}
    */
   _storageKey() {
@@ -266,7 +269,7 @@ export default class TrophyManager {
   }
 
   /**
-   * Handles persist.
+   * Executes persist.
    */
   _persist() {
     const unlockedObj = Object.fromEntries(this.unlocked);
@@ -319,7 +322,7 @@ export default class TrophyManager {
   }
 
   /**
-   * Handles schedule sync.
+   * Executes schedule sync.
    */
   _scheduleSync() {
     if (this._syncTimer) clearTimeout(this._syncTimer);

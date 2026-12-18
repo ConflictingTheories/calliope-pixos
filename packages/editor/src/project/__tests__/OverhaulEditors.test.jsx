@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import JSZip from 'jszip';
-import NetworkEditor from '../NetworkEditor.jsx';
+import NetworkEditor from '../../tools/world-inspectors/NetworkEditor.jsx';
 import MenuEditor, { normalizeMenusDocument } from '../../tools/menu-editor/MenuEditor.jsx';
 import { NewFileDialog } from '../../zip-manager/NewFileDialog.jsx';
 import { ExportDialog } from '../../zip-manager/ExportDialog.jsx';

@@ -204,7 +204,7 @@ export function addPortal(zone, sprites, x, y) {
 }
 
 /**
- * Handles select tile.
+ * Executes on select tile.
  * @param {Zone} zone - Zone.
  * @param {number} row - Row.
  * @param {*} cell - Cell.
@@ -275,7 +275,7 @@ export async function moveSprite(zone, id, location, running = false) {
 }
 
 /**
- * Handles sprite dialogue.
+ * Executes sprite dialogue.
  * @param {Zone} zone - Zone.
  * @param {string} id - ID.
  * @param {*} dialogue - Dialogue.

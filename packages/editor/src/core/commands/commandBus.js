@@ -181,7 +181,7 @@ export class CommandBus {
   }
 
   /**
-   * Handles the value.
+   * Executes on.
    * @param {Event} event - Event.
    * @param {Function} fn - Fn.
    * @returns {Function}
@@ -213,7 +213,7 @@ export class CommandBus {
   }
 
   /**
-   * Handles ctx.
+   * Executes ctx.
    * @returns {{ store: any, services: any }}
    */
   ctx() {
@@ -440,7 +440,7 @@ export class CommandBus {
   }
 
   /**
-   * Handles peek undo timestamp.
+   * Executes peek undo timestamp.
    * @returns {number}
    */
   peekUndoTimestamp() {
@@ -449,7 +449,7 @@ export class CommandBus {
   }
 
   /**
-   * Handles peek redo timestamp.
+   * Executes peek redo timestamp.
    * @returns {number}
    */
   peekRedoTimestamp() {

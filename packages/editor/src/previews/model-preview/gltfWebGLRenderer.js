@@ -158,7 +158,7 @@ function readAccessor(json, buffers, accessorIndex) {
 }
 
 /**
- * Handles accessor to float32.
+ * Executes accessor to float32.
  * @param {Record<string, any>} json - JSON.
  * @param {Array<Uint8Array|null>} buffers - Buffers.
  * @param {number} accessorIndex - Accessor index.

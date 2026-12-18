@@ -388,6 +388,36 @@
         },
         "language": {
           "type": "string"
+        },
+        "movement": {
+          "type": "object",
+          "description": "Default player avatar movement mode, direction basis, diagonal support, and speed.",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["snap-to-tile", "free-roam"],
+              "default": "snap-to-tile",
+              "description": "'snap-to-tile' locks movement to grid tiles; 'free-roam' enables smooth continuous sub-tile movement."
+            },
+            "basis": {
+              "type": "string",
+              "enum": ["tile", "camera"],
+              "default": "tile",
+              "description": "'tile' keeps arrows/WASD aligned with the tile grid; 'camera' rotates movement relative to camera yaw."
+            },
+            "diagonals": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow 8-directional diagonal movement and facing."
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 20,
+              "default": 3.5,
+              "description": "Movement speed in tiles per second (used directly in free-roam and to scale snap-to-tile step time)."
+            }
+          }
         }
       }
     },

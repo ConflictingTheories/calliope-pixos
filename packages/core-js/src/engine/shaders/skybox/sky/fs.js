@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 /**
- * Handles fs.
+ * Executes fs.
  * @returns {string}
  */
 export default function fs() {

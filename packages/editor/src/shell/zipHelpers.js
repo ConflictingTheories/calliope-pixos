@@ -36,7 +36,7 @@ export const getZipEntries = zipFs => {
 };
 
 /**
- * Handles strip map sidecars.
+ * Executes strip map sidecars.
  * @param {*} mapObj - Map OBJ.
  * @returns {Record<string, any>}
  */
@@ -103,7 +103,7 @@ export const toLightEditor = light => {
 };
 
 /**
- * Handles to map light.
+ * Converts the input to map light.
  * @param {PointLight} light - Light.
  * @param {*} [baseLight] - Base light.
  * @returns {Record<string, any>}

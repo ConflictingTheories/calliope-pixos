@@ -1,5 +1,5 @@
 import { fetchSkyboxShaderFiles } from 'pixospritz-core/engine/core/render/shaders.js';
-import { createPxslPreview } from './shaderPreview.js';
+import { createPxslPreview } from '../shader-editor/shaderPreview.js';
 
 /**
  * Creates fallback cubemap.
@@ -145,17 +145,39 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
   let autoSpin = true;
   let rafId = 0;
   let destroyed = false;
+  let cachedW = canvas.width || 480;
+  let cachedH = canvas.height || 260;
   const startedAt = performance.now();
 
-  const render = now => {
-    if (destroyed) return;
+  const syncSize = () => {
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width || canvas.width || 480));
-    const h = Math.max(1, Math.round(rect.height || canvas.height || 260));
+    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round((rect.width || 480) * dpr));
+    const h = Math.max(1, Math.round((rect.height || 260) * dpr));
+    cachedW = w;
+    cachedH = h;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
+  };
+  syncSize();
+  const resizeObserver =
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => syncSize()) : null;
+  resizeObserver?.observe(canvas);
+
+  const shouldPause = () =>
+    Boolean(
+      (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+        (typeof document !== 'undefined' && document.hidden) ||
+        (typeof canvas.closest === 'function' && canvas.closest('[hidden]'))
+    );
+
+  const render = now => {
+    rafId = 0;
+    if (destroyed || shouldPause()) return;
+    const w = cachedW;
+    const h = cachedH;
     gl.viewport(0, 0, w, h);
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -183,7 +205,21 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
     rafId = requestAnimationFrame(render);
   };
 
-  rafId = requestAnimationFrame(render);
+  const syncPause = () => {
+    if (destroyed) return;
+    if (shouldPause()) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (!rafId) {
+      rafId = requestAnimationFrame(render);
+    }
+  };
+
+  if (typeof window !== 'undefined') window.addEventListener('pixos:playtest-active', syncPause);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', syncPause);
+  syncPause();
 
   return {
     setCamera(nextYaw, nextPitch) {
@@ -193,6 +229,11 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
     },
     destroy() {
       destroyed = true;
+      resizeObserver?.disconnect();
+      if (typeof window !== 'undefined')
+        window.removeEventListener('pixos:playtest-active', syncPause);
+      if (typeof document !== 'undefined')
+        document.removeEventListener('visibilitychange', syncPause);
       if (rafId) cancelAnimationFrame(rafId);
       try {
         gl.deleteProgram(program);

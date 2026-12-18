@@ -36,7 +36,7 @@ function pushTrimmed(entries, index, snapshot, maxHistory) {
 }
 
 /**
- * Handles history reducer.
+ * Executes history reducer.
  * @param {{ hasDraft?: boolean, draft?: any, entries?: any, index?: number }} state - State.
  * @param {string} action - Action.
  * @returns {{ entries: Array<any>, index: number, draft: undefined, hasDraft: boolean }|{ draft: any, hasDraft: boolean }|{ entries: any, index: number, draft: undefined, hasDraft: boolean }}

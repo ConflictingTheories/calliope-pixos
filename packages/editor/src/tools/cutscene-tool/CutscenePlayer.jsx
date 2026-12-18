@@ -65,7 +65,7 @@ function getVfxPalette(preset) {
 }
 
 /**
- * Handles generate placeholder.
+ * Executes generate placeholder.
  * @param {string} name - Name.
  * @param {string} [color] - Color.
  * @returns {string}
@@ -78,7 +78,7 @@ function generatePlaceholder(name, color = '#112430') {
 }
 
 /**
- * Handles generate backdrop placeholder.
+ * Executes generate backdrop placeholder.
  * @param {string} name - Name.
  * @returns {string}
  */
@@ -657,7 +657,7 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Handles wait stage input.
+     * Executes wait stage input.
      * @returns {Promise}
      */
     function waitStageInput() {
@@ -1031,7 +1031,7 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Handles internal play.
+     * Executes internal play.
      * @param {{ forExport?: boolean, onStepProgress?: Function }} [options] - Options object.
      * @returns {Promise<void>}
      */
@@ -1068,7 +1068,7 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Handles internal stop.
+     * Executes internal stop.
      */
     function internalStop() {
       stopFlag.current = true;
@@ -1081,7 +1081,7 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Handles internal skip.
+     * Executes internal skip.
      */
     function internalSkip() {
       stopFlag.current = true;
@@ -1101,7 +1101,7 @@ const CutscenePlayer = forwardRef(
     // Video Export Functionality (drives canonical PxcPlayer in auto-advance mode)
     // ==========================================================================
     /**
-     * Handles internal export.
+     * Executes internal export.
      * @returns {Promise<Promise|Object|null>}
      */
     async function internalExport() {

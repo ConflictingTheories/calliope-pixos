@@ -298,7 +298,7 @@ export default class UnitDatabase {
   }
 
   /**
-   * Handles exp for next level.
+   * Executes exp for next level.
    * @param {number} level - Level.
    * @returns {number}
    */
@@ -346,7 +346,7 @@ export default class UnitDatabase {
   }
 
   /**
-   * Handles serialize.
+   * Executes serialize.
    * @returns {{ schema: Record<string, any>, currency: any, modifiers: Record<string, any>, party: any }}
    */
   serialize() {
@@ -367,7 +367,7 @@ export default class UnitDatabase {
   }
 
   /**
-   * Handles deserialize.
+   * Executes deserialize.
    * @param {{ schema?: Record<string, any>, currency?: any, modifiers?: any, party?: any }} data - Data.
    */
   deserialize(data) {

@@ -173,7 +173,7 @@ export default class World {
   }
 
   /**
-   * Handles remote avatars.
+   * Executes remote avatars.
    * @returns {*}
    */
   get remoteAvatars() {
@@ -992,7 +992,7 @@ export default class World {
   };
 
   /**
-   * Handles outer tick logic for events and zones.
+   * Executes tick outer.
    * @param {number} time - The current time.
    */
   tickOuter = time => {

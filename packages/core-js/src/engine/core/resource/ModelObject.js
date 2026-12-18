@@ -58,6 +58,9 @@ function resolveModelScale(norm, reqScale) {
   };
 }
 
+/**
+ * ModelObject class.
+ */
 export default class ModelObject extends Loadable {
   /**
    * 3D Model Objects

@@ -248,8 +248,12 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
       resize();
       viewer.renderFrame({ transparent: false });
     };
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    resizeObserver?.observe(canvas);
     window.addEventListener('resize', onResize);
     return () => {
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', onResize);
       viewer.dispose();
       if (viewerRef.current === viewer) viewerRef.current = null;
@@ -283,7 +287,17 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
     let last = performance.now();
     let lastUiSync = 0;
     let t = currentTimeRef.current;
+    const shouldPause = () =>
+      Boolean(
+        (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
+          (typeof document !== 'undefined' && document.hidden) ||
+          (typeof canvasRef.current?.closest === 'function' &&
+            canvasRef.current.closest('[hidden]'))
+      );
+
     const tick = now => {
+      rafId = 0;
+      if (shouldPause()) return;
       const dt = Math.min(MAX_FRAME_DT_SEC, (now - last) / 1000);
       last = now;
       if (playing && clips.length > 0) {
@@ -307,8 +321,27 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
       v.renderFrame({ transparent: false });
       rafId = requestAnimationFrame(tick);
     };
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+
+    const syncPause = () => {
+      if (shouldPause()) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        last = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener('pixos:playtest-active', syncPause);
+    document.addEventListener('visibilitychange', syncPause);
+    syncPause();
+    return () => {
+      window.removeEventListener('pixos:playtest-active', syncPause);
+      document.removeEventListener('visibilitychange', syncPause);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [playing, autoRotate, speed, activeClip, clips.length]);
 
   const resetCamera = () => {

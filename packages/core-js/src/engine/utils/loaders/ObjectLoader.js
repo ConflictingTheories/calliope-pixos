@@ -17,6 +17,9 @@ import RemotePackage from '../RemotePackage.js';
 import { debug } from '../debugLogger.js';
 
 //helps load models
+/**
+ * ObjectLoader class.
+ */
 export class ObjectLoader {
   /**
    * Creates a new ObjectLoader instance.

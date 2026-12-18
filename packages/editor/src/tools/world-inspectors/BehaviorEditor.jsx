@@ -14,7 +14,7 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
-import { VfxPicker } from '../shared/components/VfxPicker.jsx';
+import { VfxPicker } from '../../shared/components/VfxPicker.jsx';
 
 /**
  * BehaviorEditor: attach behaviors, declarative VFX hooks, and scripts to scene objects visually.

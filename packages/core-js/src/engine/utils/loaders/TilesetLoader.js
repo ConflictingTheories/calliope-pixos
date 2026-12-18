@@ -17,6 +17,9 @@ import Resources from '../resources.js';
 import RemotePackage from '../RemotePackage.js';
 
 // Helps Loads New Tileset Instance
+/**
+ * TilesetLoader class.
+ */
 export class TilesetLoader {
   /**
    * Creates a new TilesetLoader instance.

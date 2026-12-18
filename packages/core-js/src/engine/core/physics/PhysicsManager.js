@@ -36,7 +36,7 @@ function getCylinderBounds(body) {
 }
 
 /**
- * Handles cylinders intersect.
+ * Executes cylinders intersect.
  * @param {*} cA - C a.
  * @param {Function} cB - C b.
  * @returns {boolean}

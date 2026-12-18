@@ -73,7 +73,7 @@ function getMimeType(filePath) {
 }
 
 /**
- * Handles safe resolve.
+ * Executes safe resolve.
  * @param {*} baseDir - Base dir.
  * @param {string} relPath - Rel path.
  * @returns {string|null}
@@ -88,7 +88,7 @@ function safeResolve(baseDir, relPath) {
 }
 
 /**
- * Handles serve file.
+ * Executes import.
  * @param {import('http').IncomingMessage} req - Req.
  * @param {import('http').ServerResponse} res - Res.
  * @param {string} filePath - File path.

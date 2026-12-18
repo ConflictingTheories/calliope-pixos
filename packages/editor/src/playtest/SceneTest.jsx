@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debugLogger.js';
+import { minecraftia } from 'pixospritz-core/engine/core/hud/index.js';
 import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normalizePointerEvent.js';
 import PlaytestDevTools from './PlaytestDevTools.jsx';
@@ -208,8 +209,13 @@ export default function SceneTest({
   const [federatedNotice, setFederatedNotice] = useState(null);
   const [engineInstance, setEngineInstance] = useState(null);
   const engineRef = useRef(null);
+  const playerRef = useRef(null);
   const runtimeZipRef = useRef(null);
   const disposeRef = useRef(null);
+  const spawnOverrideRef = useRef(spawnOverride);
+  spawnOverrideRef.current = spawnOverride;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   const effectiveModeFromState = activeMode === '__map_default__' ? '' : activeMode || mode || '';
   const stageCanvasKey = `${runKey}:${scope}:${activeMapId || mapId || ''}:${activeMode}`;
@@ -386,18 +392,49 @@ export default function SceneTest({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
+  const handleStageKeyEvent = useCallback(e => {
+    try {
+      playerRef.current?.onKeyEvent?.(e.nativeEvent || e);
+    } catch {
+      // swallow until engine initialized
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     let errored = false;
     let resizeObserver = null;
     let localEngine = null;
     let disposed = false;
+    const hudElForCleanup = hudRef.current;
+
+    const onPointerEvent = e => {
+      try {
+        const hudCanvas = hudRef.current;
+        const adjusted = normalizePointerEvent(e, hudCanvas);
+        if (adjusted && playerRef.current?.onTouchEvent) {
+          playerRef.current.onTouchEvent(adjusted);
+        }
+      } catch {
+        // swallow until engine initialized
+      }
+    };
 
     const teardownLocalEngine = () => {
       if (disposed) return;
       disposed = true;
       resizeObserver?.disconnect();
       resizeObserver = null;
+      if (hudElForCleanup) {
+        hudElForCleanup.removeEventListener('touchstart', onPointerEvent);
+        hudElForCleanup.removeEventListener('touchmove', onPointerEvent);
+        hudElForCleanup.removeEventListener('touchend', onPointerEvent);
+        hudElForCleanup.removeEventListener('touchcancel', onPointerEvent);
+        hudElForCleanup.removeEventListener('mousedown', onPointerEvent);
+        hudElForCleanup.removeEventListener('mouseup', onPointerEvent);
+        hudElForCleanup.removeEventListener('mousemove', onPointerEvent);
+      }
+      playerRef.current = null;
       if (localEngine) {
         try {
           if (localEngine.requestId) {
@@ -420,7 +457,31 @@ export default function SceneTest({
     };
 
     /**
-     * Initializes the instance.
+     * Best-effort loads the canonical minecraftia HUD font (matching Console WebGLView).
+     * @returns {Promise<void>}
+     */
+    async function loadHudFont() {
+      if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+        return;
+      }
+      const candidates = [
+        minecraftia,
+        new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)'),
+        new FontFace('minecraftia', 'url(/console/pixospritz/font/minecraftia.ttf)'),
+      ].filter(Boolean);
+      for (const face of candidates) {
+        try {
+          await face.load();
+          document.fonts.add(face);
+          return;
+        } catch {
+          // try next candidate
+        }
+      }
+    }
+
+    /**
+     * Initializes the Studio playtest engine instance with full Console parity.
      * @returns {Promise<void>}
      */
     async function init() {
@@ -439,12 +500,13 @@ export default function SceneTest({
         const [{ default: GLEngine }, { default: SpritzPlayer }] = await Promise.all([
           import('pixospritz-core/engine/core/index.js'),
           import('pixospritz-core/spritz/player.js'),
+          loadHudFont(),
         ]);
 
         if (cancelled) return;
 
-        const width = canvas.clientWidth || canvas.width || 960;
-        const height = canvas.clientHeight || canvas.height || 600;
+        const width = canvas.clientWidth || canvas.width || 1280;
+        const height = canvas.clientHeight || canvas.height || 720;
         canvas.width = width;
         canvas.height = height;
         const hudCanvas = hudRef.current;
@@ -463,11 +525,12 @@ export default function SceneTest({
           if (!cancelled) {
             setError(err?.message || String(err));
             setStatus('error');
-            onError?.(err);
+            onErrorRef.current?.(err);
           }
         };
 
         const player = new SpritzPlayer();
+        playerRef.current = player;
 
         let runtimeZip = createLiveZipAdapter(zip);
         if (!runtimeZip && zip && typeof zip.file !== 'function') {
@@ -568,10 +631,11 @@ export default function SceneTest({
         }
 
         // Play-from-Here: spawn avatar at selected cell if spawnOverride was provided
+        const activeSpawn = spawnOverrideRef.current;
         if (
-          spawnOverride &&
-          typeof spawnOverride.x === 'number' &&
-          typeof spawnOverride.y === 'number'
+          activeSpawn &&
+          typeof activeSpawn.x === 'number' &&
+          typeof activeSpawn.y === 'number'
         ) {
           const world = engine.spritz?.world;
           const zone = world?.currentZone;
@@ -582,9 +646,9 @@ export default function SceneTest({
             zone?.spriteList?.find(s => s?.bindCamera) ||
             zone?.spriteList?.[0];
           if (avatar?.pos) {
-            avatar.pos.x = spawnOverride.x;
-            avatar.pos.y = spawnOverride.y;
-            const hz = spawnOverride.z ?? zone?.getHeight?.(spawnOverride.x, spawnOverride.y);
+            avatar.pos.x = activeSpawn.x;
+            avatar.pos.y = activeSpawn.y;
+            const hz = activeSpawn.z ?? zone?.getHeight?.(activeSpawn.x, activeSpawn.y);
             if (typeof hz === 'number' && !Number.isNaN(hz)) avatar.pos.z = hz;
             engine.renderManager?.camera?.setTarget?.({
               x: avatar.pos.x,
@@ -592,6 +656,17 @@ export default function SceneTest({
               z: avatar.pos.z,
             });
           }
+        }
+
+        // Wire native pointer & touch listeners matching Console WebGLView
+        if (hudCanvas) {
+          hudCanvas.addEventListener('touchstart', onPointerEvent, { passive: false });
+          hudCanvas.addEventListener('touchmove', onPointerEvent, { passive: false });
+          hudCanvas.addEventListener('touchend', onPointerEvent, { passive: false });
+          hudCanvas.addEventListener('touchcancel', onPointerEvent, { passive: false });
+          hudCanvas.addEventListener('mousedown', onPointerEvent, { passive: false });
+          hudCanvas.addEventListener('mouseup', onPointerEvent, { passive: false });
+          hudCanvas.addEventListener('mousemove', onPointerEvent, { passive: false });
         }
 
         // Sync WebGL + HUD canvas dimensions and start the main game loop.
@@ -611,6 +686,7 @@ export default function SceneTest({
             });
           });
           resizeObserver.observe(canvas);
+          if (hudCanvas) resizeObserver.observe(hudCanvas);
         }
         setEngineInstance(engine);
         engine.render();
@@ -626,7 +702,7 @@ export default function SceneTest({
           setEngineInstance(null);
           setError(e?.message || String(e));
           setStatus('error');
-          onError?.(e);
+          onErrorRef.current?.(e);
         }
       }
     }
@@ -641,7 +717,7 @@ export default function SceneTest({
       setEngineInstance(null);
       window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
     };
-  }, [activeMapId, activeMode, mapId, mode, scope, spawnOverride, zip, runKey]);
+  }, [activeMapId, activeMode, mapId, mode, scope, zip, runKey]);
 
   // Live hot-reload of .pxs, .pxc, and data/*.json edits without tearing down WebGL
   const handleHotReload = useCallback(async (filePath = null, content = null) => {
@@ -875,6 +951,9 @@ export default function SceneTest({
           )}
           <div
             ref={stageRef}
+            tabIndex={-1}
+            onKeyDownCapture={handleStageKeyEvent}
+            onKeyUpCapture={handleStageKeyEvent}
             className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : ''}`}
             style={{
               display: status === 'error' ? 'none' : undefined,
@@ -892,38 +971,17 @@ export default function SceneTest({
               key={`gl:${stageCanvasKey}`}
               ref={canvasRef}
               className="ps-scene-test-canvas"
-              width={960}
-              height={600}
+              width={1280}
+              height={720}
             />
             <canvas
               key={`hud:${stageCanvasKey}`}
               ref={hudRef}
               tabIndex={0}
               className="ps-scene-test-canvas ps-scene-test-hud"
-              width={960}
-              height={600}
+              width={1280}
+              height={720}
               onClick={handleHudAltClick}
-              onTouchStart={e => {
-                const eng = engineRef.current;
-                if (!eng?.inputManager?.mouse) return;
-                eng.inputManager.mouse.mouseEvent(
-                  normalizePointerEvent(e, hudRef.current, 'mousedown')
-                );
-              }}
-              onTouchMove={e => {
-                const eng = engineRef.current;
-                if (!eng?.inputManager?.mouse) return;
-                eng.inputManager.mouse.mouseEvent(
-                  normalizePointerEvent(e, hudRef.current, 'mousemove')
-                );
-              }}
-              onTouchEnd={e => {
-                const eng = engineRef.current;
-                if (!eng?.inputManager?.mouse) return;
-                eng.inputManager.mouse.mouseEvent(
-                  normalizePointerEvent(e, hudRef.current, 'mouseup')
-                );
-              }}
               style={{
                 touchAction: 'none',
                 cursor: 'pointer',

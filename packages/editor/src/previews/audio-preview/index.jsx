@@ -36,7 +36,7 @@ const formatDuration = seconds => {
 };
 
 /**
- * Handles derive metadata from content.
+ * Executes derive metadata from content.
  * @param {React.ReactNode} content - Content.
  * @param {number} [byteLength] - Byte length.
  * @returns {Record<string, any>|{ format: string, sizeBytes: any, sizeLabel: string }}

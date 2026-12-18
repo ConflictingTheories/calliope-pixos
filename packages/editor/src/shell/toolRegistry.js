@@ -18,7 +18,7 @@
 import React from 'react';
 
 /**
- * Handles define tool.
+ * Executes importer.
  * @typedef {Object} ToolDefinition
  * @property {string} id
  * @property {string} title
@@ -84,7 +84,7 @@ export const TOOLS = [
   defineTool({
     id: 'world-overview',
     title: 'World Overview',
-    load: () => import('../components/ProjectOverview.jsx'),
+    load: () => import('../project/ProjectOverview.jsx'),
     matches: () => false,
     chunk: 'tool-overview',
   }),
@@ -218,7 +218,7 @@ export const TOOLS = [
   defineTool({
     id: 'mode-editor',
     title: 'Mode Editor',
-    load: () => import('../components/ModeEditor.jsx'),
+    load: () => import('../tools/mode-editor/ModeEditor.jsx'),
     matches: n =>
       /(?:^|\/)modes\/(?:[^/]+\/)?[^/]+\.json$/i.test(n) || /(?:^|\/)modes\.json$/i.test(n),
     chunk: 'tool-mode',
@@ -226,7 +226,7 @@ export const TOOLS = [
   defineTool({
     id: 'skybox-editor',
     title: 'Skybox Presets',
-    load: () => import('../components/SkyboxEditor.jsx'),
+    load: () => import('../tools/skybox-editor/SkyboxEditor.jsx'),
     matches: () => false,
     chunk: 'tool-skybox',
   }),
@@ -240,21 +240,21 @@ export const TOOLS = [
   defineTool({
     id: 'shader-editor',
     title: 'Shader Editor',
-    load: () => import('../components/ShaderEditor.jsx'),
+    load: () => import('../tools/shader-editor/ShaderEditor.jsx'),
     matches: n => /\.(?:pxsl|glsl|vert|frag)$/i.test(n),
     chunk: 'tool-shader',
   }),
   defineTool({
     id: 'network-editor',
     title: 'Network Editor',
-    load: () => import('../components/NetworkEditor.jsx'),
+    load: () => import('../tools/world-inspectors/NetworkEditor.jsx'),
     matches: n => /(?:^|\/)network\.json$/i.test(n),
     chunk: 'tool-network',
   }),
   defineTool({
     id: 'update-tracker',
     title: 'Update Tracker',
-    load: () => import('../components/UpdateTracker.jsx'),
+    load: () => import('../project/UpdateTracker.jsx'),
     matches: () => false,
     chunk: 'tool-updates',
   }),

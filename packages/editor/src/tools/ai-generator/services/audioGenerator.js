@@ -187,7 +187,7 @@ function encodePcm16Wav(samples, sampleRate) {
 }
 
 /**
- * Handles midi to hz.
+ * Executes midi to hz.
  * @param {number} midi - Midi.
  * @returns {number}
  */

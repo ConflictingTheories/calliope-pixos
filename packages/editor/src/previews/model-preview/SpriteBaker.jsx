@@ -52,7 +52,7 @@ import {
 import './SpriteBaker.css';
 
 /**
- * Handles canvas to blob.
+ * Executes canvas to blob.
  * @param {HTMLCanvasElement} canvas - Canvas.
  * @returns {Promise}
  */

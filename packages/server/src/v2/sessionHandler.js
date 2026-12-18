@@ -18,6 +18,9 @@ export const SessionRoles = {
   SPECTATOR: 'spectator',
 };
 
+/**
+ * SessionHandler class.
+ */
 export default class SessionHandler {
   /**
    * @param {import('./clientManager.js').default} clientManager
@@ -193,7 +196,7 @@ export default class SessionHandler {
   }
 
   /**
-   * Handles end session.
+   * Executes end session.
    * @param {string} sessionId - Session ID.
    * @param {*} reason - Reason.
    */
@@ -298,7 +301,7 @@ export default class SessionHandler {
   }
 
   /**
-   * Handles broadcast to session.
+   * Executes broadcast to session.
    * @param {string} sessionId - Session ID.
    * @param {string} message - Message.
    * @param {string} [excludeClientId] - Exclude client ID.

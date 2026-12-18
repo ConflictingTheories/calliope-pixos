@@ -1246,7 +1246,7 @@ export default class EffectManager {
   }
 
   /**
-   * Handles resize events by recreating framebuffers.
+   * Executes handle resize.
    * @param {number} width - Width.
    * @param {number} height - Height.
    */

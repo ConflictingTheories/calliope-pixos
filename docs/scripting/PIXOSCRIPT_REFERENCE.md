@@ -191,7 +191,8 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.camera_cycle_pitch()`                                                                       | Cycles through tactical, high-elevation, and dramatic camera pitch presets.                          |
 | `pixos.camera_focus(target: string \| table, opts?: table)`                                        | Smoothly focuses the camera on a sprite ID or {x, y, z} coordinate.                                  |
 | `pixos.camera_hd2d_preset()`                                                                       | Configures the camera with the 2.5HD diorama projection (FOV 26°, dist 26).                          |
-| `pixos.camera_move_relative(dx?: number, dy?: number)`                                             | Converts screen-relative (dx, dy) movement into camera-yaw-aligned world offsets.                    |
+| `pixos.get_movement_config()`                                                                      | Returns the active movement configuration `{ mode, basis, diagonals, speed }` from zone/manifest.    |
+| `pixos.camera_move_relative(dx?: number, dy?: number)`                                             | Converts input (dx, dy) according to active movement basis (`tile` or `camera`) and `diagonals`.     |
 | `pixos.camera_orbit(dYaw?: number, dPitch?: number)`                                               | Orbits the camera by delta yaw and pitch angles in degrees.                                          |
 | `pixos.camera_pan(dx?: number, dy?: number)`                                                       | Pans the camera focus target by screen-relative (dx, dy) offsets.                                    |
 | `pixos.camera_pop_cutaway(durationMs?: number)`                                                    | Restores the previous tactical camera from the cutaway stack.                                        |

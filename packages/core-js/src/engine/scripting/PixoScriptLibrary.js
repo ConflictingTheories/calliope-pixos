@@ -56,6 +56,9 @@ function normalizeKeyName(key) {
   return KEY_NAME_ALIASES[lower] || key;
 }
 
+/**
+ * PixoScriptLibrary class.
+ */
 export default class PixoScriptLibrary {
   /**
    * Constructor

@@ -38,6 +38,9 @@ function estimateBytes(entry) {
   }
 }
 
+/**
+ * CommandHistory class.
+ */
 export class CommandHistory {
   /**
    * @param {{byteCap?: number, coalesceWindowMs?: number}} [options]
@@ -54,7 +57,7 @@ export class CommandHistory {
   }
 
   /**
-   * Handles change.
+   * Executes on change.
    * @param {Function} fn - Fn.
    * @returns {Function}
    */
@@ -64,14 +67,14 @@ export class CommandHistory {
   }
 
   /**
-   * Handles notify.
+   * Executes notify.
    */
   _notify() {
     for (const fn of [...this.listeners]) fn({ canUndo: this.canUndo, canRedo: this.canRedo });
   }
 
   /**
-   * Handles evict.
+   * Executes evict.
    */
   _evict() {
     while (this.undoStack.length > 0 && this.usedBytes > this.byteCap) {
@@ -167,7 +170,7 @@ export class CommandHistory {
     return this.redoStack.length > 0;
   }
   /**
-   * Handles depth.
+   * Executes depth.
    * @returns {number}
    */
   get depth() {

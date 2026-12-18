@@ -104,7 +104,13 @@
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "grid",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 3.5
+    }
   },
   "saveConfig": {
     "enabled": true,
@@ -208,7 +214,7 @@
     "Tactics": "Click / Enter",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Final Fantasy Tactics \u00b7 Sword of Mana \u00b7 Chrono Trigger \u00b7 Growlanser",
+  "aestheticLineage": "Final Fantasy Tactics · Sword of Mana · Chrono Trigger · Growlanser",
   "id": "verdant-sanctum",
   "universe": {
     "id": "pixospritz-festival",

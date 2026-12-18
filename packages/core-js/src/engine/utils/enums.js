@@ -29,16 +29,23 @@ function degToRad(degrees) {
 }
 
 // Directions enumeration & methods
+const OCTANTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
 export const Direction = {
   None: 0, //0000
   Right: 1, //0001
   Up: 2, //0010
   Left: 4, //0100
   Down: 8, //1000
+  UpRight: 3, //0011 (NE)
+  UpLeft: 6, //0110 (NW)
+  DownRight: 9, //1001 (SE)
+  DownLeft: 12, //1100 (SW)
   All: 15, //1111
 
   /**
-   * Normalizes numeric bitmasks or cardinal/relative string names into a canonical Direction bitmask.
+   * Normalizes numeric bitmasks or cardinal/intercardinal string names into a canonical Direction bitmask.
+   * Preserves all 8 directions (N, NE, E, SE, S, SW, W, NW).
    * @param {number|string} dir
    * @returns {number}
    */
@@ -47,65 +54,100 @@ export const Direction = {
     if (typeof dir !== 'string') return Direction.Down;
     const key = dir.trim().toLowerCase();
     switch (key) {
-      case 'e':
-      case 'east':
-      case 'right':
-      case 'se':
-        return Direction.Right;
-      case 'w':
-      case 'west':
-      case 'left':
-      case 'nw':
-        return Direction.Left;
       case 'n':
       case 'north':
       case 'up':
-      case 'ne':
         return Direction.Up;
+      case 'ne':
+      case 'northeast':
+      case 'upright':
+        return Direction.Up | Direction.Right;
+      case 'e':
+      case 'east':
+      case 'right':
+        return Direction.Right;
+      case 'se':
+      case 'southeast':
+      case 'downright':
+        return Direction.Down | Direction.Right;
       case 's':
       case 'south':
       case 'down':
-      case 'sw':
         return Direction.Down;
+      case 'sw':
+      case 'southwest':
+      case 'downleft':
+        return Direction.Down | Direction.Left;
+      case 'w':
+      case 'west':
+      case 'left':
+        return Direction.Left;
+      case 'nw':
+      case 'northwest':
+      case 'upleft':
+        return Direction.Up | Direction.Left;
       default:
         return Direction.Down;
     }
   },
 
+  /**
+   * Converts a Direction bitmask into its 8-way compass label ('N'..'NW').
+   * @param {number|string} dir
+   * @returns {string}
+   */
+  toCompass(dir) {
+    const norm = Direction.normalize(dir);
+    switch (norm) {
+      case Direction.Up:
+        return 'N';
+      case Direction.Up | Direction.Right:
+        return 'NE';
+      case Direction.Right:
+        return 'E';
+      case Direction.Down | Direction.Right:
+        return 'SE';
+      case Direction.Down:
+        return 'S';
+      case Direction.Down | Direction.Left:
+        return 'SW';
+      case Direction.Left:
+        return 'W';
+      case Direction.Up | Direction.Left:
+        return 'NW';
+      default:
+        return 'S';
+    }
+  },
+
   fromOffset(dp) {
-    if (dp[0] > 0) return Direction.Right;
-    if (dp[0] < 0) return Direction.Left;
-    if (dp[1] > 0) return Direction.Down;
-    if (dp[1] < 0) return Direction.Up;
-    return 0;
+    let dir = 0;
+    if (dp[0] > 0) dir |= Direction.Right;
+    else if (dp[0] < 0) dir |= Direction.Left;
+    if (dp[1] > 0) dir |= Direction.Down;
+    else if (dp[1] < 0) dir |= Direction.Up;
+    return dir;
   },
 
   toOffset(dir) {
-    switch (dir) {
-      case Direction.Right:
-        return [1, 0];
-      case Direction.Up:
-        return [0, -1];
-      case Direction.Left:
-        return [-1, 0];
-      case Direction.Down:
-        return [0, 1];
-    }
-    return [0, 0];
+    const norm = Direction.normalize(dir);
+    let dx = 0;
+    let dy = 0;
+    if (norm & Direction.Right) dx += 1;
+    if (norm & Direction.Left) dx -= 1;
+    if (norm & Direction.Down) dy += 1;
+    if (norm & Direction.Up) dy -= 1;
+    return [dx, dy];
   },
 
   reverse(dir) {
-    switch (dir) {
-      case Direction.Right:
-        return Direction.Left;
-      case Direction.Up:
-        return Direction.Down;
-      case Direction.Left:
-        return Direction.Right;
-      case Direction.Down:
-        return Direction.Up;
-    }
-    return Direction.None;
+    const norm = Direction.normalize(dir);
+    let rev = Direction.None;
+    if (norm & Direction.Right) rev |= Direction.Left;
+    if (norm & Direction.Left) rev |= Direction.Right;
+    if (norm & Direction.Up) rev |= Direction.Down;
+    if (norm & Direction.Down) rev |= Direction.Up;
+    return rev;
   },
 
   rotate(dir, ccw = false) {
@@ -119,209 +161,75 @@ export const Direction = {
       case Direction.Down:
         return ccw ? Direction.Right : Direction.Left;
     }
-    return Direction.None;
+    const idx = OCTANTS.indexOf(Direction.toCompass(dir));
+    if (idx < 0) return Direction.None;
+    const nextIdx = (idx + (ccw ? -2 : 2) + 8) % 8;
+    return Direction.normalize(OCTANTS[nextIdx]);
   },
 
-  // determine which camera facing applies (seems to be working)
+  // Determine which camera facing octant applies from cameraVector.z
   adjustCameraDirection(vec) {
-    switch (vec.z % 8) {
-      case 0:
-        return 'N';
-      case 1:
-      case -7:
-        return 'NW';
-      case 2:
-      case -6:
-        return 'W';
-      case 3:
-      case -5:
-        return 'SW';
-      case 4:
-      case -4:
-        return 'S';
-      case 5:
-      case -3:
-        return 'SE';
-      case 6:
-      case -2:
-        return 'E';
-      case 7:
-      case -1:
-        return 'NE';
-    }
+    const idx = ((Math.round(vec.z) % 8) + 8) % 8;
+    const dirs = ['N', 'NW', 'W', 'SW', 'S', 'SE', 'E', 'NE'];
+    return dirs[idx];
   },
 
-  // Get camera-relative movement direction
-  // Maps input directions (forward/backward/left/right) to world directions based on camera facing
-  // Forward always moves "into" the screen (away from camera), backward comes toward camera
-  // Left/right are perpendicular to the camera view
-  getCameraRelativeDirection(inputDir, cameraDir) {
-    const mappings = {
-      // Camera North: forward moves north (up in world), etc.
-      N: {
-        forward: Direction.Up,
-        backward: Direction.Down,
-        left: Direction.Left,
-        right: Direction.Right,
-      },
-      // Camera NE: forward moves up-right, left/right stay orthogonal
-      NE: {
-        forward: Direction.Up,
-        backward: Direction.Down,
-        left: Direction.Left,
-        right: Direction.Right,
-      },
-      // Camera East: forward moves right, left moves up
-      E: {
-        forward: Direction.Right,
-        backward: Direction.Left,
-        left: Direction.Up,
-        right: Direction.Down,
-      },
-      // Camera SE: forward moves right-down diagonally
-      SE: {
-        forward: Direction.Right,
-        backward: Direction.Left,
-        left: Direction.Up,
-        right: Direction.Down,
-      },
-      // Camera South: inverted from North
-      S: {
-        forward: Direction.Down,
-        backward: Direction.Up,
-        left: Direction.Right,
-        right: Direction.Left,
-      },
-      // Camera SW: forward moves left-down diagonally
-      SW: {
-        forward: Direction.Down,
-        backward: Direction.Up,
-        left: Direction.Right,
-        right: Direction.Left,
-      },
-      // Camera West: forward moves left, right moves up
-      W: {
-        forward: Direction.Left,
-        backward: Direction.Right,
-        left: Direction.Down,
-        right: Direction.Up,
-      },
-      // Camera NW: forward moves up-left diagonally
-      NW: {
-        forward: Direction.Left,
-        backward: Direction.Right,
-        left: Direction.Down,
-        right: Direction.Up,
-      },
+  /**
+   * Maps a normalized 2D movement input vector `(ix, iy)` (where +X = East/Right,
+   * +Y = South/Down on the screen/grid) into a world-space movement vector `(wx, wy)`
+   * according to `basis` ('tile' or 'camera') and camera octant/yaw.
+   * @param {number} ix
+   * @param {number} iy
+   * @param {'tile'|'camera'} [basis='tile']
+   * @param {string} [cameraDir='N']
+   * @param {number|null} [cameraYawDeg=null]
+   * @returns {[number, number]}
+   */
+  resolveMovementVector(ix, iy, basis = 'tile', cameraDir = 'N', cameraYawDeg = null) {
+    if (!ix && !iy) return [0, 0];
+    if (basis !== 'camera') {
+      return [ix, iy];
+    }
+    if (typeof cameraYawDeg === 'number' && Number.isFinite(cameraYawDeg)) {
+      const rad = (cameraYawDeg * Math.PI) / 180;
+      const c = Math.cos(rad);
+      const s = Math.sin(rad);
+      return [ix * c + iy * s, -ix * s + iy * c];
+    }
+    const camIdx = Math.max(0, OCTANTS.indexOf(cameraDir));
+    const rad = (camIdx * 45 * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    return [ix * c - iy * s, ix * s + iy * c];
+  },
+
+  // Get camera-relative movement direction (supports all 8 octants cleanly).
+  getCameraRelativeDirection(inputDir, cameraDir = 'N') {
+    const baseMap = {
+      forward: 'N',
+      backward: 'S',
+      left: 'W',
+      right: 'E',
+      forward_right: 'NE',
+      forward_left: 'NW',
+      backward_right: 'SE',
+      backward_left: 'SW',
     };
-
-    const mapping = mappings[cameraDir] || mappings['N'];
-    return mapping[inputDir] || Direction.None;
+    const base = baseMap[inputDir];
+    if (!base) return Direction.None;
+    const baseIdx = OCTANTS.indexOf(base);
+    const camIdx = Math.max(0, OCTANTS.indexOf(cameraDir));
+    const rotated = OCTANTS[(baseIdx + camIdx) % 8];
+    return Direction.normalize(rotated);
   },
 
-  // Resolve facing sprite sheet key (handles both Direction bitmasks & string names)
+  // Resolve facing sprite sheet key (handles all 8 directions & camera octant rotation)
   spriteSequence(dir, camera = 'N') {
-    const norm = Direction.normalize(dir);
-    switch (camera) {
-      case 'N':
-        switch (norm) {
-          case Direction.Up:
-            return 'N';
-          case Direction.Right:
-            return 'E';
-          case Direction.Down:
-            return 'S';
-          case Direction.Left:
-            return 'W';
-        }
-        break;
-      case 'E':
-        switch (norm) {
-          case Direction.Up:
-            return 'W';
-          case Direction.Right:
-            return 'N';
-          case Direction.Down:
-            return 'E';
-          case Direction.Left:
-            return 'S';
-        }
-        break;
-      case 'S':
-        switch (norm) {
-          case Direction.Up:
-            return 'S';
-          case Direction.Right:
-            return 'W';
-          case Direction.Down:
-            return 'N';
-          case Direction.Left:
-            return 'E';
-        }
-        break;
-      case 'W':
-        switch (norm) {
-          case Direction.Up:
-            return 'E';
-          case Direction.Right:
-            return 'S';
-          case Direction.Down:
-            return 'W';
-          case Direction.Left:
-            return 'N';
-        }
-        break;
-      case 'NE':
-        switch (norm) {
-          case Direction.Up:
-            return 'NW';
-          case Direction.Right:
-            return 'SE';
-          case Direction.Down:
-            return 'NE';
-          case Direction.Left:
-            return 'SW';
-        }
-        break;
-      case 'SE':
-        switch (norm) {
-          case Direction.Up:
-            return 'SW';
-          case Direction.Right:
-            return 'NW';
-          case Direction.Down:
-            return 'SE';
-          case Direction.Left:
-            return 'NE';
-        }
-        break;
-      case 'SW':
-        switch (norm) {
-          case Direction.Up:
-            return 'NE';
-          case Direction.Right:
-            return 'SW';
-          case Direction.Down:
-            return 'NW';
-          case Direction.Left:
-            return 'SE';
-        }
-        break;
-      case 'NW':
-        switch (norm) {
-          case Direction.Up:
-            return 'SE';
-          case Direction.Right:
-            return 'NE';
-          case Direction.Down:
-            return 'SW';
-          case Direction.Left:
-            return 'NW';
-        }
-        break;
-    }
-
-    return 'S';
+    const compass = Direction.toCompass(dir);
+    const dirIdx = OCTANTS.indexOf(compass);
+    const camIdx = OCTANTS.indexOf(camera);
+    if (dirIdx < 0 || camIdx < 0) return compass || 'S';
+    return OCTANTS[(dirIdx - camIdx + 8) % 8];
   },
 
   // Adjust draw offset based on camera facing direction

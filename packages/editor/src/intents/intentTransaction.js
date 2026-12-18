@@ -15,7 +15,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   let seq = 0;
 
   /**
-   * Handles notify.
+   * Executes notify.
    */
   function notify() {
     const snapshot = {
@@ -34,7 +34,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   }
 
   /**
-   * Handles restore changes.
+   * Executes restore changes.
    * @param {*} changes - Changes.
    * @param {{ writeFile: any, removeFile: any }} options - Options object.
    * @returns {Promise<void>}
@@ -51,7 +51,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   }
 
   /**
-   * Handles replay changes.
+   * Executes replay changes.
    * @param {*} changes - Changes.
    * @param {{ writeFile: any, removeFile: any }} options - Options object.
    * @returns {Promise<void>}

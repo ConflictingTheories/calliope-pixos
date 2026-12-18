@@ -264,7 +264,7 @@ export function useMapBrushTools({
   }
 
   /**
-   * Handles erase line.
+   * Executes erase line.
    * @param {number} x0 - X0.
    * @param {number} y0 - Y0.
    * @param {number} x1 - X1.
@@ -286,7 +286,7 @@ export function useMapBrushTools({
   }
 
   /**
-   * Handles erase cell.
+   * Executes erase cell.
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {Object} [options] - Options.
@@ -309,7 +309,7 @@ export function useMapBrushTools({
   }
 
   /**
-   * Handles fill cell.
+   * Executes fill cell.
    * @param {*} startX - Start x.
    * @param {*} startY - Start y.
    */
@@ -385,7 +385,7 @@ export function useMapBrushTools({
   }
 
   /**
-   * Handles pick cell.
+   * Executes pick cell.
    * @param {number} x - X.
    * @param {number} y - Y.
    */
@@ -399,7 +399,7 @@ export function useMapBrushTools({
   }
 
   /**
-   * Handles resize map.
+   * Executes resize map.
    * @param {number} width - Width.
    * @param {number} height - Height.
    */
@@ -467,7 +467,7 @@ export function useMapBrushTools({
   }
 
   /**
-   * Handles paste cell.
+   * Executes paste cell.
    */
   function pasteCell() {
     if (!copiedCell) return;

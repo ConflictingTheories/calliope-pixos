@@ -42,7 +42,7 @@ const passthroughAdapter = {
    */
   validate: () => [],
   /**
-   * Handles serialize.
+   * Executes constructor.
    * @param {string} data - Data.
    * @returns {*}
    */
@@ -97,7 +97,7 @@ export class DocumentRegistry {
   }
 
   /**
-   * Handles adapter for.
+   * Executes adapter for.
    * @param {string} kind - Kind.
    * @returns {*}
    */
@@ -120,7 +120,7 @@ export class DocumentRegistry {
   }
 
   /**
-   * Handles serialize document.
+   * Serializes the document.
    * @param {string} kind - Kind.
    * @param {Object} data - Data.
    * @param {string} [path] - Path.
@@ -142,7 +142,7 @@ export class DocumentRegistry {
   }
 
   /**
-   * Handles kinds.
+   * Executes kinds.
    * @returns {Array<any>}
    */
   kinds() {
@@ -162,7 +162,7 @@ export const jsonAdapterBase = {
 };
 
 /**
- * Handles issues error.
+ * Executes issues error.
  * @param {string} message - Message.
  * @param {*} at - At.
  * @returns {{ severity: string, message: any, at: any }}
@@ -171,7 +171,7 @@ function issuesError(message, at) {
   return { severity: 'error', message, at };
 }
 /**
- * Handles issues warning.
+ * Executes issues warning.
  * @param {string} message - Message.
  * @param {*} at - At.
  * @returns {{ severity: string, message: any, at: any }}

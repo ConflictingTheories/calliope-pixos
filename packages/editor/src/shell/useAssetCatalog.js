@@ -138,7 +138,7 @@ export const SIDECAR_LABELS = {
 };
 
 /**
- * Handles ext of.
+ * Executes ext of.
  * @param {string} name - Name.
  * @returns {string}
  */
@@ -148,7 +148,7 @@ function extOf(name) {
 }
 
 /**
- * Handles stem of.
+ * Executes stem of.
  * @param {string} name - Name.
  * @returns {string}
  */
@@ -159,7 +159,7 @@ function stemOf(name) {
 }
 
 /**
- * Handles basename of.
+ * Executes basename of.
  * @param {string} path - Path.
  * @returns {*}
  */
@@ -168,7 +168,7 @@ function basenameOf(path) {
 }
 
 /**
- * Handles dir of.
+ * Executes dir of.
  * @param {string} path - Path.
  * @returns {string}
  */

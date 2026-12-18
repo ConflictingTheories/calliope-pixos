@@ -113,7 +113,7 @@ export const OBJECT_CONTACT_MODES = [
 ];
 
 /**
- * Handles round3.
+ * Executes round3.
  * @param {number} v - V.
  * @returns {number}
  */

@@ -38,7 +38,7 @@ const OPEN_DEFAULTS = {
 };
 
 /**
- * Handles perms of.
+ * Executes perms of.
  * @param {Record<string, any>} manifest - Manifest.
  * @returns {Record<string, any>}
  */
@@ -67,6 +67,9 @@ function authorId(manifest) {
   return typeof a === 'string' ? a : a.id || null;
 }
 
+/**
+ * PermissionEvaluator class.
+ */
 export default class PermissionEvaluator {
   /**
    * @param {object|string|null} identity - PixoSpritz Account / Hub identity ({ id } or id string), null for anonymous.
@@ -95,7 +98,7 @@ export default class PermissionEvaluator {
   }
 
   /**
-   * Handles in allowlist.
+   * Executes in allowlist.
    * @param {Record<string, any>} manifest - Manifest.
    * @returns {boolean}
    */

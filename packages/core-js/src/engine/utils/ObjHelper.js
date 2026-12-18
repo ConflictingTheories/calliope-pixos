@@ -67,7 +67,7 @@ const vec3 = {
     return out;
   },
   /**
-   * Handles length.
+   * Executes hypot.
    * @param {number} v - V.
    * @returns {number}
    */

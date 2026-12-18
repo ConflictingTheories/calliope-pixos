@@ -86,7 +86,7 @@ export class LocalTrophySyncProvider extends TrophySyncProvider {
   }
 
   /**
-   * Handles pull.
+   * Executes pull.
    * @param {string} _gameId - Game ID.
    * @returns {Promise<null>}
    */

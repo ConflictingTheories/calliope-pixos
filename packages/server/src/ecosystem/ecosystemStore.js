@@ -27,7 +27,7 @@ function httpError(statusCode, message) {
 }
 
 /**
- * Handles hash password.
+ * Executes hash password.
  * @param {*} password - Password.
  * @param {string} [salt] - Salt.
  * @returns {string}
@@ -90,6 +90,9 @@ const DEFAULT_TUTORIALS = SHARED_SEED.tutorials;
 const DEFAULT_UNIVERSES = SHARED_SEED.universes;
 const DEFAULT_CATALOG = SHARED_SEED.catalog;
 
+/**
+ * EcosystemStore class.
+ */
 export class EcosystemStore {
   /**
    * Creates a new EcosystemStore instance.
@@ -252,7 +255,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite user.
+   * Executes upsert sqlite user.
    * @param {*} user - User.
    */
   _upsertSqliteUser(user) {
@@ -263,7 +266,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite catalog.
+   * Executes upsert sqlite catalog.
    * @param {{ id?: string }} item - Item.
    */
   _upsertSqliteCatalog(item) {
@@ -274,7 +277,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite order.
+   * Executes upsert sqlite order.
    * @param {*} order - Order.
    */
   _upsertSqliteOrder(order) {
@@ -285,7 +288,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite token.
+   * Executes upsert sqlite token.
    * @param {*} tokenRecord - Token record.
    */
   _upsertSqliteToken(tokenRecord) {
@@ -296,7 +299,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite universe.
+   * Executes upsert sqlite universe.
    * @param {*} universe - Universe.
    */
   _upsertSqliteUniverse(universe) {
@@ -307,7 +310,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite cloud save.
+   * Executes upsert sqlite cloud save.
    * @param {Record<string, any>} save - Cloud save record.
    */
   _upsertSqliteCloudSave(save) {
@@ -320,7 +323,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite memory card.
+   * Executes upsert sqlite memory card.
    * @param {Record<string, any>} card - Memory card record.
    */
   _upsertSqliteMemoryCard(card) {
@@ -333,7 +336,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles upsert sqlite challenge run.
+   * Executes upsert sqlite challenge run.
    * @param {Record<string, any>} run - Challenge run record.
    */
   _upsertSqliteChallengeRun(run) {
@@ -356,7 +359,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles seed defaults.
+   * Executes seed defaults.
    */
   _seedDefaults() {
     for (const item of DEFAULT_CATALOG) {
@@ -421,7 +424,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles persist.
+   * Executes persist.
    */
   _persist() {
     if (!this.filePath) return;
@@ -560,7 +563,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles authenticate user.
+   * Executes authenticate user.
    * @param {{ email: any, password: any }} options - Options object.
    * @returns {Record<string, any>|null}
    */
@@ -731,7 +734,7 @@ export class EcosystemStore {
   }
 
   /**
-   * Handles checkout.
+   * Executes checkout.
    * @param {{ itemIds?: Array, mode?: string, userId?: string, guestEmail?: string }} options - Options object.
    * @returns {Record<string, any>}
    */

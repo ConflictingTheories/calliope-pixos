@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import ProjectSettings from '../../../components/ProjectSettings.jsx';
+import ProjectSettings from '../../../project/ProjectSettings.jsx';
 import AvatarArchiveViewer from '../AvatarArchiveViewer.jsx';
 import { exportAvatarArchive } from '../exportAvatarBundle.js';
 

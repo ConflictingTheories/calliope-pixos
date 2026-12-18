@@ -43,7 +43,7 @@ export const PROCEDURAL_PRESETS = [
 ];
 
 /**
- * Handles hash seed.
+ * Executes hash seed.
  * @param {number} seed - Seed.
  * @returns {number}
  */
@@ -58,7 +58,7 @@ function hashSeed(seed) {
 }
 
 /**
- * Handles mulberry32.
+ * Executes mulberry32.
  * @param {*} seedNum - Seed num.
  * @returns {Function}
  */
@@ -74,7 +74,7 @@ function mulberry32(seedNum) {
 }
 
 /**
- * Handles pick tile key.
+ * Executes pick tile key.
  * @param {*} tileKeys - Tile keys.
  * @param {*} patterns - Patterns.
  * @param {string} fallback - Fallback.

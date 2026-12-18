@@ -33,7 +33,7 @@ export function mulberry32(seed) {
 }
 
 /**
- * Handles fnv1a.
+ * Executes fnv1a.
  * @param {string} str - Str.
  * @returns {*}
  */
@@ -63,6 +63,9 @@ export function hashState(bodies) {
   return fnv1a(parts.join(';'));
 }
 
+/**
+ * FixedStepper class.
+ */
 export default class FixedStepper {
   /**
    * @param {object} [opts]

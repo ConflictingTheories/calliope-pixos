@@ -6,7 +6,7 @@ const IDENTITY_3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const VERTEX_STRIDE = 12 * Float32Array.BYTES_PER_ELEMENT;
 
 /**
- * Handles to web gl2.
+ * Converts the input to web gl2.
  * @param {string} source - Source.
  * @param {*} stage - Stage.
  * @returns {string}
@@ -122,7 +122,7 @@ function createPreviewTexture(gl) {
 }
 
 /**
- * Handles uniform default.
+ * Executes uniform default.
  * @param {string} name - Name.
  * @param {string} type - Type.
  * @returns {number|Array|null}

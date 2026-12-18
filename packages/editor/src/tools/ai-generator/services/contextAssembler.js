@@ -22,7 +22,7 @@ export const CONTEXT_BUDGETS = {
 };
 
 /**
- * Handles truncate.
+ * Executes truncate.
  * @param {string} str - Str.
  * @param {number} max - Max.
  * @param {string} label - Label.

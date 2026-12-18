@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CommandPalette from '../commands/CommandPalette.jsx';
 import { CommandRegistry } from '../commands/commands.js';
 import { MapToolbar } from '../../tools/map-editor/panels/MapToolbar.jsx';
-import ProjectOverview from '../../components/ProjectOverview.jsx';
+import ProjectOverview from '../../project/ProjectOverview.jsx';
 import RPGDatabaseEditor from '../../tools/rpg-database/RPGDatabaseEditor.jsx';
 import VFXSkillEditor from '../../tools/vfx-skill-editor/VFXSkillEditor.jsx';
 import { buildAssetCatalog } from '../useAssetCatalog.js';

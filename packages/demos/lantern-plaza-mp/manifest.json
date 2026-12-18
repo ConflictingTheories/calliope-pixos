@@ -77,7 +77,13 @@
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "free-roam",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 4
+    }
   },
   "saveConfig": {
     "enabled": true,
@@ -179,7 +185,7 @@
     "Interact": "Space / E",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Warcraft 3 \u00b7 Diablo 2 \u00b7 StarCraft 2",
+  "aestheticLineage": "Warcraft 3 · Diablo 2 · StarCraft 2",
   "models": [
     "models/plaza-lantern.obj",
     "models/guild-banner.obj",

@@ -38,6 +38,9 @@ function normalizeMenuItem(item, index) {
   };
 }
 
+/**
+ * MenuManager class.
+ */
 export class MenuManager {
   /**
    * Creates a new MenuManager instance.

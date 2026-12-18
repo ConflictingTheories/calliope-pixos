@@ -7,7 +7,7 @@ import CharacterBuilderTool from '../src/tools/character-builder/CharacterBuilde
 import { buildAssetCatalog } from '../src/shell/useAssetCatalog.js';
 import VFXSkillEditor from '../src/tools/vfx-skill-editor/VFXSkillEditor.jsx';
 import RPGDatabaseEditor from '../src/tools/rpg-database/RPGDatabaseEditor.jsx';
-import ModeEditor from '../src/components/ModeEditor.jsx';
+import ModeEditor from '../src/tools/mode-editor/ModeEditor.jsx';
 import { generateProceduralMap } from '../src/tools/ai-generator/services/proceduralGenerators.js';
 import { resolveExtends } from '../src/shared/extendsUtils.js';
 

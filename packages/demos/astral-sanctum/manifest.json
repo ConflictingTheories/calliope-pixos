@@ -1,9 +1,9 @@
 {
-  "title": "Astral Sanctum \u2014 Sovereign of the Eclipse",
+  "title": "Astral Sanctum — Sovereign of the Eclipse",
   "version": "1.0.0",
   "format": "spritz",
   "formatVersion": "1.2.0",
-  "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions. Original fan-style homage \u2014 not affiliated with any existing game franchise.",
+  "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions. Original fan-style homage — not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
   "genre": "JRPG Boss & Overdrive Showcase",
   "tags": [
@@ -119,7 +119,13 @@
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "grid",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 3.5
+    }
   },
   "saveConfig": {
     "enabled": true,
@@ -138,7 +144,7 @@
   },
   "menus": {
     "start": {
-      "title": "ASTRAL SANCTUM \u2014 SOVEREIGN OF THE ECLIPSE",
+      "title": "ASTRAL SANCTUM — SOVEREIGN OF THE ECLIPSE",
       "items": [
         {
           "label": "Begin Eclipse Trial",
@@ -189,7 +195,7 @@
       "description": "Vanquish Aurelion, Sovereign of the Eclipse."
     }
   ],
-  "aestheticLineage": "Classic JRPG summon epics \u00b7 tactical RPG cutaways (fan homage)",
+  "aestheticLineage": "Classic JRPG summon epics · tactical RPG cutaways (fan homage)",
   "models": [
     "models/astral-pillar.obj",
     "models/eclipse-arch.obj",

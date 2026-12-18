@@ -13,7 +13,7 @@ import { MapModeTabs } from './MapModeTabs.jsx';
 import { inBounds, extractCellTile } from '../model/mapDocument.js';
 
 /**
- * Handles history length label.
+ * Executes history length label.
  * @param {number} len - Len.
  * @returns {number}
  */

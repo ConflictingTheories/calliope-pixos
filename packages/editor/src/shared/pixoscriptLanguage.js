@@ -509,6 +509,12 @@ export const PIXOS_API = {
     description: 'Restores a previously captured camera snapshot.',
     category: 'Camera',
   },
+  'pixos.get_movement_config': {
+    signature: 'get_movement_config()',
+    returns: 'table',
+    doc: 'Returns the active movement configuration `{ mode, basis, diagonals, speed }` resolved from zone.movement overriding manifest.settings.movement.',
+    category: 'Camera & Movement',
+  },
   'pixos.camera_move_relative': {
     signature: 'camera_move_relative(dx: number, dy: number)',
     description:

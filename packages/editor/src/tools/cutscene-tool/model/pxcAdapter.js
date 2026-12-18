@@ -26,7 +26,7 @@ function formatBracketValue(val) {
 }
 
 /**
- * Handles serialize bracket meta.
+ * Serializes the bracket meta.
  * @param {Object} meta - Meta.
  * @returns {string}
  */

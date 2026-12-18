@@ -34,6 +34,9 @@ export { resolvePolicy, SANDBOX_BUDGETS, isUrlAllowedByGrant };
 
 let runSeq = 0;
 
+/**
+ * ScriptBoundary class.
+ */
 export default class ScriptBoundary {
   /**
    * @param {object} opts
@@ -56,7 +59,7 @@ export default class ScriptBoundary {
   }
 
   /**
-   * Handles ensure worker.
+   * Executes ensure worker.
    * @returns {*}
    */
   _ensureWorker() {
@@ -77,7 +80,7 @@ export default class ScriptBoundary {
   }
 
   /**
-   * Handles message.
+   * Executes on message.
    * @param {Event} e - E.
    */
   _onMessage(e) {
@@ -102,7 +105,7 @@ export default class ScriptBoundary {
   }
 
   /**
-   * Handles capability.
+   * Executes handle capability.
    * @param {string} msg - Msg.
    * @returns {Promise<void>}
    */

@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
-import { useConfirm } from '../shared/hooks/useConfirm.jsx';
+import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { SelectPicker } from '@pixospritz/ui';
-import { monaco } from '../monacoSetup.js';
+import { monaco } from '../../monacoSetup.js';
 import {
   getMonacoTheme,
   registerAllEditorLanguages,
   resolveMonacoLanguage,
-} from '../shared/monacoLanguages.js';
+} from '../../shared/monacoLanguages.js';
 import { createPxslPreview } from './shaderPreview.js';
 import './ShaderEditor.css';
 

@@ -115,7 +115,7 @@ export class ProjectRepository {
 }
 
 /**
- * Handles assert path.
+ * Validates path and throws on invalid input.
  * @param {string} path - Path.
  */
 function assertPath(path) {
@@ -128,7 +128,7 @@ function assertPath(path) {
 }
 
 /**
- * Handles to bytes.
+ * Converts the input to bytes.
  * @param {ArrayBuffer} data - Data.
  * @returns {Promise<Uint8Array>}
  */
@@ -190,7 +190,7 @@ export class InMemoryProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles exists.
+   * Executes exists.
    * @param {string} path - Path.
    * @returns {Promise<boolean>}
    */
@@ -245,7 +245,7 @@ export class InMemoryProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles export project.
+   * Exports the project.
    * @returns {Promise<{ bytes: Uint8Array, hash: any }>}
    */
   async exportProject() {
@@ -273,7 +273,7 @@ export class InMemoryProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles import project.
+   * Imports the project.
    * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
    * @returns {Promise<void>}
    */
@@ -340,7 +340,7 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles ensure loaded.
+   * Executes ensure loaded.
    * @returns {Promise<void>}
    */
   async _ensureLoaded() {
@@ -349,7 +349,7 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles all paths.
+   * Executes all paths.
    * @returns {*}
    */
   _allPaths() {
@@ -372,7 +372,7 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles exists.
+   * Executes exists.
    * @param {string} path - Path.
    * @returns {Promise<boolean>}
    */
@@ -442,7 +442,7 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles export project.
+   * Exports the project.
    * @returns {Promise<{ bytes: Uint8Array, hash: any }>}
    */
   async exportProject() {
@@ -465,7 +465,7 @@ export class ZipProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles import project.
+   * Imports the project.
    * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
    * @returns {Promise<void>}
    */
@@ -511,7 +511,7 @@ export class BridgedProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles exists.
+   * Executes exists.
    * @param {string} path - Path.
    * @returns {Promise<*>}
    */
@@ -559,7 +559,7 @@ export class BridgedProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles export project.
+   * Exports the project.
    * @returns {Promise<void>}
    */
   async exportProject() {
@@ -569,7 +569,7 @@ export class BridgedProjectRepository extends ProjectRepository {
   }
 
   /**
-   * Handles import project.
+   * Imports the project.
    * @param {Uint8Array|ArrayBuffer} bytes - Bytes.
    * @returns {Promise<void>}
    */

@@ -87,7 +87,7 @@ export default {
   },
 
   /**
-   * Handles unhook listener.
+   * Executes function.
    */
   unhookListener: function () {
     // remove listener
@@ -96,7 +96,7 @@ export default {
   },
 
   /**
-   * Handles hook listener.
+   * Executes function.
    * @returns {Record<string, any>}
    */
   hookListener: function () {

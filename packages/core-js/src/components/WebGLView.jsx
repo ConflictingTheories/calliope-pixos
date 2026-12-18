@@ -147,8 +147,8 @@ const WebGLView = ({
 
         if (!canvas || !hud) return;
 
-        // Webgl Engine
-        engine = new glEngine(canvas, hud, mipmap, null, fileUpload, width, height);
+        // Webgl Engine (6-arg signature: canvas, hudCanvas, mipmap, fileUpload, width, height)
+        engine = new glEngine(canvas, hud, mipmap, fileUpload, width, height);
         engineRef.current = engine;
 
         // Pass manifest / archive inputs

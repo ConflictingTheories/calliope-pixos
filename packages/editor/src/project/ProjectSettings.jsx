@@ -502,6 +502,78 @@ export default function ProjectSettings({
 
           <hr style={{ margin: '12px 0', opacity: 0.2 }} />
           <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>
+            Avatar Movement &amp; Direction Basis
+          </h3>
+          <div className="ps-grid-3-md">
+            <Field label="Movement Mode" hint="Snap to grid tiles or smooth sub-tile roam">
+              <select
+                className="ps-input"
+                aria-label="Movement Mode"
+                value={settings.movement?.mode === 'free-roam' ? 'free-roam' : 'snap-to-tile'}
+                onChange={e =>
+                  handleNestedChange('settings', 'movement', {
+                    ...(settings.movement || {}),
+                    mode: e.target.value,
+                  })
+                }
+              >
+                <option value="snap-to-tile">Snap to Tile (Grid)</option>
+                <option value="free-roam">Free Roam (Continuous)</option>
+              </select>
+            </Field>
+            <Field
+              label="Direction Basis"
+              hint="Tile-aligned keeps arrows locked to grid tiles at any camera angle"
+            >
+              <select
+                className="ps-input"
+                aria-label="Movement Direction Basis"
+                value={settings.movement?.basis === 'camera' ? 'camera' : 'tile'}
+                onChange={e =>
+                  handleNestedChange('settings', 'movement', {
+                    ...(settings.movement || {}),
+                    basis: e.target.value,
+                  })
+                }
+              >
+                <option value="tile">Tile-Aligned (World Grid)</option>
+                <option value="camera">Camera-Relative</option>
+              </select>
+            </Field>
+            <Field
+              label={`Move Speed (${(settings.movement?.speed ?? 3.5).toFixed(1)} tiles/sec)`}
+            >
+              <input
+                type="range"
+                min={0.5}
+                max={12}
+                step={0.5}
+                value={settings.movement?.speed ?? 3.5}
+                onChange={e =>
+                  handleNestedChange('settings', 'movement', {
+                    ...(settings.movement || {}),
+                    speed: parseFloat(e.target.value),
+                  })
+                }
+              />
+            </Field>
+          </div>
+          <label className="ps-row-sm" style={{ marginTop: 4 }}>
+            <input
+              type="checkbox"
+              checked={settings.movement?.diagonals !== false}
+              onChange={e =>
+                handleNestedChange('settings', 'movement', {
+                  ...(settings.movement || {}),
+                  diagonals: e.target.checked,
+                })
+              }
+            />
+            Allow 8-Directional Diagonal Movement &amp; Facing
+          </label>
+
+          <hr style={{ margin: '12px 0', opacity: 0.2 }} />
+          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>
             Game Save System Configuration (Runtime Player Slots)
           </h3>
           <div className="ps-grid-2-md">

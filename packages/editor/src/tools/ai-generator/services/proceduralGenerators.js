@@ -133,7 +133,7 @@ function mergePrimitives(parts) {
 }
 
 /**
- * Handles hex to rgba01.
+ * Executes hex to rgba01.
  * @param {string} [hex] - Hex.
  * @returns {Array<any>|number[]}
  */
@@ -345,7 +345,7 @@ export function generateProceduralGlb(opts = {}) {
 // ---------------------------------------------------------------------------
 
 /**
- * Handles generate procedural map.
+ * Executes generate procedural map.
  * @param {{ id?: string, name?: string, width?: number, height?: number, [key: string]: any }} [options] - Options object.
  * @returns {Record<string, any>}
  */
@@ -456,7 +456,7 @@ const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 /**
- * Handles generate procedural overlay sheet.
+ * Executes generate procedural overlay sheet.
  * @param {{ id?: string, slot?: string, primaryColor?: string, secondaryColor?: string, rigProfileId?: string }} [options] - Options object.
  * @returns {{ config: Record<string, any>, image: any, path: string, imagePath: string }}
  */
@@ -572,7 +572,7 @@ export function generateProceduralOverlaySheet({
 // ---------------------------------------------------------------------------
 
 /**
- * Handles generate network config.
+ * Executes generate network config.
  * @param {{ mode?: string, maxPlayers?: number, tickRate?: number, serverUrl?: string, [key: string]: any }} [options] - Options object.
  * @returns {{ config: Record<string, any>, script: string }}
  */
@@ -610,7 +610,7 @@ export function generateNetworkConfig({
 }
 
 /**
- * Handles generate character build offline.
+ * Executes generate character build offline.
  * @param {{ id?: string, name?: string, role?: string, preset?: string, sprite?: Sprite }} [options] - Options object.
  * @returns {Record<string, any>}
  */

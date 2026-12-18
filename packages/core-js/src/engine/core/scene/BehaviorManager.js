@@ -171,6 +171,9 @@ const BUILT_IN_BEHAVIORS = {
   },
 };
 
+/**
+ * BehaviorManager class.
+ */
 export default class BehaviorManager {
   /**
    * Creates a new BehaviorManager instance.

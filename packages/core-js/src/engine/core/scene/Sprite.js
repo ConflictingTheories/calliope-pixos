@@ -31,6 +31,9 @@ const HIGHLIGHT_STYLE_COLORS = Object.freeze({
 const IDENTITY_COLOR_MULT = Object.freeze([1, 1, 1, 1]);
 const DEFAULT_SILHOUETTE_COLOR = Object.freeze([0.2, 0.6, 1.0, 0.35]);
 
+/**
+ * Sprite class.
+ */
 export default class Sprite extends Loadable {
   /**
    * Sprites are 2D objects
@@ -394,21 +397,21 @@ export default class Sprite extends Loadable {
     return this.carrying;
   }
   /**
-   * Handles carried unit.
+   * Executes carried unit.
    * @param {*} val - Val.
    */
   set carriedUnit(val) {
     this.carrying = val;
   }
   /**
-   * Handles carrier unit.
+   * Executes carrier unit.
    * @returns {*}
    */
   get carrierUnit() {
     return this.carriedBy;
   }
   /**
-   * Handles carrier unit.
+   * Executes carrier unit.
    * @param {*} val - Val.
    */
   set carrierUnit(val) {
@@ -1096,14 +1099,26 @@ export default class Sprite extends Loadable {
     const dx = x - this.pos.x;
     const dy = y - this.pos.y;
     if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) {
-      const nextDir =
-        Math.abs(dx) >= Math.abs(dy)
-          ? dx > 0
-            ? Direction.Right
-            : Direction.Left
-          : dy > 0
-            ? Direction.Down
-            : Direction.Up;
+      const moveCfg =
+        this.zone?.movement || this.engine?.spritz?.manifest?.settings?.movement || null;
+      const allowDiagonals = moveCfg?.diagonals !== false;
+      let nextDir;
+      if (allowDiagonals) {
+        const ax = Math.abs(dx);
+        const ay = Math.abs(dy);
+        const sx = ax > ay * 0.4142 ? Math.sign(dx) : 0;
+        const sy = ay > ax * 0.4142 ? Math.sign(dy) : 0;
+        nextDir = Direction.fromOffset([sx, sy]);
+      } else {
+        nextDir =
+          Math.abs(dx) >= Math.abs(dy)
+            ? dx > 0
+              ? Direction.Right
+              : Direction.Left
+            : dy > 0
+              ? Direction.Down
+              : Direction.Up;
+      }
       this.facing = nextDir;
       this._lastMoveTime =
         typeof performance !== 'undefined' ? performance.now() : (this.engine?.time ?? 0);

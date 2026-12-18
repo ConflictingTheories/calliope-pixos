@@ -224,7 +224,7 @@ export function normalizePlayerConfig(manifest = null, rosterEntries = []) {
  * that predate the explicit `role` field.
  */
 /**
- * Handles infer character role.
+ * Executes infer character role.
  * @param {Object} [charData] - Char data.
  * @param {*} [playerConfig] - Player config.
  * @returns {string}

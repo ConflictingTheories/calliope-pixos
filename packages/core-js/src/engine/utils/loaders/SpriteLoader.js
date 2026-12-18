@@ -19,6 +19,9 @@ import DynamicAnimatedTile from '@Engine/dynamic/animatedTile.js';
 import RemotePackage from '../RemotePackage.js';
 
 // Helps Loads New Sprite Instance
+/**
+ * SpriteLoader class.
+ */
 export class SpriteLoader {
   /**
    * Creates a new SpriteLoader instance.

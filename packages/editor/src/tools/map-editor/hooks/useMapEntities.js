@@ -152,7 +152,7 @@ export function useMapEntities({
   );
 
   /**
-   * Handles snap for cell.
+   * Executes snap for cell.
    * @param {number} x - X.
    * @param {number} y - Y.
    * @param {*} [presetOverride] - Preset override.
@@ -415,7 +415,7 @@ export function useMapEntities({
   }
 
   /**
-   * Handles duplicate entity.
+   * Executes duplicate entity.
    * @param {{ pos?: { x: number, y: number, z?: number }, id?: string }} item - Item.
    * @param {string} kind - Kind.
    */

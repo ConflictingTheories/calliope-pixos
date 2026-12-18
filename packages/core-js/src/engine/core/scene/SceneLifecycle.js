@@ -37,7 +37,7 @@ const LEGAL = {
 };
 
 /**
- * Handles dispose handle.
+ * Executes dispose handle.
  * @param {*} handle - Handle.
  */
 function disposeHandle(handle) {
@@ -88,7 +88,7 @@ export class LifecycleTracker {
   }
 
   /**
-   * Handles track.
+   * Executes track.
    * @param {string} kind - Kind.
    * @param {*} ref - Ref.
    * @returns {{ kind: any, ref: any }}
@@ -100,7 +100,7 @@ export class LifecycleTracker {
   }
 
   /**
-   * Handles untrack.
+   * Executes untrack.
    * @param {*} handle - Handle.
    */
   untrack(handle) {
@@ -108,7 +108,7 @@ export class LifecycleTracker {
   }
 
   /**
-   * Handles track subscription.
+   * Executes track subscription.
    * @param {string} sub - Sub.
    * @returns {*}
    */
@@ -117,7 +117,7 @@ export class LifecycleTracker {
   }
 
   /**
-   * Handles track timer.
+   * Executes track timer.
    * @param {string} id - ID.
    * @param {boolean} [interval] - Interval.
    * @returns {*}
@@ -127,7 +127,7 @@ export class LifecycleTracker {
   }
 
   /**
-   * Handles track gpu.
+   * Executes track gpu.
    * @param {*} resource - Resource.
    * @returns {*}
    */
@@ -136,7 +136,7 @@ export class LifecycleTracker {
   }
 
   /**
-   * Handles track audio.
+   * Executes track audio.
    * @param {*} resource - Resource.
    * @returns {*}
    */
@@ -171,7 +171,7 @@ export class SceneLifecycle {
   }
 
   /**
-   * Handles transition.
+   * Executes on transition.
    * @param {Function} fn - Fn.
    * @returns {Function}
    */
@@ -213,7 +213,7 @@ export class SceneLifecycle {
     return this.transition('loading');
   }
   /**
-   * Handles ready.
+   * Executes ready.
    * @returns {*}
    */
   ready() {
@@ -241,7 +241,7 @@ export class SceneLifecycle {
     return this.transition('running');
   }
   /**
-   * Handles unload.
+   * Executes unload.
    * @returns {*}
    */
   unload() {
@@ -250,7 +250,7 @@ export class SceneLifecycle {
   }
 
   /**
-   * Handles tracked handles.
+   * Executes tracked handles.
    * @returns {*}
    */
   get trackedHandles() {

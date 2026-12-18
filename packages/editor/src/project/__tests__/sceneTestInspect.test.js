@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickInspectTarget, projectWorldToCanvas } from '../sceneTestInspect.js';
+import { pickInspectTarget, projectWorldToCanvas } from '../../playtest/sceneTestInspect.js';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 

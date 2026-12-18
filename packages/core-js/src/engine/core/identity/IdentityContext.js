@@ -58,6 +58,9 @@ const MODE_CAPABILITIES = {
   [IdentityModes.MODDER]: ['play', 'spectate', 'save', 'fork', 'merge'],
 };
 
+/**
+ * IdentityContext class.
+ */
 export default class IdentityContext {
   /**
    * @param {object|string|null} identity - PixoSpritz Account / Hub identity ({ id, displayName }) or null.
@@ -135,7 +138,7 @@ export default class IdentityContext {
   }
 
   /**
-   * Handles mode change.
+   * Executes on mode change.
    * @param {Function} cb - Cb.
    * @returns {Function}
    */

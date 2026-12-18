@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import PortalEditor from '../PortalEditor.jsx';
+import PortalEditor from '../../tools/world-inspectors/PortalEditor.jsx';
 
 describe('PortalEditor', () => {
   it('shows destination spawn coordinates and bidirectional arrow for two-way links', () => {

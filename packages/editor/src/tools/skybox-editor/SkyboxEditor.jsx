@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Modal, SelectPicker } from '@pixospritz/ui';
-import { SKYBOX_PRESETS } from '../tools/map-editor/render/mapWebGLRenderer.js';
+import { SKYBOX_PRESETS } from '../map-editor/render/mapWebGLRenderer.js';
 import { createBuiltinSkyboxPreview, createCustomSkyboxPreview } from './skyboxPreview.js';
 import './SkyboxEditor.css';
 

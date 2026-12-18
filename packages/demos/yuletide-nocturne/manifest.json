@@ -216,7 +216,13 @@
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,
-    "language": "en"
+    "language": "en",
+    "movement": {
+      "mode": "free-roam",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 4
+    }
   },
   "saveConfig": {
     "enabled": true,
@@ -279,12 +285,12 @@
     {
       "id": "yuletide_sleuth",
       "title": "North Pole Sleuth",
-      "description": "Solve all 3 clues across North Pole Square and Santa\u2019s Workshop."
+      "description": "Solve all 3 clues across North Pole Square and Santa’s Workshop."
     },
     {
       "id": "yuletide_sleigh",
       "title": "Aurora Sleigh Rider",
-      "description": "Ride Santa\u2019s Enchanted Sleigh to Frostfang Glacier."
+      "description": "Ride Santa’s Enchanted Sleigh to Frostfang Glacier."
     },
     {
       "id": "yuletide_first_gift",

@@ -186,7 +186,7 @@ export default class CharacterManager {
   }
 
   /**
-   * Handles tick turn all.
+   * Executes tick turn all.
    * @returns {Record<string, any>}
    */
   tickTurnAll() {
@@ -198,7 +198,7 @@ export default class CharacterManager {
   }
 
   /**
-   * Handles tick time all.
+   * Executes tick time all.
    * @param {*} dtSec - Dt sec.
    */
   tickTimeAll(dtSec) {
@@ -208,7 +208,7 @@ export default class CharacterManager {
   }
 
   /**
-   * Handles serialize.
+   * Executes serialize.
    * @returns {{ schema: Record<string, any>, characters: Record<string, any> }}
    */
   serialize() {
@@ -223,7 +223,7 @@ export default class CharacterManager {
   }
 
   /**
-   * Handles deserialize.
+   * Executes deserialize.
    * @param {{ schema?: Record<string, any>, characters?: any }} [data] - Data.
    */
   deserialize(data = {}) {

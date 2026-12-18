@@ -59,13 +59,13 @@ const Easing = {
    */
   easeOutCubic: t => --t * t * t + 1,
   /**
-   * Handles ease in out cubic.
+   * Executes pow.
    * @param {number} t - T.
    * @returns {number}
    */
   easeInOutCubic: t => (t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1),
   /**
-   * Handles ease out elastic.
+   * Executes pow.
    * @param {number} t - T.
    * @returns {number}
    */

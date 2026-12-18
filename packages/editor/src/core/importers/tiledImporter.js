@@ -71,7 +71,7 @@ export function parseTiledTsx(tsxXml) {
 }
 
 /**
- * Handles prop map.
+ * Executes prop map.
  * @param {Object} props - Props.
  * @returns {Record<string, any>}
  */

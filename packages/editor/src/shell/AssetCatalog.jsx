@@ -76,7 +76,7 @@ function CategoryIcon({ category, size = 15 }) {
 }
 
 /**
- * Handles matches search.
+ * Executes matches search.
  * @param {string} search - Search.
  * @param {...*} fields - Fields.
  * @returns {boolean}

@@ -175,7 +175,7 @@ export const FORBIDDEN_PATTERNS = [
 ];
 
 /**
- * Handles scan script for forbidden.
+ * Executes scan script for forbidden.
  * @param {string} source - Source.
  * @returns {{ ok: boolean, hits: Array<any> }}
  */

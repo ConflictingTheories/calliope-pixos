@@ -16,6 +16,9 @@ import CoreShaderManager, {
   linkGlProgram,
 } from '../../core/render/ShaderManager.js';
 
+/**
+ * ShaderManager class.
+ */
 export class ShaderManager extends CoreShaderManager {
   /**
    * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
