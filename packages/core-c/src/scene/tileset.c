@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "tileset.h"
 #include "../resource/resource_manager.h"
@@ -37,6 +29,7 @@ void tileset_init(Tileset* tileset) {
  * @return bool result.
  */
 bool tileset_load_simple(Tileset* tileset, const char* texture_path, int tile_size, struct ResourceManager* rm) {
+    if (!tileset || !texture_path || !rm || tile_size <= 0) return false;
     tileset_init(tileset);
     tileset->tile_size = tile_size;
     
@@ -87,7 +80,8 @@ bool tileset_load_simple(Tileset* tileset, const char* texture_path, int tile_si
  * @param out_coords Out coords.
  */
 void tileset_get_tile_uvs(Tileset* tileset, int tile_index, float* out_coords) {
-    if (!tileset || !tileset->loaded || !out_coords) return;
+    if (!tileset || !tileset->loaded || !out_coords ||
+        tileset->sheet_width <= 0 || tileset->sheet_height <= 0) return;
     
     int col = tile_index % tileset->sheet_width;
     int row = tile_index / tileset->sheet_width;

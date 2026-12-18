@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "hud_manager.h"
 #include "../engine.h"
@@ -314,16 +306,17 @@ int hud_manager_load_font(HudManager* hud, FontData* font, const char* path, flo
         return -1;
     }
     
-    // Store buffer for later use
-    hud->font_buffer = ttf_buffer;
-    
-    // Initialize font
+    // Initialize font before taking ownership of buffer
     stbtt_fontinfo font_info;
     if (!stbtt_InitFont(&font_info, ttf_buffer, stbtt_GetFontOffsetForIndex(ttf_buffer, 0))) {
         fprintf(stderr, "Failed to initialize font: %s\n", path);
         free(ttf_buffer);
         return -1;
     }
+    if (hud->font_buffer) {
+        free(hud->font_buffer);
+    }
+    hud->font_buffer = ttf_buffer;
     
     // Get font metrics
     int ascent, descent, line_gap;
@@ -849,41 +842,47 @@ static void textbox_reflow(HudManager* hud, TextScrollBox* box) {
         // Find next word
         while (*p && *p != ' ' && *p != '\n') p++;
         
-        // Measure current line + word
-        int word_len = p - word_start;
+        // Measure current line + word safely within buffer limits
+        size_t word_len = (size_t)(p - word_start);
+        size_t clamped_word = word_len < sizeof(line) - 1 ? word_len : sizeof(line) - 1;
         char temp[256];
-        strncpy(temp, line, sizeof(temp) - 1);
-        if (line_pos > 0) {
+        snprintf(temp, sizeof(temp), "%s", line);
+        if (line_pos > 0 && strlen(temp) + 1 < sizeof(temp)) {
             strncat(temp, " ", sizeof(temp) - strlen(temp) - 1);
         }
-        strncat(temp, word_start, word_len < 250 ? word_len : 250);
+        size_t temp_avail = sizeof(temp) - strlen(temp) - 1;
+        if (temp_avail > 0) {
+            strncat(temp, word_start, clamped_word < temp_avail ? clamped_word : temp_avail);
+        }
         
         float width = hud_measure_text(hud, temp, box->font_size);
         
-        if (width < max_width || line_pos == 0) {
+        if ((width < max_width || line_pos == 0) &&
+            (size_t)line_pos + (line_pos > 0 ? 1 : 0) + clamped_word < sizeof(line)) {
             // Word fits on current line
             if (line_pos > 0) {
-                strcat(line, " ");
-                line_pos++;
+                line[line_pos++] = ' ';
+                line[line_pos] = '\0';
             }
-            strncat(line, word_start, word_len);
-            line_pos += word_len;
+            memcpy(line + line_pos, word_start, clamped_word);
+            line_pos += (int)clamped_word;
+            line[line_pos] = '\0';
         } else {
-            // Start new line
-            strcpy(box->lines[box->line_count], line);
-            box->total_chars += strlen(line);
+            // Commit current line
+            snprintf(box->lines[box->line_count], sizeof(box->lines[0]), "%s", line);
+            box->total_chars += (int)strlen(box->lines[box->line_count]);
             box->line_count++;
             
             // Start new line with current word
-            strncpy(line, word_start, word_len);
-            line[word_len] = '\0';
-            line_pos = word_len;
+            memcpy(line, word_start, clamped_word);
+            line[clamped_word] = '\0';
+            line_pos = (int)clamped_word;
         }
         
-        // Handle newlines
-        if (*p == '\n') {
-            strcpy(box->lines[box->line_count], line);
-            box->total_chars += strlen(line);
+        // Handle explicit newlines
+        if (*p == '\n' && box->line_count < HUD_MAX_LINES) {
+            snprintf(box->lines[box->line_count], sizeof(box->lines[0]), "%s", line);
+            box->total_chars += (int)strlen(box->lines[box->line_count]);
             box->line_count++;
             line[0] = '\0';
             line_pos = 0;
@@ -896,8 +895,8 @@ static void textbox_reflow(HudManager* hud, TextScrollBox* box) {
     
     // Add final line
     if (line_pos > 0 && box->line_count < HUD_MAX_LINES) {
-        strcpy(box->lines[box->line_count], line);
-        box->total_chars += strlen(line);
+        snprintf(box->lines[box->line_count], sizeof(box->lines[0]), "%s", line);
+        box->total_chars += (int)strlen(box->lines[box->line_count]);
         box->line_count++;
     }
     
@@ -1000,8 +999,10 @@ void textbox_render(HudManager* hud, TextScrollBox* box) {
         } else {
             // Partial line (typewriter effect)
             char partial[256];
-            strncpy(partial, line, remaining);
-            partial[remaining] = '\0';
+            int copy_len = remaining < (int)(sizeof(partial) - 1) ? remaining : (int)(sizeof(partial) - 1);
+            if (copy_len < 0) copy_len = 0;
+            strncpy(partial, line, (size_t)copy_len);
+            partial[copy_len] = '\0';
             hud_draw_text(hud, partial, text_x, text_y, box->font_size, box->text_color);
             
             // Draw cursor

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "engine.h"
 #include "input_manager.h"
@@ -171,7 +163,7 @@ void init_input_manager(InputManager* input_manager, struct GLEngine* engine) {
         arm_action_manager_initialized = true;
     }
     platform_set_input_callback(engine->platform, arm_input_callback, input_manager);
-    printf("ARM evdev input callback registered\\n");
+    printf("ARM evdev input callback registered\n");
 #endif
 #endif
     input_manager->prev_mouse_x = input_manager->mouse_x;

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "engine.h"
 #include "game_flags.h"
@@ -74,6 +66,10 @@ int init_engine(GLEngine* engine, int width, int height) {
     engine->platform = platform_init(width, height, "Pixos Engine C", false);
     if (!engine->platform) {
         fprintf(stderr, "Failed to initialize platform\n");
+        if (engine->game_flags) {
+            game_flags_destroy((GameFlags*)engine->game_flags);
+            engine->game_flags = NULL;
+        }
         return -1;
     }
 
@@ -89,7 +85,7 @@ int init_engine(GLEngine* engine, int width, int height) {
     if (!engine->resource_manager) {
         fprintf(stderr, "Failed to allocate resource manager\n");
         platform_shutdown(engine->platform);
-        free(engine->platform);
+        engine->platform = NULL;
         return -1;
     }
     resource_manager_init(engine->resource_manager, engine, "./assets/");
@@ -100,7 +96,7 @@ int init_engine(GLEngine* engine, int width, int height) {
         fprintf(stderr, "Failed to allocate render manager\n");
         free(engine->resource_manager);
         platform_shutdown(engine->platform);
-        free(engine->platform);
+        engine->platform = NULL;
         return -1;
     }
     init_render_manager(engine->render_manager, engine);
@@ -114,7 +110,7 @@ int init_engine(GLEngine* engine, int width, int height) {
         resource_manager_destroy(engine->resource_manager);
         free(engine->resource_manager);
         platform_shutdown(engine->platform);
-        free(engine->platform);
+        engine->platform = NULL;
         return -1;
     }
     init_input_manager(engine->input_manager, engine);
@@ -129,7 +125,7 @@ int init_engine(GLEngine* engine, int width, int height) {
         resource_manager_destroy(engine->resource_manager);
         free(engine->resource_manager);
         platform_shutdown(engine->platform);
-        free(engine->platform);
+        engine->platform = NULL;
         return -1;
     }
     world_init(engine->world, "main", engine);
@@ -201,7 +197,8 @@ int init_engine(GLEngine* engine, int width, int height) {
     if (engine->game_loader) {
         if (game_loader_init(engine->game_loader, engine) != 0) {
             fprintf(stderr, "Warning: Failed to initialize game loader\n");
-            // Non-fatal - continue without game loader
+            free(engine->game_loader);
+            engine->game_loader = NULL;
         }
     }
 
@@ -252,6 +249,10 @@ int init_engine_headless(GLEngine* engine, int width, int height) {
     engine->platform = platform_init_headless(width, height);
     if (!engine->platform) {
         fprintf(stderr, "Failed to initialize platform (headless)\n");
+        if (engine->game_flags) {
+            game_flags_destroy((GameFlags*)engine->game_flags);
+            engine->game_flags = NULL;
+        }
         return -1;
     }
     
@@ -292,6 +293,8 @@ int init_engine_headless(GLEngine* engine, int width, int height) {
     if (engine->game_loader) {
         if (game_loader_init(engine->game_loader, engine) != 0) {
             fprintf(stderr, "Warning: Failed to initialize game loader\n");
+            free(engine->game_loader);
+            engine->game_loader = NULL;
         }
     }
     
@@ -575,7 +578,7 @@ void close_engine(GLEngine* engine) {
     
     if (engine->platform) {
         platform_shutdown(engine->platform);
-        free(engine->platform);
+        engine->platform = NULL;
         engine->platform = NULL;
     }
     

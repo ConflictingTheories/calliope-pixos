@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "obj_loader.h"
 #include <stdio.h>
@@ -57,13 +49,33 @@ ObjModel* obj_parse(const char* text) {
     ObjRaw raw;
     obj_raw_init(&raw);
 
+    if (!raw.positions || !raw.normals || !raw.uvs) {
+        obj_raw_free(&raw);
+        free(model);
+        return NULL;
+    }
+
     // Single mesh for now (multi-mesh via 'o' or 'g' not yet split)
     ObjMesh mesh = {0};
     mesh.vertices = malloc(sizeof(ObjVertex) * MAX_OBJ_VERTICES);
     mesh.indices = malloc(sizeof(unsigned int) * MAX_OBJ_FACES * 3);
     mesh.material_index = -1;
+    if (!mesh.vertices || !mesh.indices) {
+        free(mesh.vertices);
+        free(mesh.indices);
+        obj_raw_free(&raw);
+        free(model);
+        return NULL;
+    }
 
-    char* copy = strdup(text);
+    char* copy = text ? strdup(text) : NULL;
+    if (!copy) {
+        free(mesh.vertices);
+        free(mesh.indices);
+        obj_raw_free(&raw);
+        free(model);
+        return NULL;
+    }
     char* line = strtok(copy, "\n");
 
     while (line) {
@@ -75,7 +87,7 @@ ObjModel* obj_parse(const char* text) {
 
         if (strncmp(line, "v ", 2) == 0) {
             float x, y, z;
-            if (sscanf(line + 2, "%f %f %f", &x, &y, &z) == 3) {
+            if (raw.pos_count < MAX_OBJ_VERTICES && sscanf(line + 2, "%f %f %f", &x, &y, &z) == 3) {
                 int i = raw.pos_count++;
                 raw.positions[i*3] = x;
                 raw.positions[i*3+1] = y;
@@ -83,15 +95,15 @@ ObjModel* obj_parse(const char* text) {
             }
         } else if (strncmp(line, "vn ", 3) == 0) {
             float x, y, z;
-            if (sscanf(line + 3, "%f %f %f", &x, &y, &z) == 3) {
+            if (raw.normal_count < MAX_OBJ_VERTICES && sscanf(line + 3, "%f %f %f", &x, &y, &z) == 3) {
                 int i = raw.normal_count++;
                 raw.normals[i*3] = x;
                 raw.normals[i*3+1] = y;
                 raw.normals[i*3+2] = z;
             }
         } else if (strncmp(line, "vt ", 3) == 0) {
-            float u, v;
-            if (sscanf(line + 3, "%f %f", &u, &v) >= 1) {
+            float u = 0.0f, v = 0.0f;
+            if (raw.uv_count < MAX_OBJ_VERTICES && sscanf(line + 3, "%f %f", &u, &v) >= 1) {
                 int i = raw.uv_count++;
                 raw.uvs[i*2] = u;
                 raw.uvs[i*2+1] = v;
@@ -118,9 +130,22 @@ ObjModel* obj_parse(const char* text) {
                 while (*p == ' ') p++;
             }
 
-            // Triangulate: fan from vertex 0
+            // Triangulate: fan from vertex 0 with strict bounds checks
             for (int i = 1; i < n - 1; i++) {
+                if (mesh.vertex_count + 3 > MAX_OBJ_VERTICES ||
+                    mesh.index_count + 3 > MAX_OBJ_FACES * 3) {
+                    break;
+                }
                 int tri[3] = {0, i, i + 1};
+                bool valid_tri = true;
+                for (int j = 0; j < 3; j++) {
+                    int vi = v[tri[j]];
+                    if (vi < 0 || vi >= raw.pos_count) {
+                        valid_tri = false;
+                        break;
+                    }
+                }
+                if (!valid_tri) continue;
                 for (int j = 0; j < 3; j++) {
                     int idx = tri[j];
                     ObjVertex vert = {0};
@@ -129,13 +154,13 @@ ObjModel* obj_parse(const char* text) {
                     vert.pos[1] = raw.positions[v[idx]*3+1];
                     vert.pos[2] = raw.positions[v[idx]*3+2];
                     // Normal
-                    if (vn[idx] >= 0) {
+                    if (vn[idx] >= 0 && vn[idx] < raw.normal_count) {
                         vert.normal[0] = raw.normals[vn[idx]*3];
                         vert.normal[1] = raw.normals[vn[idx]*3+1];
                         vert.normal[2] = raw.normals[vn[idx]*3+2];
                     }
                     // UV
-                    if (vt[idx] >= 0) {
+                    if (vt[idx] >= 0 && vt[idx] < raw.uv_count) {
                         vert.uv[0] = raw.uvs[vt[idx]*2];
                         vert.uv[1] = raw.uvs[vt[idx]*2+1];
                     }

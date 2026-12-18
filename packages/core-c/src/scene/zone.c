@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "zone.h"
 #include "world.h"
@@ -54,7 +46,7 @@ bool zone_load_data(Zone* zone, int bounds[4], int* cells, float* heights, Tiles
     zone->width = bounds[2] - bounds[0];
     zone->height = bounds[3] - bounds[1];
     
-    if (zone->width > MAX_ZONE_WIDTH || zone->height > MAX_ZONE_HEIGHT) {
+    if (zone->width <= 0 || zone->height <= 0 || zone->width > MAX_ZONE_WIDTH || zone->height > MAX_ZONE_HEIGHT) {
         fprintf(stderr, "Zone too large: %dx%d (max %dx%d)\n", 
                 zone->width, zone->height, MAX_ZONE_WIDTH, MAX_ZONE_HEIGHT);
         return false;
@@ -192,6 +184,12 @@ void zone_generate_mesh(Zone* zone) {
     
     zone->vertex_count = vertex_idx;
     
+    // Release any previous OpenGL buffers before regenerating
+    if (zone->vao) { glDeleteVertexArrays(1, &zone->vao); zone->vao = 0; }
+    if (zone->vbo_position) { glDeleteBuffers(1, &zone->vbo_position); zone->vbo_position = 0; }
+    if (zone->vbo_normal) { glDeleteBuffers(1, &zone->vbo_normal); zone->vbo_normal = 0; }
+    if (zone->vbo_texcoord) { glDeleteBuffers(1, &zone->vbo_texcoord); zone->vbo_texcoord = 0; }
+
     // Create OpenGL buffers
     glGenVertexArrays(1, &zone->vao);
     glGenBuffers(1, &zone->vbo_position);

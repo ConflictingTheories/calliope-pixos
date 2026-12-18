@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #ifndef HUD_MANAGER_H
 #define HUD_MANAGER_H
@@ -559,5 +551,10 @@ void hud_set_mode_label(HudManager* hud, const char* mode);
  * @param show Show.
  */
 void hud_show_mode_label(HudManager* hud, bool show);
+
+void hud_flash(HudManager* hud, HudColor color, float duration);
+void hud_fade(HudManager* hud, HudColor color, float target_alpha, float duration);
+void hud_fade_to_black(HudManager* hud, float duration);
+void hud_fade_from_black(HudManager* hud, float duration);
 
 #endif // HUD_MANAGER_H

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "archive_loader.h"
 #include "../engine.h"
@@ -42,8 +34,10 @@ static int ensure_directory_exists(const char* path) {
     char* p = NULL;
     size_t len;
     
+    if (!path || !path[0]) return -1;
     snprintf(tmp, sizeof(tmp), "%s", path);
     len = strlen(tmp);
+    if (len == 0) return -1;
     
     // Remove trailing slash
     if (tmp[len - 1] == '/') {
@@ -146,6 +140,8 @@ int archive_open(ArchiveHandle* archive, const char* path) {
     }
     
     archive->zip_archive = zip;
+    archive->file_data = file_data;
+    archive->loaded = true;
     
     // Build entry list
     int num_files = (int)mz_zip_reader_get_num_files(zip);
@@ -175,7 +171,6 @@ int archive_open(ArchiveHandle* archive, const char* path) {
                archive->manifest.version);
     }
     
-    archive->loaded = true;
     return 0;
 }
 
@@ -189,11 +184,14 @@ void archive_close(ArchiveHandle* archive) {
     if (archive->zip_archive) {
         mz_zip_archive* zip = (mz_zip_archive*)archive->zip_archive;
         
-        // miniz manages the memory buffer internally, just end the reader
+        // End the reader and free the caller-owned backing buffer
         mz_zip_reader_end(zip);
         free(zip);
-        
         archive->zip_archive = NULL;
+    }
+    if (archive->file_data) {
+        free(archive->file_data);
+        archive->file_data = NULL;
     }
     
     archive->loaded = false;

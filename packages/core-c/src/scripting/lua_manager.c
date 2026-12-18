@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /**
  * Lua Scripting Manager Implementation
@@ -837,14 +829,16 @@ double lua_manager_get_global_number(LuaManager* lm, const char* name, double de
  * @return char* result.
  */
 const char* lua_manager_get_global_string(LuaManager* lm, const char* name) {
+    static char copy_buf[1024];
     if (lm == NULL || !lm->initialized || name == NULL) {
         return NULL;
     }
     lua_getglobal(lm->L, name);
     if (lua_isstring(lm->L, -1)) {
         const char* val = lua_tostring(lm->L, -1);
+        snprintf(copy_buf, sizeof(copy_buf), "%s", val ? val : "");
         lua_pop(lm->L, 1);
-        return val;
+        return copy_buf;
     }
     lua_pop(lm->L, 1);
     return NULL;

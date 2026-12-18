@@ -39,9 +39,7 @@ add_test(NAME save_conformance COMMAND test_save_conformance)
 # NOTE: lua.c and luac.c are the standalone interpreter/compiler mains and
 # must be excluded from test executables.
 file(GLOB LUA_SOURCES ../src/vendor/lua-5.4/*.c)
-list(REMOVE_ITEM LUA_SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/../src/vendor/lua-5.4/lua.c"
-  "${CMAKE_CURRENT_SOURCE_DIR}/../src/vendor/lua-5.4/luac.c")
+list(FILTER LUA_SOURCES EXCLUDE REGEX "/(lua|luac)\\.c$")
 add_executable(test_script_conformance
     test_script_conformance.c
     ${LUA_SOURCES}

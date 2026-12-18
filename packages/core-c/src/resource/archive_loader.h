@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #ifndef ARCHIVE_LOADER_H
 #define ARCHIVE_LOADER_H
@@ -68,6 +60,7 @@ typedef struct {
 
 typedef struct ArchiveHandle {
     void* zip_archive;      // miniz archive handle
+    unsigned char* file_data; // owned backing buffer for mz_zip_reader_init_mem
     char archive_path[ARCHIVE_MAX_PATH];
     
     // Entry list

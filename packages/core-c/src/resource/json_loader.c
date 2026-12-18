@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "json_loader.h"
 #include <stdio.h>
@@ -267,38 +259,42 @@ ZoneDefinition* zone_definition_load(const char* filepath) {
     /* Parse cells array */
     cJSON* cells = cJSON_GetObjectItemCaseSensitive(json, "cells");
     if (cJSON_IsArray(cells)) {
-        def->cells_count = cJSON_GetArraySize(cells);
-        def->cells = (int*)malloc(def->cells_count * sizeof(int));
-        
-        int i = 0;
-        cJSON* cell;
-        cJSON_ArrayForEach(cell, cells) {
-            def->cells[i++] = cJSON_IsNumber(cell) ? cell->valueint : 0;
+        int n = cJSON_GetArraySize(cells);
+        def->cells = n > 0 ? (int*)malloc((size_t)n * sizeof(int)) : NULL;
+        if (def->cells) {
+            def->cells_count = n;
+            int i = 0;
+            cJSON* cell;
+            cJSON_ArrayForEach(cell, cells) {
+                def->cells[i++] = cJSON_IsNumber(cell) ? cell->valueint : 0;
+            }
         }
     }
     
     /* Parse heights array */
     cJSON* heights = cJSON_GetObjectItemCaseSensitive(json, "heights");
     if (cJSON_IsArray(heights)) {
-        def->heights_count = cJSON_GetArraySize(heights);
-        def->heights = (float*)malloc(def->heights_count * sizeof(float));
-        
-        int i = 0;
-        cJSON* height;
-        cJSON_ArrayForEach(height, heights) {
-            def->heights[i++] = cJSON_IsNumber(height) ? (float)height->valuedouble : 0.0f;
+        int n = cJSON_GetArraySize(heights);
+        def->heights = n > 0 ? (float*)malloc((size_t)n * sizeof(float)) : NULL;
+        if (def->heights) {
+            def->heights_count = n;
+            int i = 0;
+            cJSON* height;
+            cJSON_ArrayForEach(height, heights) {
+                def->heights[i++] = cJSON_IsNumber(height) ? (float)height->valuedouble : 0.0f;
+            }
         }
     }
     
     /* Parse sprites */
     cJSON* sprites = cJSON_GetObjectItemCaseSensitive(json, "sprites");
     if (cJSON_IsArray(sprites)) {
-        def->sprites_count = cJSON_GetArraySize(sprites);
-        def->sprites = calloc(def->sprites_count, sizeof(def->sprites[0]));
-        
+        int n = cJSON_GetArraySize(sprites);
+        def->sprites = n > 0 ? calloc((size_t)n, sizeof(def->sprites[0])) : NULL;
+        def->sprites_count = def->sprites ? n : 0;
         int i = 0;
         cJSON* sprite;
-        cJSON_ArrayForEach(sprite, sprites) {
+        if (def->sprites) cJSON_ArrayForEach(sprite, sprites) {
             def->sprites[i].id = strdup_safe(json_get_string(sprite, "id", ""));
             def->sprites[i].type = strdup_safe(json_get_string(sprite, "type", "npc"));
             def->sprites[i].x = json_get_float(sprite, "x", 0.0f);
@@ -312,16 +308,16 @@ ZoneDefinition* zone_definition_load(const char* filepath) {
     /* Parse lights */
     cJSON* lights = cJSON_GetObjectItemCaseSensitive(json, "lights");
     if (cJSON_IsArray(lights)) {
-        def->lights_count = cJSON_GetArraySize(lights);
-        def->lights = calloc(def->lights_count, sizeof(def->lights[0]));
-        
+        int n = cJSON_GetArraySize(lights);
+        def->lights = n > 0 ? calloc((size_t)n, sizeof(def->lights[0])) : NULL;
+        def->lights_count = def->lights ? n : 0;
         vec3 default_pos = vec3_new(0, 5, 0);
         vec3 default_color = vec3_new(1, 1, 1);
         vec3 default_atten = vec3_new(1, 0.09f, 0.032f);
         
         int i = 0;
         cJSON* light;
-        cJSON_ArrayForEach(light, lights) {
+        if (def->lights) cJSON_ArrayForEach(light, lights) {
             def->lights[i].id = strdup_safe(json_get_string(light, "id", ""));
             def->lights[i].position = json_get_vec3(light, "position", default_pos);
             def->lights[i].color = json_get_vec3(light, "color", default_color);
@@ -334,12 +330,12 @@ ZoneDefinition* zone_definition_load(const char* filepath) {
     /* Parse triggers */
     cJSON* triggers = cJSON_GetObjectItemCaseSensitive(json, "triggers");
     if (cJSON_IsArray(triggers)) {
-        def->triggers_count = cJSON_GetArraySize(triggers);
-        def->triggers = calloc(def->triggers_count, sizeof(def->triggers[0]));
-        
+        int n = cJSON_GetArraySize(triggers);
+        def->triggers = n > 0 ? calloc((size_t)n, sizeof(def->triggers[0])) : NULL;
+        def->triggers_count = def->triggers ? n : 0;
         int i = 0;
         cJSON* trigger;
-        cJSON_ArrayForEach(trigger, triggers) {
+        if (def->triggers) cJSON_ArrayForEach(trigger, triggers) {
             def->triggers[i].id = strdup_safe(json_get_string(trigger, "id", ""));
             def->triggers[i].script = strdup_safe(json_get_string(trigger, "script", ""));
             def->triggers[i].x = json_get_int(trigger, "x", 0);
@@ -441,12 +437,12 @@ SpriteDefinition* sprite_definition_load(const char* filepath) {
     /* Parse animations */
     cJSON* animations = cJSON_GetObjectItemCaseSensitive(json, "animations");
     if (cJSON_IsObject(animations)) {
-        def->animations_count = cJSON_GetArraySize(animations);
-        def->animations = calloc(def->animations_count, sizeof(DirectionalAnimation));
-        
+        int n = cJSON_GetArraySize(animations);
+        def->animations = n > 0 ? calloc((size_t)n, sizeof(DirectionalAnimation)) : NULL;
+        def->animations_count = def->animations ? n : 0;
         int anim_idx = 0;
         cJSON* anim;
-        cJSON_ArrayForEach(anim, animations) {
+        if (def->animations) cJSON_ArrayForEach(anim, animations) {
             DirectionalAnimation* da = &def->animations[anim_idx];
             da->name = strdup_safe(anim->string);
             da->loop = json_get_bool(anim, "loop", true);
@@ -457,12 +453,11 @@ SpriteDefinition* sprite_definition_load(const char* filepath) {
                 cJSON* dir_frames = cJSON_GetObjectItemCaseSensitive(anim, directions[d]);
                 if (cJSON_IsArray(dir_frames)) {
                     int frame_count = cJSON_GetArraySize(dir_frames);
-                    da->frames[d] = calloc(frame_count, sizeof(AnimationFrame));
-                    da->frame_counts[d] = frame_count;
-                    
+                    da->frames[d] = frame_count > 0 ? calloc((size_t)frame_count, sizeof(AnimationFrame)) : NULL;
+                    da->frame_counts[d] = da->frames[d] ? frame_count : 0;
                     int f = 0;
                     cJSON* frame;
-                    cJSON_ArrayForEach(frame, dir_frames) {
+                    if (da->frames[d]) cJSON_ArrayForEach(frame, dir_frames) {
                         da->frames[d][f].x = json_get_int(frame, "x", 0);
                         da->frames[d][f].y = json_get_int(frame, "y", 0);
                         da->frames[d][f].width = json_get_int(frame, "w", def->frame_width);
@@ -537,12 +532,12 @@ TilesetDefinition* tileset_definition_load(const char* filepath) {
     /* Parse tiles */
     cJSON* tiles = cJSON_GetObjectItemCaseSensitive(json, "tiles");
     if (cJSON_IsArray(tiles)) {
-        def->tiles_count = cJSON_GetArraySize(tiles);
-        def->tiles = calloc(def->tiles_count, sizeof(TileInfo));
-        
+        int n = cJSON_GetArraySize(tiles);
+        def->tiles = n > 0 ? calloc((size_t)n, sizeof(TileInfo)) : NULL;
+        def->tiles_count = def->tiles ? n : 0;
         int i = 0;
         cJSON* tile;
-        cJSON_ArrayForEach(tile, tiles) {
+        if (def->tiles) cJSON_ArrayForEach(tile, tiles) {
             def->tiles[i].id = json_get_int(tile, "id", i);
             def->tiles[i].walkable = json_get_bool(tile, "walkable", true);
             def->tiles[i].animated = json_get_bool(tile, "animated", false);
@@ -586,9 +581,17 @@ static char** parse_string_array(cJSON* array, int* count) {
         return NULL;
     }
     
-    *count = cJSON_GetArraySize(array);
-    char** result = malloc(*count * sizeof(char*));
-    
+    int n = cJSON_GetArraySize(array);
+    if (n <= 0) {
+        *count = 0;
+        return NULL;
+    }
+    char** result = malloc((size_t)n * sizeof(char*));
+    if (!result) {
+        *count = 0;
+        return NULL;
+    }
+    *count = n;
     int i = 0;
     cJSON* item;
     cJSON_ArrayForEach(item, array) {

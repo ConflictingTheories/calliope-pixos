@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "gltf_loader.h"
 #include "../vendor/cJSON.h"
@@ -149,7 +141,7 @@ GltfModel* gltf_parse(const char* json_text) {
             cJSON* mat = cJSON_GetArrayItem(materials, i);
             GltfMaterial* m = &model->materials[i];
             cJSON* name = cJSON_GetObjectItem(mat, "name");
-            if (name) strncpy(m->name, name->valuestring, 63);
+            if (name && cJSON_IsString(name) && name->valuestring) strncpy(m->name, name->valuestring, 63);
             // Defaults
             m->baseColor[0] = m->baseColor[1] = m->baseColor[2] = 1.0f;
             m->baseColor[3] = 1.0f;
@@ -199,53 +191,66 @@ GltfModel* gltf_parse(const char* json_text) {
 
                 if (pos_acc) {
                     cJSON* acc = cJSON_GetArrayItem(accessors, pos_acc->valueint);
-                    cJSON* count = cJSON_GetObjectItem(acc, "count");
-                    int vc = count->valueint;
+                    cJSON* count = acc ? cJSON_GetObjectItem(acc, "count") : NULL;
+                    cJSON* bv_idx = acc ? cJSON_GetObjectItem(acc, "bufferView") : NULL;
+                    cJSON* bv = bv_idx ? cJSON_GetArrayItem(bufferViews, bv_idx->valueint) : NULL;
+                    int vc = count ? count->valueint : 0;
+                    int offset = (bv && cJSON_GetObjectItem(bv, "byteOffset")) ? cJSON_GetObjectItem(bv, "byteOffset")->valueint : 0;
+                    cJSON* accOff = acc ? cJSON_GetObjectItem(acc, "byteOffset") : NULL;
+                    if (accOff) offset += accOff->valueint;
 
-                    m->vertices = calloc(vc, sizeof(GltfVertex));
-                    m->vertex_count = vc;
+                    if (vc > 0 && bv && offset >= 0 && (size_t)offset + (size_t)vc * 3 * sizeof(float) <= bin_size) {
+                        m->vertices = calloc((size_t)vc, sizeof(GltfVertex));
+                        if (m->vertices) {
+                            m->vertex_count = vc;
+                            float* pos_data = (float*)(bin_data + offset);
 
-                    // Load positions, normals, UVs
-                    for (int v = 0; v < vc; v++) {
-                        // Position
-                        cJSON* bv_idx = cJSON_GetObjectItem(acc, "bufferView");
-                        cJSON* bv = cJSON_GetArrayItem(bufferViews, bv_idx->valueint);
-                        cJSON* byteOffset = cJSON_GetObjectItem(bv, "byteOffset");
-                        int offset = (byteOffset ? byteOffset->valueint : 0);
-                        cJSON* accOff = cJSON_GetObjectItem(acc, "byteOffset");
-                        if (accOff) offset += accOff->valueint;
-                        float* pos_data = (float*)(bin_data + offset);
-                        m->vertices[v].pos[0] = pos_data[v*3];
-                        m->vertices[v].pos[1] = pos_data[v*3+1];
-                        m->vertices[v].pos[2] = pos_data[v*3+2];
+                            float* ndata = NULL;
+                            if (norm_acc) {
+                                cJSON* nacc = cJSON_GetArrayItem(accessors, norm_acc->valueint);
+                                cJSON* nbv_idx = nacc ? cJSON_GetObjectItem(nacc, "bufferView") : NULL;
+                                cJSON* nbv = nbv_idx ? cJSON_GetArrayItem(bufferViews, nbv_idx->valueint) : NULL;
+                                if (nbv) {
+                                    cJSON* nbo = cJSON_GetObjectItem(nbv, "byteOffset");
+                                    int noff = nbo ? nbo->valueint : 0;
+                                    cJSON* naoff = cJSON_GetObjectItem(nacc, "byteOffset");
+                                    if (naoff) noff += naoff->valueint;
+                                    if (noff >= 0 && (size_t)noff + (size_t)vc * 3 * sizeof(float) <= bin_size) {
+                                        ndata = (float*)(bin_data + noff);
+                                    }
+                                }
+                            }
 
-                        // Normal (if present)
-                        if (norm_acc) {
-                            cJSON* nacc = cJSON_GetArrayItem(accessors, norm_acc->valueint);
-                            cJSON* nbv_idx = cJSON_GetObjectItem(nacc, "bufferView");
-                            cJSON* nbv = cJSON_GetArrayItem(bufferViews, nbv_idx->valueint);
-                            cJSON* nbo = cJSON_GetObjectItem(nbv, "byteOffset");
-                            int noff = (nbo ? nbo->valueint : 0);
-                            cJSON* naoff = cJSON_GetObjectItem(nacc, "byteOffset");
-                            if (naoff) noff += naoff->valueint;
-                            float* ndata = (float*)(bin_data + noff);
-                            m->vertices[v].normal[0] = ndata[v*3];
-                            m->vertices[v].normal[1] = ndata[v*3+1];
-                            m->vertices[v].normal[2] = ndata[v*3+2];
-                        }
+                            float* udata = NULL;
+                            if (uv_acc) {
+                                cJSON* uacc = cJSON_GetArrayItem(accessors, uv_acc->valueint);
+                                cJSON* ubv_idx = uacc ? cJSON_GetObjectItem(uacc, "bufferView") : NULL;
+                                cJSON* ubv = ubv_idx ? cJSON_GetArrayItem(bufferViews, ubv_idx->valueint) : NULL;
+                                if (ubv) {
+                                    cJSON* ubo = cJSON_GetObjectItem(ubv, "byteOffset");
+                                    int uoff = ubo ? ubo->valueint : 0;
+                                    cJSON* uooff = cJSON_GetObjectItem(uacc, "byteOffset");
+                                    if (uooff) uoff += uooff->valueint;
+                                    if (uoff >= 0 && (size_t)uoff + (size_t)vc * 2 * sizeof(float) <= bin_size) {
+                                        udata = (float*)(bin_data + uoff);
+                                    }
+                                }
+                            }
 
-                        // UV (if present)
-                        if (uv_acc) {
-                            cJSON* uacc = cJSON_GetArrayItem(accessors, uv_acc->valueint);
-                            cJSON* ubv_idx = cJSON_GetObjectItem(uacc, "bufferView");
-                            cJSON* ubv = cJSON_GetArrayItem(bufferViews, ubv_idx->valueint);
-                            cJSON* ubo = cJSON_GetObjectItem(ubv, "byteOffset");
-                            int uoff = (ubo ? ubo->valueint : 0);
-                            cJSON* uooff = cJSON_GetObjectItem(uacc, "byteOffset");
-                            if (uooff) uoff += uooff->valueint;
-                            float* udata = (float*)(bin_data + uoff);
-                            m->vertices[v].uv[0] = udata[v*2];
-                            m->vertices[v].uv[1] = udata[v*2+1];
+                            for (int v = 0; v < vc; v++) {
+                                m->vertices[v].pos[0] = pos_data[v*3];
+                                m->vertices[v].pos[1] = pos_data[v*3+1];
+                                m->vertices[v].pos[2] = pos_data[v*3+2];
+                                if (ndata) {
+                                    m->vertices[v].normal[0] = ndata[v*3];
+                                    m->vertices[v].normal[1] = ndata[v*3+1];
+                                    m->vertices[v].normal[2] = ndata[v*3+2];
+                                }
+                                if (udata) {
+                                    m->vertices[v].uv[0] = udata[v*2];
+                                    m->vertices[v].uv[1] = udata[v*2+1];
+                                }
+                            }
                         }
                     }
                 }
@@ -254,30 +259,32 @@ GltfModel* gltf_parse(const char* json_text) {
             // Indices
             if (indices) {
                 cJSON* acc = cJSON_GetArrayItem(accessors, indices->valueint);
-                cJSON* count = cJSON_GetObjectItem(acc, "count");
-                cJSON* compType = cJSON_GetObjectItem(acc, "componentType");
-                int ic = count->valueint;
-
-                m->indices = malloc(sizeof(uint32_t) * ic);
-                m->index_count = ic;
-
-                cJSON* bv_idx = cJSON_GetObjectItem(acc, "bufferView");
-                cJSON* bv = cJSON_GetArrayItem(bufferViews, bv_idx->valueint);
-                cJSON* byteOffset = cJSON_GetObjectItem(bv, "byteOffset");
-                int offset = (byteOffset ? byteOffset->valueint : 0);
-                cJSON* accOff = cJSON_GetObjectItem(acc, "byteOffset");
+                cJSON* count = acc ? cJSON_GetObjectItem(acc, "count") : NULL;
+                cJSON* compType = acc ? cJSON_GetObjectItem(acc, "componentType") : NULL;
+                cJSON* bv_idx = acc ? cJSON_GetObjectItem(acc, "bufferView") : NULL;
+                cJSON* bv = bv_idx ? cJSON_GetArrayItem(bufferViews, bv_idx->valueint) : NULL;
+                int ic = count ? count->valueint : 0;
+                int ctype = compType ? compType->valueint : 0;
+                size_t elem_size = (ctype == 5123) ? 2 : (ctype == 5125) ? 4 : (ctype == 5121) ? 1 : 0;
+                int offset = (bv && cJSON_GetObjectItem(bv, "byteOffset")) ? cJSON_GetObjectItem(bv, "byteOffset")->valueint : 0;
+                cJSON* accOff = acc ? cJSON_GetObjectItem(acc, "byteOffset") : NULL;
                 if (accOff) offset += accOff->valueint;
 
-                int ctype = compType->valueint;
-                if (ctype == 5123) { // UNSIGNED_SHORT
-                    uint16_t* data = (uint16_t*)(bin_data + offset);
-                    for (int j = 0; j < ic; j++) m->indices[j] = data[j];
-                } else if (ctype == 5125) { // UNSIGNED_INT
-                    uint32_t* data = (uint32_t*)(bin_data + offset);
-                    for (int j = 0; j < ic; j++) m->indices[j] = data[j];
-                } else if (ctype == 5121) { // UNSIGNED_BYTE
-                    uint8_t* data = (uint8_t*)(bin_data + offset);
-                    for (int j = 0; j < ic; j++) m->indices[j] = data[j];
+                if (ic > 0 && elem_size > 0 && bv && offset >= 0 && (size_t)offset + (size_t)ic * elem_size <= bin_size) {
+                    m->indices = malloc(sizeof(uint32_t) * (size_t)ic);
+                    if (m->indices) {
+                        m->index_count = ic;
+                        if (ctype == 5123) {
+                            uint16_t* data = (uint16_t*)(bin_data + offset);
+                            for (int j = 0; j < ic; j++) m->indices[j] = data[j];
+                        } else if (ctype == 5125) {
+                            uint32_t* data = (uint32_t*)(bin_data + offset);
+                            for (int j = 0; j < ic; j++) m->indices[j] = data[j];
+                        } else if (ctype == 5121) {
+                            uint8_t* data = (uint8_t*)(bin_data + offset);
+                            for (int j = 0; j < ic; j++) m->indices[j] = data[j];
+                        }
+                    }
                 }
             }
         }
@@ -295,17 +302,19 @@ GltfModel* gltf_parse(const char* json_text) {
  * @return GltfModel* result.
  */
 GltfModel* gltf_parse_glb(const uint8_t* data, size_t size) {
-    // GLB header: magic(4) + version(4) + length(4)
-    if (size < 12) return NULL;
-    uint32_t magic = *(uint32_t*)data;
+    // GLB header (12 bytes) + JSON chunk header (8 bytes)
+    if (!data || size < 20) return NULL;
+    uint32_t magic = *(const uint32_t*)data;
     if (magic != 0x46546C67) return NULL; // "glTF"
 
     // JSON chunk: chunkLength(4) + chunkType(4) + data
-    uint32_t json_len = *(uint32_t*)(data + 12);
-    uint32_t json_type = *(uint32_t*)(data + 16);
+    uint32_t json_len = *(const uint32_t*)(data + 12);
+    uint32_t json_type = *(const uint32_t*)(data + 16);
     if (json_type != 0x4E4F534A) return NULL; // "JSON"
+    if (json_len > size - 20) return NULL;
 
-    char* json_text = malloc(json_len + 1);
+    char* json_text = malloc((size_t)json_len + 1);
+    if (!json_text) return NULL;
     memcpy(json_text, data + 20, json_len);
     json_text[json_len] = '\0';
 

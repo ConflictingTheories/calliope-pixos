@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "../platform/platform.h"
 #include "../engine.h"
@@ -21,9 +13,9 @@
 #include "../audio/audio_manager.h"
 #endif
 
-// #ifdef ENABLE_LUA
-// #include "../scripting/lua_manager.h"
-// #endif
+#ifdef ENABLE_LUA
+#include "../scripting/lua_manager.h"
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1030,6 +1022,7 @@ int cutscene_load_from_pxc_string(CutsceneManager* cm, const char* name, const c
     int step_count = 0;
 
     char* script_copy = strdup(pxc_string);
+    if (!script_copy) return -1;
     char* line = strtok(script_copy, "\n");
 
     while (line && step_count < CUTSCENE_MAX_STEPS) {
@@ -1122,11 +1115,13 @@ int cutscene_load_from_pxc_string(CutsceneManager* cm, const char* name, const c
                 }
             }
 
-            if (voice_path[0]) {
+            if (voice_path[0] && step_count < CUTSCENE_MAX_STEPS) {
                 steps[step_count++] = cutscene_step_play_sound(voice_path, 1.0f);
             }
             
-            steps[step_count++] = cutscene_step_dialogue(rest, speaker, portrait_path[0] ? portrait_path : NULL);
+            if (step_count < CUTSCENE_MAX_STEPS) {
+                steps[step_count++] = cutscene_step_dialogue(rest, speaker, portrait_path[0] ? portrait_path : NULL);
+            }
         }
 
         line = strtok(NULL, "\n");
@@ -1151,10 +1146,18 @@ int cutscene_load_from_pxc(CutsceneManager* cm, const char* pxc_path) {
     fseek(file, 0, SEEK_END);
     long size = ftell(file);
     fseek(file, 0, SEEK_SET);
+    if (size < 0) {
+        fclose(file);
+        return -1;
+    }
     
-    char* buffer = malloc(size + 1);
-    fread(buffer, 1, size, file);
-    buffer[size] = '\0';
+    char* buffer = malloc((size_t)size + 1);
+    if (!buffer) {
+        fclose(file);
+        return -1;
+    }
+    size_t read_bytes = fread(buffer, 1, (size_t)size, file);
+    buffer[read_bytes] = '\0';
     fclose(file);
     
     // Extract name

@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "world.h"
 #include "../engine.h"
@@ -345,7 +337,13 @@ void world_destroy(World* world) {
         free(world->tilesets[i]);
     }
     
-    // Sprites are owned by zones, so they're already destroyed
+    // Destroy any world-level sprites not attached to a zone
+    for (int i = 0; i < world->sprite_count; i++) {
+        if (world->sprites[i] && world->sprites[i]->zone == NULL) {
+            sprite_destroy(world->sprites[i]);
+            free(world->sprites[i]);
+        }
+    }
     
     memset(world, 0, sizeof(World));
     printf("World destroyed\n");

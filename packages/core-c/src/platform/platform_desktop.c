@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 /* Desktop platform implementation using GLFW + GLEW */
 
@@ -34,6 +26,7 @@ struct PlatformContext {
     int width;
     int height;
     bool fullscreen;
+    bool headless;
     double start_time;
     
     /* Input callback */
@@ -150,15 +143,31 @@ PlatformContext* platform_init(int width, int height, const char* title, bool fu
  * Platform shutdown.
  * @param ctx Ctx.
  */
+PlatformContext* platform_init_headless(int width, int height) {
+    PlatformContext* ctx = (PlatformContext*)calloc(1, sizeof(PlatformContext));
+    if (!ctx) {
+        fprintf(stderr, "[Platform] Failed to allocate headless platform context\n");
+        return NULL;
+    }
+    ctx->width = width > 0 ? width : 800;
+    ctx->height = height > 0 ? height : 600;
+    ctx->headless = true;
+    ctx->start_time = (double)clock() / (double)CLOCKS_PER_SEC;
+    printf("[Platform] Desktop headless platform initialized (%dx%d)\n", ctx->width, ctx->height);
+    return ctx;
+}
+
 void platform_shutdown(PlatformContext* ctx) {
     if (!ctx) return;
     
     printf("[Platform] Shutting down desktop platform...\n");
     
-    if (ctx->window) {
-        glfwDestroyWindow(ctx->window);
+    if (!ctx->headless) {
+        if (ctx->window) {
+            glfwDestroyWindow(ctx->window);
+        }
+        glfwTerminate();
     }
-    glfwTerminate();
     free(ctx);
 }
 
@@ -189,7 +198,12 @@ void platform_get_display_info(PlatformContext* ctx, PlatformDisplayInfo* info) 
  * @param ctx Ctx.
  */
 void platform_swap_buffers(PlatformContext* ctx) {
-    if (!ctx || !ctx->window) return;
+    if (!ctx) return;
+    if (ctx->headless) {
+        platform_sleep(16);
+        return;
+    }
+    if (!ctx->window) return;
     glfwSwapBuffers(ctx->window);
 }
 
@@ -198,7 +212,7 @@ void platform_swap_buffers(PlatformContext* ctx) {
  * @param ctx Ctx.
  */
 void platform_poll_events(PlatformContext* ctx) {
-    if (!ctx) return;
+    if (!ctx || ctx->headless) return;
     glfwPollEvents();
 }
 
@@ -208,7 +222,9 @@ void platform_poll_events(PlatformContext* ctx) {
  * @return bool result.
  */
 bool platform_should_close(PlatformContext* ctx) {
-    if (!ctx || !ctx->window) return true;
+    if (!ctx) return true;
+    if (ctx->headless) return false;
+    if (!ctx->window) return true;
     return glfwWindowShouldClose(ctx->window);
 }
 
@@ -231,6 +247,9 @@ void platform_set_input_callback(PlatformContext* ctx, PlatformInputCallback cal
  */
 double platform_get_time(PlatformContext* ctx) {
     if (!ctx) return 0.0;
+    if (ctx->headless) {
+        return ((double)clock() / (double)CLOCKS_PER_SEC) - ctx->start_time;
+    }
     return glfwGetTime() - ctx->start_time;
 }
 

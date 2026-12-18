@@ -101,7 +101,6 @@ void shader_destroy(Shader* shader) {
  */
 void shader_set_mat4(Shader* shader, const char* name, float* value) {
     GLint location = glGetUniformLocation(shader->program_id, name);
-    printf("Setting uniform '%s' at location: %d\n", name, location);
     glUniformMatrix4fv(location, 1, GL_FALSE, value);
 }
 

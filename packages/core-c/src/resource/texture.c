@@ -1,15 +1,7 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
 
 #include "texture.h"
 #include <stdio.h>
@@ -95,8 +87,9 @@ Texture texture_load_from_memory(const unsigned char* data, int length) {
         return tex;
     }
     
+    int orig_channels = tex.channels;
     tex = texture_create_from_data(pixels, tex.width, tex.height);
-    tex.channels = tex.channels;  // Preserve original channel count
+    tex.channels = orig_channels;
     
     stbi_image_free(pixels);
     return tex;
