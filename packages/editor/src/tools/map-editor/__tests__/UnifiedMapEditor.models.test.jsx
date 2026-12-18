@@ -153,7 +153,7 @@ describe('UnifiedMapEditor 3D model (.obj/.gltf) placement & animation support',
     fireEvent.change(speedInput, { target: { value: '1.5' } });
 
     // Save map and confirm animation metadata is persisted in mapData.objects
-    fireEvent.click(screen.getByRole('button', { name: /save map/i }));
+    fireEvent(document, new CustomEvent('px:shell-save'));
     expect(onSave).toHaveBeenCalledTimes(1);
     const saved = onSave.mock.calls[0][0];
     expect(saved.objects).toHaveLength(1);

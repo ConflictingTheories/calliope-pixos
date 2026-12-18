@@ -206,8 +206,8 @@ export default class Avatar extends Sprite {
     const cfg = opts.movementConfig || this.resolveMovementConfig(this);
     const isRunning = Boolean(
       this.engine.inputManager?.keyboard?.shift ||
-        this.engine.inputManager?.gamepad?.keyPressed('y') ||
-        this.engine.inputManager?.isActionActive?.('run')
+      this.engine.inputManager?.gamepad?.keyPressed('y') ||
+      this.engine.inputManager?.isActionActive?.('run')
     );
     const baseStepMs = Math.max(120, Math.round(1000 / Math.max(0.5, cfg.speed * 0.5)));
     const moveTime = isRunning ? Math.round(baseStepMs * 0.45) : baseStepMs;
@@ -263,7 +263,10 @@ export default class Avatar extends Sprite {
       if (len < 1e-4) return null;
       const nx = dx / len;
       const ny = dy / len;
-      const rawDt = Math.min(0.05, Math.max(0.008, (this.engine?.timer?.deltaTime || 16.67) / 1000));
+      const rawDt = Math.min(
+        0.05,
+        Math.max(0.008, (this.engine?.timer?.deltaTime || 16.67) / 1000)
+      );
       const stepDist = cfg.speed * (isRunning ? 1.65 : 1.0) * rawDt;
       const curX = this.pos.x;
       const curY = this.pos.y;

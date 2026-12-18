@@ -207,6 +207,7 @@ export function openRpgDatabaseTab({
   entryName,
   text,
   zip,
+  assets,
   assetCatalog,
   bus,
   findEntryByPath,
@@ -231,6 +232,7 @@ export function openRpgDatabaseTab({
       filePath={fullPath}
       content={text}
       packageFiles={packageFilePaths}
+      assets={assets}
       onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
       onOpenAsset={targetPath => {
         const targetEntry = findEntryByPath(targetPath);

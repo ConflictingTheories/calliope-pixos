@@ -11,6 +11,21 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Info,
+  Pause,
+  Play,
+  Search,
+  Square,
+  Terminal,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import { Button, IconButton, Input, SelectPicker } from '@pixospritz/ui';
 import './console-panel.css';
 
@@ -157,19 +172,19 @@ export default function ConsolePanel({
   const getIcon = type => {
     switch (type) {
       case ConsoleMessageType.ERROR:
-        return '✖';
+        return <XCircle size={12} aria-hidden="true" />;
       case ConsoleMessageType.WARN:
-        return '⚠';
+        return <AlertTriangle size={12} aria-hidden="true" />;
       case ConsoleMessageType.SUCCESS:
-        return '✔';
+        return <Check size={12} aria-hidden="true" />;
       case ConsoleMessageType.DEBUG:
-        return '🔍';
+        return <Search size={12} aria-hidden="true" />;
       case ConsoleMessageType.COMMAND:
-        return '>';
+        return <ChevronRight size={12} aria-hidden="true" />;
       case ConsoleMessageType.OUTPUT:
-        return '←';
+        return <ArrowLeft size={12} aria-hidden="true" />;
       default:
-        return 'ℹ';
+        return <Info size={12} aria-hidden="true" />;
     }
   };
 
@@ -203,7 +218,13 @@ export default function ConsolePanel({
 
         <div className="console-toolbar-right">
           <IconButton
-            icon={autoScroll ? '⬇' : '⏸'}
+            icon={
+              autoScroll ? (
+                <ArrowDown size={13} aria-hidden="true" />
+              ) : (
+                <Pause size={13} aria-hidden="true" />
+              )
+            }
             className="console-btn"
             active={autoScroll}
             onClick={() => setAutoScroll(!autoScroll)}
@@ -211,7 +232,7 @@ export default function ConsolePanel({
           />
           {isRunning && onStop && (
             <IconButton
-              icon="■"
+              icon={<Square size={12} aria-hidden="true" />}
               className="console-btn console-btn-stop"
               onClick={onStop}
               title="Stop execution"
@@ -219,7 +240,7 @@ export default function ConsolePanel({
           )}
           {onClear && (
             <IconButton
-              icon="🗑"
+              icon={<Trash2 size={13} aria-hidden="true" />}
               className="console-btn"
               onClick={onClear}
               title="Clear console (Ctrl+L)"
@@ -232,7 +253,9 @@ export default function ConsolePanel({
       <div ref={consoleRef} className="console-messages" onScroll={handleScroll}>
         {filteredMessages.length === 0 ? (
           <div className="console-empty">
-            <span className="console-empty-icon">📝</span>
+            <span className="console-empty-icon" aria-hidden="true">
+              <Terminal size={22} />
+            </span>
             <span>No console output yet.</span>
             <span className="console-hint">
               {readOnly
@@ -274,8 +297,9 @@ export default function ConsolePanel({
             onClick={executeCommand}
             disabled={isRunning || !inputValue.trim()}
             title="Execute (Enter)"
+            aria-label="Execute command"
           >
-            ▶
+            <Play size={12} aria-hidden="true" />
           </Button>
         </div>
       )}

@@ -25,12 +25,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: 6px var(--space-3);
+  gap: var(--space-2);
+  padding: 4px var(--space-3);
   background: var(--color-bg-surface);
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
-  min-height: 40px;
+  min-height: 34px;
   flex-wrap: wrap;
 }
 
@@ -117,11 +117,24 @@
 }
 
 .map-editor__main {
+  position: relative;
   flex: 1 1 auto;
   min-width: 320px;
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.map-editor__main[data-cursor='paint'] canvas {
+  cursor: crosshair;
+}
+
+.map-editor__main[data-cursor='orbit'] canvas {
+  cursor: grab;
+}
+
+.map-editor__main[data-cursor='orbit'] canvas:active {
+  cursor: grabbing;
 }
 
 @media (min-width: 1100px) {
@@ -455,20 +468,25 @@
   font-size: 11px;
 }
 
-/* Status bar */
+/* Floating translucent HUD pill over the viewport (eliminates double bottom status bar) */
 .map-editor__statusbar {
-  display: flex;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 4px var(--space-3);
+  gap: var(--space-2);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
   font-size: 11px;
   color: var(--color-text-secondary);
-  background: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border-default);
+  background: color-mix(in srgb, var(--color-bg-elevated) 86%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-sm);
   font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-  min-height: 26px;
+  pointer-events: none;
 }
 
 .map-editor__statusbar strong {

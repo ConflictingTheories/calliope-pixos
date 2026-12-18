@@ -227,7 +227,7 @@ export default function WebGL3DCanvas({
     const shouldPause = () =>
       Boolean(
         (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
-          (typeof document !== 'undefined' && document.hidden)
+        (typeof document !== 'undefined' && document.hidden)
       );
 
     const stopLoop = () => {
@@ -348,8 +348,8 @@ export default function WebGL3DCanvas({
       const localY = e.clientY - rect.top;
 
       if (onCellHover) {
-        onCellHover(localX, localY, cameraRef.current, e);
-        scheduleRenderRef.current();
+        const hoverChanged = onCellHover(localX, localY, cameraRef.current, e);
+        if (hoverChanged !== false) scheduleRenderRef.current();
       }
       if (!pointerDownRef.current) return;
 

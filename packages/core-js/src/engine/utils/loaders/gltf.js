@@ -185,15 +185,46 @@ export function parseGLTF(gltf, buffers) {
   const meshes = [];
   const materials = [];
 
-  // Materials
+  // Materials (including optional baseColorTexture embedded/external image references)
+  const images = Array.isArray(gltf.images) ? gltf.images : [];
+  const textures = Array.isArray(gltf.textures) ? gltf.textures : [];
+  const resolveImageData = imageIdx => {
+    const img = images[imageIdx];
+    if (!img) return null;
+    if (typeof img.uri === 'string' && img.uri) {
+      if (img.uri.startsWith('data:')) return { dataUrl: img.uri, uri: null };
+      return { dataUrl: null, uri: img.uri };
+    }
+    if (img.bufferView !== undefined && gltf.bufferViews?.[img.bufferView]) {
+      const bv = gltf.bufferViews[img.bufferView];
+      const buf = buffers[bv.buffer];
+      if (buf) {
+        const bytes = new Uint8Array(buf, bv.byteOffset || 0, bv.byteLength);
+        const mime = img.mimeType || 'image/png';
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return { dataUrl: `data:${mime};base64,${btoa(bin)}`, uri: null };
+      }
+    }
+    return null;
+  };
+
   for (const mat of gltf.materials || []) {
     const pbr = mat.pbrMetallicRoughness || {};
+    const texInfo = pbr.baseColorTexture;
+    const texDef = texInfo !== undefined ? textures[texInfo.index] : null;
+    const imgResolved = texDef?.source !== undefined ? resolveImageData(texDef.source) : null;
     materials.push({
       name: mat.name || 'default',
       baseColor: pbr.baseColorFactor || [1, 1, 1, 1],
       metallic: pbr.metallicFactor ?? 1.0,
       roughness: pbr.roughnessFactor ?? 1.0,
       doubleSided: mat.doubleSided || false,
+      ...(imgResolved?.dataUrl ? { baseColorTextureDataUrl: imgResolved.dataUrl } : {}),
+      ...(imgResolved?.uri ? { baseColorTextureUri: imgResolved.uri } : {}),
     });
   }
 

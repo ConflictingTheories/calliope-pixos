@@ -1,5 +1,6 @@
 import './App.css';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Button } from '@pixospritz/ui';
 import LauncherView from './components/LauncherView.jsx';
 import PlayingView from './components/PlayingView.jsx';
 import {
@@ -654,9 +655,7 @@ function App() {
     const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
     refreshSaveSlots(engine);
     if (ok) await syncCardStateFromEngine(engine);
-    setSaveNotice(
-      ok ? `Saved to Slot ${slotId} (.pxa Memory Card)` : 'Save failed'
-    );
+    setSaveNotice(ok ? `Saved to Slot ${slotId} (.pxa Memory Card)` : 'Save failed');
   };
 
   const handleLoadSaveSlot = async slotId => {
@@ -861,7 +860,8 @@ function App() {
               </ul>
             )}
             <div className="error-actions">
-              <button
+              <Button
+                variant="primary"
                 className="launcher-button"
                 onClick={() => {
                   if (activePxzUrl) void loadRemotePackage(activePxzUrl);
@@ -870,11 +870,15 @@ function App() {
                 }}
               >
                 Retry
-              </button>
+              </Button>
               {!isChromeless && (
-                <button className="launcher-button secondary" onClick={returnToLauncher}>
+                <Button
+                  variant="secondary"
+                  className="launcher-button secondary"
+                  onClick={returnToLauncher}
+                >
                   Back to game library
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -977,7 +981,9 @@ function App() {
           activeAvatarName={activeAvatarName}
           cardAvatars={cardAvatars}
           activeAvatarId={activeAvatarId}
-          accountSignedIn={Boolean(accountSession?.token && accountSession.token !== 'local-demo-token')}
+          accountSignedIn={Boolean(
+            accountSession?.token && accountSession.token !== 'local-demo-token'
+          )}
           saveNotice={saveNotice}
           onSaveSlot={handleQuickSaveSlot}
           onLoadSlot={handleLoadSaveSlot}

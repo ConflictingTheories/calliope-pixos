@@ -24,13 +24,25 @@ export default defineConfig(() => {
           // (P3-12) Heavy capabilities split into on-demand chunks.
           // Tool panels themselves code-split via React.lazy (see
           // src/shell/toolRegistry.js); these entries keep the big
-          // third-party payloads out of the initial shell bundle.
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom'],
-            'lucide-icons': ['lucide-react'],
-            jszip: ['jszip'],
-            'monaco-editor': ['monaco-editor'],
-            html2canvas: ['html2canvas'],
+          // third-party and engine payloads out of the initial shell bundle.
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('monaco-editor')) return 'monaco-editor';
+              if (id.includes('html2canvas')) return 'html2canvas';
+              if (id.includes('lucide-react')) return 'lucide-icons';
+              if (id.includes('jszip')) return 'jszip';
+              if (id.includes('@zip.js')) return 'zip-js';
+              if (
+                id.includes('/react/') ||
+                id.includes('/react-dom/') ||
+                id.includes('scheduler')
+              ) {
+                return 'react-vendor';
+              }
+            }
+            if (id.includes('/packages/core-js/src/')) return 'pixospritz-core';
+            if (id.includes('/packages/specs/')) return 'pixospritz-specs';
+            return undefined;
           },
         },
       },

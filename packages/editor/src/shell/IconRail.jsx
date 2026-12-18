@@ -40,6 +40,7 @@ import {
   UserCog,
   Wand2,
 } from 'lucide-react';
+import { Tooltip } from '@pixospritz/ui';
 import { STUDIO_WORKSPACES, normalizeToolId } from './perspectives.js';
 import './IconRail.css';
 
@@ -321,38 +322,42 @@ export function IconRail({
       {onToggleAssets && (
         <>
           {(onSelectTool || lastBand) && <div className="icon-rail__separator" role="separator" />}
-          <button
-            type="button"
-            className={`icon-rail__button${assetsOpen ? ' is-active' : ''}`}
-            onClick={onToggleAssets}
-            title="Toggle assets panel"
-            aria-label={assetsOpen ? 'Hide assets panel' : 'Show assets panel'}
-            aria-expanded={assetsOpen}
-            aria-controls="editor-assets-panel"
-          >
-            <span className="icon-rail__icon" aria-hidden="true">
-              <FolderTree size={18} strokeWidth={assetsOpen ? 2.1 : 1.75} />
-            </span>
-            <span className="icon-rail__label">Assets</span>
-          </button>
+          <Tooltip text={assetsOpen ? 'Hide assets panel' : 'Show assets panel'} placement="right">
+            <button
+              type="button"
+              className={`icon-rail__button${assetsOpen ? ' is-active' : ''}`}
+              onClick={onToggleAssets}
+              title="Toggle assets panel"
+              aria-label={assetsOpen ? 'Hide assets panel' : 'Show assets panel'}
+              aria-expanded={assetsOpen}
+              aria-controls="editor-assets-panel"
+            >
+              <span className="icon-rail__icon" aria-hidden="true">
+                <FolderTree size={18} strokeWidth={assetsOpen ? 2.1 : 1.75} />
+              </span>
+              <span className="icon-rail__label">Assets</span>
+            </button>
+          </Tooltip>
         </>
       )}
       {onSelectTool && (
         <>
           <div className="icon-rail__separator" role="separator" />
-          <button
-            type="button"
-            className={`icon-rail__button${canonicalActive === 'settings' ? ' is-active' : ''}`}
-            onClick={() => onSelectTool('settings')}
-            title="Project settings"
-            aria-label="Project settings"
-            aria-current={canonicalActive === 'settings' ? 'page' : undefined}
-          >
-            <span className="icon-rail__icon" aria-hidden="true">
-              <Settings size={18} strokeWidth={canonicalActive === 'settings' ? 2.1 : 1.75} />
-            </span>
-            <span className="icon-rail__label">Settings</span>
-          </button>
+          <Tooltip text="Project settings" placement="right">
+            <button
+              type="button"
+              className={`icon-rail__button${canonicalActive === 'settings' ? ' is-active' : ''}`}
+              onClick={() => onSelectTool('settings')}
+              title="Project settings"
+              aria-label="Project settings"
+              aria-current={canonicalActive === 'settings' ? 'page' : undefined}
+            >
+              <span className="icon-rail__icon" aria-hidden="true">
+                <Settings size={18} strokeWidth={canonicalActive === 'settings' ? 2.1 : 1.75} />
+              </span>
+              <span className="icon-rail__label">Settings</span>
+            </button>
+          </Tooltip>
         </>
       )}
     </div>

@@ -246,8 +246,7 @@ function lookupTextureOffset(texMap, key) {
 function resolveLowerCliffUVRect(tileset, tileId, fallbackTexId) {
   const lowerMap = tileset?.lowerSideTextures;
   if (!lowerMap || typeof lowerMap !== 'object') return null;
-  const key =
-    lowerMap[fallbackTexId] || lowerMap[tileId] || lowerMap.DEFAULT || null;
+  const key = lowerMap[fallbackTexId] || lowerMap[tileId] || lowerMap.DEFAULT || null;
   if (!key) return null;
   const texOffset = lookupTextureOffset(tileset?.textures || {}, key);
   if (!texOffset) return null;
@@ -308,7 +307,12 @@ function resolveEmissive(tileset, tileId, texId) {
     tileset?.tileMetadata?.[tileId]?.emissive ?? tileset?.tileMetadata?.[texId]?.emissive;
   if (typeof meta === 'number') return meta;
   const mapVal = tileset?.emissive?.[texId];
-  return typeof mapVal === 'number' ? mapVal : 0.0;
+  if (typeof mapVal === 'number') return mapVal;
+  const hasEmissiveMap = Boolean(
+    tileset?.tileMetadata?.[tileId]?.emissiveMapSrc ||
+    tileset?.tiles?.tileProperties?.[tileId]?.emissiveMapSrc
+  );
+  return hasEmissiveMap ? 1.0 : 0.0;
 }
 
 /**

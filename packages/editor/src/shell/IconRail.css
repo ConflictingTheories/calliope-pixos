@@ -128,6 +128,17 @@
 /* ============================================================
  * FIXED WORKSPACE SUB-TOOL FLYOUT MENU
  * ============================================================ */
+@keyframes icon-rail-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .icon-rail__flyout {
   position: fixed;
   z-index: var(--z-popover, 600);
@@ -142,6 +153,22 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  animation: icon-rail-flyout-in var(--px-duration-fast, 110ms) var(--px-ease, ease);
+}
+
+.icon-rail__button:active,
+.icon-rail__flyout-item:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-rail__flyout {
+    animation: none;
+  }
+  .icon-rail__button:active,
+  .icon-rail__flyout-item:active {
+    transform: none;
+  }
 }
 
 .icon-rail__flyout-header {

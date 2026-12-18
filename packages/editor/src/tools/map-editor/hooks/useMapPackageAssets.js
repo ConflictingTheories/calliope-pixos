@@ -317,6 +317,82 @@ export function useMapPackageAssets({
           cache.set(type, null);
           continue;
         }
+        const resolveModelTextures = async (parsedMesh, assetPath) => {
+          if (!parsedMesh || !Array.isArray(parsedMesh.submeshes)) return parsedMesh;
+          const dir = assetPath.includes('/')
+            ? assetPath.slice(0, assetPath.lastIndexOf('/') + 1)
+            : '';
+          const allPaths = Array.from(entryMap.keys());
+          const uriCache = new Map();
+          for (const sub of parsedMesh.submeshes) {
+            if (sub.textureDataUrl || !sub.textureUri) continue;
+            const rawUri = String(sub.textureUri).trim();
+            if (!rawUri) continue;
+            if (rawUri.startsWith('data:')) {
+              sub.textureDataUrl = rawUri;
+              continue;
+            }
+            if (uriCache.has(rawUri)) {
+              sub.textureDataUrl = uriCache.get(rawUri);
+              continue;
+            }
+            const cleanUri = rawUri.replace(/^\.?\//, '');
+            const baseName = cleanUri.split('/').pop();
+            const candidates = [
+              `${dir}${cleanUri}`,
+              `models/${cleanUri}`,
+              `models/Textures/${baseName}`,
+              `textures/${cleanUri}`,
+              `textures/models/${baseName}`,
+              cleanUri,
+            ];
+            let texEntry = null;
+            let matchedPath = null;
+            for (const cand of candidates) {
+              if (entryMap.has(cand)) {
+                texEntry = entryMap.get(cand);
+                matchedPath = cand;
+                break;
+              }
+            }
+            if (!texEntry) {
+              const resolved = resolveAssetPath(cleanUri, allPaths, { fromPath: assetPath });
+              if (resolved && entryMap.has(resolved)) {
+                texEntry = entryMap.get(resolved);
+                matchedPath = resolved;
+              }
+            }
+            if (texEntry) {
+              try {
+                const bytes = await readZipEntryData(texEntry, false);
+                if (bytes && bytes.length) {
+                  const ext = (matchedPath || cleanUri).split('.').pop().toLowerCase();
+                  const mime =
+                    ext === 'jpg' || ext === 'jpeg'
+                      ? 'image/jpeg'
+                      : ext === 'webp'
+                        ? 'image/webp'
+                        : 'image/png';
+                  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+                  const CHUNK = 0x8000;
+                  const parts = [];
+                  for (let i = 0; i < arr.length; i += CHUNK) {
+                    parts.push(String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK)));
+                  }
+                  const dataUrl = `data:${mime};base64,${btoa(parts.join(''))}`;
+                  uriCache.set(rawUri, dataUrl);
+                  sub.textureDataUrl = dataUrl;
+                }
+              } catch {
+                uriCache.set(rawUri, null);
+              }
+            } else {
+              uriCache.set(rawUri, null);
+            }
+          }
+          return parsedMesh;
+        };
+
         try {
           if (asset.format === 'obj') {
             const txt = await readZipEntryData(rawEntry, true);
@@ -328,10 +404,15 @@ export function useMapPackageAssets({
                 mtlTxt = await readZipEntryData(mtlEntry, true).catch(() => null);
               }
             }
-            cache.set(type, parseObjPreviewMesh(txt, mtlTxt));
+            const parsed = await resolveModelTextures(parseObjPreviewMesh(txt, mtlTxt), asset.path);
+            cache.set(type, parsed);
           } else if (asset.format === 'glb') {
             const bytes = await readZipEntryData(rawEntry, false);
-            cache.set(type, parseGltfPreviewMesh(bytes, true));
+            const parsed = await resolveModelTextures(
+              parseGltfPreviewMesh(bytes, true),
+              asset.path
+            );
+            cache.set(type, parsed);
           } else if (asset.format === 'gltf') {
             const txt = await readZipEntryData(rawEntry, true);
             const dir = asset.path.includes('/')
@@ -356,7 +437,11 @@ export function useMapPackageAssets({
                 extBufs.push(new ArrayBuffer(0));
               }
             }
-            cache.set(type, parseGltfPreviewMesh(txt, false, extBufs));
+            const parsed = await resolveModelTextures(
+              parseGltfPreviewMesh(txt, false, extBufs),
+              asset.path
+            );
+            cache.set(type, parsed);
           }
           loadedAny = true;
         } catch {

@@ -47,7 +47,12 @@ export function useMapViewportInteraction({
         geometry,
         viewMode,
       });
-      setHoveredCell(cellCoords);
+      let cellChanged = false;
+      setHoveredCell(prev => {
+        if (prev?.x === cellCoords?.x && prev?.y === cellCoords?.y) return prev;
+        cellChanged = true;
+        return cellCoords;
+      });
 
       if (
         paintingMachine.matches('painting') &&
@@ -97,6 +102,7 @@ export function useMapViewportInteraction({
           paintMove(paintingMachine, { x, y });
         }
       }
+      return cellChanged;
     },
     [
       cells,

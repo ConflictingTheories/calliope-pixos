@@ -95,7 +95,11 @@ describe('Phase 3 — Episodic Sagas, Runtime Mod Overlays & Deterministic Repla
 
     // Locked cartridge blocks mod overlays
     mockEngine.spritz.manifest.modding = { allowMods: false };
-    const blocked = await GLEngine.prototype.mountModOverlay.call(mockEngine, modBytes, 'cheat-mod');
+    const blocked = await GLEngine.prototype.mountModOverlay.call(
+      mockEngine,
+      modBytes,
+      'cheat-mod'
+    );
     expect(blocked.ok).toBe(false);
     expect(blocked.reason).toContain('disabled');
   });
@@ -184,9 +188,8 @@ describe('Phase 3 — Episodic Sagas, Runtime Mod Overlays & Deterministic Repla
       },
     };
 
-    const { default: SpriteLayerStack } = await import(
-      '../src/engine/core/scene/SpriteLayerStack.js'
-    );
+    const { default: SpriteLayerStack } =
+      await import('../src/engine/core/scene/SpriteLayerStack.js');
     const { default: AvatarManager } = await import('../src/engine/core/scene/AvatarManager.js');
 
     const targetMgr = new AvatarBundleManager();

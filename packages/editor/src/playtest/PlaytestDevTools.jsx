@@ -15,6 +15,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Bug, Flag, Layers, Activity, Save, Terminal, X, Play } from 'lucide-react';
 import PixoScriptInterpreter from 'pixospritz-core/engine/scripting/PixoScriptInterpreter.js';
+import './PlaytestDevTools.css';
 
 const TABS = [
   { id: 'flags', label: 'Flags', icon: Flag },
@@ -57,6 +58,9 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
     bodies: 0,
     triggers: 0,
     particles: 0,
+    avgFrameMs: null,
+    p95FrameMs: null,
+    withinBudget: true,
   });
   const [saveSlots, setSaveSlots] = useState([]);
 
@@ -96,6 +100,8 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
       const rm = eng.renderManager;
       const statsSnap = rm?.getStats?.() || rm?.stats?.snapshot?.() || rm?.stats || {};
       const dbg = rm?.debug || {};
+      const frameReport =
+        rm?.stats?.getFrameReport?.() || eng.renderStats?.getFrameReport?.() || null;
       const totalDraws = (dbg.tilesDrawn || 0) + (dbg.spritesDrawn || 0) + (dbg.objectsDrawn || 0);
       setProfiler({
         simTick: eng.simTick ?? 0,
@@ -109,6 +115,9 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
           (eng.physicsManager?.staticBodies?.length || 0),
         triggers: eng.physicsManager?.triggerVolumes?.size || 0,
         particles: eng.renderManager?.particleManager?.particles?.length || 0,
+        avgFrameMs: frameReport?.avgFrameMs ?? null,
+        p95FrameMs: frameReport?.p95FrameMs ?? null,
+        withinBudget: frameReport ? Boolean(frameReport.withinBudget) : true,
       });
 
       if (eng.saveManager?.getSlots) {
@@ -220,48 +229,17 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
   };
 
   return (
-    <aside
-      className="ps-devtools-drawer"
-      aria-label="Playtest DevTools"
-      style={{
-        width: 310,
-        minWidth: 280,
-        background: 'var(--color-bg-surface)',
-        borderLeft: '1px solid var(--color-border-subtle)',
-        display: 'flex',
-        flexDirection: 'column',
-        fontFamily: 'var(--font-sans)',
-        fontSize: 'var(--text-sm)',
-        color: 'var(--color-text-primary)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '6px 10px',
-          borderBottom: '1px solid var(--border-subtle, #334155)',
-          fontWeight: 700,
-        }}
-      >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Bug size={13} /> DevTools
+    <aside className="ps-devtools-drawer" aria-label="Playtest DevTools">
+      <div className="ps-devtools-drawer__header">
+        <span className="ps-devtools-drawer__title">
+          <Bug size={13} aria-hidden="true" /> DevTools
         </span>
         <button type="button" className="ps-btn-icon" onClick={onClose} title="Close DevTools">
-          <X size={13} />
+          <X size={13} aria-hidden="true" />
         </button>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          gap: 2,
-          padding: '4px 6px',
-          borderBottom: '1px solid var(--border-subtle, #334155)',
-          overflowX: 'auto',
-        }}
-      >
+      <div className="ps-devtools-drawer__tabs">
         {TABS.map(tab => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -270,67 +248,43 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 7px',
-                fontSize: 11,
-                borderRadius: 4,
-                border: 'none',
-                cursor: 'pointer',
-                background: active ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
-                color: active ? '#38bdf8' : 'inherit',
-                fontWeight: active ? 700 : 500,
-              }}
+              className={`ps-devtools-drawer__tab${active ? ' is-active' : ''}`}
             >
-              <Icon size={11} />
+              <Icon size={11} aria-hidden="true" />
               {tab.label}
             </button>
           );
         })}
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: 10 }}>
+      <div className="ps-devtools-drawer__body">
         {activeTab === 'flags' && (
           <div>
-            <form onSubmit={handleAddFlag} style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+            <form onSubmit={handleAddFlag} className="ps-devtools-drawer__form">
               <input
-                className="ps-input"
+                className="ps-input ps-devtools-drawer__input-sm ps-devtools-drawer__input-flex"
                 placeholder="flag key"
                 value={newFlagKey}
                 onChange={e => setNewFlagKey(e.target.value)}
-                style={{ flex: 1, fontSize: 11, padding: '3px 6px' }}
               />
               <input
-                className="ps-input"
+                className="ps-input ps-devtools-drawer__input-sm ps-devtools-drawer__input-val"
                 placeholder="value"
                 value={newFlagVal}
                 onChange={e => setNewFlagVal(e.target.value)}
-                style={{ width: 70, fontSize: 11, padding: '3px 6px' }}
               />
-              <button type="submit" className="ps-btn" style={{ padding: '3px 8px', fontSize: 11 }}>
+              <button type="submit" className="ps-btn ps-devtools-drawer__btn-sm">
                 Set
               </button>
             </form>
             {Object.keys(flags).length === 0 ? (
-              <div style={{ opacity: 0.6 }}>No flags set yet.</div>
+              <div className="ps-devtools-drawer__muted">No flags set yet.</div>
             ) : (
               Object.entries(flags).map(([k, v]) => (
-                <div
-                  key={k}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 6,
-                    padding: '4px 0',
-                    borderBottom: '1px solid rgba(148,163,184,0.14)',
-                  }}
-                >
-                  <code style={{ fontSize: 11, color: '#93c5fd' }}>{k}</code>
+                <div key={k} className="ps-devtools-drawer__flag-row">
+                  <code className="ps-devtools-drawer__flag-key">{k}</code>
                   <input
-                    className="ps-input"
+                    className="ps-input ps-devtools-drawer__input-flag"
                     aria-label={`Flag ${k}`}
                     value={flagDrafts[k] ?? (typeof v === 'object' ? JSON.stringify(v) : String(v))}
                     onFocus={() => setFocusedFlagKey(k)}
@@ -344,7 +298,6 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                         e.currentTarget.blur();
                       }
                     }}
-                    style={{ width: 110, fontSize: 11, padding: '2px 5px' }}
                   />
                 </div>
               ))
@@ -353,74 +306,55 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
         )}
 
         {activeTab === 'repl' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
-            <div
-              style={{
-                flex: 1,
-                minHeight: 140,
-                maxHeight: 280,
-                overflowY: 'auto',
-                background: 'rgba(0,0,0,0.35)',
-                borderRadius: 6,
-                padding: 8,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-              }}
-            >
+          <div className="ps-devtools-drawer__repl">
+            <div className="ps-devtools-drawer__repl-log">
               {replHistory.length === 0 ? (
-                <div style={{ opacity: 0.55 }}>
+                <div className="ps-devtools-drawer__muted">
                   Run PixoScript (e.g. <code>return pixos.get_flag(&apos;gold&apos;)</code>)
                 </div>
               ) : (
                 replHistory.map((item, idx) => (
                   <div key={idx} className="ps-mb-sm">
-                    <div style={{ color: '#94a3b8' }}>&gt; {item.code}</div>
-                    <div style={{ color: item.error ? '#f87171' : '#86efac' }}>{item.output}</div>
+                    <div className="ps-devtools-drawer__repl-code">&gt; {item.code}</div>
+                    <div className={`ps-devtools-drawer__repl-out${item.error ? ' is-error' : ''}`}>
+                      {item.output}
+                    </div>
                   </div>
                 ))
               )}
             </div>
             <form onSubmit={handleRunRepl} className="ps-row-tight">
               <input
-                className="ps-input"
+                className="ps-input ps-devtools-drawer__repl-input"
                 aria-label="Lua REPL input"
                 placeholder="pixos.set_flag('hp', 99)"
                 value={replInput}
                 onChange={e => setReplInput(e.target.value)}
-                style={{
-                  flex: 1,
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  padding: '4px 6px',
-                }}
               />
-              <button type="submit" className="ps-btn" style={{ padding: '4px 8px' }}>
-                <Play size={11} />
+              <button
+                type="submit"
+                className="ps-btn ps-devtools-drawer__repl-run"
+                aria-label="Run script"
+                title="Run script"
+              >
+                <Play size={11} aria-hidden="true" />
               </button>
             </form>
           </div>
         )}
 
         {activeTab === 'overlays' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <div className="ps-devtools-drawer__stack">
+            <label className="ps-devtools-drawer__check">
               <input type="checkbox" checked={heightOverlay} onChange={toggleHeightOverlay} />
               <span>Walkability &amp; Elevation Height Overlay</span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <label className="ps-devtools-drawer__check">
               <input type="checkbox" checked={hitboxOverlay} onChange={toggleHitboxOverlay} />
               <span>2.5D Physics Hitbox &amp; Trigger Overlay</span>
             </label>
-            <div
-              style={{
-                paddingTop: 8,
-                borderTop: '1px solid var(--color-border-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <div className="ps-devtools-drawer__section">
+              <label className="ps-devtools-drawer__check">
                 <input
                   type="checkbox"
                   checked={shadowsEnabled}
@@ -431,7 +365,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
               {shadowsEnabled && (
                 <>
                   <div>
-                    <div style={{ marginBottom: 4, opacity: 0.75 }}>Sprite Shadow Style</div>
+                    <div className="ps-devtools-drawer__sublabel">Sprite Shadow Style</div>
                     <div className="ps-row-tight">
                       {[
                         { id: 'directional', label: 'Directional' },
@@ -440,17 +374,16 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                         <button
                           key={opt.id}
                           type="button"
-                          className={`ps-btn${spriteShadowMode === opt.id ? ' ps-btn-primary' : ' ps-btn-secondary'}`}
+                          className={`ps-btn ps-devtools-drawer__btn-sm${spriteShadowMode === opt.id ? ' ps-btn-primary' : ' ps-btn-secondary'}`}
                           onClick={() => applyShadowConfig({ spriteShadowMode: opt.id })}
-                          style={{ fontSize: 11, padding: '3px 8px' }}
                         >
                           {opt.label}
                         </button>
                       ))}
                     </div>
                   </div>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span style={{ opacity: 0.75 }}>
+                  <label className="ps-devtools-drawer__range-field">
+                    <span className="ps-devtools-drawer__sublabel">
                       Shadow Strength ({shadowStrength.toFixed(2)})
                     </span>
                     <input
@@ -465,8 +398,8 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                 </>
               )}
             </div>
-            <div style={{ paddingTop: 8, borderTop: '1px solid var(--color-border-subtle)' }}>
-              <div style={{ marginBottom: 4, opacity: 0.75 }}>
+            <div className="ps-devtools-drawer__section">
+              <div className="ps-devtools-drawer__sublabel">
                 Simulation Time Scale: {timeScale}x
               </div>
               <div className="ps-row-tight">
@@ -474,9 +407,8 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                   <button
                     key={s}
                     type="button"
-                    className={`ps-btn${timeScale === s ? ' ps-btn-secondary' : ''}`}
+                    className={`ps-btn ps-devtools-drawer__btn-sm${timeScale === s ? ' ps-btn-secondary' : ''}`}
                     onClick={() => applyTimeScale(s)}
-                    style={{ fontSize: 11, padding: '3px 8px' }}
                   >
                     {s}x
                   </button>
@@ -487,9 +419,31 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
         )}
 
         {activeTab === 'profiler' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 12px' }}>
+          <div className="ps-devtools-drawer__profiler">
             <span className="ps-opacity-70">FPS</span>
             <strong>{fps ?? '—'}</strong>
+            <span className="ps-opacity-70">Frame Time (Avg / p95)</span>
+            <strong
+              className={
+                profiler.withinBudget
+                  ? 'ps-devtools-drawer__status-ok'
+                  : 'ps-devtools-drawer__status-err'
+              }
+            >
+              {profiler.avgFrameMs != null
+                ? `${profiler.avgFrameMs.toFixed(1)}ms / ${(profiler.p95FrameMs ?? profiler.avgFrameMs).toFixed(1)}ms`
+                : '—'}
+            </strong>
+            <span className="ps-opacity-70">60fps Budget (16.6ms)</span>
+            <strong
+              className={
+                profiler.withinBudget
+                  ? 'ps-devtools-drawer__status-ok'
+                  : 'ps-devtools-drawer__status-warn'
+              }
+            >
+              {profiler.withinBudget ? 'Within budget' : 'Over budget'}
+            </strong>
             <span className="ps-opacity-70">Fixed Sim Tick (60Hz)</span>
             <strong>{profiler.simTick}</strong>
             <span className="ps-opacity-70">Draw Calls (Scene)</span>
@@ -522,30 +476,21 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
               Quick Save (Slot 0)
             </button>
             {saveSlots.length === 0 ? (
-              <div style={{ opacity: 0.6 }}>No save slots recorded yet.</div>
+              <div className="ps-devtools-drawer__muted">No save slots recorded yet.</div>
             ) : (
               saveSlots.map(slot => (
-                <div
-                  key={slot.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '6px 8px',
-                    borderRadius: 6,
-                    background: 'rgba(148,163,184,0.1)',
-                  }}
-                >
+                <div key={slot.id} className="ps-devtools-drawer__save-card">
                   <div>
-                    <div style={{ fontWeight: 700 }}>{slot.name || `Slot ${slot.id}`}</div>
-                    <div style={{ fontSize: 10, opacity: 0.7 }}>
+                    <div className="ps-devtools-drawer__save-name">
+                      {slot.name || `Slot ${slot.id}`}
+                    </div>
+                    <div className="ps-devtools-drawer__save-meta">
                       {slot.zone || 'unknown'} · {slot.branch || 'main'}
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="ps-btn"
-                    style={{ fontSize: 11, padding: '2px 8px' }}
+                    className="ps-btn ps-devtools-drawer__btn-xs"
                     onClick={() => engineRef?.current?.saveManager?.loadGame?.(slot.id)}
                   >
                     Load

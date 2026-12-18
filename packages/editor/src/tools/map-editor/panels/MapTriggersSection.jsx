@@ -200,6 +200,14 @@ export function MapTriggersSection({
                   <div className="map-editor__chips">
                     {entry.links.map((lk, i) => (
                       <span
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
+                        }}
                         key={i}
                         className="map-editor__conn-chip"
                         title={`Open ${lk.path}`}

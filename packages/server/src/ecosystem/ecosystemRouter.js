@@ -371,7 +371,9 @@ export function createEcosystemRouter({
 
       if (req.method === 'POST' && pathname === '/api/auth/change-password') {
         if (!authLimiter(`auth:${clientIp}`)) {
-          return sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
+          return sendJson(req, res, 429, {
+            error: 'Too many authentication attempts. Try shortly.',
+          });
         }
         const user = extractAuthUser(req, authenticator, store);
         if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });

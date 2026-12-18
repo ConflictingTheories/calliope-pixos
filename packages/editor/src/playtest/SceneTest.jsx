@@ -44,8 +44,20 @@ import { pickInspectTarget } from './sceneTestInspect.js';
  * @returns {Promise<any>}
  */
 async function readFsEntry(entry, type = 'string') {
+  if (!entry) return null;
   if (type === 'string' && typeof entry.getText === 'function') {
     return entry.getText();
+  }
+  if (
+    (type === 'uint8array' || type === 'arraybuffer' || type === 'arrayBuffer') &&
+    typeof entry.getUint8Array === 'function'
+  ) {
+    const bytes = await entry.getUint8Array();
+    if (type === 'uint8array') return bytes;
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  }
+  if (type === 'blob' && typeof entry.getBlob === 'function') {
+    return entry.getBlob();
   }
   if (entry?.data?.getData) {
     const stream = new TransformStream();
@@ -89,7 +101,8 @@ function createLiveZipAdapter(zip) {
     for (const child of node?.children || []) {
       const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
       const fullPath = (child.fullName?.includes('/') ? child.fullName : parentPath).replace(
-        /^\/+/,''
+        /^\/+/,
+        ''
       );
       if (child.directory) {
         walk(child, parentPath);
@@ -632,11 +645,7 @@ export default function SceneTest({
 
         // Play-from-Here: spawn avatar at selected cell if spawnOverride was provided
         const activeSpawn = spawnOverrideRef.current;
-        if (
-          activeSpawn &&
-          typeof activeSpawn.x === 'number' &&
-          typeof activeSpawn.y === 'number'
-        ) {
+        if (activeSpawn && typeof activeSpawn.x === 'number' && typeof activeSpawn.y === 'number') {
           const world = engine.spritz?.world;
           const zone = world?.currentZone;
           const avatar =

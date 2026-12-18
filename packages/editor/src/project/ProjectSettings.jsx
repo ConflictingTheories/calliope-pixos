@@ -501,9 +501,7 @@ export default function ProjectSettings({
           </div>
 
           <hr style={{ margin: '12px 0', opacity: 0.2 }} />
-          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>
-            Avatar Movement &amp; Direction Basis
-          </h3>
+          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Avatar Movement &amp; Direction Basis</h3>
           <div className="ps-grid-3-md">
             <Field label="Movement Mode" hint="Snap to grid tiles or smooth sub-tile roam">
               <select
@@ -540,9 +538,7 @@ export default function ProjectSettings({
                 <option value="camera">Camera-Relative (Continuous)</option>
               </select>
             </Field>
-            <Field
-              label={`Move Speed (${(settings.movement?.speed ?? 3.5).toFixed(1)} tiles/sec)`}
-            >
+            <Field label={`Move Speed (${(settings.movement?.speed ?? 3.5).toFixed(1)} tiles/sec)`}>
               <input
                 type="range"
                 min={0.5}
@@ -652,9 +648,7 @@ export default function ProjectSettings({
             {shadowsEnabled && (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                    Sprite Shadow Style:
-                  </span>
+                  <span className="ps-muted-sm">Sprite Shadow Style:</span>
                   <Button
                     variant={spriteShadowMode === 'directional' ? 'primary' : 'secondary'}
                     size="small"
@@ -1197,7 +1191,7 @@ export default function ProjectSettings({
                 label="BYOC Policy Preset"
                 hint="Choose the baseline rule set for visiting .pxa avatars."
               >
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div className="ps-grid-2">
                   {BYOC_PRESET_INFO.map(preset => {
                     const active = byoc.policy === preset.id;
                     return (
@@ -1240,7 +1234,7 @@ export default function ProjectSettings({
                 label="Carryover & Balance Rules"
                 hint="Override what crosses from the player's .pxa archive into this world."
               >
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div className="ps-grid-2">
                   <label className="ps-row-sm-text">
                     <input
                       type="checkbox"
@@ -1315,7 +1309,7 @@ export default function ProjectSettings({
                   label="Allowed Rig Profiles"
                   hint="Leave all unchecked to accept any .pxa rig profile."
                 >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <div className="ps-row-wrap">
                     {Object.values(RIG_PROFILES).map(rig => (
                       <label
                         key={rig.id}
@@ -1397,7 +1391,9 @@ export default function ProjectSettings({
               hint="Previous episode game IDs whose .pxa saves this episode can import"
             >
               <ListEditor
-                items={Array.isArray(values.saga?.importSavesFrom) ? values.saga.importSavesFrom : []}
+                items={
+                  Array.isArray(values.saga?.importSavesFrom) ? values.saga.importSavesFrom : []
+                }
                 onChange={items => handleNestedChange('saga', 'importSavesFrom', items)}
               />
             </Field>
@@ -1529,7 +1525,7 @@ function StatMapEditor({ map, onChange }) {
           value={statKey}
           placeholder="stat (e.g. hp)"
           onChange={e => setStatKey(e.target.value)}
-          style={{ flex: 1 }}
+          className="ps-flex-1"
         />
         <Input
           type="number"

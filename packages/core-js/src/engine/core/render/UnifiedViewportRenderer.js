@@ -127,8 +127,14 @@ export function createViewportState() {
       vertexCount: 0,
       missingCells: [],
       deps: null,
+      wireframeBuffer: null,
+      wireframeVertexCount: 0,
+      wireframeDeps: null,
+      positionsCopy: null,
     },
     modelBuffers: new Map(),
+    modelTextures: new Map(),
+    lastLightCount: MAX_VIEWPORT_LIGHTS,
   };
 }
 
@@ -187,13 +193,26 @@ export function disposeViewportState(state) {
       if (sb.emissive) gl.deleteBuffer(sb.emissive);
       state.staticMesh.buffers = null;
     }
+    if (state.staticMesh?.wireframeBuffer) {
+      gl.deleteBuffer(state.staticMesh.wireframeBuffer);
+      state.staticMesh.wireframeBuffer = null;
+      state.staticMesh.wireframeVertexCount = 0;
+      state.staticMesh.wireframeDeps = null;
+    }
     if (state.modelBuffers) {
       for (const mb of state.modelBuffers.values()) {
         if (mb.position) gl.deleteBuffer(mb.position);
         if (mb.normal) gl.deleteBuffer(mb.normal);
         if (mb.uv) gl.deleteBuffer(mb.uv);
+        if (mb.wireframe) gl.deleteBuffer(mb.wireframe);
       }
       state.modelBuffers.clear();
+    }
+    if (state.modelTextures) {
+      for (const mt of state.modelTextures.values()) {
+        if (mt?.texture) gl.deleteTexture(mt.texture);
+      }
+      state.modelTextures.clear();
     }
   }
   state.gl = null;
@@ -328,12 +347,20 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
     state.shadowProgram = null;
     if (state.scratch?.buffers) state.scratch.buffers = null;
     if (state.staticMesh?.buffers) state.staticMesh.buffers = null;
+    if (state.staticMesh) {
+      state.staticMesh.wireframeBuffer = null;
+      state.staticMesh.wireframeVertexCount = 0;
+      state.staticMesh.wireframeDeps = null;
+    }
+    state.modelBuffers?.clear?.();
+    state.modelTextures?.clear?.();
     state.texture = null;
     state.program = null;
     state.programInfo = null;
   }
   state.gl = gl;
   state.staticMesh.deps = null;
+  state.lastLightCount = MAX_VIEWPORT_LIGHTS;
 
   if (state.program) {
     gl.deleteProgram(state.program);
@@ -554,9 +581,89 @@ function getModelGlBuffers(state, gl, mesh) {
     gl.STATIC_DRAW
   );
 
-  const entry = { position, normal, uv, positionsRef: mesh.positions };
+  const entry = { position, normal, uv, wireframe: null, positionsRef: mesh.positions };
   state.modelBuffers.set(mesh, entry);
   return entry;
+}
+
+/**
+ * Builds a triangle-edge `LINES` vertex array (6 vertices per triangle) from a `TRIANGLES` position array.
+ * @param {Float32Array} positions
+ * @param {number} vertexCount
+ * @returns {Float32Array}
+ */
+function buildTriangleWireframePositions(positions, vertexCount) {
+  const triCount = Math.floor(vertexCount / 3);
+  const out = new Float32Array(triCount * 6 * 3);
+  for (let t = 0; t < triCount; t++) {
+    const s = t * 9;
+    const d = t * 18;
+    // v0 -> v1
+    out[d] = positions[s];
+    out[d + 1] = positions[s + 1];
+    out[d + 2] = positions[s + 2];
+    out[d + 3] = positions[s + 3];
+    out[d + 4] = positions[s + 4];
+    out[d + 5] = positions[s + 5];
+    // v1 -> v2
+    out[d + 6] = positions[s + 3];
+    out[d + 7] = positions[s + 4];
+    out[d + 8] = positions[s + 5];
+    out[d + 9] = positions[s + 6];
+    out[d + 10] = positions[s + 7];
+    out[d + 11] = positions[s + 8];
+    // v2 -> v0
+    out[d + 12] = positions[s + 6];
+    out[d + 13] = positions[s + 7];
+    out[d + 14] = positions[s + 8];
+    out[d + 15] = positions[s];
+    out[d + 16] = positions[s + 1];
+    out[d + 17] = positions[s + 2];
+  }
+  return out;
+}
+
+/**
+ * Lazily loads and caches a WebGLTexture for a 3D model submesh data URL.
+ * @param {Record<string, any>} state
+ * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
+ * @param {string} dataUrl
+ * @param {Function} [onLoaded]
+ * @returns {WebGLTexture|null}
+ */
+function getOrLoadModelTexture(state, gl, dataUrl, onLoaded) {
+  if (!dataUrl || typeof Image === 'undefined') return null;
+  if (!state.modelTextures) state.modelTextures = new Map();
+  const cached = state.modelTextures.get(dataUrl);
+  if (cached) return cached.texture || null;
+  const entry = { status: 'loading', texture: null };
+  state.modelTextures.set(dataUrl, entry);
+  const img = new Image();
+  img.onload = () => {
+    if (state.gl !== gl) return;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    const isWebGL2 =
+      typeof globalThis.WebGL2RenderingContext !== 'undefined' &&
+      gl instanceof globalThis.WebGL2RenderingContext;
+    const isPot = n => n > 0 && (n & (n - 1)) === 0;
+    const canRepeat =
+      isWebGL2 || (isPot(img.naturalWidth || img.width) && isPot(img.naturalHeight || img.height));
+    const wrap = canRepeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    entry.texture = tex;
+    entry.status = 'ready';
+    onLoaded?.();
+  };
+  img.onerror = () => {
+    entry.status = 'error';
+  };
+  img.src = dataUrl;
+  return null;
 }
 
 const _subModelMatScratch = createMat4();
@@ -628,13 +735,7 @@ function buildModelWorldTransform(obj, mesh, evaluateAnimation, scene = null) {
   const hasExplicitRotation = Math.abs(rx) > 1e-4 || Math.abs(ry) > 1e-4 || Math.abs(rz) > 1e-4;
   if (!hasExplicitRotation) {
     const facingYawDeg =
-      obj.facing === 'Up'
-        ? 180
-        : obj.facing === 'Left'
-          ? -90
-          : obj.facing === 'Right'
-            ? 90
-            : 0;
+      obj.facing === 'Up' ? 180 : obj.facing === 'Left' ? -90 : obj.facing === 'Right' ? 90 : 0;
     if (isYUp) ry += facingYawDeg;
     else rz += facingYawDeg;
   }
@@ -703,44 +804,82 @@ function resolveSubmeshTransform(baseModelMat, baseScale, mesh, sub, poseMap) {
   return { modelMatrix: subMat, effScale: [sx, sy, sz] };
 }
 
-function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected, evaluateAnimation, scene) {
+function renderModelPreviewMesh(
+  state,
+  gl,
+  info,
+  obj,
+  mesh,
+  isSelected,
+  evaluateAnimation,
+  scene,
+  options
+) {
   const vCount = mesh?.vertexCount || 0;
   if (!vCount || !mesh.positions) return;
 
-  const { modelMatrix: baseModelMat, baseScale, poseMap } = buildModelWorldTransform(
-    obj,
-    mesh,
-    evaluateAnimation,
-    scene
-  );
+  const texturesEnabled = scene?.texturesEnabled !== false;
+  const wireframeEnabled = Boolean(scene?.wireframeEnabled);
+
+  const {
+    modelMatrix: baseModelMat,
+    baseScale,
+    poseMap,
+  } = buildModelWorldTransform(obj, mesh, evaluateAnimation, scene);
   const buffers = getModelGlBuffers(state, gl, mesh);
 
-  if (info.aVertexPosition !== -1) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
-    gl.enableVertexAttribArray(info.aVertexPosition);
-    gl.vertexAttribPointer(info.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
-  }
-  if (info.aVertexNormal !== -1) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
-    gl.enableVertexAttribArray(info.aVertexNormal);
-    gl.vertexAttribPointer(info.aVertexNormal, 3, gl.FLOAT, false, 0, 0);
-  }
-  if (info.aTextureCoord !== -1) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
-    gl.enableVertexAttribArray(info.aTextureCoord);
-    gl.vertexAttribPointer(info.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+  if (wireframeEnabled) {
+    if (!buffers.wireframe) {
+      buffers.wireframe = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.wireframe);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        buildTriangleWireframePositions(mesh.positions, vCount),
+        gl.STATIC_DRAW
+      );
+    }
+    if (info.aVertexPosition !== -1) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.wireframe);
+      gl.enableVertexAttribArray(info.aVertexPosition);
+      gl.vertexAttribPointer(info.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+    }
+    if (info.aVertexNormal !== -1) {
+      gl.disableVertexAttribArray?.(info.aVertexNormal);
+      gl.vertexAttrib3f?.(info.aVertexNormal, 0, 0, 1);
+    }
+    if (info.aTextureCoord !== -1) {
+      gl.disableVertexAttribArray?.(info.aTextureCoord);
+      gl.vertexAttrib2f?.(info.aTextureCoord, 0, 0);
+    }
+  } else {
+    if (info.aVertexPosition !== -1) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
+      gl.enableVertexAttribArray(info.aVertexPosition);
+      gl.vertexAttribPointer(info.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+    }
+    if (info.aVertexNormal !== -1) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
+      gl.enableVertexAttribArray(info.aVertexNormal);
+      gl.vertexAttribPointer(info.aVertexNormal, 3, gl.FLOAT, false, 0, 0);
+    }
+    if (info.aTextureCoord !== -1) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
+      gl.enableVertexAttribArray(info.aTextureCoord);
+      gl.vertexAttribPointer(info.aTextureCoord, 2, gl.FLOAT, false, 0, 0);
+    }
   }
 
   if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
   if (info.useDiffuse) gl.uniform1f(info.useDiffuse, 0.0);
   if (info.colorMultiplier) gl.uniform4f?.(info.colorMultiplier, 1.0, 1.0, 1.0, 1.0);
-  if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
+  if (info.uUnlit) gl.uniform1f(info.uUnlit, wireframeEnabled ? 1.0 : 0.0);
 
   const submeshes =
     Array.isArray(mesh.submeshes) && mesh.submeshes.length > 0
       ? mesh.submeshes
       : [{ start: 0, count: vCount, baseColor: mesh.baseColor }];
 
+  let boundModelTex = false;
   for (const sub of submeshes) {
     const { modelMatrix, effScale } = resolveSubmeshTransform(
       baseModelMat,
@@ -756,20 +895,57 @@ function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected, evaluate
     }
     if (info.scale) gl.uniform3f(info.scale, effScale[0], effScale[1], effScale[2]);
 
-    const color = isSelected
-      ? [1.0, 0.9, 0.35]
-      : sub.baseColor
-        ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
-        : [0.7, 0.7, 0.7];
+    const modelTex =
+      texturesEnabled && !wireframeEnabled && sub.textureDataUrl
+        ? getOrLoadModelTexture(
+            state,
+            gl,
+            sub.textureDataUrl,
+            options?.onTextureLoaded || scene?.onTextureLoaded
+          )
+        : null;
+
+    if (modelTex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, modelTex);
+      if (info.uSampler) gl.uniform1i(info.uSampler, 0);
+      if (info.useSampler) gl.uniform1f(info.useSampler, 1.0);
+      boundModelTex = true;
+      const tint = isSelected
+        ? [1.0, 0.92, 0.45]
+        : sub.baseColor
+          ? [sub.baseColor[0] ?? 1.0, sub.baseColor[1] ?? 1.0, sub.baseColor[2] ?? 1.0]
+          : [1.0, 1.0, 1.0];
+      if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, tint[0], tint[1], tint[2]);
+    } else {
+      if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+      const color = isSelected
+        ? [1.0, 0.9, 0.35]
+        : wireframeEnabled
+          ? [0.95, 0.72, 0.25]
+          : sub.baseColor
+            ? [sub.baseColor[0] ?? 0.7, sub.baseColor[1] ?? 0.7, sub.baseColor[2] ?? 0.7]
+            : [0.7, 0.7, 0.7];
+      if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, color[0], color[1], color[2]);
+    }
     const spec = Array.isArray(sub.specular) ? sub.specular : [0.15, 0.15, 0.18];
     const specExp = Number.isFinite(sub.specularExponent) ? sub.specularExponent : 16.0;
-    if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, color[0], color[1], color[2]);
     if (info.uSpecular) gl.uniform3f?.(info.uSpecular, spec[0], spec[1], spec[2]);
     if (info.uSpecularExponent) gl.uniform1f?.(info.uSpecularExponent, specExp);
-    gl.drawArrays(gl.TRIANGLES, sub.start, sub.count);
+    if (wireframeEnabled) {
+      gl.drawArrays(gl.LINES, sub.start * 2, sub.count * 2);
+    } else {
+      gl.drawArrays(gl.TRIANGLES, sub.start, sub.count);
+    }
   }
 
-  // Restore canonical identity model/scale/specular state for subsequent overlay draws
+  // Restore canonical atlas texture, identity model/scale/specular state for subsequent draws
+  if (boundModelTex && state.texture) {
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, state.texture);
+  }
+  if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+  if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
   if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
   if (info.uNormalMatrix) gl.uniformMatrix3fv?.(info.uNormalMatrix, false, IDENTITY_3);
   if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
@@ -920,12 +1096,11 @@ function runViewportShadowPass(
     for (const obj of objects) {
       const mesh = modelMeshCache.get(obj?.type);
       if (!mesh || !mesh.vertexCount || !mesh.positions) continue;
-      const { modelMatrix: baseModelMat, baseScale, poseMap } = buildModelWorldTransform(
-        obj,
-        mesh,
-        evaluateAnimation,
-        scene
-      );
+      const {
+        modelMatrix: baseModelMat,
+        baseScale,
+        poseMap,
+      } = buildModelWorldTransform(obj, mesh, evaluateAnimation, scene);
       const buffers = getModelGlBuffers(state, gl, mesh);
       if (shadowProg.aVertexPosition >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
@@ -997,6 +1172,9 @@ export function renderViewportFrame(
     lights = [],
     lightsEnabled = true,
     shadowsEnabled = true,
+    texturesEnabled = true,
+    atmosphereEnabled = true,
+    wireframeEnabled = false,
     heightHeatmap = false,
     atmosphere = null,
     postProcessing = null,
@@ -1028,14 +1206,13 @@ export function renderViewportFrame(
     sm.missingCells = built.missingCells;
     sm.deps = { cells, heights, attributes, tiles, geometry, tileset, atlasW, atlasH };
     const sBufs = ensureStaticBuffers(state, gl);
+    sm.wireframeDeps = null;
     if (built.vertexCount > 0) {
       const scratch = state.scratch;
+      const posSlice = scratch.positions.subarray(0, built.vertexCount * 3);
+      sm.positionsCopy = new Float32Array(posSlice);
       gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.position);
-      gl.bufferData(
-        gl.ARRAY_BUFFER,
-        scratch.positions.subarray(0, built.vertexCount * 3),
-        gl.STATIC_DRAW
-      );
+      gl.bufferData(gl.ARRAY_BUFFER, posSlice, gl.STATIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.normal);
       gl.bufferData(
         gl.ARRAY_BUFFER,
@@ -1060,15 +1237,17 @@ export function renderViewportFrame(
           gl.STATIC_DRAW
         );
       }
+    } else {
+      sm.positionsCopy = null;
     }
   }
 
   // Resolve atmosphere identically to ZoneRenderer.applyAtmosphere()
-  const resolvedAtmo = resolveAtmosphereConfig(atmosphere);
-  const hasTexture = Boolean(state.texture);
+  const resolvedAtmo = resolveAtmosphereConfig(atmosphereEnabled ? atmosphere : null);
+  const hasTexture = Boolean(state.texture) && texturesEnabled !== false;
 
   // 1. Directional Shadow Depth Pass (identical to runtime ShadowManager, gated by shadowsEnabled)
-  if (viewMode !== '2D' && shadowsEnabled !== false) {
+  if (viewMode !== '2D' && shadowsEnabled !== false && !wireframeEnabled) {
     runViewportShadowPass(
       state,
       gl,
@@ -1084,8 +1263,11 @@ export function renderViewportFrame(
     state.shadowManager.passRenderedThisFrame = false;
   }
 
-  // 2. Post-Processing FBO Begin (identical to runtime EffectManager)
-  const postActive = syncViewportPostEffects(state, gl, resolvedAtmo, postProcessing);
+  // 2. Post-Processing FBO Begin (identical to runtime EffectManager, gated by atmosphereEnabled)
+  const postActive =
+    atmosphereEnabled !== false && !wireframeEnabled
+      ? syncViewportPostEffects(state, gl, resolvedAtmo, postProcessing)
+      : false;
   if (postActive) {
     state.effectManager.beginScene();
   }
@@ -1238,9 +1420,11 @@ export function renderViewportFrame(
     gl.uniform3f(info.uRimLightColor, rimC[0] ?? 0.85, rimC[1] ?? 0.9, rimC[2] ?? 1.0);
 
   const fogDensity = typeof resolvedAtmo.fogDensity === 'number' ? resolvedAtmo.fogDensity : 0;
-  // Disable distance fog in 2D top-down ortho mode where camera Z = 200
+  // Disable distance fog in 2D top-down ortho mode or when Atmosphere preview is toggled off
   const fogOn =
     viewMode !== '2D' &&
+    atmosphereEnabled !== false &&
+    !wireframeEnabled &&
     Boolean(resolvedAtmo.fogEnabled || fogDensity > 0.001 || resolvedAtmo.fog?.enabled);
   const fc = Array.isArray(resolvedAtmo.fogColor)
     ? resolvedAtmo.fogColor
@@ -1307,10 +1491,12 @@ export function renderViewportFrame(
       gl.uniform1f(loc.coneCos, Math.cos((clampedDeg * Math.PI) / 180));
     }
   }
-  for (let i = lightCount; i < MAX_VIEWPORT_LIGHTS; i++) {
+  const prevLightCount = state.lastLightCount ?? MAX_VIEWPORT_LIGHTS;
+  for (let i = lightCount; i < prevLightCount; i++) {
     const loc = info.uLights[i];
     if (loc?.enabled) gl.uniform1f(loc.enabled, 0.0);
   }
+  state.lastLightCount = lightCount;
 
   if (hasTexture) {
     gl.activeTexture(gl.TEXTURE0);
@@ -1323,13 +1509,42 @@ export function renderViewportFrame(
   if (info.uHeightHeatmap) gl.uniform1f(info.uHeightHeatmap, heightHeatmap ? 1.0 : 0.0);
 
   if (sm.vertexCount > 0 && sm.buffers) {
-    bindStaticBufferSet(gl, info, sm.buffers);
-    if (info.useSampler) gl.uniform1f(info.useSampler, hasTexture ? 1.0 : 0.0);
-    if (info.uDiffuse) {
-      if (hasTexture) gl.uniform3f(info.uDiffuse, 1.0, 1.0, 1.0);
-      else gl.uniform3f(info.uDiffuse, 0.62, 0.62, 0.66);
+    if (wireframeEnabled && sm.positionsCopy) {
+      if (sm.wireframeDeps !== sm.deps || !sm.wireframeBuffer) {
+        if (!sm.wireframeBuffer) sm.wireframeBuffer = gl.createBuffer();
+        const wirePos = buildTriangleWireframePositions(sm.positionsCopy, sm.vertexCount);
+        gl.bindBuffer(gl.ARRAY_BUFFER, sm.wireframeBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, wirePos, gl.STATIC_DRAW);
+        sm.wireframeVertexCount = wirePos.length / 3;
+        sm.wireframeDeps = sm.deps;
+      }
+      if (info.aVertexPosition !== -1) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, sm.wireframeBuffer);
+        gl.enableVertexAttribArray(info.aVertexPosition);
+        gl.vertexAttribPointer(info.aVertexPosition, 3, gl.FLOAT, false, 0, 0);
+      }
+      if (info.aVertexNormal !== -1) {
+        gl.disableVertexAttribArray?.(info.aVertexNormal);
+        gl.vertexAttrib3f?.(info.aVertexNormal, 0, 0, 1);
+      }
+      if (info.aTextureCoord !== -1) {
+        gl.disableVertexAttribArray?.(info.aTextureCoord);
+        gl.vertexAttrib2f?.(info.aTextureCoord, 0, 0);
+      }
+      if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+      if (info.uUnlit) gl.uniform1f(info.uUnlit, 1.0);
+      if (info.uDiffuse) gl.uniform3f(info.uDiffuse, 0.38, 0.82, 1.0);
+      gl.drawArrays(gl.LINES, 0, sm.wireframeVertexCount);
+      if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
+    } else {
+      bindStaticBufferSet(gl, info, sm.buffers);
+      if (info.useSampler) gl.uniform1f(info.useSampler, hasTexture ? 1.0 : 0.0);
+      if (info.uDiffuse) {
+        if (hasTexture) gl.uniform3f(info.uDiffuse, 1.0, 1.0, 1.0);
+        else gl.uniform3f(info.uDiffuse, 0.62, 0.62, 0.66);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
     }
-    gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
     // Reset terrain-only per-vertex AO & emissive attributes before drawing 3D objects/overlays
     if (info.aVertexAO !== -1 && info.aVertexAO !== undefined) {
       gl.disableVertexAttribArray?.(info.aVertexAO);
@@ -1343,7 +1558,17 @@ export function renderViewportFrame(
 
   // Draw editor/debug overlays via shared DebugOverlayRenderer
   renderEditorOverlays(state, gl, info, scene, (obj, mesh, isSel) => {
-    renderModelPreviewMesh(state, gl, info, obj, mesh, isSel, options.evaluateAnimation, scene);
+    renderModelPreviewMesh(
+      state,
+      gl,
+      info,
+      obj,
+      mesh,
+      isSel,
+      options.evaluateAnimation,
+      scene,
+      options
+    );
   });
 
   // 4. Post-Processing Composite Pass (HDR ToneMap, Dual-Kawase Bloom, SSAO, DoF, FXAA, etc.)

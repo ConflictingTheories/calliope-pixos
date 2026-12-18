@@ -4,7 +4,7 @@
  * (PixoSpritz Studio, Console, and web surfaces).
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 /** CSS selector matching interactive focusable elements inside modal dialogs. */
 const FOCUSABLE_SELECTOR =
@@ -233,23 +233,41 @@ export function Modal({
     };
   }, [embedded, onClose]);
 
+  if (embedded) {
+    return (
+      <ToolInspectorLayout
+        className={`ps-tab-embed${modalClassName ? ` ${modalClassName}` : ''}`}
+        header={
+          eyebrow ? (
+            <div>
+              <span className={eyebrowClassName || 'ps-modal-eyebrow'}>{eyebrow}</span>
+              <h2>{title}</h2>
+            </div>
+          ) : (
+            <h2>{title}</h2>
+          )
+        }
+        toolbar={beforeBody}
+        stage={children}
+        stageClassName={bodyClassName}
+        footer={footer}
+      />
+    );
+  }
+
   return (
     <div
-      className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}
-      role={embedded ? undefined : 'dialog'}
-      aria-modal={embedded ? undefined : true}
-      aria-label={embedded ? undefined : title}
-      onClick={
-        embedded
-          ? undefined
-          : e => {
-              if (e.target === e.currentTarget) onClose?.();
-            }
-      }
+      className="ps-modal-overlay"
+      role="dialog"
+      aria-modal
+      aria-label={title}
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
     >
       <div
         ref={dialogRef}
-        tabIndex={embedded ? undefined : -1}
+        tabIndex={-1}
         className={`ps-modal${wide ? ' ps-modal-wide' : ''}${modalClassName ? ` ${modalClassName}` : ''}`}
         style={modalStyle}
       >
@@ -262,7 +280,7 @@ export function Modal({
           ) : (
             <h2>{title}</h2>
           )}
-          {onClose && !embedded && (
+          {onClose && (
             <button type="button" className="ps-btn-icon" onClick={onClose} aria-label={closeLabel}>
               ×
             </button>
@@ -399,8 +417,14 @@ export function Badge({
  * @param {string} [props.className=''] - Additional CSS class names.
  * @returns {JSX.Element}
  */
-export function Spinner({ size = 'medium', className = '' }) {
-  return <div className={`ps-spinner ps-spinner-${size}${className ? ` ${className}` : ''}`} />;
+export function Spinner({ size = 'medium', label = 'Loading', className = '' }) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      className={`ps-spinner ps-spinner-${size}${className ? ` ${className}` : ''}`}
+    />
+  );
 }
 
 /**
@@ -425,6 +449,7 @@ export function ProgressBar({
   strokeColor,
   strokeWidth,
   vertical = false,
+  ariaLabel = 'Progress',
   className = '',
   style,
   ...props
@@ -453,6 +478,11 @@ export function ProgressBar({
   if (!showInfo && !status && !strokeColor && !strokeWidth && !vertical) {
     return (
       <div
+        role="progressbar"
+        aria-label={ariaLabel}
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
         className={`ps-progress-bar${className ? ` ${className}` : ''}`}
         style={style}
         {...props}
@@ -463,7 +493,16 @@ export function ProgressBar({
   }
 
   return (
-    <div className={cls} style={style} {...props}>
+    <div
+      role="progressbar"
+      aria-label={ariaLabel}
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className={cls}
+      style={style}
+      {...props}
+    >
       <div className="ps-progress-bar" style={trackStyle}>
         <div className="ps-progress-fill" style={fillStyle} />
       </div>
@@ -524,13 +563,22 @@ export function Panel({
   return (
     <section className={cls} {...props}>
       {(heading || headerActions) && (
-        <header
-          className="ps-panel-header"
-          onClick={collapsible ? () => setExpanded(prev => !prev) : undefined}
-          style={collapsible ? { cursor: 'pointer' } : undefined}
-        >
-          {collapsible && <span className="ps-panel-collapse-icon">{expanded ? '▼' : '▶'}</span>}
-          {heading && <h3 className="ps-panel-title">{heading}</h3>}
+        <header className="ps-panel-header">
+          {collapsible ? (
+            <button
+              type="button"
+              className="ps-panel-collapse-trigger"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(prev => !prev)}
+            >
+              <span className="ps-panel-collapse-icon" aria-hidden="true">
+                {expanded ? '▼' : '▶'}
+              </span>
+              {heading && <span className="ps-panel-title">{heading}</span>}
+            </button>
+          ) : (
+            heading && <h3 className="ps-panel-title">{heading}</h3>
+          )}
           {headerActions && <div className="ps-panel-actions">{headerActions}</div>}
         </header>
       )}
@@ -638,10 +686,26 @@ export function Tabs({
  * @param {import('react').ReactNode} [props.children] - Wrapped trigger element.
  * @returns {JSX.Element}
  */
-export function Tooltip({ text, className = '', children }) {
+export function Tooltip({ text, shortcut, placement = 'top', className = '', children }) {
+  const [open, setOpen] = useState(false);
+  const tipId = useId();
+  if (!text && !shortcut) return children;
   return (
-    <span className={`ps-tooltip${className ? ` ${className}` : ''}`} title={text}>
+    <span
+      className={`ps-tooltip ps-tooltip--${placement}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      aria-describedby={open ? tipId : undefined}
+    >
       {children}
+      {open && (
+        <span id={tipId} role="tooltip" className="ps-tooltip__bubble">
+          {text && <span className="ps-tooltip__text">{text}</span>}
+          {shortcut && <kbd className="ps-tooltip__kbd">{shortcut}</kbd>}
+        </span>
+      )}
     </span>
   );
 }
@@ -769,14 +833,31 @@ export function Toast({ variant = 'info', message, onDismiss, className = '' }) 
  * @param {string} [props.className=''] - Additional CSS class names.
  * @returns {JSX.Element}
  */
-export function ToolInspectorLayout({ toolbar, stage, inspector, className = '' }) {
+export function ToolInspectorLayout({
+  header,
+  toolbar,
+  stage,
+  inspector,
+  footer,
+  className = '',
+  stageClassName = '',
+  inspectorClassName = '',
+}) {
   return (
     <div className={`ps-tool-layout${className ? ` ${className}` : ''}`}>
+      {header && <div className="ps-tool-header">{header}</div>}
       {toolbar && <div className="ps-tool-toolbar">{toolbar}</div>}
       <div className="ps-tool-body">
-        <div className="ps-tool-stage">{stage}</div>
-        {inspector && <aside className="ps-tool-inspector">{inspector}</aside>}
+        <div className={`ps-tool-stage${stageClassName ? ` ${stageClassName}` : ''}`}>{stage}</div>
+        {inspector && (
+          <aside
+            className={`ps-tool-inspector${inspectorClassName ? ` ${inspectorClassName}` : ''}`}
+          >
+            {inspector}
+          </aside>
+        )}
       </div>
+      {footer && <div className="ps-tool-footer">{footer}</div>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '@pixospritz/ui';
 
 /**
  * Formats timestamp.
@@ -16,7 +17,8 @@ function formatTimestamp(ts) {
 }
 
 /**
- * Renders the SaveAvatarDrawer component (Memory Card & BYOC Avatar Manager).
+ * Renders the SaveAvatarDrawer component (Memory Card & BYOC Avatar Manager)
+ * using @pixospritz/ui Button primitives.
  * @param {{ slots: Array<any>, maxSlots: number, activeAvatarName: string, saveNotice: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -54,17 +56,22 @@ export default function SaveAvatarDrawer({
   const autosaveMeta = slotMap.get(0);
 
   return (
-    <div className="console-controls-popover" role="dialog" aria-label="Memory Card and BYOC Avatars">
+    <div
+      className="console-controls-popover"
+      role="dialog"
+      aria-label="Memory Card and BYOC Avatars"
+    >
       <div className="drawer-header-row">
         <strong>Memory Card (.pxa) &amp; Avatars</strong>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="small"
           className="launcher-button secondary compact"
           onClick={onClose}
           aria-label="Close saves drawer"
         >
           Close
-        </button>
+        </Button>
       </div>
 
       {Array.isArray(cardAvatars) && cardAvatars.length > 0 && (
@@ -84,13 +91,14 @@ export default function SaveAvatarDrawer({
                 </div>
                 <div className="save-slot-actions">
                   {!isActive && onSelectAvatar && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="small"
                       className="launcher-button secondary compact"
                       onClick={() => onSelectAvatar(av.id)}
                     >
                       Use
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -110,8 +118,9 @@ export default function SaveAvatarDrawer({
           <div className="save-slot-actions">
             {confirmDeleteSlot === 0 ? (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="small"
                   className="launcher-button compact"
                   onClick={() => {
                     setConfirmDeleteSlot(null);
@@ -119,26 +128,29 @@ export default function SaveAvatarDrawer({
                   }}
                 >
                   Confirm Delete?
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="small"
                   className="launcher-button secondary compact"
                   onClick={() => setConfirmDeleteSlot(null)}
                 >
                   Cancel
-                </button>
+                </Button>
               </>
             ) : (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="small"
                   className="launcher-button compact"
                   onClick={() => onLoadSlot(0)}
                 >
                   Load
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="small"
                   className="launcher-button secondary compact"
                   onClick={() => {
                     setConfirmOverwriteSlot(null);
@@ -147,7 +159,7 @@ export default function SaveAvatarDrawer({
                   title="Delete Autosave"
                 >
                   Delete
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -174,8 +186,9 @@ export default function SaveAvatarDrawer({
               <div className="save-slot-actions">
                 {isConfirmingOverwrite ? (
                   <>
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="small"
                       className="launcher-button compact"
                       onClick={() => {
                         setConfirmOverwriteSlot(null);
@@ -183,19 +196,21 @@ export default function SaveAvatarDrawer({
                       }}
                     >
                       Confirm overwrite?
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="small"
                       className="launcher-button secondary compact"
                       onClick={() => setConfirmOverwriteSlot(null)}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </>
                 ) : isConfirmingDelete ? (
                   <>
-                    <button
-                      type="button"
+                    <Button
+                      variant="danger"
+                      size="small"
                       className="launcher-button compact"
                       onClick={() => {
                         setConfirmDeleteSlot(null);
@@ -203,19 +218,21 @@ export default function SaveAvatarDrawer({
                       }}
                     >
                       Confirm Delete?
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="small"
                       className="launcher-button secondary compact"
                       onClick={() => setConfirmDeleteSlot(null)}
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="small"
                       className="launcher-button compact"
                       onClick={() => {
                         setConfirmDeleteSlot(null);
@@ -227,18 +244,20 @@ export default function SaveAvatarDrawer({
                       }}
                     >
                       {meta ? 'Overwrite' : 'Save'}
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="small"
                       className="launcher-button secondary compact"
                       disabled={!meta}
                       onClick={() => onLoadSlot(slotId)}
                     >
                       Load
-                    </button>
+                    </Button>
                     {meta && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="small"
                         className="launcher-button secondary compact"
                         onClick={() => {
                           setConfirmOverwriteSlot(null);
@@ -247,7 +266,7 @@ export default function SaveAvatarDrawer({
                         title={`Delete Slot ${slotId}`}
                       >
                         Delete
-                      </button>
+                      </Button>
                     )}
                   </>
                 )}
@@ -258,33 +277,41 @@ export default function SaveAvatarDrawer({
       </div>
 
       <div className="drawer-avatar-actions">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="small"
           className="launcher-button secondary compact"
           onClick={onTriggerAvatarPicker}
         >
           Load .pxa Card
-        </button>
-        <button type="button" className="launcher-button compact" onClick={onExportPxa}>
+        </Button>
+        <Button
+          variant="primary"
+          size="small"
+          className="launcher-button compact"
+          onClick={onExportPxa}
+        >
           {activeAvatarName ? 'Export .pxa Card' : 'Export Saves (.pxa)'}
-        </button>
+        </Button>
         {accountSignedIn && onPushCloudCard && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="small"
             className="launcher-button secondary compact"
             onClick={onPushCloudCard}
           >
             Sync to Cloud
-          </button>
+          </Button>
         )}
         {accountSignedIn && onPullCloudCard && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="small"
             className="launcher-button secondary compact"
             onClick={onPullCloudCard}
           >
             Pull Cloud Card
-          </button>
+          </Button>
         )}
       </div>
       {saveNotice && <p className="drawer-save-notice">{saveNotice}</p>}

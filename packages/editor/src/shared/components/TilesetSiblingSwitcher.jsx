@@ -28,7 +28,7 @@ export default function TilesetSiblingSwitcher({ active, siblingLinks = [], onOp
         gap: 2,
         padding: 2,
         borderRadius: 'var(--radius-md, 6px)',
-        background: 'var(--color-bg-elevated, rgba(255,255,255,0.04))',
+        background: 'var(--color-bg-elevated, var(--px-bg-subtle))',
         border: '1px solid var(--color-border-default)',
       }}
     >

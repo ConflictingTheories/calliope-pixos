@@ -241,7 +241,7 @@ export function WelcomeEmptyState({
                         style={{
                           padding: '2px 6px',
                           borderRadius: 4,
-                          background: 'rgba(255,255,255,0.08)',
+                          background: 'var(--px-bg-muted)',
                         }}
                       >
                         {skill}

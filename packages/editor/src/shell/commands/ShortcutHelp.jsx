@@ -43,6 +43,58 @@ export function prettyChord(chord) {
     .join(' + ');
 }
 
+const STATIC_SHORTCUTS = [
+  {
+    id: 'map.layers',
+    group: 'map layers & history',
+    title: 'Switch map layer (Tiles … Skybox)',
+    shortcut: '1 – 9',
+  },
+  { id: 'map.undo.ref', group: 'map layers & history', title: 'Undo map edit', shortcut: 'ctrl+z' },
+  {
+    id: 'map.redo.ref',
+    group: 'map layers & history',
+    title: 'Redo map edit',
+    shortcut: 'ctrl+shift+z',
+  },
+  {
+    id: 'playtest.move',
+    group: 'playtest runner',
+    title: 'Move avatar',
+    shortcut: 'w / a / s / d',
+  },
+  {
+    id: 'playtest.interact',
+    group: 'playtest runner',
+    title: 'Interact with NPC / object',
+    shortcut: 'e',
+  },
+  {
+    id: 'playtest.inspect',
+    group: 'playtest runner',
+    title: 'Inspect entity in Studio',
+    shortcut: 'alt+click',
+  },
+  {
+    id: 'playtest.exit',
+    group: 'playtest runner',
+    title: 'Exit Playtest immediately',
+    shortcut: 'shift+escape',
+  },
+  {
+    id: 'desktop.console',
+    group: 'desktop app',
+    title: 'Focus PixoSpritz Console window',
+    shortcut: 'ctrl+shift+1',
+  },
+  {
+    id: 'desktop.studio',
+    group: 'desktop app',
+    title: 'Focus PixoSpritz Studio window',
+    shortcut: 'ctrl+shift+2',
+  },
+];
+
 /**
  * Renders the ShortcutHelp component.
  * @param {{ open: boolean, onClose: Function }} props - Component props.
@@ -52,11 +104,24 @@ export function ShortcutHelp({ open, onClose }) {
   const [query, setQuery] = React.useState('');
 
   const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
     const list = commands.list(query);
     const byGroup = new Map();
     for (const c of list) {
       if (!byGroup.has(c.group)) byGroup.set(c.group, []);
       byGroup.get(c.group).push(c);
+    }
+    for (const sc of STATIC_SHORTCUTS) {
+      if (
+        q &&
+        !sc.title.toLowerCase().includes(q) &&
+        !sc.group.toLowerCase().includes(q) &&
+        !sc.shortcut.toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      if (!byGroup.has(sc.group)) byGroup.set(sc.group, []);
+      byGroup.get(sc.group).push(sc);
     }
     return [...byGroup.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [query, open]);
@@ -83,7 +148,9 @@ export function ShortcutHelp({ open, onClose }) {
                   <li key={c.id} className="shortcut-help__row">
                     <span className="shortcut-help__name">{c.title}</span>
                     {c.shortcut ? (
-                      <kbd className="shortcut-help__keys">{prettyChord(c.shortcut)}</kbd>
+                      <kbd className="shortcut-help__keys">
+                        {c.shortcut.includes(' ') ? c.shortcut : prettyChord(c.shortcut)}
+                      </kbd>
                     ) : (
                       <span className="shortcut-help__no-keys">—</span>
                     )}

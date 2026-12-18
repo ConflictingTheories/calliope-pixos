@@ -256,3 +256,255 @@
   font-size: 14px;
   text-align: center;
 }
+
+.tile-editor__body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tile-editor__sidebar-title {
+  margin: 0 0 10px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tile-editor__search {
+  margin-bottom: 8px;
+}
+
+.tile-editor__add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tile-editor__gen-btn {
+  margin-top: 6px;
+}
+
+.tile-editor__row-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tile-editor__row-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tile-editor__row-text {
+  min-width: 0;
+}
+
+.tile-editor__row-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.tile-editor__list-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
+.tile-editor__footer-undo {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tile-editor__error-wrap {
+  padding: 8px 12px;
+  flex-shrink: 0;
+}
+
+.tile-editor__hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.tile-editor__hero-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 18px;
+}
+
+.tile-editor__hero-more {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-left: 8px;
+}
+
+.tile-editor__json-toggle {
+  margin-left: 12px;
+}
+
+.tile-editor__hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tile-editor__layer-chip-all {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-secondary);
+}
+
+.tile-editor__traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.tile-editor__trait {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+
+.tile-editor__presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tile-editor__presets-label {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  margin-left: 4px;
+}
+
+.tile-editor__geom-warn {
+  color: var(--color-warning);
+  font-size: 10px;
+  margin-top: 10px;
+}
+
+.tile-editor__json-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.tile-editor__json-err {
+  color: var(--color-error);
+  font-size: 12px;
+}
+
+.tile-editor__layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tile-editor__layer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.tile-editor__layer-title {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tile-editor__field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.tile-editor__geom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tile-editor__swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  max-height: 76px;
+  overflow-y: auto;
+}
+
+.tile-editor__z-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.tile-editor__flag-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tile-editor__flag-select {
+  flex: 1;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+.tile-editor__surface-select {
+  width: 100%;
+  font-size: 12px;
+  padding: 5px 8px;
+}
+
+.tile-editor__surface-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.tile-editor__empty-layers {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  background: var(--color-bg-secondary);
+  border-radius: 8px;
+}
+
+.tile-editor__empty-icon {
+  margin-bottom: 12px;
+  opacity: 0.5;
+}

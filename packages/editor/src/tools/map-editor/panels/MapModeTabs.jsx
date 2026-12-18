@@ -8,18 +8,40 @@
  */
 
 import PropTypes from 'prop-types';
+import {
+  ArrowLeftRight,
+  Box,
+  CloudSun,
+  Grid3x3,
+  Lightbulb,
+  SlidersHorizontal,
+  Sparkles,
+  User,
+  Zap,
+} from 'lucide-react';
+import { Tooltip } from '@pixospritz/ui';
 import './MapModeTabs.css';
 
 const MODES = [
-  { id: 'tiles', label: 'Tiles', glyph: '▦', hint: 'Paint / erase / pick tiles' },
-  { id: 'sprites', label: 'Sprites', glyph: '☃', hint: 'Place & wire actors and avatars' },
-  { id: 'objects', label: 'Objects', glyph: '▣', hint: 'Place props & edit behaviors' },
-  { id: 'animatedTiles', label: 'Animated', glyph: '✦', hint: 'Place animated tile effects' },
-  { id: 'lights', label: 'Lights', glyph: '✸', hint: 'Place and tune scene lights' },
-  { id: 'portals', label: 'Portals', glyph: '⇄', hint: 'Place and link doorways between maps' },
-  { id: 'attributes', label: 'Cells', glyph: '▤', hint: 'Per-cell walkability, geo & events' },
-  { id: 'triggers', label: 'Logic', glyph: '⚡', hint: 'Map scripts and triggers' },
-  { id: 'skybox', label: 'Sky & Mode', glyph: '☁', hint: 'Map skybox shader and game mode' },
+  { id: 'tiles', label: 'Tiles', Icon: Grid3x3, hint: 'Paint / erase / pick tiles' },
+  { id: 'sprites', label: 'Sprites', Icon: User, hint: 'Place & wire actors and avatars' },
+  { id: 'objects', label: 'Objects', Icon: Box, hint: 'Place props & edit behaviors' },
+  { id: 'animatedTiles', label: 'Animated', Icon: Sparkles, hint: 'Place animated tile effects' },
+  { id: 'lights', label: 'Lights', Icon: Lightbulb, hint: 'Place and tune scene lights' },
+  {
+    id: 'portals',
+    label: 'Portals',
+    Icon: ArrowLeftRight,
+    hint: 'Place and link doorways between maps',
+  },
+  {
+    id: 'attributes',
+    label: 'Cells',
+    Icon: SlidersHorizontal,
+    hint: 'Per-cell walkability, geo & events',
+  },
+  { id: 'triggers', label: 'Logic', Icon: Zap, hint: 'Map scripts and triggers' },
+  { id: 'skybox', label: 'Sky & Mode', Icon: CloudSun, hint: 'Map skybox shader and game mode' },
 ];
 
 /**
@@ -69,29 +91,31 @@ export function MapModeTabs({
       {MODES.map((mode, index) => {
         const active = editorMode === mode.id;
         const count = counts[mode.id];
+        const ModeIcon = mode.Icon;
         return (
-          <button
-            key={mode.id}
-            type="button"
-            role="tab"
-            id={`map-mode-${mode.id}`}
-            aria-selected={active}
-            aria-controls="map-mode-panel"
-            tabIndex={active ? 0 : -1}
-            className={`map-mode-tabs__tab${active ? ' is-active' : ''}`}
-            onClick={() => onSelectMode(mode.id)}
-            onKeyDown={e => onKeyDown(e, index)}
-            title={`${mode.hint} (${index + 1})`}
-          >
-            <span className="map-mode-tabs__glyph" aria-hidden="true">
-              {mode.glyph}
-            </span>
-            <span className="map-mode-tabs__label">{mode.label}</span>
-            <kbd className="map-mode-tabs__key" aria-hidden="true">
-              {index + 1}
-            </kbd>
-            {count !== '—' && <span className="map-mode-tabs__count">{count}</span>}
-          </button>
+          <Tooltip key={mode.id} text={mode.hint} shortcut={String(index + 1)} placement="bottom">
+            <button
+              type="button"
+              role="tab"
+              id={`map-mode-${mode.id}`}
+              aria-selected={active}
+              aria-controls="map-mode-panel"
+              tabIndex={active ? 0 : -1}
+              className={`map-mode-tabs__tab${active ? ' is-active' : ''}`}
+              onClick={() => onSelectMode(mode.id)}
+              onKeyDown={e => onKeyDown(e, index)}
+              title={`${mode.hint} (${index + 1})`}
+            >
+              <span className="map-mode-tabs__glyph" aria-hidden="true">
+                <ModeIcon size={13} />
+              </span>
+              <span className="map-mode-tabs__label">{mode.label}</span>
+              <kbd className="map-mode-tabs__key" aria-hidden="true">
+                {index + 1}
+              </kbd>
+              {count !== '—' && <span className="map-mode-tabs__count">{count}</span>}
+            </button>
+          </Tooltip>
         );
       })}
     </div>

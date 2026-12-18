@@ -53,7 +53,7 @@ export function deriveDailySeed(gameId, utcDate = new Date().toISOString().slice
  * @returns {() => number} Function returning floats in [0, 1)
  */
 export function createSeededRng(seed) {
-  let state = (Number(seed) >>> 0) || 1;
+  let state = Number(seed) >>> 0 || 1;
   return function nextFloat() {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
@@ -170,7 +170,10 @@ export default class ReplayManager {
     this.mode = 'idle';
     this.activeRecording = null;
 
-    if (summary.saveToCard !== false && typeof this.engine?.avatarBundleManager?.putReplay === 'function') {
+    if (
+      summary.saveToCard !== false &&
+      typeof this.engine?.avatarBundleManager?.putReplay === 'function'
+    ) {
       this.engine.avatarBundleManager.putReplay(rec.gameId, rec.id, rec);
     }
     return rec;

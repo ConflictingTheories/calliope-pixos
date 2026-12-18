@@ -2121,7 +2121,7 @@ export default function VFXSkillEditor({
                 setIsPlaying(false);
                 setPlayheadMs(Number(e.target.value));
               }}
-              style={{ flex: 1 }}
+              className="ps-flex-1"
             />
           </div>
           {/* Visual multi-lane keyframe timeline */}
@@ -2137,6 +2137,14 @@ export default function VFXSkillEditor({
                 <div key={lane.cmd} className="vfx-skill-editor__timeline-lane">
                   <span className="vfx-skill-editor__lane-label">{lane.label}</span>
                   <div
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
                     className="vfx-skill-editor__lane-bar"
                     onClick={e => {
                       const rect = e.currentTarget.getBoundingClientRect();
@@ -2185,6 +2193,14 @@ export default function VFXSkillEditor({
                 (playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350);
               return (
                 <div
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.currentTarget.click();
+                    }
+                  }}
                   key={step.id}
                   onClick={() => setSelectedTrackId(step.id)}
                   className={`vfx-skill-editor__track-row${active ? ' is-active' : ''}`}

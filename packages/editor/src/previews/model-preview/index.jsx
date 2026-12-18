@@ -290,9 +290,8 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
     const shouldPause = () =>
       Boolean(
         (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
-          (typeof document !== 'undefined' && document.hidden) ||
-          (typeof canvasRef.current?.closest === 'function' &&
-            canvasRef.current.closest('[hidden]'))
+        (typeof document !== 'undefined' && document.hidden) ||
+        (typeof canvasRef.current?.closest === 'function' && canvasRef.current.closest('[hidden]'))
       );
 
     const tick = now => {

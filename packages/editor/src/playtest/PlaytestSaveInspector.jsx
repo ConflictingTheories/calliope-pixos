@@ -232,7 +232,7 @@ export default function PlaytestSaveInspector({
                   display: 'flex',
                   justifyContent: 'space-between',
                   padding: '2px 0',
-                  borderBottom: '1px solid rgba(255,255,255,0.05)',
+                  borderBottom: '1px solid var(--px-bg-subtle)',
                 }}
               >
                 <code>{k}</code>

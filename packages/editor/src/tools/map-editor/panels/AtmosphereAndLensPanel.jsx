@@ -351,7 +351,7 @@ ColorSwatchField.propTypes = {
  * @param {{ map: Record<string, any>, setMap: Function, setDirty: Function }} props - Component props.
  * @returns {JSX.Element}
  */
-export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
+export function AtmosphereAndLensPanel({ map, setMap, setDirty, selectedCell = null }) {
   const atmo = resolveAtmosphereConfig(map?.atmosphere);
   const pp = map?.postProcessing || {};
 
@@ -1366,6 +1366,189 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
           )}
         </div>
       </details>
+
+      {/* Chunk Streaming & Biome Layers (core-js ZoneRenderer) */}
+      <details className="map-atmo-card">
+        <summary className="map-atmo-card__head">
+          <span>Chunk Streaming &amp; Biome Layers</span>
+        </summary>
+        <div className="map-atmo-card__body">
+          <SliderField
+            label="Chunk Stream Radius"
+            value={map?.chunkStreamRadius ?? 0}
+            min={0}
+            max={64}
+            step={2}
+            suffix=" tiles"
+            onChange={chunkStreamRadius => {
+              setMap(prev => ({
+                ...(prev || {}),
+                chunkStreamRadius: chunkStreamRadius > 0 ? chunkStreamRadius : undefined,
+              }));
+              setDirty(true);
+            }}
+          />
+          <span className="map-atmo-hint">
+            0 = render full zone. Set &gt; 0 to enable radial chunk culling for large zones &amp;
+            ARM handheld budgets.
+          </span>
+          <div className="map-editor__section-title">
+            <span>Biome / State Layers ({(map?.biomeLayers || []).length})</span>
+            <button
+              type="button"
+              className="map-atmo-preset-btn"
+              onClick={() => {
+                const list = Array.isArray(map?.biomeLayers) ? [...map.biomeLayers] : [];
+                list.push({ id: `layer_${list.length + 1}`, visible: true });
+                setMap(prev => ({ ...(prev || {}), biomeLayers: list }));
+                setDirty(true);
+              }}
+            >
+              + Add Layer
+            </button>
+          </div>
+          {(map?.biomeLayers || []).map((layer, idx) => (
+            <div key={layer.id || idx} className="map-editor__row map-editor__row--between">
+              <label className="map-editor__toggle">
+                <input
+                  type="checkbox"
+                  checked={layer.visible !== false}
+                  onChange={e => {
+                    const list = [...(map?.biomeLayers || [])];
+                    list[idx] = { ...layer, visible: e.target.checked };
+                    setMap(prev => ({ ...(prev || {}), biomeLayers: list }));
+                    setDirty(true);
+                  }}
+                />
+                <span>{layer.id}</span>
+              </label>
+              <button
+                type="button"
+                className="map-editor__icon-btn map-editor__icon-btn--danger"
+                aria-label={`Remove biome layer ${layer.id}`}
+                onClick={() => {
+                  const list = (map?.biomeLayers || []).filter((_, i) => i !== idx);
+                  setMap(prev => ({ ...(prev || {}), biomeLayers: list }));
+                  setDirty(true);
+                }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      </details>
+
+      {/* Spatial Audio & Reverb Zones (core-js AudioSystem) */}
+      <details className="map-atmo-card">
+        <summary className="map-atmo-card__head">
+          <span>Spatial Audio &amp; Reverb Zones</span>
+        </summary>
+        <div className="map-atmo-card__body">
+          <label className="map-editor__field">
+            <span className="map-editor__label">Default Zone Reverb Preset</span>
+            <select
+              className="ps-input"
+              value={map?.reverbPreset || 'none'}
+              onChange={e => {
+                const preset = e.target.value;
+                setMap(prev => ({
+                  ...(prev || {}),
+                  reverbPreset: preset === 'none' ? undefined : preset,
+                }));
+                setDirty(true);
+              }}
+            >
+              {['none', 'outdoor', 'room', 'hall', 'cavern', 'cathedral'].map(p => (
+                <option key={p} value={p}>
+                  {p.charAt(0).toUpperCase() + p.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="map-editor__section-title">
+            <span>Reverb Zones ({(map?.reverbZones || []).length})</span>
+            <button
+              type="button"
+              className="map-atmo-preset-btn"
+              onClick={() => {
+                const list = Array.isArray(map?.reverbZones) ? [...map.reverbZones] : [];
+                list.push({
+                  id: `reverb_${list.length + 1}`,
+                  preset: 'hall',
+                  x: selectedCell?.x ?? 8,
+                  y: selectedCell?.y ?? 8,
+                  radius: 6,
+                });
+                setMap(prev => ({ ...(prev || {}), reverbZones: list }));
+                setDirty(true);
+              }}
+            >
+              {selectedCell
+                ? `+ Place at (${selectedCell.x},${selectedCell.y})`
+                : '+ Add Reverb Zone'}
+            </button>
+          </div>
+          {(map?.reverbZones || []).map((rz, idx) => (
+            <div key={rz.id || idx} className="map-tiles-panel__card">
+              <div className="map-editor__row map-editor__row--between">
+                <strong style={{ fontSize: 11 }}>{rz.id || `Zone ${idx + 1}`}</strong>
+                <button
+                  type="button"
+                  className="map-editor__icon-btn map-editor__icon-btn--danger"
+                  aria-label={`Remove reverb zone ${rz.id || idx + 1}`}
+                  onClick={() => {
+                    const list = (map?.reverbZones || []).filter((_, i) => i !== idx);
+                    setMap(prev => ({ ...(prev || {}), reverbZones: list }));
+                    setDirty(true);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              <select
+                className="ps-input"
+                aria-label="Reverb zone preset"
+                value={rz.preset || 'hall'}
+                onChange={e => {
+                  const list = [...(map?.reverbZones || [])];
+                  list[idx] = { ...rz, preset: e.target.value };
+                  setMap(prev => ({ ...(prev || {}), reverbZones: list }));
+                  setDirty(true);
+                }}
+              >
+                {['outdoor', 'room', 'hall', 'cavern', 'cathedral'].map(p => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <div className="map-atmo-xyz">
+                {[
+                  ['X', 'x'],
+                  ['Y', 'y'],
+                  ['Radius', 'radius'],
+                ].map(([lbl, key]) => (
+                  <label key={key} className="map-atmo-xyz__item">
+                    <span>{lbl}</span>
+                    <InputNumber
+                      step={1}
+                      min={key === 'radius' ? 1 : 0}
+                      value={rz[key] ?? (key === 'radius' ? 6 : 0)}
+                      onChange={v => {
+                        const list = [...(map?.reverbZones || [])];
+                        list[idx] = { ...rz, [key]: Number(v) || 0 };
+                        setMap(prev => ({ ...(prev || {}), reverbZones: list }));
+                        setDirty(true);
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }
@@ -1374,6 +1557,7 @@ AtmosphereAndLensPanel.propTypes = {
   map: PropTypes.object,
   setMap: PropTypes.func.isRequired,
   setDirty: PropTypes.func.isRequired,
+  selectedCell: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
 };
 
 export default AtmosphereAndLensPanel;

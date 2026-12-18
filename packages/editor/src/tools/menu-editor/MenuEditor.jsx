@@ -18,7 +18,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, Tabs } from '@pixospritz/ui';
+import { ArrowDown, ArrowUp, Copy, List, Palette, Settings, X } from 'lucide-react';
+import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -540,508 +541,537 @@ export default function MenuEditor({
   const item = menu?.items[selectedItem];
 
   const tabs = [
-    { key: 'items', label: 'Items', icon: '📋', badge: menu?.items.length || 0 },
-    { key: 'settings', label: 'Menu', icon: '⚙️' },
-    { key: 'theme', label: 'UI Theme', icon: '🎨' },
+    {
+      key: 'items',
+      label: 'Items',
+      icon: <List size={13} aria-hidden="true" />,
+      badge: menu?.items.length || 0,
+    },
+    { key: 'settings', label: 'Menu', icon: <Settings size={13} aria-hidden="true" /> },
+    { key: 'theme', label: 'UI Theme', icon: <Palette size={13} aria-hidden="true" /> },
   ];
+
+  const header = (
+    <header className="ps-menu-editor__header">
+      <div>
+        <h2>Menus</h2>
+        <p>Define title, pause, inventory and dialog menus. Each item maps to an engine action.</p>
+      </div>
+      <div className="ps-menu-editor__header-actions">
+        <Button size="sm" appearance="ghost" disabled={!canUndo} onClick={undo}>
+          Undo
+        </Button>
+        <Button size="sm" appearance="ghost" disabled={!canRedo} onClick={redo}>
+          Redo
+        </Button>
+        <span
+          className={`ps-menu-editor__dirty${hasUnsavedChanges ? ' is-dirty' : ''}`}
+          role="status"
+        >
+          {hasUnsavedChanges ? '● Unsaved' : '✓ Saved'}
+        </span>
+        <Button
+          appearance="primary"
+          disabled={!hasUnsavedChanges}
+          onClick={async () => {
+            if (dirty) handleSave();
+            if (themeDirty && onSaveTheme) {
+              await onSaveTheme(stripThemePresetMeta(themeDraft));
+              setThemeDirty(false);
+            }
+          }}
+        >
+          Save menus
+        </Button>
+      </div>
+    </header>
+  );
 
   return (
     <div className="ps-menu-editor" ref={rootRef}>
-      <header className="ps-menu-editor__header">
-        <div>
-          <h2>Menus</h2>
-          <p>
-            Define title, pause, inventory and dialog menus. Each item maps to an engine action.
-          </p>
-        </div>
-        <div className="ps-menu-editor__header-actions">
-          <Button size="sm" appearance="ghost" disabled={!canUndo} onClick={undo}>
-            Undo
-          </Button>
-          <Button size="sm" appearance="ghost" disabled={!canRedo} onClick={redo}>
-            Redo
-          </Button>
-          <span
-            className={`ps-menu-editor__dirty${hasUnsavedChanges ? ' is-dirty' : ''}`}
-            role="status"
-          >
-            {hasUnsavedChanges ? '● Unsaved' : '✓ Saved'}
-          </span>
-          <Button
-            appearance="primary"
-            disabled={!hasUnsavedChanges}
-            onClick={async () => {
-              if (dirty) handleSave();
-              if (themeDirty && onSaveTheme) {
-                await onSaveTheme(stripThemePresetMeta(themeDraft));
-                setThemeDirty(false);
-              }
-            }}
-          >
-            Save menus
-          </Button>
-        </div>
-      </header>
+      <ToolInspectorLayout
+        header={header}
+        stage={
+          <>
+            {error && (
+              <p role="alert" className="ps-menu-editor__error">
+                {error}
+              </p>
+            )}
 
-      {error && (
-        <p role="alert" className="ps-menu-editor__error">
-          {error}
-        </p>
-      )}
-
-      <div className="ps-menu-editor__body">
-        {/* Menu list rail */}
-        <nav className="ps-menu-editor__rail" aria-label="Menus">
-          {menuIds.map(id => (
-            <button
-              key={id}
-              type="button"
-              className={`ps-menu-editor__rail-item${id === selectedMenuId ? ' is-active' : ''}`}
-              onClick={() => {
-                setSelectedMenuId(id);
-                setSelectedItem(0);
-                setPreviewSelection(0);
-              }}
-            >
-              <span className="ps-menu-editor__rail-title">{menus[id].title || id}</span>
-              <small>{menus[id].items.length} items</small>
-            </button>
-          ))}
-          <Button size="sm" appearance="ghost" onClick={() => addMenu()}>
-            + Add menu
-          </Button>
-          <Button
-            size="xs"
-            appearance="subtle"
-            onClick={() =>
-              addMenu({
-                id: 'pause-menu',
-                title: 'Paused',
-                items: [
-                  { id: 'resume', label: 'Resume', action: 'resume' },
-                  { id: 'save', label: 'Save Game', action: 'save_game' },
-                  { id: 'settings', label: 'Settings', action: 'open_settings' },
-                  { id: 'quit', label: 'Quit to Title', action: 'quit' },
-                ],
-              })
-            }
-          >
-            + Pause preset
-          </Button>
-          <Button size="xs" appearance="subtle" onClick={duplicateMenu}>
-            Duplicate menu
-          </Button>
-        </nav>
-
-        {/* Editor */}
-        <section className="ps-menu-editor__editor" aria-label="Menu editor">
-          <Tabs tabs={tabs} activeKey={tab} onChange={setTab} ariaLabel="Menu sections" />
-
-          {tab === 'items' && (
-            <>
-              <div className="ps-menu-editor__toolbar">
-                <strong>Items</strong>
-                <Button size="sm" appearance="primary" onClick={addItem}>
-                  + Add item
-                </Button>
-              </div>
-              <ol className="ps-menu-editor__item-list">
-                {menu.items.map((row, index) => (
-                  <li
-                    key={index}
-                    className={`ps-menu-editor__item${index === selectedItem ? ' is-selected' : ''}`}
+            <div className="ps-menu-editor__body">
+              {/* Menu list rail */}
+              <nav className="ps-menu-editor__rail" aria-label="Menus">
+                {menuIds.map(id => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`ps-menu-editor__rail-item${id === selectedMenuId ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setSelectedMenuId(id);
+                      setSelectedItem(0);
+                      setPreviewSelection(0);
+                    }}
                   >
-                    <button
-                      type="button"
-                      className="ps-menu-editor__item-main"
-                      onClick={() => setSelectedItem(index)}
-                    >
-                      <span className="ps-menu-editor__item-label">
-                        {row.label || '(untitled)'}
-                      </span>
-                      <span className="ps-menu-editor__item-meta">
-                        {row.action || 'no action'} · {row.id}
-                      </span>
-                    </button>
-                    <div className="ps-menu-editor__item-actions">
-                      <Button
-                        size="xs"
-                        appearance="ghost"
-                        onClick={() => moveItem(index, -1)}
-                        disabled={index === 0}
-                        aria-label="Move up"
-                      >
-                        ↑
-                      </Button>
-                      <Button
-                        size="xs"
-                        appearance="ghost"
-                        onClick={() => moveItem(index, 1)}
-                        disabled={index === menu.items.length - 1}
-                        aria-label="Move down"
-                      >
-                        ↓
-                      </Button>
-                      <Button
-                        size="xs"
-                        appearance="ghost"
-                        onClick={() => duplicateItem(index)}
-                        aria-label="Duplicate item"
-                        title="Duplicate item"
-                      >
-                        ⧉
-                      </Button>
-                      <Button
-                        size="xs"
-                        appearance="primary"
-                        color="red"
-                        onClick={() => removeItem(index)}
-                        aria-label="Remove item"
-                      >
-                        ✕
+                    <span className="ps-menu-editor__rail-title">{menus[id].title || id}</span>
+                    <small>{menus[id].items.length} items</small>
+                  </button>
+                ))}
+                <Button size="sm" appearance="ghost" onClick={() => addMenu()}>
+                  + Add menu
+                </Button>
+                <Button
+                  size="xs"
+                  appearance="subtle"
+                  onClick={() =>
+                    addMenu({
+                      id: 'pause-menu',
+                      title: 'Paused',
+                      items: [
+                        { id: 'resume', label: 'Resume', action: 'resume' },
+                        { id: 'save', label: 'Save Game', action: 'save_game' },
+                        { id: 'settings', label: 'Settings', action: 'open_settings' },
+                        { id: 'quit', label: 'Quit to Title', action: 'quit' },
+                      ],
+                    })
+                  }
+                >
+                  + Pause preset
+                </Button>
+                <Button size="xs" appearance="subtle" onClick={duplicateMenu}>
+                  Duplicate menu
+                </Button>
+              </nav>
+
+              {/* Editor */}
+              <section className="ps-menu-editor__editor" aria-label="Menu editor">
+                <Tabs tabs={tabs} activeKey={tab} onChange={setTab} ariaLabel="Menu sections" />
+
+                {tab === 'items' && (
+                  <>
+                    <div className="ps-menu-editor__toolbar">
+                      <strong>Items</strong>
+                      <Button size="sm" appearance="primary" onClick={addItem}>
+                        + Add item
                       </Button>
                     </div>
-                  </li>
-                ))}
-                {menu.items.length === 0 && (
-                  <li className="ps-menu-editor__empty">
-                    No items yet — add one to build this menu.
-                  </li>
-                )}
-              </ol>
+                    <ol className="ps-menu-editor__item-list">
+                      {menu.items.map((row, index) => (
+                        <li
+                          key={index}
+                          className={`ps-menu-editor__item${index === selectedItem ? ' is-selected' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="ps-menu-editor__item-main"
+                            onClick={() => setSelectedItem(index)}
+                          >
+                            <span className="ps-menu-editor__item-label">
+                              {row.label || '(untitled)'}
+                            </span>
+                            <span className="ps-menu-editor__item-meta">
+                              {row.action || 'no action'} · {row.id}
+                            </span>
+                          </button>
+                          <div className="ps-menu-editor__item-actions">
+                            <Button
+                              size="xs"
+                              appearance="ghost"
+                              onClick={() => moveItem(index, -1)}
+                              disabled={index === 0}
+                              aria-label="Move up"
+                              title="Move up"
+                            >
+                              <ArrowUp size={12} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              size="xs"
+                              appearance="ghost"
+                              onClick={() => moveItem(index, 1)}
+                              disabled={index === menu.items.length - 1}
+                              aria-label="Move down"
+                              title="Move down"
+                            >
+                              <ArrowDown size={12} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              size="xs"
+                              appearance="ghost"
+                              onClick={() => duplicateItem(index)}
+                              aria-label="Duplicate item"
+                              title="Duplicate item"
+                            >
+                              <Copy size={12} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              size="xs"
+                              appearance="primary"
+                              color="red"
+                              onClick={() => removeItem(index)}
+                              aria-label="Remove item"
+                              title="Remove item"
+                            >
+                              <X size={12} aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                      {menu.items.length === 0 && (
+                        <li className="ps-menu-editor__empty">
+                          No items yet — add one to build this menu.
+                        </li>
+                      )}
+                    </ol>
 
-              {item && (
-                <div className="ps-menu-editor__item-editor" aria-label="Item properties">
-                  <label>
-                    <span>Label</span>
-                    <Input
-                      value={item.label}
-                      onChange={e => updateItem(selectedItem, { label: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    <span>ID</span>
-                    <Input
-                      value={item.id}
-                      onChange={e => updateItem(selectedItem, { id: e.target.value })}
-                    />
-                    {SLUG(item.id) !== item.id && (
-                      <small className="ps-menu-editor__warn">
-                        Will save as <code>{SLUG(item.id)}</code> (lower-case slug)
+                    {item && (
+                      <div className="ps-menu-editor__item-editor" aria-label="Item properties">
+                        <label>
+                          <span>Label</span>
+                          <Input
+                            value={item.label}
+                            onChange={e => updateItem(selectedItem, { label: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          <span>ID</span>
+                          <Input
+                            value={item.id}
+                            onChange={e => updateItem(selectedItem, { id: e.target.value })}
+                          />
+                          {SLUG(item.id) !== item.id && (
+                            <small className="ps-menu-editor__warn">
+                              Will save as <code>{SLUG(item.id)}</code> (lower-case slug)
+                            </small>
+                          )}
+                          {menu.items.some(
+                            (other, i) => i !== selectedItem && other.id === item.id
+                          ) && <small className="ps-menu-editor__warn">Duplicate item ID</small>}
+                        </label>
+                        <label>
+                          <span>Action</span>
+                          <div className="ps-row-sm">
+                            <Input
+                              value={item.action}
+                              onChange={e => updateItem(selectedItem, { action: e.target.value })}
+                              placeholder="e.g. new_game, open_settings"
+                            />
+                            <select
+                              aria-label="Choose engine action preset"
+                              className="ps-input"
+                              style={{ maxWidth: 180 }}
+                              value={
+                                ENGINE_ACTIONS.some(a => a.value === item.action) ? item.action : ''
+                              }
+                              onChange={event => {
+                                if (event.target.value) {
+                                  updateItem(selectedItem, { action: event.target.value });
+                                }
+                              }}
+                            >
+                              <option value="">Presets…</option>
+                              {ENGINE_ACTIONS.map(act => (
+                                <option key={act.value} value={act.value}>
+                                  {act.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </label>
+                        <label className="ps-menu-editor__inline-check">
+                          <input
+                            type="checkbox"
+                            checked={item.enabled !== false}
+                            onChange={event =>
+                              updateItem(
+                                selectedItem,
+                                event.target.checked ? { enabled: true } : { enabled: false }
+                              )
+                            }
+                          />
+                          Enabled
+                        </label>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {tab === 'settings' && (
+                  <div className="ps-menu-editor__settings">
+                    <label>
+                      <span>Menu ID</span>
+                      <MenuIdField value={selectedMenuId} onCommit={commitRename} />
+                      <small>
+                        Lower-case slug; referenced from scripts via MenuManager.show(id).
                       </small>
-                    )}
-                    {menu.items.some((other, i) => i !== selectedItem && other.id === item.id) && (
-                      <small className="ps-menu-editor__warn">Duplicate item ID</small>
-                    )}
-                  </label>
-                  <label>
-                    <span>Action</span>
-                    <div className="ps-row-sm">
+                    </label>
+                    <label>
+                      <span>Title</span>
                       <Input
-                        value={item.action}
-                        onChange={e => updateItem(selectedItem, { action: e.target.value })}
-                        placeholder="e.g. new_game, open_settings"
-                      />
-                      <select
-                        aria-label="Choose engine action preset"
-                        className="ps-input"
-                        style={{ maxWidth: 180 }}
-                        value={ENGINE_ACTIONS.some(a => a.value === item.action) ? item.action : ''}
-                        onChange={event => {
-                          if (event.target.value) {
-                            updateItem(selectedItem, { action: event.target.value });
+                        value={menu?.title ?? ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          const patch = { title: value };
+                          updateMenu(patch);
+                          // A freshly-added menu keeps a placeholder key (menu-2…).
+                          // Let the title drive a readable key until the user has
+                          // explicitly renamed it in the Menu ID field.
+                          if (/^menu-\d+$/.test(selectedMenuId)) {
+                            const candidate = SLUG(value);
+                            if (candidate && candidate !== selectedMenuId && !menus[candidate]) {
+                              commitRename(candidate);
+                            }
                           }
                         }}
-                      >
-                        <option value="">Presets…</option>
-                        {ENGINE_ACTIONS.map(act => (
-                          <option key={act.value} value={act.value}>
-                            {act.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </label>
-                  <label className="ps-menu-editor__inline-check">
-                    <input
-                      type="checkbox"
-                      checked={item.enabled !== false}
-                      onChange={event =>
-                        updateItem(
-                          selectedItem,
-                          event.target.checked ? { enabled: true } : { enabled: false }
-                        )
-                      }
-                    />
-                    Enabled
-                  </label>
-                </div>
-              )}
-            </>
-          )}
-
-          {tab === 'settings' && (
-            <div className="ps-menu-editor__settings">
-              <label>
-                <span>Menu ID</span>
-                <MenuIdField value={selectedMenuId} onCommit={commitRename} />
-                <small>Lower-case slug; referenced from scripts via MenuManager.show(id).</small>
-              </label>
-              <label>
-                <span>Title</span>
-                <Input
-                  value={menu?.title ?? ''}
-                  onChange={e => {
-                    const value = e.target.value;
-                    const patch = { title: value };
-                    updateMenu(patch);
-                    // A freshly-added menu keeps a placeholder key (menu-2…).
-                    // Let the title drive a readable key until the user has
-                    // explicitly renamed it in the Menu ID field.
-                    if (/^menu-\d+$/.test(selectedMenuId)) {
-                      const candidate = SLUG(value);
-                      if (candidate && candidate !== selectedMenuId && !menus[candidate]) {
-                        commitRename(candidate);
-                      }
-                    }
-                  }}
-                  placeholder="Main Menu"
-                />
-              </label>
-              <Button
-                appearance="primary"
-                color="red"
-                size="sm"
-                onClick={removeMenu}
-                disabled={menuIds.length <= 1}
-              >
-                Delete this menu
-              </Button>
-            </div>
-          )}
-
-          {tab === 'theme' && (
-            <div className="ps-menu-editor__theme-studio">
-              <div className="ps-menu-editor__theme-head">
-                <strong>Manifest UI &amp; HUD Theme (manifest.json → theme)</strong>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {onOpenHudStudio && (
-                    <Button size="sm" appearance="subtle" onClick={onOpenHudStudio}>
-                      Open Full HUD &amp; Layout Studio →
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    appearance="subtle"
-                    onClick={() => {
-                      setThemeDraft({ ...DEFAULT_UI_THEME });
-                      setThemeDirty(true);
-                    }}
-                  >
-                    Reset Default
-                  </Button>
-                  {onSaveTheme && (
+                        placeholder="Main Menu"
+                      />
+                    </label>
                     <Button
-                      size="sm"
                       appearance="primary"
-                      disabled={!themeDirty}
-                      onClick={async () => {
-                        await onSaveTheme(stripThemePresetMeta(themeDraft));
-                        setThemeDirty(false);
-                      }}
+                      color="red"
+                      size="sm"
+                      onClick={removeMenu}
+                      disabled={menuIds.length <= 1}
                     >
-                      {themeDirty ? 'Save Theme to Manifest' : 'Theme Saved'}
+                      Delete this menu
                     </Button>
-                  )}
-                </div>
-              </div>
+                  </div>
+                )}
 
-              <ThemeControlsPanel
-                value={themeDraft}
-                onChange={next => {
-                  setThemeDraft(next);
-                  setThemeDirty(true);
-                }}
-              />
-            </div>
-          )}
-        </section>
-
-        {/* Live preview */}
-        {(() => {
-          const resolvedPreview = resolveHudTheme(themeDraft);
-          const previewVars = themeToCssVars(resolvedPreview);
-          const previewAttrs = themeToDataAttrs(resolvedPreview);
-          const previewCursor = resolvedPreview.cursorSymbol || '▶';
-          return (
-            <aside className="ps-menu-editor__preview" aria-label="Menu preview">
-              <div className="ps-menu-editor__preview-head">Preview</div>
-              <div
-                className="ps-menu-editor__preview-box pixos-themed-panel"
-                style={{
-                  ...previewVars,
-                  position: 'relative',
-                  overflow: 'hidden',
-                  background: previewVars['--pixos-panel-surface'],
-                  borderColor: previewVars['--pixos-panel-border'],
-                  borderWidth: previewVars['--pixos-border-width'],
-                  borderStyle: 'solid',
-                  color: previewVars['--pixos-text'],
-                  borderRadius: previewVars['--pixos-radius'],
-                  padding: previewVars['--pixos-panel-padding'],
-                  fontFamily: previewVars['--pixos-font'],
-                  boxShadow: previewVars['--pixos-shadow'],
-                }}
-                {...previewAttrs}
-                tabIndex={0}
-                onKeyDown={onPreviewKeyDown}
-                aria-label={`${menu.title} preview — use arrow keys to move selection`}
-              >
-                <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
-                <div
-                  className="ps-menu-editor__preview-title pixos-hud-action-title"
-                  style={{
-                    color: previewVars['--pixos-accent'],
-                    fontFamily: previewVars['--pixos-title-font'],
-                  }}
-                >
-                  {menu.title || '(no title)'}
-                </div>
-                <ul
-                  style={{ position: 'relative', zIndex: 3, gap: previewVars['--pixos-item-gap'] }}
-                >
-                  {menu.items.map((row, index) => {
-                    const isSel = index === previewSelection;
-                    return (
-                      <li
-                        key={index}
-                        className={`ps-menu-editor__preview-item${isSel ? ' is-selected' : ''}${
-                          row.enabled === false ? ' is-disabled' : ''
-                        }`}
-                        style={{
-                          padding: previewVars['--pixos-item-padding'],
-                          fontSize: previewVars['--pixos-font-size'],
-                          color: isSel
-                            ? previewVars['--pixos-text']
-                            : previewVars['--pixos-text-muted'],
-                          background: isSel ? previewVars['--pixos-selection-bg'] : 'transparent',
-                          borderColor: isSel
-                            ? previewVars['--pixos-selection-border']
-                            : 'transparent',
-                        }}
-                        onMouseEnter={() => setPreviewSelection(index)}
-                        onClick={() => setSelectedItem(index)}
-                      >
-                        {isSel && (
-                          <span
-                            className="ps-menu-editor__preview-cursor"
-                            style={{ color: previewVars['--pixos-accent'] }}
-                          >
-                            {previewCursor}{' '}
-                          </span>
+                {tab === 'theme' && (
+                  <div className="ps-menu-editor__theme-studio">
+                    <div className="ps-menu-editor__theme-head">
+                      <strong>Manifest UI &amp; HUD Theme (manifest.json → theme)</strong>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {onOpenHudStudio && (
+                          <Button size="sm" appearance="subtle" onClick={onOpenHudStudio}>
+                            Open Full HUD &amp; Layout Studio →
+                          </Button>
                         )}
-                        {row.label || '(untitled)'}
-                      </li>
-                    );
-                  })}
-                  {menu.items.length === 0 && (
-                    <li className="ps-menu-editor__preview-empty">Empty menu</li>
-                  )}
-                </ul>
-              </div>
-              <p className="ps-menu-editor__hint">
-                {menu.items[previewSelection]
-                  ? `Selected: ${menu.items[previewSelection].label} → ${menu.items[previewSelection].action || '(no action)'}`
-                  : 'Add items to preview navigation.'}
-              </p>
-
-              {/* Miniature HUD Preview Strip */}
-              <div className="ps-menu-editor__hud-strip" style={previewVars} {...previewAttrs}>
-                <div
-                  className="ps-menu-editor__hud-mini-card pixos-themed-panel"
-                  style={{
-                    background: previewVars['--pixos-panel-surface'],
-                    border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
-                    borderRadius: previewVars['--pixos-radius'],
-                    color: previewVars['--pixos-text'],
-                    padding: '8px 10px',
-                    fontFamily: previewVars['--pixos-font'],
-                  }}
-                >
-                  <div
-                    className="pixos-hud-unit-header"
-                    style={{ color: previewVars['--pixos-accent'] }}
-                  >
-                    <span>PLAYER 1</span>
-                    <span>100/100</span>
-                  </div>
-                  <div className="pixos-hud-bar-row">
-                    <span>HP</span>
-                    <div className="pixos-hud-bar-track">
-                      <div className="pixos-hud-bar-fill hp" style={{ width: '86%' }} />
+                        <Button
+                          size="sm"
+                          appearance="subtle"
+                          onClick={() => {
+                            setThemeDraft({ ...DEFAULT_UI_THEME });
+                            setThemeDirty(true);
+                          }}
+                        >
+                          Reset Default
+                        </Button>
+                        {onSaveTheme && (
+                          <Button
+                            size="sm"
+                            appearance="primary"
+                            disabled={!themeDirty}
+                            onClick={async () => {
+                              await onSaveTheme(stripThemePresetMeta(themeDraft));
+                              setThemeDirty(false);
+                            }}
+                          >
+                            {themeDirty ? 'Save Theme to Manifest' : 'Theme Saved'}
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="pixos-hud-bar-row">
-                    <span>SP</span>
-                    <div className="pixos-hud-bar-track">
-                      <div className="pixos-hud-bar-fill sp" style={{ width: '64%' }} />
-                    </div>
-                  </div>
-                </div>
 
-                <div
-                  className="ps-menu-editor__hud-mini-dialogue pixos-themed-panel"
-                  style={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    background: previewVars['--pixos-panel-surface'],
-                    border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
-                    borderRadius: previewVars['--pixos-radius'],
-                    color: previewVars['--pixos-text'],
-                    padding: '10px 12px',
-                    fontFamily: previewVars['--pixos-font'],
-                  }}
-                  {...previewAttrs}
-                >
-                  <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      position: 'relative',
-                      zIndex: 3,
-                    }}
-                  >
+                    <ThemeControlsPanel
+                      value={themeDraft}
+                      onChange={next => {
+                        setThemeDraft(next);
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </div>
+                )}
+              </section>
+
+              {/* Live preview */}
+              {(() => {
+                const resolvedPreview = resolveHudTheme(themeDraft);
+                const previewVars = themeToCssVars(resolvedPreview);
+                const previewAttrs = themeToDataAttrs(resolvedPreview);
+                const previewCursor = resolvedPreview.cursorSymbol || '▶';
+                return (
+                  <aside className="ps-menu-editor__preview" aria-label="Menu preview">
+                    <div className="ps-menu-editor__preview-head">Preview</div>
                     <div
-                      className="pixos-hud-dialogue-portrait-frame"
-                      style={{ width: 40, height: 40, flex: '0 0 40px', fontSize: 16 }}
+                      className="ps-menu-editor__preview-box pixos-themed-panel"
+                      style={{
+                        ...previewVars,
+                        position: 'relative',
+                        overflow: 'hidden',
+                        background: previewVars['--pixos-panel-surface'],
+                        borderColor: previewVars['--pixos-panel-border'],
+                        borderWidth: previewVars['--pixos-border-width'],
+                        borderStyle: 'solid',
+                        color: previewVars['--pixos-text'],
+                        borderRadius: previewVars['--pixos-radius'],
+                        padding: previewVars['--pixos-panel-padding'],
+                        fontFamily: previewVars['--pixos-font'],
+                        boxShadow: previewVars['--pixos-shadow'],
+                      }}
+                      {...previewAttrs}
+                      tabIndex={0}
+                      onKeyDown={onPreviewKeyDown}
+                      aria-label={`${menu.title} preview — use arrow keys to move selection`}
                     >
-                      <span>{previewCursor}</span>
-                    </div>
-                    <div style={{ minWidth: 0 }}>
+                      <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
                       <div
+                        className="ps-menu-editor__preview-title pixos-hud-action-title"
                         style={{
-                          fontFamily: previewVars['--pixos-title-font'],
-                          fontSize: 10,
-                          fontWeight: 800,
-                          letterSpacing: previewVars['--pixos-letter-spacing'],
                           color: previewVars['--pixos-accent'],
+                          fontFamily: previewVars['--pixos-title-font'],
                         }}
                       >
-                        SPEAKER NAME
+                        {menu.title || '(no title)'}
                       </div>
-                      <div style={{ fontSize: 11, color: previewVars['--pixos-text'] }}>
-                        Sample dialogue preview.
+                      <ul
+                        style={{
+                          position: 'relative',
+                          zIndex: 3,
+                          gap: previewVars['--pixos-item-gap'],
+                        }}
+                      >
+                        {menu.items.map((row, index) => {
+                          const isSel = index === previewSelection;
+                          return (
+                            <li
+                              key={index}
+                              className={`ps-menu-editor__preview-item${isSel ? ' is-selected' : ''}${
+                                row.enabled === false ? ' is-disabled' : ''
+                              }`}
+                              style={{
+                                padding: previewVars['--pixos-item-padding'],
+                                fontSize: previewVars['--pixos-font-size'],
+                                color: isSel
+                                  ? previewVars['--pixos-text']
+                                  : previewVars['--pixos-text-muted'],
+                                background: isSel
+                                  ? previewVars['--pixos-selection-bg']
+                                  : 'transparent',
+                                borderColor: isSel
+                                  ? previewVars['--pixos-selection-border']
+                                  : 'transparent',
+                              }}
+                              onMouseEnter={() => setPreviewSelection(index)}
+                              onClick={() => setSelectedItem(index)}
+                            >
+                              {isSel && (
+                                <span
+                                  className="ps-menu-editor__preview-cursor"
+                                  style={{ color: previewVars['--pixos-accent'] }}
+                                >
+                                  {previewCursor}{' '}
+                                </span>
+                              )}
+                              {row.label || '(untitled)'}
+                            </li>
+                          );
+                        })}
+                        {menu.items.length === 0 && (
+                          <li className="ps-menu-editor__preview-empty">Empty menu</li>
+                        )}
+                      </ul>
+                    </div>
+                    <p className="ps-menu-editor__hint">
+                      {menu.items[previewSelection]
+                        ? `Selected: ${menu.items[previewSelection].label} → ${menu.items[previewSelection].action || '(no action)'}`
+                        : 'Add items to preview navigation.'}
+                    </p>
+
+                    {/* Miniature HUD Preview Strip */}
+                    <div
+                      className="ps-menu-editor__hud-strip"
+                      style={previewVars}
+                      {...previewAttrs}
+                    >
+                      <div
+                        className="ps-menu-editor__hud-mini-card pixos-themed-panel"
+                        style={{
+                          background: previewVars['--pixos-panel-surface'],
+                          border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
+                          borderRadius: previewVars['--pixos-radius'],
+                          color: previewVars['--pixos-text'],
+                          padding: '8px 10px',
+                          fontFamily: previewVars['--pixos-font'],
+                        }}
+                      >
+                        <div
+                          className="pixos-hud-unit-header"
+                          style={{ color: previewVars['--pixos-accent'] }}
+                        >
+                          <span>PLAYER 1</span>
+                          <span>100/100</span>
+                        </div>
+                        <div className="pixos-hud-bar-row">
+                          <span>HP</span>
+                          <div className="pixos-hud-bar-track">
+                            <div className="pixos-hud-bar-fill hp" style={{ width: '86%' }} />
+                          </div>
+                        </div>
+                        <div className="pixos-hud-bar-row">
+                          <span>SP</span>
+                          <div className="pixos-hud-bar-track">
+                            <div className="pixos-hud-bar-fill sp" style={{ width: '64%' }} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="ps-menu-editor__hud-mini-dialogue pixos-themed-panel"
+                        style={{
+                          position: 'relative',
+                          overflow: 'hidden',
+                          background: previewVars['--pixos-panel-surface'],
+                          border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
+                          borderRadius: previewVars['--pixos-radius'],
+                          color: previewVars['--pixos-text'],
+                          padding: '10px 12px',
+                          fontFamily: previewVars['--pixos-font'],
+                        }}
+                        {...previewAttrs}
+                      >
+                        <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            position: 'relative',
+                            zIndex: 3,
+                          }}
+                        >
+                          <div
+                            className="pixos-hud-dialogue-portrait-frame"
+                            style={{ width: 40, height: 40, flex: '0 0 40px', fontSize: 16 }}
+                          >
+                            <span>{previewCursor}</span>
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div
+                              style={{
+                                fontFamily: previewVars['--pixos-title-font'],
+                                fontSize: 10,
+                                fontWeight: 800,
+                                letterSpacing: previewVars['--pixos-letter-spacing'],
+                                color: previewVars['--pixos-accent'],
+                              }}
+                            >
+                              SPEAKER NAME
+                            </div>
+                            <div style={{ fontSize: 11, color: previewVars['--pixos-text'] }}>
+                              Sample dialogue preview.
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </div>
-            </aside>
-          );
-        })()}
-      </div>
+                  </aside>
+                );
+              })()}
+            </div>
+          </>
+        }
+      />
     </div>
   );
 }

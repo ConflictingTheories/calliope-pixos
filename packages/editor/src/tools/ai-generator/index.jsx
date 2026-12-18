@@ -11,6 +11,16 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../../shared/debugLogger.js';
+import {
+  AlertTriangle,
+  Check,
+  ClipboardList,
+  Gamepad2,
+  RefreshCw,
+  Settings,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
 import { Button, Input, SelectPicker, Message, Progress, ButtonGroup, Nav } from '@pixospritz/ui';
 
 import {
@@ -28,7 +38,7 @@ import './styles/ai-generator.css';
 // Modality options
 const MODALITIES = [
   { label: 'Auto-detect', value: 'auto' },
-  { label: '🎮 Full Game Package', value: 'game' },
+  { label: 'Full Game Package', value: 'game' },
   { label: 'Sprite Package', value: 'sprite' },
   { label: 'Modular Sprite Overlay', value: 'overlay' },
   { label: '3D Object (.glb + Bake)', value: '3d' },
@@ -485,13 +495,13 @@ function AIGenerator({
         onSelect={setActiveTab}
         className="ai-generator-tabs"
       >
-        <Nav.Item eventKey="templates" icon={<span>🎮</span>}>
+        <Nav.Item eventKey="templates" icon={<Gamepad2 size={14} aria-hidden="true" />}>
           Templates
         </Nav.Item>
-        <Nav.Item eventKey="custom" icon={<span>✨</span>}>
+        <Nav.Item eventKey="custom" icon={<Sparkles size={14} aria-hidden="true" />}>
           Custom Prompt
         </Nav.Item>
-        <Nav.Item eventKey="setup" icon={<span>⚙️</span>}>
+        <Nav.Item eventKey="setup" icon={<Settings size={14} aria-hidden="true" />}>
           Setup
         </Nav.Item>
       </Nav>
@@ -572,8 +582,9 @@ function AIGenerator({
             {/* Selected Template Banner */}
             {selectedTemplate && (
               <div className="ai-template-banner">
-                <span>
-                  📋 Using template: <strong>{selectedTemplate.name}</strong>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <ClipboardList size={13} aria-hidden="true" /> Using template:{' '}
+                  <strong>{selectedTemplate.name}</strong>
                 </span>
                 <Button size="xs" appearance="ghost" onClick={() => setSelectedTemplate(null)}>
                   Clear
@@ -618,11 +629,15 @@ function AIGenerator({
                   disabled={loading || !prompt.trim() || !providerReady}
                   loading={loading}
                 >
-                  {providerNotProbed
-                    ? 'Checking local model server…'
-                    : modality === 'game'
-                      ? '🎮 Generate Game'
-                      : 'Generate'}
+                  {providerNotProbed ? (
+                    'Checking local model server…'
+                  ) : modality === 'game' ? (
+                    <>
+                      <Gamepad2 size={14} aria-hidden="true" /> Generate Game
+                    </>
+                  ) : (
+                    'Generate'
+                  )}
                 </Button>
               </div>
 
@@ -642,8 +657,11 @@ function AIGenerator({
           <section className="ai-analysis">
             {analysis.isGameRequest ? (
               <>
-                <div className="ai-analysis-label ai-game-detected">
-                  🎮 Full Game Detected! Will generate:
+                <div
+                  className="ai-analysis-label ai-game-detected"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Gamepad2 size={14} aria-hidden="true" /> Full Game Detected! Will generate:
                 </div>
                 <div className="ai-analysis-tags">
                   <span className="ai-tag ai-tag-game">Player Character</span>
@@ -726,7 +744,9 @@ function AIGenerator({
         {/* Game Concept Summary (for full game generation) */}
         {results && results.concept && (
           <section className="ai-game-concept">
-            <h3>🎮 {results.concept.title}</h3>
+            <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Gamepad2 size={16} aria-hidden="true" /> {results.concept.title}
+            </h3>
             <p className="ai-game-synopsis">{results.concept.synopsis}</p>
             <div className="ai-game-details">
               <div className="ai-game-detail">
@@ -769,9 +789,19 @@ function AIGenerator({
           >
             <div className="ai-validation-header">
               {results.validation.isComplete ? (
-                <span className="ai-validation-status">✓ Package Complete</span>
+                <span
+                  className="ai-validation-status"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  <Check size={13} aria-hidden="true" /> Package Complete
+                </span>
               ) : (
-                <span className="ai-validation-status">⚠️ Package Incomplete</span>
+                <span
+                  className="ai-validation-status"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  <AlertTriangle size={13} aria-hidden="true" /> Package Incomplete
+                </span>
               )}
               <span className="ai-validation-stats">
                 {results.validation.stats.completed}/{results.validation.stats.total} required
@@ -785,7 +815,7 @@ function AIGenerator({
                 <ul>
                   {results.validation.missing.map((item, i) => (
                     <li key={i} className="ai-missing-item">
-                      ❌ {item}
+                      <XCircle size={12} aria-hidden="true" /> {item}
                     </li>
                   ))}
                 </ul>
@@ -798,7 +828,7 @@ function AIGenerator({
                 <ul>
                   {results.validation.generated.map((item, i) => (
                     <li key={i} className="ai-generated-item">
-                      ✓ {item.path}
+                      <Check size={12} aria-hidden="true" /> {item.path}
                     </li>
                   ))}
                 </ul>
@@ -842,7 +872,8 @@ function AIGenerator({
                       disabled={loading}
                       loading={loading}
                     >
-                      🔄 Retry Failed ({results.errors.filter(e => e.retryable).length})
+                      <RefreshCw size={12} aria-hidden="true" /> Retry Failed (
+                      {results.errors.filter(e => e.retryable).length})
                     </Button>
                   )}
                 </div>

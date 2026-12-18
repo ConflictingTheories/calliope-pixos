@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '@pixospritz/ui';
 import PixosClient from 'pixospritz-core';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import SaveAvatarDrawer from './SaveAvatarDrawer.jsx';
@@ -417,18 +418,20 @@ export default function PlayingView({
           <div className="console-status">
             <div className="status-indicator active" />
             <span className="status-text">PLAYING</span>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleMute}
               aria-pressed={muted}
               title={muted ? 'Unmute audio' : 'Mute audio'}
             >
               {muted ? 'Unmute' : 'Mute'}
-            </button>
+            </Button>
             {trophies.length > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="small"
                 className="launcher-button secondary compact"
                 onClick={() => {
                   setShowMoreMenu(false);
@@ -441,10 +444,11 @@ export default function PlayingView({
                 title="View Cartridge Trophies"
               >
                 🏆 {unlockedCount}/{trophies.length}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={() => {
                 setShowMoreMenu(false);
@@ -455,24 +459,26 @@ export default function PlayingView({
               title="Save Slots & BYOC .pxa Universal Avatar"
             >
               {activeAvatarName ? `Avatar: ${activeAvatarName}` : 'Saves & Avatar'}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleFullscreen}
             >
               {isFullscreen ? 'Exit Full' : 'Fullscreen'}
-            </button>
+            </Button>
             <div className="console-more-wrap" ref={moreWrapRef}>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="small"
                 className="launcher-button secondary compact"
                 onClick={() => setShowMoreMenu(v => !v)}
                 aria-expanded={showMoreMenu}
                 aria-haspopup="menu"
               >
                 Menu ▾
-              </button>
+              </Button>
               {showMoreMenu && (
                 <div className="console-more-menu" role="menu">
                   {pauseMenuItems.length > 0 && (
@@ -560,13 +566,14 @@ export default function PlayingView({
               )}
             </div>
             {!standaloneMode && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="small"
                 className="launcher-button compact"
                 onClick={onReturnToLauncher}
               >
                 Library
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -578,26 +585,29 @@ export default function PlayingView({
           new URLSearchParams(window.location.search).get('controls') === '0'
         ) && (
           <div className="embed-floating-controls" aria-label="Player controls">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleControls}
               aria-expanded={showControls}
               title="Controls Help"
             >
               ?
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleSaveDrawer}
               aria-expanded={showSaveDrawer}
               title="Saves & Avatar"
             >
               Saves
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleTouchPad}
               aria-pressed={touchPadMode === true}
@@ -608,22 +618,24 @@ export default function PlayingView({
                 : touchPadMode === true
                   ? 'Pad: On'
                   : 'Pad: Off'}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleMute}
               aria-pressed={muted}
             >
               {muted ? 'Unmute' : 'Mute'}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onToggleFullscreen}
             >
               {isFullscreen ? 'Exit' : 'Full'}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -661,13 +673,14 @@ export default function PlayingView({
         <div className="console-controls-popover" role="dialog" aria-label="Game controls">
           <div className="drawer-header-row">
             <strong>Controls</strong>
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="small"
               className="launcher-button secondary compact"
               onClick={onCloseControls}
             >
               Close
-            </button>
+            </Button>
           </div>
           <ul>
             {resolveControlsList(activeManifest).map((row, idx) => (

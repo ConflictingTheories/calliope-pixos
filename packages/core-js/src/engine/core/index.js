@@ -430,7 +430,7 @@ export default class GLEngine {
    * `ContentDatabase`, respecting `manifest.modding.allowMods` policy.
    * @param {Uint8Array|ArrayBuffer|object} zipOrBytes - Raw `.pxpack` bytes or JSZip instance.
    * @param {string} [modId='mod'] - Identifier for overlay lineage.
-   * @returns {Promise<{ ok: boolean, overlayId: string, overlays: string[], reason?: string }>} 
+   * @returns {Promise<{ ok: boolean, overlayId: string, overlays: string[], reason?: string }>}
    */
   async mountModOverlay(zipOrBytes, modId = 'mod') {
     const manifest = this.spritz?.manifest || {};
@@ -439,7 +439,8 @@ export default class GLEngine {
         ok: false,
         overlayId: modId,
         overlays: [...(this.contentDatabase?.appliedOverlays || [])],
-        reason: 'This cartridge has disabled runtime mod overlays (manifest.modding.allowMods = false).',
+        reason:
+          'This cartridge has disabled runtime mod overlays (manifest.modding.allowMods = false).',
       };
     }
     const zip =

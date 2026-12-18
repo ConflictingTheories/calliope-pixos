@@ -10,6 +10,7 @@ import { useToast } from '../../shared/components/Toast.jsx';
 import { useMachine } from '../../shared/hooks/useMachine.js';
 import { MapToolbar } from './panels/MapToolbar.jsx';
 import { MapTopBar } from './panels/MapTopBar.jsx';
+import { MapViewportBar } from './panels/MapViewportBar.jsx';
 import { MapCanvas } from './panels/MapCanvas.jsx';
 import { MapNoGridState, MapMissingTilesetState } from './panels/MapEmptyStates.jsx';
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
@@ -37,7 +38,6 @@ import { useMapEntities } from './hooks/useMapEntities.js';
 import { useMapCommands } from './hooks/useMapCommands.js';
 import { useMapViewportInteraction } from './hooks/useMapViewportInteraction.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
-import { LAYER_LEGEND, getEditorModeLabel, getEditorModeHint } from './model/mapUi.js';
 import {
   SKYBOX_PRESETS,
   isPortalSprite,
@@ -94,8 +94,15 @@ function UnifiedMapEditor({
   const [currentHeight, setCurrentHeight] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [lightsEnabled, setLightsEnabled] = useState(true);
-  const [shadowsEnabled, setShadowsEnabled] = useState(true);
   const [skyboxEnabled, setSkyboxEnabled] = useState(true);
+  const [viewFlags, setViewFlags] = useState({
+    shadows: true,
+    textures: true,
+    atmosphere: true,
+    wireframe: false,
+  });
+  const [modelTexVersion, setModelTexVersion] = useState(0);
+  const toggleViewFlag = key => setViewFlags(prev => ({ ...prev, [key]: !prev[key] }));
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('3D');
   const [cameraPreset, setCameraPreset] = useState(null);
@@ -109,7 +116,6 @@ function UnifiedMapEditor({
   const [newMapWidth, setNewMapWidth] = useState(17);
   const [newMapHeight, setNewMapHeight] = useState(19);
   const [hoveredCell, setHoveredCell] = useState(null);
-
   const mapPathRef = useRef(null);
   const rootRef = useRef(null);
   const strokeActiveRef = useRef(false);
@@ -118,7 +124,7 @@ function UnifiedMapEditor({
   const cellCallbacksRef = useRef({});
   const hoveredCellRef = useRef(null);
   hoveredCellRef.current = hoveredCell;
-
+  const overlayStateRef = useRef({});
   // State machines
   const editorModeMachine = useMemo(() => createEditorModeMachine(), []);
   const editorMode = useMachine(editorModeMachine).state;
@@ -244,6 +250,8 @@ function UnifiedMapEditor({
     toast,
   });
   setObjectTypeDefaultRef.current = entities.setObjectTypeInput;
+  const { placementSnapPreset } = entities;
+  overlayStateRef.current = { editorMode, currentTool, currentHeight, placementSnapPreset };
 
   cellCallbacksRef.current = {
     paintCell: brush.paintCell,
@@ -441,6 +449,7 @@ function UnifiedMapEditor({
           attributes,
           selectedCell,
           hoveredCell: hoveredCellRef.current,
+          ...overlayStateRef.current,
           selectedSprite: entities.selectedSprite,
           selectedObject: entities.selectedObject,
           selectedLight: entities.selectedLight,
@@ -452,7 +461,11 @@ function UnifiedMapEditor({
           animatedTiles,
           lights,
           lightsEnabled,
-          shadowsEnabled,
+          shadowsEnabled: viewFlags.shadows,
+          texturesEnabled: viewFlags.textures,
+          atmosphereEnabled: viewFlags.atmosphere,
+          wireframeEnabled: viewFlags.wireframe,
+          onTextureLoaded: () => setModelTexVersion(v => v + 1),
           heightHeatmap,
           atmosphere: map?.atmosphere,
           postProcessing: map?.postProcessing,
@@ -460,6 +473,7 @@ function UnifiedMapEditor({
           emitters: map?.emitters,
           decals: Array.isArray(map?.decals) ? map.decals : [],
           triggerVolumes: Array.isArray(map?.triggerVolumes) ? map.triggerVolumes : [],
+          reverbZones: Array.isArray(map?.reverbZones) ? map.reverbZones : [],
           modelMeshCache: pkg.modelMeshCacheRef.current,
         }
       );
@@ -480,7 +494,7 @@ function UnifiedMapEditor({
       animatedTiles,
       lights,
       lightsEnabled,
-      shadowsEnabled,
+      viewFlags,
       heightHeatmap,
       map?.atmosphere,
       map?.postProcessing,
@@ -488,7 +502,9 @@ function UnifiedMapEditor({
       map?.emitters,
       map?.decals,
       map?.triggerVolumes,
+      map?.reverbZones,
       pkg.modelMeshVersion,
+      modelTexVersion,
       atlasImage,
     ]
   );
@@ -563,12 +579,7 @@ function UnifiedMapEditor({
 
   if (!tiles || Object.keys(tiles).length === 0) {
     return (
-      <MapMissingTilesetState
-        rootRef={rootRef}
-        map={map}
-        cells={cells}
-        onOpenAsset={onOpenAsset}
-      />
+      <MapMissingTilesetState rootRef={rootRef} map={map} cells={cells} onOpenAsset={onOpenAsset} />
     );
   }
 
@@ -611,13 +622,8 @@ function UnifiedMapEditor({
         lights={lights}
         portalEntries={portalEntries}
         scriptCount={triggers.scripts.length}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
-        mapHistory={mapHistory}
         selectedCell={selectedCell}
         onTestScene={onTestScene}
-        onSave={handleSave}
-        dirty={dirty}
       />
 
       <div className="map-editor__workspace">
@@ -740,105 +746,44 @@ function UnifiedMapEditor({
           </ResizablePanel>
         )}
 
-        <div className="map-editor__main">
-          <div className="map-editor__toolbar-strip">
-            <div className="map-editor__toolbar-group">
-              <span
-                className="map-editor__meta-pill"
-                style={{ textTransform: 'capitalize', color: 'var(--color-brand-secondary)' }}
-              >
-                {getEditorModeLabel(editorMode)}
-              </span>
-              <span>{getEditorModeHint(editorMode, currentTool)}</span>
-            </div>
-            <div className="map-editor__toolbar-group">
-              <button
-                type="button"
-                className={`map-segmented__btn map-segmented__btn--compact${leftPanelOpen ? ' is-active' : ''}`}
-                onClick={() => setLeftPanelOpen(v => !v)}
-                title="Toggle left tool panel"
-              >
-                {leftPanelOpen ? '◀ Tools' : '▶ Tools'}
-              </button>
-              <button
-                type="button"
-                className="map-segmented__btn map-segmented__btn--compact"
-                onClick={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
-                title="Recenter camera on map"
-              >
-                Recenter
-              </button>
-              <button
-                type="button"
-                className={`map-segmented__btn map-segmented__btn--compact${viewMode === '3D' ? ' is-active' : ''}`}
-                onClick={() => {
-                  setViewMode('3D');
-                  setCameraPreset({
-                    nonce: Date.now(),
-                    angleX: ((90 - 42) * Math.PI) / 180,
-                    angleY: 0,
-                    distance: 25,
-                  });
-                }}
-                title="Switch to 3D Isometric view"
-              >
-                3D Iso
-              </button>
-              <button
-                type="button"
-                className={`map-segmented__btn map-segmented__btn--compact${viewMode === '2D' ? ' is-active' : ''}`}
-                onClick={() => setViewMode('2D')}
-                title="Switch to 2D Top-Down view"
-              >
-                2D Top
-              </button>
-              <label className="map-editor__toggle ps-text-xs">
-                <input type="checkbox" checked={showGrid} onChange={() => setShowGrid(v => !v)} />
-                Grid
-              </label>
-              <label className="map-editor__toggle ps-text-xs">
-                <input
-                  type="checkbox"
-                  checked={skyboxEnabled}
-                  onChange={() => setSkyboxEnabled(v => !v)}
-                />
-                Skybox
-              </label>
-              <label className="map-editor__toggle ps-text-xs">
-                <input
-                  type="checkbox"
-                  checked={lightsEnabled}
-                  onChange={() => setLightsEnabled(v => !v)}
-                />
-                Lights
-              </label>
-              <label className="map-editor__toggle ps-text-xs">
-                <input
-                  type="checkbox"
-                  checked={shadowsEnabled}
-                  onChange={() => setShadowsEnabled(v => !v)}
-                />
-                Shadows
-              </label>
-              {hasActiveInspector && (
-                <button
-                  type="button"
-                  className={`map-segmented__btn map-segmented__btn--compact${rightPanelOpen ? ' is-active' : ''}`}
-                  onClick={() => setRightPanelOpen(v => !v)}
-                  title="Toggle right inspector panel"
-                >
-                  Inspector
-                </button>
-              )}
-              <span className="map-editor__statusbar-sep" />
-              {LAYER_LEGEND.map(layer => (
-                <span key={layer.key} className="map-editor__legend">
-                  <span className="map-editor__legend-dot" style={{ background: layer.color }} />
-                  {layer.label}
-                </span>
-              ))}
-            </div>
-          </div>
+        <div
+          className="map-editor__main"
+          data-cursor={
+            editorMode === 'tiles' &&
+            ['paint', 'erase', 'height', 'fill', 'rect', 'line'].includes(currentTool)
+              ? 'paint'
+              : 'orbit'
+          }
+        >
+          <MapViewportBar
+            editorMode={editorMode}
+            currentTool={currentTool}
+            leftPanelOpen={leftPanelOpen}
+            onToggleLeftPanel={() => setLeftPanelOpen(v => !v)}
+            rightPanelOpen={rightPanelOpen}
+            onToggleRightPanel={() => setRightPanelOpen(v => !v)}
+            hasActiveInspector={hasActiveInspector}
+            viewMode={viewMode}
+            onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
+            onSwitch3D={() => {
+              setViewMode('3D');
+              setCameraPreset({
+                nonce: Date.now(),
+                angleX: ((90 - 42) * Math.PI) / 180,
+                angleY: 0,
+                distance: 25,
+              });
+            }}
+            onSwitch2D={() => setViewMode('2D')}
+            showGrid={showGrid}
+            onToggleGrid={() => setShowGrid(v => !v)}
+            skyboxEnabled={skyboxEnabled}
+            onToggleSkybox={() => setSkyboxEnabled(v => !v)}
+            lightsEnabled={lightsEnabled}
+            onToggleLights={() => setLightsEnabled(v => !v)}
+            viewFlags={viewFlags}
+            onToggleViewFlag={toggleViewFlag}
+          />
 
           <MapCanvas
             onRender={handleRender}

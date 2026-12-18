@@ -160,6 +160,14 @@ export default function LightEditor({
           )}
           {lights.map(light => (
             <div
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }
+              }}
               key={light.id}
               className={`ps-light-item ${selectedId === light.id ? 'selected' : ''} ${light.enabled === false ? 'disabled' : ''}`}
               onClick={() => setSelectedId(light.id)}

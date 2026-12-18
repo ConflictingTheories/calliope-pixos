@@ -1,6 +1,7 @@
 /* ==========================================================================
  * @pixospritz/tokens — Unified PixoSpritz Ecosystem Design Tokens
- * Shared across Studio (editor), Console (player), Website, and @pixospritz/ui.
+ * Single source of truth across Studio (editor), Console (player),
+ * Website, and @pixospritz/ui.
  * ========================================================================== */
 
 :root {
@@ -11,6 +12,9 @@
   --px-bg-hover: #1a1a28;
   --px-bg-active: #202030;
   --px-bg-inverse: #f0f0f5;
+  --px-bg-overlay: rgba(6, 6, 12, 0.76);
+  --px-bg-subtle: rgba(255, 255, 255, 0.05);
+  --px-bg-muted: rgba(255, 255, 255, 0.08);
 
   /* Text Hierarchy */
   --px-text-primary: #f0f0f5;
@@ -22,61 +26,89 @@
   --px-brand-primary: #ececf1;
   --px-brand-primary-hover: #ffffff;
   --px-brand-primary-active: #d2d2dc;
+  --px-brand-primary-muted: rgba(236, 236, 241, 0.12);
   --px-brand-secondary: #4ecdc4;
   --px-brand-secondary-hover: #5fe4db;
+  --px-brand-secondary-muted: rgba(78, 205, 196, 0.14);
   --px-brand-accent: #ff6b9d;
+  --px-brand-accent-muted: rgba(255, 107, 157, 0.14);
   --px-brand-warm: #fbbf24;
+  --px-brand-warm-muted: rgba(251, 191, 36, 0.14);
   --px-ember: #f97316;
   --px-ember-bright: #fb923c;
   --px-gold: #f5b942;
 
   /* Borders */
-  --px-border-subtle: rgba(255, 255, 255, 0.06);
-  --px-border-default: rgba(255, 255, 255, 0.12);
-  --px-border-strong: rgba(255, 255, 255, 0.2);
+  --px-border-subtle: rgba(255, 255, 255, 0.07);
+  --px-border-default: rgba(255, 255, 255, 0.13);
+  --px-border-strong: rgba(255, 255, 255, 0.22);
 
   /* Semantic Signal Colors */
   --px-success: #22c55e;
+  --px-success-quiet: rgba(34, 197, 94, 0.14);
+  --px-success-text: #4ade80;
   --px-warning: #f59e0b;
+  --px-warning-quiet: rgba(245, 158, 11, 0.14);
+  --px-warning-text: #fcd34d;
   --px-error: #ef4444;
+  --px-error-dark: #dc2626;
+  --px-error-quiet: rgba(239, 68, 68, 0.14);
+  --px-error-text: #fca5a5;
   --px-info: #3b82f6;
+  --px-info-quiet: rgba(59, 130, 246, 0.14);
+  --px-info-text: #7dd3fc;
 
   /* Typography */
   --px-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --px-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Radii & Shadows */
+  --px-radius-xs: 4px;
   --px-radius-sm: 6px;
   --px-radius-md: 10px;
   --px-radius-lg: 14px;
   --px-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.24);
   --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
   --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.48);
+  --px-focus-ring: 0 0 0 2px rgba(78, 205, 196, 0.28);
+
+  /* Motion */
+  --px-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --px-duration-fast: 110ms;
+  --px-duration-base: 160ms;
+  --px-duration-slow: 240ms;
 }
 
 [data-theme='light'] {
   /* Core Neutral Surfaces (Clean Paper Light Palette) */
-  --px-bg-base: #f5f5f7;
+  --px-bg-base: #f4f4f7;
   --px-bg-surface: #ffffff;
-  --px-bg-elevated: #eceef2;
-  --px-bg-hover: #e4e6ec;
-  --px-bg-active: #dcdde4;
+  --px-bg-elevated: #ebebf0;
+  --px-bg-hover: #e2e2ea;
+  --px-bg-active: #d6d6e2;
   --px-bg-inverse: #14141c;
+  --px-bg-overlay: rgba(16, 16, 26, 0.46);
+  --px-bg-subtle: rgba(20, 20, 28, 0.04);
+  --px-bg-muted: rgba(20, 20, 28, 0.07);
 
   /* Text Hierarchy */
   --px-text-primary: #14141c;
   --px-text-secondary: #4a4a5a;
-  --px-text-tertiary: #6a6a7c;
+  --px-text-tertiary: #66667a;
   --px-text-inverse: #ffffff;
 
   /* Brand & Accents */
-  --px-brand-primary: #14141c;
+  --px-brand-primary: #18181f;
   --px-brand-primary-hover: #000000;
   --px-brand-primary-active: #2e2e3c;
+  --px-brand-primary-muted: rgba(24, 24, 31, 0.1);
   --px-brand-secondary: #0d9488;
   --px-brand-secondary-hover: #0f766e;
+  --px-brand-secondary-muted: rgba(13, 148, 136, 0.12);
   --px-brand-accent: #db2777;
+  --px-brand-accent-muted: rgba(219, 39, 119, 0.12);
   --px-brand-warm: #d97706;
+  --px-brand-warm-muted: rgba(217, 119, 6, 0.12);
   --px-ember: #ea580c;
   --px-ember-bright: #f97316;
   --px-gold: #b45309;
@@ -88,12 +120,30 @@
 
   /* Semantic Signal Colors */
   --px-success: #16a34a;
+  --px-success-quiet: rgba(22, 163, 74, 0.12);
+  --px-success-text: #15803d;
   --px-warning: #d97706;
+  --px-warning-quiet: rgba(217, 119, 6, 0.12);
+  --px-warning-text: #b45309;
   --px-error: #dc2626;
-  --px-info: #2563eb;
+  --px-error-dark: #b91c1c;
+  --px-error-quiet: rgba(220, 38, 38, 0.12);
+  --px-error-text: #b91c1c;
+  --px-info: #0284c7;
+  --px-info-quiet: rgba(2, 132, 199, 0.12);
+  --px-info-text: #0369a1;
 
   /* Shadows */
   --px-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.08);
   --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
   --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.16);
+  --px-focus-ring: 0 0 0 2px rgba(13, 148, 136, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --px-duration-fast: 0ms;
+    --px-duration-base: 0ms;
+    --px-duration-slow: 0ms;
+  }
 }

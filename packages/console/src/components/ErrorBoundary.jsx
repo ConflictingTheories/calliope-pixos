@@ -5,6 +5,7 @@
 
 import React from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '@pixospritz/ui';
 
 /**
  * ErrorBoundary — catches fatal engine errors and displays a
@@ -86,13 +87,21 @@ class ErrorBoundary extends React.Component {
             </details>
             <div className="error-actions">
               {!this.props.isChromeless && (
-                <button className="error-btn error-btn--menu" onClick={this.handleReturnToMenu}>
+                <Button
+                  variant="secondary"
+                  className="error-btn error-btn--menu"
+                  onClick={this.handleReturnToMenu}
+                >
                   Return to Menu
-                </button>
+                </Button>
               )}
-              <button className="error-btn error-btn--reboot" onClick={this.handleReboot}>
+              <Button
+                variant="primary"
+                className="error-btn error-btn--reboot"
+                onClick={this.handleReboot}
+              >
                 Reboot System
-              </button>
+              </Button>
             </div>
           </div>
         </div>

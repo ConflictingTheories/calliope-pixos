@@ -12,6 +12,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../../shared/debugLogger.js';
+import { Loader2, Video } from 'lucide-react';
 import { Button, Message, Nav } from '@pixospritz/ui';
 import Editor, { loader } from '@monaco-editor/react';
 
@@ -37,58 +38,58 @@ loader.config({ monaco });
 registerAllEditorLanguages(monaco);
 
 const QUICK_INSERT_TEMPLATES = [
-  { label: '🎬 Live Scene', template: '@mode live\n@backdrop none' },
+  { label: 'Live Scene', template: '@mode live\n@backdrop none' },
   {
-    label: '🖼️ Backdrop',
+    label: 'Backdrop',
     template: '@mode backdrop\n@backdrop textures/room.png [fadeIn=500]',
   },
-  { label: '🎭 Live 3D', template: '@live3d on' },
-  { label: '🎥 Cam Zoom', template: '@camera zoom [distance=10] [duration=350]' },
-  { label: '📷 Cam Focus', template: '@camera focus [x=5] [y=5] [duration=400]' },
-  { label: '📳 Cam Shake', template: '@camera shake [intensity=6] [duration=300]' },
-  { label: '🌅 Atmosphere', template: '@atmosphere dusk [duration=600]' },
-  { label: '🌫️ Fog', template: '@fog [color=#1e293b] [near=8] [far=28]' },
-  { label: '✨ Bloom', template: '@bloom [intensity=0.8] [threshold=0.6]' },
-  { label: '🎯 Focal Shift', template: '@focal [distance=12] [blur=2.5]' },
-  { label: '💡 Light', template: '@light [color=#fbbf24] [intensity=1.2]' },
-  { label: '🌌 Skybox', template: '@skybox twilight' },
-  { label: '🔥 VFX Burst', template: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
-  { label: '⚡ Screen FX', template: '@effect flash [duration=180]' },
-  { label: '💥 Hitstop', template: '@hitstop 140' },
-  { label: '⏩ Time Scale', template: '@timescale 0.35 [duration=400]' },
-  { label: '🚶 Walk Sprite', template: '@sprite npc walk 10 13 [duration=550]' },
-  { label: '🧭 Face Sprite', template: '@sprite hero face N' },
-  { label: '👤 Character', template: '@char HERO sprite=characters/hero' },
+  { label: 'Live 3D', template: '@live3d on' },
+  { label: 'Cam Zoom', template: '@camera zoom [distance=10] [duration=350]' },
+  { label: 'Cam Focus', template: '@camera focus [x=5] [y=5] [duration=400]' },
+  { label: 'Cam Shake', template: '@camera shake [intensity=6] [duration=300]' },
+  { label: 'Atmosphere', template: '@atmosphere dusk [duration=600]' },
+  { label: 'Fog', template: '@fog [color=#1e293b] [near=8] [far=28]' },
+  { label: 'Bloom', template: '@bloom [intensity=0.8] [threshold=0.6]' },
+  { label: 'Focal Shift', template: '@focal [distance=12] [blur=2.5]' },
+  { label: 'Light', template: '@light [color=#fbbf24] [intensity=1.2]' },
+  { label: 'Skybox', template: '@skybox twilight' },
+  { label: 'VFX Burst', template: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
+  { label: 'Screen FX', template: '@effect flash [duration=180]' },
+  { label: 'Hitstop', template: '@hitstop 140' },
+  { label: 'Time Scale', template: '@timescale 0.35 [duration=400]' },
+  { label: 'Walk Sprite', template: '@sprite npc walk 10 13 [duration=550]' },
+  { label: 'Face Sprite', template: '@sprite hero face N' },
+  { label: 'Character', template: '@char HERO sprite=characters/hero' },
   {
-    label: '💬 Speaker',
+    label: 'Speaker',
     template: '@speaker Guide [portrait=textures/portraits/guide.png]\nHello!',
   },
-  { label: '💭 Bubble', template: '@bubble hero "!" [duration=900]' },
+  { label: 'Bubble', template: '@bubble hero "!" [duration=900]' },
   {
-    label: '🔀 Branch Choice',
+    label: 'Branch Choice',
     template:
       '@choice "Ready to go" -> ready_branch | "Tell me more" -> info_branch\n@label ready_branch\nHERO: Let us move.\n@goto end_scene\n@label info_branch\nHERO: Explain the plan first.\n@label end_scene',
   },
   {
-    label: '❓ If Flag',
+    label: 'If Flag',
     template:
       '@if quest_started\nHERO: We already began the quest.\n@else\nHERO: Let us get started.\n@endif',
   },
   {
-    label: '🔀 Parallel',
+    label: 'Parallel',
     template:
       '@parallel\n@camera zoom [distance=10] [duration=400]\n@vfx fire [x=5] [y=5] [z=1] [count=48]\n@endparallel',
   },
-  { label: '🏷️ Label', template: '@label branch_a' },
-  { label: '↪️ Goto', template: '@goto end_scene' },
-  { label: '🗺️ Zone Transition', template: '@zone next_zone [effect=fade,duration=500]' },
-  { label: '🎵 BGM', template: '@do playBgm [name=audio/music/bgm_theme.wav]' },
-  { label: '🔊 SFX', template: '@do playSfx [name=audio/sfx/impact.wav]' },
-  { label: '🚩 Set Flag', template: '@do setFlag [name=briefing_done,value=true]' },
-  { label: '📜 Run Script', template: '@script scripts/event.pxs' },
-  { label: '⏱️ Wait', template: 'wait 1000' },
-  { label: '⌨️ Wait Input', template: 'waitInput' },
-  { label: '🌀 Transition', template: '@transition fade [direction=out,duration=500]' },
+  { label: 'Label', template: '@label branch_a' },
+  { label: 'Goto', template: '@goto end_scene' },
+  { label: 'Zone Transition', template: '@zone next_zone [effect=fade,duration=500]' },
+  { label: 'BGM', template: '@do playBgm [name=audio/music/bgm_theme.wav]' },
+  { label: 'SFX', template: '@do playSfx [name=audio/sfx/impact.wav]' },
+  { label: 'Set Flag', template: '@do setFlag [name=briefing_done,value=true]' },
+  { label: 'Run Script', template: '@script scripts/event.pxs' },
+  { label: 'Wait', template: 'wait 1000' },
+  { label: 'Wait Input', template: 'waitInput' },
+  { label: 'Transition', template: '@transition fade [direction=out,duration=500]' },
 ];
 
 /**
@@ -489,11 +490,17 @@ function CutsceneTool({
               >
                 {isExporting ? (
                   <>
-                    <span style={{ animation: 'spin 1s linear infinite' }}>⏳</span>
+                    <Loader2
+                      size={12}
+                      style={{ animation: 'spin 1s linear infinite' }}
+                      aria-hidden="true"
+                    />
                     {exportProgress?.progress || 0}%
                   </>
                 ) : (
-                  <>📹 Export</>
+                  <>
+                    <Video size={12} aria-hidden="true" /> Export
+                  </>
                 )}
               </button>
             </div>
@@ -518,7 +525,7 @@ function CutsceneTool({
               <div className="cutscene-tool__export-overlay">
                 <div className="cutscene-tool__export-row">
                   <span className="ps-row-xs">
-                    <span style={{ animation: 'spin 1s linear infinite' }}>📹</span>
+                    <Video size={13} aria-hidden="true" />
                     {exportProgress.status === 'complete'
                       ? 'Export Complete!'
                       : 'Exporting Video...'}
@@ -612,7 +619,7 @@ function CutsceneTool({
                       }}
                       className="ps-input ps-flex-1"
                     >
-                      <option value="">✨ Insert VFX ({vfxFiles.length})…</option>
+                      <option value="">Insert VFX ({vfxFiles.length})…</option>
                       {vfxFiles.map(p => (
                         <option key={p} value={p}>
                           {p}
@@ -643,7 +650,7 @@ function CutsceneTool({
                       }}
                       className="ps-input ps-flex-1"
                     >
-                      <option value="">📜 Insert Script ({scriptFiles.length})…</option>
+                      <option value="">Insert Script ({scriptFiles.length})…</option>
                       {scriptFiles.map(p => (
                         <option key={p} value={p}>
                           {p}
@@ -675,7 +682,7 @@ function CutsceneTool({
                       }}
                       className="ps-input ps-flex-1"
                     >
-                      <option value="">🎵 Insert Audio ({audioFiles.length})…</option>
+                      <option value="">Insert Audio ({audioFiles.length})…</option>
                       {audioFiles.map(p => (
                         <option key={p} value={p}>
                           {p}
@@ -696,7 +703,7 @@ function CutsceneTool({
                       }}
                       className="ps-input ps-flex-1"
                     >
-                      <option value="">🗺️ Insert Map Zone ({mapIds.length})…</option>
+                      <option value="">Insert Map Zone ({mapIds.length})…</option>
                       {mapIds.map(id => (
                         <option key={id} value={id}>
                           {id}

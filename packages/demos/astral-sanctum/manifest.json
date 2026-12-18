@@ -6,27 +6,11 @@
   "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions. Original fan-style homage — not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
   "genre": "JRPG Boss & Overdrive Showcase",
-  "tags": [
-    "Flagship",
-    "2.5HD",
-    "VFX",
-    "Shaders",
-    "Boss Showcase"
-  ],
-  "initialZones": [
-    "astral_bridge"
-  ],
-  "maps": [
-    "astral_bridge",
-    "sanctum_throne"
-  ],
-  "modes": [
-    "explore",
-    "battle"
-  ],
-  "tilesets": [
-    "astral_temple"
-  ],
+  "tags": ["Flagship", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
+  "initialZones": ["astral_bridge"],
+  "maps": ["astral_bridge", "sanctum_throne"],
+  "modes": ["explore", "battle"],
+  "tilesets": ["astral_temple"],
   "sprites": [
     "lyra_valkyrie",
     "orion_chronomage",
@@ -112,10 +96,7 @@
     "preset": "royal-velvet"
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
@@ -170,12 +151,7 @@
     },
     "pause": {
       "title": "SANCTUM GRIMOIRE",
-      "items": [
-        "Resume",
-        "Cycle Skybox",
-        "Toggle Depth of Field",
-        "Controls"
-      ]
+      "items": ["Resume", "Cycle Skybox", "Toggle Depth of Field", "Controls"]
     }
   },
   "trophies": [
@@ -196,11 +172,7 @@
     }
   ],
   "aestheticLineage": "Classic JRPG summon epics · tactical RPG cutaways (fan homage)",
-  "models": [
-    "models/astral-pillar.obj",
-    "models/eclipse-arch.obj",
-    "models/star-banner.obj"
-  ],
+  "models": ["models/astral-pillar.obj", "models/eclipse-arch.obj", "models/star-banner.obj"],
   "id": "astral-sanctum",
   "universe": {
     "id": "aether",
@@ -208,16 +180,12 @@
   },
   "saga": {
     "universeId": "aether",
-    "importSavesFrom": [
-      "aether-chronicles"
-    ]
+    "importSavesFrom": ["aether-chronicles"]
   },
   "byoc": {
     "enabled": true,
     "policy": "universe",
-    "allowedUniverses": [
-      "aether"
-    ],
+    "allowedUniverses": ["aether"],
     "allowCrossWorldWardrobe": true,
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,

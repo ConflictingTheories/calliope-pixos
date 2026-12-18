@@ -92,8 +92,12 @@ export default class SaveMigration {
    * @returns {number}
    */
   static compareVersions(v1, v2) {
-    const parts1 = String(v1 || '0.0.0').split('.').map(Number);
-    const parts2 = String(v2 || '0.0.0').split('.').map(Number);
+    const parts1 = String(v1 || '0.0.0')
+      .split('.')
+      .map(Number);
+    const parts2 = String(v2 || '0.0.0')
+      .split('.')
+      .map(Number);
 
     for (let i = 0; i < Math.max(parts1.length, parts2.length); i++) {
       const part1 = parts1[i] || 0;

@@ -14,6 +14,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Film,
+  GitBranch,
+  Pause,
+  Play,
+  Settings,
+} from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import './sprite-editor.css';
@@ -831,15 +841,25 @@ export default function SpriteEditor({
   ).length;
 
   const tabItems = [
-    { key: 'frames', label: 'Frames', icon: '🎞️', badge: frameList.length },
+    {
+      key: 'frames',
+      label: 'Frames',
+      icon: <Film size={13} aria-hidden="true" />,
+      badge: frameList.length,
+    },
     {
       key: 'animations',
       label: 'Animations',
-      icon: '⏱️',
+      icon: <Clock size={13} aria-hidden="true" />,
       badge: Object.keys(spriteData.animations || {}).length,
     },
-    { key: 'states', label: 'States', icon: '🔀', badge: (spriteData.states || []).length },
-    { key: 'sprite', label: 'Sprite', icon: '⚙️' },
+    {
+      key: 'states',
+      label: 'States',
+      icon: <GitBranch size={13} aria-hidden="true" />,
+      badge: (spriteData.states || []).length,
+    },
+    { key: 'sprite', label: 'Sprite', icon: <Settings size={13} aria-hidden="true" /> },
   ];
 
   return (
@@ -1688,6 +1708,58 @@ export default function SpriteEditor({
                       onChange={value => updateSpriteProperty('layerOrder', Number(value) || 0)}
                     />
                   </label>
+                  <label>
+                    <span>Normal map (2.5D HD)</span>
+                    <Input
+                      value={spriteData.normalMapSrc || ''}
+                      onChange={e =>
+                        updateSpriteProperty('normalMapSrc', e.target.value || undefined)
+                      }
+                      placeholder="e.g. sprites/hero_n.png"
+                    />
+                  </label>
+                  <label>
+                    <span>Normal strength</span>
+                    <InputNumber
+                      min={0}
+                      max={2}
+                      step={0.1}
+                      value={spriteData.normalStrength ?? 1}
+                      onChange={value => updateSpriteProperty('normalStrength', Number(value) || 0)}
+                    />
+                  </label>
+                  <label>
+                    <span>Emissive map (glow)</span>
+                    <Input
+                      value={spriteData.emissiveMapSrc || ''}
+                      onChange={e =>
+                        updateSpriteProperty('emissiveMapSrc', e.target.value || undefined)
+                      }
+                      placeholder="e.g. sprites/hero_e.png"
+                    />
+                  </label>
+                  <label>
+                    <span>Emissive strength</span>
+                    <InputNumber
+                      min={0}
+                      max={4}
+                      step={0.1}
+                      value={spriteData.emissiveStrength ?? 1}
+                      onChange={value =>
+                        updateSpriteProperty('emissiveStrength', Number(value) || 0)
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>GPU wind sway weight</span>
+                    <InputNumber
+                      min={0}
+                      max={2}
+                      step={0.05}
+                      value={spriteData.swayWeight ?? 0}
+                      onChange={value => updateSpriteProperty('swayWeight', Number(value) || 0)}
+                    />
+                  </label>
                 </div>
                 <div
                   className="sprite-editor__row"
@@ -1825,10 +1897,18 @@ export default function SpriteEditor({
               }}
               aria-label="Previous frame"
             >
-              ◀
+              <ChevronLeft size={13} aria-hidden="true" />
             </Button>
             <Button size="sm" appearance={isPlaying ? 'primary' : 'default'} onClick={togglePlay}>
-              {isPlaying ? '❚❚ Pause' : '▶ Play'}
+              {isPlaying ? (
+                <>
+                  <Pause size={12} aria-hidden="true" /> Pause
+                </>
+              ) : (
+                <>
+                  <Play size={12} aria-hidden="true" /> Play
+                </>
+              )}
             </Button>
             <Button
               size="sm"
@@ -1839,7 +1919,7 @@ export default function SpriteEditor({
               }}
               aria-label="Next frame"
             >
-              ▶
+              <ChevronRight size={13} aria-hidden="true" />
             </Button>
           </div>
           <div className="sprite-editor__transport">

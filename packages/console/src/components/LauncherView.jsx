@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { Badge, Button, Input } from '@pixospritz/ui';
 import EmbedModal from './EmbedModal.jsx';
 import AccountModal from './AccountModal.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
@@ -9,7 +10,7 @@ import {
 } from '../hooks/useCartridgeLoader.js';
 
 /**
- * Renders the LauncherView component.
+ * Renders the LauncherView component using @pixospritz/ui primitives.
  * @param {{ hubAvailable?: boolean, accountSession: Record<string, any>, activeAvatarName: string, launcherNotice: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -74,38 +75,46 @@ export default function LauncherView({
                   <span className="avatar-slot-label" title="Active .pxa Avatar Memory Card">
                     Avatar (.pxa): <strong>{activeAvatarName}</strong>
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="small"
                     className="launcher-button secondary compact"
                     onClick={onTriggerAvatarPicker}
                   >
                     Swap
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="small"
                     className="launcher-button secondary compact"
                     onClick={onEjectAvatar}
                     aria-label="Eject .pxa Avatar"
                   >
                     Eject
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="small"
                   className="launcher-button secondary compact"
                   onClick={onTriggerAvatarPicker}
                 >
                   Insert .pxa Avatar…
-                </button>
+                </Button>
               )}
             </div>
             {(hubAvailable || accountSession?.user) && (
-              <button type="button" className="launcher-button compact" onClick={onOpenAccount}>
+              <Button
+                variant="primary"
+                size="small"
+                className="launcher-button compact"
+                onClick={onOpenAccount}
+              >
                 {accountSession?.user
                   ? `@${accountSession.user.username || accountSession.user.displayName} · Library`
                   : 'PixoSpritz Account'}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -127,14 +136,15 @@ export default function LauncherView({
                   Open PixoSpritz Studio
                 </a>
               )}
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="small"
                 className="launcher-button secondary compact"
                 onClick={onDismissNotice}
                 aria-label="Dismiss notice"
               >
                 Dismiss
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -153,13 +163,14 @@ export default function LauncherView({
             </span>
             {onRetryCatalog && (
               <div className="launcher-notice-actions">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="small"
                   className="launcher-button secondary compact"
                   onClick={onRetryCatalog}
                 >
                   Retry
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -201,25 +212,59 @@ export default function LauncherView({
               ))}
             </div>
 
-            <div id="hub-arcade-grid" role="tabpanel" className="hub-grid">
+            <div
+              id="hub-arcade-grid"
+              role="tabpanel"
+              className="hub-grid"
+              onKeyDown={e => {
+                if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+                const cards = Array.from(e.currentTarget.querySelectorAll('.hub-cartridge'));
+                if (!cards.length) return;
+                const activeCard = e.target.closest?.('.hub-cartridge');
+                const idx = activeCard ? cards.indexOf(activeCard) : -1;
+                if (idx === -1) return;
+                const delta =
+                  e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                    ? 1
+                    : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                      ? -1
+                      : 0;
+                const next = cards[(idx + delta + cards.length) % cards.length];
+                const focusTarget = next?.querySelector('button, a');
+                if (focusTarget) {
+                  e.preventDefault();
+                  focusTarget.focus();
+                }
+              }}
+            >
               {filteredCatalog.map(demo => (
                 <article
                   key={demo.id}
                   className={`hub-cartridge${demo.featured ? ' is-featured' : ''}`}
                 >
                   <div className="hub-cartridge-top">
-                    <span className="hub-genre-tag">{demo.genre || 'Game'}</span>
+                    <Badge variant="default" className="hub-genre-tag">
+                      {demo.genre || 'Game'}
+                    </Badge>
                     <div className="hub-badge-group">
                       {accountSession?.user && ownedSpritzIds.has(demo.id) && (
-                        <span className="hub-arm-badge" title="Linked to your PixoSpritz Account">
+                        <Badge
+                          variant="info"
+                          className="hub-arm-badge"
+                          title="Linked to your PixoSpritz Account"
+                        >
                           Owned
-                        </span>
+                        </Badge>
                       )}
                       {showArmBadge && demo.armReady && (
-                        <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
+                        <Badge
+                          variant="success"
+                          className="hub-arm-badge"
+                          title="Verified under 64MB ARM budget"
+                        >
                           ARM
                           {demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </div>
@@ -228,22 +273,23 @@ export default function LauncherView({
                   {Array.isArray(demo.tags) && demo.tags.length > 0 && (
                     <div className="hub-tags">
                       {demo.tags.slice(0, 4).map(tag => (
-                        <span key={tag} className="hub-tag">
+                        <Badge key={tag} variant="default" className="hub-tag">
                           {tag}
-                        </span>
+                        </Badge>
                       ))}
                     </div>
                   )}
                   <div className="hub-cartridge-actions">
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="small"
                       className="launcher-button compact"
                       onClick={() =>
                         demo.pxzUrl ? onPlayRemote(demo.pxzUrl) : onPlayManifest(demo.manifest)
                       }
                     >
                       Play
-                    </button>
+                    </Button>
                     {demo.pxzUrl && (
                       <a
                         className="launcher-button secondary compact"
@@ -253,17 +299,19 @@ export default function LauncherView({
                         .pxz
                       </a>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="small"
                       className="launcher-button secondary compact"
                       onClick={() => onOpenEmbed(demo)}
                     >
                       Embed
-                    </button>
+                    </Button>
                     {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) &&
                       (typeof window !== 'undefined' && window.pixosDesktop?.openStudioWindow ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="small"
                           className="launcher-button secondary compact"
                           onClick={() =>
                             window.pixosDesktop.openStudioWindow({
@@ -274,7 +322,7 @@ export default function LauncherView({
                           title="Open PixoSpritz Studio desktop window"
                         >
                           Remix in Studio
-                        </button>
+                        </Button>
                       ) : (
                         <a
                           className="launcher-button secondary compact"
@@ -336,7 +384,7 @@ export default function LauncherView({
           >
             <label htmlFor="manifest-url">Hosted manifest or .pxz URL</label>
             <div className="manifest-input-row">
-              <input
+              <Input
                 id="manifest-url"
                 type="text"
                 inputMode="url"
@@ -345,9 +393,9 @@ export default function LauncherView({
                 onChange={event => onManifestInputChange(event.target.value)}
                 required
               />
-              <button className="launcher-button" type="submit">
+              <Button variant="primary" className="launcher-button" type="submit">
                 Load
-              </button>
+              </Button>
             </div>
           </form>
         </div>

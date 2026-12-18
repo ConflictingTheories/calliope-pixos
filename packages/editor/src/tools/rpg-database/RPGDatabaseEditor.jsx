@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '@pixospritz/ui';
+import { Button, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
@@ -549,6 +549,7 @@ export default function RPGDatabaseEditor({
   filePath = 'data/classes.json',
   content = '[]',
   packageFiles = null,
+  assets = null,
   onOpenAsset = null,
   onCreateAsset = null,
   onOpenTool = null,
@@ -831,6 +832,47 @@ export default function RPGDatabaseEditor({
     };
   }, [packageFiles]);
 
+  const assetUriByPath = useMemo(() => {
+    const map = new Map();
+    for (const a of Array.isArray(assets) ? assets : []) {
+      if (a?.path && a?.uri) map.set(a.path, a.uri);
+    }
+    return map;
+  }, [assets]);
+
+  const resolvePreviewUri = (field, val) => {
+    if (!val || typeof val !== 'string' || assetUriByPath.size === 0) return null;
+    if (field === 'src' || field === 'portraitSrc') {
+      return assetUriByPath.get(val) || assetUriByPath.get(`textures/${val}`) || null;
+    }
+    if (field === 'sprite' || field === 'spriteId') {
+      const clean = val.replace(/^sprites\//, '').replace(/\.json$/i, '');
+      return (
+        assetUriByPath.get(`textures/sprites/${clean}.png`) ||
+        assetUriByPath.get(`sprites/${clean}.png`) ||
+        null
+      );
+    }
+    return null;
+  };
+
+  const findQuickFixTarget = (field, val) => {
+    const pool =
+      field === 'mapId'
+        ? pkgSuggestions.mapId
+        : field === 'sprite' || field === 'spriteId'
+          ? pkgSuggestions.sprite
+          : field === 'src' || field === 'portraitSrc'
+            ? pkgSuggestions.src
+            : pkgSuggestions.script;
+    if (!pool.length) return null;
+    const base = String(val || '')
+      .split('/')
+      .pop()
+      .toLowerCase();
+    return pool.find(p => p.toLowerCase().endsWith(base)) || pool[0] || null;
+  };
+
   const filteredRows = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return safeRows
@@ -844,346 +886,392 @@ export default function RPGDatabaseEditor({
   const isGameStateTable = tableKey === 'flags' || tableKey === 'state-schema';
   const isRosterView = tableKey === 'characters';
 
-  return (
-    <div ref={rootRef} className="rpg-db-editor">
-      <div className="rpg-db-editor__topbar">
-        <div className="rpg-db-editor__tabs" role="tablist" aria-label="Database tables">
-          {Object.entries(TABLE_SCHEMAS).map(([key, schema]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tableKey === key}
-              title={schema.group}
-              className={`rpg-db-editor__tab${tableKey === key ? ' is-active' : ''}`}
-              onClick={() => {
-                if (key === 'characters') {
-                  setTableKey('characters');
-                } else if (typeof onSelectTable === 'function') {
-                  onSelectTable(key);
-                } else {
-                  setTableKey(key);
-                }
-              }}
-            >
-              {schema.label}
-            </button>
-          ))}
-        </div>
-        <div className="rpg-db-editor__actions">
-          {isGameStateTable && (onOpenSaveSettings || onOpenTool) && (
+  const topbar = (
+    <div className="rpg-db-editor__topbar">
+      <div className="rpg-db-editor__tabs" role="tablist" aria-label="Database tables">
+        {Object.entries(TABLE_SCHEMAS).map(([key, schema]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tableKey === key}
+            title={schema.group}
+            className={`rpg-db-editor__tab${tableKey === key ? ' is-active' : ''}`}
+            onClick={() => {
+              if (key === 'characters') {
+                setTableKey('characters');
+              } else if (typeof onSelectTable === 'function') {
+                onSelectTable(key);
+              } else {
+                setTableKey(key);
+              }
+            }}
+          >
+            {schema.label}
+          </button>
+        ))}
+      </div>
+      <div className="rpg-db-editor__actions">
+        {isGameStateTable && (onOpenSaveSettings || onOpenTool) && (
+          <Button
+            size="small"
+            variant="secondary"
+            onClick={() =>
+              onOpenSaveSettings ? onOpenSaveSettings() : onOpenTool?.('project-settings')
+            }
+            title="Configure runtime player save slots and autosave interval"
+          >
+            Game Save Settings
+          </Button>
+        )}
+        {onOpenTool &&
+          ['characters', 'classes', 'items', 'statuses', 'outfits', 'skills'].includes(
+            tableKey
+          ) && (
             <Button
               size="small"
-              variant="secondary"
-              onClick={() =>
-                onOpenSaveSettings ? onOpenSaveSettings() : onOpenTool?.('project-settings')
-              }
-              title="Configure runtime player save slots and autosave interval"
+              variant="ghost"
+              onClick={() => onOpenTool('character-builder')}
+              title="Open Character Builder"
             >
-              Game Save Settings
+              Character Designer
             </Button>
           )}
-          {onOpenTool &&
-            ['characters', 'classes', 'items', 'statuses', 'outfits', 'skills'].includes(
-              tableKey
-            ) && (
-              <Button
-                size="small"
-                variant="ghost"
-                onClick={() => onOpenTool('character-builder')}
-                title="Open Character Builder"
-              >
-                Character Designer
-              </Button>
-            )}
-          {!isRosterView && (
-            <>
-              <Button size="small" variant="ghost" disabled={!canUndo} onClick={undo}>
-                Undo
-              </Button>
-              <Button size="small" variant="ghost" disabled={!canRedo} onClick={redo}>
-                Redo
-              </Button>
-              <Button size="small" variant="secondary" onClick={handleAddRow}>
-                + Add Entry
-              </Button>
-              <Button size="small" variant={dirty ? 'primary' : 'secondary'} onClick={handleSave}>
-                {dirty ? 'Save*' : 'Saved'}
-              </Button>
-            </>
-          )}
-        </div>
+        {!isRosterView && (
+          <>
+            <Button size="small" variant="ghost" disabled={!canUndo} onClick={undo}>
+              Undo
+            </Button>
+            <Button size="small" variant="ghost" disabled={!canRedo} onClick={redo}>
+              Redo
+            </Button>
+            <Button size="small" variant="secondary" onClick={handleAddRow}>
+              + Add Entry
+            </Button>
+            <Button size="small" variant={dirty ? 'primary' : 'secondary'} onClick={handleSave}>
+              {dirty ? 'Save*' : 'Saved'}
+            </Button>
+          </>
+        )}
       </div>
+    </div>
+  );
 
-      {isGameStateTable && (
-        <div
-          style={{
-            padding: '6px 12px',
-            fontSize: 11,
-            background: 'rgba(99,102,241,0.1)',
-            borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>
-            <strong>Game State &amp; Saves:</strong> Flags (<code>data/flags.json</code>) and Save
-            Links (<code>data/state-schema.json</code>) define what persists in player save slots.
-          </span>
-        </div>
-      )}
-
-      {saveError && (
-        <div
-          role="alert"
-          className="rpg-db-editor__missing"
-          style={{ padding: '6px 12px', fontSize: 12 }}
-        >
-          {saveError}
-        </div>
-      )}
-
-      {isRosterView ? (
-        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="ps-row-between">
-            <h3 className="ps-m-0">
-              Project Characters Roster ({pkgSuggestions.characters.length})
-            </h3>
-            {onOpenTool && (
-              <Button
-                size="small"
-                variant="primary"
-                onClick={() => onOpenTool('character-builder')}
+  return (
+    <div ref={rootRef} className="rpg-db-editor">
+      <ToolInspectorLayout
+        header={topbar}
+        stage={
+          <>
+            {isGameStateTable && (
+              <div
+                style={{
+                  padding: '6px 12px',
+                  fontSize: 11,
+                  background: 'rgba(99,102,241,0.1)',
+                  borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
               >
-                Open Character Builder
-              </Button>
+                <span>
+                  <strong>Game State &amp; Saves:</strong> Flags (<code>data/flags.json</code>) and
+                  Save Links (<code>data/state-schema.json</code>) define what persists in player
+                  save slots.
+                </span>
+              </div>
             )}
-          </div>
-          {pkgSuggestions.characters.length === 0 ? (
-            <div className="rpg-db-editor__empty">
-              No character files found in <code>characters/*.json</code> yet. Use Character Builder
-              to create your first hero or NPC.
-            </div>
-          ) : (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                gap: 8,
-              }}
-            >
-              {pkgSuggestions.characters.map(cf => {
-                const id = cf.replace(/^characters\//, '').replace(/\.json$/i, '');
-                return (
+
+            {saveError && (
+              <div
+                role="alert"
+                className="rpg-db-editor__missing"
+                style={{ padding: '6px 12px', fontSize: 12 }}
+              >
+                {saveError}
+              </div>
+            )}
+
+            {isRosterView ? (
+              <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="ps-row-between">
+                  <h3 className="ps-m-0">
+                    Project Characters Roster ({pkgSuggestions.characters.length})
+                  </h3>
+                  {onOpenTool && (
+                    <Button
+                      size="small"
+                      variant="primary"
+                      onClick={() => onOpenTool('character-builder')}
+                    >
+                      Open Character Builder
+                    </Button>
+                  )}
+                </div>
+                {pkgSuggestions.characters.length === 0 ? (
+                  <div className="rpg-db-editor__empty">
+                    No character files found in <code>characters/*.json</code> yet. Use Character
+                    Builder to create your first hero or NPC.
+                  </div>
+                ) : (
                   <div
-                    key={cf}
                     style={{
-                      padding: 10,
-                      borderRadius: 6,
-                      border: '1px solid var(--color-border-subtle, #2d3748)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
                       gap: 8,
                     }}
                   >
-                    <div>
-                      <strong>{id}</strong>
-                      <div className="ps-text-xs-muted">{cf}</div>
-                    </div>
-                    {onOpenAsset && (
-                      <Button size="small" variant="secondary" onClick={() => onOpenAsset(cf)}>
-                        Edit
-                      </Button>
-                    )}
+                    {pkgSuggestions.characters.map(cf => {
+                      const id = cf.replace(/^characters\//, '').replace(/\.json$/i, '');
+                      return (
+                        <div
+                          key={cf}
+                          style={{
+                            padding: 10,
+                            borderRadius: 6,
+                            border: '1px solid var(--color-border-subtle, #2d3748)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
+                          <div>
+                            <strong>{id}</strong>
+                            <div className="ps-text-xs-muted">{cf}</div>
+                          </div>
+                          {onOpenAsset && (
+                            <Button
+                              size="small"
+                              variant="secondary"
+                              onClick={() => onOpenAsset(cf)}
+                            >
+                              Edit
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="rpg-db-editor__workspace">
-          <aside className="rpg-db-editor__sidebar">
-            <div className="rpg-db-editor__sidebar-head">
-              <div className="rpg-db-editor__sidebar-title">
-                <span>{TABLE_SCHEMAS[tableKey]?.label || 'Entries'}</span>
-                <span>{safeRows.length}</span>
-              </div>
-              <input
-                type="search"
-                value={filterText}
-                onChange={e => setFilterText(e.target.value)}
-                placeholder="Filter entries…"
-                aria-label="Filter database entries"
-                className="ps-input"
-                style={{ padding: '5px 8px', fontSize: 12 }}
-              />
-            </div>
-            <div className="rpg-db-editor__list">
-              {filteredRows.map(({ row, idx }) => (
-                <button
-                  key={row.id || idx}
-                  type="button"
-                  className={`rpg-db-editor__row${idx === selectedIndex ? ' is-selected' : ''}`}
-                  onClick={() => setSelectedIndex(idx)}
-                >
-                  <span className="rpg-db-editor__row-title">
-                    {row.name || row.title || row.id || `Entry ${idx + 1}`}
-                  </span>
-                  {row.id && <span className="rpg-db-editor__row-sub">{row.id}</span>}
-                </button>
-              ))}
-              {safeRows.length === 0 && (
-                <div className="rpg-db-editor__empty">
-                  No entries yet. Click + Add Entry to begin.
-                </div>
-              )}
-            </div>
-          </aside>
-
-          <div className="rpg-db-editor__detail">
-            {selected ? (
-              <div className="rpg-db-editor__detail-card">
-                <div className="rpg-db-editor__detail-header">
-                  <h3>{selected.name || selected.title || selected.id || 'Selected Entry'}</h3>
-                  <div className="ps-row-gap-md">
-                    <Button size="small" variant="secondary" onClick={handleDuplicateRow}>
-                      Duplicate
-                    </Button>
-                    <Button size="small" variant="danger" onClick={handleDeleteRow}>
-                      Delete Entry
-                    </Button>
-                  </div>
-                </div>
-                <div className="rpg-db-editor__fields">
-                  {Object.entries(selected).map(([field, val]) => {
-                    const isObj = val !== null && typeof val === 'object';
-                    const xref = !isObj ? resolveCrossRef(field, val) : null;
-                    return (
-                      <div
-                        key={field}
-                        className={`rpg-db-editor__field${isObj ? ' rpg-db-editor__field--wide' : ''}`}
-                      >
-                        <span className="rpg-db-editor__field-label">{field}</span>
-                        {isObj ? (
-                          <StructuredObjectEditor
-                            field={field}
-                            value={val}
-                            onChange={nextVal => updateRowField(field, nextVal)}
-                          />
-                        ) : typeof val === 'boolean' ? (
-                          <input
-                            type="checkbox"
-                            checked={val}
-                            onChange={e => updateRowField(field, e.target.checked)}
-                          />
-                        ) : (
-                          <>
-                            <div className="rpg-db-editor__xref-row">
-                              <input
-                                type={typeof val === 'number' ? 'number' : 'text'}
-                                className="ps-input"
-                                list={
-                                  field === 'mapId'
-                                    ? 'rpgdb-list-mapId'
-                                    : field === 'cutawayScript' ||
-                                        field === 'vfxScript' ||
-                                        field === 'script' ||
-                                        field === 'linkedCutscene' ||
-                                        field === 'linkedScript' ||
-                                        field === 'entryCutscene'
-                                      ? 'rpgdb-list-script'
-                                      : field === 'sprite' || field === 'spriteId'
-                                        ? 'rpgdb-list-sprite'
-                                        : field === 'src' || field === 'portraitSrc'
-                                          ? 'rpgdb-list-src'
-                                          : undefined
-                                }
-                                value={
-                                  typeof val === 'number'
-                                    ? Number.isFinite(val)
-                                      ? val
-                                      : ''
-                                    : (val ?? '')
-                                }
-                                onChange={e => {
-                                  if (typeof val === 'number') {
-                                    const raw = e.target.value;
-                                    if (raw === '') {
-                                      updateRowField(field, 0);
-                                    } else {
-                                      const num = Number(raw);
-                                      if (Number.isFinite(num)) updateRowField(field, num);
-                                    }
-                                  } else {
-                                    updateRowField(field, e.target.value);
-                                  }
-                                }}
-                              />
-                              {xref && onOpenAsset && (
-                                <Button
-                                  size="small"
-                                  variant="ghost"
-                                  onClick={() => onOpenAsset(xref.targetPath)}
-                                >
-                                  Open
-                                </Button>
-                              )}
-                              {xref && xref.exists === false && onCreateAsset && (
-                                <Button
-                                  size="small"
-                                  variant="ghost"
-                                  onClick={() => onCreateAsset(xref.targetPath, selected)}
-                                >
-                                  Create &amp; Open
-                                </Button>
-                              )}
-                            </div>
-                            {xref && xref.exists === false && (
-                              <span className="rpg-db-editor__missing">
-                                Missing in package: {xref.targetPath}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                )}
               </div>
             ) : (
-              <div className="rpg-db-editor__empty">Select or create an entry to edit.</div>
+              <div className="rpg-db-editor__workspace">
+                <aside className="rpg-db-editor__sidebar">
+                  <div className="rpg-db-editor__sidebar-head">
+                    <div className="rpg-db-editor__sidebar-title">
+                      <span>{TABLE_SCHEMAS[tableKey]?.label || 'Entries'}</span>
+                      <span>{safeRows.length}</span>
+                    </div>
+                    <input
+                      type="search"
+                      value={filterText}
+                      onChange={e => setFilterText(e.target.value)}
+                      placeholder="Filter entries…"
+                      aria-label="Filter database entries"
+                      className="ps-input"
+                      style={{ padding: '5px 8px', fontSize: 12 }}
+                    />
+                  </div>
+                  <div className="rpg-db-editor__list">
+                    {filteredRows.map(({ row, idx }) => (
+                      <button
+                        key={row.id || idx}
+                        type="button"
+                        className={`rpg-db-editor__row${idx === selectedIndex ? ' is-selected' : ''}`}
+                        onClick={() => setSelectedIndex(idx)}
+                      >
+                        <span className="rpg-db-editor__row-title">
+                          {row.name || row.title || row.id || `Entry ${idx + 1}`}
+                        </span>
+                        {row.id && <span className="rpg-db-editor__row-sub">{row.id}</span>}
+                      </button>
+                    ))}
+                    {safeRows.length === 0 && (
+                      <div className="rpg-db-editor__empty">
+                        No entries yet. Click + Add Entry to begin.
+                      </div>
+                    )}
+                  </div>
+                </aside>
+
+                <div className="rpg-db-editor__detail">
+                  {selected ? (
+                    <div className="rpg-db-editor__detail-card">
+                      <div className="rpg-db-editor__detail-header">
+                        <h3>
+                          {selected.name || selected.title || selected.id || 'Selected Entry'}
+                        </h3>
+                        <div className="ps-row-gap-md">
+                          <Button size="small" variant="secondary" onClick={handleDuplicateRow}>
+                            Duplicate
+                          </Button>
+                          <Button size="small" variant="danger" onClick={handleDeleteRow}>
+                            Delete Entry
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="rpg-db-editor__fields">
+                        {Object.entries(selected).map(([field, val]) => {
+                          const isObj = val !== null && typeof val === 'object';
+                          const xref = !isObj ? resolveCrossRef(field, val) : null;
+                          return (
+                            <div
+                              key={field}
+                              className={`rpg-db-editor__field${isObj ? ' rpg-db-editor__field--wide' : ''}`}
+                            >
+                              <span className="rpg-db-editor__field-label">{field}</span>
+                              {isObj ? (
+                                <StructuredObjectEditor
+                                  field={field}
+                                  value={val}
+                                  onChange={nextVal => updateRowField(field, nextVal)}
+                                />
+                              ) : typeof val === 'boolean' ? (
+                                <input
+                                  type="checkbox"
+                                  checked={val}
+                                  onChange={e => updateRowField(field, e.target.checked)}
+                                />
+                              ) : (
+                                <>
+                                  <div className="rpg-db-editor__xref-row">
+                                    {resolvePreviewUri(field, val) && (
+                                      <img
+                                        src={resolvePreviewUri(field, val)}
+                                        alt={`${field} preview`}
+                                        width={28}
+                                        height={28}
+                                        style={{
+                                          objectFit: 'contain',
+                                          imageRendering: 'pixelated',
+                                          borderRadius: 4,
+                                          border: '1px solid var(--color-border-subtle)',
+                                          background: 'var(--color-bg-base)',
+                                          flexShrink: 0,
+                                        }}
+                                      />
+                                    )}
+                                    <input
+                                      type={typeof val === 'number' ? 'number' : 'text'}
+                                      className="ps-input"
+                                      list={
+                                        field === 'mapId'
+                                          ? 'rpgdb-list-mapId'
+                                          : field === 'cutawayScript' ||
+                                              field === 'vfxScript' ||
+                                              field === 'script' ||
+                                              field === 'linkedCutscene' ||
+                                              field === 'linkedScript' ||
+                                              field === 'entryCutscene'
+                                            ? 'rpgdb-list-script'
+                                            : field === 'sprite' || field === 'spriteId'
+                                              ? 'rpgdb-list-sprite'
+                                              : field === 'src' || field === 'portraitSrc'
+                                                ? 'rpgdb-list-src'
+                                                : undefined
+                                      }
+                                      value={
+                                        typeof val === 'number'
+                                          ? Number.isFinite(val)
+                                            ? val
+                                            : ''
+                                          : (val ?? '')
+                                      }
+                                      onChange={e => {
+                                        if (typeof val === 'number') {
+                                          const raw = e.target.value;
+                                          if (raw === '') {
+                                            updateRowField(field, 0);
+                                          } else {
+                                            const num = Number(raw);
+                                            if (Number.isFinite(num)) updateRowField(field, num);
+                                          }
+                                        } else {
+                                          updateRowField(field, e.target.value);
+                                        }
+                                      }}
+                                    />
+                                    {xref && onOpenAsset && (
+                                      <Button
+                                        size="small"
+                                        variant="ghost"
+                                        onClick={() => onOpenAsset(xref.targetPath)}
+                                      >
+                                        Open
+                                      </Button>
+                                    )}
+                                    {xref &&
+                                      xref.exists === false &&
+                                      findQuickFixTarget(field, val) && (
+                                        <Button
+                                          size="small"
+                                          variant="secondary"
+                                          title={`Replace broken reference with ${findQuickFixTarget(field, val)}`}
+                                          onClick={() =>
+                                            updateRowField(field, findQuickFixTarget(field, val))
+                                          }
+                                        >
+                                          Quick Fix
+                                        </Button>
+                                      )}
+                                    {xref && xref.exists === false && onCreateAsset && (
+                                      <Button
+                                        size="small"
+                                        variant="ghost"
+                                        onClick={() => onCreateAsset(xref.targetPath, selected)}
+                                      >
+                                        Create &amp; Open
+                                      </Button>
+                                    )}
+                                  </div>
+                                  {xref && xref.exists === false && (
+                                    <span className="rpg-db-editor__missing">
+                                      Missing in package: {xref.targetPath}
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rpg-db-editor__empty">Select or create an entry to edit.</div>
+                  )}
+                </div>
+              </div>
             )}
-          </div>
-        </div>
-      )}
-      <datalist id="rpgdb-list-mapId">
-        {pkgSuggestions.mapId.map(m => (
-          <option key={m} value={m} />
-        ))}
-      </datalist>
-      <datalist id="rpgdb-list-script">
-        {pkgSuggestions.script.map(s => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
-      <datalist id="rpgdb-list-sprite">
-        {pkgSuggestions.sprite.map(sp => (
-          <option key={sp} value={sp} />
-        ))}
-      </datalist>
-      <datalist id="rpgdb-list-src">
-        {pkgSuggestions.src.map(srcPath => (
-          <option key={srcPath} value={srcPath} />
-        ))}
-      </datalist>
-      <datalist id="rpgdb-stat-keys">
-        {DEFAULT_STAT_KEYS.map(st => (
-          <option key={st} value={st} />
-        ))}
-      </datalist>
+            <datalist id="rpgdb-list-mapId">
+              {pkgSuggestions.mapId.map(m => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <datalist id="rpgdb-list-script">
+              {pkgSuggestions.script.map(s => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+            <datalist id="rpgdb-list-sprite">
+              {pkgSuggestions.sprite.map(sp => (
+                <option key={sp} value={sp} />
+              ))}
+            </datalist>
+            <datalist id="rpgdb-list-src">
+              {pkgSuggestions.src.map(srcPath => (
+                <option key={srcPath} value={srcPath} />
+              ))}
+            </datalist>
+            <datalist id="rpgdb-stat-keys">
+              {DEFAULT_STAT_KEYS.map(st => (
+                <option key={st} value={st} />
+              ))}
+            </datalist>
+          </>
+        }
+      />
     </div>
   );
 }
@@ -1193,6 +1281,7 @@ RPGDatabaseEditor.propTypes = {
   filePath: PropTypes.string,
   content: PropTypes.oneOfType([PropTypes.string, PropTypes.array, PropTypes.object]),
   packageFiles: PropTypes.arrayOf(PropTypes.string),
+  assets: PropTypes.arrayOf(PropTypes.shape({ path: PropTypes.string, uri: PropTypes.string })),
   onOpenAsset: PropTypes.func,
   onCreateAsset: PropTypes.func,
   onOpenTool: PropTypes.func,

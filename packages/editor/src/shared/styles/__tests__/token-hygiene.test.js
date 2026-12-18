@@ -70,4 +70,67 @@ describe('Editor CSS token hygiene and light theme completeness', () => {
       expect(block).toContain(token);
     }
   });
+
+  it('meets WCAG 2.1 AA contrast ratios across dark and light token palettes', () => {
+    const TOKENS_CSS = path.resolve(__dirname, '../../../../../tokens/tokens.css');
+    const raw = fs.readFileSync(TOKENS_CSS, 'utf8');
+    const parseVars = block => {
+      const vars = {};
+      for (const m of block.matchAll(/(--px-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g)) {
+        vars[m[1]] = m[2];
+      }
+      return vars;
+    };
+    const hexToLum = hex => {
+      const n = parseInt(hex.slice(1), 16);
+      const toLin = c => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return (
+        0.2126 * toLin((n >> 16) & 255) + 0.7152 * toLin((n >> 8) & 255) + 0.0722 * toLin(n & 255)
+      );
+    };
+    const contrast = (fg, bg) => {
+      const l1 = hexToLum(fg);
+      const l2 = hexToLum(bg);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    const darkMatch = raw.match(/:root\s*\{([\s\S]*?)\}/);
+    const lightMatch = raw.match(/\[data-theme='light'\]\s*\{([\s\S]*?)\}/);
+    expect(darkMatch).toBeTruthy();
+    expect(lightMatch).toBeTruthy();
+
+    for (const [label, palette] of [
+      ['dark', parseVars(darkMatch[1])],
+      ['light', parseVars(lightMatch[1])],
+    ]) {
+      for (const bgKey of ['--px-bg-base', '--px-bg-surface', '--px-bg-elevated']) {
+        expect(
+          contrast(palette['--px-text-primary'], palette[bgKey]),
+          `${label} primary text on ${bgKey}`
+        ).toBeGreaterThanOrEqual(7.0);
+        expect(
+          contrast(palette['--px-text-secondary'], palette[bgKey]),
+          `${label} secondary text on ${bgKey}`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(
+        contrast(palette['--px-text-inverse'], palette['--px-brand-primary']),
+        `${label} inverse text on brand primary`
+      ).toBeGreaterThanOrEqual(7.0);
+      for (const semKey of [
+        '--px-success-text',
+        '--px-warning-text',
+        '--px-error-text',
+        '--px-info-text',
+      ]) {
+        expect(
+          contrast(palette[semKey], palette['--px-bg-surface']),
+          `${label} ${semKey} on surface`
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

@@ -9,6 +9,20 @@
 
 import { useState, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import {
+  BookOpen,
+  Building2,
+  Castle,
+  Clock,
+  Gamepad2,
+  Ghost,
+  Package,
+  Rocket,
+  Search,
+  Smile,
+  Sprout,
+  Star,
+} from 'lucide-react';
 import { Panel, Button, ButtonGroup, Tag, Input, InputGroup } from '@pixospritz/ui';
 
 import {
@@ -34,21 +48,21 @@ const COMPLEXITY_COLORS = {
  * Complexity labels
  */
 const COMPLEXITY_LABELS = {
-  [COMPLEXITY.STARTER]: '🌱 Starter',
-  [COMPLEXITY.STANDARD]: '⭐ Standard',
-  [COMPLEXITY.ADVANCED]: '🚀 Advanced',
+  [COMPLEXITY.STARTER]: { label: 'Starter', Icon: Sprout },
+  [COMPLEXITY.STANDARD]: { label: 'Standard', Icon: Star },
+  [COMPLEXITY.ADVANCED]: { label: 'Advanced', Icon: Rocket },
 };
 
 /**
  * Category icons
  */
 const CATEGORY_ICONS = {
-  [TEMPLATE_CATEGORIES.FANTASY]: '🏰',
-  [TEMPLATE_CATEGORIES.SCIFI]: '🚀',
-  [TEMPLATE_CATEGORIES.MODERN]: '🏙️',
-  [TEMPLATE_CATEGORIES.HORROR]: '👻',
-  [TEMPLATE_CATEGORIES.COMEDY]: '😄',
-  [TEMPLATE_CATEGORIES.EDUCATIONAL]: '📚',
+  [TEMPLATE_CATEGORIES.FANTASY]: Castle,
+  [TEMPLATE_CATEGORIES.SCIFI]: Rocket,
+  [TEMPLATE_CATEGORIES.MODERN]: Building2,
+  [TEMPLATE_CATEGORIES.HORROR]: Ghost,
+  [TEMPLATE_CATEGORIES.COMEDY]: Smile,
+  [TEMPLATE_CATEGORIES.EDUCATIONAL]: BookOpen,
 };
 
 /**
@@ -59,6 +73,14 @@ const CATEGORY_ICONS = {
 function TemplateCard({ template, onSelect, isSelected }) {
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.currentTarget.click();
+        }
+      }}
       className={`template-card ${isSelected ? 'template-card-selected' : ''}`}
       onClick={() => onSelect(template)}
     >
@@ -74,14 +96,28 @@ function TemplateCard({ template, onSelect, isSelected }) {
       <p className="template-card-description">{template.description}</p>
 
       <div className="template-card-meta">
-        <Tag color={COMPLEXITY_COLORS[template.complexity]} size="sm">
-          {COMPLEXITY_LABELS[template.complexity]}
-        </Tag>
+        {(() => {
+          const comp = COMPLEXITY_LABELS[template.complexity];
+          const CompIcon = comp?.Icon;
+          const CatIcon = CATEGORY_ICONS[template.category];
+          return (
+            <>
+              <Tag color={COMPLEXITY_COLORS[template.complexity]} size="sm">
+                {CompIcon && <CompIcon size={11} aria-hidden="true" />}{' '}
+                {comp?.label || template.complexity}
+              </Tag>
+              <span className="template-meta-item">
+                {CatIcon && <CatIcon size={12} aria-hidden="true" />} {template.category}
+              </span>
+            </>
+          );
+        })()}
         <span className="template-meta-item">
-          {CATEGORY_ICONS[template.category]} {template.category}
+          <Clock size={12} aria-hidden="true" /> {template.estimatedTime}
         </span>
-        <span className="template-meta-item">⏱️ {template.estimatedTime}</span>
-        <span className="template-meta-item">📦 ~{template.estimatedAssets} assets</span>
+        <span className="template-meta-item">
+          <Package size={12} aria-hidden="true" /> ~{template.estimatedAssets} assets
+        </span>
       </div>
 
       <div className="template-card-tags">
@@ -136,7 +172,9 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
   return (
     <div className="template-selector">
       <div className="template-selector-header">
-        <h3>🎮 Game Templates</h3>
+        <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <Gamepad2 size={18} aria-hidden="true" /> Game Templates
+        </h3>
         <p>Choose a template to generate a complete game package</p>
       </div>
 
@@ -148,7 +186,9 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
-          <InputGroup.Addon>🔍</InputGroup.Addon>
+          <InputGroup.Addon>
+            <Search size={13} aria-hidden="true" />
+          </InputGroup.Addon>
         </InputGroup>
       </div>
 
@@ -165,13 +205,13 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
             appearance={activeFilter === 'featured' ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter('featured')}
           >
-            ⭐ Featured
+            <Star size={12} aria-hidden="true" /> Featured
           </Button>
           <Button
             appearance={activeFilter === 'starter' ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter('starter')}
           >
-            🌱 Starters
+            <Sprout size={12} aria-hidden="true" /> Starters
           </Button>
         </ButtonGroup>
 
@@ -180,31 +220,31 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
             appearance={activeFilter === TEMPLATE_CATEGORIES.FANTASY ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.FANTASY)}
           >
-            🏰 Fantasy
+            <Castle size={12} aria-hidden="true" /> Fantasy
           </Button>
           <Button
             appearance={activeFilter === TEMPLATE_CATEGORIES.SCIFI ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.SCIFI)}
           >
-            🚀 Sci-Fi
+            <Rocket size={12} aria-hidden="true" /> Sci-Fi
           </Button>
           <Button
             appearance={activeFilter === TEMPLATE_CATEGORIES.HORROR ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.HORROR)}
           >
-            👻 Horror
+            <Ghost size={12} aria-hidden="true" /> Horror
           </Button>
           <Button
             appearance={activeFilter === TEMPLATE_CATEGORIES.EDUCATIONAL ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.EDUCATIONAL)}
           >
-            📚 Educational
+            <BookOpen size={12} aria-hidden="true" /> Educational
           </Button>
           <Button
             appearance={activeFilter === TEMPLATE_CATEGORIES.MODERN ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.MODERN)}
           >
-            🏙️ Modern
+            <Building2 size={12} aria-hidden="true" /> Modern
           </Button>
         </ButtonGroup>
       </div>

@@ -13,6 +13,7 @@
 
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { Box, DoorOpen, Footprints, MessageSquare, Zap } from 'lucide-react';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import { VfxPicker } from '../../shared/components/VfxPicker.jsx';
 
@@ -24,7 +25,7 @@ const BUILT_IN_BEHAVIORS = [
   {
     id: 'wander',
     label: 'Wander',
-    icon: '🚶',
+    Icon: Footprints,
     description: 'NPC moves randomly within a radius',
     params: [
       { key: 'radius', label: 'Radius', type: 'number', default: 3, min: 1, max: 10 },
@@ -34,14 +35,14 @@ const BUILT_IN_BEHAVIORS = [
   {
     id: 'dialog',
     label: 'Dialog',
-    icon: '💬',
+    Icon: MessageSquare,
     description: 'Talk with greeting and options',
     params: [{ key: 'greeting', label: 'Greeting', type: 'text', default: 'Hello!' }],
   },
   {
     id: 'chest',
     label: 'Chest',
-    icon: '🧰',
+    Icon: Box,
     description: 'Openable container with items',
     params: [
       { key: 'items', label: 'Items (comma-separated)', type: 'text', default: '' },
@@ -51,7 +52,7 @@ const BUILT_IN_BEHAVIORS = [
   {
     id: 'trigger',
     label: 'Trigger',
-    icon: '⚡',
+    Icon: Zap,
     description: 'Fires when player enters area',
     params: [
       { key: 'once', label: 'Fire once', type: 'checkbox', default: true },
@@ -61,7 +62,7 @@ const BUILT_IN_BEHAVIORS = [
   {
     id: 'door',
     label: 'Door',
-    icon: '🚪',
+    Icon: DoorOpen,
     description: 'Open/close, optionally linked to portal',
     params: [{ key: 'portalId', label: 'Linked Portal ID', type: 'text', default: '' }],
   },
@@ -224,11 +225,12 @@ export default function BehaviorEditor({
       {Object.keys(behaviors).map(id => {
         const def = BUILT_IN_BEHAVIORS.find(b => b.id === id);
         if (!def) return null;
+        const DefIcon = def.Icon;
         return (
           <div key={id} className="ps-behavior-card">
             <div className="ps-behavior-header">
-              <span>
-                {def.icon} {def.label}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <DefIcon size={14} aria-hidden="true" /> {def.label}
               </span>
               <button
                 type="button"
@@ -247,11 +249,14 @@ export default function BehaviorEditor({
 
       {showAdd ? (
         <div className="ps-behavior-picker">
-          {BUILT_IN_BEHAVIORS.filter(b => !behaviors[b.id]).map(b => (
-            <Button key={b.id} variant="secondary" onClick={() => addBehavior(b)}>
-              {b.icon} {b.label}
-            </Button>
-          ))}
+          {BUILT_IN_BEHAVIORS.filter(b => !behaviors[b.id]).map(b => {
+            const BIcon = b.Icon;
+            return (
+              <Button key={b.id} variant="secondary" onClick={() => addBehavior(b)}>
+                <BIcon size={13} aria-hidden="true" /> {b.label}
+              </Button>
+            );
+          })}
           <Button variant="secondary" onClick={() => setShowAdd(false)}>
             Cancel
           </Button>

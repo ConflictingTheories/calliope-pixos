@@ -144,6 +144,20 @@ export class TilesetLoader {
       }
     }
 
+    // Merge per-tile surface acoustics & 2.5D material properties from tiles.json into tileMetadata
+    let mergedTileMetadata = tilesetJson.tileMetadata ? { ...tilesetJson.tileMetadata } : null;
+    const rawTileProps = tilesetJson.tiles?.tileProperties;
+    if (rawTileProps && typeof rawTileProps === 'object' && !Array.isArray(rawTileProps)) {
+      mergedTileMetadata = mergedTileMetadata || {};
+      for (const [tileName, props] of Object.entries(rawTileProps)) {
+        if (!props || typeof props !== 'object') continue;
+        mergedTileMetadata[tileName] = {
+          ...(mergedTileMetadata[tileName] || {}),
+          ...props,
+        };
+      }
+    }
+
     debug('Loader', { tilesetJson });
 
     return {
@@ -160,7 +174,7 @@ export class TilesetLoader {
       emissive: tilesetJson.emissive || null,
       tileLights: tilesetJson.tileLights || null,
       tileEmitters: tilesetJson.tileEmitters || null,
-      tileMetadata: tilesetJson.tileMetadata || null,
+      tileMetadata: mergedTileMetadata,
       geometry: tilesetJson.geometry,
       tiles: tilesetJson.tiles,
     };

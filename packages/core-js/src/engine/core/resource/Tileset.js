@@ -210,11 +210,38 @@ export default class Tileset extends Loadable {
   };
 
   /**
-   * Get metadata for a tile (e.g., preserveHeightOnWalk)
+   * Get metadata for a tile (e.g., preserveHeightOnWalk, footstepSurface, normalMapSrc, emissiveMapSrc)
    * @param {string} tileName
    * @returns {object}
    */
   getTileMetadata = tileName => {
-    return this.tileMetadata[tileName] || {};
+    const meta = this.tileMetadata?.[tileName];
+    const props = this.tiles?.tileProperties?.[tileName];
+    if (!meta && !props) return {};
+    return { ...(props || {}), ...(meta || {}) };
+  };
+
+  /**
+   * Resolve the footstep surface tag for a tile (e.g. 'stone', 'grass', 'wood', 'water').
+   * @param {string} tileName - Tile identifier.
+   * @returns {string}
+   */
+  getFootstepSurface = tileName => {
+    const meta = this.getTileMetadata(tileName);
+    return meta.footstepSurface || 'default';
+  };
+
+  /**
+   * Resolve per-tile 2.5D HD material and acoustic properties.
+   * @param {string} tileName - Tile identifier.
+   * @returns {{ footstepSurface: string, normalMapSrc: string|null, emissiveMapSrc: string|null }}
+   */
+  getTileMaterial = tileName => {
+    const meta = this.getTileMetadata(tileName);
+    return {
+      footstepSurface: meta.footstepSurface || 'default',
+      normalMapSrc: meta.normalMapSrc || null,
+      emissiveMapSrc: meta.emissiveMapSrc || null,
+    };
   };
 }

@@ -278,6 +278,7 @@ function parseMtlMaterials(mtlText) {
         baseColor: [0.7, 0.7, 0.7],
         specular: [0.15, 0.15, 0.18],
         specularExponent: 16,
+        textureUri: null,
       });
     }
     return map.get(name);
@@ -311,6 +312,9 @@ function parseMtlMaterials(mtlText) {
       if (Number.isFinite(ns) && ns > 0) {
         ensure(current).specularExponent = ns;
       }
+    } else if (current && line.startsWith('map_Kd ')) {
+      const texPath = line.slice(7).trim().split(/\s+/).pop();
+      if (texPath) ensure(current).textureUri = texPath;
     }
   }
   return map;
@@ -326,10 +330,13 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
   if (typeof objText !== 'string' || !objText.trim()) return null;
   const verts = [];
   const vnorms = [];
+  const vuvs = [];
   const mtlMaterials = parseMtlMaterials(mtlText);
   const rawPositions = [];
   const rawNormals = [];
+  const rawUvs = [];
   let hasExplicitNormals = false;
+  let hasExplicitUvs = false;
   const submeshes = [];
   let currentMtl = null;
   let currentStart = 0;
@@ -344,6 +351,7 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
         baseColor: mat?.baseColor || [0.7, 0.7, 0.7],
         specular: mat?.specular || [0.15, 0.15, 0.18],
         specularExponent: mat?.specularExponent || 16,
+        ...(mat?.textureUri ? { textureUri: mat.textureUri } : {}),
       });
       currentStart = endVert;
     }
@@ -362,6 +370,11 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
           parseFloat(parts[2]) || 0,
           parseFloat(parts[3]) || 0,
         ]);
+      }
+    } else if (line.startsWith('vt ')) {
+      const parts = line.split(/\s+/);
+      if (parts.length >= 3) {
+        vuvs.push([parseFloat(parts[1]) || 0, 1 - (parseFloat(parts[2]) || 0)]);
       }
     } else if (line.startsWith('vn ')) {
       const parts = line.split(/\s+/);
@@ -384,6 +397,14 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
         if (!Number.isFinite(vi)) continue;
         const resolvedV = vi < 0 ? verts.length + vi : vi - 1;
         if (resolvedV < 0 || resolvedV >= verts.length) continue;
+        let resolvedT = -1;
+        if (comps[1]) {
+          const ti = parseInt(comps[1], 10);
+          if (Number.isFinite(ti)) {
+            const rt = ti < 0 ? vuvs.length + ti : ti - 1;
+            if (rt >= 0 && rt < vuvs.length) resolvedT = rt;
+          }
+        }
         let resolvedN = -1;
         if (comps[2]) {
           const ni = parseInt(comps[2], 10);
@@ -392,7 +413,7 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
             if (rn >= 0 && rn < vnorms.length) resolvedN = rn;
           }
         }
-        faceVerts.push({ v: resolvedV, n: resolvedN });
+        faceVerts.push({ v: resolvedV, t: resolvedT, n: resolvedN });
       }
 
       for (let i = 1; i + 1 < faceVerts.length; i++) {
@@ -401,6 +422,15 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
         const b = verts[tri[1].v];
         const c = verts[tri[2].v];
         rawPositions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        if (tri[0].t >= 0 && tri[1].t >= 0 && tri[2].t >= 0) {
+          hasExplicitUvs = true;
+          const ta = vuvs[tri[0].t];
+          const tb = vuvs[tri[1].t];
+          const tc = vuvs[tri[2].t];
+          rawUvs.push(ta[0], ta[1], tb[0], tb[1], tc[0], tc[1]);
+        } else {
+          rawUvs.push(0, 0, 0, 0, 0, 0);
+        }
         if (tri[0].n >= 0 && tri[1].n >= 0 && tri[2].n >= 0) {
           hasExplicitNormals = true;
           const na = vnorms[tri[0].n];
@@ -418,7 +448,7 @@ export function parseObjPreviewMesh(objText, mtlText = null) {
   const built = buildCanonicalPreviewMesh(
     rawPositions,
     hasExplicitNormals && rawNormals.length === rawPositions.length ? rawNormals : null,
-    null,
+    hasExplicitUvs ? rawUvs : null,
     'obj',
     submeshes
   );
@@ -476,14 +506,17 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
     const parsed = parseGLTF(gltf, buffers);
     const rawPositions = [];
     const rawNormals = [];
+    const rawUvs = [];
     const submeshes = [];
     let hasAllNormals = true;
+    let hasAnyUvs = false;
 
     const meshesList = parsed.meshes || [];
     for (let mi = 0; mi < meshesList.length; mi++) {
       const mesh = meshesList[mi];
       const pts = mesh.positions;
       const nrm = mesh.normals;
+      const uvs = mesh.uvs;
       if (!pts || pts.length < 9) continue;
       const startVert = rawPositions.length / 3;
       const mat = parsed.materials?.[mesh.materialIndex || 0];
@@ -495,7 +528,9 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
 
       if (mesh.indices && mesh.indices.length >= 3) {
         for (let i = 0; i < mesh.indices.length; i++) {
-          const vi = mesh.indices[i] * 3;
+          const vIdx = mesh.indices[i];
+          const vi = vIdx * 3;
+          const ti = vIdx * 2;
           if (vi + 2 < pts.length) {
             rawPositions.push(pts[vi], pts[vi + 1], pts[vi + 2]);
             if (nrm && vi + 2 < nrm.length) {
@@ -503,14 +538,27 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
             } else {
               hasAllNormals = false;
             }
+            if (uvs && ti + 1 < uvs.length) {
+              hasAnyUvs = true;
+              rawUvs.push(uvs[ti], uvs[ti + 1]);
+            } else {
+              rawUvs.push(0, 0);
+            }
           }
         }
       } else {
+        const vCount = Math.floor(pts.length / 3);
         for (let i = 0; i < pts.length; i++) rawPositions.push(pts[i]);
         if (nrm && nrm.length === pts.length) {
           for (let i = 0; i < nrm.length; i++) rawNormals.push(nrm[i]);
         } else {
           hasAllNormals = false;
+        }
+        if (uvs && uvs.length >= vCount * 2) {
+          hasAnyUvs = true;
+          for (let i = 0; i < vCount * 2; i++) rawUvs.push(uvs[i]);
+        } else {
+          for (let i = 0; i < vCount * 2; i++) rawUvs.push(0);
         }
       }
 
@@ -523,6 +571,8 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
           baseColor: [baseColor[0] ?? 0.7, baseColor[1] ?? 0.7, baseColor[2] ?? 0.7],
           specular: [specVal, specVal, specVal],
           specularExponent: specExp,
+          ...(mat?.baseColorTextureDataUrl ? { textureDataUrl: mat.baseColorTextureDataUrl } : {}),
+          ...(mat?.baseColorTextureUri ? { textureUri: mat.baseColorTextureUri } : {}),
         });
       }
     }
@@ -530,7 +580,7 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
     const built = buildCanonicalPreviewMesh(
       rawPositions,
       hasAllNormals && rawNormals.length === rawPositions.length ? rawNormals : null,
-      null,
+      hasAnyUvs ? rawUvs : null,
       'gltf',
       submeshes
     );
@@ -539,7 +589,8 @@ export function parseGltfPreviewMesh(bytesOrText, isGlb = false, externalBuffers
       ...built,
       animations: parsed.animations || [],
       nodes: parsed.nodes || [],
-      baseColor: parsed.materials?.[0]?.baseColor || submeshes[0]?.baseColor || [0.7, 0.7, 0.7, 1.0],
+      baseColor: parsed.materials?.[0]?.baseColor ||
+        submeshes[0]?.baseColor || [0.7, 0.7, 0.7, 1.0],
     };
   } catch {
     return null;

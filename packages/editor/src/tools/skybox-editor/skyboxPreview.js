@@ -169,8 +169,8 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
   const shouldPause = () =>
     Boolean(
       (typeof window !== 'undefined' && window.__PIXOS_PLAYTEST_ACTIVE__) ||
-        (typeof document !== 'undefined' && document.hidden) ||
-        (typeof canvas.closest === 'function' && canvas.closest('[hidden]'))
+      (typeof document !== 'undefined' && document.hidden) ||
+      (typeof canvas.closest === 'function' && canvas.closest('[hidden]'))
     );
 
   const render = now => {

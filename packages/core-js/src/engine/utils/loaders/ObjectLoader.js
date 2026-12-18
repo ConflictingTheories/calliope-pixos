@@ -211,7 +211,9 @@ export class ObjectLoader {
       compositeMesh.materialsByIndex = {};
       const singleMat =
         compositeMesh.materialProps ||
-        (Object.keys(materials).length > 0 ? materials[Object.keys(materials)[0]] : { ...fallbackMat });
+        (Object.keys(materials).length > 0
+          ? materials[Object.keys(materials)[0]]
+          : { ...fallbackMat });
       if (!singleMat.glTexture && compositeMesh.texture) {
         singleMat.glTexture = compositeMesh.texture;
       }

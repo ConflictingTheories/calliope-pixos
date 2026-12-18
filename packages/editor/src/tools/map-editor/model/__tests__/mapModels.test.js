@@ -88,14 +88,9 @@ describe('mapModels helpers', () => {
   });
 
   it('parses .obj geometry into canonical Y-up preview buffers matching ModelObject scale & MTL colors', () => {
-    const objText = [
-      'usemtl wood',
-      'v 0 0 0',
-      'v 2 0 0',
-      'v 2 4 0',
-      'v 0 4 0',
-      'f 1 2 3 4',
-    ].join('\n');
+    const objText = ['usemtl wood', 'v 0 0 0', 'v 2 0 0', 'v 2 4 0', 'v 0 4 0', 'f 1 2 3 4'].join(
+      '\n'
+    );
     const mtlText = 'newmtl wood\nKd 0.6 0.4 0.2\n';
 
     const mesh = parseObjPreviewMesh(objText, mtlText);

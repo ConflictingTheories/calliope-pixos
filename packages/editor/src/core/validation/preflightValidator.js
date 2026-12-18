@@ -382,6 +382,73 @@ export async function runPreflightValidation(zipOrFiles) {
     }
   }
 
+  // 2c. SpritzCut (.pxc) Static Directive Validation (@transition & @camera)
+  const VALID_PXC_TRANSITIONS = new Set([
+    'fade',
+    'fade_in',
+    'fade_out',
+    'fade-in',
+    'fade-out',
+    'fadeoutbackdrop',
+    'cross',
+    'swirl',
+    'blur',
+    'iris_in',
+    'iris_out',
+    'diamond_wipe',
+    'pixel_dissolve',
+    'pixelate_dissolve',
+    'curtain',
+    'wipe',
+    'bayer_fade',
+    'iris_wipe',
+    'scanline_wipe',
+    'battle_shatter',
+    'radial_flash',
+    'dimension_crack',
+    'white_out',
+  ]);
+  const VALID_PXC_CAMERA_CMDS = new Set([
+    'shake',
+    'zoom',
+    'pan',
+    'pop',
+    'bind',
+    'follow',
+    'unbind',
+    'focus',
+    'reset',
+    'target',
+    'spline',
+    'rail',
+  ]);
+  for (const path of files) {
+    if (!path.toLowerCase().endsWith('.pxc')) continue;
+    const text = (await reader.readText(path)) || '';
+    const lines = text.split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      const trimmed = line.trim();
+      const transMatch = trimmed.match(/^@transition\s+([a-z0-9_-]+)/i);
+      if (transMatch && !VALID_PXC_TRANSITIONS.has(transMatch[1].toLowerCase())) {
+        issues.push({
+          code: 'unknown-pxc-transition',
+          severity: 'warning',
+          filePath: path,
+          message: `Line ${idx + 1}: Unknown @transition "${transMatch[1]}" will silently fall back to "fade" at runtime.`,
+        });
+      }
+      const camMatch = trimmed.match(/^@camera\s+([a-z0-9_-]+)/i);
+      if (camMatch && !VALID_PXC_CAMERA_CMDS.has(camMatch[1].toLowerCase())) {
+        issues.push({
+          code: 'unknown-pxc-camera',
+          severity: 'warning',
+          filePath: path,
+          message: `Line ${idx + 1}: Unknown @camera subcommand "${camMatch[1]}" is ignored by core-js PxcPlayer.`,
+        });
+      }
+    });
+  }
+
   // 3. ARM Handheld Texture & Memory Budget Checks
   let totalBytes = 0;
   let oversizedTextures = 0;

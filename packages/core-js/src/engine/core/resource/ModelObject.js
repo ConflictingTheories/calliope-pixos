@@ -736,7 +736,8 @@ export default class ModelObject extends Loadable {
           if (hasEmissive) {
             engine.gl.activeTexture((engine.gl.TEXTURE0 ?? 33984) + 4);
             engine.gl.bindTexture(engine.gl.TEXTURE_2D, mat.emissiveTexture);
-            if (rm.shaderProgram.uEmissiveMap) engine.gl.uniform1i(rm.shaderProgram.uEmissiveMap, 4);
+            if (rm.shaderProgram.uEmissiveMap)
+              engine.gl.uniform1i(rm.shaderProgram.uEmissiveMap, 4);
             engine.gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 1.0);
             if (rm.shaderProgram.uEmissiveStrength) {
               engine.gl.uniform1f(rm.shaderProgram.uEmissiveStrength, this.emissiveStrength ?? 1.4);
@@ -840,10 +841,7 @@ export default class ModelObject extends Loadable {
         0.2,
         fp[2] != null ? Number(fp[2]) * uz : this.size.z * (this.scale?.z ?? 1)
       );
-      return new AABB(
-        new Vector(cx - hw, cy - hd, pz),
-        new Vector(cx + hw, cy + hd, pz + h)
-      );
+      return new AABB(new Vector(cx - hw, cy - hd, pz), new Vector(cx + hw, cy + hd, pz + h));
     }
     if (fp && typeof fp === 'object') {
       const [ux, uy, uz] = Array.isArray(this.userScale) ? this.userScale : [1, 1, 1];

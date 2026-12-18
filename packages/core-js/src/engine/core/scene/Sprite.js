@@ -442,7 +442,7 @@ export default class Sprite extends Loadable {
     if (this.vertexTexBuf && this.engine?.renderManager) {
       this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
     }
-  };
+  }
 
   _emitFrameEvent(frameIdx) {
     if (this._lastEventFrame === frameIdx) return;
@@ -524,7 +524,7 @@ export default class Sprite extends Loadable {
       onComplete: typeof opts.onComplete === 'function' ? opts.onComplete : null,
     };
     this.playAnimation('jump');
-  };
+  }
 
   /**
    * Resolves active animation frames & horizontal mirroring for current facing + cameraDir.
@@ -970,7 +970,9 @@ export default class Sprite extends Loadable {
             swayWeight: this.swayWeight || 0,
             ...(spriteScale ? { scale: spriteScale } : {}),
             sampler: 1.0,
-            ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: IDENTITY_COLOR_MULT }),
+            ...(needsMult
+              ? { colorMultiplier: combined }
+              : { colorMultiplier: IDENTITY_COLOR_MULT }),
           });
           gl.depthMask(!firstDrawn);
           gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
@@ -1166,7 +1168,7 @@ export default class Sprite extends Loadable {
         this.animFrame = 0;
       }
     }
-  };
+  }
 
   /**
    * Sets a state string on this sprite (e.g. 'open', 'opened', 'closed').
@@ -1509,7 +1511,7 @@ export default class Sprite extends Loadable {
         this.speech.loadImage();
       }
     }
-  };
+  }
 
   /**
    * Text to Speech output
@@ -1528,15 +1530,26 @@ export default class Sprite extends Loadable {
     const speech = this.voice;
     if (!speech) return;
     const voices = window.speechSynthesis.getVoices?.() ?? [];
-    const langPrefix = String(lang || 'en').toLowerCase().split('-')[0];
-    const langVoices = voices.filter(v => String(v?.lang || '').toLowerCase().startsWith(langPrefix));
+    const langPrefix = String(lang || 'en')
+      .toLowerCase()
+      .split('-')[0];
+    const langVoices = voices.filter(v =>
+      String(v?.lang || '')
+        .toLowerCase()
+        .startsWith(langPrefix)
+    );
     const pool = langVoices.length > 0 ? langVoices : voices;
     let resolvedVoice = voice;
     if (!resolvedVoice && pool.length > 0) {
       if (this.gender === 'male') {
-        resolvedVoice = pool.find(v => /\b(male|david|daniel|alex|fred|mark|james)\b/i.test(v.name || '')) || pool[0];
+        resolvedVoice =
+          pool.find(v => /\b(male|david|daniel|alex|fred|mark|james)\b/i.test(v.name || '')) ||
+          pool[0];
       } else if (this.gender === 'female') {
-        resolvedVoice = pool.find(v => /\b(female|samantha|victoria|zira|karen|kate|aria)\b/i.test(v.name || '')) || pool[0];
+        resolvedVoice =
+          pool.find(v =>
+            /\b(female|samantha|victoria|zira|karen|kate|aria)\b/i.test(v.name || '')
+          ) || pool[0];
       } else {
         resolvedVoice = pool[0];
       }

@@ -15,7 +15,27 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { InputNumber, Button, Message, SelectPicker, Input } from '@pixospritz/ui';
+import {
+  Copy,
+  Film,
+  Flame,
+  Footprints,
+  Lightbulb,
+  Puzzle,
+  Redo2,
+  Save,
+  Sparkles,
+  Undo2,
+  X,
+} from 'lucide-react';
+import {
+  InputNumber,
+  Button,
+  Message,
+  SelectPicker,
+  Input,
+  ToolInspectorLayout,
+} from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
@@ -32,6 +52,18 @@ import {
   LAYER_FLAG_PRESETS,
 } from './TileEditorPreviews.jsx';
 import './TileEditor.css';
+
+const FOOTSTEP_SURFACE_OPTIONS = [
+  { value: '', label: 'Default (auto)' },
+  { value: 'stone', label: 'Stone' },
+  { value: 'grass', label: 'Grass' },
+  { value: 'wood', label: 'Wood' },
+  { value: 'water', label: 'Water' },
+  { value: 'metal', label: 'Metal' },
+  { value: 'sand', label: 'Sand' },
+  { value: 'snow', label: 'Snow' },
+  { value: 'carpet', label: 'Carpet' },
+];
 
 /**
  * Remap a multi-selection across a tile rename. Pure helper so the
@@ -219,9 +251,49 @@ function TileEditor({
     }
   }, [geometryContent]);
 
-  // Get current tile's components
+  // Get current tile's components and per-tile surface/material metadata
   const selectedTileArray = selectedTileName ? tiles[selectedTileName] : null;
   const components = selectedTileArray ? parseTileComponents(selectedTileArray) : [];
+  const selectedTileProps = selectedTileName
+    ? tileMeta?.tileProperties?.[selectedTileName] || {}
+    : {};
+
+  const updateTileProperty = useCallback(
+    (field, value) => {
+      if (!selectedTileName) return;
+      const beforeMeta = tileMeta;
+      const existingProps = { ...(beforeMeta.tileProperties || {}) };
+      const currentEntry = { ...(existingProps[selectedTileName] || {}) };
+      const normalized = typeof value === 'string' ? value.trim() : value;
+      if (!normalized) {
+        delete currentEntry[field];
+      } else {
+        currentEntry[field] = normalized;
+      }
+      if (Object.keys(currentEntry).length === 0) {
+        delete existingProps[selectedTileName];
+      } else {
+        existingProps[selectedTileName] = currentEntry;
+      }
+      const afterMeta = { ...beforeMeta };
+      if (Object.keys(existingProps).length === 0) {
+        delete afterMeta.tileProperties;
+      } else {
+        afterMeta.tileProperties = existingProps;
+      }
+      setTileMeta(afterMeta);
+      pushHistory(
+        `Edit ${selectedTileName} ${field}`,
+        () => setTileMeta(beforeMeta),
+        () => setTileMeta(afterMeta),
+        {
+          coalesceKey: `tile:${selectedTileName}:prop:${field}`,
+          coalesce: coalesceTileEdit,
+        }
+      );
+    },
+    [selectedTileName, tileMeta, pushHistory]
+  );
 
   // Update a component (layer edit). Undoable; rapid edits of the same
   // field coalesce into one undo step via coalesceTileEdit.
@@ -812,970 +884,810 @@ function TileEditor({
   }));
 
   return (
-    <div
-      ref={rootRef}
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        overflow: 'hidden',
-        background: 'var(--color-bg-base)',
-      }}
-    >
+    <div ref={rootRef} className="tile-editor">
       <ConfirmDialog />
-      {/* Left panel - Tile list */}
-      <div
-        style={{
-          width: '240px',
-          minWidth: '240px',
-          borderRight: '1px solid var(--color-border-default)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          background: 'var(--color-bg-secondary)',
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '12px',
-            borderBottom: '1px solid var(--color-border-subtle)',
-          }}
-        >
-          <h4
-            style={{
-              margin: '0 0 10px 0',
-              color: 'var(--color-text-primary)',
-              fontSize: '14px',
-              fontWeight: 600,
-            }}
-          >
-            🧩 Tiles ({Object.keys(tiles).length})
-          </h4>
-          {/* Search */}
-          <Input
-            size="xs"
-            placeholder="🔍 Search tiles..."
-            value={searchFilter}
-            onChange={e => setSearchFilter(e.target.value)}
-            style={{ marginBottom: '8px' }}
-          />
-          {/* Add new */}
-          <div style={{ display: 'flex', gap: '6px' }}>
-            <Input
-              value={newTileName}
-              onChange={e => setNewTileName(e.target.value)}
-              placeholder="NEW_TILE"
-              size="xs"
-              style={{ flex: 1 }}
-              onKeyDown={e => e.key === 'Enter' && addTile()}
-            />
-            <Button appearance="primary" size="xs" onClick={addTile}>
-              +
-            </Button>
-          </div>
-          {missingAtlasTextures.length > 0 && (
-            <Button
-              size="xs"
-              appearance="subtle"
-              block
-              onClick={generateTilesFromAtlas}
-              style={{ marginTop: '6px' }}
-              title="Create default tiles for every atlas texture not yet in tiles.json"
-            >
-              ✨ Generate {missingAtlasTextures.length} from Atlas
-            </Button>
-          )}
-        </div>
-
-        {/* Tile list */}
-        <div style={{ flex: 1, overflow: 'auto', padding: '8px' }}>
-          {tileNames
-            .filter(n => !searchFilter || n.toLowerCase().includes(searchFilter.toLowerCase()))
-            .map(name => {
-              const tileArr = tiles[name];
-              const compCount = parseTileComponents(tileArr || []).length;
-              const fullIndex = tileNames.indexOf(name);
-              const isSelected = selectedTileNames.includes(name);
-
-              return (
-                <div
-                  key={name}
-                  onClick={e => handleTileClick(name, fullIndex, e)}
-                  style={{
-                    padding: '10px',
-                    marginBottom: '4px',
-                    background: isSelected
-                      ? 'var(--color-bg-active, var(--color-border-default))'
-                      : 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
-                    border: `1px solid ${isSelected ? 'var(--color-brand-secondary, rgba(125,211,252,0.5))' : 'transparent'}`,
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                    }}
+      <ToolInspectorLayout
+        stage={
+          <div className="tile-editor__body">
+            {/* Left panel - Tile list */}
+            <div className="tile-editor__sidebar">
+              {/* Header */}
+              <div className="tile-editor__sidebar-header">
+                <h4 className="tile-editor__sidebar-title">
+                  <Puzzle size={14} aria-hidden="true" /> Tiles ({Object.keys(tiles).length})
+                </h4>
+                {/* Search */}
+                <Input
+                  size="xs"
+                  placeholder="Search tiles..."
+                  value={searchFilter}
+                  onChange={e => setSearchFilter(e.target.value)}
+                  className="tile-editor__search"
+                />
+                {/* Add new */}
+                <div className="tile-editor__add-row">
+                  <Input
+                    value={newTileName}
+                    onChange={e => setNewTileName(e.target.value)}
+                    placeholder="NEW_TILE"
+                    size="xs"
+                    className="ps-flex-1"
+                    onKeyDown={e => e.key === 'Enter' && addTile()}
+                  />
+                  <Button appearance="primary" size="xs" onClick={addTile}>
+                    +
+                  </Button>
+                </div>
+                {missingAtlasTextures.length > 0 && (
+                  <Button
+                    size="xs"
+                    appearance="subtle"
+                    block
+                    onClick={generateTilesFromAtlas}
+                    className="tile-editor__gen-btn"
+                    title="Create default tiles for every atlas texture not yet in tiles.json"
                   >
-                    {renamingTile === name ? (
-                      <Input
-                        value={renameValue}
-                        onChange={e => setRenameValue(e.target.value)}
-                        size="xs"
-                        autoFocus
-                        onBlur={() => renameTile(name)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') renameTile(name);
-                          if (e.key === 'Escape') setRenamingTile(null);
-                        }}
-                        onClick={e => e.stopPropagation()}
-                        style={{ width: '120px' }}
-                      />
-                    ) : (
+                    <Sparkles size={12} aria-hidden="true" /> Generate {missingAtlasTextures.length}{' '}
+                    from Atlas
+                  </Button>
+                )}
+              </div>
+
+              {/* Tile list */}
+              <div className="tile-editor__list">
+                {tileNames
+                  .filter(
+                    n => !searchFilter || n.toLowerCase().includes(searchFilter.toLowerCase())
+                  )
+                  .map(name => {
+                    const tileArr = tiles[name];
+                    const compCount = parseTileComponents(tileArr || []).length;
+                    const fullIndex = tileNames.indexOf(name);
+                    const isSelected = selectedTileNames.includes(name);
+
+                    return (
                       <div
-                        onDoubleClick={e => {
-                          e.stopPropagation();
-                          setRenamingTile(name);
-                          setRenameValue(name);
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
                         }}
-                        style={{
-                          flex: 1,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          minWidth: 0,
-                        }}
+                        key={name}
+                        onClick={e => handleTileClick(name, fullIndex, e)}
+                        className={`tile-editor__row${isSelected ? ' tile-editor__row--selected' : ''}`}
                       >
-                        <TileRowThumb
-                          atlasImage={atlasImage}
-                          tilesetData={tilesetData}
-                          textureName={parseTileComponents(tileArr || [])[0]?.texture}
-                        />
-                        <div style={{ minWidth: 0 }}>
-                          <div
-                            style={{
-                              color: 'var(--color-text-primary)',
-                              fontSize: '12px',
-                              fontWeight: 500,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {name}
-                          </div>
-                          <div style={{ color: 'var(--color-text-tertiary)', fontSize: '10px' }}>
-                            {compCount} layer{compCount !== 1 ? 's' : ''}
+                        <div className="tile-editor__row-inner">
+                          {renamingTile === name ? (
+                            <Input
+                              value={renameValue}
+                              onChange={e => setRenameValue(e.target.value)}
+                              size="xs"
+                              autoFocus
+                              onBlur={() => renameTile(name)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') renameTile(name);
+                                if (e.key === 'Escape') setRenamingTile(null);
+                              }}
+                              onClick={e => e.stopPropagation()}
+                              style={{ width: '120px' }}
+                            />
+                          ) : (
+                            <div
+                              onDoubleClick={e => {
+                                e.stopPropagation();
+                                setRenamingTile(name);
+                                setRenameValue(name);
+                              }}
+                              className="tile-editor__row-main"
+                            >
+                              <TileRowThumb
+                                atlasImage={atlasImage}
+                                tilesetData={tilesetData}
+                                textureName={parseTileComponents(tileArr || [])[0]?.texture}
+                              />
+                              <div className="tile-editor__row-text">
+                                <div className="tile-editor__row-name">{name}</div>
+                                <div className="tile-editor__row-meta">
+                                  {compCount} layer{compCount !== 1 ? 's' : ''}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                          <div className="tile-editor__row-actions">
+                            <Button
+                              size="xs"
+                              onClick={e => {
+                                e.stopPropagation();
+                                duplicateTile(name);
+                              }}
+                              title="Duplicate"
+                              aria-label={`Duplicate ${name}`}
+                            >
+                              <Copy size={12} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              size="xs"
+                              appearance="primary"
+                              color="red"
+                              onClick={e => {
+                                e.stopPropagation();
+                                deleteTile(name);
+                              }}
+                              title="Delete"
+                              aria-label={`Delete ${name}`}
+                            >
+                              <X size={12} aria-hidden="true" />
+                            </Button>
                           </div>
                         </div>
                       </div>
-                    )}
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      <Button
-                        size="xs"
-                        onClick={e => {
-                          e.stopPropagation();
-                          duplicateTile(name);
-                        }}
-                        title="Duplicate"
-                      >
-                        ⧉
-                      </Button>
-                      <Button
-                        size="xs"
-                        appearance="primary"
-                        color="red"
-                        onClick={e => {
-                          e.stopPropagation();
-                          deleteTile(name);
-                        }}
-                        title="Delete"
-                      >
-                        ✕
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-          {tileNames.length === 0 && (
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '20px',
-                color: 'var(--color-text-tertiary)',
-                fontSize: '12px',
-              }}
-            >
-              No tiles defined.
-            </div>
-          )}
-        </div>
-
-        {/* Undo/redo + save */}
-        <div style={{ padding: '12px', borderTop: '1px solid var(--color-border-subtle)' }}>
-          <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
-            <Button
-              size="xs"
-              onClick={undo}
-              disabled={!canUndo}
-              title="Undo (Ctrl+Z)"
-              style={{ flex: 1 }}
-            >
-              ↩ Undo
-            </Button>
-            <Button
-              size="xs"
-              onClick={redo}
-              disabled={!canRedo}
-              title="Redo (Ctrl+Shift+Z)"
-              style={{ flex: 1 }}
-            >
-              ↪ Redo
-            </Button>
-          </div>
-          <Button appearance="primary" block onClick={handleSave}>
-            💾 Save Tiles
-          </Button>
-        </div>
-      </div>
-
-      {/* Main panel */}
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          minWidth: 0,
-        }}
-      >
-        {error && (
-          <div style={{ padding: '8px 12px', flexShrink: 0 }}>
-            <Message type="error" description={error} closable onClose={() => setError(null)} />
-          </div>
-        )}
-
-        {selectedTileName && selectedTileArray ? (
-          <>
-            {/* Header with preview */}
-            <div
-              style={{
-                padding: '16px',
-                borderBottom: '1px solid var(--color-border-subtle)',
-                display: 'flex',
-                gap: '20px',
-                alignItems: 'flex-start',
-                flexShrink: 0,
-                background: 'var(--color-bg-elevated)',
-              }}
-            >
-              {/* Preview */}
-              <TilePreview
-                components={components}
-                geometryData={geometryData}
-                tilesetData={tilesetData}
-                atlasImage={atlasImage}
-                activeLayerIndex={isolatedLayerIdx}
-              />
-
-              {/* Info */}
-              <div className="ps-flex-1">
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    flexWrap: 'wrap',
-                    marginBottom: '8px',
-                  }}
-                >
-                  <h4
-                    style={{
-                      margin: 0,
-                      color: 'var(--color-text-primary)',
-                      fontSize: '18px',
-                    }}
-                  >
-                    {selectedTileName}
-                    {selectedTileNames.length > 1 && (
-                      <span
-                        style={{
-                          fontSize: '12px',
-                          color: 'var(--color-text-secondary)',
-                          marginLeft: '8px',
-                        }}
-                      >
-                        +{selectedTileNames.length - 1} more
-                      </span>
-                    )}
-                    <Button
-                      size="xs"
-                      onClick={() => {
-                        if (!showJson) {
-                          setJsonText(
-                            JSON.stringify({ [selectedTileName]: tiles[selectedTileName] }, null, 2)
-                          );
-                          setJsonError(null);
-                        }
-                        setShowJson(!showJson);
-                      }}
-                      style={{ marginLeft: '12px' }}
-                    >
-                      {showJson ? 'Visual' : 'JSON'}
-                    </Button>
-                  </h4>
-                  <TilesetSiblingSwitcher
-                    active="tiles"
-                    siblingLinks={siblingLinks}
-                    onOpenSibling={onOpenSibling}
-                  />
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                    marginBottom: '8px',
-                  }}
-                >
-                  {components.map((comp, idx) => {
-                    const isIso = isolatedLayerIdx === idx;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setIsolatedLayerIdx(isIso ? null : idx)}
-                        title={isIso ? 'Show all layers' : `Isolate Layer ${idx + 1} in 3D preview`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '2px 7px',
-                          borderRadius: '999px',
-                          fontSize: '11px',
-                          cursor: 'pointer',
-                          background: isIso
-                            ? 'var(--color-brand-secondary-muted, rgba(56,189,248,0.18))'
-                            : 'var(--color-bg-secondary)',
-                          border: isIso
-                            ? '1px solid var(--color-brand-secondary, #38bdf8)'
-                            : '1px solid var(--color-border-subtle)',
-                          color: 'var(--color-text-secondary)',
-                        }}
-                      >
-                        <strong style={{ color: 'var(--color-text-primary)' }}>L{idx + 1}</strong>
-                        <span>{comp.geometry || '—'}</span>
-                        <span style={{ opacity: 0.5 }}>·</span>
-                        <span>{comp.texture || '—'}</span>
-                        <span style={{ opacity: 0.65 }}>Z {comp.zOffset ?? 0}</span>
-                      </button>
                     );
                   })}
-                  {isolatedLayerIdx !== null && (
-                    <button
-                      type="button"
-                      onClick={() => setIsolatedLayerIdx(null)}
-                      style={{
-                        padding: '2px 7px',
-                        borderRadius: '999px',
-                        fontSize: '10px',
-                        cursor: 'pointer',
-                        background: 'transparent',
-                        border: '1px dashed var(--color-border-strong)',
-                        color: 'var(--color-text-secondary)',
-                      }}
-                    >
-                      Show All
-                    </button>
-                  )}
-                </div>
-                {/* Effective resolved traits inherited from Geometry + Tileset */}
-                {(() => {
-                  const badges = [];
-                  if (tileMeta?.extends) {
-                    badges.push({ label: `extends: ${tileMeta.extends}`, tone: 'muted' });
-                  }
-                  const baseGeo = geometryData?.[components[0]?.geometry];
-                  if (baseGeo) {
-                    const t = baseGeo.type ?? 0;
-                    const walkLabel =
-                      t === 15 ? 'Walkable (All)' : t === 0 ? 'Blocked (Solid)' : `Walk mask ${t}`;
-                    badges.push({ label: walkLabel, tone: t === 0 ? 'warn' : 'ok' });
-                    if (Array.isArray(baseGeo.walkPoly) && baseGeo.walkPoly.length > 0) {
-                      badges.push({
-                        label: `walkPoly (${baseGeo.walkPoly.length} tri)`,
-                        tone: 'info',
-                      });
-                    }
-                  }
-                  const seenTex = new Set(components.map(c => c.texture).filter(Boolean));
-                  for (const tex of seenTex) {
-                    if (tilesetData?.emissive?.[tex])
-                      badges.push({ label: `✨ Emissive (${tex})`, tone: 'info' });
-                    if (tilesetData?.tileLights?.[tex])
-                      badges.push({ label: `💡 Light (${tex})`, tone: 'info' });
-                    if (tilesetData?.tileEmitters?.[tex])
-                      badges.push({ label: `🔥 Emitter (${tex})`, tone: 'info' });
-                    if (tilesetData?.animations?.[tex])
-                      badges.push({ label: `🎞️ Animated (${tex})`, tone: 'info' });
-                    if (tilesetData?.sideTextures?.[tex])
-                      badges.push({
-                        label: `Side: ${tilesetData.sideTextures[tex]}`,
-                        tone: 'muted',
-                      });
-                    const flags = tilesetData?.tileMetadata?.[tex]?.flags || {};
-                    for (const [fk, fv] of Object.entries(flags)) {
-                      if (fv) badges.push({ label: `flag:${fk}`, tone: 'warn' });
-                    }
-                  }
-                  if (badges.length === 0) return null;
-                  return (
-                    <div
-                      aria-label="Inherited engine properties"
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '5px',
-                        marginBottom: '10px',
-                      }}
-                    >
-                      {badges.map((b, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            fontSize: '10px',
-                            padding: '1px 6px',
-                            borderRadius: '4px',
-                            background:
-                              b.tone === 'ok'
-                                ? 'rgba(34,197,94,0.14)'
-                                : b.tone === 'warn'
-                                  ? 'rgba(245,158,11,0.14)'
-                                  : b.tone === 'info'
-                                    ? 'rgba(56,189,248,0.14)'
-                                    : 'rgba(148,163,184,0.14)',
-                            color:
-                              b.tone === 'ok'
-                                ? '#4ade80'
-                                : b.tone === 'warn'
-                                  ? '#fbbf24'
-                                  : b.tone === 'info'
-                                    ? '#7dd3fc'
-                                    : 'var(--color-text-secondary)',
-                          }}
-                        >
-                          {b.label}
-                        </span>
-                      ))}
-                    </div>
-                  );
-                })()}
-                <div
-                  style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
-                >
-                  <Button appearance="primary" size="sm" onClick={addComponent}>
-                    + Add Layer
-                  </Button>
-                  <span
-                    style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginLeft: 4 }}
-                  >
-                    Presets:
-                  </span>
-                  {[
-                    { id: 'floor', label: 'Floor' },
-                    { id: 'raised', label: 'Raised (+1)' },
-                    { id: 'wall_cap', label: 'Wall + Cap' },
-                    { id: 'stack', label: '2-Tier Stack' },
-                  ].map(preset => (
-                    <Button
-                      key={preset.id}
-                      size="xs"
-                      appearance="subtle"
-                      onClick={() => applyPreset(preset.id)}
-                      title={`Compose ${preset.label} stack from tileset geometry & textures`}
-                    >
-                      {preset.label}
-                    </Button>
-                  ))}
-                </div>
-                {!geometryContent && (
-                  <div
-                    style={{ color: 'var(--color-warning)', fontSize: '10px', marginTop: '10px' }}
-                  >
-                    ⚠ Load geometry.json from same folder for better preview & dropdowns
-                  </div>
+
+                {tileNames.length === 0 && (
+                  <div className="tile-editor__list-empty">No tiles defined.</div>
                 )}
+              </div>
+
+              {/* Undo/redo + save */}
+              <div className="tile-editor__sidebar-footer">
+                <div className="tile-editor__footer-undo">
+                  <Button
+                    size="xs"
+                    onClick={undo}
+                    disabled={!canUndo}
+                    title="Undo (Ctrl+Z)"
+                    className="ps-flex-1"
+                  >
+                    <Undo2 size={12} aria-hidden="true" /> Undo
+                  </Button>
+                  <Button
+                    size="xs"
+                    onClick={redo}
+                    disabled={!canRedo}
+                    title="Redo (Ctrl+Shift+Z)"
+                    className="ps-flex-1"
+                  >
+                    <Redo2 size={12} aria-hidden="true" /> Redo
+                  </Button>
+                </div>
+                <Button appearance="primary" block onClick={handleSave}>
+                  <Save size={13} aria-hidden="true" /> Save Tiles
+                </Button>
               </div>
             </div>
 
-            {/* Layers section */}
-            <div style={{ flex: 1, overflow: 'auto', padding: '16px', minHeight: 0 }}>
-              {showJson ? (
-                <div
-                  style={{ display: 'flex', flexDirection: 'column', gap: '8px', height: '100%' }}
-                >
-                  <textarea
-                    value={jsonText}
-                    onChange={e => {
-                      setJsonText(e.target.value);
-                      try {
-                        JSON.parse(e.target.value);
-                        setJsonError(null);
-                      } catch (err) {
-                        setJsonError('Invalid JSON: ' + err.message);
-                      }
-                    }}
-                    style={{
-                      flex: 1,
-                      minHeight: '300px',
-                      background: 'var(--color-bg-base)',
-                      color: 'var(--color-text-primary)',
-                      border: '1px solid var(--color-border-default)',
-                      borderRadius: '6px',
-                      padding: '12px',
-                      fontFamily: 'monospace',
-                      fontSize: '12px',
-                      resize: 'vertical',
-                    }}
-                    spellCheck={false}
+            {/* Main panel */}
+            <div className="tile-editor__main">
+              {error && (
+                <div className="tile-editor__error-wrap">
+                  <Message
+                    type="error"
+                    description={error}
+                    closable
+                    onClose={() => setError(null)}
                   />
-                  {jsonError && (
-                    <div style={{ color: 'var(--color-error)', fontSize: '12px' }}>{jsonError}</div>
-                  )}
-                  <Button
-                    appearance="primary"
-                    onClick={() => {
-                      if (jsonError) return;
-                      try {
-                        const obj = JSON.parse(jsonText);
-                        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-                          throw new Error('JSON must be an object of named tiles');
-                        }
-                        const names = Object.keys(obj);
-                        if (names.length === 0) throw new Error('Empty object');
-                        for (const key of names) {
-                          const val = obj[key];
-                          if (!Array.isArray(val) && (!val || typeof val !== 'object')) {
-                            throw new Error(`Tile "${key}" must be an array or object`);
-                          }
-                        }
-                        // Apply ALL pasted tiles, not just the first one. Pasted
-                        // keys overwrite existing ones so re-applying the same
-                        // JSON is idempotent.
-                        const beforeTiles = tiles;
-                        const beforeNames = tileNames;
-                        const selBefore = captureSelection();
-                        const newTiles = { ...tiles, ...obj };
-                        // Keep the name list in sync without duplicate entries
-                        const seenNames = new Set(tileNames);
-                        const afterNames = [...tileNames, ...names.filter(n => !seenNames.has(n))];
-                        setTiles(newTiles);
-                        setTileNames(afterNames);
-                        // Never leave selection pointing at a nonexistent tile:
-                        // keep the current selection if it still exists,
-                        // otherwise select the first pasted tile.
-                        let selAfter = selBefore;
-                        if (!selectedTileName || !(selectedTileName in newTiles)) {
-                          selAfter = { name: names[0], names: [names[0]] };
-                          applySelection(selAfter);
-                        }
-                        setJsonError(null);
-                        setShowJson(false);
-                        pushHistory(
-                          'Apply JSON paste',
-                          () => {
-                            setTiles(beforeTiles);
-                            setTileNames(beforeNames);
-                            applySelection(selBefore);
-                          },
-                          () => {
-                            setTiles(newTiles);
-                            setTileNames(afterNames);
-                            applySelection(selAfter);
-                          }
-                        );
-                      } catch (err) {
-                        setJsonError('Cannot apply: ' + err.message);
-                      }
-                    }}
-                    disabled={!!jsonError}
-                  >
-                    Apply JSON
-                  </Button>
                 </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {components.map((comp, compIdx) => (
-                    <div
-                      key={compIdx}
-                      style={{
-                        background: 'var(--color-bg-secondary)',
-                        border: '1px solid var(--color-border-subtle)',
-                        borderRadius: '8px',
-                        padding: '14px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginBottom: '12px',
-                        }}
-                      >
-                        <span
-                          style={{
-                            color: 'var(--color-text-secondary)',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          Layer {compIdx + 1}
-                        </span>
-                        <div style={{ display: 'flex', gap: '4px' }}>
-                          <Button
-                            size="xs"
-                            appearance="ghost"
-                            disabled={compIdx === 0}
-                            onClick={() => moveComponent(compIdx, -1)}
-                            title="Move layer down"
-                          >
-                            ↑
-                          </Button>
-                          <Button
-                            size="xs"
-                            appearance="ghost"
-                            disabled={compIdx === components.length - 1}
-                            onClick={() => moveComponent(compIdx, 1)}
-                            title="Move layer up"
-                          >
-                            ↓
-                          </Button>
-                          <Button
-                            size="xs"
-                            appearance="ghost"
-                            onClick={() => duplicateComponent(compIdx)}
-                            title="Duplicate layer at Z+1"
-                          >
-                            ⧉
-                          </Button>
-                          <Button
-                            size="xs"
-                            appearance="primary"
-                            color="red"
-                            onClick={() => removeComponent(compIdx)}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      </div>
+              )}
 
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                          gap: '12px',
-                        }}
-                      >
-                        {/* Geometry selector */}
-                        <div>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              marginBottom: '4px',
+              {selectedTileName && selectedTileArray ? (
+                <>
+                  {/* Header with preview */}
+                  <div className="tile-editor__hero">
+                    {/* Preview */}
+                    <TilePreview
+                      components={components}
+                      geometryData={geometryData}
+                      tilesetData={tilesetData}
+                      atlasImage={atlasImage}
+                      activeLayerIndex={isolatedLayerIdx}
+                    />
+
+                    {/* Info */}
+                    <div className="ps-flex-1">
+                      <div className="tile-editor__hero-head">
+                        <h4 className="tile-editor__hero-title">
+                          {selectedTileName}
+                          {selectedTileNames.length > 1 && (
+                            <span className="tile-editor__hero-more">
+                              +{selectedTileNames.length - 1} more
+                            </span>
+                          )}
+                          <Button
+                            size="xs"
+                            onClick={() => {
+                              if (!showJson) {
+                                setJsonText(
+                                  JSON.stringify(
+                                    { [selectedTileName]: tiles[selectedTileName] },
+                                    null,
+                                    2
+                                  )
+                                );
+                                setJsonError(null);
+                              }
+                              setShowJson(!showJson);
                             }}
+                            className="tile-editor__json-toggle"
                           >
-                            <label
-                              style={{
-                                color: 'var(--color-text-secondary)',
-                                fontSize: '11px',
-                                fontWeight: 500,
-                              }}
+                            {showJson ? 'Visual' : 'JSON'}
+                          </Button>
+                        </h4>
+                        <TilesetSiblingSwitcher
+                          active="tiles"
+                          siblingLinks={siblingLinks}
+                          onOpenSibling={onOpenSibling}
+                        />
+                      </div>
+                      <div className="tile-editor__hero-chips">
+                        {components.map((comp, idx) => {
+                          const isIso = isolatedLayerIdx === idx;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setIsolatedLayerIdx(isIso ? null : idx)}
+                              title={
+                                isIso ? 'Show all layers' : `Isolate Layer ${idx + 1} in 3D preview`
+                              }
+                              className={`tile-editor__layer-chip${isIso ? ' tile-editor__layer-chip--active' : ''}`}
                             >
-                              Geometry
-                            </label>
-                            {onOpenSibling &&
-                              siblingLinks?.find(l => l.id === 'geometry')?.path && (
+                              <strong>L{idx + 1}</strong>
+                              <span>{comp.geometry || '—'}</span>
+                              <span>·</span>
+                              <span>{comp.texture || '—'}</span>
+                              <span>Z {comp.zOffset ?? 0}</span>
+                            </button>
+                          );
+                        })}
+                        {isolatedLayerIdx !== null && (
+                          <button
+                            type="button"
+                            onClick={() => setIsolatedLayerIdx(null)}
+                            className="tile-editor__layer-chip-all"
+                          >
+                            Show All
+                          </button>
+                        )}
+                      </div>
+                      {/* Effective resolved traits inherited from Geometry + Tileset */}
+                      {(() => {
+                        const badges = [];
+                        if (tileMeta?.extends) {
+                          badges.push({ label: `extends: ${tileMeta.extends}`, tone: 'muted' });
+                        }
+                        const baseGeo = geometryData?.[components[0]?.geometry];
+                        if (baseGeo) {
+                          const t = baseGeo.type ?? 0;
+                          const walkLabel =
+                            t === 15
+                              ? 'Walkable (All)'
+                              : t === 0
+                                ? 'Blocked (Solid)'
+                                : `Walk mask ${t}`;
+                          badges.push({ label: walkLabel, tone: t === 0 ? 'warn' : 'ok' });
+                          if (Array.isArray(baseGeo.walkPoly) && baseGeo.walkPoly.length > 0) {
+                            badges.push({
+                              label: `walkPoly (${baseGeo.walkPoly.length} tri)`,
+                              tone: 'info',
+                            });
+                          }
+                        }
+                        if (selectedTileProps.footstepSurface) {
+                          badges.push({
+                            label: `Surface: ${selectedTileProps.footstepSurface}`,
+                            icon: <Footprints size={10} aria-hidden="true" />,
+                            tone: 'ok',
+                          });
+                        }
+                        if (selectedTileProps.normalMapSrc) {
+                          badges.push({ label: 'Normal Map', tone: 'info' });
+                        }
+                        if (selectedTileProps.emissiveMapSrc) {
+                          badges.push({
+                            label: 'Emissive Map',
+                            icon: <Sparkles size={10} aria-hidden="true" />,
+                            tone: 'info',
+                          });
+                        }
+                        const seenTex = new Set(components.map(c => c.texture).filter(Boolean));
+                        for (const tex of seenTex) {
+                          if (tilesetData?.emissive?.[tex])
+                            badges.push({
+                              label: `Emissive (${tex})`,
+                              icon: <Sparkles size={10} aria-hidden="true" />,
+                              tone: 'info',
+                            });
+                          if (tilesetData?.tileLights?.[tex])
+                            badges.push({
+                              label: `Light (${tex})`,
+                              icon: <Lightbulb size={10} aria-hidden="true" />,
+                              tone: 'info',
+                            });
+                          if (tilesetData?.tileEmitters?.[tex])
+                            badges.push({
+                              label: `Emitter (${tex})`,
+                              icon: <Flame size={10} aria-hidden="true" />,
+                              tone: 'info',
+                            });
+                          if (tilesetData?.animations?.[tex])
+                            badges.push({
+                              label: `Animated (${tex})`,
+                              icon: <Film size={10} aria-hidden="true" />,
+                              tone: 'info',
+                            });
+                          if (tilesetData?.sideTextures?.[tex])
+                            badges.push({
+                              label: `Side: ${tilesetData.sideTextures[tex]}`,
+                              tone: 'muted',
+                            });
+                          const flags = tilesetData?.tileMetadata?.[tex]?.flags || {};
+                          for (const [fk, fv] of Object.entries(flags)) {
+                            if (fv) badges.push({ label: `flag:${fk}`, tone: 'warn' });
+                          }
+                        }
+                        if (badges.length === 0) return null;
+                        return (
+                          <div
+                            aria-label="Inherited engine properties"
+                            className="tile-editor__traits"
+                          >
+                            {badges.map((b, i) => (
+                              <span
+                                key={i}
+                                className={`tile-editor__trait${b.tone && b.tone !== 'muted' ? ` tile-editor__trait--${b.tone}` : ''}`}
+                              >
+                                {b.icon}
+                                {b.label}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                      <div className="tile-editor__presets">
+                        <Button appearance="primary" size="sm" onClick={addComponent}>
+                          + Add Layer
+                        </Button>
+                        <span className="tile-editor__presets-label">Presets:</span>
+                        {[
+                          { id: 'floor', label: 'Floor' },
+                          { id: 'raised', label: 'Raised (+1)' },
+                          { id: 'wall_cap', label: 'Wall + Cap' },
+                          { id: 'stack', label: '2-Tier Stack' },
+                        ].map(preset => (
+                          <Button
+                            key={preset.id}
+                            size="xs"
+                            appearance="subtle"
+                            onClick={() => applyPreset(preset.id)}
+                            title={`Compose ${preset.label} stack from tileset geometry & textures`}
+                          >
+                            {preset.label}
+                          </Button>
+                        ))}
+                      </div>
+                      {!geometryContent && (
+                        <div className="tile-editor__geom-warn">
+                          Load geometry.json from same folder for better preview &amp; dropdowns
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Layers section */}
+                  <div className="tile-editor__layers-wrap">
+                    {showJson ? (
+                      <div className="tile-editor__json-wrap">
+                        <textarea
+                          value={jsonText}
+                          onChange={e => {
+                            setJsonText(e.target.value);
+                            try {
+                              JSON.parse(e.target.value);
+                              setJsonError(null);
+                            } catch (err) {
+                              setJsonError('Invalid JSON: ' + err.message);
+                            }
+                          }}
+                          className="tile-editor__json-area"
+                          spellCheck={false}
+                        />
+                        {jsonError && <div className="tile-editor__json-err">{jsonError}</div>}
+                        <Button
+                          appearance="primary"
+                          onClick={() => {
+                            if (jsonError) return;
+                            try {
+                              const obj = JSON.parse(jsonText);
+                              if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+                                throw new Error('JSON must be an object of named tiles');
+                              }
+                              const names = Object.keys(obj);
+                              if (names.length === 0) throw new Error('Empty object');
+                              for (const key of names) {
+                                const val = obj[key];
+                                if (!Array.isArray(val) && (!val || typeof val !== 'object')) {
+                                  throw new Error(`Tile "${key}" must be an array or object`);
+                                }
+                              }
+                              // Apply ALL pasted tiles, not just the first one. Pasted
+                              // keys overwrite existing ones so re-applying the same
+                              // JSON is idempotent.
+                              const beforeTiles = tiles;
+                              const beforeNames = tileNames;
+                              const selBefore = captureSelection();
+                              const newTiles = { ...tiles, ...obj };
+                              // Keep the name list in sync without duplicate entries
+                              const seenNames = new Set(tileNames);
+                              const afterNames = [
+                                ...tileNames,
+                                ...names.filter(n => !seenNames.has(n)),
+                              ];
+                              setTiles(newTiles);
+                              setTileNames(afterNames);
+                              // Never leave selection pointing at a nonexistent tile:
+                              // keep the current selection if it still exists,
+                              // otherwise select the first pasted tile.
+                              let selAfter = selBefore;
+                              if (!selectedTileName || !(selectedTileName in newTiles)) {
+                                selAfter = { name: names[0], names: [names[0]] };
+                                applySelection(selAfter);
+                              }
+                              setJsonError(null);
+                              setShowJson(false);
+                              pushHistory(
+                                'Apply JSON paste',
+                                () => {
+                                  setTiles(beforeTiles);
+                                  setTileNames(beforeNames);
+                                  applySelection(selBefore);
+                                },
+                                () => {
+                                  setTiles(newTiles);
+                                  setTileNames(afterNames);
+                                  applySelection(selAfter);
+                                }
+                              );
+                            } catch (err) {
+                              setJsonError('Cannot apply: ' + err.message);
+                            }
+                          }}
+                          disabled={!!jsonError}
+                        >
+                          Apply JSON
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="tile-editor__layers-list">
+                        {components.map((comp, compIdx) => (
+                          <div key={compIdx} className="tile-editor__layer-card">
+                            <div className="tile-editor__layer-head">
+                              <span className="tile-editor__layer-title">Layer {compIdx + 1}</span>
+                              <div className="tile-editor__row-actions">
                                 <Button
                                   size="xs"
                                   appearance="ghost"
-                                  onClick={() =>
-                                    onOpenSibling(siblingLinks.find(l => l.id === 'geometry').path)
-                                  }
-                                  title={`Edit ${comp.geometry || 'geometry'} in Geometry 3D`}
+                                  disabled={compIdx === 0}
+                                  onClick={() => moveComponent(compIdx, -1)}
+                                  title="Move layer down"
                                 >
-                                  ↗ Geometry
+                                  ↑
                                 </Button>
-                              )}
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <GeometryShapeThumb
-                              geometryData={geometryData}
-                              geometryName={comp.geometry}
-                            />
-                            <div className="ps-flex-1">
-                              {geometryNames.length > 0 ? (
-                                <SelectPicker
-                                  data={geometryOptions}
-                                  value={comp.geometry}
-                                  onChange={e =>
-                                    updateComponent(compIdx, 'geometry', e.target.value)
-                                  }
-                                  size="sm"
-                                  block
-                                  placeholder="Select geometry..."
-                                  cleanable={false}
-                                  searchable
-                                />
-                              ) : (
-                                <Input
-                                  value={comp.geometry || ''}
-                                  onChange={e =>
-                                    updateComponent(compIdx, 'geometry', e.target.value)
-                                  }
-                                  size="sm"
-                                  placeholder="FLAT_ALL"
-                                />
-                              )}
+                                <Button
+                                  size="xs"
+                                  appearance="ghost"
+                                  disabled={compIdx === components.length - 1}
+                                  onClick={() => moveComponent(compIdx, 1)}
+                                  title="Move layer up"
+                                >
+                                  ↓
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  appearance="ghost"
+                                  onClick={() => duplicateComponent(compIdx)}
+                                  title="Duplicate layer at Z+1"
+                                >
+                                  <Copy size={12} aria-hidden="true" />
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  appearance="primary"
+                                  color="red"
+                                  onClick={() => removeComponent(compIdx)}
+                                >
+                                  Remove
+                                </Button>
+                              </div>
                             </div>
-                          </div>
-                        </div>
 
-                        {/* Texture input */}
-                        <div>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              marginBottom: '4px',
-                            }}
-                          >
-                            <label
-                              style={{
-                                color: 'var(--color-text-secondary)',
-                                fontSize: '11px',
-                                fontWeight: 500,
-                              }}
-                            >
-                              Texture
-                            </label>
-                            {onOpenSibling && siblingLinks?.find(l => l.id === 'tileset')?.path && (
-                              <Button
-                                size="xs"
-                                appearance="ghost"
-                                onClick={() =>
-                                  onOpenSibling(siblingLinks.find(l => l.id === 'tileset').path)
-                                }
-                                title={`Edit ${comp.texture || 'texture'} in Tileset Atlas`}
-                              >
-                                ↗ Atlas
-                              </Button>
-                            )}
-                          </div>
-                          {textureList.length > 0 ? (
-                            <SelectPicker
-                              data={textureOptions}
-                              value={comp.texture}
-                              onChange={e => updateComponent(compIdx, 'texture', e.target.value)}
-                              size="sm"
-                              block
-                              placeholder="Select texture..."
-                              searchable
-                            />
-                          ) : (
-                            <Input
-                              value={comp.texture || ''}
-                              onChange={e => updateComponent(compIdx, 'texture', e.target.value)}
-                              size="sm"
-                              placeholder="FLOOR"
-                            />
-                          )}
-                          {atlasImage && tilesetData?.textures && textureList.length > 0 && (
-                            <div
-                              style={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '4px',
-                                marginTop: '6px',
-                                maxHeight: '76px',
-                                overflowY: 'auto',
-                              }}
-                            >
-                              {textureList.map(texName => (
-                                <AtlasTextureThumb
-                                  key={texName}
-                                  atlasImage={atlasImage}
-                                  tilesetData={tilesetData}
-                                  textureName={texName}
-                                  selected={comp.texture === texName}
-                                  onClick={() => updateComponent(compIdx, 'texture', texName)}
-                                />
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                            <div className="tile-editor__layer-grid">
+                              {/* Geometry selector */}
+                              <div>
+                                <div className="tile-editor__field-head">
+                                  <label className="tile-editor__field-label">Geometry</label>
+                                  {onOpenSibling &&
+                                    siblingLinks?.find(l => l.id === 'geometry')?.path && (
+                                      <Button
+                                        size="xs"
+                                        appearance="ghost"
+                                        onClick={() =>
+                                          onOpenSibling(
+                                            siblingLinks.find(l => l.id === 'geometry').path
+                                          )
+                                        }
+                                        title={`Edit ${comp.geometry || 'geometry'} in Geometry 3D`}
+                                      >
+                                        ↗ Geometry
+                                      </Button>
+                                    )}
+                                </div>
+                                <div className="tile-editor__geom-row">
+                                  <GeometryShapeThumb
+                                    geometryData={geometryData}
+                                    geometryName={comp.geometry}
+                                  />
+                                  <div className="ps-flex-1">
+                                    {geometryNames.length > 0 ? (
+                                      <SelectPicker
+                                        data={geometryOptions}
+                                        value={comp.geometry}
+                                        onChange={e =>
+                                          updateComponent(compIdx, 'geometry', e.target.value)
+                                        }
+                                        size="sm"
+                                        block
+                                        placeholder="Select geometry..."
+                                        cleanable={false}
+                                        searchable
+                                      />
+                                    ) : (
+                                      <Input
+                                        value={comp.geometry || ''}
+                                        onChange={e =>
+                                          updateComponent(compIdx, 'geometry', e.target.value)
+                                        }
+                                        size="sm"
+                                        placeholder="FLAT_ALL"
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
 
-                        {/* Z Offset */}
-                        <div>
-                          <label
-                            style={{
-                              display: 'block',
-                              color: 'var(--color-text-secondary)',
-                              fontSize: '11px',
-                              marginBottom: '4px',
-                              fontWeight: 500,
-                            }}
-                          >
-                            Z Offset
-                          </label>
-                          <InputNumber
-                            value={comp.zOffset ?? 0}
-                            onChange={val => updateComponent(compIdx, 'zOffset', val)}
-                            size="sm"
-                            step={0.5}
-                            style={{ width: '100%' }}
-                          />
-                          <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-                            {[-1, -0.5, 0.5, 1].map(delta => (
-                              <button
-                                key={delta}
-                                type="button"
-                                onClick={() =>
-                                  updateComponent(
-                                    compIdx,
-                                    'zOffset',
-                                    Math.round(((comp.zOffset ?? 0) + delta) * 2) / 2
-                                  )
-                                }
-                                style={{
-                                  flex: 1,
-                                  padding: '2px 4px',
-                                  fontSize: '10px',
-                                  borderRadius: '4px',
-                                  border: '1px solid var(--color-border-default)',
-                                  background: 'var(--color-bg-elevated)',
-                                  color: 'var(--color-text-secondary)',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {delta > 0 ? `+${delta}` : delta}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Flags (optional) */}
-                        <div>
-                          <label
-                            style={{
-                              display: 'block',
-                              color: 'var(--color-text-secondary)',
-                              fontSize: '11px',
-                              marginBottom: '4px',
-                              fontWeight: 500,
-                            }}
-                          >
-                            Collision / Layer Flags
-                          </label>
-                          <div style={{ display: 'flex', gap: '6px' }}>
-                            <select
-                              aria-label="Layer collision flag preset"
-                              className="ps-input"
-                              style={{ flex: 1, fontSize: '12px', padding: '4px 6px' }}
-                              value={
-                                comp.flags === null || comp.flags === undefined
-                                  ? ''
-                                  : LAYER_FLAG_PRESETS.some(p => p.value === String(comp.flags))
-                                    ? String(comp.flags)
-                                    : 'custom'
-                              }
-                              onChange={e => {
-                                if (e.target.value === '') {
-                                  updateComponent(compIdx, 'flags', null);
-                                } else if (e.target.value !== 'custom') {
-                                  updateComponent(compIdx, 'flags', Number(e.target.value));
-                                }
-                              }}
-                            >
-                              {LAYER_FLAG_PRESETS.map(p => (
-                                <option key={p.value || 'none'} value={p.value}>
-                                  {p.label}
-                                </option>
-                              ))}
-                              {comp.flags !== null &&
-                                comp.flags !== undefined &&
-                                !LAYER_FLAG_PRESETS.some(p => p.value === String(comp.flags)) && (
-                                  <option value="custom">Custom ({comp.flags})</option>
+                              {/* Texture input */}
+                              <div>
+                                <div className="tile-editor__field-head">
+                                  <label className="tile-editor__field-label">Texture</label>
+                                  {onOpenSibling &&
+                                    siblingLinks?.find(l => l.id === 'tileset')?.path && (
+                                      <Button
+                                        size="xs"
+                                        appearance="ghost"
+                                        onClick={() =>
+                                          onOpenSibling(
+                                            siblingLinks.find(l => l.id === 'tileset').path
+                                          )
+                                        }
+                                        title={`Edit ${comp.texture || 'texture'} in Tileset Atlas`}
+                                      >
+                                        ↗ Atlas
+                                      </Button>
+                                    )}
+                                </div>
+                                {textureList.length > 0 ? (
+                                  <SelectPicker
+                                    data={textureOptions}
+                                    value={comp.texture}
+                                    onChange={e =>
+                                      updateComponent(compIdx, 'texture', e.target.value)
+                                    }
+                                    size="sm"
+                                    block
+                                    placeholder="Select texture..."
+                                    searchable
+                                  />
+                                ) : (
+                                  <Input
+                                    value={comp.texture || ''}
+                                    onChange={e =>
+                                      updateComponent(compIdx, 'texture', e.target.value)
+                                    }
+                                    size="sm"
+                                    placeholder="FLOOR"
+                                  />
                                 )}
-                            </select>
-                            <InputNumber
-                              aria-label="Flags (optional)"
-                              value={comp.flags ?? ''}
-                              onChange={val =>
-                                updateComponent(compIdx, 'flags', val === '' ? null : val)
-                              }
-                              size="sm"
-                              style={{ width: '64px' }}
-                              placeholder="—"
-                            />
+                                {atlasImage && tilesetData?.textures && textureList.length > 0 && (
+                                  <div className="tile-editor__swatch-grid">
+                                    {textureList.map(texName => (
+                                      <AtlasTextureThumb
+                                        key={texName}
+                                        atlasImage={atlasImage}
+                                        tilesetData={tilesetData}
+                                        textureName={texName}
+                                        selected={comp.texture === texName}
+                                        onClick={() => updateComponent(compIdx, 'texture', texName)}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Z Offset */}
+                              <div>
+                                <label className="tile-editor__field-label">Z Offset</label>
+                                <InputNumber
+                                  value={comp.zOffset ?? 0}
+                                  onChange={val => updateComponent(compIdx, 'zOffset', val)}
+                                  size="sm"
+                                  step={0.5}
+                                  style={{ width: '100%' }}
+                                />
+                                <div className="tile-editor__z-row">
+                                  {[-1, -0.5, 0.5, 1].map(delta => (
+                                    <button
+                                      key={delta}
+                                      type="button"
+                                      onClick={() =>
+                                        updateComponent(
+                                          compIdx,
+                                          'zOffset',
+                                          Math.round(((comp.zOffset ?? 0) + delta) * 2) / 2
+                                        )
+                                      }
+                                      className="tile-editor__z-btn"
+                                    >
+                                      {delta > 0 ? `+${delta}` : delta}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* Flags (optional) */}
+                              <div>
+                                <label className="tile-editor__field-label">
+                                  Collision / Layer Flags
+                                </label>
+                                <div className="tile-editor__flag-row">
+                                  <select
+                                    aria-label="Layer collision flag preset"
+                                    className="ps-input tile-editor__flag-select"
+                                    value={
+                                      comp.flags === null || comp.flags === undefined
+                                        ? ''
+                                        : LAYER_FLAG_PRESETS.some(
+                                              p => p.value === String(comp.flags)
+                                            )
+                                          ? String(comp.flags)
+                                          : 'custom'
+                                    }
+                                    onChange={e => {
+                                      if (e.target.value === '') {
+                                        updateComponent(compIdx, 'flags', null);
+                                      } else if (e.target.value !== 'custom') {
+                                        updateComponent(compIdx, 'flags', Number(e.target.value));
+                                      }
+                                    }}
+                                  >
+                                    {LAYER_FLAG_PRESETS.map(p => (
+                                      <option key={p.value || 'none'} value={p.value}>
+                                        {p.label}
+                                      </option>
+                                    ))}
+                                    {comp.flags !== null &&
+                                      comp.flags !== undefined &&
+                                      !LAYER_FLAG_PRESETS.some(
+                                        p => p.value === String(comp.flags)
+                                      ) && <option value="custom">Custom ({comp.flags})</option>}
+                                  </select>
+                                  <InputNumber
+                                    aria-label="Flags (optional)"
+                                    value={comp.flags ?? ''}
+                                    onChange={val =>
+                                      updateComponent(compIdx, 'flags', val === '' ? null : val)
+                                    }
+                                    size="sm"
+                                    style={{ width: '64px' }}
+                                    placeholder="—"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+
+                        {components.length === 0 && (
+                          <div className="tile-editor__empty-layers">
+                            No layers defined for this tile.
+                            <br />
+                            Click &quot;+ Add Layer&quot; to add geometry components.
+                          </div>
+                        )}
+
+                        {/* Per-Tile Surface Acoustics & 2.5D HD Material Overrides */}
+                        <div className="tile-editor__layer-card">
+                          <div className="tile-editor__surface-head">
+                            <Footprints size={13} aria-hidden="true" />
+                            <span>Surface Audio &amp; 2.5D HD Material</span>
+                          </div>
+                          <div className="tile-editor__layer-grid">
+                            <div>
+                              <label
+                                htmlFor="tile-footstep-surface"
+                                className="tile-editor__field-label"
+                              >
+                                Footstep Surface
+                              </label>
+                              <select
+                                id="tile-footstep-surface"
+                                className="ps-input tile-editor__surface-select"
+                                value={selectedTileProps.footstepSurface || ''}
+                                onChange={e =>
+                                  updateTileProperty('footstepSurface', e.target.value)
+                                }
+                              >
+                                {FOOTSTEP_SURFACE_OPTIONS.map(opt => (
+                                  <option key={opt.value || 'default'} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="tile-normal-map-src"
+                                className="tile-editor__field-label"
+                              >
+                                Normal Map (2.5D HD)
+                              </label>
+                              <Input
+                                id="tile-normal-map-src"
+                                size="sm"
+                                value={selectedTileProps.normalMapSrc || ''}
+                                onChange={e => updateTileProperty('normalMapSrc', e.target.value)}
+                                placeholder="tilesets/normal.png"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="tile-emissive-map-src"
+                                className="tile-editor__field-label"
+                              >
+                                Emissive Map
+                              </label>
+                              <Input
+                                id="tile-emissive-map-src"
+                                size="sm"
+                                value={selectedTileProps.emissiveMapSrc || ''}
+                                onChange={e => updateTileProperty('emissiveMapSrc', e.target.value)}
+                                placeholder="tilesets/emissive.png"
+                              />
+                            </div>
                           </div>
                         </div>
                       </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="tile-editor__empty">
+                  <div>
+                    <div className="tile-editor__empty-icon">
+                      <Puzzle size={42} aria-hidden="true" />
                     </div>
-                  ))}
-
-                  {components.length === 0 && (
-                    <div
-                      style={{
-                        textAlign: 'center',
-                        padding: '50px 20px',
-                        color: 'var(--color-text-tertiary)',
-                        fontSize: '12px',
-                        background: 'var(--color-bg-secondary)',
-                        borderRadius: '8px',
-                      }}
-                    >
-                      No layers defined for this tile.
-                      <br />
-                      Click "+ Add Layer" to add geometry components.
-                    </div>
-                  )}
+                    Select a tile from the list
+                    <br />
+                    or create a new one to begin editing.
+                  </div>
                 </div>
               )}
             </div>
-          </>
-        ) : (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--color-text-tertiary)',
-              fontSize: '14px',
-              textAlign: 'center',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: '48px', marginBottom: '16px', opacity: 0.5 }}>🧩</div>
-              Select a tile from the list
-              <br />
-              or create a new one to begin editing.
-            </div>
           </div>
-        )}
-      </div>
+        }
+      />
     </div>
   );
 }

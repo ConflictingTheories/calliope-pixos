@@ -135,12 +135,7 @@ export default class SpriteLayerStack {
       let pxaBytes = null;
       if (pxaAssets instanceof Map && pxaAssets.size > 0) {
         const clean = String(src).replace(/^\/+/, '');
-        const candidates = [
-          src,
-          clean,
-          clean.replace(/^textures\//, ''),
-          `textures/${clean}`,
-        ];
+        const candidates = [src, clean, clean.replace(/^textures\//, ''), `textures/${clean}`];
         for (const c of candidates) {
           if (pxaAssets.has(c)) {
             pxaBytes = pxaAssets.get(c);

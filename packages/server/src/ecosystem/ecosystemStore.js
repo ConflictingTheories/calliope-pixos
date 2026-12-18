@@ -1468,8 +1468,12 @@ export class EcosystemStore {
    * @returns {string}
    */
   _cloudSaveKey(userId, gameId, slotId) {
-    const cleanGame = String(gameId || '').trim().slice(0, 80);
-    const cleanSlot = String(slotId || '').trim().slice(0, 64);
+    const cleanGame = String(gameId || '')
+      .trim()
+      .slice(0, 80);
+    const cleanSlot = String(slotId || '')
+      .trim()
+      .slice(0, 64);
     if (!cleanGame || !cleanSlot) {
       throw httpError(400, 'Both gameId and slotId are required.');
     }
@@ -1569,7 +1573,10 @@ export class EcosystemStore {
    * @returns {string}
    */
   _memoryCardKey(userId, cardId) {
-    const clean = String(cardId || '').trim().replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64);
+    const clean = String(cardId || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(0, 64);
     if (!clean) throw httpError(400, 'cardId is required.');
     return `${userId}:${clean}`;
   }
@@ -1688,7 +1695,9 @@ export class EcosystemStore {
    * @returns {{ challengeId: string, gameId: string, date: string, seed: number, leaderboard: Array<Record<string, any>> }}
    */
   getDailyChallenge(gameId, utcDate = new Date().toISOString().slice(0, 10)) {
-    const cleanGame = String(gameId || 'default').trim().slice(0, 80);
+    const cleanGame = String(gameId || 'default')
+      .trim()
+      .slice(0, 80);
     const cleanDate = String(utcDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
     const challengeId = `daily:${cleanGame}:${cleanDate}`;
     let h = 0x811c9dc5;
@@ -1722,7 +1731,9 @@ export class EcosystemStore {
   submitChallengeRun(userId, input = {}) {
     const user = this.users.get(userId);
     if (!user) throw httpError(404, 'Account not found.');
-    const gameId = String(input.gameId || '').trim().slice(0, 80);
+    const gameId = String(input.gameId || '')
+      .trim()
+      .slice(0, 80);
     if (!gameId) throw httpError(400, 'gameId is required.');
     const score = Number(input.score);
     if (!Number.isFinite(score) || score < 0) {

@@ -143,7 +143,9 @@ export default function AvatarArchiveViewer({
 
         if (cardEntry) {
           const parsedCard = JSON.parse(await cardEntry.async('string'));
-          const avatarEntries = entryList.filter(f => /^avatars\/[^/]+\/avatar\.json$/.test(f.name));
+          const avatarEntries = entryList.filter(f =>
+            /^avatars\/[^/]+\/avatar\.json$/.test(f.name)
+          );
           const parsedSlots = [];
 
           for (const entry of avatarEntries) {
@@ -161,11 +163,7 @@ export default function AvatarArchiveViewer({
               if (!isSafeAvatarAssetPath(relPath)) continue;
               slotFiles.push(relPath);
               const mime = guessImageMime(relPath);
-              if (
-                mime &&
-                typeof URL !== 'undefined' &&
-                typeof URL.createObjectURL === 'function'
-              ) {
+              if (mime && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
                 const bin = await f.async('uint8array');
                 const url = URL.createObjectURL(new Blob([bin], { type: mime }));
                 slotUrls[relPath] = url;
@@ -192,7 +190,10 @@ export default function AvatarArchiveViewer({
             if (!f.name.startsWith('saves/') || !f.name.endsWith('.json')) continue;
             try {
               const saveData = JSON.parse(await f.async('string'));
-              const parts = f.name.replace(/^saves\//, '').replace(/\.json$/, '').split('/');
+              const parts = f.name
+                .replace(/^saves\//, '')
+                .replace(/\.json$/, '')
+                .split('/');
               parsedSaves.push({
                 path: f.name,
                 universeId: saveData.universeId || parts[0] || 'default',
@@ -354,7 +355,7 @@ export default function AvatarArchiveViewer({
                 </Button>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <div className="ps-row-wrap-sm">
               {onOpenSaveBindings && (
                 <Button variant="secondary" size="small" onClick={onOpenSaveBindings}>
                   Save-State Bindings
@@ -476,7 +477,7 @@ export default function AvatarArchiveViewer({
               padding: 12,
               borderRadius: 8,
               border: '1px solid var(--color-border-subtle, #2d3748)',
-              background: 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
+              background: 'var(--color-bg-elevated, var(--px-bg-subtle))',
             }}
           >
             <div
@@ -489,7 +490,7 @@ export default function AvatarArchiveViewer({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: 'rgba(255,255,255,0.06)',
+                background: 'var(--px-bg-subtle)',
                 border: '1px solid var(--color-border-subtle, #2d3748)',
                 fontWeight: 700,
                 fontSize: 22,
@@ -624,7 +625,7 @@ export default function AvatarArchiveViewer({
                               height: 12,
                               borderRadius: 3,
                               background: avatarDoc.appearance[key],
-                              border: '1px solid rgba(255,255,255,0.25)',
+                              border: '1px solid var(--px-border-strong)',
                               display: 'inline-block',
                             }}
                           />
@@ -681,7 +682,7 @@ export default function AvatarArchiveViewer({
                               width: 36,
                               height: 36,
                               borderRadius: 4,
-                              background: 'rgba(255,255,255,0.05)',
+                              background: 'var(--px-bg-subtle)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -731,7 +732,7 @@ export default function AvatarArchiveViewer({
                   No accumulated outfits, armor, or hairstyles stored in this .pxa archive yet.
                 </p>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div className="ps-grid-2">
                   {wardrobe.map((entry, idx) => (
                     <div
                       key={`${entry.id || idx}`}
@@ -917,9 +918,7 @@ export default function AvatarArchiveViewer({
                               {save.universeId}/{save.gameId} ({save.slotId})
                             </code>
                           </strong>
-                          <Badge variant="info">
-                            {save.data?.world?.currentZone || 'Saved'}
-                          </Badge>
+                          <Badge variant="info">{save.data?.world?.currentZone || 'Saved'}</Badge>
                         </div>
                         {save.data?.savedAt && (
                           <div style={{ fontSize: 11, opacity: 0.7 }}>
@@ -932,61 +931,63 @@ export default function AvatarArchiveViewer({
                 </SectionCard>
               )}
               <SectionCard title={`Per-World Save States (${saveEntries.length})`}>
-              {saveEntries.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
-                  This avatar has not recorded any per-world save states yet.
-                </p>
-              ) : (
-                <div className="ps-stack">
-                  {saveEntries.map(([namespace, save]) => (
-                    <div
-                      key={namespace}
-                      style={{
-                        padding: 10,
-                        borderRadius: 6,
-                        border: '1px solid var(--color-border-subtle, #2d3748)',
-                        fontSize: 12,
-                      }}
-                    >
+                {saveEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
+                    This avatar has not recorded any per-world save states yet.
+                  </p>
+                ) : (
+                  <div className="ps-stack">
+                    {saveEntries.map(([namespace, save]) => (
                       <div
+                        key={namespace}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                          marginBottom: 6,
+                          padding: 10,
+                          borderRadius: 6,
+                          border: '1px solid var(--color-border-subtle, #2d3748)',
+                          fontSize: 12,
                         }}
                       >
-                        <strong>
-                          <code>{namespace}</code>
-                        </strong>
-                        <div className="ps-row-gap-sm">
-                          <Badge variant="info">Lv.{save?.level ?? 1}</Badge>
-                          <Badge variant="default">EXP {save?.exp ?? 0}</Badge>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            marginBottom: 6,
+                          }}
+                        >
+                          <strong>
+                            <code>{namespace}</code>
+                          </strong>
+                          <div className="ps-row-gap-sm">
+                            <Badge variant="info">Lv.{save?.level ?? 1}</Badge>
+                            <Badge variant="default">EXP {save?.exp ?? 0}</Badge>
+                          </div>
+                        </div>
+                        {save?.updatedAt && (
+                          <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 4 }}>
+                            Last saved: {save.updatedAt}
+                          </div>
+                        )}
+                        {save?.stats && Object.keys(save.stats).length > 0 && (
+                          <div
+                            style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}
+                          >
+                            {Object.entries(save.stats).map(([k, v]) => (
+                              <Badge key={k} variant="default">
+                                {k}: {v}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                        <div style={{ fontSize: 11, opacity: 0.8 }}>
+                          Inventory: {(save?.inventory || []).length} · Flags:{' '}
+                          {Object.keys(save?.flags || {}).length}
                         </div>
                       </div>
-                      {save?.updatedAt && (
-                        <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 4 }}>
-                          Last saved: {save.updatedAt}
-                        </div>
-                      )}
-                      {save?.stats && Object.keys(save.stats).length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
-                          {Object.entries(save.stats).map(([k, v]) => (
-                            <Badge key={k} variant="default">
-                              {k}: {v}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                      <div style={{ fontSize: 11, opacity: 0.8 }}>
-                        Inventory: {(save?.inventory || []).length} · Flags:{' '}
-                        {Object.keys(save?.flags || {}).length}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
               </SectionCard>
             </div>
           )}

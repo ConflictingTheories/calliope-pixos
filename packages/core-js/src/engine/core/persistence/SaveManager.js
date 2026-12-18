@@ -645,7 +645,10 @@ export default class SaveManager {
       if (saveData.party?.characters && typeof world.characters?.deserialize === 'function') {
         world.characters.deserialize(saveData.party.characters);
       }
-      if (saveData.party?.unitDatabase && typeof this.engine.unitDatabase?.deserialize === 'function') {
+      if (
+        saveData.party?.unitDatabase &&
+        typeof this.engine.unitDatabase?.deserialize === 'function'
+      ) {
         this.engine.unitDatabase.deserialize(saveData.party.unitDatabase);
       }
 
@@ -977,7 +980,8 @@ export default class SaveManager {
         : [];
     const memoryCard = this.engine?.avatarBundleManager;
     if (!ids.length || typeof memoryCard?.listSaves !== 'function') return [];
-    const targetUniverse = universeId || manifest?.saga?.universeId || manifest?.universe?.id || null;
+    const targetUniverse =
+      universeId || manifest?.saga?.universeId || manifest?.universe?.id || null;
     const results = [];
     for (const gid of ids) {
       const slots = memoryCard.listSaves(gid, targetUniverse);
@@ -1007,7 +1011,10 @@ export default class SaveManager {
     if (!sourceSave) {
       const db = this.engine?.database || this.engine?.db;
       if (db?.db?.saves) {
-        const entries = await db.db.saves.where('slotId').anyOf(slotId, slotKey).sortBy('timestamp');
+        const entries = await db.db.saves
+          .where('slotId')
+          .anyOf(slotId, slotKey)
+          .sortBy('timestamp');
         const scoped = entries.filter(e => e.gameId === sourceGameId);
         if (scoped.length > 0) sourceSave = scoped[scoped.length - 1].data;
       }
@@ -1054,7 +1061,9 @@ export default class SaveManager {
       sourceSave.stateRegistry &&
       typeof this.engine?.stateRegistry?.restoreFromSave === 'function'
     ) {
-      this.engine.stateRegistry.restoreFromSave({ objects: sourceSave.stateRegistry.objects || {} });
+      this.engine.stateRegistry.restoreFromSave({
+        objects: sourceSave.stateRegistry.objects || {},
+      });
     }
 
     this.engine?._callbackManager?.emit?.('save:saga-imported', {

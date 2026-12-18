@@ -19,6 +19,28 @@
   overflow: hidden;
 }
 
+.editor-shell__skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: var(--z-tooltip, 1300);
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-brand-primary);
+  color: var(--color-on-brand-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+  transition: top var(--transition-fast);
+}
+
+.editor-shell__skip-link:focus {
+  top: 8px;
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
 /* ============================================================
  * TOP HEADER BAR
  * ============================================================ */
@@ -78,7 +100,7 @@
   border-radius: var(--radius-md);
   background: var(--color-bg-base);
   border: 1px solid var(--color-border-default);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -104,6 +126,9 @@
 }
 
 .editor-shell__workspace-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
@@ -119,6 +144,19 @@
     background var(--transition-fast),
     color var(--transition-fast),
     border-color var(--transition-fast);
+}
+
+.editor-shell__workspace-pill__dot {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-brand-secondary);
+  opacity: 0.8;
+}
+
+.editor-shell__workspace-pill.is-open:not(.is-active) {
+  color: var(--color-text-primary);
 }
 
 .editor-shell__workspace-pill:hover {

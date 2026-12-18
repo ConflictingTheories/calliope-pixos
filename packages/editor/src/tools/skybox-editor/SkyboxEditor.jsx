@@ -525,6 +525,10 @@ export default function SkyboxEditor({
         <p className="ps-skybox-editor__current" aria-live="polite">
           Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
         </p>
+        <p className="ps-muted-xs" style={{ margin: '0 0 8px' }}>
+          Fog, HDR bloom, tone mapping, SSAO, wetness, and wind live alongside this skybox in the
+          Map Editor&apos;s Atmosphere &amp; Lens inspector.
+        </p>
 
         <Field label="Apply to map" htmlFor="skybox-map">
           <SelectPicker

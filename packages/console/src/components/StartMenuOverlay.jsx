@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '@pixospritz/ui';
 import {
   HUD_THEME_PRESETS,
   resolveHudTheme,
@@ -46,6 +47,12 @@ export default function StartMenuOverlay({
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showBriefing, setShowBriefing] = useState(false);
+  const itemRefs = useRef([]);
+
+  useEffect(() => {
+    if (disabled || showBriefing) return;
+    itemRefs.current[selectedIndex]?.focus?.({ preventScroll: true });
+  }, [disabled, showBriefing, selectedIndex]);
 
   const preset = resolveThemePreset(manifest);
   const themeVars = useMemo(() => themeToCssVars(manifest?.theme), [manifest?.theme]);
@@ -153,13 +160,14 @@ export default function StartMenuOverlay({
           <div className="start-menu-briefing" data-testid="start-menu-briefing">
             <div className="start-menu-briefing-header">
               <strong>World Briefing</strong>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="small"
                 className="launcher-button secondary compact"
                 onClick={() => setShowBriefing(false)}
               >
                 Back
-              </button>
+              </Button>
             </div>
             <p>{manifest?.description || 'Explore the world and uncover its secrets.'}</p>
             {zones.length > 0 && (
@@ -198,10 +206,14 @@ export default function StartMenuOverlay({
               return (
                 <button
                   key={`${item.label}-${idx}`}
+                  ref={el => {
+                    itemRefs.current[idx] = el;
+                  }}
                   type="button"
                   className={`start-menu-item${active ? ' is-selected' : ''}`}
                   aria-current={active ? 'true' : undefined}
                   onMouseEnter={() => setSelectedIndex(idx)}
+                  onFocus={() => setSelectedIndex(idx)}
                   onClick={() => activateItem(idx)}
                 >
                   <span className="start-menu-cursor" aria-hidden="true">
@@ -216,9 +228,14 @@ export default function StartMenuOverlay({
 
         <div className="start-menu-footer">
           {trophies.length > 0 ? (
-            <button type="button" className="start-menu-trophy-pill" onClick={onOpenTrophies}>
+            <Button
+              variant="ghost"
+              size="small"
+              className="start-menu-trophy-pill"
+              onClick={onOpenTrophies}
+            >
               🏆 {unlockedCount} / {trophies.length} Trophies
-            </button>
+            </Button>
           ) : (
             <span />
           )}

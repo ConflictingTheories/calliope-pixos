@@ -309,8 +309,8 @@
   --btn-primary-bg: var(--color-brand-primary);
   --btn-primary-hover: var(--color-brand-primary-hover);
   --btn-primary-text: var(--color-on-brand-primary);
-  --btn-ghost-hover: rgba(255, 255, 255, 0.05);
-  --btn-subtle-hover: rgba(255, 255, 255, 0.1);
+  --btn-ghost-hover: var(--px-bg-subtle);
+  --btn-subtle-hover: var(--px-bg-muted);
   --btn-link-color: var(--color-brand-secondary);
 
   --toggle-bg: var(--color-bg-active);
@@ -330,57 +330,52 @@
 }
 
 /* ============================================================
- * STUDIO LIGHT THEME (color-accurate workspace for pixel artists)
+ * STUDIO LIGHT THEME (inherits core palette from @pixospritz/tokens)
  * ============================================================ */
 [data-theme='light'] {
-  --color-brand-primary: #18181f;
-  --color-brand-primary-hover: #000000;
-  --color-brand-primary-active: #2e2e3a;
-  --color-brand-primary-muted: rgba(24, 24, 31, 0.1);
-  --color-on-brand-primary: #ffffff;
+  --color-brand-primary: var(--px-brand-primary);
+  --color-brand-primary-hover: var(--px-brand-primary-hover);
+  --color-brand-primary-active: var(--px-brand-primary-active);
+  --color-brand-primary-muted: var(--px-brand-primary-muted);
+  --color-on-brand-primary: var(--px-text-inverse);
+  --color-brand-secondary: var(--px-brand-secondary);
+  --color-brand-secondary-hover: var(--px-brand-secondary-hover);
+  --color-bg-base: var(--px-bg-base);
+  --color-bg-surface: var(--px-bg-surface);
+  --color-bg-elevated: var(--px-bg-elevated);
+  --color-bg-hover: var(--px-bg-hover);
+  --color-bg-active: var(--px-bg-active);
+  --color-bg-inverse: var(--px-bg-inverse);
+  --color-text-primary: var(--px-text-primary);
+  --color-text-secondary: var(--px-text-secondary);
+  --color-text-tertiary: var(--px-text-tertiary);
+  --color-text-inverse: var(--px-text-inverse);
+  --color-border-subtle: var(--px-border-subtle);
+  --color-border-default: var(--px-border-default);
+  --color-border-strong: var(--px-border-strong);
+  --color-success: var(--px-success);
+  --color-warning: var(--px-warning);
+  --color-error: var(--px-error);
+  --color-info: var(--px-info);
+  --color-brand-secondary-muted: var(--px-brand-secondary-muted);
+  --color-brand-accent-muted: var(--px-brand-accent-muted);
+  --color-brand-warm-muted: var(--px-brand-warm-muted);
 
-  --color-brand-secondary: #0d9488;
-  --color-brand-secondary-hover: #0f766e;
-  --color-brand-secondary-muted: rgba(13, 148, 136, 0.12);
+  --shadow-sm: var(--px-shadow-sm);
+  --shadow-md: var(--px-shadow-md);
+  --shadow-lg: var(--px-shadow-lg);
 
-  --color-bg-base: #f4f4f7;
-  --color-bg-surface: #ffffff;
-  --color-bg-elevated: #ebebf0;
-  --color-bg-hover: #e2e2ea;
-  --color-bg-active: #d6d6e2;
-  --color-bg-inverse: #12121a;
-
-  --color-text-primary: #14141c;
-  --color-text-secondary: #525264;
-  --color-text-tertiary: #78788c;
-  --color-text-inverse: #ffffff;
-
-  --color-border-subtle: rgba(18, 18, 28, 0.08);
-  --color-border-default: rgba(18, 18, 28, 0.14);
-  --color-border-strong: rgba(18, 18, 28, 0.24);
-
-  --btn-ghost-hover: rgba(18, 18, 28, 0.05);
-  --btn-subtle-hover: rgba(18, 18, 28, 0.09);
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.16);
-
-  --color-success: #16a34a;
-  --color-success-quiet: rgba(22, 163, 74, 0.12);
-  --color-success-text: #15803d;
-  --color-warning: #d97706;
-  --color-warning-quiet: rgba(217, 119, 6, 0.12);
-  --color-warning-text: #b45309;
-  --color-error: #dc2626;
-  --color-error-quiet: rgba(220, 38, 38, 0.12);
-  --color-error-text: #b91c1c;
-  --color-info: #0284c7;
-  --color-info-quiet: rgba(2, 132, 199, 0.12);
-  --color-info-text: #0369a1;
+  --color-success-quiet: var(--px-success-quiet);
+  --color-success-text: var(--px-success-text);
+  --color-warning-quiet: var(--px-warning-quiet);
+  --color-warning-text: var(--px-warning-text);
+  --color-error-quiet: var(--px-error-quiet);
+  --color-error-text: var(--px-error-text);
+  --color-info-quiet: var(--px-info-quiet);
+  --color-info-text: var(--px-info-text);
   --color-purple: #7e22ce;
   --color-purple-text: #6b21a8;
-  --color-bg-selected: rgba(13, 148, 136, 0.14);
+  --color-bg-selected: var(--px-brand-secondary-muted);
 }
 
 /* ============================================================

@@ -53,6 +53,37 @@
   border-bottom-color: var(--color-brand-primary);
 }
 
+.editor-tab.is-view {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+/* Workspace tools are project-scoped singletons; documents are file-backed. */
+.editor-tab--tool {
+  background: color-mix(in srgb, var(--color-brand-secondary) 4%, transparent);
+}
+
+.editor-tab--tool.is-active {
+  background: var(--color-bg-elevated);
+}
+
+.editor-tab__kind {
+  flex-shrink: 0;
+  color: var(--color-brand-secondary);
+  opacity: 0.85;
+}
+
+.editor-tab.is-view .editor-tab__label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--color-brand-secondary);
+  vertical-align: middle;
+  opacity: 0.75;
+}
+
 .editor-tab__select {
   display: inline-flex;
   align-items: center;

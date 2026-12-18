@@ -114,6 +114,14 @@ export default function PortalEditor({
             const v = validateLink(portal);
             return (
               <div
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
                 key={portal.id}
                 className={`ps-portal-item ${selectedId === portal.id ? 'selected' : ''}`}
                 onClick={() => setSelectedId(portal.id)}

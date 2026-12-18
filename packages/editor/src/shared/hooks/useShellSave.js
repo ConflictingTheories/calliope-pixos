@@ -29,7 +29,12 @@ export function useShellSave(tabId, onSave, { dirty, dirtyPath, enabled = true }
       const targetTabId = e?.detail?.tabId;
       if (targetTabId && tabId && targetTabId !== tabId) return;
       if (typeof onSaveRef.current === 'function') {
-        void onSaveRef.current(e?.detail);
+        const result = Promise.resolve(onSaveRef.current(e?.detail));
+        if (Array.isArray(e?.detail?.promises)) {
+          e.detail.promises.push(result);
+        } else {
+          void result;
+        }
       }
     };
     document.addEventListener('px:shell-save', handleShellSave);

@@ -185,7 +185,11 @@ describe('Server Audit Hardening — Auth Lifecycle, Cloud Saves, Validation & T
           date: '2026-12-18',
           score: 8800,
           durationMs: 3100,
-          replay: { format: 'pxa-replay', seed: daily.json.seed, events: [{ t: 1, a: 'attack', p: 1 }] },
+          replay: {
+            format: 'pxa-replay',
+            seed: daily.json.seed,
+            events: [{ t: 1, a: 'attack', p: 1 }],
+          },
         },
       });
       expect(submitRun.status).toBe(200);

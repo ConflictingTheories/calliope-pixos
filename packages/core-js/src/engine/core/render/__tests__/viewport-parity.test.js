@@ -1,12 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  buildViewportCameraMatrices,
-  screenToCell,
-} from '../ViewportMeshBuilder.js';
-import {
-  createViewportState,
-  renderViewportFrame,
-} from '../UnifiedViewportRenderer.js';
+import { buildViewportCameraMatrices, screenToCell } from '../ViewportMeshBuilder.js';
+import { createViewportState, renderViewportFrame } from '../UnifiedViewportRenderer.js';
 import { mul } from '../../../utils/math/matrix4.js';
 
 function projectPoint(vp, x, y, z) {
@@ -100,8 +94,8 @@ describe('Viewport & Console rendering parity', () => {
       [2, 3],
     ]) {
       const [ndcX, ndcY] = projectPoint(vp, tx + 0.5, ty + 0.5, 0);
-      const sx = ((ndcX + 1) * 0.5) * width;
-      const sy = ((1 - ndcY) * 0.5) * height;
+      const sx = (ndcX + 1) * 0.5 * width;
+      const sy = (1 - ndcY) * 0.5 * height;
       const hit = screenToCell(sx, sy, camera, canvas, scene);
       expect(hit).toEqual({ x: tx, y: ty });
     }

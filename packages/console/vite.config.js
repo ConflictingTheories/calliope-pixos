@@ -12,6 +12,22 @@ export default defineConfig({
     outDir: 'build',
     sourcemap: false,
     minify: 'terser',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+            return 'react-vendor';
+          }
+          if (id.includes('packages/script/') || id.includes('packages/specs/')) {
+            return 'pixospritz-runtime-support';
+          }
+          if (id.includes('packages/core-js/')) {
+            return 'pixospritz-core';
+          }
+          return undefined;
+        },
+      },
+    },
   },
 
   resolve: {

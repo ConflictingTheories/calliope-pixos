@@ -88,10 +88,13 @@ describe('EditorShell interactions', () => {
   it('routes package, palette, shortcut, and asset actions to App callbacks', () => {
     const callbacks = renderShell();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open Package' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show keyboard shortcuts' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open Package…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Keyboard shortcuts (Shift+?)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Help & learning hub' }));
     const mapsToggle = screen.getByRole('button', { name: /Maps/ });
     if (mapsToggle.getAttribute('aria-expanded') === 'false') {
       fireEvent.click(mapsToggle);
@@ -185,7 +188,6 @@ describe('EditorShell interactions', () => {
     try {
       renderShell();
 
-      expect(screen.getByRole('button', { name: 'Open Package' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'Test Zone' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'More editor actions' })).toBeVisible();
       expect(screen.getByRole('dialog', { name: 'Project assets' })).toBeInTheDocument();
@@ -223,15 +225,11 @@ describe('EditorShell interactions', () => {
     expect(callbacks.onToolChange).toHaveBeenCalledWith('geometry-editor');
   });
 
-  it('suppresses automatic inspector open when toolOwnsInspector is true while keeping manual toggle', () => {
+  it('suppresses the shell inspector entirely when the active tool owns its inspector', () => {
     renderShell({ toolOwnsInspector: true });
 
+    expect(screen.queryByRole('button', { name: 'Show inspector' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Collapse inspector' })).not.toBeInTheDocument();
-    const showBtn = screen.getByRole('button', { name: 'Show inspector' });
-    expect(showBtn).toHaveAttribute('aria-expanded', 'false');
-
-    fireEvent.click(showBtn);
-    expect(screen.getByRole('button', { name: 'Collapse inspector' })).toBeInTheDocument();
   });
 
   it('automatically restores a saved workspace layout on mount and shows all Code workspace tools plus overflow utilities', () => {

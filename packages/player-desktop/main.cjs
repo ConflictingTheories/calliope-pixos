@@ -310,7 +310,26 @@ function buildAppMenu(bundledGame) {
     Menu.setApplicationMenu(null);
     return;
   }
+  const isMac = process.platform === 'darwin';
   const template = [
+    ...(isMac
+      ? [
+          {
+            label: app.name,
+            submenu: [
+              { role: 'about' },
+              { type: 'separator' },
+              { role: 'services' },
+              { type: 'separator' },
+              { role: 'hide' },
+              { role: 'hideOthers' },
+              { role: 'unhide' },
+              { type: 'separator' },
+              { role: 'quit' },
+            ],
+          },
+        ]
+      : []),
     {
       label: 'File',
       submenu: [
@@ -350,7 +369,21 @@ function buildAppMenu(bundledGame) {
           },
         },
         { type: 'separator' },
-        { role: 'quit' },
+        { role: isMac ? 'close' : 'quit' },
+      ],
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        ...(isMac ? [{ role: 'pasteAndMatchStyle' }] : []),
+        { role: 'delete' },
+        { role: 'selectAll' },
       ],
     },
     {
@@ -360,14 +393,14 @@ function buildAppMenu(bundledGame) {
           label: 'PixoSpritz Studio (Offline Editor)',
           type: 'radio',
           checked: activeMode === 'studio',
-          accelerator: 'CmdOrCtrl+1',
+          accelerator: 'CmdOrCtrl+Shift+1',
           click: () => switchWindowMode('studio'),
         },
         {
           label: 'PixoSpritz Console (Offline Player)',
           type: 'radio',
           checked: activeMode === 'console',
-          accelerator: 'CmdOrCtrl+2',
+          accelerator: 'CmdOrCtrl+Shift+2',
           click: () => switchWindowMode('console'),
         },
         { type: 'separator' },

@@ -350,6 +350,10 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     attributes = [],
     selectedCell = null,
     hoveredCell = null,
+    editorMode = 'tiles',
+    currentTool = 'paint',
+    currentHeight = 0,
+    placementSnapPreset = 'floor_center',
     selectedSprite = null,
     selectedObject = null,
     selectedLight = null,
@@ -364,6 +368,7 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     emitters = [],
     decals = [],
     triggerVolumes = [],
+    reverbZones = [],
     modelMeshCache = null,
   } = scene;
 
@@ -378,23 +383,82 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
     });
   }
 
-  // Hovered cell outline
+  // Mode-aware hovered cell footprint & snap ghost preview
   if (hoveredCell && inBounds(cells, hoveredCell.x, hoveredCell.y)) {
     const hz = Math.max(
       0,
       getEffectiveCellTopZ(cells, heights, tiles, geometry, hoveredCell.x, hoveredCell.y)
     );
-    renderDebugMarker(
-      state,
-      gl,
-      info,
-      [hoveredCell.x, hoveredCell.y, hz + 0.025],
-      [0.31, 0.76, 0.97],
-      {
-        size: 0.98,
-        height: 0.05,
+    const isErase = editorMode === 'tiles' && currentTool === 'erase';
+    const isHeight = editorMode === 'tiles' && currentTool === 'height';
+    const footprintColor = isErase
+      ? [0.95, 0.34, 0.34]
+      : isHeight
+        ? [0.98, 0.78, 0.25]
+        : [0.31, 0.76, 0.97];
+    renderDebugMarker(state, gl, info, [hoveredCell.x, hoveredCell.y, hz + 0.025], footprintColor, {
+      size: 0.98,
+      height: 0.05,
+      alpha: isErase ? 0.55 : 0.42,
+      unlit: true,
+    });
+    // Elevation brush ghost plate showing target height delta
+    if (editorMode === 'tiles' && (isHeight || currentTool === 'paint')) {
+      const targetZ = Math.max(0, Number(currentHeight) || 0);
+      if (Math.abs(targetZ - hz) > 0.05) {
+        renderDebugMarker(
+          state,
+          gl,
+          info,
+          [hoveredCell.x, hoveredCell.y, targetZ + 0.02],
+          isHeight ? [0.98, 0.82, 0.32] : [0.38, 0.85, 0.98],
+          {
+            size: 0.88,
+            height: 0.04,
+            alpha: 0.35,
+            unlit: true,
+          }
+        );
       }
-    );
+    }
+    // Placement snap ghost marker for sprites, portals, objects, lights, and animated decor
+    if (
+      editorMode === 'sprites' ||
+      editorMode === 'portals' ||
+      editorMode === 'objects' ||
+      editorMode === 'lights' ||
+      editorMode === 'animatedTiles'
+    ) {
+      const snapOffsets = {
+        north_wall: [0, 0.34],
+        south_wall: [0, -0.34],
+        east_wall: [0.34, 0],
+        west_wall: [-0.34, 0],
+      };
+      const [ox, oy] = snapOffsets[placementSnapPreset] || [0, 0];
+      const ghostColor =
+        editorMode === 'portals'
+          ? [0.75, 0.52, 0.99]
+          : editorMode === 'sprites'
+            ? [0.37, 0.83, 0.55]
+            : editorMode === 'objects'
+              ? [0.42, 0.66, 1.0]
+              : [1.0, 0.78, 0.35];
+      const ghostZ = Math.max(hz, Number(currentHeight) || 0);
+      renderDebugMarker(
+        state,
+        gl,
+        info,
+        [hoveredCell.x + ox, hoveredCell.y + oy, ghostZ + 0.04],
+        ghostColor,
+        {
+          size: 0.42,
+          height: editorMode === 'lights' ? 0.5 : 0.78,
+          alpha: 0.46,
+          unlit: true,
+        }
+      );
+    }
   }
 
   // Selected cell halo
@@ -580,6 +644,18 @@ export function renderEditorOverlays(state, gl, info, scene, renderModelMesh = n
 
   if (Array.isArray(triggerVolumes) && triggerVolumes.length > 0) {
     triggerVolumes.forEach(vol => renderTriggerVolume(state, gl, info, vol));
+  }
+  if (Array.isArray(reverbZones) && reverbZones.length > 0) {
+    reverbZones.forEach(rz => {
+      const r = Math.max(1, Number(rz?.radius) || 4);
+      renderTriggerVolume(state, gl, info, {
+        x: (Number(rz?.x) || 0) - r,
+        y: (Number(rz?.y) || 0) - r,
+        w: r * 2,
+        h: r * 2,
+        color: [0.31, 0.8, 0.77, 0.24],
+      });
+    });
   }
 
   lights.forEach((light, idx) =>

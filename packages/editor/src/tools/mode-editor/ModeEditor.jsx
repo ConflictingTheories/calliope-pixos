@@ -72,6 +72,12 @@ export default function ModeEditor({
   const [setupScript, setSetupScript] = useState('');
   const [updateScript, setUpdateScript] = useState('');
   const [teardownScript, setTeardownScript] = useState('');
+  const [feel, setFeel] = useState({
+    coyoteTimeMs: 110,
+    inputBufferMs: 120,
+    squashStretch: true,
+    hapticsEnabled: true,
+  });
   const [errors, setErrors] = useState({});
   const [loadError, setLoadError] = useState('');
   const [loadingScripts, setLoadingScripts] = useState(false);
@@ -154,6 +160,7 @@ export default function ModeEditor({
     setup: setupScript,
     update: updateScript,
     teardown: teardownScript,
+    feel,
   });
 
   const saveRef = useRef(null);
@@ -335,7 +342,7 @@ export default function ModeEditor({
             gap: 8,
             padding: 10,
             borderRadius: 8,
-            background: 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
+            background: 'var(--color-bg-elevated, var(--px-bg-subtle))',
             border: '1px solid var(--color-border-subtle)',
             fontSize: 12,
           }}
@@ -362,7 +369,7 @@ export default function ModeEditor({
             border: '1px solid var(--color-border-subtle)',
             borderRadius: 8,
             padding: '8px 10px',
-            background: 'var(--color-bg-surface, rgba(255,255,255,0.02))',
+            background: 'var(--color-bg-surface, var(--px-bg-subtle))',
           }}
         >
           <summary
@@ -462,6 +469,80 @@ export default function ModeEditor({
                 {snip.label}
               </Button>
             ))}
+          </div>
+        </details>
+
+        {/* Game Feel & Input Tuning (core-js PhysicsBody / InputManager / Sprite) */}
+        <details
+          className="ps-mode-editor__feel"
+          style={{
+            border: '1px solid var(--color-border-subtle)',
+            borderRadius: 8,
+            padding: '8px 10px',
+            background: 'var(--color-bg-surface)',
+          }}
+        >
+          <summary
+            style={{
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: 12,
+              color: 'var(--color-text-primary)',
+            }}
+          >
+            Game Feel &amp; Input Tuning (Coyote Time, Input Buffer, Squash &amp; Stretch, Haptics)
+          </summary>
+          <div className="ps-grid-2-md" style={{ marginTop: 8 }}>
+            <label className="ps-flex-col-xs">
+              <span className="ps-muted-xs">Jump Coyote Time ({feel.coyoteTimeMs} ms)</span>
+              <input
+                type="range"
+                min={0}
+                max={250}
+                step={10}
+                value={feel.coyoteTimeMs}
+                onChange={e => {
+                  setFeel(f => ({ ...f, coyoteTimeMs: Number(e.target.value) }));
+                  setDirty(true);
+                }}
+              />
+            </label>
+            <label className="ps-flex-col-xs">
+              <span className="ps-muted-xs">Action Input Buffer ({feel.inputBufferMs} ms)</span>
+              <input
+                type="range"
+                min={0}
+                max={250}
+                step={10}
+                value={feel.inputBufferMs}
+                onChange={e => {
+                  setFeel(f => ({ ...f, inputBufferMs: Number(e.target.value) }));
+                  setDirty(true);
+                }}
+              />
+            </label>
+            <label className="ps-row-sm-text">
+              <input
+                type="checkbox"
+                checked={Boolean(feel.squashStretch)}
+                onChange={e => {
+                  setFeel(f => ({ ...f, squashStretch: e.target.checked }));
+                  setDirty(true);
+                }}
+              />
+              Foot-anchored Squash &amp; Stretch
+            </label>
+            <label className="ps-row-sm-text">
+              <input
+                type="checkbox"
+                checked={Boolean(feel.hapticsEnabled)}
+                onChange={e => {
+                  setFeel(f => ({ ...f, hapticsEnabled: e.target.checked }));
+                  setDirty(true);
+                }}
+              />
+              Gamepad Haptics Feedback
+            </label>
           </div>
         </details>
 

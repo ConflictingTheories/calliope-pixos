@@ -238,7 +238,8 @@ export function useProjectLifecycle({
 
       let parentFolder = zip.root;
       for (const seg of parts) {
-        parentFolder = await parentFolder.addDirectory(seg);
+        const existingDir = parentFolder.children?.find(c => c.directory && c.name === seg) || null;
+        parentFolder = existingDir || (await parentFolder.addDirectory(seg));
       }
 
       const existingFile = parentFolder.getChildByName?.(fileName);
@@ -393,10 +394,15 @@ export function useProjectLifecycle({
       if (toolCore.store?.isDirty) {
         await toolCore.saveCoordinator?.saveAll();
       }
+      const promises = [];
       for (const tabId of toolCore.store?.externalDirtyDocuments?.() || []) {
-        document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+        document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId, promises } }));
       }
-      await Promise.resolve();
+      if (promises.length > 0) {
+        await Promise.allSettled(promises);
+      } else {
+        await Promise.resolve();
+      }
       if (inFlightWritesRef.current.size > 0) {
         await Promise.allSettled([...inFlightWritesRef.current]);
       }

@@ -221,64 +221,57 @@ export const STUDIO_WORKSPACES = [
   },
 ];
 
-export const PERSPECTIVES = [
+/*
+ * Perspectives are a four-way roll-up of the seven workspaces, not a second
+ * navigation model. They are derived from STUDIO_WORKSPACES so the two can
+ * never drift apart: a tool belongs to a perspective because its workspace does.
+ */
+const PERSPECTIVE_META = [
   {
     id: 'world',
     label: 'World',
     description: 'World Graph, 2.5D Maps, Skybox, Tileset Atlas & 3D Blocks',
     workspaces: ['world', 'tilesets'],
-    tools: [
-      'world-overview',
-      'map-editor',
-      'skybox-editor',
-      'tileset-editor',
-      'tile-editor',
-      'geometry-editor',
-    ],
-    defaultTool: 'world-overview',
   },
   {
     id: 'story',
     label: 'Story',
     description: 'Cutscenes, VFX Timelines, RPG Database & Game Modes',
     workspaces: ['story', 'systems'],
-    tools: ['cutscene-tool', 'vfx-skill-editor', 'rpg-database-editor', 'mode-editor'],
-    defaultTool: 'cutscene-tool',
   },
   {
     id: 'craft',
     label: 'Craft',
     description: 'Sprites, 48×64 Character Designer, 3D Baker, HUD Themes & Menus',
     workspaces: ['characters', 'ui'],
-    tools: [
-      'sprite-editor',
-      'character-builder',
-      'avatar-viewer',
-      'sprite-baker',
-      'model-preview',
-      'hud-editor',
-      'menu-editor',
-    ],
-    defaultTool: 'sprite-editor',
   },
   {
     id: 'code',
     label: 'Code',
     description: 'PixoScript, Visual Events, Shaders, Multiplayer, AI Studio & History',
     workspaces: ['code'],
-    tools: [
-      'script-editor',
-      'shader-editor',
-      'network-editor',
-      ...(isAiGeneratorEnabled() ? ['ai-generator'] : []),
-      'update-tracker',
-    ],
-    defaultTool: 'script-editor',
   },
 ];
 
+export const PERSPECTIVES = PERSPECTIVE_META.map(({ workspaces, ...meta }) => {
+  const ownedWorkspaces = workspaces
+    .map(wsId => STUDIO_WORKSPACES.find(ws => ws.id === wsId))
+    .filter(Boolean);
+  return {
+    ...meta,
+    workspaces,
+    tools: ownedWorkspaces.flatMap(ws => ws.tools.map(t => t.id)),
+    defaultTool: ownedWorkspaces[0]?.defaultTool || 'world-overview',
+  };
+});
+
 /** Flat list of every tool ID owned by the 7 Studio Workspaces. */
 export const ALL_WORKSPACE_TOOL_IDS = STUDIO_WORKSPACES.flatMap(ws => ws.tools.map(t => t.id));
+
+/** True when a tool ID is a workspace-level (project-scoped) tool rather than a file-backed document. */
+export function isWorkspaceToolId(toolId) {
+  return Boolean(toolId) && ALL_WORKSPACE_TOOL_IDS.includes(toolId);
+}
 
 /** Tools that render their own built-in inspector/sidebars and suppress Shell's auto-inspector. */
 export const TOOLS_WITH_OWN_INSPECTOR = new Set([

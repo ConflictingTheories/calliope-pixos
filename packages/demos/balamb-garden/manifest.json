@@ -5,24 +5,10 @@
   "formatVersion": "1.2.0",
   "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute — not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
-  "initialZones": [
-    "balamb_garden"
-  ],
-  "maps": [
-    "balamb_garden",
-    "balamb_overworld",
-    "balamb_town",
-    "fire_cavern"
-  ],
-  "modes": [
-    "explore",
-    "battle"
-  ],
-  "tilesets": [
-    "garden_hall",
-    "peninsula_world",
-    "volcanic_cavern"
-  ],
+  "initialZones": ["balamb_garden"],
+  "maps": ["balamb_garden", "balamb_overworld", "balamb_town", "fire_cavern"],
+  "modes": ["explore", "battle"],
+  "tilesets": ["garden_hall", "peninsula_world", "volcanic_cavern"],
   "sprites": [
     "squall",
     "quistis",
@@ -171,11 +157,7 @@
     "outfits": "data/outfits.json",
     "stages": "data/stages.json"
   },
-  "vfx": [
-    "vfx/renzokuken.vfx.json",
-    "vfx/diamond_dust.vfx.json",
-    "vfx/hellfire.vfx.json"
-  ],
+  "vfx": ["vfx/renzokuken.vfx.json", "vfx/diamond_dust.vfx.json", "vfx/hellfire.vfx.json"],
   "theme": {
     "preset": "cobalt-filigree",
     "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
@@ -216,10 +198,7 @@
     "portraitShape": "rounded"
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.9,
@@ -275,12 +254,7 @@
     },
     "pause": {
       "title": "GARDEN TERMINAL",
-      "items": [
-        "Resume",
-        "Party & Junction Status",
-        "Triple Triad Record",
-        "Controls"
-      ]
+      "items": ["Resume", "Party & Junction Status", "Triple Triad Record", "Controls"]
     }
   },
   "trophies": [

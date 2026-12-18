@@ -9,6 +9,9 @@ import {
   Badge,
   Spinner,
   ProgressBar,
+  Panel,
+  Tooltip,
+  ToolInspectorLayout,
 } from '../src/index.jsx';
 
 describe('@pixospritz/ui primitives', () => {
@@ -73,18 +76,62 @@ describe('@pixospritz/ui primitives', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('renders EmptyState, Badge, Spinner, and ProgressBar', () => {
+  it('renders EmptyState, Badge, accessible Spinner, and accessible ProgressBar', () => {
     const { container } = render(
       <div>
         <EmptyState title="No Assets" message="Import a sprite or map" />
         <Badge variant="info">v1.1.0</Badge>
-        <Spinner size="large" />
-        <ProgressBar progress={0.65} />
+        <Spinner size="large" label="Loading map" />
+        <ProgressBar progress={0.65} ariaLabel="Export progress" />
       </div>
     );
     expect(screen.getByText('No Assets')).toBeTruthy();
     expect(screen.getByText('v1.1.0').className).toContain('ps-badge-info');
-    expect(container.querySelector('.ps-spinner-large')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading map' })).toBeTruthy();
+    const bar = screen.getByRole('progressbar', { name: 'Export progress' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('65');
     expect(container.querySelector('.ps-progress-fill').style.width).toBe('65%');
+  });
+
+  it('renders keyboard-accessible collapsible Panel and Tooltip with shortcut keycap', () => {
+    render(
+      <div>
+        <Panel title="Layers" collapsible>
+          <p>Layer body</p>
+        </Panel>
+        <Tooltip text="Test Zone" shortcut="Ctrl+T">
+          <button type="button">Play</button>
+        </Tooltip>
+      </div>
+    );
+    const toggle = screen.getByRole('button', { name: /Layers/i });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Layer body')).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Layer body')).toBeNull();
+
+    const playBtn = screen.getByRole('button', { name: 'Play' });
+    fireEvent.focus(playBtn);
+    const tip = screen.getByRole('tooltip');
+    expect(tip.textContent).toContain('Test Zone');
+    expect(tip.textContent).toContain('Ctrl+T');
+    fireEvent.blur(playBtn);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('renders ToolInspectorLayout with header, stage, inspector, and footer slots', () => {
+    render(
+      <ToolInspectorLayout
+        header={<h2>Shader Studio</h2>}
+        stage={<div>Canvas</div>}
+        inspector={<div>Properties</div>}
+        footer={<button type="button">Save</button>}
+      />
+    );
+    expect(screen.getByText('Shader Studio')).toBeTruthy();
+    expect(screen.getByText('Canvas')).toBeTruthy();
+    expect(screen.getByText('Properties')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
 });

@@ -44,16 +44,28 @@ import {
   Undo,
   Redo,
   Upload,
+  Wrench,
   Zap,
 } from 'lucide-react';
-import { Button } from '@pixospritz/ui';
+import { Button, Tooltip } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
+import {
+  isUiSfxEnabled,
+  setUiSfxEnabled,
+  playSaveChime,
+  playUndoTick,
+} from '../shared/utils/uiSfx.js';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
 import ConsolePanel from '../tools/script-editor/ConsolePanel.jsx';
 import ToolCoach from './ToolCoach.jsx';
 import HistoryPopover from './HistoryPopover.jsx';
-import { STUDIO_WORKSPACES, getWorkspaceForTool, normalizeToolId } from './perspectives.js';
+import {
+  STUDIO_WORKSPACES,
+  getWorkspaceForTool,
+  isWorkspaceToolId,
+  normalizeToolId,
+} from './perspectives.js';
 
 /**
  * Formats bytes.
@@ -143,6 +155,7 @@ export default function EditorShell({
   const [coachReplay, setCoachReplay] = useState(0);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [uiSfxOn, setUiSfxOn] = useState(() => isUiSfxEnabled());
   const moreMenuRef = useRef(null);
   const [isNarrow, setIsNarrow] = useState(
     () =>
@@ -200,10 +213,10 @@ export default function EditorShell({
 
   const autoOpenedInspectorRef = useRef(false);
   useEffect(() => {
-    if (toolOwnsInspector && autoOpenedInspectorRef.current) {
-      autoOpenedInspectorRef.current = false;
-      setInspectorOpen(false);
-    }
+    // A tool that owns its inspector must never be shadowed by the shell inspector.
+    if (!toolOwnsInspector) return;
+    autoOpenedInspectorRef.current = false;
+    setInspectorOpen(false);
   }, [toolOwnsInspector]);
 
   const lastSelectedRef = useRef(undefined);
@@ -329,6 +342,7 @@ export default function EditorShell({
     if (onSave) {
       try {
         await onSave();
+        playSaveChime();
       } catch (err) {
         toast.error(`Save failed: ${err.message}`);
       }
@@ -414,9 +428,13 @@ export default function EditorShell({
   }
   const activeWorkspace = matchedWorkspace || lastWorkspaceRef.current;
   const canonicalActiveTool = normalizeToolId(activeTool);
+  const openToolIds = new Set(tabs.map(t => t.id));
 
   return (
     <div className={`editor-shell ${className}`.trim()}>
+      <a href="#editor-main-stage" className="editor-shell__skip-link">
+        Skip to workspace
+      </a>
       {/* ================================================================
          TOP HEADER BAR
          ================================================================ */}
@@ -448,18 +466,24 @@ export default function EditorShell({
               <span className="editor-shell__workspace-badge">{activeWorkspace.label}</span>
               {activeWorkspace.tools.map(mode => {
                 const active = canonicalActiveTool === mode.id;
+                const isOpen = openToolIds.has(mode.id);
                 return (
                   <button
                     key={mode.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    className={`editor-shell__workspace-pill${active ? ' is-active' : ''}`}
-                    title={mode.hint ? `${mode.title} — ${mode.hint}` : mode.title}
+                    className={`editor-shell__workspace-pill${active ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
+                    title={`${mode.title}${mode.hint ? ` — ${mode.hint}` : ''} · ${
+                      isOpen ? 'Focuses the open tab' : 'Opens in a new tab'
+                    }`}
                     aria-label={mode.title}
                     onClick={() => onToolChange(mode.id)}
                   >
                     {mode.label}
+                    {isOpen && (
+                      <span className="editor-shell__workspace-pill__dot" aria-hidden="true" />
+                    )}
                   </button>
                 );
               })}
@@ -472,63 +496,22 @@ export default function EditorShell({
         </div>
 
         <div className="editor-shell__header__actions">
-          {onOpenPackage && (
-            <Button appearance="subtle" size="sm" onClick={onOpenPackage}>
-              <FolderOpen size={14} aria-hidden="true" />
-              Open Package
-            </Button>
-          )}
-          <span className="editor-shell__header__divider" aria-hidden="true" />
-          {onOpenCommandPalette && (
-            <Button
-              className="editor-shell__icon-btn editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenCommandPalette}
-              aria-label="Open command palette"
-              title="Command palette (Ctrl+K)"
-            >
-              <Command size={14} aria-hidden="true" />
-            </Button>
-          )}
-          {onOpenGlobalSearch && (
-            <Button
-              className="editor-shell__icon-btn editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenGlobalSearch}
-              aria-label="Search project content"
-              title="Search across scripts, cutscenes & files (Ctrl+P)"
-            >
-              <Search size={14} aria-hidden="true" />
-            </Button>
-          )}
-          {onOpenShortcutHelp && (
-            <Button
-              className="editor-shell__icon-btn editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenShortcutHelp}
-              aria-label="Show keyboard shortcuts"
-              title="Keyboard shortcuts (Shift+?)"
-            >
-              <Keyboard size={14} aria-hidden="true" />
-            </Button>
-          )}
           {(onPlay || onPlayGame) && (
             <div className="editor-shell__transport" role="group" aria-label="Play controls">
               {onPlay && (
-                <Button
-                  appearance="primary"
-                  size="sm"
-                  onClick={handlePlay}
-                  disabled={!zip}
-                  title="Test the active zone (Ctrl+T)"
-                  aria-label="Test Zone"
-                >
-                  <Play size={13} aria-hidden="true" />
-                  Test Zone
-                </Button>
+                <Tooltip text="Test the active zone" shortcut="Ctrl+T" placement="bottom">
+                  <Button
+                    appearance="primary"
+                    size="sm"
+                    onClick={handlePlay}
+                    disabled={!zip}
+                    title="Test the active zone (Ctrl+T)"
+                    aria-label="Test Zone"
+                  >
+                    <Play size={13} aria-hidden="true" />
+                    Test Zone
+                  </Button>
+                </Tooltip>
               )}
               {onPlayGame && (
                 <Button
@@ -545,17 +528,104 @@ export default function EditorShell({
               )}
             </div>
           )}
-          {onOpenGettingStarted && (
-            <Button
-              className="editor-shell__icon-btn editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenGettingStarted}
-              aria-label="Help"
-              title="Open help & learning hub"
+
+          <span className="editor-shell__header__divider" aria-hidden="true" />
+          {onUndo && (
+            <Tooltip
+              text={undoLabel ? `Undo: ${undoLabel}` : 'Undo'}
+              shortcut="Ctrl+Z"
+              placement="bottom"
             >
-              <BookOpen size={14} aria-hidden="true" />
-            </Button>
+              <Button
+                appearance="subtle"
+                size="sm"
+                onClick={() => {
+                  playUndoTick();
+                  onUndo();
+                }}
+                disabled={!zip || !canUndo}
+                title="Undo (Ctrl+Z)"
+                aria-label={`Undo${undoLabel ? `: ${undoLabel}` : ''}`}
+              >
+                <Undo size={14} aria-hidden="true" />
+                Undo{undoLabel ? `: ${undoLabel}` : ''}
+              </Button>
+            </Tooltip>
+          )}
+          {onRedo && (
+            <Tooltip
+              text={redoLabel ? `Redo: ${redoLabel}` : 'Redo'}
+              shortcut="Ctrl+Shift+Z"
+              placement="bottom"
+            >
+              <Button
+                appearance="subtle"
+                size="sm"
+                onClick={() => {
+                  playUndoTick();
+                  onRedo();
+                }}
+                disabled={!zip || !canRedo}
+                title="Redo (Ctrl+Shift+Z)"
+                aria-label={`Redo${redoLabel ? `: ${redoLabel}` : ''}`}
+              >
+                <Redo size={14} aria-hidden="true" />
+                Redo{redoLabel ? `: ${redoLabel}` : ''}
+              </Button>
+            </Tooltip>
+          )}
+          {historyStacks && (
+            <HistoryPopover
+              disabled={!zip}
+              historyStacks={historyStacks}
+              onUndoScope={onUndoScope}
+              onRedoScope={onRedoScope}
+            />
+          )}
+          {onSave && (
+            <Tooltip text="Save active document" shortcut="Ctrl+S" placement="bottom">
+              <Button
+                appearance="subtle"
+                size="sm"
+                onClick={handleSave}
+                title="Save (Ctrl+S)"
+                disabled={!zip || !isDirty}
+                aria-label="Save"
+              >
+                {isDirty ? (
+                  <>
+                    <Save size={14} aria-hidden="true" />
+                    Save ({dirtyPaths.length})
+                  </>
+                ) : zip ? (
+                  <>
+                    <Check size={14} aria-hidden="true" />
+                    Saved
+                  </>
+                ) : (
+                  <>
+                    <Save size={14} aria-hidden="true" />
+                    Save
+                  </>
+                )}
+              </Button>
+            </Tooltip>
+          )}
+
+          <span className="editor-shell__header__divider" aria-hidden="true" />
+          {onOpenCommandPalette && (
+            <Tooltip text="Command palette" shortcut="Ctrl+K" placement="bottom">
+              <Button
+                className="editor-shell__icon-btn editor-shell__action--secondary"
+                appearance="subtle"
+                size="sm"
+                onClick={onOpenCommandPalette}
+                title="Command palette (Ctrl+K)"
+                aria-label="Open command palette"
+              >
+                <Command size={14} aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
           {onExport && (
             <Button
@@ -568,84 +638,6 @@ export default function EditorShell({
             >
               <Download size={14} aria-hidden="true" />
               Export
-            </Button>
-          )}
-
-          <span className="editor-shell__header__divider" aria-hidden="true" />
-          {onUndo && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={onUndo}
-              disabled={!zip || !canUndo}
-              title="Undo (Ctrl+Z)"
-              aria-label={`Undo${undoLabel ? `: ${undoLabel}` : ''}`}
-            >
-              <Undo size={14} aria-hidden="true" />
-              Undo{undoLabel ? `: ${undoLabel}` : ''}
-            </Button>
-          )}
-          {onRedo && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={onRedo}
-              disabled={!zip || !canRedo}
-              title="Redo (Ctrl+Shift+Z)"
-              aria-label={`Redo${redoLabel ? `: ${redoLabel}` : ''}`}
-            >
-              <Redo size={14} aria-hidden="true" />
-              Redo{redoLabel ? `: ${redoLabel}` : ''}
-            </Button>
-          )}
-          {historyStacks && (
-            <HistoryPopover
-              disabled={!zip}
-              historyStacks={historyStacks}
-              onUndoScope={onUndoScope}
-              onRedoScope={onRedoScope}
-            />
-          )}
-          {onSave && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={handleSave}
-              title="Save (Ctrl+S)"
-              disabled={!zip || !isDirty}
-              aria-label="Save"
-            >
-              {isDirty ? (
-                <>
-                  <Save size={14} aria-hidden="true" />
-                  Save ({dirtyPaths.length})
-                </>
-              ) : zip ? (
-                <>
-                  <Check size={14} aria-hidden="true" />
-                  Saved
-                </>
-              ) : (
-                <>
-                  <Save size={14} aria-hidden="true" />
-                  Save
-                </>
-              )}
-            </Button>
-          )}
-
-          {onToggleConsole && (
-            <Button
-              className="editor-shell__icon-btn editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              active={showConsole}
-              onClick={() => onToggleConsole(!showConsole)}
-              title="Toggle Console & Problems"
-              aria-label="Toggle console"
-              aria-expanded={showConsole}
-            >
-              <Terminal size={14} aria-hidden="true" />
             </Button>
           )}
           {hasOverflowActions && (
@@ -667,9 +659,22 @@ export default function EditorShell({
                   role="menu"
                   aria-label="More editor actions"
                 >
+                  {onOpenPackage && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenPackage();
+                      }}
+                    >
+                      <FolderOpen size={13} aria-hidden="true" />
+                      Open Package…
+                    </Button>
+                  )}
                   {onOpenGlobalSearch && (
                     <Button
-                      className="editor-shell__overflow-compact-only"
                       appearance="subtle"
                       size="sm"
                       role="menuitem"
@@ -680,6 +685,48 @@ export default function EditorShell({
                     >
                       <Search size={13} aria-hidden="true" />
                       Search content (Ctrl+P)
+                    </Button>
+                  )}
+                  {onToggleConsole && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onToggleConsole(!showConsole);
+                      }}
+                    >
+                      <Terminal size={13} aria-hidden="true" />
+                      {showConsole ? 'Hide Console & Problems' : 'Show Console & Problems'}
+                    </Button>
+                  )}
+                  {onOpenShortcutHelp && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenShortcutHelp();
+                      }}
+                    >
+                      <Keyboard size={13} aria-hidden="true" />
+                      Keyboard shortcuts (Shift+?)
+                    </Button>
+                  )}
+                  {onOpenGettingStarted && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenGettingStarted();
+                      }}
+                    >
+                      <BookOpen size={13} aria-hidden="true" />
+                      Help & learning hub
                     </Button>
                   )}
                   {onValidate && (
@@ -829,6 +876,20 @@ export default function EditorShell({
                       Clear saved layout
                     </Button>
                   )}
+                  <Button
+                    appearance="subtle"
+                    size="sm"
+                    role="menuitem"
+                    onClick={() => {
+                      const next = !uiSfxOn;
+                      setUiSfxOn(next);
+                      setUiSfxEnabled(next);
+                      if (next) playSaveChime();
+                      setMoreMenuOpen(false);
+                    }}
+                  >
+                    {uiSfxOn ? 'UI Sound Effects: On' : 'UI Sound Effects: Off'}
+                  </Button>
                   {onToggleTheme && (
                     <Button
                       appearance="subtle"
@@ -943,7 +1004,7 @@ export default function EditorShell({
         )}
 
         {/* Center: Main Workspace (tool content + tabs) */}
-        <main className="editor-shell__main">
+        <main className="editor-shell__main" id="editor-main-stage" tabIndex={-1}>
           <div className="editor-shell__viewbar">
             <div className="editor-shell__panel-toggles" aria-label="Panel visibility">
               {onToggleAssets && (
@@ -959,16 +1020,18 @@ export default function EditorShell({
                   <PanelLeft size={14} aria-hidden="true" />
                 </Button>
               )}
-              <Button
-                appearance="subtle"
-                size="sm"
-                onClick={() => handleInspectorVisibility(!inspectorOpen)}
-                aria-expanded={inspectorOpen}
-                aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
-                title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
-              >
-                <PanelRight size={14} aria-hidden="true" />
-              </Button>
+              {!toolOwnsInspector && (
+                <Button
+                  appearance="subtle"
+                  size="sm"
+                  onClick={() => handleInspectorVisibility(!inspectorOpen)}
+                  aria-expanded={inspectorOpen}
+                  aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+                  title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+                >
+                  <PanelRight size={14} aria-hidden="true" />
+                </Button>
+              )}
               {zip && (
                 <Button
                   appearance="subtle"
@@ -986,12 +1049,14 @@ export default function EditorShell({
                 {tabs.map(tab => {
                   const active = tab.id === activeTabId;
                   const dirty = dirtyPaths.includes(tab.id);
+                  const isToolTab = isWorkspaceToolId(tab.id);
                   return (
                     <div
                       key={tab.id}
-                      className={`editor-tab${active ? ' is-active' : ''}`}
+                      className={`editor-tab${active ? ' is-active' : ''}${isToolTab ? ' editor-tab--tool' : ''}`}
                       role="presentation"
                       data-tab-id={tab.id}
+                      data-tab-kind={isToolTab ? 'tool' : 'document'}
                     >
                       <button
                         type="button"
@@ -1003,8 +1068,15 @@ export default function EditorShell({
                         tabIndex={active ? 0 : -1}
                         onClick={() => onSelectTab?.(tab.id)}
                         onKeyDown={event => handleTabKeyDown(event, tab.id)}
-                        title={tab.id}
+                        title={isToolTab ? `${tab.id} · workspace tool` : tab.id}
                       >
+                        {isToolTab && (
+                          <Wrench
+                            size={11}
+                            className="editor-tab__kind"
+                            aria-label="Workspace tool"
+                          />
+                        )}
                         <span className="editor-tab__label">{tab.label}</span>
                         {dirty && (
                           <span className="editor-tab__dirty" aria-label="Unsaved changes" />
@@ -1016,7 +1088,7 @@ export default function EditorShell({
                           className="editor-tab__close"
                           onClick={() => onCloseTab(tab.id)}
                           aria-label={`Close ${tab.label}`}
-                          title="Close document (Ctrl+W)"
+                          title={`Close ${isToolTab ? 'tool' : 'document'} (Ctrl+W)`}
                         >
                           ×
                         </button>

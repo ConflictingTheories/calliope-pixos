@@ -14,9 +14,7 @@
 import { fetchSkyboxShaderFiles } from './shaders.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/index.js';
 
-const SKYBOX_IDENTITY_MAT4 = new Float32Array([
-  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-]);
+const SKYBOX_IDENTITY_MAT4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const DEFAULT_SKYBOX_TINT = new Float32Array([1.0, 1.0, 1.0]);
 
 export const SKYBOX_PRESETS = Object.freeze([

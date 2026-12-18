@@ -1,17 +1,22 @@
 # Studio IDE Architecture (`packages/editor`)
 
-`packages/editor` is a React 18 + Vite Studio IDE organized into four creator perspectives (`World`, `Story`, `Craft`, `Code`) defined in `src/shell/perspectives.js`. The shell (`src/app.jsx`) composes the layout, tab bar, tool rail, modal stack, and playtest controls, delegating focused workflows to controller hooks under `src/shared/hooks/` and `src/shell/`.
+`packages/editor` is a React 18 + Vite Studio IDE organized around a single canonical **7-Workspace** mental model grouped into **3 semantic bands** (`Space`, `Play`, `Tech`) defined in `src/shell/perspectives.js`. The shell (`src/app.jsx`) composes the layout, tab bar, tool rail, modal stack, and playtest controls, delegating focused workflows to controller hooks under `src/shared/hooks/` and `src/shell/`.
 
-## Perspective & Tool ID Canonical Map
+## Workspace & Tool ID Canonical Map
 
-Perspective membership and tool IDs are declared in `src/shell/perspectives.js`:
+Workspace membership and tool IDs are declared in `STUDIO_WORKSPACES` (`src/shell/perspectives.js`):
 
-| Perspective | Default Tool     | Tools (canonical IDs)                                                                                                       |
-| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `world`     | `world-overview` | `world-overview`, `map-editor`, `geometry-editor`, `portal-editor`, `light-editor`, `skybox-editor`, `image-preview`        |
-| `story`     | `cutscene-tool`  | `cutscene-tool`, `rpg-database-editor`, `mode-editor`, `hud-editor`                                                         |
-| `craft`     | `sprite-editor`  | `sprite-editor`, `character-builder`, `vfx-skill-editor`, `tileset-editor`, `tile-editor`, `avatar-viewer`, `model-preview` |
-| `code`      | `script-editor`  | `script-editor`, `shader-editor`, `ai-generator`                                                                            |
+| Band      | Workspace            | Default Tool          | Tools (canonical IDs)                                                                           |
+| --------- | -------------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
+| **Space** | `world` (World)      | `world-overview`      | `world-overview`, `map-editor`, `skybox-editor`                                                 |
+| **Space** | `tilesets` (Tiles)   | `tileset-editor`      | `tileset-editor`, `tile-editor`, `geometry-editor`                                              |
+| **Space** | `characters` (Chars) | `sprite-editor`       | `sprite-editor`, `character-builder`, `avatar-viewer`, `sprite-baker`, `model-preview`          |
+| **Play**  | `story` (Story)      | `cutscene-tool`       | `cutscene-tool`, `vfx-skill-editor`                                                             |
+| **Play**  | `systems` (Systems)  | `rpg-database-editor` | `rpg-database-editor`, `mode-editor`                                                            |
+| **Play**  | `ui` (UI)            | `hud-editor`          | `hud-editor`, `menu-editor`                                                                     |
+| **Tech**  | `code` (Code)        | `script-editor`       | `script-editor`, `shader-editor`, `network-editor`, `ai-generator` (optional), `update-tracker` |
+
+_(Legacy `PERSPECTIVES` is retained only as a `@deprecated` compatibility shim.)_
 
 ### Tool ID normalization (`normalizeToolId`)
 

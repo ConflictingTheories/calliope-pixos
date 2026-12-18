@@ -8,7 +8,7 @@
  */
 
 import PropTypes from 'prop-types';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Play, Settings, X, Zap } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
 import { AssetPicker } from '../../../shared/components/AssetPicker.jsx';
 import { resolveScriptAssetPath } from '../../../shared/scriptPaths.js';
@@ -170,7 +170,11 @@ export function MapLayerInspector({
       chips.push({ label: matchedModel.format.toUpperCase(), warn: false });
     }
     if (item.animation) {
-      chips.push({ label: `▶ ${item.animation}`, warn: false });
+      chips.push({
+        icon: <Play size={10} aria-hidden="true" />,
+        label: item.animation,
+        warn: false,
+      });
     }
     if (isPortalSprite(item)) {
       const target = item.zones?.[0];
@@ -183,12 +187,22 @@ export function MapLayerInspector({
     }
     if (item.behaviors) {
       for (const b of Object.keys(item.behaviors)) {
-        chips.push({ label: `⚙ ${b}`, warn: false });
+        chips.push({
+          icon: <Settings size={10} aria-hidden="true" />,
+          label: b,
+          warn: false,
+        });
       }
     }
     if (item.scripts && typeof item.scripts === 'object') {
       for (const [hook, file] of Object.entries(item.scripts)) {
-        if (file) chips.push({ label: `⚡ ${hook}: ${file}`, warn: false, script: file });
+        if (file)
+          chips.push({
+            icon: <Zap size={10} aria-hidden="true" />,
+            label: `${hook}: ${file}`,
+            warn: false,
+            script: file,
+          });
       }
     }
 
@@ -216,6 +230,14 @@ export function MapLayerInspector({
               <div className="map-editor__chips">
                 {chips.map((c, cIdx) => (
                   <span
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
                     key={cIdx}
                     className={`map-editor__conn-chip${c.warn ? ' map-editor__conn-chip--warn' : ''}`}
                     onClick={e => {
@@ -225,6 +247,7 @@ export function MapLayerInspector({
                       }
                     }}
                   >
+                    {c.icon}
                     {c.label}
                   </span>
                 ))}
@@ -241,7 +264,7 @@ export function MapLayerInspector({
               opts.onRemove();
             }}
           >
-            ✕
+            <X size={12} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -1232,7 +1255,12 @@ export function MapLayerInspector({
               </div>
             </div>
 
-            <AtmosphereAndLensPanel map={map} setMap={setMap} setDirty={setDirty} />
+            <AtmosphereAndLensPanel
+              map={map}
+              setMap={setMap}
+              setDirty={setDirty}
+              selectedCell={selectedCell}
+            />
 
             <MapEmittersSection
               map={map}

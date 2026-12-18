@@ -1,0 +1,239 @@
+/*
+ * ---------------------------------------------------------------
+ *            PixoSpritz – Editor – PlaytestDevTools Styles
+ * ---------------------------------------------------------------
+ * Token-driven styles for the in-player Playtest DevTools drawer.
+ */
+
+.ps-devtools-drawer {
+  width: 310px;
+  min-width: 280px;
+  background: var(--color-bg-surface);
+  border-left: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.ps-devtools-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-weight: 700;
+}
+
+.ps-devtools-drawer__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ps-devtools-drawer__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  overflow-x: auto;
+}
+
+.ps-devtools-drawer__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.ps-devtools-drawer__tab:hover {
+  background: var(--color-bg-hover);
+}
+
+.ps-devtools-drawer__tab.is-active {
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
+  font-weight: 700;
+}
+
+.ps-devtools-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.ps-devtools-drawer__form {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.ps-devtools-drawer__input-sm {
+  font-size: 11px;
+  padding: 3px 6px;
+}
+
+.ps-devtools-drawer__input-flex {
+  flex: 1;
+}
+
+.ps-devtools-drawer__input-val {
+  width: 70px;
+}
+
+.ps-devtools-drawer__input-flag {
+  width: 110px;
+  font-size: 11px;
+  padding: 2px 5px;
+}
+
+.ps-devtools-drawer__btn-sm {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+.ps-devtools-drawer__btn-xs {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.ps-devtools-drawer__muted {
+  opacity: 0.6;
+}
+
+.ps-devtools-drawer__flag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ps-devtools-drawer__flag-key {
+  font-size: 11px;
+  color: var(--color-brand-secondary);
+}
+
+.ps-devtools-drawer__repl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.ps-devtools-drawer__repl-log {
+  flex: 1;
+  min-height: 140px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  padding: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.ps-devtools-drawer__repl-code {
+  color: var(--color-text-secondary);
+}
+
+.ps-devtools-drawer__repl-out {
+  color: var(--color-success-text);
+}
+
+.ps-devtools-drawer__repl-out.is-error {
+  color: var(--color-error-text);
+}
+
+.ps-devtools-drawer__repl-input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 6px;
+}
+
+.ps-devtools-drawer__repl-run {
+  padding: 4px 8px;
+}
+
+.ps-devtools-drawer__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ps-devtools-drawer__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ps-devtools-drawer__section {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ps-devtools-drawer__sublabel {
+  margin-bottom: 4px;
+  color: var(--color-text-secondary);
+}
+
+.ps-devtools-drawer__range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ps-devtools-drawer__profiler {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+}
+
+.ps-devtools-drawer__status-ok {
+  color: var(--color-success-text);
+}
+
+.ps-devtools-drawer__status-warn {
+  color: var(--color-warning-text);
+}
+
+.ps-devtools-drawer__status-err {
+  color: var(--color-error-text);
+}
+
+.ps-devtools-drawer__save-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.ps-devtools-drawer__save-name {
+  font-weight: 700;
+}
+
+.ps-devtools-drawer__save-meta {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}

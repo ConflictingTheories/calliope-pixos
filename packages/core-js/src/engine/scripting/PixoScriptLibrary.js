@@ -206,9 +206,7 @@ export default class PixoScriptLibrary {
             const zoneMove = zone?.movement || null;
             const hasMovementCfg = Boolean(zoneMove || manifestMove);
             const moveMode =
-              (zoneMove?.mode ?? manifestMove?.mode) === 'free-roam'
-                ? 'free-roam'
-                : 'snap-to-tile';
+              (zoneMove?.mode ?? manifestMove?.mode) === 'free-roam' ? 'free-roam' : 'snap-to-tile';
             const allowDiagonals = (zoneMove?.diagonals ?? manifestMove?.diagonals) !== false;
             const isPlayerSprite =
               spriteId === 'avatar' ||
@@ -282,8 +280,8 @@ export default class PixoScriptLibrary {
                   : 3.5;
               const isSprinting = Boolean(
                 engine.inputManager?.isActionActive?.('sprint') ||
-                  engine.inputManager?.isActionActive?.('run') ||
-                  engine.inputManager?.keyboard?.shift
+                engine.inputManager?.isActionActive?.('run') ||
+                engine.inputManager?.keyboard?.shift
               );
               const effSpeed = speedTilesPerSec * (isSprinting ? 1.55 : 1.0);
               const stepDist = Math.hypot(toX - prevX, toY - prevY) || 1;
@@ -299,10 +297,7 @@ export default class PixoScriptLibrary {
                 zone,
                 spriteId,
               };
-              const initialDt = Math.min(
-                33,
-                Math.max(8, Number(engine.timer?.deltaTime) || 16.67)
-              );
+              const initialDt = Math.min(33, Math.max(8, Number(engine.timer?.deltaTime) || 16.67));
               if (typeof sprite.advanceTileStep === 'function') {
                 sprite.advanceTileStep(initialDt, nowMs);
               } else {

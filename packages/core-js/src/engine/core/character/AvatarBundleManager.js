@@ -363,9 +363,7 @@ export default class AvatarBundleManager {
       let totalAssets = 0;
 
       // Load all avatar slots under avatars/<avatarId>/avatar.json
-      const avatarJsonPaths = allPaths
-        .filter(p => /^avatars\/[^/]+\/avatar\.json$/.test(p))
-        .sort();
+      const avatarJsonPaths = allPaths.filter(p => /^avatars\/[^/]+\/avatar\.json$/.test(p)).sort();
       for (const avPath of avatarJsonPaths) {
         const slotPrefix = avPath.slice(0, avPath.length - 'avatar.json'.length);
         const avDoc = JSON.parse(await zip.file(avPath).async('string'));
@@ -389,9 +387,7 @@ export default class AvatarBundleManager {
       }
 
       // Load all game saves under saves/<universeId>/<gameId>/<slotId>.json
-      const savePaths = allPaths
-        .filter(p => /^saves\/[^/]+\/[^/]+\/[^/]+\.json$/.test(p))
-        .sort();
+      const savePaths = allPaths.filter(p => /^saves\/[^/]+\/[^/]+\/[^/]+\.json$/.test(p)).sort();
       for (const sp of savePaths) {
         const saveData = JSON.parse(await zip.file(sp).async('string'));
         const parts = sp.slice('saves/'.length, -'.json'.length).split('/');
@@ -633,8 +629,7 @@ export default class AvatarBundleManager {
     if (!db?.cards) return false;
     const record = await db.cards.get(cardId);
     if (!record?.bytes) return false;
-    const bytes =
-      record.bytes instanceof Uint8Array ? record.bytes : new Uint8Array(record.bytes);
+    const bytes = record.bytes instanceof Uint8Array ? record.bytes : new Uint8Array(record.bytes);
     if (bytes.length === 0) return false;
     await this.loadFromBytes(bytes);
     return true;

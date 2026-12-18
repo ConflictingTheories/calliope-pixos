@@ -1,12 +1,13 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import { Clock, Drama, FileText, Keyboard, MessageSquare, Zap } from 'lucide-react';
 
 const EVENT_VISUALS = {
-  dialogue: { icon: '💬', color: 'var(--color-text-primary)', label: 'Dialogue' },
-  cutin: { icon: '🎭', color: 'var(--color-text-secondary)', label: 'Cutin' },
-  wait: { icon: '⏱️', color: 'var(--color-warning)', label: 'Wait' },
-  action: { icon: '⚡', color: 'var(--color-text-secondary)', label: 'Action' },
-  comment: { icon: '📝', color: 'var(--color-text-secondary)', label: 'Comment' },
+  dialogue: { Icon: MessageSquare, color: 'var(--color-text-primary)', label: 'Dialogue' },
+  cutin: { Icon: Drama, color: 'var(--color-text-secondary)', label: 'Cutin' },
+  wait: { Icon: Clock, color: 'var(--color-warning)', label: 'Wait' },
+  action: { Icon: Zap, color: 'var(--color-text-secondary)', label: 'Action' },
+  comment: { Icon: FileText, color: 'var(--color-text-secondary)', label: 'Comment' },
 };
 
 const EXPRESSION_EMOJIS = {
@@ -27,41 +28,48 @@ const ACTION_COMMAND_GROUPS = [
   {
     group: 'Stage & Camera',
     items: [
-      { label: '🖼️ Backdrop', cmd: '@backdrop textures/room.png [fadeIn=500]' },
-      { label: '🎥 Cam Zoom', cmd: '@camera zoom [distance=10] [duration=350]' },
-      { label: '📷 Cam Focus', cmd: '@camera focus [x=5] [y=5] [duration=400]' },
-      { label: '📳 Shake', cmd: '@camera shake [intensity=6] [duration=300]' },
-      { label: '🌀 Transition', cmd: '@transition fade [direction=out,duration=500]' },
-      { label: '🗺️ Zone', cmd: '@zone next_zone [effect=fade,duration=500]' },
+      { label: 'Backdrop', cmd: '@backdrop textures/room.png [fadeIn=500]' },
+      { label: 'Cam Zoom', cmd: '@camera zoom [distance=10] [duration=350]' },
+      { label: 'Cam Focus', cmd: '@camera focus [x=5] [y=5] [duration=400]' },
+      { label: 'Shake', cmd: '@camera shake [intensity=6] [duration=300]' },
+      { label: 'Fade (Shader)', cmd: '@transition fade [direction=out,duration=500]' },
+      { label: 'Bayer Fade (Pixel)', cmd: '@transition bayer_fade [direction=out,duration=500]' },
+      { label: 'Iris Wipe (Pixel)', cmd: '@transition iris_wipe [direction=out,duration=600]' },
+      { label: 'Battle Shatter (Pixel)', cmd: '@transition battle_shatter [duration=700]' },
+      {
+        label: 'Diamond Wipe (Shader)',
+        cmd: '@transition diamond_wipe [direction=out,duration=550]',
+      },
+      { label: 'Zone', cmd: '@zone next_zone [effect=fade,duration=500]' },
     ],
   },
   {
     group: 'Atmosphere & VFX',
     items: [
-      { label: '🌅 Atmosphere', cmd: '@atmosphere dusk [duration=600]' },
-      { label: '🌫️ Fog', cmd: '@fog [color=#1e293b] [near=8] [far=28]' },
-      { label: '✨ Bloom', cmd: '@bloom [intensity=0.8] [threshold=0.6]' },
-      { label: '💡 Light', cmd: '@light [color=#fbbf24] [intensity=1.2]' },
-      { label: '🔥 VFX', cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
-      { label: '⚡ Effect', cmd: '@effect flash [duration=180]' },
-      { label: '💥 Hitstop', cmd: '@hitstop 140' },
-      { label: '⏩ Time Scale', cmd: '@timescale 0.35 [duration=400]' },
+      { label: 'Atmosphere', cmd: '@atmosphere dusk [duration=600]' },
+      { label: 'Fog', cmd: '@fog [color=#1e293b] [near=8] [far=28]' },
+      { label: 'Bloom', cmd: '@bloom [intensity=0.8] [threshold=0.6]' },
+      { label: 'Light', cmd: '@light [color=#fbbf24] [intensity=1.2]' },
+      { label: 'VFX', cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
+      { label: 'Effect', cmd: '@effect flash [duration=180]' },
+      { label: 'Hitstop', cmd: '@hitstop 140' },
+      { label: 'Time Scale', cmd: '@timescale 0.35 [duration=400]' },
     ],
   },
   {
     group: 'Characters, Audio & Flow',
     items: [
-      { label: '👤 Char', cmd: '@char HERO sprite=characters/hero' },
-      { label: '🚶 Walk', cmd: '@sprite npc walk 10 13 [duration=550]' },
-      { label: '💭 Bubble', cmd: '@bubble hero "!" [duration=900]' },
-      { label: '🎵 BGM', cmd: '@do playBgm [name=audio/music/bgm_theme.wav]' },
-      { label: '🔊 SFX', cmd: '@do playSfx [name=audio/sfx/impact.wav]' },
-      { label: '🔇 Stop BGM', cmd: '@do stopBgm' },
-      { label: '🚩 Set Flag', cmd: '@do setFlag [name=quest_started,value=true]' },
-      { label: '📜 Script', cmd: '@script scripts/event.pxs' },
-      { label: '🔀 Choice', cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch' },
-      { label: '🏷️ Label', cmd: '@label yes_branch' },
-      { label: '↪️ Goto', cmd: '@goto end_scene' },
+      { label: 'Char', cmd: '@char HERO sprite=characters/hero' },
+      { label: 'Walk', cmd: '@sprite npc walk 10 13 [duration=550]' },
+      { label: 'Bubble', cmd: '@bubble hero "!" [duration=900]' },
+      { label: 'BGM', cmd: '@do playBgm [name=audio/music/bgm_theme.wav]' },
+      { label: 'SFX', cmd: '@do playSfx [name=audio/sfx/impact.wav]' },
+      { label: 'Stop BGM', cmd: '@do stopBgm' },
+      { label: 'Set Flag', cmd: '@do setFlag [name=quest_started,value=true]' },
+      { label: 'Script', cmd: '@script scripts/event.pxs' },
+      { label: 'Choice', cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch' },
+      { label: 'Label', cmd: '@label yes_branch' },
+      { label: 'Goto', cmd: '@goto end_scene' },
     ],
   },
 ];
@@ -223,7 +231,9 @@ export default function StoryboardEditor({
         className={cardClass}
       >
         <div className="storyboard-card__handle">
-          <span style={{ fontSize: '14px', filter: 'grayscale(0.2)' }}>{visual.icon}</span>
+          <span style={{ display: 'inline-flex', color: visual.color }} aria-hidden="true">
+            <visual.Icon size={14} />
+          </span>
           <span className="storyboard-card__type-badge" style={{ color: visual.color }}>
             {visual.label.slice(0, 3)}
           </span>
@@ -248,8 +258,24 @@ export default function StoryboardEditor({
             </>
           )}
           {ev.type === 'wait' && (
-            <div style={{ fontSize: '11px', color: visual.color }}>
-              {ev.command?.includes('waitInput') ? '⌨️ Wait for input' : `⏱️ ${ev.duration || 1}s`}
+            <div
+              style={{
+                fontSize: '11px',
+                color: visual.color,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              {ev.command?.includes('waitInput') ? (
+                <>
+                  <Keyboard size={12} aria-hidden="true" /> Wait for input
+                </>
+              ) : (
+                <>
+                  <Clock size={12} aria-hidden="true" /> {ev.duration || 1}s
+                </>
+              )}
             </div>
           )}
           {ev.type === 'action' && (
@@ -298,17 +324,20 @@ export default function StoryboardEditor({
     return (
       <div className="storyboard-detail-panel">
         <div className="storyboard-type-tabs">
-          {Object.entries(EVENT_VISUALS).map(([type, vis]) => (
-            <button
-              key={type}
-              onClick={() => updateEvent(selectedIndex, 'type', type)}
-              className={`storyboard-type-tab ${ev.type === type ? 'storyboard-type-tab--active' : ''}`}
-              style={ev.type === type ? { color: vis.color } : undefined}
-            >
-              <span>{vis.icon}</span>
-              <span>{vis.label}</span>
-            </button>
-          ))}
+          {Object.entries(EVENT_VISUALS).map(([type, vis]) => {
+            const TypeIcon = vis.Icon;
+            return (
+              <button
+                key={type}
+                onClick={() => updateEvent(selectedIndex, 'type', type)}
+                className={`storyboard-type-tab ${ev.type === type ? 'storyboard-type-tab--active' : ''}`}
+                style={ev.type === type ? { color: vis.color } : undefined}
+              >
+                <TypeIcon size={13} aria-hidden="true" />
+                <span>{vis.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {(ev.type === 'dialogue' || ev.type === 'cutin') && (
@@ -393,13 +422,13 @@ export default function StoryboardEditor({
                 }}
                 className={`storyboard-wait-btn ${!ev.command?.includes('waitInput') ? 'storyboard-wait-btn--active' : ''}`}
               >
-                ⏱️ Timed Wait
+                <Clock size={12} aria-hidden="true" /> Timed Wait
               </button>
               <button
                 onClick={() => updateEvent(selectedIndex, 'command', 'waitInput')}
                 className={`storyboard-wait-btn ${ev.command?.includes('waitInput') ? 'storyboard-wait-btn--active' : ''}`}
               >
-                ⌨️ Wait for Input
+                <Keyboard size={12} aria-hidden="true" /> Wait for Input
               </button>
             </div>
             {!ev.command?.includes('waitInput') && (
@@ -508,17 +537,20 @@ export default function StoryboardEditor({
           </button>
           {showAddMenu && (
             <div className="storyboard-add-menu">
-              {Object.entries(EVENT_VISUALS).map(([type, vis]) => (
-                <button
-                  key={type}
-                  onClick={() => addEvent(type)}
-                  className="storyboard-add-item"
-                  style={{ color: vis.color }}
-                >
-                  <span style={{ fontSize: '16px' }}>{vis.icon}</span>
-                  <span>{vis.label}</span>
-                </button>
-              ))}
+              {Object.entries(EVENT_VISUALS).map(([type, vis]) => {
+                const AddIcon = vis.Icon;
+                return (
+                  <button
+                    key={type}
+                    onClick={() => addEvent(type)}
+                    className="storyboard-add-item"
+                    style={{ color: vis.color }}
+                  >
+                    <AddIcon size={14} aria-hidden="true" />
+                    <span>{vis.label}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

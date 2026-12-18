@@ -4,10 +4,8 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (P2-09) Filterable command palette (Ctrl/Cmd+K). Renders
- * commands from the CommandRegistry with category badges and
- * keyboard hints; execution goes through the registry so
- * shortcuts and palette stay in sync.
+ * Filterable command palette (Ctrl/Cmd+K) with MRU recents
+ * persistence and fuzzy subsequence ranking.
  */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -15,6 +13,9 @@ import PropTypes from 'prop-types';
 import { commands } from './commands.js';
 import { Input } from '@pixospritz/ui';
 import './command-palette.css';
+
+const MRU_KEY = 'pixospritz_cmd_mru';
+const MAX_MRU = 8;
 
 const GROUP_DISPLAY = {
   shell: 'Workspace',
@@ -26,6 +27,59 @@ const GROUP_DISPLAY = {
 };
 
 /**
+ * Reads MRU command IDs from localStorage.
+ * @returns {string[]}
+ */
+function readMru() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MRU_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter(x => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Records an executed command ID at the front of the MRU list.
+ * @param {string} id - Command ID.
+ */
+function recordMru(id) {
+  if (!id) return;
+  try {
+    const next = [id, ...readMru().filter(x => x !== id)].slice(0, MAX_MRU);
+    localStorage.setItem(MRU_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+/**
+ * Computes a simple subsequence fuzzy match score (-1 when no match).
+ * @param {string} text - Candidate text.
+ * @param {string} query - Search query.
+ * @returns {number}
+ */
+function fuzzyScore(text, query) {
+  const hay = String(text || '').toLowerCase();
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
+  if (!q) return 0;
+  const idx = hay.indexOf(q);
+  if (idx === 0) return 100;
+  if (idx > 0) return 75 - Math.min(idx, 30);
+  let qi = 0;
+  let score = 0;
+  for (let i = 0; i < hay.length && qi < q.length; i += 1) {
+    if (hay[i] === q[qi]) {
+      score += 10;
+      qi += 1;
+    }
+  }
+  return qi === q.length ? score : -1;
+}
+
+/**
  * Renders the CommandPalette component.
  * @param {{ open: boolean, onClose: Function, registry?: Record<string, any> }} props - Component props.
  * @returns {JSX.Element|null}
@@ -35,7 +89,32 @@ export function CommandPalette({ open, onClose, registry = commands }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
 
-  const items = useMemo(() => registry.list(query), [query, registry, open]);
+  const items = useMemo(() => {
+    const mru = readMru();
+    const mruRank = new Map(mru.map((id, idx) => [id, idx]));
+    const trimmed = query.trim();
+    if (!trimmed) {
+      const all = registry.list('');
+      return [...all].sort((a, b) => {
+        const ra = mruRank.has(a.id) ? mruRank.get(a.id) : 999;
+        const rb = mruRank.has(b.id) ? mruRank.get(b.id) : 999;
+        return ra - rb;
+      });
+    }
+    const all = registry.list('');
+    return all
+      .map(item => ({
+        item,
+        score: Math.max(
+          fuzzyScore(item.title, trimmed),
+          fuzzyScore(`${item.group || ''} ${item.title}`, trimmed) - 5
+        ),
+        mru: mruRank.has(item.id) ? mruRank.get(item.id) : 999,
+      }))
+      .filter(entry => entry.score >= 0)
+      .sort((a, b) => b.score - a.score || a.mru - b.mru)
+      .map(entry => entry.item);
+  }, [query, registry, open]);
 
   useEffect(() => {
     if (open) {
@@ -51,6 +130,7 @@ export function CommandPalette({ open, onClose, registry = commands }) {
   const runAt = index => {
     const item = items[index];
     if (!item || item.enabled === false) return;
+    recordMru(item.id);
     registry.execute(item.id);
     onClose();
   };

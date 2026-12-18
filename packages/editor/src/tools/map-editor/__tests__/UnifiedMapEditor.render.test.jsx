@@ -98,7 +98,7 @@ describe('UnifiedMapEditor (overhauled)', () => {
 
   it('saves the three-file layout without leaking cells into map.json', async () => {
     const { onSave } = mount();
-    fireEvent.click(screen.getByRole('button', { name: /save map/i }));
+    fireEvent(document, new CustomEvent('px:shell-save'));
     expect(onSave).toHaveBeenCalledTimes(1);
     const saved = onSave.mock.calls[0][0];
     // The shell splits cells/heights into sidecars.
@@ -152,7 +152,7 @@ describe('UnifiedMapEditor (overhauled)', () => {
       document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: 'sprites' } }));
     });
     fireEvent.click(screen.getByRole('button', { name: /\+ New NPC/i }));
-    fireEvent.click(screen.getByRole('button', { name: /save map/i }));
+    fireEvent(document, new CustomEvent('px:shell-save'));
     const saved = onSave.mock.calls[0][0];
     expect(saved.sprites.length).toBeGreaterThanOrEqual(2);
   });

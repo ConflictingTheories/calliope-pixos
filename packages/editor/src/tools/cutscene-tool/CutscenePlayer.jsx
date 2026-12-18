@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import PropTypes from 'prop-types';
+import { Clapperboard, Image as ImageIcon, User } from 'lucide-react';
 import { debug } from '../../shared/debugLogger.js';
 import { Button } from '@pixospritz/ui';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
@@ -352,7 +353,7 @@ const CutscenePlayer = forwardRef(
           ctx.font = 'bold 10px system-ui, sans-serif';
           ctx.fillStyle = palette[0];
           ctx.textAlign = 'center';
-          ctx.fillText(`✨ ${fx.preset}`, cx, cy - 20 - progress * 10);
+          ctx.fillText(String(fx.preset || 'vfx'), cx, cy - 20 - progress * 10);
           ctx.restore();
         }
 
@@ -819,7 +820,7 @@ const CutscenePlayer = forwardRef(
         return;
       }
       if (cmd === 'focus') {
-        setZoneBanner('🎯 Camera focus');
+        setZoneBanner('Camera focus');
         scheduleTimer(() => setZoneBanner(null), durationMs);
         return;
       }
@@ -888,7 +889,7 @@ const CutscenePlayer = forwardRef(
             setPortraitVisible(false);
             await waitMs(duration);
           } else {
-            setZoneBanner(`✨ Transition: ${resolved.type || resolved.effect || name}`);
+            setZoneBanner(`Transition: ${resolved.type || resolved.effect || name}`);
             await waitMs(duration);
             setZoneBanner(null);
           }
@@ -975,6 +976,15 @@ const CutscenePlayer = forwardRef(
                 args: ev.args || {},
               });
               break;
+            case 'hitstop': {
+              const dur = Number(ev.duration ?? ev.args?.duration ?? 90);
+              setZoneBanner(`Hitstop (${dur}ms)`);
+              setShakeOffset({ x: 2, y: -2, rotate: 0.4 });
+              await waitMs(dur);
+              setShakeOffset({ x: 0, y: 0, rotate: 0 });
+              setZoneBanner(null);
+              break;
+            }
             case 'damage': {
               const amount = ev.amount ?? 0;
               const kind = ev.kind || 'damage';
@@ -999,12 +1009,12 @@ const CutscenePlayer = forwardRef(
               break;
             }
             case 'set':
-              setZoneBanner(`🏷️ ${ev.key} = ${ev.value}`);
+              setZoneBanner(`${ev.key} = ${ev.value}`);
               scheduleTimer(() => setZoneBanner(null), 280);
               break;
             case 'hook':
               if (ev.action === 'runScript') {
-                setZoneBanner(`▶️ runScript ${ev.args?.name || ev.args?.script || ''}`.trim());
+                setZoneBanner(`runScript ${ev.args?.name || ev.args?.script || ''}`.trim());
                 scheduleTimer(() => setZoneBanner(null), 400);
               }
               break;
@@ -1016,7 +1026,7 @@ const CutscenePlayer = forwardRef(
             case 'skybox':
             case 'light': {
               const label = [ev.subcmd, ev.preset, ev.shader, ev.id].filter(Boolean).join(' ');
-              setZoneBanner(`✨ @${ev.type} ${label}`.trim());
+              setZoneBanner(`@${ev.type} ${label}`.trim());
               scheduleTimer(() => setZoneBanner(null), 280);
               break;
             }
@@ -1506,7 +1516,7 @@ const CutscenePlayer = forwardRef(
                               : String(cell).toLowerCase().includes('wall')
                                 ? '#475569'
                                 : '#2f4f4f',
-                        border: '1px solid rgba(255,255,255,0.06)',
+                        border: '1px solid var(--px-bg-subtle)',
                       }}
                     />
                   ))
@@ -1572,7 +1582,9 @@ const CutscenePlayer = forwardRef(
                       {liveBubbles[actor.id]}
                     </div>
                   )}
-                  <div>☃ {actor.id}</div>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <User size={11} aria-hidden="true" /> {actor.id}
+                  </div>
                   <div style={{ fontSize: 10, opacity: 0.75 }}>
                     {actor.facing} · {actor.anim}
                   </div>
@@ -1710,7 +1722,7 @@ const CutscenePlayer = forwardRef(
                 width: '72%',
                 height: '86%',
                 borderRadius: 12,
-                background: 'rgba(255,255,255,0.02)',
+                background: 'var(--px-bg-subtle)',
                 boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
                 backgroundImage: `url(${cutinSrc})`,
                 backgroundSize: 'contain',
@@ -1747,9 +1759,20 @@ const CutscenePlayer = forwardRef(
                   ? '1px solid rgba(52, 211, 153, 0.75)'
                   : '1px solid rgba(56, 189, 248, 0.75)',
               color: '#f8fafc',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
             }}
           >
-            {sceneMode === 'live' && !backdropSrc ? '🎬 Live In-Scene' : '🖼️ Background Cutscene'}
+            {sceneMode === 'live' && !backdropSrc ? (
+              <>
+                <Clapperboard size={11} aria-hidden="true" /> Live In-Scene
+              </>
+            ) : (
+              <>
+                <ImageIcon size={11} aria-hidden="true" /> Background Cutscene
+              </>
+            )}
           </span>
           <span
             title="Editor stage runs on the canonical PxcPlayer in 2D preview mode. Run Playtest (Ctrl+T) for full 3D WebGL shaders, fog, bloom, focal shift, and particle lighting."

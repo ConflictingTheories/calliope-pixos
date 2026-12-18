@@ -8,7 +8,7 @@
 
 import { useMemo, useRef, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { InputNumber } from '@pixospritz/ui';
+import { InputNumber, Tooltip } from '@pixospritz/ui';
 import { tileLayers } from '../model/mapDocument.js';
 import { drawTileThumbnail, primaryTextureForTile } from '../model/mapUi.js';
 import './MapToolbar.css';
@@ -121,20 +121,26 @@ export function MapToolbar({
         <div className="map-toolbar__row map-toolbar__row--tools">
           <div className="map-segmented map-segmented--full" role="group" aria-label="Tile tools">
             {TOOLS.map(tool => (
-              <button
+              <Tooltip
                 key={tool.id}
-                type="button"
-                className={`map-segmented__btn${currentTool === tool.id ? ' is-active' : ''}`}
-                onClick={() => onSelectTool(tool.id)}
-                title={`${tool.label} tool (${tool.key})`}
-                aria-pressed={currentTool === tool.id}
+                text={`${tool.label} tool`}
+                shortcut={tool.key}
+                placement="bottom"
               >
-                <span className="map-segmented__glyph" aria-hidden="true">
-                  {tool.glyph}
-                </span>
-                <span>{tool.label}</span>
-                <kbd>{tool.key}</kbd>
-              </button>
+                <button
+                  type="button"
+                  className={`map-segmented__btn${currentTool === tool.id ? ' is-active' : ''}`}
+                  onClick={() => onSelectTool(tool.id)}
+                  title={`${tool.label} tool (${tool.key})`}
+                  aria-pressed={currentTool === tool.id}
+                >
+                  <span className="map-segmented__glyph" aria-hidden="true">
+                    {tool.glyph}
+                  </span>
+                  <span>{tool.label}</span>
+                  <kbd>{tool.key}</kbd>
+                </button>
+              </Tooltip>
             ))}
           </div>
         </div>

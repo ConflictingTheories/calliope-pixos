@@ -120,20 +120,40 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onActio
               );
             })}
           </div>
-          <div className="first-quest__footer">
+          <div className={`first-quest__footer${complete ? ' is-complete' : ''}`}>
             {complete ? (
-              <>
-                <span>
+              <div className="first-quest__celebration" role="status" aria-live="polite">
+                <div className="first-quest__celebration-badge">✦ Cartridge Shipped</div>
+                <p className="first-quest__celebration-copy">
                   {elapsedText
                     ? underPromise
                       ? `Shipped in ${elapsedText} — under the ${TARGET_PROMISE_MINUTES}-minute promise.`
                       : `Shipped in ${elapsedText}. That is the whole loop.`
                     : 'You made a world and shipped it. That is the whole loop.'}
-                </span>
-                <button type="button" onClick={onReset}>
-                  Start another
-                </button>
-              </>
+                </p>
+                <div className="first-quest__celebration-actions">
+                  {onAction && (
+                    <button
+                      type="button"
+                      className="first-quest__action"
+                      onClick={() => onAction('exported')}
+                    >
+                      Export again
+                    </button>
+                  )}
+                  <a
+                    className="first-quest__console-link"
+                    href="../console/index.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Play in Console ↗
+                  </a>
+                  <button type="button" onClick={onReset}>
+                    Start another
+                  </button>
+                </div>
+              </div>
             ) : (
               <span>Steps complete themselves as you work. No checkboxes.</span>
             )}

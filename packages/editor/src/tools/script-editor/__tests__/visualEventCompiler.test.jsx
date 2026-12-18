@@ -14,7 +14,10 @@ import {
 import VisualEventBuilder from '../VisualEventBuilder.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const BINDINGS_DIR = path.resolve(__dirname, '../../../../../core-js/src/engine/scripting/bindings');
+const BINDINGS_DIR = path.resolve(
+  __dirname,
+  '../../../../../core-js/src/engine/scripting/bindings'
+);
 
 afterEach(() => {
   cleanup();

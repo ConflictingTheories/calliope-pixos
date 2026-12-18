@@ -529,10 +529,7 @@ export function createAvatarDoc(opts = {}) {
     .slice(0, 64);
   const name = String(opts.name || id).slice(0, 64);
   const rigInput = opts.rigProfile;
-  const rigId =
-    typeof rigInput === 'string'
-      ? rigInput
-      : rigInput?.id || 'hd2d_96x128_8dir';
+  const rigId = typeof rigInput === 'string' ? rigInput : rigInput?.id || 'hd2d_96x128_8dir';
   const presetRig = RIG_PROFILES[rigId];
   const cellSize = Array.isArray(rigInput?.cellSize)
     ? rigInput.cellSize

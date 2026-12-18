@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { Badge, Button, EmptyState } from '@pixospritz/ui';
 
 /**
- * Renders the TrophiesDrawer component.
+ * Renders the TrophiesDrawer component using @pixospritz/ui primitives.
  * @param {{ trophies: Array<any>, unlockedIds: Array<any>, gameTitle: string, onClose: Function }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -23,20 +24,21 @@ export default function TrophiesDrawer({ trophies, unlockedIds, gameTitle, onClo
     <div className="console-controls-popover" role="dialog" aria-label="Cartridge Trophies">
       <div className="drawer-header-row">
         <strong>
-          🏆 Trophies{gameTitle ? ` · ${gameTitle}` : ''} ({unlockedCount}/{list.length})
+          Trophies{gameTitle ? ` · ${gameTitle}` : ''} ({unlockedCount}/{list.length})
         </strong>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="small"
           className="launcher-button secondary compact"
           onClick={onClose}
           aria-label="Close trophies drawer"
         >
           Close
-        </button>
+        </Button>
       </div>
 
       {list.length === 0 ? (
-        <p className="drawer-save-notice">No trophies registered in this cartridge.</p>
+        <EmptyState message="No trophies registered in this cartridge." />
       ) : (
         <div className="trophy-list">
           {list.map(trophy => {
@@ -54,9 +56,12 @@ export default function TrophiesDrawer({ trophies, unlockedIds, gameTitle, onClo
                   <div className="trophy-title">{trophy.title}</div>
                   <div className="trophy-desc">{trophy.description}</div>
                 </div>
-                <span className={`trophy-status${unlocked ? ' is-unlocked' : ''}`}>
+                <Badge
+                  variant={unlocked ? 'success' : 'default'}
+                  className={`trophy-status${unlocked ? ' is-unlocked' : ''}`}
+                >
                   {unlocked ? 'Unlocked' : 'Locked'}
-                </span>
+                </Badge>
               </div>
             );
           })}

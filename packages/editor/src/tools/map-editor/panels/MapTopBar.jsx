@@ -2,8 +2,9 @@
  * ---------------------------------------------------------------
  *        PixoSpritz – Editor – Map Top Action & Mode Bar
  * ---------------------------------------------------------------
- * Renders map metadata pills, missing-tile warnings, mode tabs,
- * 2D/3D projection toggle, undo/redo controls, Test Scene, and Save.
+ * Slim contextual bar: map metadata, missing-tile warnings, mode tabs,
+ * and contextual Play-from-cell trigger. (Undo/Redo, Save, generic Test,
+ * and 2D/3D projection live once in EditorShell and the viewport toolbar.)
  */
 
 import PropTypes from 'prop-types';
@@ -11,15 +12,6 @@ import { Play } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { MapModeTabs } from './MapModeTabs.jsx';
 import { inBounds, extractCellTile } from '../model/mapDocument.js';
-
-/**
- * Executes history length label.
- * @param {number} len - Len.
- * @returns {number}
- */
-function historyLengthLabel(len) {
-  return Math.max(0, len - 1);
-}
 
 /**
  * Renders the MapTopBar component.
@@ -42,13 +34,8 @@ export function MapTopBar({
   lights,
   portalEntries,
   scriptCount,
-  viewMode,
-  setViewMode,
-  mapHistory,
   selectedCell,
   onTestScene,
-  onSave,
-  dirty,
 }) {
   return (
     <div className="map-editor__topbar">
@@ -101,89 +88,29 @@ export function MapTopBar({
         />
       </div>
 
-      <div className="map-editor__topbar-right">
-        <div className="map-segmented" role="group" aria-label="Projection">
-          {['2D', '3D'].map(mode => (
-            <button
-              key={mode}
-              type="button"
-              className={`map-segmented__btn map-segmented__btn--compact${viewMode === mode ? ' is-active' : ''}`}
-              onClick={() => setViewMode(mode)}
-              aria-pressed={viewMode === mode}
-              title={`${mode} projection`}
-            >
-              {mode}
-            </button>
-          ))}
+      {onTestScene && selectedCell && inBounds(cells, selectedCell.x, selectedCell.y) && (
+        <div className="map-editor__topbar-right">
+          <Button
+            size="sm"
+            appearance="subtle"
+            onClick={() => {
+              const cellAttr = attributes?.[selectedCell.y]?.[selectedCell.x];
+              const isElevated =
+                (cellAttr?.elevationType === 'overpass' || cellAttr?.elevationType === 'bridge') &&
+                typeof cellAttr?.upperZ === 'number';
+              onTestScene({
+                x: selectedCell.x,
+                y: selectedCell.y,
+                z: isElevated ? cellAttr.upperZ : (heights[selectedCell.y]?.[selectedCell.x] ?? 0),
+              });
+            }}
+            title={`Play from selected cell (${selectedCell.x}, ${selectedCell.y})`}
+          >
+            <Play size={12} aria-hidden="true" />
+            Play ({selectedCell.x},{selectedCell.y})
+          </Button>
         </div>
-        <Button
-          size="sm"
-          appearance="ghost"
-          onClick={mapHistory.undo}
-          disabled={!mapHistory.canUndo}
-          title={mapHistory.undoLabel ? `Undo: ${mapHistory.undoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
-          aria-label="Undo"
-        >
-          ↶
-        </Button>
-        <Button
-          size="sm"
-          appearance="ghost"
-          onClick={mapHistory.redo}
-          disabled={!mapHistory.canRedo}
-          title={
-            mapHistory.redoLabel
-              ? `Redo: ${mapHistory.redoLabel} (Ctrl+Shift+Z)`
-              : 'Redo (Ctrl+Shift+Z)'
-          }
-          aria-label="Redo"
-        >
-          ↷
-        </Button>
-        <span className="map-editor__history-depth">
-          {Math.max(0, mapHistory.index)}/{Math.max(0, historyLengthLabel(mapHistory.length))}
-        </span>
-        {onTestScene && (
-          <>
-            {selectedCell && inBounds(cells, selectedCell.x, selectedCell.y) && (
-              <Button
-                size="sm"
-                appearance="subtle"
-                onClick={() => {
-                  const cellAttr = attributes?.[selectedCell.y]?.[selectedCell.x];
-                  const isElevated =
-                    (cellAttr?.elevationType === 'overpass' ||
-                      cellAttr?.elevationType === 'bridge') &&
-                    typeof cellAttr?.upperZ === 'number';
-                  onTestScene({
-                    x: selectedCell.x,
-                    y: selectedCell.y,
-                    z: isElevated
-                      ? cellAttr.upperZ
-                      : (heights[selectedCell.y]?.[selectedCell.x] ?? 0),
-                  });
-                }}
-                title={`Play from selected cell (${selectedCell.x}, ${selectedCell.y})`}
-              >
-                <Play size={12} />
-                Play ({selectedCell.x},{selectedCell.y})
-              </Button>
-            )}
-            <Button
-              size="sm"
-              appearance="default"
-              onClick={() => onTestScene(null)}
-              title="Test this map live"
-            >
-              <Play size={12} />
-              Test
-            </Button>
-          </>
-        )}
-        <Button size="sm" appearance="primary" onClick={onSave}>
-          {dirty ? 'Save map •' : 'Save map'}
-        </Button>
-      </div>
+      )}
     </div>
   );
 }
@@ -204,11 +131,6 @@ MapTopBar.propTypes = {
   lights: PropTypes.array.isRequired,
   portalEntries: PropTypes.array.isRequired,
   scriptCount: PropTypes.number.isRequired,
-  viewMode: PropTypes.string.isRequired,
-  setViewMode: PropTypes.func.isRequired,
-  mapHistory: PropTypes.object.isRequired,
   selectedCell: PropTypes.object,
   onTestScene: PropTypes.func,
-  onSave: PropTypes.func.isRequired,
-  dirty: PropTypes.bool.isRequired,
 };

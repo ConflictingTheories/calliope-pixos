@@ -5,30 +5,11 @@
   "formatVersion": "1.2.0",
   "description": "An original 2.5HD tactical mini-RPG blending ancient eco-ruins, sci-fantasy exploration, and strategic Geo Panel chains.",
   "author": "PixoSpritz",
-  "initialZones": [
-    "eco_sanctuary"
-  ],
-  "maps": [
-    "eco_sanctuary",
-    "aether_spire"
-  ],
-  "modes": [
-    "explore",
-    "tactics"
-  ],
-  "tilesets": [
-    "precursor"
-  ],
-  "sprites": [
-    "kael",
-    "lyra",
-    "pip",
-    "sentinel",
-    "fountain",
-    "chest",
-    "portal",
-    "torch"
-  ],
+  "initialZones": ["eco_sanctuary"],
+  "maps": ["eco_sanctuary", "aether_spire"],
+  "modes": ["explore", "tactics"],
+  "tilesets": ["precursor"],
+  "sprites": ["kael", "lyra", "pip", "sentinel", "fountain", "chest", "portal", "torch"],
   "models": [
     "obelisk",
     "models/dungeon-column.obj",
@@ -63,10 +44,7 @@
     "cutscenes/spire_confrontation.pxc"
   ],
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,
@@ -135,29 +113,17 @@
     },
     "pause": {
       "title": "EXPEDITION MENU",
-      "items": [
-        "Resume",
-        "Deploy to Aether Spire",
-        "Geo Chain Field Guide",
-        "Controls"
-      ]
+      "items": ["Resume", "Deploy to Aether Spire", "Geo Chain Field Guide", "Controls"]
     }
   },
-  "characters": [
-    "characters/kael.json",
-    "characters/lyra.json",
-    "characters/pip.json"
-  ],
+  "characters": ["characters/kael.json", "characters/lyra.json", "characters/pip.json"],
   "data": {
     "classes": "data/classes.json",
     "skills": "data/skills.json",
     "items": "data/items.json",
     "statuses": "data/statuses.json"
   },
-  "vfx": [
-    "vfx/eco_surge.vfx.json",
-    "vfx/geo_chain_burst.vfx.json"
-  ],
+  "vfx": ["vfx/eco_surge.vfx.json", "vfx/geo_chain_burst.vfx.json"],
   "trophies": [
     {
       "id": "aether_oath",

@@ -258,6 +258,7 @@ export function openContentRailTab(toolId, ctx) {
         filePath="data/flags.json"
         content="[]"
         packageFiles={Array.from(assetCatalog.byPath.keys())}
+        assets={assets}
         onRegisterUndoHandler={handler => bus.registerUndoHandler('rpg-database-editor', handler)}
         onOpenAsset={targetPath => {
           const targetEntry = findEntryByPath(targetPath);
