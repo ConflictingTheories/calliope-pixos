@@ -53,7 +53,7 @@ function isObject(item) {
  * Finds ZIP entry.
  * @param {JSZip} zip - ZIP.
  * @param {Array} paths - Paths.
- * @returns {null}
+ * @returns {*|null}
  */
 function findZipEntry(zip, paths) {
   if (zip.files) {

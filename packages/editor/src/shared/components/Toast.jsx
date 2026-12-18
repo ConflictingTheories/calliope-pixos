@@ -156,7 +156,7 @@ function createStandaloneToast() {
 /**
  * ToastContainer - Renders all active toasts
  * @param {{ toasts?: Array<any>, onClose: Function }} props - Component props.
- * @returns {null}
+ * @returns {*|null}
  */
 function ToastContainer({ toasts = [], onClose }) {
   if (toasts.length === 0) return null;

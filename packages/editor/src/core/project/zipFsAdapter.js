@@ -251,7 +251,7 @@ export class ZipDirEntry {
   /**
    * Gets child by name.
    * @param {string} name - Name.
-   * @returns {null}
+   * @returns {*|null}
    */
   getChildByName(name) {
     return this.children.find(c => c.name === name) || null;
@@ -372,7 +372,7 @@ export class ZipFileSystem {
   /**
    * Gets by ID.
    * @param {string} id - ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getById(id) {
     return this.entries.find(e => e.id === id) || null;
@@ -381,7 +381,7 @@ export class ZipFileSystem {
   /**
    * Finds the value.
    * @param {string} fullName - Full name.
-   * @returns {null}
+   * @returns {*|null}
    */
   find(fullName) {
     const clean = String(fullName || '').replace(/^\/+|\/+$/g, '');

@@ -92,7 +92,7 @@ export default class UiFocusManager {
 
   /**
    * Returns the topmost lock entry or null.
-   * @returns {null}
+   * @returns {*|null}
    */
   top() {
     return this._stack.length > 0 ? this._stack[this._stack.length - 1] : null;

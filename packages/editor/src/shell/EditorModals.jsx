@@ -13,7 +13,7 @@ import TriggerReferenceDrawer from '../components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from '../components/AssetImportDialog.jsx';
 import PackExportDialog from '../components/PackExportDialog.jsx';
 
-const AvatarArchiveViewer = lazy(() => import('../character-builder/AvatarArchiveViewer.jsx'));
+const AvatarArchiveViewer = lazy(() => import('../tools/character-builder/AvatarArchiveViewer.jsx'));
 import CreatorAccountGate from '../components/CreatorAccountGate.jsx';
 import FirstTimeWizard from '../onboarding/FirstTimeWizard.jsx';
 import FirstCartridgeQuest from '../onboarding/FirstCartridgeQuest.jsx';

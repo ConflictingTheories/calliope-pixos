@@ -45,7 +45,7 @@ export function createMachine({ initial, context = {}, states } = {}) {
   /**
    * Resolves the value.
    * @param {string} eventName - Event name.
-   * @returns {null}
+   * @returns {*|null}
    */
   function resolve(eventName) {
     const stateDef = states[current];

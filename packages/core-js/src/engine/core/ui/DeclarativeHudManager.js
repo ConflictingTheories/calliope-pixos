@@ -100,7 +100,7 @@ export default class DeclarativeHudManager {
    * Creates or updates a meter bar (HP, stamina, oxygen, day clock, boss bar, etc.).
    * @param {string} id
    * @param {object} spec
-   * @returns {null}
+   * @returns {*|null}
    */
   setMeter(id, spec = {}) {
     if (!id) return null;
@@ -128,7 +128,7 @@ export default class DeclarativeHudManager {
    * Creates or updates a numeric/text counter (coins, score, wood, ammo, combo, etc.).
    * @param {string} id
    * @param {object} spec
-   * @returns {null}
+   * @returns {*|null}
    */
   setCounter(id, spec = {}) {
     if (!id) return null;
@@ -154,7 +154,7 @@ export default class DeclarativeHudManager {
    * Creates or updates a custom declarative panel (quest tracker, minimap card, status box).
    * @param {string} id
    * @param {object} spec
-   * @returns {null}
+   * @returns {*|null}
    */
   setPanel(id, spec = {}) {
     if (!id) return null;
@@ -268,7 +268,7 @@ export default class DeclarativeHudManager {
    * Selects an item from an open declarative menu (by index, id, or value) and closes it.
    * @param {string} id
    * @param {number|string|null} indexOrValue
-   * @returns {null}
+   * @returns {*|null}
    */
   selectMenuItem(id, indexOrValue) {
     const menuId = String(id);

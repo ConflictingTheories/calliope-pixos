@@ -52,7 +52,7 @@ export function resolveCharacterSchema(schemaOrPreset = 'classic-rpg') {
  * Gets layer slot def.
  * @param {Record<string, any>} schema - Schema.
  * @param {string} slotId - Slot ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getLayerSlotDef(schema, slotId) {
   return (schema?.layerSlots || []).find(s => s.id === slotId) || null;
@@ -62,7 +62,7 @@ export function getLayerSlotDef(schema, slotId) {
  * Gets equip slot def.
  * @param {Record<string, any>} schema - Schema.
  * @param {string} slotId - Slot ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getEquipSlotDef(schema, slotId) {
   return (schema?.equipmentSlots || []).find(s => s.id === slotId) || null;
@@ -72,7 +72,7 @@ export function getEquipSlotDef(schema, slotId) {
  * Gets status template.
  * @param {Record<string, any>} schema - Schema.
  * @param {string} statusId - Status ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getStatusTemplate(schema, statusId) {
   return (schema?.statuses || []).find(s => s.id === statusId) || null;

@@ -138,7 +138,7 @@ export default class StatusManager {
   /**
    * Gets the value.
    * @param {string} statusId - Status ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   get(statusId) {
     return this.active.get(statusId) || null;

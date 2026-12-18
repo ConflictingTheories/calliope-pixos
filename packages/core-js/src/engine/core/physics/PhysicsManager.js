@@ -167,7 +167,7 @@ export default class PhysicsManager {
   /**
    * Registers a moving platform that patrols waypoints and carries standing bodies.
    * @param {object} platform - `{ id, position|pos, waypoints: [Vector|number[]], speed, loop?, isOneWay?, getAABB() }`
-   * @returns {null}
+   * @returns {*|null}
    */
   addMovingPlatform(platform) {
     if (!platform) return null;
@@ -795,7 +795,7 @@ export default class PhysicsManager {
    * Raycast against all bodies.
    * @param {*} origin - Origin.
    * @param {*} direction - Direction.
-   * @returns {null}
+   * @returns {*|null}
    */
   raycast(origin, direction) {
     let closestHit = null;
@@ -827,7 +827,7 @@ export default class PhysicsManager {
    * @param {*} origin - Origin.
    * @param {*} direction - Direction.
    * @param {AABB} aabb - AABB.
-   * @returns {null}
+   * @returns {*|null}
    */
   _intersectRayAABB(origin, direction, aabb) {
     const EPS = 1e-12;

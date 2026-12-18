@@ -59,15 +59,15 @@ const ModeEditor = getTool('mode-editor').component;
 const ShaderEditor = getTool('shader-editor').component;
 const NetworkEditor = getTool('network-editor').component;
 const UpdateTracker = getTool('update-tracker').component;
-const ImagePreviewTool = React.lazy(() => import('../image-preview/ImagePreviewTool.jsx'));
-const SpriteEditorTool = React.lazy(() => import('../sprite-editor/SpriteEditorTool.jsx'));
-const TileEditorTool = React.lazy(() => import('../tile-editor/TileEditorTool.jsx'));
-const ScriptEditorTool = React.lazy(() => import('../script-editor/ScriptEditorTool.jsx'));
+const ImagePreviewTool = React.lazy(() => import('../previews/image-preview/ImagePreviewTool.jsx'));
+const SpriteEditorTool = React.lazy(() => import('../tools/sprite-editor/SpriteEditorTool.jsx'));
+const TileEditorTool = React.lazy(() => import('../tools/tile-editor/TileEditorTool.jsx'));
+const ScriptEditorTool = React.lazy(() => import('../tools/script-editor/ScriptEditorTool.jsx'));
 
 /**
  * Coordinates opening package files, rendering tool tabs, rail tool selection,
  * cross-asset linking, and asset deletion (ED-01).
- * @param {{ lifecycle: SceneLifecycle, workspace: any, modals: any, playtest: any, [key: string]: any }} options - Options object.
+ * @param {{ lifecycle: Record<string, any>, workspace: any, modals: any, playtest: any, [key: string]: any }} options - Options object.
  * @returns {Record<string, any>}
  */
 export function useToolOpeners({

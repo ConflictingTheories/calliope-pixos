@@ -102,7 +102,7 @@ function decodeDataURI(uri) {
 /**
  * Get accessor data as a typed array.
  * @param {*} gltf - GLTF.
- * @param {Record<string, WebGLBuffer>} buffers - Buffers.
+ * @param {Array<Uint8Array|null>} buffers - Buffers.
  * @param {number} accessorIndex - Accessor index.
  * @returns {ComponentType}
  */
@@ -178,7 +178,7 @@ export async function loadGLTFFromZip(zip, basePath) {
 /**
  * Parse GLTF JSON + buffers into engine-ready mesh data.
  * @param {*} gltf - GLTF.
- * @param {Record<string, WebGLBuffer>} buffers - Buffers.
+ * @param {Array<Uint8Array|null>} buffers - Buffers.
  * @returns {Record<string, any>}
  */
 export function parseGLTF(gltf, buffers) {
@@ -314,7 +314,7 @@ export function parseGLTF(gltf, buffers) {
  * @param {*} sampler - Sampler.
  * @param {number} t - T.
  * @param {number} stride - Stride.
- * @returns {null}
+ * @returns {*|null}
  */
 function sampleGLTFTrack(sampler, t, stride) {
   const { input, output, interpolation } = sampler;

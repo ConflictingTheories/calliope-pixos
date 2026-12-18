@@ -108,7 +108,7 @@ export default class Store {
   /**
    * Deletes key from store.
    * @param {string} key - The key to delete.
-   * @returns {null} Null.
+   * @returns {*|null} Null.
    */
   delete = key => {
     delete this.store[key];

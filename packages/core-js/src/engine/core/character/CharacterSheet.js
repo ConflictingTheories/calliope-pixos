@@ -394,7 +394,7 @@ export default class CharacterSheet {
 
   /**
    * Handles tick turn.
-   * @returns {import('http').ServerResponse}
+   * @returns {Record<string, any>}
    */
   tickTurn() {
     const res = this.statuses.tickTurn((resourceId, delta) => {

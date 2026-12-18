@@ -426,7 +426,7 @@ class PXSLParser {
    * Handles match.
    * @param {string} type - Type.
    * @param {*} [value] - Value.
-   * @returns {null}
+   * @returns {*|null}
    */
   match(type, value = null) {
     const token = this.peek();

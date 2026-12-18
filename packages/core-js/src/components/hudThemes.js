@@ -368,7 +368,7 @@ export const HUD_THEME_PRESET_ALIASES = {
 /**
  * Resolves preset key.
  * @param {string} presetId - Preset ID.
- * @returns {null}
+ * @returns {*|null}
  */
 function resolvePresetKey(presetId) {
   if (typeof presetId !== 'string') return null;

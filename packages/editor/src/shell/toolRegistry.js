@@ -91,14 +91,14 @@ export const TOOLS = [
   defineTool({
     id: 'script-editor',
     title: 'Script Editor',
-    load: () => import('../script-editor/ScriptEditorTool.jsx'),
+    load: () => import('../tools/script-editor/ScriptEditorTool.jsx'),
     matches: n => SCRIPT_EDITOR_EXTENSIONS.some(ext => n.endsWith(ext)),
     chunk: 'tool-script',
   }),
   defineTool({
     id: 'cutscene-tool',
     title: 'Cutscene Tool',
-    load: () => import('../cutscene-tool/index.jsx'),
+    load: () => import('../tools/cutscene-tool/index.jsx'),
     matches: n =>
       n.endsWith('.pxc') ||
       /(?:^|\/)cutscenes\/[^/]+\.json$/i.test(n) ||
@@ -108,28 +108,28 @@ export const TOOLS = [
   defineTool({
     id: 'image-preview',
     title: 'Image Preview',
-    load: () => import('../image-preview/index.jsx'),
+    load: () => import('../previews/image-preview/index.jsx'),
     matches: n => ['.png', '.gif', '.jpg', '.jpeg', '.bmp'].some(e => n.endsWith(e)),
     chunk: 'tool-image',
   }),
   defineTool({
     id: 'audio-preview',
     title: 'Audio Preview',
-    load: () => import('../audio-preview/index.jsx'),
+    load: () => import('../previews/audio-preview/index.jsx'),
     matches: n => ['.mp3', '.wav', '.ogg'].some(e => n.endsWith(e)),
     chunk: 'tool-audio',
   }),
   defineTool({
     id: 'vfx-skill-editor',
     title: 'VFX & Skill Timeline Editor',
-    load: () => import('../vfx-skill-editor/VFXSkillEditor.jsx'),
+    load: () => import('../tools/vfx-skill-editor/VFXSkillEditor.jsx'),
     matches: n => n.endsWith('.vfx.json'),
     chunk: 'tool-vfx',
   }),
   defineTool({
     id: 'rpg-database-editor',
     title: 'State & World Database',
-    load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
+    load: () => import('../tools/rpg-database/RPGDatabaseEditor.jsx'),
     matches: n =>
       n.endsWith('.json') &&
       /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
@@ -140,7 +140,7 @@ export const TOOLS = [
   defineTool({
     id: 'character-builder',
     title: 'Character Designer',
-    load: () => import('../character-builder/index.jsx'),
+    load: () => import('../tools/character-builder/index.jsx'),
     matches: n =>
       n.endsWith('.json') &&
       !/(?:^|\/)sprites\//i.test(n) &&
@@ -151,28 +151,28 @@ export const TOOLS = [
   defineTool({
     id: 'avatar-viewer',
     title: 'Universal Avatar (.pxa) Viewer',
-    load: () => import('../character-builder/AvatarArchiveViewer.jsx'),
+    load: () => import('../tools/character-builder/AvatarArchiveViewer.jsx'),
     matches: n => n.endsWith('.pxa'),
     chunk: 'tool-character-builder',
   }),
   defineTool({
     id: 'model-preview',
     title: '3D Model Preview',
-    load: () => import('../model-preview/index.jsx'),
+    load: () => import('../previews/model-preview/index.jsx'),
     matches: n => ['.obj', '.mtl', '.gltf', '.glb'].some(e => n.endsWith(e)),
     chunk: 'tool-3d',
   }),
   defineTool({
     id: 'sprite-baker',
     title: '3D Sprite Baker',
-    load: () => import('../model-preview/SpriteBaker.jsx'),
+    load: () => import('../previews/model-preview/SpriteBaker.jsx'),
     matches: () => false,
     chunk: 'tool-3d',
   }),
   defineTool({
     id: 'map-editor',
     title: 'Map Editor',
-    load: () => import('../map-editor/UnifiedMapEditor.jsx'),
+    load: () => import('../tools/map-editor/UnifiedMapEditor.jsx'),
     matches: n =>
       /(?:^|\/)maps\/[^/]+\/(?:map|cells|heights|attributes)\.json$/i.test(n) ||
       /(?:^|\/)map\.json$/i.test(n),
@@ -181,7 +181,7 @@ export const TOOLS = [
   defineTool({
     id: 'tileset-editor',
     title: 'Tileset Atlas',
-    load: () => import('../tileset-editor/TilesetEditor.jsx'),
+    load: () => import('../tools/tileset-editor/TilesetEditor.jsx'),
     matches: n =>
       /(?:^|\/)tileset\.json$/i.test(n) || /(?:^|\/)tilesets\/[^/]+\/tileset\.json$/i.test(n),
     chunk: 'tool-tileset',
@@ -189,14 +189,14 @@ export const TOOLS = [
   defineTool({
     id: 'tile-editor',
     title: 'Tile Editor',
-    load: () => import('../tile-editor/index.jsx'),
+    load: () => import('../tools/tile-editor/index.jsx'),
     matches: n => n === 'tiles.json' || n.endsWith('/tiles.json') || n.endsWith('.tile'),
     chunk: 'tool-tile',
   }),
   defineTool({
     id: 'geometry-editor',
     title: '3D Block Geometry',
-    load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
+    load: () => import('../tools/geometry-editor/GeometryEditor3D.jsx'),
     matches: n =>
       /(?:^|\/)geometry\.json$/i.test(n) || /(?:^|\/)tilesets\/[^/]+\/geometry\.json$/i.test(n),
     chunk: 'tool-geometry',
@@ -204,14 +204,14 @@ export const TOOLS = [
   defineTool({
     id: 'sprite-editor',
     title: 'Sprite Editor',
-    load: () => import('../sprite-editor/index.jsx'),
+    load: () => import('../tools/sprite-editor/index.jsx'),
     matches: n => /(?:^|\/)sprites\/.+\.json$/i.test(n) || /(?:^|\/)sprite\.json$/i.test(n),
     chunk: 'tool-sprite',
   }),
   defineTool({
     id: 'menu-editor',
     title: 'Menu Editor',
-    load: () => import('../menu-editor/MenuEditorTool.jsx'),
+    load: () => import('../tools/menu-editor/MenuEditorTool.jsx'),
     matches: n => /(?:^|\/)menus\/.+\.json$/i.test(n) || /(?:^|\/)menus?\.json$/i.test(n),
     chunk: 'tool-menu',
   }),
@@ -233,7 +233,7 @@ export const TOOLS = [
   defineTool({
     id: 'hud-editor',
     title: 'HUD & UI Studio',
-    load: () => import('../hud-editor/index.jsx'),
+    load: () => import('../tools/hud-editor/index.jsx'),
     matches: n => /(?:^|\/)hud\.json$/i.test(n) || /(?:^|\/)(?:hud|ui)\/.+\.json$/i.test(n),
     chunk: 'tool-hud',
   }),
@@ -261,7 +261,7 @@ export const TOOLS = [
   defineTool({
     id: 'ai-generator',
     title: 'AI Generator',
-    load: () => import('../ai-generator/index.jsx'),
+    load: () => import('../tools/ai-generator/index.jsx'),
     matches: () => false, // panel, opened explicitly
     chunk: 'tool-ai',
     // P6-10: optional tool. Excluded from the build when
@@ -278,7 +278,7 @@ export const FALLBACK_TOOL_ID = 'script-editor';
 /**
  * Gets tool.
  * @param {string} id - ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getTool(id) {
   return TOOLS.find(t => t.id === id) || null;

@@ -455,7 +455,7 @@ export default class ZoneHandler {
   /**
    * Sets zone bounds.
    * @param {string} zoneId - Zone ID.
-   * @param {Object} bounds - Bounds.
+   * @param {number[]|null} bounds - Bounds.
    */
   setZoneBounds(zoneId, bounds) {
     const snap = this.getRoomSnapshot(zoneId);
@@ -465,7 +465,7 @@ export default class ZoneHandler {
   /**
    * Computes avatar delta.
    * @param {*} prev - Prev.
-   * @param {Function} next - Next.
+   * @param {Record<string, any>} next - Next.
    * @returns {Record<string, any>}
    */
   computeAvatarDelta(prev, next) {

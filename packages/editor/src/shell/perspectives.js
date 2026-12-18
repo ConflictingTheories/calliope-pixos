@@ -314,7 +314,7 @@ export function normalizeToolId(toolId) {
 /**
  * Look up one of the 7 Studio Workspaces by ID.
  * @param {string} workspaceId - Workspace ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getWorkspaceById(workspaceId) {
   if (!workspaceId) return null;
@@ -324,7 +324,7 @@ export function getWorkspaceById(workspaceId) {
 /**
  * Resolve the cohesive Studio Workspace (one of 7) that owns a given tool ID.
  * @param {string} toolId - Tool ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getWorkspaceForTool(toolId) {
   if (!toolId) return null;
@@ -336,7 +336,7 @@ export function getWorkspaceForTool(toolId) {
  * Resolve the Studio Perspective (world | story | craft | code) that owns a given tool ID.
  * Returns null for unknown tool IDs so callers can handle them explicitly.
  * @param {string} toolId - Tool ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getPerspectiveForTool(toolId) {
   if (!toolId) return null;

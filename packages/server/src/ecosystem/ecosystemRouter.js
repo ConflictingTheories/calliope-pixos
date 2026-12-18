@@ -77,7 +77,7 @@ function resolveSafeRedirectUrl(candidate, allowedOrigin, fallbackUrl) {
  * Sends JSON.
  * @param {import('http').IncomingMessage} req - Req.
  * @param {import('http').ServerResponse} res - Res.
- * @param {string} statusCode - Status code.
+ * @param {number} statusCode - Status code.
  * @param {Object} payload - Payload.
  */
 function sendJson(req, res, statusCode, payload) {
@@ -135,7 +135,7 @@ async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
  * @param {import('http').IncomingMessage} req - Req.
  * @param {Authenticator} authenticator - Authenticator.
  * @param {EcosystemStore} store - Store.
- * @returns {null}
+ * @returns {Record<string, any>|string|null}
  */
 function extractAuthUser(req, authenticator, store) {
   const header = req.headers?.authorization || '';
@@ -183,7 +183,7 @@ export function createRateLimiter({ windowMs = 60_000, max = 30, maxEntries = 10
  * Resolves pack artifact path.
  * @param {*} packsDir - Packs dir.
  * @param {string} downloadPath - Download path.
- * @returns {null}
+ * @returns {Record<string, any>|string|null}
  */
 function resolvePackArtifactPath(packsDir, downloadPath) {
   if (!packsDir || !downloadPath) return null;
@@ -199,7 +199,7 @@ function resolvePackArtifactPath(packsDir, downloadPath) {
  * Sanitizes upload slug.
  * @param {string} rawSlug - Raw slug.
  * @param {string} [fallbackTitle] - Fallback title.
- * @returns {null}
+ * @returns {Record<string, any>|string|null}
  */
 function sanitizeUploadSlug(rawSlug, fallbackTitle = 'cartridge') {
   const cleaned = String(rawSlug || fallbackTitle || 'cartridge')

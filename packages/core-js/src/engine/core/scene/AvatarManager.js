@@ -152,7 +152,7 @@ export default class AvatarManager {
 
   /**
    * Gets active character ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getActiveCharacterId() {
     return this.activeCharacterId || this.party[0] || this.defaultCharacterId || null;
@@ -160,7 +160,7 @@ export default class AvatarManager {
 
   /**
    * Gets leader ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getLeaderId() {
     return this.party[0] || this.activeCharacterId || this.defaultCharacterId || null;

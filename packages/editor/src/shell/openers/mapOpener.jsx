@@ -1,6 +1,6 @@
 import { reportSaveOk, reportSaveError } from '../saveStatus.js';
 import { loadTilesetWithExtends } from '../../shared/extendsUtils.js';
-import { resolveAssetPath } from '../../map-editor/model/mapDocument.js';
+import { resolveAssetPath } from '../../tools/map-editor/model/mapDocument.js';
 import { debug } from '../../shared/debugLogger.js';
 import { getZipEntries } from '../zipHelpers.js';
 

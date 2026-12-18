@@ -80,7 +80,7 @@ export const DEMO_CATALOG = Object.freeze([
 /**
  * Finds demo entry.
  * @param {string} demoId - Demo ID.
- * @returns {null}
+ * @returns {*|null}
  */
 export function findDemoEntry(demoId) {
   const key = String(demoId || '')

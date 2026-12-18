@@ -410,7 +410,7 @@ export default class NetworkManager {
   /**
    * Current live session state, or null.
    * @type {object|null}
-   * @returns {null}
+   * @returns {*|null}
    */
   get session() {
     return this._session || null;

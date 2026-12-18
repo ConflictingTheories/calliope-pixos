@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CommandPalette from '../commands/CommandPalette.jsx';
 import { CommandRegistry } from '../commands/commands.js';
-import { MapToolbar } from '../../map-editor/panels/MapToolbar.jsx';
+import { MapToolbar } from '../../tools/map-editor/panels/MapToolbar.jsx';
 import ProjectOverview from '../../components/ProjectOverview.jsx';
-import RPGDatabaseEditor from '../../rpg-database/RPGDatabaseEditor.jsx';
-import VFXSkillEditor from '../../vfx-skill-editor/VFXSkillEditor.jsx';
+import RPGDatabaseEditor from '../../tools/rpg-database/RPGDatabaseEditor.jsx';
+import VFXSkillEditor from '../../tools/vfx-skill-editor/VFXSkillEditor.jsx';
 import { buildAssetCatalog } from '../useAssetCatalog.js';
 import AssetCatalog from '../AssetCatalog.jsx';
-import UnifiedMapEditor from '../../map-editor/UnifiedMapEditor.jsx';
-import GeometryEditor3D from '../../geometry-editor/GeometryEditor3D.jsx';
-import TilesetEditor from '../../tileset-editor/TilesetEditor.jsx';
-import MenuEditor from '../../menu-editor/MenuEditor.jsx';
+import UnifiedMapEditor from '../../tools/map-editor/UnifiedMapEditor.jsx';
+import GeometryEditor3D from '../../tools/geometry-editor/GeometryEditor3D.jsx';
+import TilesetEditor from '../../tools/tileset-editor/TilesetEditor.jsx';
+import MenuEditor from '../../tools/menu-editor/MenuEditor.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
 
 describe('UX Overhaul — CommandPalette', () => {

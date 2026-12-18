@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from '../modeBlueprints.js';
-import { lintPixoScript } from '../../script-editor/pixoscriptLint.js';
+import { lintPixoScript } from '../../tools/script-editor/pixoscriptLint.js';
 
 describe('modeBlueprints', () => {
   it('defines setup, update, and teardown lifecycle stages', () => {

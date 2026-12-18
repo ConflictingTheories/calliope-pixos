@@ -1,0 +1,540 @@
+/*
+ * ---------------------------------------------------------------
+ *           PixoSpritz – Design System (Forge theme)
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022-2025 Kyle Derby MacInnis
+ *
+ * THE single source of truth for design tokens in the PixoSpritz
+ * editor. Every color, type size, spacing step, radius, shadow and
+ * motion value in the app resolves from this `:root` block.
+ *
+ * Rules:
+ *  - No other `:root` token block may define competing values.
+ *    `src/ui/theme.css` is a thin alias layer onto these tokens.
+ *    `src/styles/design-system.css` keeps component/base styles only.
+ *  - No hardcoded colors in new code. If a value isn't a token here,
+ *    it doesn't ship.
+ *
+ * Brand direction (Kyle, 2026-10-06): ACHROMATIC primary. The primary
+ * action color is a high-contrast neutral (near-white) against the
+ * Forge dark theme. Chromatic accents (teal / pink / amber) are kept
+ * minimal and secondary — signal and delight, never chrome.
+ */
+
+@import '../../../../tokens/tokens.css';
+
+/* ============================================================
+ * BRAND
+ * ============================================================ */
+:root {
+  /* Primary — achromatic, high contrast on dark surfaces.
+     Primary buttons render near-white with dark text. */
+  --color-brand-primary: var(--px-brand-primary);
+  --color-brand-primary-hover: var(--px-brand-primary-hover);
+  --color-brand-primary-active: var(--px-brand-primary-active);
+  --color-brand-primary-muted: rgba(236, 236, 241, 0.12);
+  --color-on-brand-primary: var(--px-text-inverse);
+
+  /* Chromatic accents — secondary use only (signal, delight) */
+  --color-brand-secondary: var(--px-brand-secondary); /* teal */
+  --color-brand-secondary-hover: var(--px-brand-secondary-hover);
+  --color-brand-secondary-muted: rgba(78, 205, 196, 0.12);
+  --color-brand-accent: var(--px-brand-accent); /* pink */
+  --color-brand-accent-muted: rgba(255, 107, 157, 0.12);
+  --color-brand-warm: var(--px-brand-warm); /* amber */
+  --color-brand-warm-muted: rgba(251, 191, 36, 0.12);
+
+  /* Legacy brand names (only active usages retained) */
+  --brand-primary: var(--color-brand-primary);
+  --brand-primary-hover: var(--color-brand-primary-hover);
+  --brand-primary-muted: var(--color-brand-primary-muted);
+
+  /* ============================================================
+   * BACKGROUNDS
+   * ============================================================ */
+  --color-bg-base: var(--px-bg-base);
+  --color-bg-surface: var(--px-bg-surface);
+  --color-bg-elevated: var(--px-bg-elevated);
+  --color-bg-hover: var(--px-bg-hover);
+  --color-bg-active: var(--px-bg-active);
+  --color-bg-inverse: var(--px-bg-inverse);
+
+  --bg-base: var(--color-bg-base);
+  --bg-surface: var(--color-bg-surface);
+  --bg-elevated: var(--color-bg-elevated);
+  --bg-hover: var(--color-bg-hover);
+
+  /* Legacy background aliases */
+  --color-bg: var(--color-bg-base);
+  --color-bg-secondary: var(--color-bg-surface);
+  --color-bg-tertiary: var(--color-bg-elevated);
+
+  /* ============================================================
+   * TEXT
+   * ============================================================ */
+  --color-text-primary: var(--px-text-primary);
+  --color-text-secondary: var(--px-text-secondary);
+  --color-text-tertiary: var(--px-text-tertiary);
+  --color-text-inverse: var(--px-text-inverse);
+
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-tertiary: var(--color-text-tertiary);
+  --text-inverse: var(--color-text-inverse);
+  --text-muted: var(--color-text-secondary);
+
+  /* Legacy text aliases */
+  --color-text: var(--color-text-primary);
+  --color-text-muted: var(--color-text-secondary);
+
+  /* ============================================================
+   * BORDERS
+   * ============================================================ */
+  --color-border-subtle: var(--px-border-subtle);
+  --color-border-default: var(--px-border-default);
+  --color-border-strong: var(--px-border-strong);
+  --color-border-focus: var(--color-brand-primary);
+
+  --border-subtle: var(--color-border-subtle);
+  --border-default: var(--color-border-default);
+  --border-strong: var(--color-border-strong);
+  --border-color: var(--color-border-default);
+
+  /* Legacy border aliases */
+  --color-border: var(--color-border-subtle);
+  --color-border-light: var(--color-border-default);
+
+  /* ============================================================
+   * SEMANTIC / SIGNAL COLORS
+   * ============================================================ */
+  --color-success: var(--px-success);
+  --color-success-quiet: rgba(34, 197, 94, 0.12);
+  --color-success-text: #4ade80;
+  --color-warning: var(--px-warning);
+  --color-warning-quiet: rgba(245, 158, 11, 0.12);
+  --color-warning-text: #fcd34d;
+  --color-error: var(--px-error);
+  --color-error-quiet: rgba(239, 68, 68, 0.12);
+  --color-error-text: #fca5a5;
+  --color-info: var(--px-info);
+  --color-info-quiet: rgba(59, 130, 246, 0.12);
+  --color-info-text: #7dd3fc;
+  --color-purple: #c084fc;
+  --color-purple-text: #d8b4fe;
+  --color-bg-selected: var(--color-brand-secondary-muted);
+
+  /* Named semantic swatch tokens (for Button/Badge/Tag palette variants) */
+  --color-palette-red: #e53935;
+  --color-palette-red-hover: #ef5350;
+  --color-palette-orange: #fb8c00;
+  --color-palette-orange-hover: #ffa726;
+  --color-palette-yellow: #fdd835;
+  --color-palette-yellow-hover: #ffeb3b;
+  --color-palette-green: #43a047;
+  --color-palette-green-hover: #66bb6a;
+  --color-palette-cyan: #00acc1;
+  --color-palette-cyan-hover: #26c6da;
+  --color-palette-blue: #1e88e5;
+  --color-palette-blue-hover: #42a5f5;
+  --color-palette-violet: #8e24aa;
+  --color-palette-violet-hover: #ab47bc;
+  --color-on-yellow: #111118;
+  --color-shadow-ink: #000000;
+
+  /* Legacy status names */
+  --status-success: var(--color-success);
+  --status-success-bg: var(--color-success-quiet);
+  --status-warning: var(--color-warning);
+  --status-warning-bg: var(--color-warning-quiet);
+  --status-error: var(--color-error);
+  --status-error-bg: var(--color-error-quiet);
+
+  /* ============================================================
+   * PRIMARY / SECONDARY ACTION ALIASES
+   * (achromatic primary per Kyle's 2026-10-06 decision)
+   * ============================================================ */
+  --color-primary: var(--color-brand-primary);
+  --color-primary-hover: var(--color-brand-primary-hover);
+  --color-primary-active: var(--color-brand-primary-active);
+  --color-primary-muted: var(--color-brand-primary-muted);
+  --color-primary-dark: var(--color-brand-primary-active);
+  --color-primary-light: var(--color-brand-primary-hover);
+  --color-primary-subtle: var(--color-brand-primary-muted);
+
+  --color-secondary: var(--color-brand-secondary);
+  --color-accent: var(--color-brand-warm);
+  --accent-color: var(--color-brand-secondary);
+  --color-purple: #a78bfa;
+
+  /* ============================================================
+   * TYPOGRAPHY
+   * ============================================================ */
+  --font-sans: var(--px-font-sans);
+  --font-mono: var(--px-font-mono);
+  --font-primary: var(--font-sans);
+  --font-body: var(--font-sans);
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 18px;
+  --text-3xl: 24px;
+
+  --font-size-xs: var(--text-xs);
+  --font-size-sm: var(--text-sm);
+  --font-size-base: var(--text-base);
+  --font-size-lg: var(--text-lg);
+
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  /* ============================================================
+   * SPACING (4px base)
+   * ============================================================ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --spacing-xs: var(--space-1);
+  --spacing-sm: var(--space-2);
+  --spacing-md: var(--space-3);
+  --spacing-lg: var(--space-4);
+  --spacing-xl: var(--space-6);
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+
+  /* ============================================================
+   * RADII
+   * ============================================================ */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+
+  /* ============================================================
+   * ELEVATION
+   * ============================================================ */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 0 0 2px var(--color-brand-primary-muted);
+  --shadow-glow: 0 0 20px rgba(78, 205, 196, 0.15);
+
+  /* ============================================================
+   * MOTION
+   * ============================================================ */
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-fast: 0.1s;
+  --motion-base: 0.16s;
+  --motion-slow: 0.28s;
+  --transition-fast: var(--motion-fast) var(--motion-ease);
+  --transition-normal: 0.2s ease;
+
+  /* ============================================================
+   * LAYOUT
+   * ============================================================ */
+  --layout-topnav-h: 48px;
+  /* The tool rail is intentionally narrow (icon + tiny label). The old
+     260px value here fought the actual 64/80px rail in EditorShell.css. */
+  --layout-rail-w: 72px;
+  --layout-assets-w: 260px;
+  --layout-inspector-w: 300px;
+  --layout-statusbar-h: 24px;
+  --layout-tabbar-h: 36px;
+
+  /* ============================================================
+   * ICONS
+   * ============================================================ */
+  --icon-size: 16px;
+  --icon-stroke: 1.5;
+
+  /* ============================================================
+     * Z-INDEX SCALE
+     * ============================================================ */
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal-backdrop: 1000;
+  --z-modal: 1100;
+  --z-toast: 1200;
+  --z-tooltip: 1300;
+  --z-drawer: 1400;
+  --z-drawer-scrim: 1399;
+
+  /* ============================================================
+     * ELEVATION / DEPTH
+     * ============================================================ */
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --elevation-2: 0 4px 8px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+  --elevation-3: 0 8px 24px rgba(0, 0, 0, 0.4), 0 4px 8px rgba(0, 0, 0, 0.2);
+  --elevation-4: 0 16px 48px rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.3);
+
+  /* ============================================================
+     * COMPONENT SPECIFIC
+     * ============================================================ */
+  --toolbar-height: 40px;
+  --panel-header-height: 36px;
+  --tab-height: 28px;
+  --tab-min-width: 120px;
+
+  /* ============================================================
+   * UI-LIBRARY MAPPINGS (replaces src/ui/theme.css literals)
+   * Aliases only — values live in the sections above.
+   * ============================================================ */
+  --panel-bg: var(--color-bg-surface);
+  --panel-shaded-bg: var(--color-bg-base);
+
+  --input-bg: var(--color-bg-base);
+  --input-focus-border: var(--color-brand-primary);
+  --input-focus-shadow: var(--shadow-focus);
+  --input-disabled-bg: var(--color-bg-surface);
+
+  --btn-default-bg: var(--color-bg-elevated);
+  --btn-default-hover: var(--color-bg-hover);
+  --btn-primary-bg: var(--color-brand-primary);
+  --btn-primary-hover: var(--color-brand-primary-hover);
+  --btn-primary-text: var(--color-on-brand-primary);
+  --btn-ghost-hover: rgba(255, 255, 255, 0.05);
+  --btn-subtle-hover: rgba(255, 255, 255, 0.1);
+  --btn-link-color: var(--color-brand-secondary);
+
+  --toggle-bg: var(--color-bg-active);
+  --slider-track-bg: var(--color-bg-active);
+  --progress-track-bg: var(--color-bg-active);
+  --tag-bg: var(--color-bg-active);
+  --placeholder-bg: var(--color-bg-active);
+  --placeholder-highlight: var(--color-bg-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0s;
+    --motion-base: 0s;
+    --motion-slow: 0s;
+  }
+}
+
+/* ============================================================
+ * STUDIO LIGHT THEME (color-accurate workspace for pixel artists)
+ * ============================================================ */
+[data-theme='light'] {
+  --color-brand-primary: #18181f;
+  --color-brand-primary-hover: #000000;
+  --color-brand-primary-active: #2e2e3a;
+  --color-brand-primary-muted: rgba(24, 24, 31, 0.1);
+  --color-on-brand-primary: #ffffff;
+
+  --color-brand-secondary: #0d9488;
+  --color-brand-secondary-hover: #0f766e;
+  --color-brand-secondary-muted: rgba(13, 148, 136, 0.12);
+
+  --color-bg-base: #f4f4f7;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #ebebf0;
+  --color-bg-hover: #e2e2ea;
+  --color-bg-active: #d6d6e2;
+  --color-bg-inverse: #12121a;
+
+  --color-text-primary: #14141c;
+  --color-text-secondary: #525264;
+  --color-text-tertiary: #78788c;
+  --color-text-inverse: #ffffff;
+
+  --color-border-subtle: rgba(18, 18, 28, 0.08);
+  --color-border-default: rgba(18, 18, 28, 0.14);
+  --color-border-strong: rgba(18, 18, 28, 0.24);
+
+  --btn-ghost-hover: rgba(18, 18, 28, 0.05);
+  --btn-subtle-hover: rgba(18, 18, 28, 0.09);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.16);
+
+  --color-success: #16a34a;
+  --color-success-quiet: rgba(22, 163, 74, 0.12);
+  --color-success-text: #15803d;
+  --color-warning: #d97706;
+  --color-warning-quiet: rgba(217, 119, 6, 0.12);
+  --color-warning-text: #b45309;
+  --color-error: #dc2626;
+  --color-error-quiet: rgba(220, 38, 38, 0.12);
+  --color-error-text: #b91c1c;
+  --color-info: #0284c7;
+  --color-info-quiet: rgba(2, 132, 199, 0.12);
+  --color-info-text: #0369a1;
+  --color-purple: #7e22ce;
+  --color-purple-text: #6b21a8;
+  --color-bg-selected: rgba(13, 148, 136, 0.14);
+}
+
+/* ============================================================
+ * REUSABLE LAYOUT & TYPOGRAPHY UTILITIES
+ * Replaces repetitive inline style={{ display: 'flex' | 'grid' }}
+ * blocks across editor inspectors, modals, and toolbars.
+ * ============================================================ */
+.ps-stack-xs {
+  display: grid;
+  gap: var(--space-1);
+}
+.ps-stack-sm {
+  display: grid;
+  gap: 6px;
+}
+.ps-stack {
+  display: grid;
+  gap: var(--space-2);
+}
+.ps-stack-md {
+  display: grid;
+  gap: var(--space-3);
+}
+.ps-stack-lg {
+  display: grid;
+  gap: var(--space-4);
+}
+.ps-flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.ps-flex-col-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ps-flex-col-md {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ps-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ps-row-xs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ps-row-sm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ps-row-md {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ps-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.ps-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ps-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.ps-grid-2-md {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ps-grid-2-1 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+}
+.ps-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.ps-section-heading {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+}
+.ps-muted {
+  color: var(--color-text-secondary);
+}
+.ps-muted-sm {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+.ps-muted-xs {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+.ps-list-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+  font-size: var(--text-sm);
+}
+.ps-trophy-form {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.4fr 110px auto;
+  gap: 6px;
+  align-items: center;
+}
+.ps-code-muted {
+  opacity: 0.7;
+}
+.ps-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+
+.ps-mb-0 { margin-bottom: 0; }
+.ps-mb-sm { margin-bottom: 6px; }
+.ps-mt-xs { margin-top: 4px; }
+.ps-mt-sm { margin-top: 6px; }
+.ps-mt-md { margin-top: 8px; }
+.ps-m-0 { margin: 0; }
+.ps-text-xxs { font-size: 10px; }
+.ps-text-xs { font-size: 11px; }
+.ps-text-sm { font-size: 12px; }
+.ps-text-xs-muted { font-size: 11px; opacity: 0.7; }
+.ps-opacity-70 { opacity: 0.7; }
+.ps-rel { position: relative; }
+.ps-row-tight { display: flex; gap: 4px; }
+.ps-row-gap-sm { display: flex; gap: 6px; }
+.ps-row-gap-md { display: flex; gap: 8px; }
+.ps-row-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ps-row-sm-text { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.ps-row-wrap-sm { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-row-wrap-grow { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; align-items: center; }
+.ps-flex-col-xs { display: flex; flex-direction: column; gap: 4px; }
+.ps-flex-col-tight { display: flex; flex-direction: column; gap: 6px; }
+.ps-grid-3-md { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }

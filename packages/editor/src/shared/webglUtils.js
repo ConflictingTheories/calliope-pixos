@@ -13,7 +13,7 @@
  * @param {WebGLRenderingContext} gl - GL.
  * @param {string} type - Type.
  * @param {string} source - Source.
- * @returns {null}
+ * @returns {*|null}
  */
 export function compileShader(gl, type, source) {
   const shader = gl.createShader(type);
@@ -34,7 +34,7 @@ export function compileShader(gl, type, source) {
  * @param {WebGLRenderingContext} gl - GL.
  * @param {*} vertexSource - Vertex source.
  * @param {*} fragmentSource - Fragment source.
- * @returns {null}
+ * @returns {*|null}
  */
 export function createProgram(gl, vertexSource, fragmentSource) {
   const vertexShader = compileShader(gl, gl.VERTEX_SHADER, vertexSource);
@@ -64,7 +64,7 @@ export function createProgram(gl, vertexSource, fragmentSource) {
 /**
  * Initialize WebGL 2.0 context with common settings
  * @param {HTMLCanvasElement} canvas - Canvas.
- * @returns {null}
+ * @returns {*|null}
  */
 export function initWebGL2(canvas) {
   const gl = canvas.getContext('webgl2', {

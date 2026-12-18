@@ -36,7 +36,7 @@ export function parsePortalUri(uri) {
 /**
  * Formats a canonical federated portal URI (`pxz://universe-id/world-id#portal-id`).
  * @param {{ universeId: string, worldId: string, portalId?: string }} options - Options object.
- * @returns {null}
+ * @returns {*|null}
  */
 export function formatPortalUri({ universeId, worldId, portalId = null }) {
   if (!universeId || !worldId) return null;
@@ -163,7 +163,7 @@ export default class PortalManager {
    * Find a portal by ID in a map.
    * @param {string} mapId - Map ID.
    * @param {string} portalId - Portal ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   findPortal(mapId, portalId) {
     return this.getPortals(mapId).find(p => p.id === portalId) || null;
@@ -174,7 +174,7 @@ export default class PortalManager {
    * @param {string} mapId - Map ID.
    * @param {number} x - X.
    * @param {number} y - Y.
-   * @returns {null}
+   * @returns {*|null}
    */
   getPortalAt(mapId, x, y) {
     return (

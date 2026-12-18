@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import ProjectSettings from '../ProjectSettings.jsx';
-import { SKYBOX_PRESETS } from '../../map-editor/render/mapWebGLRenderer.js';
+import { SKYBOX_PRESETS } from '../../tools/map-editor/render/mapWebGLRenderer.js';
 import { validateManifest } from 'pixospritz-specs';
 
 const BASE_MANIFEST = {

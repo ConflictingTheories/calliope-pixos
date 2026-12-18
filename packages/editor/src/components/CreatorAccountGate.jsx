@@ -11,7 +11,7 @@ const ALLOW_DEMO_AUTH = Boolean(
 
 /**
  * Reads creator session.
- * @returns {null}
+ * @returns {*|null}
  */
 export function readCreatorSession() {
   try {

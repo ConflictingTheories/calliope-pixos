@@ -49,7 +49,7 @@ function permsOf(manifest) {
 /**
  * Handles identity ID.
  * @param {string} identity - Identity.
- * @returns {null}
+ * @returns {*|null}
  */
 function identityId(identity) {
   if (!identity) return null;
@@ -59,7 +59,7 @@ function identityId(identity) {
 /**
  * Handles author ID.
  * @param {Record<string, any>} manifest - Manifest.
- * @returns {null}
+ * @returns {*|null}
  */
 function authorId(manifest) {
   const a = manifest?.author;

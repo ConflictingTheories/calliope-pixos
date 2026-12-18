@@ -110,7 +110,7 @@ export default class CharacterManager {
   /**
    * Gets character.
    * @param {string} charId - Char ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getCharacter(charId) {
     return this.characters.get(charId) || null;

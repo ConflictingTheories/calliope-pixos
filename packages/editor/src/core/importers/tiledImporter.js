@@ -209,7 +209,7 @@ function resolveTilesets(tmj, mapId, tileW, tsxFiles) {
  * Finds tileset for gid.
  * @param {*} sortedTilesets - Sorted tilesets.
  * @param {string} gid - Gid.
- * @returns {null}
+ * @returns {*|null}
  */
 function findTilesetForGid(sortedTilesets, gid) {
   let matched = null;

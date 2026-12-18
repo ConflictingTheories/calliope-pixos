@@ -111,7 +111,7 @@ export default class StateRegistry {
   /**
    * Gets flag def.
    * @param {string} id - ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getFlagDef(id) {
     return this.flags.get(id) || null;
@@ -120,7 +120,7 @@ export default class StateRegistry {
   /**
    * Gets object def.
    * @param {string} id - ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getObjectDef(id) {
     return this.objects.get(id) || null;
@@ -129,7 +129,7 @@ export default class StateRegistry {
   /**
    * Gets item def.
    * @param {string} id - ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getItemDef(id) {
     return this.items.get(id) || null;
@@ -146,7 +146,7 @@ export default class StateRegistry {
   /**
    * Gets object state.
    * @param {string} id - ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getObjectState(id) {
     return this.objectStates.get(id) || null;
@@ -156,7 +156,7 @@ export default class StateRegistry {
    * Sets object state.
    * @param {string} id - ID.
    * @param {*} patch - Patch.
-   * @returns {null}
+   * @returns {*|null}
    */
   setObjectState(id, patch) {
     if (!id) return null;

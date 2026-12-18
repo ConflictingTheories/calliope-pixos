@@ -76,7 +76,7 @@ export default class Action {
 
   /**
    * Calls the completion callback if provided.
-   * @returns {null} Result of the callback or null.
+   * @returns {*|null} Result of the callback or null.
    */
   onComplete() {
     return this.callback ? this.callback() : null;

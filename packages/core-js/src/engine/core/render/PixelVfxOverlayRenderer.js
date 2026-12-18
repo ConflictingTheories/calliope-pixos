@@ -92,7 +92,7 @@ export default class PixelVfxOverlayRenderer {
    * without pre-registering it (ad-hoc emitters, procedural variants).
    * @param {object} definition
    * @param {object} [options]
-   * @returns {null}
+   * @returns {*|null}
    */
   playVfxDefinition(definition, options = {}) {
     if (!definition || typeof definition !== 'object') return null;

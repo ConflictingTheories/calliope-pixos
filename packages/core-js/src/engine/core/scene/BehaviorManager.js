@@ -193,7 +193,7 @@ export default class BehaviorManager {
   /**
    * Get a behavior by name (built-in or custom).
    * @param {string} name - Name.
-   * @returns {null}
+   * @returns {*|null}
    */
   getBehavior(name) {
     return this.customBehaviors[name] || BUILT_IN_BEHAVIORS[name] || null;

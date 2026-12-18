@@ -3,12 +3,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Toggle, InputNumber } from '@pixospritz/ui/studio';
-import CharacterBuilderTool from '../src/character-builder/CharacterBuilderTool.jsx';
+import CharacterBuilderTool from '../src/tools/character-builder/CharacterBuilderTool.jsx';
 import { buildAssetCatalog } from '../src/shell/useAssetCatalog.js';
-import VFXSkillEditor from '../src/vfx-skill-editor/VFXSkillEditor.jsx';
-import RPGDatabaseEditor from '../src/rpg-database/RPGDatabaseEditor.jsx';
+import VFXSkillEditor from '../src/tools/vfx-skill-editor/VFXSkillEditor.jsx';
+import RPGDatabaseEditor from '../src/tools/rpg-database/RPGDatabaseEditor.jsx';
 import ModeEditor from '../src/components/ModeEditor.jsx';
-import { generateProceduralMap } from '../src/ai-generator/services/proceduralGenerators.js';
+import { generateProceduralMap } from '../src/tools/ai-generator/services/proceduralGenerators.js';
 import { resolveExtends } from '../src/shared/extendsUtils.js';
 
 describe('Editor audit regression suite', () => {

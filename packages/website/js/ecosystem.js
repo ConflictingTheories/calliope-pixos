@@ -43,7 +43,7 @@
 
   /**
    * Loads session.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   function loadSession() {
     try {

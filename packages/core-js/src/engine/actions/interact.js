@@ -107,7 +107,7 @@ export default {
   /**
    * Handle Keyboard.
    * @param {number} time - Time.
-   * @returns {null}
+   * @returns {*|null}
    */
   checkInput: function (time) {
     if (time > this.lastKey + Math.max(Number(this.length) || 0, 200)) {

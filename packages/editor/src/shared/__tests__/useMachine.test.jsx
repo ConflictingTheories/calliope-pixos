@@ -9,7 +9,7 @@ import {
   setEditorMode,
   createToolMachine,
   setTool,
-} from '../../map-editor/mapEditorMachines.js';
+} from '../../tools/map-editor/mapEditorMachines.js';
 
 function MapEditorStateTestComponent() {
   const modeMachine = useMemo(() => createEditorModeMachine(), []);

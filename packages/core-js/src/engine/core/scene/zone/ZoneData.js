@@ -41,7 +41,7 @@ export function isInZone(zone, x, y) {
  * @param {Zone} zone - Zone.
  * @param {*} localX - Local x.
  * @param {*} localY - Local y.
- * @returns {null}
+ * @returns {*|null}
  */
 export function getCellAttribute(zone, localX, localY) {
   if (!zone.attributes) return null;

@@ -133,7 +133,7 @@ export class ProjectStore {
   /**
    * Gets document.
    * @param {string} path - Path.
-   * @returns {null}
+   * @returns {*|null}
    */
   getDocument(path) {
     return this.documents.get(path) || null;

@@ -1,5 +1,5 @@
 import { reportSaveOk, reportSaveError } from '../saveStatus.js';
-import { resolveAssetPath } from '../../map-editor/model/mapDocument.js';
+import { resolveAssetPath } from '../../tools/map-editor/model/mapDocument.js';
 import { getZipEntries } from '../zipHelpers.js';
 
 /**

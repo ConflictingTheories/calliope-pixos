@@ -76,7 +76,7 @@ function getMimeType(filePath) {
  * Handles safe resolve.
  * @param {*} baseDir - Base dir.
  * @param {string} relPath - Rel path.
- * @returns {null}
+ * @returns {string|null}
  */
 function safeResolve(baseDir, relPath) {
   const normalized = path.normalize(relPath).replace(/^(\.\.(\/|\\|$))+/, '');

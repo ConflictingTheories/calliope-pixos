@@ -231,7 +231,7 @@ function emitCliffQuad(
  * Case-insensitive lookup helper inside a tileset dictionary.
  * @param {*} texMap - Tex map.
  * @param {string} key - Key.
- * @returns {null}
+ * @returns {*|null}
  */
 function lookupTextureOffset(texMap, key) {
   if (!texMap || !key) return null;
@@ -1082,7 +1082,7 @@ export class TileOverlayBuffer {
   /**
    * Synchronizes to GL.
    * @param {WebGLRenderingContext} gl - GL.
-   * @returns {null}
+   * @returns {*|null}
    */
   syncToGL(gl) {
     if (!gl) return null;

@@ -83,7 +83,7 @@ export default class IdentityContext {
 
   /**
    * Gets identity ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   getIdentityId() {
     if (!this.identity) return null;

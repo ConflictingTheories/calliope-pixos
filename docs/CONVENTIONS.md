@@ -23,11 +23,12 @@ This document defines the canonical file naming, module structure, dependency in
 
 ## 2. Editor Tool Composition
 
-Every tool directory under `packages/editor/src/<tool-name>/` exposes a uniform `index.jsx` barrel entry point:
+Every tool directory under `packages/editor/src/tools/<tool-name>/` (and asset previewer under `packages/editor/src/previews/<preview-name>/`) exposes a uniform `index.jsx` barrel entry point:
 
 - Re-exports the primary tool component as `default` (plus named exports for subcomponents or helpers where applicable).
 - Keeps internal implementation files (`model/`, `panels/`, `render/`, `hooks/`, `__tests__/`) encapsulated behind the barrel.
 - Shell registration (`packages/editor/src/shell/toolRegistry.js`) and `useRepositoryDocument` (`packages/editor/src/shared/hooks/useRepositoryDocument.js`) keep document lifecycle, undo/redo, and save coordination uniform across tools.
+- Canonical editor CSS tokens live in `packages/editor/src/shared/styles/design-system.css`, while shared UI primitives live in `@pixospritz/ui`.
 
 ## 3. Core Engine Composition & Dependency Injection (`EngineContext`)
 

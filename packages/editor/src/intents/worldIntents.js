@@ -63,7 +63,7 @@ export function buildRoomCells(width, height) {
 
 /**
  * Compile a New Room transactional plan.
- * @param {InputManager} [input] - Input.
+ * @param {Record<string, any>} [input] - Input.
  * @returns {Record<string, any>}
  */
 export function buildNewRoomPlan(input = {}) {
@@ -204,7 +204,7 @@ export function applyRoomManifestPatch(manifest, patch) {
 
 /**
  * Compile a New Portal transactional plan (one-way, two-way, or federated pxz://).
- * @param {InputManager} [input] - Input.
+ * @param {Record<string, any>} [input] - Input.
  * @returns {Record<string, any>}
  */
 export function buildNewPortalPlan(input = {}) {
@@ -391,7 +391,7 @@ export function buildQuestScript({ id, title, giver, stages, rewardGold, rewardI
 
 /**
  * Compile a New Quest transactional plan.
- * @param {InputManager} [input] - Input.
+ * @param {Record<string, any>} [input] - Input.
  * @returns {Record<string, any>}
  */
 export function buildNewQuestPlan(input = {}) {

@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState } from 'react';
 /**
  * Gets active tool handler.
  * @param {*} bus - Bus.
- * @returns {null}
+ * @returns {*|null}
  */
 function getActiveToolHandler(bus) {
   if (!bus) return null;

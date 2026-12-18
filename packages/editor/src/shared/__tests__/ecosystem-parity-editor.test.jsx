@@ -2,12 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { SKYBOX_PRESETS as CORE_SKYBOX_PRESETS } from 'pixospritz-core/engine/core/render/SkyboxManager.js';
 import { listPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
-import { SKYBOX_PRESETS as EDITOR_SKYBOX_PRESETS } from '../../map-editor/render/mapWebGLRenderer.js';
+import { SKYBOX_PRESETS as EDITOR_SKYBOX_PRESETS } from '../../tools/map-editor/render/mapWebGLRenderer.js';
 import { VfxPicker } from '../components/VfxPicker.jsx';
 import {
   AtmosphereAndLensPanel,
   ENGINE_ATMOSPHERE_PRESETS,
-} from '../../map-editor/panels/AtmosphereAndLensPanel.jsx';
+} from '../../tools/map-editor/panels/AtmosphereAndLensPanel.jsx';
 
 describe('Ecosystem parity audit regressions (editor)', () => {
   it('shares the exact canonical SKYBOX_PRESETS reference between core-js and mapWebGLRenderer', () => {

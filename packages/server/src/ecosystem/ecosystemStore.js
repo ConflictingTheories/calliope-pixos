@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
 
 /**
  * Handles HTTP error.
- * @param {string} statusCode - Status code.
+ * @param {number} statusCode - Status code.
  * @param {string} message - Message.
  * @returns {Error}
  */
@@ -204,7 +204,7 @@ export class EcosystemStore {
   /**
    * Runs sqlite transaction.
    * @param {Function} fn - Fn.
-   * @returns {import('http').ServerResponse}
+   * @returns {*}
    */
   _runSqliteTransaction(fn) {
     if (!this._db) return fn();
@@ -383,7 +383,7 @@ export class EcosystemStore {
   /**
    * Sanitizes user.
    * @param {*} user - User.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   _sanitizeUser(user) {
     if (!user) return null;
@@ -475,7 +475,7 @@ export class EcosystemStore {
   /**
    * Handles authenticate user.
    * @param {{ email: any, password: any }} options - Options object.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   authenticateUser({ email, password }) {
     const cleanEmail = String(email || '')
@@ -559,7 +559,7 @@ export class EcosystemStore {
   /**
    * Creates listing.
    * @param {string} userId - User ID.
-   * @param {InputManager} [input] - Input.
+   * @param {Record<string, any>} [input] - Input.
    * @returns {Record<string, any>}
    */
   createListing(userId, input = {}) {
@@ -827,7 +827,7 @@ export class EcosystemStore {
    * 24-hour download tokens + account entitlements.
    * @param {string} orderId - Order ID.
    * @param {Object} [stripeMeta] - Stripe meta.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   fulfillOrder(orderId, stripeMeta = {}) {
     const order = this.orders.get(orderId);
@@ -909,7 +909,7 @@ export class EcosystemStore {
    * by another active paid order.
    * @param {string} orderId - Order ID.
    * @param {string} [reason] - Reason.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   revokeOrder(orderId, reason = 'refunded') {
     const order = this.orders.get(orderId);
@@ -957,7 +957,7 @@ export class EcosystemStore {
   /**
    * Marks an unpaid pending Stripe Checkout session as expired.
    * @param {string} orderId - Order ID.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   expireOrder(orderId) {
     const order = this.orders.get(orderId);
@@ -975,7 +975,7 @@ export class EcosystemStore {
   /**
    * Finds an order by Stripe payment intent ID or session ID.
    * @param {{ orderId?: string, paymentIntentId?: string, stripeSessionId?: string }} [options] - Options object.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   findOrderByStripeRef({ orderId = null, paymentIntentId = null, stripeSessionId = null } = {}) {
     if (orderId && this.orders.has(orderId)) return this.orders.get(orderId);
@@ -1222,7 +1222,7 @@ export class EcosystemStore {
   /**
    * Creates universe.
    * @param {string} userId - User ID.
-   * @param {InputManager} [input] - Input.
+   * @param {Record<string, any>} [input] - Input.
    * @returns {Record<string, any>}
    */
   createUniverse(userId, input = {}) {

@@ -50,7 +50,7 @@ import { Button } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
-import ConsolePanel from '../script-editor/ConsolePanel.jsx';
+import ConsolePanel from '../tools/script-editor/ConsolePanel.jsx';
 import ToolCoach from './ToolCoach.jsx';
 import HistoryPopover from './HistoryPopover.jsx';
 import { STUDIO_WORKSPACES, getWorkspaceForTool, normalizeToolId } from './perspectives.js';

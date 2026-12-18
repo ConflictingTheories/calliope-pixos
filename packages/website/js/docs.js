@@ -94,7 +94,7 @@
    * Finds doc by topic or file.
    * @param {*} rawTopic - Raw topic.
    * @param {*} rawFile - Raw file.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   function findDocByTopicOrFile(rawTopic, rawFile) {
     if (rawFile) {

@@ -36,7 +36,7 @@ describe('Editor monolith size & state-count regression budgets (ED-01 & ED-02)'
   });
 
   it('keeps UnifiedMapEditor.jsx under the ED-02 line budget with single-source history and extracted modules', () => {
-    const src = readEditorFile('map-editor/UnifiedMapEditor.jsx');
+    const src = readEditorFile('tools/map-editor/UnifiedMapEditor.jsx');
     const lines = src.trimEnd().split('\n').length;
 
     expect(lines).toBeLessThanOrEqual(950);
@@ -65,7 +65,7 @@ describe('Editor monolith size & state-count regression budgets (ED-01 & ED-02)'
       },
       {
         label: 'TilesetEditor.jsx',
-        read: () => readEditorFile('tileset-editor/TilesetEditor.jsx'),
+        read: () => readEditorFile('tools/tileset-editor/TilesetEditor.jsx'),
         max: 2460,
       },
       { label: 'zone.js', read: () => readCoreJsFile('engine/core/scene/Zone.js'), max: 1200 },

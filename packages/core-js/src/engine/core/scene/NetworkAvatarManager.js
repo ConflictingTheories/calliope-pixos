@@ -34,7 +34,7 @@ export default class NetworkAvatarManager {
    * Adds remote avatar.
    * @param {string} clientId - Client ID.
    * @param {*} avatarData - Avatar data.
-   * @returns {null}
+   * @returns {*|null}
    */
   addRemoteAvatar(clientId, avatarData) {
     // Create and add a new avatar sprite for the remote player using engine Avatar class
@@ -236,7 +236,7 @@ export default class NetworkAvatarManager {
    * Updates remote avatar.
    * @param {string} clientId - Client ID.
    * @param {*} avatarData - Avatar data.
-   * @returns {null}
+   * @returns {*|null}
    */
   updateRemoteAvatar(clientId, avatarData) {
     const avatar = this.remoteAvatars.get(clientId);

@@ -52,7 +52,7 @@ export class MenuManager {
 
   /**
    * Gets world.
-   * @returns {null}
+   * @returns {*|null}
    */
   _getWorld() {
     return this.engine?.spritz?.world || this.engine?.world || null;
@@ -160,7 +160,7 @@ export class MenuManager {
 
   /**
    * Activate the selected item and dispatch built-in or host menu actions.
-   * @returns {null}
+   * @returns {*|null}
    */
   select() {
     if (!this.activeMenu || !Array.isArray(this.activeMenu.items)) return null;

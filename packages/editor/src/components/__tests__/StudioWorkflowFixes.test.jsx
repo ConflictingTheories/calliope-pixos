@@ -26,11 +26,11 @@ vi.mock('../../monacoSetup.js', () => ({
   },
 }));
 
-import CutscenePlayer from '../../cutscene-tool/CutscenePlayer.jsx';
+import CutscenePlayer from '../../tools/cutscene-tool/CutscenePlayer.jsx';
 import SkyboxEditor from '../SkyboxEditor.jsx';
 import ShaderEditor from '../ShaderEditor.jsx';
-import GeometryEditor3D, { buildParametricShape } from '../../geometry-editor/GeometryEditor3D.jsx';
-import TileEditor from '../../tile-editor/index.jsx';
+import GeometryEditor3D, { buildParametricShape } from '../../tools/geometry-editor/GeometryEditor3D.jsx';
+import TileEditor from '../../tools/tile-editor/index.jsx';
 
 describe('Studio UX & Workflow Regression Fixes', () => {
   it('CutscenePlayer keeps high-contrast dark stage, clean scrubber, and sized transport buttons independent of theme', () => {

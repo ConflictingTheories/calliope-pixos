@@ -4,12 +4,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import JSZip from 'jszip';
 import NetworkEditor from '../NetworkEditor.jsx';
-import MenuEditor, { normalizeMenusDocument } from '../../menu-editor/MenuEditor.jsx';
+import MenuEditor, { normalizeMenusDocument } from '../../tools/menu-editor/MenuEditor.jsx';
 import { NewFileDialog } from '../../zip-manager/NewFileDialog.jsx';
 import { ExportDialog } from '../../zip-manager/ExportDialog.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
-import { compileTracksToPxc, parsePxcToTracks } from '../../vfx-skill-editor/VFXSkillEditor.jsx';
+import { compileTracksToPxc, parsePxcToTracks } from '../../tools/vfx-skill-editor/VFXSkillEditor.jsx';
 
 afterEach(() => {
   cleanup();

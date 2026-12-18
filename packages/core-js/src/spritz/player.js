@@ -142,7 +142,7 @@ function asPackageZip(zip) {
 /**
  * Canonical manifest lookup across all archive loading paths (CJ-02).
  * @param {object} zip - JSZip or package zip adapter
- * @returns {null}
+ * @returns {*|null}
  */
 function getManifestEntry(zip) {
   return zip?.file?.('manifest.json') || null;

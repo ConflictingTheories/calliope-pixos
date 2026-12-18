@@ -10,7 +10,7 @@ import {
   parseMapDocument,
   attachSidecars,
   serializeMapDocument,
-} from '../../src/map-editor/model/mapDocument.js';
+} from '../../src/tools/map-editor/model/mapDocument.js';
 import { expectWithinBudget } from './budgets.js';
 
 const W = 128;

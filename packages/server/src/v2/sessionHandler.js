@@ -52,7 +52,7 @@ export default class SessionHandler {
   /**
    * Gets client session.
    * @param {string} clientId - Client ID.
-   * @returns {null}
+   * @returns {Record<string, any>|null}
    */
   getClientSession(clientId) {
     const sessionId = this.clientSessions.get(clientId);

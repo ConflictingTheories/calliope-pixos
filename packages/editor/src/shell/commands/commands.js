@@ -80,7 +80,7 @@ export class CommandRegistry {
   /**
    * Gets the value.
    * @param {string} id - ID.
-   * @returns {null}
+   * @returns {*|null}
    */
   get(id) {
     const list = this.commands.get(id);
