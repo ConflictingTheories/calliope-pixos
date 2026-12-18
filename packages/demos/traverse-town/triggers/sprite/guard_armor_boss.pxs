@@ -1,0 +1,15 @@
+if pixos.get_flag('kh_guard_armor_defeated') then
+  pixos.show_dialogue('Guard Armor has been vanquished! Climb the north steps to ring the Gizmo Shop Bell!', { speaker = 'Goofy', portrait = 'textures/portraits/goofy.png' })
+  return
+end
+if not pixos.get_flag('kh_trio_united') then
+  pixos.show_dialogue('Donald & Goofy aren\'t with you yet! Head back to First District\'s east cafe to unite your party before challenging Guard Armor!', { speaker = 'Leon', portrait = 'textures/portraits/leon.png' })
+  return
+end
+pixos.set_flag('kh_enemy_target', 'guard_armor')
+pixos.play_cutscene('cutscenes/guard_armor_descent.pxc', {
+  onEnd = function()
+    pixos.set_mode('battle')
+  end
+})
+

@@ -1,0 +1,16 @@
+if not pixos.get_flag('kh_trio_united') then
+  pixos.play_cutscene('cutscenes/trio_reunion.pxc', {
+    onEnd = function()
+      pixos.set_flag('kh_trio_united', true)
+      pixos.unlock_trophy('trio_united', 'All for One')
+      pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+      pixos.show_banner('DONALD & GOOFY JOINED YOUR PARTY! (Blue Trinity & Trinity Limit Unlocked!)', '#38bdf8', 2500)
+    end
+  })
+else
+  pixos.show_dialogue(
+    'Donald: "Stay sharp, Sora! That Guard Armor in Second District won\'t stand a chance against my Firaga!"  Goofy: "Hyuck! And I\'ll keep my Knight\'s Shield ready!"',
+    { speaker = 'Donald & Goofy', portrait = 'textures/portraits/donald.png' }
+  )
+end
+

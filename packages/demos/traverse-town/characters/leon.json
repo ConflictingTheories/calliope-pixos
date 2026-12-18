@@ -1,0 +1,11 @@
+{
+  "id": "leon",
+  "name": "Leon",
+  "classId": "gunblade_guardian",
+  "outfitId": "traverse_jacket",
+  "sprite": "sprites/leon.json",
+  "portraitSrc": "textures/portraits/leon.png",
+  "skills": [
+    "gunblade_slash"
+  ]
+}

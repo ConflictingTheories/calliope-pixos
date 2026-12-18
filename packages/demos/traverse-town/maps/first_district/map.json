@@ -1,0 +1,685 @@
+{
+  "name": "Traverse Town — First District",
+  "mode": "explore",
+  "tileset": "traverse_town",
+  "bounds": [
+    0,
+    0,
+    22,
+    20
+  ],
+  "skyboxShader": "cosmic",
+  "audioSrc": "audio/music/bgm_traverse_town.wav",
+  "atmosphere": {
+    "sunDirection": [
+      -0.35,
+      0.45,
+      0.72
+    ],
+    "sunColor": [
+      0.76,
+      0.68,
+      0.96
+    ],
+    "sunIntensity": 0.42,
+    "skyAmbient": [
+      0.18,
+      0.21,
+      0.36
+    ],
+    "groundAmbient": [
+      0.14,
+      0.11,
+      0.14
+    ],
+    "fogColor": [
+      0.11,
+      0.13,
+      0.26
+    ],
+    "fogDensity": 0.007,
+    "fogNear": 42,
+    "fogFar": 118,
+    "fogHeightFalloff": 0.2,
+    "rimLightColor": [
+      1,
+      0.78,
+      0.44
+    ],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.2,
+    "wetness": 0.22,
+    "windStrength": 0.22,
+    "windDirection": [
+      0.8,
+      0.5
+    ],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.58,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "lights": [
+    {
+      "id": "d1_lamp_nw",
+      "pos": [
+        8.5,
+        8.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "d1_lamp_ne",
+      "pos": [
+        13.5,
+        8.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "d1_lamp_sw",
+      "pos": [
+        8.5,
+        15.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "d1_lamp_se",
+      "pos": [
+        13.5,
+        15.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "d1_shop_warm",
+      "pos": [
+        2.5,
+        11,
+        2.4
+      ],
+      "color": [
+        1,
+        0.72,
+        0.36
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.15,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "d1_cafe_candle",
+      "pos": [
+        18,
+        12,
+        1.8
+      ],
+      "color": [
+        1,
+        0.65,
+        0.3
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "d1_arch_star",
+      "pos": [
+        10.5,
+        2.5,
+        2.5
+      ],
+      "color": [
+        0.45,
+        0.78,
+        1
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 0.95,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "id": "d1_stardust",
+      "pos": [
+        10.5,
+        11.5,
+        2.4
+      ],
+      "preset": "fireflies",
+      "rate": 5.5,
+      "relativeToZone": false
+    }
+  ],
+  "objects": [
+    {
+      "id": "d1_north_arch",
+      "type": "diorama-stone-arch",
+      "pos": [
+        10.5,
+        1.4,
+        1
+      ],
+      "scale": [
+        1.55,
+        1.55,
+        1.55
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_lantern_tower_w",
+      "type": "diorama-lantern-tower",
+      "pos": [
+        6.8,
+        1.8,
+        1
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_lantern_tower_e",
+      "type": "diorama-lantern-tower",
+      "pos": [
+        14.6,
+        1.8,
+        1
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_accessory_stall",
+      "type": "diorama-stall",
+      "pos": [
+        2,
+        10.5,
+        1
+      ],
+      "scale": [
+        1.15,
+        1.15,
+        1.15
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_bench_w",
+      "type": "diorama-bench",
+      "pos": [
+        7.5,
+        11.5,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_bench_e",
+      "type": "diorama-bench",
+      "pos": [
+        14.5,
+        11.5,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ],
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_crate_sw",
+      "type": "diorama-crate",
+      "pos": [
+        7.2,
+        17.2,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_barrel_sw",
+      "type": "diorama-barrel",
+      "pos": [
+        8,
+        17.5,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "d1_bush_nw",
+      "type": "diorama-bush",
+      "pos": [
+        3.2,
+        3.2,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "swayWeight": 0.2,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "d1_bush_ne",
+      "type": "diorama-bush",
+      "pos": [
+        17.5,
+        2.2,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "swayWeight": 0.2,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "sora",
+      "pos": [
+        10,
+        16,
+        0
+      ],
+      "facing": "N",
+      "bindCamera": true
+    },
+    {
+      "id": "donald",
+      "type": "donald",
+      "pos": [
+        17,
+        11,
+        0
+      ],
+      "facing": "W",
+      "cutscene": "cutscenes/trio_reunion.pxc",
+      "scripts": {
+        "onInteract": "sprite/trio_reunion"
+      }
+    },
+    {
+      "id": "goofy",
+      "type": "goofy",
+      "pos": [
+        19,
+        11,
+        0
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/trio_reunion"
+      }
+    },
+    {
+      "id": "cid",
+      "type": "cid",
+      "pos": [
+        3,
+        10,
+        1
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/cid_shop"
+      }
+    },
+    {
+      "id": "leon",
+      "type": "leon",
+      "pos": [
+        11,
+        5,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/leon_talk"
+      }
+    },
+    {
+      "id": "postbox",
+      "type": "prop_postbox",
+      "pos": [
+        6,
+        13,
+        0
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/postbox_mail"
+      }
+    },
+    {
+      "id": "trinity_blue",
+      "type": "trinity_blue",
+      "pos": [
+        2,
+        8,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/blue_trinity"
+      }
+    },
+    {
+      "id": "save_first",
+      "type": "save_point",
+      "pos": [
+        3,
+        14,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/save_point"
+      }
+    },
+    {
+      "id": "chest_postcard_1",
+      "type": "treasure_chest",
+      "pos": [
+        19,
+        16,
+        0
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/chest_postcard_1"
+      }
+    },
+    {
+      "id": "portal_to_second",
+      "type": "zone_portal",
+      "pos": [
+        10,
+        2,
+        1
+      ],
+      "facing": "S",
+      "zones": [
+        "second_district"
+      ],
+      "targetPortal": "portal_second_to_first",
+      "targetFacing": "N",
+      "transition": {
+        "effect": "fade",
+        "duration": 480
+      },
+      "scripts": {
+        "onInteract": "sprite/to_second_district"
+      }
+    },
+    {
+      "id": "portal_to_third",
+      "type": "zone_portal",
+      "pos": [
+        19,
+        4,
+        0
+      ],
+      "facing": "W",
+      "zones": [
+        "third_district"
+      ],
+      "targetPortal": "portal_third_to_first",
+      "targetFacing": "E",
+      "transition": {
+        "effect": "fade",
+        "duration": 480
+      },
+      "scripts": {
+        "onInteract": "sprite/to_third_district"
+      }
+    },
+    {
+      "id": "lamp_d1_nw",
+      "type": "prop_streetlamp",
+      "pos": [
+        8,
+        8,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_d1_ne",
+      "type": "prop_streetlamp",
+      "pos": [
+        13,
+        8,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_d1_sw",
+      "type": "prop_streetlamp",
+      "pos": [
+        8,
+        15,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_d1_se",
+      "type": "prop_streetlamp",
+      "pos": [
+        13,
+        15,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "cafe_table_1",
+      "type": "prop_cafe_table",
+      "pos": [
+        18,
+        13,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "cafe_table_2",
+      "type": "prop_cafe_table",
+      "pos": [
+        18,
+        9,
+        0
+      ],
+      "facing": "S"
+    }
+  ],
+  "scripts": [
+    {
+      "id": "first_district_load",
+      "trigger": "zone/first_district_load"
+    }
+  ],
+  "decals": [],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.74,
+      "intensity": 0.36,
+      "radius": 2
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.38,
+      "radius": 2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.14,
+      "saturation": 1.16
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.28,
+      "softness": 0.58
+    }
+  },
+  "voidZ": -0.75
+}

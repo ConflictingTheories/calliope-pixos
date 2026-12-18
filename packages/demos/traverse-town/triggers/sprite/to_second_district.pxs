@@ -1,0 +1,3 @@
+pixos.hide_interaction_prompt()
+pixos.transition_zone('second_district', 'fade', 480)
+

@@ -1,0 +1,3 @@
+pixos.set_flag('kh_enemy_target', 'shadow')
+pixos.set_mode('battle')
+

@@ -1,0 +1,28 @@
+{
+  "id": "trinity_limit",
+  "name": "Sora, Donald & Goofy — Trinity Limit",
+  "sprite": "sprites/sora.json",
+  "color": "#38bdf8",
+  "particles": 72,
+  "durationMs": 1350,
+  "tracks": [
+    {
+      "id": "tl1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=8.5] [pitch=24] [duration=280]"
+    },
+    {
+      "id": "tl2",
+      "timeMs": 220,
+      "command": "@vfx",
+      "args": "starburst [x=7] [y=5] [z=1.2] [count=72]"
+    },
+    {
+      "id": "tl3",
+      "timeMs": 520,
+      "command": "@hitstop",
+      "args": "140"
+    }
+  ]
+}

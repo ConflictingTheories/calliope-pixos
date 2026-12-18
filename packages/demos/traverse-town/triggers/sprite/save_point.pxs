@@ -1,0 +1,7 @@
+pixos.play_sfx('audio/sfx/sfx_cure.wav')
+pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+pixos.set_flag('kh_hp', pixos.get_flag('kh_max_hp') or 420)
+pixos.set_flag('kh_mp', pixos.get_flag('kh_max_mp') or 90)
+pixos.quick_save()
+pixos.show_banner('SAVE POINT — HP & MP Fully Restored! Progress Saved.', '#4ade80', 1800)
+

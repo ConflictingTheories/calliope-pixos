@@ -1,0 +1,14 @@
+{
+  "id": "donald",
+  "name": "Donald",
+  "classId": "royal_court_mage",
+  "outfitId": "court_mage_coat",
+  "sprite": "sprites/donald.json",
+  "portraitSrc": "textures/portraits/donald.png",
+  "skills": [
+    "firaga",
+    "blizzara",
+    "thundara",
+    "curaga"
+  ]
+}

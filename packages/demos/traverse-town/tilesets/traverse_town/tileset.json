@@ -1,0 +1,269 @@
+{
+  "name": "traverse_town",
+  "src": "traverse_town_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    16,
+    20,
+    38
+  ],
+  "textures": {
+    "COBBLE": [
+      0,
+      0
+    ],
+    "COBBLE_LANTERN": [
+      1,
+      0
+    ],
+    "PLAZA_STAR": [
+      2,
+      0
+    ],
+    "CAFE_TILE": [
+      3,
+      0
+    ],
+    "BRICK_WALL": [
+      4,
+      0
+    ],
+    "SHOP_WALL": [
+      5,
+      0
+    ],
+    "ARCH_WALL": [
+      6,
+      0
+    ],
+    "IRON_CURB": [
+      7,
+      0
+    ],
+    "FLOWERBED": [
+      0,
+      1
+    ],
+    "KEYHOLE_SEAL": [
+      1,
+      1
+    ],
+    "WOOD_DECK": [
+      2,
+      1
+    ],
+    "STAIR_N": [
+      3,
+      1
+    ],
+    "STAIR_S": [
+      4,
+      1
+    ],
+    "STAIR_E": [
+      5,
+      1
+    ],
+    "STAIR_W": [
+      6,
+      1
+    ],
+    "GIZMO_PLAZA": [
+      7,
+      1
+    ],
+    "WATER_1": [
+      0,
+      2
+    ],
+    "WATER_2": [
+      1,
+      2
+    ],
+    "WATER_3": [
+      2,
+      2
+    ],
+    "WATER_4": [
+      3,
+      2
+    ],
+    "DARK_COBBLE": [
+      4,
+      2
+    ],
+    "GLOW_PAD": [
+      5,
+      2
+    ]
+  },
+  "sideTextures": {
+    "COBBLE": "BRICK_WALL",
+    "COBBLE_LANTERN": "BRICK_WALL",
+    "PLAZA_STAR": "ARCH_WALL",
+    "CAFE_TILE": "BRICK_WALL",
+    "FLOWERBED": "IRON_CURB",
+    "KEYHOLE_SEAL": "ARCH_WALL",
+    "WOOD_DECK": "IRON_CURB",
+    "GIZMO_PLAZA": "ARCH_WALL",
+    "DARK_COBBLE": "BRICK_WALL",
+    "GLOW_PAD": "ARCH_WALL",
+    "STAIR_N": "ARCH_WALL",
+    "STAIR_S": "ARCH_WALL",
+    "STAIR_E": "ARCH_WALL",
+    "STAIR_W": "ARCH_WALL"
+  },
+  "animations": {
+    "WATER_1": {
+      "frames": [
+        "WATER_1",
+        "WATER_2",
+        "WATER_3",
+        "WATER_4"
+      ],
+      "fps": 5
+    }
+  },
+  "emissive": {
+    "SHOP_WALL": 0.22,
+    "KEYHOLE_SEAL": 0.34,
+    "GLOW_PAD": 0.38,
+    "COBBLE_LANTERN": 0.1
+  },
+  "tileLights": {
+    "KEYHOLE_SEAL": {
+      "color": [
+        0.98,
+        0.82,
+        0.38
+      ],
+      "range": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 2.2,
+        "amount": 0.08
+      }
+    },
+    "GLOW_PAD": {
+      "color": [
+        0.42,
+        0.78,
+        0.98
+      ],
+      "range": 3.6,
+      "intensity": 0.55,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.06
+      }
+    }
+  },
+  "tileEmitters": {
+    "WATER_1": {
+      "preset": "fountain",
+      "rate": 2.5
+    }
+  },
+  "tileMetadata": {
+    "COBBLE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "COBBLE_LANTERN": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "PLAZA_STAR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CAFE_TILE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "WOOD_DECK": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "GIZMO_PLAZA": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "DARK_COBBLE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "KEYHOLE_SEAL": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "GLOW_PAD": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "BRICK_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "SHOP_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "ARCH_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "IRON_CURB": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "FLOWERBED": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "WATER_1": {
+      "flags": {
+        "water": true,
+        "solid": true
+      }
+    },
+    "STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

@@ -28,10 +28,10 @@ Unknown commands return `null` with a `console.warn` (not an error), so malforme
 
 `PxcPlayer` is a stateful playback engine with three states managed by `createMachine`:
 
-| State     | Entry                         | Transitions                            |
-| --------- | ----------------------------- | -------------------------------------- |
-| `stopped` | `pauseStartTime = null`       | `PLAY` -> `playing`                    |
-| `playing` | none                          | `PAUSE` -> `paused`, `STOP` -> `stopped` |
+| State     | Entry                         | Transitions                                |
+| --------- | ----------------------------- | ------------------------------------------ |
+| `stopped` | `pauseStartTime = null`       | `PLAY` -> `playing`                        |
+| `playing` | none                          | `PAUSE` -> `paused`, `STOP` -> `stopped`   |
 | `paused`  | `pauseStartTime = Date.now()` | `RESUME` -> `playing`, `STOP` -> `stopped` |
 
 ### Playback flow (`playCutscene`)

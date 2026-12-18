@@ -1,0 +1,17 @@
+if pixos.get_flag('kh_blue_trinity_done') then
+  pixos.show_dialogue('The Blue Trinity crest shimmers softly—you already claimed its starlight cache!', { speaker = 'Blue Trinity', portrait = 'textures/portraits/donald.png' })
+  return
+end
+if not pixos.get_flag('kh_trio_united') then
+  pixos.show_dialogue('A glowing Blue Trinity emblem! You\'ll need two trusted companions standing beside you to activate it.', { speaker = 'Blue Trinity', portrait = 'textures/portraits/sora.png' })
+  return
+end
+pixos.set_flag('kh_blue_trinity_done', true)
+pixos.unlock_trophy('blue_trinity', 'Trinity Explorer')
+pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+pixos.set_flag('kh_munny', (pixos.get_flag('kh_munny') or 250) + 200)
+pixos.set_flag('kh_potions', (pixos.get_flag('kh_potions') or 4) + 2)
+pixos.set_flag('kh_ethers', (pixos.get_flag('kh_ethers') or 2) + 2)
+pixos.show_banner('BLUE TRINITY ACTIVATED! +200 Munny, +2 Potions, +2 Ethers!', '#38bdf8', 2200)
+

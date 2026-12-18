@@ -1,0 +1,15 @@
+{
+  "id": "sora",
+  "name": "Sora",
+  "classId": "keyblade_wielder",
+  "outfitId": "destiny_hoodie",
+  "sprite": "sprites/sora.json",
+  "portraitSrc": "textures/portraits/sora.png",
+  "skills": [
+    "keyblade_combo",
+    "sonic_blade",
+    "fire",
+    "cure",
+    "trinity_limit"
+  ]
+}

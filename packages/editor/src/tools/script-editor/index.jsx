@@ -31,6 +31,8 @@ import { lintPixoScript, toMonacoMarkers } from './pixoscriptLint.js';
 import VisualEventBuilder from './VisualEventBuilder.jsx';
 import { VISUAL_EVENT_MARKER } from './visualEventCompiler.js';
 import { useToast } from '../../shared/components/Toast.jsx';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 
 // Configure Monaco to use local bundle instead of CDN
 loader.config({ monaco });
@@ -70,6 +72,7 @@ function ScriptEditor({
   initialLine = null,
   onOpenAsset = null,
   onOpenMode = null,
+  onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
   const effectiveTabId = tabId || documentPath;
@@ -83,7 +86,8 @@ function ScriptEditor({
   // Empty string = clean empty document. The placeholder text is display-only
   // (rendered as an overlay below), never editor state, so saving an untouched
   // empty file writes '' instead of the placeholder string.
-  const [content, setContent] = useState(initialContent || '');
+  const history = useUndoHistory(initialContent || '', { debounceMs: 350 });
+  const content = history.current;
   const [lang, setLang] = useState(() => resolveMonacoLanguage(initialLang, documentPath || ''));
   const [hasChanges, setHasChanges] = useState(false);
   const editorRef = useRef(null);
@@ -165,12 +169,13 @@ function ScriptEditor({
   );
 
   // Update content when props change
+  const resetHistory = history.reset;
   useEffect(() => {
     if (initialContent !== undefined) {
-      setContent(initialContent);
+      resetHistory(initialContent);
       setHasChanges(false);
     }
-  }, [initialContent]);
+  }, [initialContent, resetHistory]);
 
   useEffect(() => {
     setViewMode(
@@ -186,14 +191,38 @@ function ScriptEditor({
   /**
    * Handle content changes in the editor
    */
+  const commitHistory = history.commit;
   const handleEditorChange = useCallback(
-    value => {
-      setContent(value || '');
+    (value, { immediate = false } = {}) => {
+      const nextValue = value || '';
+      commitHistory(nextValue, { debounced: !immediate });
       setHasChanges(true);
-      scheduleLint(value || '');
+      scheduleLint(nextValue);
     },
-    [scheduleLint]
+    [commitHistory, scheduleLint]
   );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: documentPath ? `Script: ${documentPath.split('/').pop()}` : 'Script Editor',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'Script edit' : null,
+    redoLabel: history.canRedo ? 'Script edit' : null,
+    undo: () => {
+      const prev = history.undo();
+      if (prev !== null) {
+        setHasChanges(true);
+        scheduleLint(prev);
+      }
+    },
+    redo: () => {
+      const next = history.redo();
+      if (next !== null) {
+        setHasChanges(true);
+        scheduleLint(next);
+      }
+    },
+  });
 
   /**
    * Handle editor mount - store reference for future use
@@ -238,7 +267,7 @@ function ScriptEditor({
     if (language === 'json') {
       try {
         const formatted = JSON.stringify(JSON.parse(content), null, 2);
-        handleEditorChange(formatted);
+        handleEditorChange(formatted, { immediate: true });
         setRunStatus({ ok: true, text: 'Formatted JSON' });
       } catch (err) {
         setRunStatus({ ok: false, text: `JSON error: ${err.message}` });
@@ -264,7 +293,7 @@ function ScriptEditor({
           return out;
         })
         .join('\n');
-      handleEditorChange(formatted);
+      handleEditorChange(formatted, { immediate: true });
       setRunStatus({ ok: true, text: 'Formatted PixoScript' });
       return;
     }
@@ -472,7 +501,9 @@ function ScriptEditor({
                 if (ed && typeof ed.trigger === 'function') {
                   ed.trigger('keyboard', 'type', { text: snippet });
                 } else {
-                  handleEditorChange(`${content}${content.endsWith('\n') ? '' : '\n'}${snippet}`);
+                  handleEditorChange(`${content}${content.endsWith('\n') ? '' : '\n'}${snippet}`, {
+                    immediate: true,
+                  });
                 }
               }}
             />
@@ -593,6 +624,7 @@ ScriptEditor.propTypes = {
   initialLine: PropTypes.number,
   onOpenAsset: PropTypes.func,
   onOpenMode: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };
 
 FlagQuickInsert.propTypes = {

@@ -69,6 +69,13 @@ export const DEMO_CATALOG = Object.freeze([
     bundled: false,
   },
   {
+    id: 'traverse-town',
+    title: 'Traverse Town',
+    fileName: 'traverse-town.pxz',
+    url: '../demos/traverse-town/traverse-town.pxz',
+    bundled: false,
+  },
+  {
     id: 'astral-sanctum',
     title: 'Astral Sanctum',
     fileName: 'astral-sanctum.pxz',

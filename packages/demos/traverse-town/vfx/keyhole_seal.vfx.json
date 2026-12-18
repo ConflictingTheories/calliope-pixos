@@ -1,0 +1,28 @@
+{
+  "id": "keyhole_seal",
+  "name": "Keyhole of Traverse Town — Seal of Light",
+  "sprite": "sprites/sora.json",
+  "color": "#fde047",
+  "particles": 96,
+  "durationMs": 1600,
+  "tracks": [
+    {
+      "id": "kh1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=8.2] [pitch=22] [duration=350]"
+    },
+    {
+      "id": "kh2",
+      "timeMs": 300,
+      "command": "@vfx",
+      "args": "starburst [x=11] [y=3] [z=1.8] [count=96]"
+    },
+    {
+      "id": "kh3",
+      "timeMs": 850,
+      "command": "@effect",
+      "args": "shake 260"
+    }
+  ]
+}

@@ -78,6 +78,10 @@ describe('All Demo Packages Integrity & Script Parse Check', () => {
     await verifyPxzArchive(path.join(repoRoot, 'packages/demos/balamb-garden/balamb-garden.pxz'));
   });
 
+  it('validates traverse-town.pxz scripts, manifest, and portals', async () => {
+    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/traverse-town/traverse-town.pxz'));
+  });
+
   it('validates verdant-sanctum.pxz scripts, manifest, and portals', async () => {
     await verifyPxzArchive(
       path.join(repoRoot, 'packages/demos/verdant-sanctum/verdant-sanctum.pxz')

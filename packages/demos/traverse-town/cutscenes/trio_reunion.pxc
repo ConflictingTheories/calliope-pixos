@@ -1,0 +1,31 @@
+# Traverse Town — All for One!
+@char Sora sprite=sprites/sora.json portrait=textures/portraits/sora.png
+@char Donald sprite=sprites/donald.json portrait=textures/portraits/donald.png
+@char Goofy sprite=sprites/goofy.json portrait=textures/portraits/goofy.png
+@transition bayer_fade [duration=400]
+@camera zoom 10.0 [duration=500]
+Donald: Hey!! Wait a second—that's IT! That's the KEY!
+Goofy: Gawrsh, Donald, you're right! Look at the shiny keychain on it!
+Sora: Whoa—you two were looking for me? I'm Sora!
+Donald: I'm Donald, Royal Court Mage! And this is Captain Goofy! The King sent us to find the wielder of the Keyblade!
+Goofy: Hyuck! We're looking for our King, and it sounds like you're looking for your friends too!
+Donald: Come with us! If we travel together, we can visit other worlds and find everybody!
+? "Count me in! Let's find them together!" -> unite_eager
+? "Only if you promise not to hog all the Potions, Donald!" -> unite_playful
+
+@label unite_eager
+@do setFlag kh_trio_united true
+Sora: Deal! Riku, Kairi, your King—we'll find them all!
+Goofy: All for one, and one for all!
+Donald: Now we can even activate that glowing Blue Trinity mark up by Cid's shop—and take on whatever's rumbling in Second District!
+@camera pop 300
+@end
+
+@label unite_playful
+@do setFlag kh_trio_united true
+Donald: Wak?! I'm a master of Curaga! Probably!
+Goofy: Gawrsh, Sora, don't worry—I've got MP Gift and my Knight's Shield ready to back you both up!
+Sora: Haha, alright—let's team up! Second District, here we come!
+@camera pop 300
+@end
+

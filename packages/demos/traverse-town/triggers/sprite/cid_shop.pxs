@@ -1,0 +1,43 @@
+local choice = pixos.show_choice(
+  'Cid: Welcome to the Traverse Town Accessory Shop! Munny: ' .. tostring(pixos.get_flag('kh_munny') or 250),
+  {
+    'Buy Potion (60 Munny)',
+    'Buy Ether (90 Munny)',
+    'Buy Brave Warrior Charm (+ATK, 180 Munny)',
+    'Just browsing!'
+  }
+)
+local munny = pixos.get_flag('kh_munny') or 250
+if choice == 0 then
+  if munny >= 60 then
+    pixos.set_flag('kh_munny', munny - 60)
+    pixos.set_flag('kh_potions', (pixos.get_flag('kh_potions') or 0) + 1)
+    pixos.play_sfx('audio/sfx/sfx_cure.wav')
+    pixos.show_banner('Purchased Potion! (-60 Munny)', '#4ade80', 1300)
+  else
+    pixos.show_dialogue('Cid: Short on Munny, kid! Go clear some Shadows in Second District!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
+  end
+elseif choice == 1 then
+  if munny >= 90 then
+    pixos.set_flag('kh_munny', munny - 90)
+    pixos.set_flag('kh_ethers', (pixos.get_flag('kh_ethers') or 0) + 1)
+    pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+    pixos.show_banner('Purchased Ether! (-90 Munny)', '#38bdf8', 1300)
+  else
+    pixos.show_dialogue('Cid: Ethers aren\'t cheap—90 Munny flat!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
+  end
+elseif choice == 2 then
+  if pixos.get_flag('kh_brave_charm') then
+    pixos.show_dialogue('Cid: You\'re already wearing my finest Brave Warrior Charm!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
+  elseif munny >= 180 then
+    pixos.set_flag('kh_munny', munny - 180)
+    pixos.set_flag('kh_brave_charm', true)
+    pixos.play_sfx('audio/sfx/sfx_victory.wav')
+    pixos.show_banner('EQUIPPED BRAVE WARRIOR CHARM! (+30 Keyblade DMG)', '#fbbf24', 1800)
+  else
+    pixos.show_dialogue('Cid: That beauty costs 180 Munny—worth every piece!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
+  end
+else
+  pixos.show_dialogue('Cid: Keep your eyes peeled for Postcards around town—mail \'em at that red Postbox down the steps!', { speaker = 'Cid', portrait = 'textures/portraits/cid.png' })
+end
+

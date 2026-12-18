@@ -147,6 +147,13 @@ export function WelcomeEmptyState({
           >
             Balamb Garden (campus RPG)
           </UIButton>
+          <UIButton
+            variant="secondary"
+            size="medium"
+            onClick={() => void loadDemo('traverse-town')}
+          >
+            Traverse Town (twilight JRPG)
+          </UIButton>
           <UIButton variant="ghost" size="medium" onClick={handleCreateBlankProject}>
             New empty project
           </UIButton>

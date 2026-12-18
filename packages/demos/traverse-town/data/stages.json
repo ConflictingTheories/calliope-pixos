@@ -1,0 +1,22 @@
+[
+  {
+    "id": "first_district",
+    "name": "First District",
+    "order": 1
+  },
+  {
+    "id": "second_district",
+    "name": "Second District",
+    "order": 2
+  },
+  {
+    "id": "third_district",
+    "name": "Third District",
+    "order": 3
+  },
+  {
+    "id": "battle_arena",
+    "name": "Twilight Plaza (Battle)",
+    "order": 4
+  }
+]

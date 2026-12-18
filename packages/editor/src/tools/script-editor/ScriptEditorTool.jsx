@@ -9,6 +9,7 @@
  * (kind 'script') and saves through CommandBus.
  */
 
+import { useMemo } from 'react';
 import PropTypes from 'prop-types';
 import ScriptEditor from './index.jsx';
 import { useRepositoryDocument } from '../../shared/hooks/useRepositoryDocument.js';
@@ -27,9 +28,19 @@ export function ScriptEditorTool({ documentPath, core, bytes, text, initialProps
     text,
   });
 
+  const onRegisterUndoHandler = useMemo(
+    () =>
+      core?.bus?.registerUndoHandler && documentPath
+        ? handler => core.bus.registerUndoHandler(documentPath, handler)
+        : null,
+    [core, documentPath]
+  );
+
   return (
     <ScriptEditor
       tabId={documentPath}
+      documentPath={documentPath}
+      onRegisterUndoHandler={onRegisterUndoHandler}
       {...initialProps}
       content={content}
       onSave={initialProps.onSave || handleSave}

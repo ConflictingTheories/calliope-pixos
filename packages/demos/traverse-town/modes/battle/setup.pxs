@@ -1,0 +1,217 @@
+-- Traverse Town 3-Hero Active Turn Battle (Sora, Donald & Goofy!)
+local function kh_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
+KHBattle = KHBattle or {
+  phase = 'player',
+  turn = 1,
+  activeMember = 'sora',
+  enemyTimer = 0,
+  phaseTimer = 0,
+  enemyId = 'shadow',
+  enemyName = 'Shadow Heartless Pack',
+  enemyHp = 320,
+  enemyMaxHp = 320,
+  enemyAtk = 36,
+  donaldHp = 310,
+  donaldMaxHp = 310,
+  donaldMp = 140,
+  donaldMaxMp = 140,
+  goofyHp = 510,
+  goofyMaxHp = 510,
+  goofyMp = 75,
+  goofyMaxMp = 75,
+  shieldWallTurns = 0,
+  soraActed = false,
+  donaldActed = false,
+  goofyActed = false,
+}
+
+function kh_sync_bars()
+  local sHp = kh_flag('kh_hp', 420)
+  local sMaxHp = kh_flag('kh_max_hp', 420)
+  pixos.update_health_bar('Sora', sHp, sMaxHp)
+  pixos.update_mp_bar('Sora', kh_flag('kh_mp', 90), kh_flag('kh_max_mp', 90))
+  if kh_flag('kh_trio_united', false) then
+    pixos.update_health_bar('Donald', KHBattle.donaldHp, KHBattle.donaldMaxHp)
+    pixos.update_mp_bar('Donald', KHBattle.donaldMp, KHBattle.donaldMaxMp)
+    pixos.update_health_bar('Goofy', KHBattle.goofyHp, KHBattle.goofyMaxHp)
+    pixos.update_mp_bar('Goofy', KHBattle.goofyMp, KHBattle.goofyMaxMp)
+  end
+  pixos.update_health_bar(KHBattle.enemyName, KHBattle.enemyHp, KHBattle.enemyMaxHp)
+
+  local order = {}
+  if sHp > 0 then table.insert(order, { name = 'Sora', team = 'ally', active = (KHBattle.phase == 'player' and KHBattle.activeMember == 'sora') }) end
+  if kh_flag('kh_trio_united', false) and KHBattle.donaldHp > 0 then
+    table.insert(order, { name = 'Donald', team = 'ally', active = (KHBattle.phase == 'player' and KHBattle.activeMember == 'donald') })
+  end
+  if kh_flag('kh_trio_united', false) and KHBattle.goofyHp > 0 then
+    table.insert(order, { name = 'Goofy', team = 'ally', active = (KHBattle.phase == 'player' and KHBattle.activeMember == 'goofy') })
+  end
+  table.insert(order, { name = KHBattle.enemyName, team = 'enemy', active = (KHBattle.phase == 'enemy' or KHBattle.phase == 'post_enemy') })
+  pixos.update_turn_order(order)
+end
+
+function kh_open_battle_menu(memberId)
+  local trio = kh_flag('kh_trio_united', false)
+  local m = memberId or KHBattle.activeMember
+  if not trio then m = 'sora' end
+  KHBattle.activeMember = m
+  KHBattle.phase = 'player'
+
+  local items = {}
+  local title = 'Sora (Keyblade)'
+  if m == 'sora' then
+    items = {
+      'Keyblade Combo (Attack)',
+      'Sonic Blade (18 MP)',
+      'Magic: Fire (10 MP)',
+      'Magic: Cure (12 MP)',
+    }
+    if trio then table.insert(items, 'Trinity Limit — Starlight (28 MP)') end
+    table.insert(items, 'Item: Potion (' .. tostring(kh_flag('kh_potions', 4)) .. ')')
+    table.insert(items, 'Retreat')
+  elseif m == 'donald' then
+    title = 'Donald (Court Mage)'
+    items = {
+      'Mage Staff Strike',
+      'Magic: Firaga Burst (18 MP)',
+      'Magic: Blizzara (16 MP)',
+      'Magic: Thundara (20 MP)',
+      'Magic: Curaga Party (22 MP)',
+    }
+  else
+    title = 'Goofy (Knight Captain)'
+    items = {
+      'Knight Shield Bash',
+      'Goofy Tornado (14 MP)',
+      'MP Gift (+35 MP Party, 12 MP)',
+      'Shield Wall (Party -45% DMG, 14 MP)',
+    }
+  end
+
+  local wallTag = KHBattle.shieldWallTurns > 0 and ' · [SHIELD WALL]' or ''
+  pixos.show_action_menu({ unit = title, items = items })
+  pixos.show_interaction_prompt(KHBattle.enemyName .. ' (' .. tostring(KHBattle.enemyHp) .. '/' .. tostring(KHBattle.enemyMaxHp) .. ' HP)' .. wallTag)
+  kh_sync_bars()
+end
+
+function kh_advance_after_player()
+  local trio = kh_flag('kh_trio_united', false)
+  if kh_flag('kh_hp', 420) > 0 and not KHBattle.soraActed then
+    kh_open_battle_menu('sora'); return
+  end
+  if trio and KHBattle.donaldHp > 0 and not KHBattle.donaldActed then
+    kh_open_battle_menu('donald'); return
+  end
+  if trio and KHBattle.goofyHp > 0 and not KHBattle.goofyActed then
+    kh_open_battle_menu('goofy'); return
+  end
+  KHBattle.phase = 'enemy'
+  KHBattle.enemyTimer = 1150
+  pixos.hide_action_menu()
+  pixos.show_banner(KHBattle.enemyName .. ' lunges from the shadows...', '#a855f7', 1100)
+  kh_sync_bars()
+end
+
+function kh_resolve_enemy_strike()
+  if KHBattle.enemyHp <= 0 then return end
+  pixos.play_sfx('audio/sfx/sfx_magic_fire.wav')
+  pixos.play_pixel_vfx('slash', { targetId = 'avatar' })
+  pixos.screen_shake(0.32, 220)
+
+  local isAoE = (KHBattle.enemyId == 'guard_armor' and KHBattle.turn % 2 == 0)
+  local dmg = KHBattle.enemyAtk + (isAoE and 20 or 0)
+  if KHBattle.shieldWallTurns > 0 then dmg = math.floor(dmg * 0.55) end
+
+  local sHp = kh_flag('kh_hp', 420)
+  local trio = kh_flag('kh_trio_united', false)
+  if isAoE and trio then
+    sHp = math.max(0, sHp - dmg)
+    KHBattle.donaldHp = math.max(0, KHBattle.donaldHp - dmg)
+    KHBattle.goofyHp = math.max(0, KHBattle.goofyHp - dmg)
+    pixos.set_flag('kh_hp', sHp)
+    pixos.show_banner('GUARD ARMOR — SPINNING TORSO AoE! -' .. tostring(dmg) .. ' HP!', '#c084fc', 1300)
+  else
+    sHp = math.max(0, sHp - dmg)
+    pixos.set_flag('kh_hp', sHp)
+    pixos.show_banner(KHBattle.enemyName .. ' strikes Sora! -' .. tostring(dmg) .. ' HP', '#f87171', 1100)
+  end
+
+  if KHBattle.shieldWallTurns > 0 then KHBattle.shieldWallTurns = KHBattle.shieldWallTurns - 1 end
+  kh_sync_bars()
+
+  if sHp <= 0 then
+    KHBattle.phase = 'defeat'
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.show_banner('Sora fell! Leon carries you back to First District...', '#ef4444', 1800)
+    pixos.set_flag('kh_hp', kh_flag('kh_max_hp', 420))
+    pixos.set_flag('kh_mp', kh_flag('kh_max_mp', 90))
+    kh_exit_battle()
+    return
+  end
+
+  KHBattle.phase = 'post_enemy'
+  KHBattle.phaseTimer = 950
+  kh_sync_bars()
+end
+
+function kh_exit_battle(opts)
+  pixos.hide_action_menu()
+  pixos.hide_interaction_prompt()
+  pixos.reset_hud()
+  if pixos.get_zone_stack_depth and pixos.get_zone_stack_depth() > 0 and pixos.pop_zone then
+    local popOpts = opts or {}
+    popOpts.mode = 'explore'
+    pixos.pop_zone(popOpts)
+  else
+    pixos.set_mode('explore')
+  end
+end
+
+pixos.register_mode('battle', {
+  picker = true,
+  setup = function(params)
+    local target = kh_flag('kh_enemy_target', 'shadow')
+    KHBattle.phase = 'player'
+    KHBattle.turn = 1
+    KHBattle.activeMember = 'sora'
+    KHBattle.soraActed = false
+    KHBattle.donaldActed = false
+    KHBattle.goofyActed = false
+    KHBattle.shieldWallTurns = 0
+    KHBattle.donaldHp = KHBattle.donaldMaxHp
+    KHBattle.donaldMp = KHBattle.donaldMaxMp
+    KHBattle.goofyHp = KHBattle.goofyMaxHp
+    KHBattle.goofyMp = KHBattle.goofyMaxMp
+    KHBattle.enemyId = target
+    if target == 'guard_armor' then
+      KHBattle.enemyName = 'Guard Armor'
+      KHBattle.enemyMaxHp = 1280
+      KHBattle.enemyAtk = 64
+    else
+      KHBattle.enemyName = 'Shadow Heartless Pack'
+      KHBattle.enemyMaxHp = 360
+      KHBattle.enemyAtk = 34
+    end
+    KHBattle.enemyHp = KHBattle.enemyMaxHp
+    if pixos.push_zone and pixos.get_zone_stack_depth and pixos.get_zone_stack_depth() == 0 then
+      pixos.push_zone('battle_arena', { transition = { effect = 'fade', duration = 300 } })
+    end
+    pixos.play_bgm(target == 'guard_armor' and 'audio/music/bgm_boss.wav' or 'audio/music/bgm_battle.wav')
+    pixos.camera_hd2d_preset()
+    pixos.show_banner('HEARTLESS ENCOUNTER — ' .. KHBattle.enemyName, '#fbbf24', 1500)
+    kh_open_battle_menu('sora')
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
+  end
+})
+

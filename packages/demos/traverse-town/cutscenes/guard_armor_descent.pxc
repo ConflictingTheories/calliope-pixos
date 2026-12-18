@@ -1,0 +1,14 @@
+# Second District — Descent of the Guard Armor
+@char Sora sprite=sprites/sora.json portrait=textures/portraits/sora.png
+@char Donald sprite=sprites/donald.json portrait=textures/portraits/donald.png
+@char Goofy sprite=sprites/goofy.json portrait=textures/portraits/goofy.png
+@char GuardArmor sprite=sprites/guard_armor.json portrait=textures/portraits/guard_armor.png
+@camera zoom 9.8 [duration=450]
+@effect shake 320
+Donald: W-what is THAT?! The streetlamps just flickered out!
+Goofy: Gawrsh! That suit of purple armor is floating all by itself!
+GuardArmor: ...[A resonant metallic shriek echoes across the fountain plaza as detached gauntlets lock into battle stance!]...
+Sora: Hold tight, guys! Keep your eyes on its arms—let's show it what the Keyblade can do!
+@camera pop 250
+@end
+

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "keyblade_wielder",
+    "name": "Keyblade Wielder",
+    "hp": 420,
+    "mp": 90,
+    "atk": 44,
+    "def": 30,
+    "mag": 34,
+    "spd": 38
+  },
+  {
+    "id": "royal_court_mage",
+    "name": "Royal Court Mage",
+    "hp": 310,
+    "mp": 140,
+    "atk": 24,
+    "def": 22,
+    "mag": 54,
+    "spd": 34
+  },
+  {
+    "id": "royal_knight_captain",
+    "name": "Royal Knight Captain",
+    "hp": 510,
+    "mp": 75,
+    "atk": 40,
+    "def": 48,
+    "mag": 18,
+    "spd": 30
+  },
+  {
+    "id": "gunblade_guardian",
+    "name": "Twilight Guardian",
+    "hp": 490,
+    "mp": 85,
+    "atk": 48,
+    "def": 36,
+    "mag": 32,
+    "spd": 36
+  }
+]

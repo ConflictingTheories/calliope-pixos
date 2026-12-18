@@ -1,0 +1,283 @@
+-- Traverse Town Explore Update (8-dir movement, companion follow, Journal menu & interactions)
+local function kh_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
+function kh_open_field_menu()
+  KHLocal.menuOpen = true
+  KHLocal.walkTarget = nil
+  pixos.show_action_menu({
+    unit = 'Jiminy\'s Journal',
+    items = {
+      'Party & Quest Status',
+      'Cast Cure (12 MP)',
+      'Use Potion (' .. tostring(kh_flag('kh_potions', 4)) .. ')',
+      'Use Ether (' .. tostring(kh_flag('kh_ethers', 2)) .. ')',
+      'Heartless Skirmish',
+      'Resume'
+    }
+  })
+end
+
+local function kh_follow_companions(avatarPos)
+  if not kh_flag('kh_trio_united', false) then return end
+  local followers = {
+    { id = 'donald', ox = -1.1, oy = 0.8 },
+    { id = 'goofy', ox = 1.1, oy = 0.8 },
+  }
+  for _, f in ipairs(followers) do
+    local cpos = pixos.get_sprite_pos(f.id)
+    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
+      local tx = avatarPos[1] + f.ox
+      local ty = avatarPos[2] + f.oy
+      local dx = tx - cpos[1]
+      local dy = ty - cpos[2]
+      local dist = math.sqrt(dx * dx + dy * dy)
+      if dist > 0.65 and dist < 9.0 then
+        local spd = dist > 2.4 and 0.105 or 0.075
+        local sx = (dx / dist) * spd
+        local sy = (dy / dist) * spd
+        if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, f.id) then
+          pixos.move_sprite(f.id, sx, sy)
+        elseif pixos.can_walk(cpos[1] + sx, cpos[2], f.id) then
+          pixos.move_sprite(f.id, sx, 0)
+        elseif pixos.can_walk(cpos[1], cpos[2] + sy, f.id) then
+          pixos.move_sprite(f.id, 0, sy)
+        end
+      end
+    end
+  end
+end
+
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if KHLocal.cooldown > 0 then
+    KHLocal.cooldown = math.max(0, KHLocal.cooldown - 16.67)
+  end
+
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if pixos.is_action_pressed('menu') or (KHLocal.menuOpen and pixos.is_action_pressed('cancel')) then
+    if KHLocal.menuOpen then
+      KHLocal.menuOpen = false
+      pixos.hide_action_menu()
+    else
+      kh_open_field_menu()
+    end
+    return
+  end
+
+  if KHLocal.menuOpen then
+    local chosen = pixos.consume_menu_action()
+    if chosen then
+      if chosen == 'Party & Quest Status' then
+        KHLocal.menuOpen = false
+        pixos.hide_action_menu()
+        local partyStr = kh_flag('kh_trio_united', false) and 'Sora, Donald & Goofy' or 'Sora (Find Donald & Goofy at the East Cafe!)'
+        local goal = 'Unite with Donald & Goofy in First District.'
+        if kh_flag('kh_keyhole_sealed', false) then
+          goal = 'Traverse Town Keyhole Sealed! Explore & collect Postcards.'
+        elseif kh_flag('kh_guard_armor_defeated', false) then
+          goal = 'Ring the Gizmo Shop Bell 3 times in Second District!'
+        elseif kh_flag('kh_trio_united', false) then
+          goal = 'Head north to Second District and confront Guard Armor!'
+        end
+        pixos.show_dialogue(
+          'Party: ' .. partyStr ..
+          ' | HP ' .. tostring(kh_flag('kh_hp', 420)) .. '/' .. tostring(kh_flag('kh_max_hp', 420)) ..
+          ' | MP ' .. tostring(kh_flag('kh_mp', 90)) .. '/' .. tostring(kh_flag('kh_max_mp', 90)) ..
+          ' | Munny: ' .. tostring(kh_flag('kh_munny', 250)) ..
+          ' | Postcards Mailed: ' .. tostring(kh_flag('kh_postcards_mailed', 0)) .. '/3' ..
+          ' | Objective: ' .. goal,
+          { speaker = 'Jiminy\'s Journal', portrait = 'textures/portraits/sora.png' }
+        )
+      elseif string.find(chosen, 'Cast Cure', 1, true) then
+        local mp = kh_flag('kh_mp', 90)
+        local hp = kh_flag('kh_hp', 420)
+        local maxHp = kh_flag('kh_max_hp', 420)
+        if mp >= 12 then
+          pixos.set_flag('kh_mp', mp - 12)
+          hp = math.min(maxHp, hp + 210)
+          pixos.set_flag('kh_hp', hp)
+          pixos.play_sfx('audio/sfx/sfx_cure.wav')
+          pixos.show_banner('CURE! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1300)
+        else
+          pixos.show_banner('Not enough MP (needs 12 MP)!', '#ef4444', 1100)
+        end
+        kh_open_field_menu()
+      elseif string.find(chosen, 'Use Potion', 1, true) then
+        local pots = kh_flag('kh_potions', 4)
+        local hp = kh_flag('kh_hp', 420)
+        local maxHp = kh_flag('kh_max_hp', 420)
+        if pots > 0 then
+          pixos.set_flag('kh_potions', pots - 1)
+          hp = math.min(maxHp, hp + 200)
+          pixos.set_flag('kh_hp', hp)
+          pixos.play_sfx('audio/sfx/sfx_cure.wav')
+          pixos.show_banner('POTION! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1300)
+        else
+          pixos.show_banner('No Potions left!', '#ef4444', 1100)
+        end
+        kh_open_field_menu()
+      elseif string.find(chosen, 'Use Ether', 1, true) then
+        local eth = kh_flag('kh_ethers', 2)
+        local mp = kh_flag('kh_mp', 90)
+        local maxMp = kh_flag('kh_max_mp', 90)
+        if eth > 0 then
+          pixos.set_flag('kh_ethers', eth - 1)
+          mp = math.min(maxMp, mp + 45)
+          pixos.set_flag('kh_mp', mp)
+          pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+          pixos.show_banner('ETHER! MP ' .. tostring(mp) .. '/' .. tostring(maxMp), '#38bdf8', 1300)
+        else
+          pixos.show_banner('No Ethers left!', '#ef4444', 1100)
+        end
+        kh_open_field_menu()
+      elseif chosen == 'Heartless Skirmish' then
+        KHLocal.menuOpen = false
+        pixos.hide_action_menu()
+        pixos.set_flag('kh_enemy_target', 'shadow')
+        pixos.set_mode('battle')
+      elseif chosen == 'Resume' or chosen == '__cancel__' then
+        KHLocal.menuOpen = false
+        pixos.hide_action_menu()
+      end
+    end
+    return
+  end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  if dx ~= 0 or dy ~= 0 then
+    KHLocal.walkTarget = nil
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * KHLocal.speed
+      local sy = (rfy / mag) * KHLocal.speed
+      if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+      elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
+        pixos.move_sprite('avatar', sx, 0)
+      elseif pixos.can_walk(pos[1], pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', 0, sy)
+      end
+    end
+  elseif KHLocal.walkTarget then
+    local tx = KHLocal.walkTarget.x - pos[1]
+    local ty = KHLocal.walkTarget.y - pos[2]
+    local dist = math.sqrt(tx * tx + ty * ty)
+    if dist < 0.18 then
+      KHLocal.walkTarget = nil
+    else
+      local sx = (tx / dist) * KHLocal.speed
+      local sy = (ty / dist) * KHLocal.speed
+      if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+      elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
+        pixos.move_sprite('avatar', sx, 0)
+      elseif pixos.can_walk(pos[1], pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', 0, sy)
+      else
+        KHLocal.walkTarget = nil
+      end
+    end
+  end
+
+  local zone = world and pixos.from(world, 'currentZoneId') or 'first_district'
+  if zone == 'first_district' then
+    kh_follow_companions(pos)
+  end
+
+  local targets = {}
+  if zone == 'first_district' then
+    targets = {
+      { x = 3, y = 10, prompt = '[E] Speak with Cid (Accessory Shop)', script = 'sprite/cid_shop' },
+      { x = 11, y = 5, prompt = '[E] Speak with Leon', script = 'sprite/leon_talk' },
+      { x = 6, y = 13, prompt = '[E] Traverse Town Postbox', script = 'sprite/postbox_mail' },
+      { x = 2, y = 8, prompt = '[E] Blue Trinity Mark', script = 'sprite/blue_trinity' },
+      { x = 3, y = 14, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_point' },
+      { x = 19, y = 16, prompt = '[E] Open Treasure Chest', script = 'sprite/chest_postcard_1' },
+      { x = 10, y = 2, prompt = '[E] Enter Second District (Gizmo Plaza)', script = 'sprite/to_second_district' },
+      { x = 19, y = 4, prompt = '[E] Enter Third District', script = 'sprite/to_third_district' },
+    }
+    local dp = pixos.get_sprite_pos('donald')
+    if dp and type(dp[1]) == 'number' then
+      table.insert(targets, { x = dp[1], y = dp[2], prompt = '[E] Talk to Donald & Goofy', script = 'sprite/trio_reunion' })
+    end
+    local gp = pixos.get_sprite_pos('goofy')
+    if gp and type(gp[1]) == 'number' then
+      table.insert(targets, { x = gp[1], y = gp[2], prompt = '[E] Talk to Goofy & Donald', script = 'sprite/trio_reunion' })
+    end
+  elseif zone == 'second_district' then
+    targets = {
+      { x = 11, y = 3, prompt = '[E] Ring Gizmo Shop Bell', script = 'sprite/gizmo_bell' },
+      { x = 2, y = 6, prompt = '[E] Open Hotel Balcony Chest', script = 'sprite/chest_postcard_2' },
+      { x = 11, y = 18, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
+      { x = 21, y = 13, prompt = '[E] Enter Third District', script = 'sprite/to_third_district' },
+    }
+    if not kh_flag('kh_guard_armor_defeated', false) and pixos.get_sprite_pos('guard_armor') then
+      table.insert(targets, { x = 11, y = 13, prompt = '[E] Confront Guard Armor!', script = 'sprite/guard_armor_boss' })
+    end
+    if pixos.get_sprite_pos('shadow_second_w') then
+      table.insert(targets, { x = 3, y = 12, prompt = '[E] Engage Shadow Heartless', script = 'sprite/shadow_battle' })
+    end
+    if pixos.get_sprite_pos('shadow_second_e') then
+      table.insert(targets, { x = 20, y = 8, prompt = '[E] Engage Shadow Heartless', script = 'sprite/shadow_battle' })
+    end
+  elseif zone == 'third_district' then
+    targets = {
+      { x = 10, y = 3, prompt = '[E] Speak with Aerith', script = 'sprite/aerith_talk' },
+      { x = 5, y = 14, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_point' },
+      { x = 16, y = 3, prompt = '[E] Open Terrace Chest', script = 'sprite/chest_postcard_3' },
+      { x = 2, y = 10, prompt = '[E] Return to First District', script = 'sprite/to_first_district' },
+      { x = 2, y = 4, prompt = '[E] Climb to Second District', script = 'sprite/to_second_district' },
+    }
+    if pixos.get_sprite_pos('shadow_third') then
+      table.insert(targets, { x = 10, y = 11, prompt = '[E] Engage Shadow Heartless', script = 'sprite/shadow_battle' })
+    end
+  end
+
+  local near = nil
+  local bestDist = 2.15
+  for _, t in ipairs(targets) do
+    local d = math.sqrt((pos[1] - t.x) ^ 2 + (pos[2] - t.y) ^ 2)
+    if d < bestDist then
+      bestDist = d
+      near = t
+    end
+  end
+
+  if near then
+    if KHLocal.lastPrompt ~= near.prompt then
+      pixos.show_interaction_prompt(near.prompt)
+      KHLocal.lastPrompt = near.prompt
+    end
+    if KHLocal.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      KHLocal.cooldown = 360
+      pixos.run_trigger(near.script)
+    end
+  elseif KHLocal.lastPrompt then
+    pixos.hide_interaction_prompt()
+    KHLocal.lastPrompt = nil
+  end
+end
+

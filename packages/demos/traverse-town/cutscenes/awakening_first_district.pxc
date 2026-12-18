@@ -1,0 +1,33 @@
+# Traverse Town — Arrival Under the Stars
+@char Sora sprite=sprites/sora.json portrait=textures/portraits/sora.png
+@char Cid sprite=sprites/cid.json portrait=textures/portraits/cid.png
+@transition bayer_fade [duration=500]
+@camera zoom 10.4 [duration=600]
+Sora: Wha... where am I? The island... Riku! Kairi!
+Cid: Easy there, kid! You washed up right on the cobblestones of First District. Name's Cid—I run the Accessory Shop up those west steps.
+Sora: Traverse Town? Why is it night everywhere?
+Cid: Because this is the world where folks end up when their own world vanishes. Don't worry—you're not alone here.
+Cid: Two loud fellas looking for a "Key" were just asking around over by the outdoor cafe to the east, and Leon's keeping watch by the north archway.
+? Ask Cid about Riku and Kairi -> ask_friends
+? Ask Cid about the glowing Keyblade -> ask_keyblade
+? Head out to explore First District -> explore_now
+
+@label ask_friends
+@do setFlag kh_asked_friends true
+Cid: If your friends made it through the storm, there's a fair chance they landed in one of the districts—or Leon and Aerith might've caught wind of 'em.
+Sora: Thanks, Cid! I'll check the cafe and talk to Leon right away!
+@camera pop 300
+@end
+
+@label ask_keyblade
+@do setFlag kh_asked_keyblade true
+Cid: Heh, that giant golden key you're clutching? Talk to Leon by the north gate—he knows more about those Shadow creatures and that blade than anyone in town.
+Sora: Got it. I'll find out what this Keyblade really is!
+@camera pop 300
+@end
+
+@label explore_now
+Sora: I've gotta find my friends—and figure out what's happening in this town. Let's go!
+@camera pop 300
+@end
+

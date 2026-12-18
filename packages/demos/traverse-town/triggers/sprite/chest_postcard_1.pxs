@@ -1,0 +1,10 @@
+local key = 'kh_chest_pc_1'
+if pixos.get_flag(key) then
+  pixos.show_dialogue('This keyhole treasure chest is already empty.', { speaker = 'Treasure Chest', portrait = 'textures/portraits/sora.png' })
+  return
+end
+pixos.set_flag(key, true)
+pixos.set_flag('kh_postcards_held', (pixos.get_flag('kh_postcards_held') or 0) + 1)
+pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+pixos.show_banner('FOUND TRAVERSE POSTCARD #1! Mail it at the Red Postbox in First District!', '#fbbf24', 2000)
+

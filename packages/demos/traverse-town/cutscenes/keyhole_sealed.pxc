@@ -1,0 +1,17 @@
+# Gizmo Bell Tower — The Keyhole of Traverse Town
+@char Sora sprite=sprites/sora.json portrait=textures/portraits/sora.png
+@char Donald sprite=sprites/donald.json portrait=textures/portraits/donald.png
+@char Goofy sprite=sprites/goofy.json portrait=textures/portraits/goofy.png
+@char Aerith sprite=sprites/aerith.json portrait=textures/portraits/aerith.png
+@camera zoom 9.2 [duration=500]
+@vfx vfx/keyhole_seal.vfx.json
+Sora: Look—the bell's chime opened a shimmering golden Keyhole right in the plaza stones!
+Goofy: Your Keyblade's glowing all by itself, Sora!
+Sora: Here goes...!!
+@effect shake 240
+Donald: WHOA!! A beam of starlight shot straight into the Keyhole! *Click!*
+Aerith: You did it, Sora. The Heart of Traverse Town is safe from the Heartless now.
+Sora: Wherever Riku and Kairi are under these stars... we're going to find them. Come on, Donald, Goofy—our journey's just beginning!
+@camera pop 350
+@end
+

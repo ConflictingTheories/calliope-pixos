@@ -33,6 +33,7 @@ const GENRE_BY_DEMO = {
   'verdant-sanctum': 'Tactical RPG',
   'aether-chronicles': 'Sci-Fantasy',
   'balamb-garden': 'JRPG',
+  'traverse-town': 'Action-JRPG Homage',
   'example-spritz': 'Adventure',
   'yuletide-nocturne': 'Festive JRPG Mystery',
 };
@@ -45,6 +46,7 @@ const FEATURED_DEMOS = new Set([
   'verdant-sanctum',
   'aether-chronicles',
   'balamb-garden',
+  'traverse-town',
   'yuletide-nocturne',
 ]);
 

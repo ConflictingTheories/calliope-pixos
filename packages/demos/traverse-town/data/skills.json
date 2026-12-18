@@ -1,0 +1,100 @@
+[
+  {
+    "id": "keyblade_combo",
+    "name": "Keyblade Combo",
+    "mpCost": 0,
+    "power": 130,
+    "element": "light",
+    "description": "Three-hit Kingdom Key combo."
+  },
+  {
+    "id": "sonic_blade",
+    "name": "Sonic Blade",
+    "mpCost": 18,
+    "power": 245,
+    "element": "light",
+    "vfx": "vfx/sonic_blade.vfx.json",
+    "description": "Blinding high-speed Keyblade lunge."
+  },
+  {
+    "id": "trinity_limit",
+    "name": "Trinity Limit",
+    "mpCost": 28,
+    "power": 410,
+    "element": "starlight",
+    "vfx": "vfx/trinity_limit.vfx.json",
+    "description": "Sora, Donald, and Goofy unite in a burst of starlight!"
+  },
+  {
+    "id": "fire",
+    "name": "Fire",
+    "mpCost": 10,
+    "power": 155,
+    "element": "fire",
+    "description": "Hurls a homing ring of twilight flame."
+  },
+  {
+    "id": "cure",
+    "name": "Cure",
+    "mpCost": 12,
+    "power": 210,
+    "element": "heal",
+    "description": "Warm floral light restores HP."
+  },
+  {
+    "id": "firaga",
+    "name": "Firaga Burst",
+    "mpCost": 18,
+    "power": 240,
+    "element": "fire",
+    "description": "Donald unleashes a blazing sphere of fire."
+  },
+  {
+    "id": "blizzara",
+    "name": "Blizzara",
+    "mpCost": 16,
+    "power": 220,
+    "element": "ice",
+    "description": "Volley of crystalline frost shards."
+  },
+  {
+    "id": "thundara",
+    "name": "Thundara",
+    "mpCost": 20,
+    "power": 255,
+    "element": "lightning",
+    "description": "Calls twin twilight lightning bolts from the stars."
+  },
+  {
+    "id": "curaga",
+    "name": "Curaga",
+    "mpCost": 22,
+    "power": 260,
+    "element": "heal",
+    "description": "Restores the entire party when Donald remembers to heal!"
+  },
+  {
+    "id": "goofy_tornado",
+    "name": "Goofy Tornado",
+    "mpCost": 14,
+    "power": 210,
+    "element": "physical",
+    "description": "Spinning shield cyclone that batters Heartless."
+  },
+  {
+    "id": "mp_gift",
+    "name": "MP Gift",
+    "mpCost": 12,
+    "power": 0,
+    "element": "support",
+    "description": "Goofy shares his spirit, restoring +35 MP to Sora & Donald."
+  },
+  {
+    "id": "shield_wall",
+    "name": "Knight Shield Wall",
+    "mpCost": 14,
+    "power": 0,
+    "element": "support",
+    "description": "Halves incoming Heartless damage for 2 turns."
+  }
+]

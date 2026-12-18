@@ -1,0 +1,34 @@
+{
+  "id": "sonic_blade",
+  "name": "Sora — Sonic Blade",
+  "sprite": "sprites/sora.json",
+  "color": "#fbbf24",
+  "particles": 44,
+  "durationMs": 1050,
+  "tracks": [
+    {
+      "id": "sb1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=9.2] [pitch=20] [duration=220]"
+    },
+    {
+      "id": "sb2",
+      "timeMs": 140,
+      "command": "@sprite",
+      "args": "avatar anim [name=attack]"
+    },
+    {
+      "id": "sb3",
+      "timeMs": 280,
+      "command": "@vfx",
+      "args": "sparks [x=7] [y=5] [z=1] [count=44]"
+    },
+    {
+      "id": "sb4",
+      "timeMs": 420,
+      "command": "@hitstop",
+      "args": "110"
+    }
+  ]
+}

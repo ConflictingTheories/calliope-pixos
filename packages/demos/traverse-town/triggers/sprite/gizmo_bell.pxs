@@ -1,0 +1,26 @@
+if pixos.get_flag('kh_keyhole_sealed') then
+  pixos.play_sfx('audio/sfx/sfx_bell.wav')
+  pixos.show_dialogue('The Gizmo Shop Bell rings sweetly over the peaceful starlit plaza. Traverse Town\'s Keyhole is sealed!', { speaker = 'Gizmo Bell', portrait = 'textures/portraits/sora.png' })
+  return
+end
+if not pixos.get_flag('kh_guard_armor_defeated') then
+  pixos.play_sfx('audio/sfx/sfx_bell.wav')
+  pixos.show_dialogue('The bell\'s chime resonates with the golden Keyhole tile—but Guard Armor\'s dark presence in the plaza below blocks the light!', { speaker = 'Gizmo Bell', portrait = 'textures/portraits/goofy.png' })
+  return
+end
+local rings = (pixos.get_flag('kh_bell_rings') or 0) + 1
+pixos.set_flag('kh_bell_rings', rings)
+pixos.play_sfx('audio/sfx/sfx_bell.wav')
+if rings < 3 then
+  pixos.show_banner('GIZMO BELL CHIMES! (' .. tostring(rings) .. '/3) — Ring it again!', '#fbbf24', 1500)
+else
+  pixos.set_flag('kh_keyhole_sealed', true)
+  pixos.unlock_trophy('keyhole_sealed', 'Guardian of the Light')
+  pixos.play_sfx('audio/sfx/sfx_keyhole.wav')
+  pixos.play_cutscene('cutscenes/keyhole_sealed.pxc', {
+    onEnd = function()
+      pixos.show_banner('KEYHOLE OF TRAVERSE TOWN SEALED! TROPHY UNLOCKED!', '#fde047', 2800)
+    end
+  })
+end
+

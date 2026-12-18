@@ -1,0 +1,8 @@
+pixos.reset_hud_theme()
+pixos.play_bgm('audio/music/bgm_traverse_town.wav')
+pixos.show_banner('Traverse Town — First District (WASD/Click · E Interact · M Journal)', '#fbbf24', 2400)
+if not pixos.get_flag('kh_intro_played') then
+  pixos.set_flag('kh_intro_played', true)
+  pixos.play_cutscene('cutscenes/awakening_first_district.pxc')
+end
+

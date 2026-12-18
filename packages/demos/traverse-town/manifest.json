@@ -1,0 +1,290 @@
+{
+  "id": "traverse-town",
+  "title": "Traverse Town — The World Between",
+  "version": "1.0.0",
+  "format": "spritz",
+  "formatVersion": "1.2.0",
+  "description": "A heartfelt 2.5HD painterly pixel-art homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, and Third District's Mystic Courtyard with 8-directional chibi sprites for Sora, Donald, Goofy, Leon, Aerith, and Cid, Blue Trinity marks, Postcard deliveries, 3-hero Active Turn Battle against Shadow Heartless & Guard Armor, and sealing the Keyhole under eternal starlight.",
+  "author": "PixoSpritz",
+  "genre": "Action-JRPG Homage",
+  "aestheticLineage": "Classic PS2 Action-JRPG twilight plazas (fan tribute)",
+  "initialZones": [
+    "first_district"
+  ],
+  "maps": [
+    "first_district",
+    "second_district",
+    "third_district",
+    "battle_arena"
+  ],
+  "modes": [
+    "explore",
+    "battle"
+  ],
+  "tilesets": [
+    "traverse_town"
+  ],
+  "sprites": [
+    "sora",
+    "donald",
+    "goofy",
+    "leon",
+    "aerith",
+    "cid",
+    "shadow",
+    "guard_armor",
+    "prop_postbox",
+    "trinity_blue",
+    "gizmo_bell",
+    "save_point",
+    "prop_streetlamp",
+    "zone_portal",
+    "prop_cafe_table",
+    "treasure_chest"
+  ],
+  "models": [
+    "models/diorama-stone-arch.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-bush.obj"
+  ],
+  "textures": [
+    "textures/traverse_town_tiles.png",
+    "textures/sprites/sora.png",
+    "textures/sprites/donald.png",
+    "textures/sprites/goofy.png",
+    "textures/sprites/leon.png",
+    "textures/sprites/aerith.png",
+    "textures/sprites/cid.png",
+    "textures/sprites/shadow.png",
+    "textures/sprites/guard_armor.png",
+    "textures/portraits/sora.png",
+    "textures/portraits/donald.png",
+    "textures/portraits/goofy.png",
+    "textures/portraits/leon.png",
+    "textures/portraits/aerith.png",
+    "textures/portraits/cid.png",
+    "textures/portraits/guard_armor.png",
+    "textures/sprites/prop_postbox.png",
+    "textures/sprites/trinity_blue.png",
+    "textures/sprites/gizmo_bell.png",
+    "textures/sprites/save_point.png",
+    "textures/sprites/prop_streetlamp.png",
+    "textures/sprites/zone_portal.png",
+    "textures/sprites/prop_cafe_table.png",
+    "textures/sprites/treasure_chest.png"
+  ],
+  "audio": [
+    "audio/music/bgm_traverse_town.wav",
+    "audio/music/bgm_battle.wav",
+    "audio/music/bgm_boss.wav",
+    "audio/sfx/sfx_keyblade.wav",
+    "audio/sfx/sfx_magic_fire.wav",
+    "audio/sfx/sfx_magic_blizzard.wav",
+    "audio/sfx/sfx_magic_thunder.wav",
+    "audio/sfx/sfx_cure.wav",
+    "audio/sfx/sfx_trinity.wav",
+    "audio/sfx/sfx_keyhole.wav",
+    "audio/sfx/sfx_bell.wav",
+    "audio/sfx/sfx_victory.wav"
+  ],
+  "cutscenes": [
+    "cutscenes/awakening_first_district.pxc",
+    "cutscenes/trio_reunion.pxc",
+    "cutscenes/guard_armor_descent.pxc",
+    "cutscenes/keyhole_sealed.pxc"
+  ],
+  "triggers": [
+    "triggers/zone/first_district_load.pxs",
+    "triggers/zone/second_district_load.pxs",
+    "triggers/zone/third_district_load.pxs",
+    "triggers/sprite/trio_reunion.pxs",
+    "triggers/sprite/cid_shop.pxs",
+    "triggers/sprite/leon_talk.pxs",
+    "triggers/sprite/aerith_talk.pxs",
+    "triggers/sprite/postbox_mail.pxs",
+    "triggers/sprite/blue_trinity.pxs",
+    "triggers/sprite/gizmo_bell.pxs",
+    "triggers/sprite/save_point.pxs",
+    "triggers/sprite/chest_postcard_1.pxs",
+    "triggers/sprite/chest_postcard_2.pxs",
+    "triggers/sprite/chest_postcard_3.pxs",
+    "triggers/sprite/shadow_battle.pxs",
+    "triggers/sprite/guard_armor_boss.pxs",
+    "triggers/sprite/to_first_district.pxs",
+    "triggers/sprite/to_second_district.pxs",
+    "triggers/sprite/to_third_district.pxs"
+  ],
+  "characters": [
+    "characters/sora.json",
+    "characters/donald.json",
+    "characters/goofy.json",
+    "characters/leon.json"
+  ],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "statuses": "data/statuses.json",
+    "outfits": "data/outfits.json",
+    "stages": "data/stages.json"
+  },
+  "vfx": [
+    "vfx/sonic_blade.vfx.json",
+    "vfx/trinity_limit.vfx.json",
+    "vfx/keyhole_seal.vfx.json"
+  ],
+  "theme": {
+    "preset": "royal-velvet",
+    "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
+    "titleFontFamily": "Georgia, 'Palatino Linotype', 'Book Antiqua', serif",
+    "fontSize": 13,
+    "titleFontSize": 12,
+    "letterSpacing": "0.08em",
+    "textShadow": "0 1px 3px rgba(0, 0, 0, 0.8)",
+    "panelBg": "rgba(16, 23, 44, 0.94)",
+    "panelBgSecondary": "rgba(10, 14, 30, 0.97)",
+    "panelBorder": "#fbbf24",
+    "innerBorderColor": "#38bdf8",
+    "ornamentColor": "#fde047",
+    "accentColor": "#fbbf24",
+    "textColor": "#f8fafc",
+    "mutedTextColor": "#a5b4fc",
+    "selectionBg": "rgba(251, 191, 36, 0.22)",
+    "selectionBorder": "#fde047",
+    "dangerColor": "#ef4444",
+    "successColor": "#4ade80",
+    "hpBarColor": "#4ade80",
+    "mpBarColor": "#38bdf8",
+    "enemyBarColor": "#c084fc",
+    "staminaBarColor": "#fbbf24",
+    "borderRadius": 6,
+    "borderWidth": 2,
+    "panelPadding": 12,
+    "itemPadding": "7px 12px",
+    "itemGap": 4,
+    "backdropBlur": 10,
+    "shadowDepth": "deep",
+    "frameStyle": "filigree",
+    "cornerOrnament": "filigree",
+    "headerDecoration": "flourish",
+    "bgPattern": "weave",
+    "cursorSymbol": "✦",
+    "portraitStyle": "smooth",
+    "portraitShape": "rounded"
+  },
+  "settings": {
+    "resolution": [
+      1280,
+      720
+    ],
+    "fullscreen": false,
+    "musicVolume": 0.72,
+    "sfxVolume": 0.9,
+    "language": "en",
+    "movement": {
+      "mode": "snap-to-tile",
+      "basis": "tile",
+      "diagonals": true,
+      "speed": 3.6
+    }
+  },
+  "saveConfig": {
+    "enabled": true,
+    "slots": 3,
+    "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": true,
+    "showMinimap": true
+  },
+  "menus": {
+    "start": {
+      "title": "TRAVERSE TOWN — THE WORLD BETWEEN",
+      "items": [
+        {
+          "label": "Awaken in First District",
+          "action": "new_game"
+        },
+        {
+          "label": "Continue / Load Save",
+          "action": "open_saves"
+        },
+        {
+          "label": "Trophies",
+          "action": "open_trophies"
+        },
+        {
+          "label": "Controls",
+          "action": "open_controls"
+        }
+      ]
+    },
+    "pause": {
+      "title": "JIMINY'S JOURNAL",
+      "items": [
+        "Resume",
+        "Party & Quest Status",
+        "Controls"
+      ]
+    }
+  },
+  "trophies": [
+    {
+      "id": "trio_united",
+      "title": "All for One",
+      "description": "Unite Sora, Donald, and Goofy in Traverse Town."
+    },
+    {
+      "id": "blue_trinity",
+      "title": "Trinity Explorer",
+      "description": "Activate the Blue Trinity mark by Cid's Accessory Shop."
+    },
+    {
+      "id": "postcard_collector",
+      "title": "Traverse Postman",
+      "description": "Find and mail all 3 hidden Postcards at the Red Postbox."
+    },
+    {
+      "id": "keyhole_sealed",
+      "title": "Guardian of the Light",
+      "description": "Defeat Guard Armor and seal the Keyhole of Traverse Town."
+    }
+  ],
+  "controls": {
+    "Move": "WASD / Arrows / Click",
+    "Interact": "E / Space",
+    "Camera": "Q / E · V",
+    "Journal": "M / Esc"
+  },
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true,
+    "allowedRigProfiles": [
+      "hd2d_96x128_8dir"
+    ]
+  },
+  "modding": {
+    "allowMods": true
+  }
+}

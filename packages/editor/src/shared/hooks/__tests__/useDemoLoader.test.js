@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DEMO_CATALOG, findDemoEntry, resolveSafeCartridgeUrl } from '../useDemoLoader.js';
 
 describe('useDemoLoader catalog & URL guards (ED-08)', () => {
-  it('registers all 8 shipped demos including astral-sanctum, balamb-garden, and elemental-trials alias', () => {
+  it('registers all shipped demos including astral-sanctum, balamb-garden, traverse-town, and elemental-trials alias', () => {
     expect(DEMO_CATALOG.map(d => d.id)).toEqual([
       'emberfall-haven',
       'skyward-citadel',
@@ -11,6 +11,7 @@ describe('useDemoLoader catalog & URL guards (ED-08)', () => {
       'lantern-plaza-mp',
       'elemental-trials',
       'balamb-garden',
+      'traverse-town',
       'astral-sanctum',
     ]);
     expect(findDemoEntry('astral-sanctum')?.fileName).toBe('astral-sanctum.pxz');

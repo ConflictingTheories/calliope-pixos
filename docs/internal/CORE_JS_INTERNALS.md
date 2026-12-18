@@ -30,13 +30,13 @@
 
 Five HUD/menu layers exist. Each has documented ownership:
 
-| Layer                 | File                                                  | Owns                                                                    | Precedence                                                |
-| --------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
-| Canvas HUD            | `src/engine/core/hud/index.js`                        | Backdrop, dialogue box, inventory, button rendering on the WebGL canvas | Lowest — can be overridden by declarative or React layers |
-| MenuManager           | `src/engine/core/ui/MenuManager.js`                   | Named menu registry (`register/show/hide/moveSelection/select`)         | Mid                                                       |
-| DeclarativeHudManager | `src/engine/core/ui/DeclarativeHudManager.js`         | `pixos.ui` declarative HUD widgets                                      | Mid                                                       |
+| Layer                 | File                                                     | Owns                                                                    | Precedence                                                |
+| --------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| Canvas HUD            | `src/engine/core/hud/index.js`                           | Backdrop, dialogue box, inventory, button rendering on the WebGL canvas | Lowest — can be overridden by declarative or React layers |
+| MenuManager           | `src/engine/core/ui/MenuManager.js`                      | Named menu registry (`register/show/hide/moveSelection/select`)         | Mid                                                       |
+| DeclarativeHudManager | `src/engine/core/ui/DeclarativeHudManager.js`            | `pixos.ui` declarative HUD widgets                                      | Mid                                                       |
 | TacticalHudOverlay    | `packages/core-js/src/components/TacticalHudOverlay.jsx` | React DOM HUD, dialogue bubbles, damage popups, in-world VFX overlays   | Highest — renders on top of canvas HUD                    |
-| UiFocusManager        | `src/engine/core/ui/UiFocusManager.js`                | Focus arbitration across modals, dialogs, and gameplay input            | Arbitrates input focus across all layers                  |
+| UiFocusManager        | `src/engine/core/ui/UiFocusManager.js`                   | Focus arbitration across modals, dialogs, and gameplay input            | Arbitrates input focus across all layers                  |
 
 When multiple layers could render the same element (e.g. a dialogue box), the React overlay (`TacticalHudOverlay`) takes precedence. `UiFocusManager.isGameplayLocked()` suppresses gameplay input when any modal or dialogue holds focus.
 

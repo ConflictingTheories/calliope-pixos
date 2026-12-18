@@ -3,11 +3,14 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Box, DoorOpen, Footprints, MessageSquare, Zap } from 'lucide-react';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import { VfxPicker } from '../../shared/components/VfxPicker.jsx';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
+import { keymap } from '../../shell/commands/keymap.js';
 
 /**
  * BehaviorEditor: attach behaviors, declarative VFX hooks, and scripts to scene objects visually.
@@ -74,59 +77,106 @@ export default function BehaviorEditor({
   onSelectObject,
   onSave,
   onClose,
+  onRegisterUndoHandler = null,
   embedded = false,
 }) {
-  const [behaviors, setBehaviors] = useState(object?.behaviors || {});
-  const [scripts, setScripts] = useState(object?.scripts || {});
-  const [vfxHooks, setVfxHooks] = useState(object?.vfxHooks || {});
+  const history = useUndoHistory(
+    {
+      behaviors: object?.behaviors || {},
+      scripts: object?.scripts || {},
+      vfxHooks: object?.vfxHooks || {},
+    },
+    { debounceMs: 250 }
+  );
+  const { behaviors, scripts, vfxHooks } = history.current;
   const [showAdd, setShowAdd] = useState(false);
 
+  const resetHistory = history.reset;
   useEffect(() => {
-    setBehaviors(object?.behaviors || {});
-    setScripts(object?.scripts || {});
-    setVfxHooks(object?.vfxHooks || {});
-  }, [object]);
+    resetHistory({
+      behaviors: object?.behaviors || {},
+      scripts: object?.scripts || {},
+      vfxHooks: object?.vfxHooks || {},
+    });
+  }, [object, resetHistory]);
+
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = history.undo;
+  redoRef.current = history.redo;
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: object?.id ? `Behaviors: ${object.id}` : 'Behavior Editor',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'Behavior edit' : null,
+    redoLabel: history.canRedo ? 'Behavior edit' : null,
+    undo: () => history.undo(),
+    redo: () => history.redo(),
+  });
+
+  useEffect(() => {
+    if (typeof onRegisterUndoHandler === 'function') return undefined;
+    const offs = [
+      keymap.register('behavior.undo', 'ctrl+z', () => undoRef.current?.()),
+      keymap.register('behavior.redo', 'ctrl+shift+z', () => redoRef.current?.()),
+      keymap.register('behavior.redo-alt', 'ctrl+y', () => redoRef.current?.()),
+    ];
+    return () => offs.forEach(off => off());
+  }, [onRegisterUndoHandler]);
 
   const addBehavior = behaviorDef => {
     const config = {};
     for (const p of behaviorDef.params) {
       config[p.key] = p.default;
     }
-    setBehaviors({ ...behaviors, [behaviorDef.id]: config });
+    history.commit(prev => ({
+      ...prev,
+      behaviors: { ...prev.behaviors, [behaviorDef.id]: config },
+    }));
     setShowAdd(false);
   };
 
   const removeBehavior = id => {
-    const b = { ...behaviors };
-    delete b[id];
-    setBehaviors(b);
-  };
-
-  const updateParam = (behaviorId, paramKey, value) => {
-    setBehaviors({
-      ...behaviors,
-      [behaviorId]: { ...behaviors[behaviorId], [paramKey]: value },
+    history.commit(prev => {
+      const nextBehaviors = { ...prev.behaviors };
+      delete nextBehaviors[id];
+      return { ...prev, behaviors: nextBehaviors };
     });
   };
 
+  const updateParam = (behaviorId, paramKey, value) => {
+    history.commit(
+      prev => ({
+        ...prev,
+        behaviors: {
+          ...prev.behaviors,
+          [behaviorId]: { ...prev.behaviors[behaviorId], [paramKey]: value },
+        },
+      }),
+      { debounced: typeof value === 'string' || typeof value === 'number' }
+    );
+  };
+
   const updateScript = (hook, file) => {
-    if (!file.trim()) {
-      const s = { ...scripts };
-      delete s[hook];
-      setScripts(s);
-    } else {
-      setScripts({ ...scripts, [hook]: file.trim() });
-    }
+    history.commit(
+      prev => {
+        const nextScripts = { ...prev.scripts };
+        if (!file.trim()) delete nextScripts[hook];
+        else nextScripts[hook] = file.trim();
+        return { ...prev, scripts: nextScripts };
+      },
+      { debounced: true }
+    );
   };
 
   const updateVfxHook = (hook, vfxId) => {
-    if (!vfxId) {
-      const next = { ...vfxHooks };
-      delete next[hook];
-      setVfxHooks(next);
-    } else {
-      setVfxHooks({ ...vfxHooks, [hook]: vfxId });
-    }
+    history.commit(prev => {
+      const nextVfx = { ...prev.vfxHooks };
+      if (!vfxId) delete nextVfx[hook];
+      else nextVfx[hook] = vfxId;
+      return { ...prev, vfxHooks: nextVfx };
+    });
   };
 
   const handleSave = () => {
@@ -301,6 +351,7 @@ BehaviorEditor.propTypes = {
   onSelectObject: PropTypes.func,
   onSave: PropTypes.func,
   onClose: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
   embedded: PropTypes.bool,
 };
 

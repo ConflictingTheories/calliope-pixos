@@ -885,6 +885,7 @@ export function useToolOpeners({
         openSystemWorkspaceTab(toolId, {
           opts,
           zip,
+          bus,
           assets,
           assetCatalog,
           manifestData,

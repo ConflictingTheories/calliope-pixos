@@ -88,7 +88,13 @@
     "zones": 3,
     "uncompressedMB": 11.14,
     "armReady": true,
-    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Mythic Lantern Action-RPG",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "example-spritz",
@@ -153,7 +159,37 @@
     "zones": 2,
     "uncompressedMB": 6.59,
     "armReady": true,
-    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "2.5HD Action-Platformer",
+      "platformer",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
+  },
+  {
+    "id": "traverse-town",
+    "packageKind": "spritz",
+    "title": "Traverse Town — The World Between",
+    "label": "Traverse Town — The World Between (Action-JRPG Homage)",
+    "author": "PixoSpritz",
+    "version": "1.0.0",
+    "genre": "Action-JRPG Homage",
+    "featured": true,
+    "description": "A heartfelt 2.5HD painterly pixel-art homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, and Third District's Mystic Courtyard with 8-directional chibi sprites for Sora, Donald, Goofy, Leon, Aerith, and Cid, Blue Trinity marks, Postcard deliveries, 3-hero Active Turn Battle against Shadow Heartless & Guard Armor, and sealing the Keyhole under eternal starlight.",
+    "manifest": "../demos/traverse-town/manifest.json",
+    "pxzUrl": "../demos/traverse-town/traverse-town.pxz",
+    "zones": 4,
+    "uncompressedMB": 11.43,
+    "armReady": true,
+    "tags": [
+      "Action-JRPG Homage",
+      "explore",
+      "battle",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "verdant-sanctum",
@@ -170,7 +206,14 @@
     "zones": 3,
     "uncompressedMB": 7.99,
     "armReady": true,
-    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Botanical Tactical RPG",
+      "explore",
+      "tactics",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   },
   {
     "id": "yuletide-nocturne",
@@ -187,6 +230,12 @@
     "zones": 4,
     "uncompressedMB": 9.1,
     "armReady": true,
-    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
+    "tags": [
+      "Festive JRPG Mystery",
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
+    ]
   }
 ]

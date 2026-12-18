@@ -8,6 +8,8 @@ import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
+import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
+import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 
 const DEFAULT_NETWORK = {
   enabled: false,
@@ -26,22 +28,46 @@ const DEFAULT_NETWORK = {
  * @param {{ network: Record<string, any>, onSave: Function, onClose: Function, embedded?: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
-export default function NetworkEditor({ network, onSave, onClose, embedded = false }) {
+export default function NetworkEditor({
+  network,
+  onSave,
+  onClose,
+  onRegisterUndoHandler = null,
+  embedded = false,
+}) {
   const toast = useToast();
-  const [config, setConfig] = useState({ ...DEFAULT_NETWORK });
+  const history = useUndoHistory({ ...DEFAULT_NETWORK, ...(network || {}) }, { debounceMs: 250 });
+  const config = history.current;
   const [testStatus, setTestStatus] = useState(null);
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
 
+  const resetHistory = history.reset;
   useEffect(() => {
-    setConfig({ ...DEFAULT_NETWORK, ...(network || {}) });
+    resetHistory({ ...DEFAULT_NETWORK, ...(network || {}) });
     setTestStatus(null);
     setError('');
     setDirty(false);
-  }, [network]);
+  }, [network, resetHistory]);
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: 'Network & Multiplayer',
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.canUndo ? 'Network config edit' : null,
+    redoLabel: history.canRedo ? 'Network config edit' : null,
+    undo: () => {
+      if (history.undo()) setDirty(true);
+    },
+    redo: () => {
+      if (history.redo()) setDirty(true);
+    },
+  });
 
   const update = (key, value) => {
-    setConfig(prev => ({ ...prev, [key]: value }));
+    history.commit(prev => ({ ...prev, [key]: value }), {
+      debounced: typeof value === 'string' || typeof value === 'number',
+    });
     setError('');
     setDirty(true);
   };
@@ -254,5 +280,6 @@ NetworkEditor.propTypes = {
   network: PropTypes.object,
   onSave: PropTypes.func,
   onClose: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
   embedded: PropTypes.bool,
 };

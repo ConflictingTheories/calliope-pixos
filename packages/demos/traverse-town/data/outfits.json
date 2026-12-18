@@ -1,0 +1,22 @@
+[
+  {
+    "id": "destiny_hoodie",
+    "name": "Twilight Traveler Jacket",
+    "characterId": "sora"
+  },
+  {
+    "id": "court_mage_coat",
+    "name": "Royal Court Mage Coat",
+    "characterId": "donald"
+  },
+  {
+    "id": "knight_captain_vest",
+    "name": "Royal Knight Tunic",
+    "characterId": "goofy"
+  },
+  {
+    "id": "traverse_jacket",
+    "name": "Fur-Collared Guardian Coat",
+    "characterId": "leon"
+  }
+]

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "hub": "PixoSpritz Catalog",
-  "count": 9,
+  "count": 10,
   "cartridges": [
     {
       "id": "aether-chronicles",
@@ -38,7 +38,7 @@
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 5376373,
-      "archiveSha256": "68a19755d1d336dbbd0eeb63e0cc10025e54b8ede27eb969f28c5a2d1b4981f0",
+      "archiveSha256": "493c89387dd753a1a70c3063aa47ac632e1d7ba1aea9fa84d19449b0d86d4f26",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -78,7 +78,7 @@
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "archiveBytes": 6560228,
-      "archiveSha256": "0153d6621ee52893e244dca3ce217164163abc86c9d1f0f72fe26119642ebaea",
+      "archiveSha256": "a7ac77d4f0d62adecda414b175aef0c4458df4a4f96c3ceacfcfaf9d203a1023",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -116,7 +116,7 @@
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "archiveBytes": 8351883,
-      "archiveSha256": "8b671b1d4624f4e99fcd005097db71ee1820ea9451aa0c4b40e64904f12ff707",
+      "archiveSha256": "dba567120f6a3a6c1aa7c412b01d272ac9627a7cad35a3d4d018a52ac460dede",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
@@ -128,7 +128,13 @@
       "description": "Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
       "genre": "Mythic Lantern Action-RPG",
-      "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
+      "tags": [
+        "Mythic Lantern Action-RPG",
+        "adventure",
+        "Cutscenes",
+        "Pixel VFX",
+        "Characters"
+      ],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -147,7 +153,7 @@
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "archiveBytes": 9082328,
-      "archiveSha256": "86e30b50d0d31c4f7f70ef7ada52b6a20d5f8616a7d038a46523a01c88a85350",
+      "archiveSha256": "8dda72d049efe5826d428865e49bac16571f3f31cf79461344619f4e9245a3bf",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -185,7 +191,7 @@
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "archiveBytes": 13690596,
-      "archiveSha256": "051e607e2f6564a4e2a14a22bb4f1de483986534bfc3ea8ac279fee435f58d24",
+      "archiveSha256": "ba1eed762e5b25735ac30c239dcaaaa6ffd338c423835e1f4209162a39bf8534",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -223,7 +229,7 @@
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 4498272,
-      "archiveSha256": "533f12009f9b10ed2ac1295cb3f7be4d9aaf22df1817850b512e70981d58ab5c",
+      "archiveSha256": "594b0b3cead3b7c2eae584147c443baf97a158803eb6040df678205d0cfbcde0",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -235,7 +241,13 @@
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
       "genre": "2.5HD Action-Platformer",
-      "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"],
+      "tags": [
+        "2.5HD Action-Platformer",
+        "platformer",
+        "Cutscenes",
+        "Pixel VFX",
+        "Characters"
+      ],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -254,8 +266,46 @@
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "archiveBytes": 5280198,
-      "archiveSha256": "26fd10caa717b3d55134f0d9f453a2990fab12a5628b50ae14dbcf42622ade92",
+      "archiveSha256": "775bdfd207137d8149c35eee3a807f14f759ac5cbf79230688f68ff834960fa1",
       "sourcePath": "packages/demos/skyward-citadel"
+    },
+    {
+      "id": "traverse-town",
+      "packageKind": "spritz",
+      "title": "Traverse Town — The World Between",
+      "version": "1.0.0",
+      "specVersion": "1.2.0",
+      "description": "A heartfelt 2.5HD painterly pixel-art homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, and Third District's Mystic Courtyard with 8-directional chibi sprites for Sora, Donald, Goofy, Leon, Aerith, and Cid, Blue Trinity marks, Postcard deliveries, 3-hero Active Turn Battle against Shadow Heartless & Guard Armor, and sealing the Keyhole under eternal starlight.",
+      "author": "PixoSpritz",
+      "genre": "Action-JRPG Homage",
+      "tags": [
+        "Action-JRPG Homage",
+        "explore",
+        "battle",
+        "Cutscenes",
+        "Pixel VFX",
+        "Characters"
+      ],
+      "capabilities": {
+        "hasCutscenes": true,
+        "hasVfx": true,
+        "hasCharacters": true,
+        "hasMultiplayer": false,
+        "hasSaveConfig": true
+      },
+      "featured": true,
+      "initialZones": ["first_district"],
+      "zones": 4,
+      "modes": ["explore", "battle"],
+      "manifestUrl": "/packages/demos/traverse-town/manifest.json",
+      "manifestSha256": "c31383ca6a3fed484e1401873e0c06083627d1e2e7c097b9658207858e59e556",
+      "uncompressedMB": 11.43,
+      "armReady": true,
+      "archiveUrl": "/packages/demos/traverse-town/traverse-town.pxz",
+      "pxzUrl": "/packages/demos/traverse-town/traverse-town.pxz",
+      "archiveBytes": 10486464,
+      "archiveSha256": "757e09634dc08709f6ddcd82c15ae310d286d03ee4193262c37dc5f79d099051",
+      "sourcePath": "packages/demos/traverse-town"
     },
     {
       "id": "verdant-sanctum",
@@ -292,7 +342,7 @@
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "archiveBytes": 6942923,
-      "archiveSha256": "704cc2efc6aa79b101d9d5c9f542c5749b3f059402da74cfc9c5e87290484092",
+      "archiveSha256": "c376f045c197a4be5fe51be8f80c8a39beedd6481e0fd307686e2c4544f3fcc6",
       "sourcePath": "packages/demos/verdant-sanctum"
     },
     {
@@ -304,7 +354,13 @@
       "description": "A festive JRPG winter mystery in the spirit of classic holiday adventures. Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch's Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
       "author": "PixoSpritz",
       "genre": "Festive JRPG Mystery",
-      "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
+      "tags": [
+        "Festive JRPG Mystery",
+        "adventure",
+        "Cutscenes",
+        "Pixel VFX",
+        "Characters"
+      ],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -323,7 +379,7 @@
       "archiveUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "pxzUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "archiveBytes": 7423626,
-      "archiveSha256": "ae03efb03d90839decb2d5b53175cee3f9f2805732ad020b1ee6b0ed5991378e",
+      "archiveSha256": "326a758b6d4dd84d433aef8e2332f529ba9a278d35c2bade7159da02c7332af9",
       "sourcePath": "packages/demos/yuletide-nocturne"
     }
   ],

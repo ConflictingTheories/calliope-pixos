@@ -1,0 +1,14 @@
+[
+  {
+    "id": "shield_wall",
+    "name": "Shield Wall",
+    "duration": 2,
+    "damageMultiplier": 0.55
+  },
+  {
+    "id": "staggered",
+    "name": "Armor Staggered",
+    "duration": 1,
+    "defenseMultiplier": 0.75
+  }
+]

@@ -156,6 +156,7 @@ export function openSystemWorkspaceTab(toolId, ctx) {
         key="network-editor"
         embedded
         network={manifestData?.network}
+        onRegisterUndoHandler={handler => ctx.bus?.registerUndoHandler?.('network-editor', handler)}
         onSave={async network => {
           const nextManifest = {
             ...(manifestData || {

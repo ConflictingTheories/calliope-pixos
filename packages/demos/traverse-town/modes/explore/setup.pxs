@@ -1,0 +1,107 @@
+-- Traverse Town Explore Mode Setup
+KHLocal = KHLocal or {
+  speed = 0.115,
+  cooldown = 0,
+  lastPrompt = nil,
+  walkTarget = nil,
+  menuOpen = false
+}
+
+local function kh_init_flag(key, defVal)
+  if pixos.get_flag(key) == nil then
+    pixos.set_flag(key, defVal)
+  end
+end
+
+KH_SPRITE_SCRIPTS = {
+  donald = 'sprite/trio_reunion',
+  goofy = 'sprite/trio_reunion',
+  cid = 'sprite/cid_shop',
+  leon = 'sprite/leon_talk',
+  aerith = 'sprite/aerith_talk',
+  postbox = 'sprite/postbox_mail',
+  trinity_blue = 'sprite/blue_trinity',
+  gizmo_bell = 'sprite/gizmo_bell',
+  save_first = 'sprite/save_point',
+  save_third = 'sprite/save_point',
+  chest_postcard_1 = 'sprite/chest_postcard_1',
+  chest_postcard_2 = 'sprite/chest_postcard_2',
+  chest_postcard_3 = 'sprite/chest_postcard_3',
+  shadow_second_w = 'sprite/shadow_battle',
+  shadow_second_e = 'sprite/shadow_battle',
+  shadow_third = 'sprite/shadow_battle',
+  guard_armor = 'sprite/guard_armor_boss',
+  portal_to_second = 'sprite/to_second_district',
+  portal_to_third = 'sprite/to_third_district',
+  portal_second_to_first = 'sprite/to_first_district',
+  portal_second_to_third = 'sprite/to_third_district',
+  portal_third_to_first = 'sprite/to_first_district',
+  portal_third_to_second = 'sprite/to_second_district',
+}
+
+pixos.register_mode('explore', {
+  picker = true,
+  setup = function(params)
+    kh_init_flag('kh_hp', 420)
+    kh_init_flag('kh_max_hp', 420)
+    kh_init_flag('kh_mp', 90)
+    kh_init_flag('kh_max_mp', 90)
+    kh_init_flag('kh_potions', 4)
+    kh_init_flag('kh_ethers', 2)
+    kh_init_flag('kh_munny', 250)
+    kh_init_flag('kh_trio_united', false)
+    kh_init_flag('kh_intro_played', false)
+    kh_init_flag('kh_guard_armor_defeated', false)
+    kh_init_flag('kh_keyhole_sealed', false)
+    kh_init_flag('kh_bell_rings', 0)
+    kh_init_flag('kh_postcards_held', 0)
+    kh_init_flag('kh_postcards_mailed', 0)
+    kh_init_flag('kh_blue_trinity_done', false)
+    kh_init_flag('kh_brave_charm', false)
+    kh_init_flag('kh_enemy_target', 'shadow')
+
+    KHLocal.menuOpen = false
+    KHLocal.walkTarget = nil
+    pixos.reset_hud()
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    pixos.set_post_effect('bloom', { uThreshold = 0.84, uIntensity = 0.22, uRadius = 1.6 })
+    pixos.set_post_effect('vignette', { uIntensity = 0.22, uSoftness = 0.66 })
+    pixos.hide_action_menu()
+    return {}
+  end,
+  onSelect = function(zone, target, cell, selType, params)
+    if KHLocal.menuOpen then return true end
+    local world = pixos.get_world()
+    if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+      return true
+    end
+    if selType == 'sprite' and target then
+      local sid = pixos.from(target, 'id')
+      if sid and sid ~= 'avatar' then
+        local trig = KH_SPRITE_SCRIPTS[sid]
+        if trig then
+          KHLocal.walkTarget = nil
+          pixos.run_trigger(trig)
+          return true
+        end
+      end
+      return true
+    elseif selType == 'tile' and type(target) == 'number' and type(cell) == 'number' then
+      local gx = cell + 0.5
+      local gy = target + 0.5
+      if pixos.can_walk(gx, gy, 'avatar') then
+        KHLocal.walkTarget = { x = gx, y = gy }
+      end
+      return true
+    end
+    return false
+  end,
+  teardown = function(params)
+    KHLocal.menuOpen = false
+    KHLocal.walkTarget = nil
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+  end
+})
+

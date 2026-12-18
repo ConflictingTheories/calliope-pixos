@@ -1,0 +1,20 @@
+local held = pixos.get_flag('kh_postcards_held') or 0
+local mailed = pixos.get_flag('kh_postcards_mailed') or 0
+if held > 0 then
+  pixos.set_flag('kh_postcards_held', held - 1)
+  mailed = mailed + 1
+  pixos.set_flag('kh_postcards_mailed', mailed)
+  pixos.play_sfx('audio/sfx/sfx_trinity.wav')
+  pixos.set_flag('kh_munny', (pixos.get_flag('kh_munny') or 250) + 120)
+  pixos.set_flag('kh_ethers', (pixos.get_flag('kh_ethers') or 2) + 1)
+  pixos.show_banner('POSTCARD MAILED (' .. tostring(mailed) .. '/3)! +120 Munny & +1 Ether!', '#fbbf24', 1800)
+  if mailed >= 3 then
+    pixos.unlock_trophy('postcard_collector', 'Traverse Postman')
+    pixos.show_dialogue('You mailed all 3 Traverse Town Postcards! A sparkling Starlight Ribbon pops out of the return slot (+100 Max HP)!', { speaker = 'Postbox', portrait = 'textures/portraits/sora.png' })
+    pixos.set_flag('kh_max_hp', 520)
+    pixos.set_flag('kh_hp', 520)
+  end
+else
+  pixos.show_dialogue('Traverse Town Postbox (' .. tostring(mailed) .. '/3 Postcards mailed). Search treasure chests across First, Second, and Third Districts for hidden Postcards!', { speaker = 'Postbox', portrait = 'textures/portraits/cid.png' })
+end
+

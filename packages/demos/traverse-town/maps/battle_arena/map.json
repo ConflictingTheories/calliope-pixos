@@ -1,0 +1,269 @@
+{
+  "name": "Traverse Town — Twilight Plaza (Battle)",
+  "mode": "battle",
+  "tileset": "traverse_town",
+  "bounds": [
+    0,
+    0,
+    14,
+    12
+  ],
+  "skyboxShader": "cosmic",
+  "audioSrc": "audio/music/bgm_battle.wav",
+  "atmosphere": {
+    "sunDirection": [
+      -0.35,
+      0.45,
+      0.72
+    ],
+    "sunColor": [
+      0.76,
+      0.68,
+      0.96
+    ],
+    "sunIntensity": 0.42,
+    "skyAmbient": [
+      0.18,
+      0.21,
+      0.36
+    ],
+    "groundAmbient": [
+      0.14,
+      0.11,
+      0.14
+    ],
+    "fogColor": [
+      0.11,
+      0.13,
+      0.26
+    ],
+    "fogDensity": 0.007,
+    "fogNear": 42,
+    "fogFar": 118,
+    "fogHeightFalloff": 0.2,
+    "rimLightColor": [
+      1,
+      0.78,
+      0.44
+    ],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.2,
+    "wetness": 0.22,
+    "windStrength": 0.22,
+    "windDirection": [
+      0.8,
+      0.5
+    ],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.58,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "lights": [
+    {
+      "id": "ba_nw",
+      "pos": [
+        3.5,
+        3.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "ba_ne",
+      "pos": [
+        10.5,
+        3.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "ba_sw",
+      "pos": [
+        3.5,
+        8.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    },
+    {
+      "id": "ba_se",
+      "pos": [
+        10.5,
+        8.5,
+        2
+      ],
+      "color": [
+        0.95,
+        0.68,
+        0.32
+      ],
+      "attenuation": [
+        0.82,
+        0.52,
+        0.34
+      ],
+      "intensity": 1.05,
+      "scatteringCoefficients": [
+        0.03,
+        0.025,
+        0.02
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "id": "ba_sparks",
+      "pos": [
+        6.5,
+        5.5,
+        2.2
+      ],
+      "preset": "fireflies",
+      "rate": 5,
+      "relativeToZone": false
+    }
+  ],
+  "objects": [],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "sora",
+      "pos": [
+        4,
+        6,
+        0
+      ],
+      "facing": "E",
+      "bindCamera": true
+    },
+    {
+      "id": "ally_donald",
+      "type": "donald",
+      "pos": [
+        3,
+        4,
+        0
+      ],
+      "facing": "E"
+    },
+    {
+      "id": "ally_goofy",
+      "type": "goofy",
+      "pos": [
+        3,
+        8,
+        0
+      ],
+      "facing": "E"
+    },
+    {
+      "id": "battle_enemy",
+      "type": "guard_armor",
+      "pos": [
+        10,
+        6,
+        0
+      ],
+      "facing": "W"
+    },
+    {
+      "id": "lamp_ba_nw",
+      "type": "prop_streetlamp",
+      "pos": [
+        3,
+        2,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_ba_ne",
+      "type": "prop_streetlamp",
+      "pos": [
+        10,
+        2,
+        0
+      ],
+      "facing": "S"
+    }
+  ],
+  "scripts": [],
+  "decals": [],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.74,
+      "intensity": 0.36,
+      "radius": 2
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.38,
+      "radius": 2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.14,
+      "saturation": 1.16
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.28,
+      "softness": 0.58
+    }
+  },
+  "voidZ": -0.75
+}
