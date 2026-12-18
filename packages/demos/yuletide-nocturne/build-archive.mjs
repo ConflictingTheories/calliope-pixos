@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createDemoWriter, resolveAssetsRoot } from '../../../scripts/lib/demoArchiveUtils.mjs';
 import JSZip from 'jszip';
 import {
   generateYuletideTilesetAtlas,
@@ -19,7 +20,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'yuletide-nocturne.pxz');
 
-const ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets';
+const ASSETS_ROOT = resolveAssetsRoot();
 const ASSETS_3D = path.join(ASSETS_ROOT, '3D assets');
 const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
 const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
@@ -28,16 +29,7 @@ const HOLIDAY_OBJ = path.join(ASSETS_3D, 'Holiday Kit/Models/OBJ format');
 // ---------------------------------------------------------------------------
 // File Helpers
 // ---------------------------------------------------------------------------
-const writtenFiles = [];
-function putFile(rel, content) {
-  const full = path.join(ROOT, rel);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-  if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
-}
-function putJson(rel, obj) {
-  putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
-}
+const { writtenFiles, putFile, putJson } = createDemoWriter(ROOT);
 function copyAsset(srcAbs, relDest, transformText = null) {
   const existing = path.join(ROOT, relDest);
   try {

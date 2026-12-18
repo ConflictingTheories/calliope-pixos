@@ -40,8 +40,8 @@ describe('Astral Sanctum Flagship Tech Demo', () => {
       const sp = JSON.parse(await zip.file(`sprites/${spriteId}.json`).async('string'));
       expect(validateSprite(sp).valid).toBe(true);
       if (spriteId === 'aurelion_archon' || spriteId === 'bahamut_astralis') {
-        expect(sp.tileSize).toEqual([128, 128]);
-        expect(sp.sheetSize).toEqual([512, 512]);
+        expect(sp.tileSize).toEqual([96, 128]);
+        expect(sp.sheetSize).toEqual([384, 1024]);
       }
       if (spriteId === 'dimension_portal') {
         expect(sp.blocking).toBe(false);

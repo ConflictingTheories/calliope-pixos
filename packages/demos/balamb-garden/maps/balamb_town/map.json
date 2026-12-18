@@ -1,19 +1,33 @@
 {
-  "name": "Balamb Town — Harbor & Plaza",
+  "name": "Balamb Town \u2014 Harbor & Plaza",
   "mode": "explore",
   "tileset": "peninsula_world",
   "bounds": [0, 0, 20, 16],
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/bgm_overworld.wav",
   "atmosphere": {
-    "sunDirection": [0.46, -0.38, 0.78],
-    "sunColor": [0.98, 0.8, 0.56],
-    "sunIntensity": 0.78,
-    "skyAmbient": [0.42, 0.46, 0.64],
-    "groundAmbient": [0.24, 0.22, 0.2],
-    "fogColor": [0.78, 0.7, 0.64],
-    "fogDensity": 0.09,
-    "fogHeightFalloff": 0.26
+    "sunDirection": [-0.42, 0.48, 0.72],
+    "sunColor": [1.0, 0.68, 0.42],
+    "sunIntensity": 0.52,
+    "skyAmbient": [0.24, 0.2, 0.32],
+    "groundAmbient": [0.12, 0.09, 0.1],
+    "fogColor": [0.24, 0.16, 0.22],
+    "fogDensity": 0.009,
+    "fogNear": 40,
+    "fogFar": 110,
+    "fogHeightFalloff": 0.22,
+    "rimLightColor": [1.0, 0.74, 0.48],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.16,
+    "wetness": 0.22,
+    "windStrength": 0.3,
+    "windDirection": [1, 0.25],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.004,
+      "resolution": 1024
+    }
   },
   "lights": [
     {
@@ -59,18 +73,19 @@
   ],
   "emitters": [
     {
-      "id": "harbor_fireflies",
-      "preset": "fireflies",
-      "pos": [9.5, 8.5, 1.6],
-      "rate": 5,
-      "radius": 6
+      "id": "craft_sea_mist",
+      "pos": [10.0, 14.5, 0.3],
+      "preset": "mist",
+      "rate": 12,
+      "size": 1.8,
+      "relativeToZone": false
     },
     {
-      "id": "harbor_spray",
-      "preset": "water",
-      "pos": [10, 13.5, 0.8],
-      "rate": 4,
-      "radius": 4
+      "id": "craft_fireflies",
+      "pos": [10.0, 7.0, 1.8],
+      "preset": "fireflies",
+      "rate": 4.0,
+      "relativeToZone": false
     }
   ],
   "objects": [
@@ -85,6 +100,66 @@
       "type": "balamb_harbor_ship",
       "pos": [14.8, 12.8, 0.05],
       "scale": [1.6, 1.6, 1.6]
+    },
+    {
+      "id": "craft_bench_1",
+      "type": "diorama-bench",
+      "pos": [6.0, 4.5, 0.0],
+      "scale": [1.5, 1.5, 1.5],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bench_2",
+      "type": "diorama-bench",
+      "pos": [13.5, 4.5, 0.0],
+      "scale": [1.5, 1.5, 1.5],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_crate_dock",
+      "type": "diorama-crate",
+      "pos": [3.5, 12.2, 0.0],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_barrel_dock",
+      "type": "diorama-barrel",
+      "pos": [4.2, 12.4, 0.0],
+      "scale": [0.72, 0.72, 0.72],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_sacks_dock",
+      "type": "diorama-sacks",
+      "pos": [15.8, 12.2, 0.0],
+      "scale": [0.8, 0.8, 0.8],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bush_1",
+      "type": "diorama-bush",
+      "pos": [3.0, 3.0, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "swayWeight": 0.25,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_bush_2",
+      "type": "diorama-bush",
+      "pos": [16.5, 3.0, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "swayWeight": 0.25,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
     }
   ],
   "sprites": [
@@ -226,5 +301,34 @@
       "id": "town_load",
       "trigger": "zone/balamb_town_load"
     }
-  ]
+  ],
+  "decals": [],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.4,
+      "softness": 0.54
+    }
+  },
+  "voidZ": -0.75
 }

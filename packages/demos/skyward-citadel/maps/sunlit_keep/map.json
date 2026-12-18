@@ -6,15 +6,28 @@
   "skyboxShader": "morning",
   "audioSrc": "audio/music/skyward_theme.ogg",
   "atmosphere": {
-    "sunDirection": [0.45, -0.5, 0.74],
-    "sunColor": [1, 0.95, 0.84],
-    "sunIntensity": 1.25,
-    "skyAmbient": [0.52, 0.68, 0.92],
-    "groundAmbient": [0.26, 0.34, 0.24],
-    "fogColor": [0.76, 0.86, 0.96],
-    "fogDensity": 0.16,
-    "fogHeightFalloff": 0.28,
-    "windStrength": 0.35
+    "sunDirection": [-0.32, 0.52, 0.8],
+    "sunColor": [1.0, 0.94, 0.8],
+    "sunIntensity": 0.65,
+    "skyAmbient": [0.28, 0.36, 0.46],
+    "groundAmbient": [0.14, 0.16, 0.12],
+    "fogColor": [0.52, 0.66, 0.78],
+    "fogDensity": 0.006,
+    "fogNear": 48,
+    "fogFar": 128,
+    "fogHeightFalloff": 0.18,
+    "rimLightColor": [1.0, 0.92, 0.72],
+    "rimLightStrength": 0.34,
+    "bounceStrength": 0.18,
+    "wetness": 0.18,
+    "windStrength": 0.28,
+    "windDirection": [0.9, 0.4],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.004,
+      "resolution": 1024
+    }
   },
   "objects": [
     {
@@ -97,6 +110,73 @@
       "type": "flag",
       "pos": [15, 3, 2],
       "scale": [0.9, 0.9, 0.9]
+    },
+    {
+      "id": "craft_tower_nw",
+      "type": "tower-square-build-a",
+      "pos": [1.6, 1.6, 1.0],
+      "scale": [1.2, 1.2, 1.2],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_flag_ne",
+      "type": "flag-pennant",
+      "pos": [16.0, 5.5, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_flag_sw",
+      "type": "flag-pennant",
+      "pos": [1.8, 9.5, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_rocks_nw",
+      "type": "rocks-large",
+      "pos": [7.2, 1.6, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_rocks_se",
+      "type": "rocks-small",
+      "pos": [15.8, 9.5, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_parapet_s1",
+      "type": "diorama-parapet",
+      "pos": [6.5, 12.2, 0.0],
+      "scale": [1.5, 1.5, 1.5],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_parapet_s2",
+      "type": "diorama-parapet",
+      "pos": [9.5, 12.2, 0.0],
+      "scale": [1.5, 1.5, 1.5],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_parapet_s3",
+      "type": "diorama-parapet",
+      "pos": [12.5, 12.2, 0.0],
+      "scale": [1.5, 1.5, 1.5],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
     }
   ],
   "sprites": [
@@ -142,6 +222,24 @@
         "onInteract": "sprite/spire_portal"
       },
       "blocking": false
+    },
+    {
+      "id": "citadel_tabby_cat",
+      "type": "orange_tabby_cat",
+      "pos": [11.2, 8.5, 0.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/orange_tabby_cat_interact"
+      }
     }
   ],
   "scripts": [
@@ -172,5 +270,51 @@
       "range": 10,
       "intensity": 0.9
     }
-  ]
+  ],
+  "decals": [],
+  "emitters": [
+    {
+      "id": "craft_sky_motes",
+      "pos": [9.0, 6.5, 2.2],
+      "preset": "fireflies",
+      "rate": 4.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_cloud_mist",
+      "pos": [9.0, 12.5, 0.3],
+      "preset": "mist",
+      "rate": 10,
+      "size": 1.8,
+      "relativeToZone": false
+    }
+  ],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.68,
+      "intensity": 0.42,
+      "radius": 2.2
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.42,
+      "radius": 2.0,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.04,
+      "contrast": 1.16,
+      "saturation": 1.18
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.32,
+      "softness": 0.55
+    }
+  },
+  "voidZ": -0.75
 }

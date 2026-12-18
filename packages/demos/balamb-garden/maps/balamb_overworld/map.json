@@ -1,19 +1,33 @@
 {
-  "name": "Balamb Peninsula — Overworld",
+  "name": "Balamb Peninsula \u2014 Overworld",
   "mode": "explore",
   "tileset": "peninsula_world",
   "bounds": [0, 0, 24, 18],
   "skyboxShader": "morning",
   "audioSrc": "audio/music/bgm_overworld.wav",
   "atmosphere": {
-    "sunDirection": [0.5, -0.45, 0.74],
-    "sunColor": [0.98, 0.94, 0.84],
-    "sunIntensity": 0.78,
-    "skyAmbient": [0.42, 0.54, 0.72],
-    "groundAmbient": [0.22, 0.28, 0.2],
-    "fogColor": [0.72, 0.82, 0.92],
-    "fogDensity": 0.09,
-    "fogHeightFalloff": 0.24
+    "sunDirection": [-0.32, 0.52, 0.8],
+    "sunColor": [1.0, 0.94, 0.8],
+    "sunIntensity": 0.65,
+    "skyAmbient": [0.28, 0.36, 0.46],
+    "groundAmbient": [0.14, 0.16, 0.12],
+    "fogColor": [0.52, 0.66, 0.78],
+    "fogDensity": 0.006,
+    "fogNear": 48,
+    "fogFar": 128,
+    "fogHeightFalloff": 0.18,
+    "rimLightColor": [1.0, 0.92, 0.72],
+    "rimLightStrength": 0.34,
+    "bounceStrength": 0.18,
+    "wetness": 0.18,
+    "windStrength": 0.28,
+    "windDirection": [0.9, 0.4],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.004,
+      "resolution": 1024
+    }
   },
   "lights": [
     {
@@ -196,5 +210,35 @@
       "id": "overworld_load",
       "trigger": "zone/overworld_load"
     }
-  ]
+  ],
+  "decals": [],
+  "emitters": [],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.68,
+      "intensity": 0.42,
+      "radius": 2.2
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.42,
+      "radius": 2.0,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.04,
+      "contrast": 1.16,
+      "saturation": 1.18
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.32,
+      "softness": 0.55
+    }
+  },
+  "voidZ": -0.75
 }

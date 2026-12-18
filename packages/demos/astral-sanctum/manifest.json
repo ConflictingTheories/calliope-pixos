@@ -1,9 +1,9 @@
 {
-  "title": "Astral Sanctum — Sovereign of the Eclipse",
+  "title": "Astral Sanctum \u2014 Sovereign of the Eclipse",
   "version": "1.0.0",
   "format": "spritz",
   "formatVersion": "1.2.0",
-  "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions. Original fan-style homage — not affiliated with any existing game franchise.",
+  "description": "Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions. Original fan-style homage \u2014 not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
   "genre": "JRPG Boss & Overdrive Showcase",
   "tags": ["Flagship", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
@@ -20,7 +20,9 @@
     "astral_brazier",
     "eclipse_crystal",
     "summon_pedestal",
-    "dimension_portal"
+    "dimension_portal",
+    "orange_tabby_cat",
+    "tuxedo_cat"
   ],
   "textures": [
     "textures/astral_sanctum_tiles.png",
@@ -38,7 +40,11 @@
     "textures/sprites/astral_brazier.png",
     "textures/sprites/eclipse_crystal.png",
     "textures/sprites/summon_pedestal.png",
-    "textures/sprites/dimension_portal.png"
+    "textures/sprites/dimension_portal.png",
+    "textures/sprites/orange_tabby_cat.png",
+    "textures/sprites/tuxedo_cat.png",
+    "textures/portraits/orange_tabby_cat.png",
+    "textures/portraits/tuxedo_cat.png"
   ],
   "audio": [
     "audio/music/bgm_astral_sanctum.wav",
@@ -47,7 +53,10 @@
     "audio/sfx/sfx_holy_beam.wav",
     "audio/sfx/sfx_supernova.wav",
     "audio/sfx/sfx_summon.wav",
-    "audio/sfx/sfx_victory.wav"
+    "audio/sfx/sfx_victory.wav",
+    "audio/sfx/cat_meow_high.wav",
+    "audio/sfx/cat_meow_low.wav",
+    "audio/sfx/cat_purr.wav"
   ],
   "cutscenes": [
     "cutscenes/sanctum_arrival.pxc",
@@ -65,7 +74,9 @@
     "triggers/sprite/preview_celestial_judgment.pxs",
     "triggers/sprite/to_throne.pxs",
     "triggers/sprite/to_bridge.pxs",
-    "triggers/sprite/challenge_aurelion.pxs"
+    "triggers/sprite/challenge_aurelion.pxs",
+    "triggers/sprite/orange_tabby_cat_interact.pxs",
+    "triggers/sprite/tuxedo_cat_interact.pxs"
   ],
   "characters": [
     "characters/lyra_valkyrie.json",
@@ -125,7 +136,7 @@
   },
   "menus": {
     "start": {
-      "title": "ASTRAL SANCTUM — SOVEREIGN OF THE ECLIPSE",
+      "title": "ASTRAL SANCTUM \u2014 SOVEREIGN OF THE ECLIPSE",
       "items": [
         {
           "label": "Begin Eclipse Trial",
@@ -171,8 +182,32 @@
       "description": "Vanquish Aurelion, Sovereign of the Eclipse."
     }
   ],
-  "aestheticLineage": "Classic JRPG summon epics · tactical RPG cutaways (fan homage)",
-  "models": ["models/astral-pillar.obj", "models/eclipse-arch.obj", "models/star-banner.obj"],
+  "aestheticLineage": "Classic JRPG summon epics \u00b7 tactical RPG cutaways (fan homage)",
+  "models": [
+    "models/astral-pillar.obj",
+    "models/eclipse-arch.obj",
+    "models/star-banner.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-cottage-thatch.obj",
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-covered-wagon.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-wood-bridge.obj",
+    "models/diorama-streetlamp.obj",
+    "models/diorama-fence.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-sacks.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-bush.obj"
+  ],
   "id": "astral-sanctum",
   "universe": {
     "id": "aether",
@@ -190,7 +225,8 @@
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
     "allowCrossWorldStats": false,
-    "resetToLevel1": false
+    "resetToLevel1": false,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
   },
   "modding": {
     "allowMods": true

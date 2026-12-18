@@ -72,7 +72,16 @@ describe('Yuletide Nocturne: The Stolen Solstice Showcase Demo', () => {
       'sasquatch',
     ]) {
       const spriteCfg = JSON.parse(await zip.file(`sprites/${charId}.json`).async('string'));
-      expect(Object.keys(spriteCfg.directions)).toEqual(['S', 'W', 'E', 'N']);
+      expect(Object.keys(spriteCfg.directions)).toEqual([
+        'S',
+        'SW',
+        'W',
+        'NW',
+        'N',
+        'NE',
+        'E',
+        'SE',
+      ]);
       expect(zip.file(`textures/sprites/${charId}.png`)).not.toBeNull();
       expect(zip.file(`textures/portraits/${charId}.png`)).not.toBeNull();
     }

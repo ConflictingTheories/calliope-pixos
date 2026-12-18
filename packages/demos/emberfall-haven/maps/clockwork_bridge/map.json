@@ -49,6 +49,165 @@
       "scale": [0.8, 0.8, 0.8],
       "blocking": false,
       "contactMode": "none"
+    },
+    {
+      "id": "craft_arch_w",
+      "type": "diorama-stone-arch",
+      "pos": [5.2, 5.5, 1.0],
+      "scale": [3.2, 3.2, 3.2],
+      "rotation": [0, 90, 0],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_w1",
+      "type": "diorama-streetlamp",
+      "pos": [4.4, 4.1, 1.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_w2",
+      "type": "diorama-streetlamp",
+      "pos": [4.4, 7.1, 1.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_parapet_w1",
+      "type": "diorama-parapet",
+      "pos": [2.2, 7.6, 0.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_parapet_w2",
+      "type": "diorama-parapet",
+      "pos": [3.8, 7.6, 0.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_crate_w",
+      "type": "diorama-crate",
+      "pos": [1.5, 6.8, 1.0],
+      "scale": [0.78, 0.78, 0.78],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_barrel_w",
+      "type": "diorama-barrel",
+      "pos": [1.5, 6.1, 1.0],
+      "scale": [0.72, 0.72, 0.72],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bench_w",
+      "type": "diorama-bench",
+      "pos": [2.8, 4.2, 1.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_mid",
+      "type": "diorama-streetlamp",
+      "pos": [8.4, 3.3, 2.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bush_mid",
+      "type": "diorama-bush",
+      "pos": [11.2, 3.3, 2.0],
+      "scale": [1.1, 1.1, 1.1],
+      "swayWeight": 0.28,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_arch_e",
+      "type": "diorama-stone-arch",
+      "pos": [14.2, 5.5, 2.0],
+      "scale": [3.2, 3.2, 3.2],
+      "rotation": [0, 90, 0],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_e1",
+      "type": "diorama-streetlamp",
+      "pos": [14.6, 3.4, 2.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_e2",
+      "type": "diorama-streetlamp",
+      "pos": [14.6, 7.6, 2.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_parapet_e1",
+      "type": "diorama-parapet",
+      "pos": [15.8, 8.4, 2.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_parapet_e2",
+      "type": "diorama-parapet",
+      "pos": [17.4, 8.4, 2.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_oak_e",
+      "type": "diorama-oak-tree",
+      "pos": [18.2, 3.3, 2.0],
+      "scale": [2.4, 2.4, 2.4],
+      "swayWeight": 0.3,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_barrel_e",
+      "type": "diorama-barrel",
+      "pos": [17.8, 7.6, 2.0],
+      "scale": [0.75, 0.75, 0.75],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_sacks_e",
+      "type": "diorama-sacks",
+      "pos": [18.2, 7.1, 2.0],
+      "scale": [0.8, 0.8, 0.8],
+      "blocking": false,
+      "contactMode": "none"
     }
   ],
   "portals": [
@@ -96,6 +255,42 @@
         "onInteract": "sprite/sanctum_portal"
       },
       "blocking": false
+    },
+    {
+      "id": "viaduct_tuxedo_cat",
+      "type": "tuxedo_cat",
+      "pos": [3.6, 6.8, 1.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/tuxedo_cat_interact"
+      }
+    },
+    {
+      "id": "viaduct_tabby_cat",
+      "type": "orange_tabby_cat",
+      "pos": [15.0, 7.2, 2.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/orange_tabby_cat_interact"
+      }
     }
   ],
   "scripts": [
@@ -118,27 +313,157 @@
       "color": [0.62, 0.78, 1],
       "range": 13,
       "intensity": 0.95
+    },
+    {
+      "id": "craft_l_w1",
+      "pos": [4.4, 4.1, 3.2],
+      "color": [1.0, 0.58, 0.14],
+      "range": 6.5,
+      "intensity": 2.8,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "craft_l_w2",
+      "pos": [4.4, 7.1, 3.2],
+      "color": [1.0, 0.58, 0.14],
+      "range": 6.5,
+      "intensity": 2.6,
+      "flicker": {
+        "speed": 0.13,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "craft_l_mid",
+      "pos": [8.4, 3.3, 4.2],
+      "color": [1.0, 0.64, 0.22],
+      "range": 6.0,
+      "intensity": 2.4
+    },
+    {
+      "id": "craft_l_e1",
+      "pos": [14.6, 3.4, 4.2],
+      "color": [0.68, 0.82, 1.0],
+      "range": 7.0,
+      "intensity": 2.4
+    },
+    {
+      "id": "craft_l_e2",
+      "pos": [14.6, 7.6, 4.2],
+      "color": [1.0, 0.62, 0.18],
+      "range": 7.0,
+      "intensity": 2.4,
+      "flicker": {
+        "speed": 0.12,
+        "amount": 0.06
+      }
     }
   ],
   "atmosphere": {
+    "sunDirection": [-0.42, 0.48, 0.72],
+    "sunColor": [1.0, 0.68, 0.42],
+    "sunIntensity": 0.52,
+    "skyAmbient": [0.24, 0.2, 0.32],
+    "groundAmbient": [0.12, 0.09, 0.1],
+    "fogColor": [0.24, 0.16, 0.22],
+    "fogDensity": 0.009,
+    "fogNear": 40,
+    "fogFar": 110,
+    "fogHeightFalloff": 0.22,
+    "rimLightColor": [1.0, 0.74, 0.48],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.16,
+    "wetness": 0.22,
+    "windStrength": 0.3,
+    "windDirection": [1, 0.25],
     "shadows": {
       "enabled": true,
-      "softness": 0.5,
-      "bias": 0.002,
+      "softness": 0.55,
+      "bias": 0.004,
       "resolution": 1024
     }
   },
   "postProcessing": {
     "bloom": {
       "enabled": true,
-      "threshold": 0.82,
-      "intensity": 0.24,
-      "radius": 1.8
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
     },
     "vignette": {
       "enabled": true,
-      "intensity": 0.2,
-      "softness": 0.6
+      "intensity": 0.4,
+      "softness": 0.54
     }
-  }
+  },
+  "decals": [
+    {
+      "id": "craft_puddle_w",
+      "pos": [3.8, 5.5, 1.01],
+      "shape": "puddle",
+      "size": [1.6, 1.2],
+      "color": [0.95, 0.68, 0.28],
+      "opacity": 0.26,
+      "wetness": 0.94
+    },
+    {
+      "id": "craft_puddle_e",
+      "pos": [15.5, 5.5, 2.01],
+      "shape": "puddle",
+      "size": [1.8, 1.3],
+      "color": [0.72, 0.82, 0.98],
+      "opacity": 0.24,
+      "wetness": 0.92
+    }
+  ],
+  "emitters": [
+    {
+      "id": "craft_mist_n",
+      "pos": [9.5, 1.8, 0.3],
+      "preset": "mist",
+      "rate": 14,
+      "size": 2.0,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_mist_s",
+      "pos": [9.5, 9.8, 0.3],
+      "preset": "mist",
+      "rate": 14,
+      "size": 2.0,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_embers_mid",
+      "pos": [9.5, 5.5, 1.8],
+      "preset": "embers",
+      "rate": 5.5,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_fireflies",
+      "pos": [4.0, 5.5, 2.2],
+      "preset": "fireflies",
+      "rate": 4.0,
+      "relativeToZone": false
+    }
+  ],
+  "voidZ": -0.75
 }

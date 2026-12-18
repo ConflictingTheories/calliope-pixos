@@ -9,7 +9,16 @@
   "maps": ["sunlit_keep", "sky_spire"],
   "modes": ["platformer"],
   "tilesets": ["skyward"],
-  "sprites": ["hero", "lyra_npc", "iron_sentinel", "chest", "sundial", "portal_arch"],
+  "sprites": [
+    "hero",
+    "lyra_npc",
+    "iron_sentinel",
+    "chest",
+    "sundial",
+    "portal_arch",
+    "orange_tabby_cat",
+    "tuxedo_cat"
+  ],
   "models": [
     "models/coin-gold.obj",
     "models/jewel.obj",
@@ -25,7 +34,33 @@
     "models/castle-gate.obj",
     "models/castle-flag-banner-long.obj",
     "models/character-female-a.glb",
-    "models/character-male-a.glb"
+    "models/character-male-a.glb",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-cottage-thatch.obj",
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-covered-wagon.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-wood-bridge.obj",
+    "models/diorama-streetlamp.obj",
+    "models/diorama-fence.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-sacks.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-bush.obj",
+    "models/bridge-straight.obj",
+    "models/flag-pennant.obj",
+    "models/rocks-large.obj",
+    "models/rocks-small.obj",
+    "models/tower-square-build-a.obj",
+    "models/wall-narrow.obj"
   ],
   "textures": [
     "textures/skyward_tiles.png",
@@ -38,13 +73,20 @@
     "textures/sprites/portal_arch.png",
     "textures/portraits/hero.png",
     "textures/portraits/lyra_npc.png",
-    "textures/portraits/iron_sentinel.png"
+    "textures/portraits/iron_sentinel.png",
+    "textures/sprites/orange_tabby_cat.png",
+    "textures/sprites/tuxedo_cat.png",
+    "textures/portraits/orange_tabby_cat.png",
+    "textures/portraits/tuxedo_cat.png"
   ],
   "audio": [
     "audio/music/skyward_theme.ogg",
     "audio/sfx/jump.ogg",
     "audio/sfx/slash.ogg",
-    "audio/sfx/pickup.ogg"
+    "audio/sfx/pickup.ogg",
+    "audio/sfx/cat_meow_high.wav",
+    "audio/sfx/cat_meow_low.wav",
+    "audio/sfx/cat_purr.wav"
   ],
   "cutscenes": [
     "cutscenes/lyra_talk.pxc",
@@ -61,7 +103,9 @@
     "triggers/sprite/lyra_talk.pxs",
     "triggers/sprite/treasure_chest.pxs",
     "triggers/sprite/spire_portal.pxs",
-    "triggers/sprite/keep_return.pxs"
+    "triggers/sprite/keep_return.pxs",
+    "triggers/sprite/orange_tabby_cat_interact.pxs",
+    "triggers/sprite/tuxedo_cat_interact.pxs"
   ],
   "spriteAnimations": {
     "hero": {
@@ -113,7 +157,8 @@
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
     "allowCrossWorldStats": false,
-    "resetToLevel1": false
+    "resetToLevel1": false,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
   },
   "genre": "2.5HD Action-Platformer",
   "menus": {

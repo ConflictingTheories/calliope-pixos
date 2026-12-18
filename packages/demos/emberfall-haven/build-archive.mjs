@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import JSZip from 'jszip';
+import { createDemoWriter, resolveAssetsRoot } from '../../../scripts/lib/demoArchiveUtils.mjs';
 import {
   generateGardenTilesetAtlas,
   generatePortrait,
@@ -23,7 +23,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'emberfall-haven.pxz');
 
-const ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets';
+const ASSETS_ROOT = resolveAssetsRoot();
 const ASSETS_3D = path.join(ASSETS_ROOT, '3D assets');
 const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
 const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
@@ -36,26 +36,7 @@ const MINI_CHARS_GLB = path.join(ASSETS_3D, 'Mini Characters 1/Models/GLB format
 // ---------------------------------------------------------------------------
 // File Helpers
 // ---------------------------------------------------------------------------
-const writtenFiles = [];
-/**
- * Handles put file.
- * @param {string} rel - Rel.
- * @param {React.ReactNode} content - Content.
- */
-function putFile(rel, content) {
-  const full = path.join(ROOT, rel);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-  if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
-}
-/**
- * Handles put JSON.
- * @param {string} rel - Rel.
- * @param {Object} obj - OBJ.
- */
-function putJson(rel, obj) {
-  putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
-}
+const { writtenFiles, putFile, putJson, writePxz } = createDemoWriter(ROOT);
 /**
  * Copies asset.
  * @param {*} srcAbs - Src abs.
@@ -2550,12 +2531,7 @@ putJson('manifest.json', {
   },
 });
 
-const zip = new JSZip();
-for (const rel of writtenFiles) {
-  zip.file(rel, fs.readFileSync(path.join(ROOT, rel)));
-}
-const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-fs.writeFileSync(PXZ_OUT, bytes);
+const bytes = await writePxz(PXZ_OUT);
 console.log(
   `Built ${PXZ_OUT} (${bytes.length} bytes, ${writtenFiles.length} entries, ${importedModels.length} 3D models, ${importedAudio.length} OGG audio tracks)`
 );

@@ -20,7 +20,9 @@
     "chest",
     "sundial",
     "portal_arch",
-    "lantern_post"
+    "lantern_post",
+    "orange_tabby_cat",
+    "tuxedo_cat"
   ],
   "models": [
     "models/fountain-round-detail.obj",
@@ -29,7 +31,27 @@
     "models/tree-high.obj",
     "models/tree-crooked.obj",
     "models/pillar-stone.obj",
-    "models/banner-green.obj"
+    "models/banner-green.obj",
+    "models/diorama-lantern-tower.obj",
+    "models/diorama-stone-arch.obj",
+    "models/diorama-cottage-thatch.obj",
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-cottage-slate.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-covered-wagon.obj",
+    "models/diorama-stone-bridge.obj",
+    "models/diorama-wood-bridge.obj",
+    "models/diorama-streetlamp.obj",
+    "models/diorama-fence.obj",
+    "models/diorama-bench.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-sacks.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-parapet.obj",
+    "models/diorama-bush.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",
@@ -51,7 +73,11 @@
     "textures/portraits/wisp_keeper.png",
     "textures/portraits/thornstalker.png",
     "textures/portraits/gilded_golem.png",
-    "textures/portraits/blight_moth.png"
+    "textures/portraits/blight_moth.png",
+    "textures/sprites/orange_tabby_cat.png",
+    "textures/sprites/tuxedo_cat.png",
+    "textures/portraits/orange_tabby_cat.png",
+    "textures/portraits/tuxedo_cat.png"
   ],
   "audio": [
     "audio/music/garden_serenade.ogg",
@@ -59,7 +85,10 @@
     "audio/music/bastion_tactics.ogg",
     "audio/sfx/chime.ogg",
     "audio/sfx/hit.ogg",
-    "audio/sfx/spell.ogg"
+    "audio/sfx/spell.ogg",
+    "audio/sfx/cat_meow_high.wav",
+    "audio/sfx/cat_meow_low.wav",
+    "audio/sfx/cat_purr.wav"
   ],
   "cutscenes": [
     "cutscenes/sanctum_intro.pxc",
@@ -78,7 +107,9 @@
     "triggers/sprite/wisp_keeper.pxs",
     "triggers/sprite/relic_chest.pxs",
     "triggers/sprite/terrace_return.pxs",
-    "triggers/sprite/federated_emberfall.pxs"
+    "triggers/sprite/federated_emberfall.pxs",
+    "triggers/sprite/orange_tabby_cat_interact.pxs",
+    "triggers/sprite/tuxedo_cat_interact.pxs"
   ],
   "theme": {
     "preset": "illuminated-parchment",
@@ -121,7 +152,8 @@
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
     "allowCrossWorldStats": false,
-    "resetToLevel1": false
+    "resetToLevel1": false,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
   },
   "genre": "Botanical Tactical RPG",
   "menus": {
@@ -190,7 +222,7 @@
     "Tactics": "Click / Enter",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Final Fantasy Tactics · Sword of Mana · Chrono Trigger · Growlanser",
+  "aestheticLineage": "Final Fantasy Tactics \u00b7 Sword of Mana \u00b7 Chrono Trigger \u00b7 Growlanser",
   "id": "verdant-sanctum",
   "universe": {
     "id": "pixospritz-festival",

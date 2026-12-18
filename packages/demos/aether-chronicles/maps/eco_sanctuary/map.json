@@ -71,6 +71,74 @@
       "pos": [14, 5, 0],
       "scale": [0.75, 0.75, 0.75],
       "position": [14, 5, 0]
+    },
+    {
+      "id": "craft_gen_nw",
+      "type": "machine_generator",
+      "pos": [2.5, 2.5, 0.0],
+      "scale": [1.25, 1.25, 1.25],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_gen_ne",
+      "type": "machine_generator",
+      "pos": [15.2, 2.5, 0.0],
+      "scale": [1.25, 1.25, 1.25],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_barrels_w",
+      "type": "barrels",
+      "pos": [2.2, 7.5, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_barrels_e",
+      "type": "barrels",
+      "pos": [15.5, 7.5, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_chimney_nw",
+      "type": "chimney_detailed",
+      "pos": [3.5, 1.8, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_chimney_ne",
+      "type": "chimney_detailed",
+      "pos": [14.2, 1.8, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bush_sw",
+      "type": "diorama-bush",
+      "pos": [2.2, 13.5, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "swayWeight": 0.25,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_bush_se",
+      "type": "diorama-bush",
+      "pos": [15.5, 13.5, 0.0],
+      "scale": [1.15, 1.15, 1.15],
+      "swayWeight": 0.25,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
     }
   ],
   "sprites": [
@@ -135,6 +203,42 @@
       "state": "open",
       "selectTrigger": "sprite/portal_warp",
       "blocking": false
+    },
+    {
+      "id": "sanctuary_tuxedo_cat",
+      "type": "tuxedo_cat",
+      "pos": [11.0, 9.5, 0.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/tuxedo_cat_interact"
+      }
+    },
+    {
+      "id": "sanctuary_tabby_cat",
+      "type": "orange_tabby_cat",
+      "pos": [7.0, 9.8, 0.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/orange_tabby_cat_interact"
+      }
     }
   ],
   "portals": [
@@ -150,5 +254,82 @@
       "id": "load-spritz",
       "trigger": "zone/sanctuary_load"
     }
-  ]
+  ],
+  "decals": [],
+  "emitters": [
+    {
+      "id": "craft_fountain",
+      "pos": [8.5, 5.0, 1.8],
+      "preset": "fountain",
+      "rate": 10,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_aether_motes",
+      "pos": [8.5, 6.5, 2.0],
+      "preset": "fireflies",
+      "rate": 5.0,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_canal_mist",
+      "pos": [8.5, 10.5, 0.3],
+      "preset": "mist",
+      "rate": 11,
+      "size": 1.8,
+      "relativeToZone": false
+    }
+  ],
+  "atmosphere": {
+    "sunDirection": [-0.24, 0.54, 0.8],
+    "sunColor": [0.64, 0.88, 1.0],
+    "sunIntensity": 0.42,
+    "skyAmbient": [0.16, 0.24, 0.34],
+    "groundAmbient": [0.08, 0.12, 0.16],
+    "fogColor": [0.1, 0.16, 0.24],
+    "fogDensity": 0.008,
+    "fogNear": 42,
+    "fogFar": 116,
+    "fogHeightFalloff": 0.2,
+    "rimLightColor": [0.46, 0.92, 1.0],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.16,
+    "wetness": 0.3,
+    "windStrength": 0.22,
+    "windDirection": [1, 0.3],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.4,
+      "softness": 0.54
+    }
+  },
+  "voidZ": -0.75
 }

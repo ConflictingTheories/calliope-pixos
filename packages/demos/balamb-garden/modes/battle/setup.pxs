@@ -156,14 +156,26 @@ function ff8_resolve_enemy_strike()
     pixos.hide_interaction_prompt()
     pixos.show_banner('PARTY KO! EVACUATING TO BALAMB INFIRMARY...', '#ef4444', 2000)
     pixos.set_flag('ff8_hp', ff8_flag('ff8_max_hp', 520))
-    pixos.reset_hud()
-    pixos.set_mode('explore')
+    ff8_exit_battle()
     return
   end
 
   FF8Battle.phase = 'post_enemy'
   FF8Battle.phaseTimer = 1150
   ff8_sync_bars()
+end
+
+function ff8_exit_battle(opts)
+  pixos.hide_action_menu()
+  pixos.hide_interaction_prompt()
+  pixos.reset_hud()
+  if pixos.get_zone_stack_depth and pixos.get_zone_stack_depth() > 0 and pixos.pop_zone then
+    local popOpts = opts or {}
+    popOpts.mode = 'explore'
+    pixos.pop_zone(popOpts)
+  else
+    pixos.set_mode('explore')
+  end
 end
 
 pixos.register_mode('battle', {
@@ -202,6 +214,9 @@ pixos.register_mode('battle', {
       FF8Battle.weakness = 'fire'
     end
     FF8Battle.enemyHp = FF8Battle.enemyMaxHp
+    if pixos.push_zone and pixos.get_zone_stack_depth and pixos.get_zone_stack_depth() == 0 then
+      pixos.push_zone('battle_arena', { transition = { effect = 'fade', duration = 320 } })
+    end
     pixos.play_bgm('audio/music/bgm_battle.wav')
     pixos.camera_hd2d_preset()
     pixos.set_post_effect('bloom', { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })

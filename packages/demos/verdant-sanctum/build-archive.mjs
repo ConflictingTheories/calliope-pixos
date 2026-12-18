@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveAssetsRoot } from '../../../scripts/lib/demoArchiveUtils.mjs';
 import JSZip from 'jszip';
 import {
   generateGardenTilesetAtlas,
@@ -12,7 +13,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'verdant-sanctum.pxz');
-const ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets';
+const ASSETS_ROOT = resolveAssetsRoot();
 const FANTASY_TOWN_OBJ = path.join(ASSETS_ROOT, '3D assets/Fantasy Town Kit/Models/OBJ format');
 const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
 const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');

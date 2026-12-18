@@ -1,19 +1,33 @@
 {
-  "name": "Fire Cavern — GF Ifrit Sanctum",
+  "name": "Fire Cavern \u2014 GF Ifrit Sanctum",
   "mode": "explore",
   "tileset": "volcanic_cavern",
   "bounds": [0, 0, 20, 16],
   "skyboxShader": "night",
   "audioSrc": "audio/music/bgm_fire_cavern.wav",
   "atmosphere": {
-    "sunDirection": [0.35, -0.5, 0.72],
-    "sunColor": [0.96, 0.56, 0.34],
-    "sunIntensity": 0.76,
-    "skyAmbient": [0.32, 0.16, 0.14],
-    "groundAmbient": [0.24, 0.09, 0.07],
-    "fogColor": [0.24, 0.09, 0.07],
-    "fogDensity": 0.18,
-    "fogHeightFalloff": 0.25
+    "sunDirection": [0.15, -0.35, 0.9],
+    "sunColor": [1.0, 0.52, 0.24],
+    "sunIntensity": 0.3,
+    "skyAmbient": [0.22, 0.11, 0.09],
+    "groundAmbient": [0.14, 0.06, 0.04],
+    "fogColor": [0.18, 0.08, 0.07],
+    "fogDensity": 0.012,
+    "fogNear": 34,
+    "fogFar": 96,
+    "fogHeightFalloff": 0.25,
+    "rimLightColor": [1.0, 0.56, 0.22],
+    "rimLightStrength": 0.44,
+    "bounceStrength": 0.16,
+    "wetness": 0.24,
+    "windStrength": 0.22,
+    "windDirection": [0.7, 0.6],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
   },
   "lights": [
     {
@@ -79,18 +93,26 @@
   ],
   "emitters": [
     {
-      "id": "cavern_embers_1",
+      "id": "craft_lava_embers_1",
+      "pos": [6.5, 7.5, 1.4],
       "preset": "embers",
-      "pos": [9, 7, 1.4],
-      "rate": 8,
-      "radius": 6
+      "rate": 8.0,
+      "relativeToZone": false
     },
     {
-      "id": "cavern_embers_2",
+      "id": "craft_lava_embers_2",
+      "pos": [14.0, 7.5, 1.4],
       "preset": "embers",
-      "pos": [16, 7.5, 2.2],
-      "rate": 9,
-      "radius": 4
+      "rate": 8.0,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_heat_mist",
+      "pos": [10.0, 11.0, 0.3],
+      "preset": "mist",
+      "rate": 10,
+      "size": 1.8,
+      "relativeToZone": false
     }
   ],
   "objects": [
@@ -99,6 +121,38 @@
       "type": "fire_cavern_arch",
       "pos": [1.5, 7, 0],
       "scale": [1.15, 1.15, 1.15]
+    },
+    {
+      "id": "craft_crag_nw",
+      "type": "diorama-rock-crag",
+      "pos": [2.0, 2.0, 0.0],
+      "scale": [2.2, 2.2, 2.2],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_crag_ne",
+      "type": "diorama-rock-crag",
+      "pos": [17.5, 2.0, 0.0],
+      "scale": [2.2, 2.2, 2.2],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_crag_sw",
+      "type": "diorama-rock-crag",
+      "pos": [2.0, 13.5, 0.0],
+      "scale": [2.2, 2.2, 2.2],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_crag_se",
+      "type": "diorama-rock-crag",
+      "pos": [17.5, 13.5, 0.0],
+      "scale": [2.2, 2.2, 2.2],
+      "blocking": false,
+      "contactMode": "none"
     }
   ],
   "sprites": [
@@ -213,5 +267,34 @@
       "id": "cavern_load",
       "trigger": "zone/fire_cavern_load"
     }
-  ]
+  ],
+  "decals": [],
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.4,
+      "softness": 0.54
+    }
+  },
+  "voidZ": -0.75
 }

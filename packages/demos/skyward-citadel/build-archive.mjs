@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import JSZip from 'jszip';
+import { createDemoWriter, resolveAssetsRoot } from '../../../scripts/lib/demoArchiveUtils.mjs';
 import {
   generateGardenTilesetAtlas,
   generateCharacterSheet,
@@ -19,7 +19,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'skyward-citadel.pxz');
 
-const ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets';
+const ASSETS_ROOT = resolveAssetsRoot();
 const GAME_ASSETS_ROOT = path.join(ASSETS_ROOT, '3D assets');
 const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
 const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
@@ -30,50 +30,7 @@ const CASTLE_OBJ = path.join(GAME_ASSETS_ROOT, 'Castle Kit/Models/OBJ format');
 // ---------------------------------------------------------------------------
 // File Writers + Procedural WAV Audio
 // ---------------------------------------------------------------------------
-const writtenFiles = [];
-/**
- * Handles put file.
- * @param {string} rel - Rel.
- * @param {React.ReactNode} content - Content.
- */
-function putFile(rel, content) {
-  const full = path.join(ROOT, rel);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-  if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
-}
-/**
- * Handles put JSON.
- * @param {string} rel - Rel.
- * @param {Object} obj - OBJ.
- */
-function putJson(rel, obj) {
-  putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
-}
-/**
- * Copies if present.
- * @param {*} srcAbs - Src abs.
- * @param {*} relDest - Rel dest.
- * @param {string} [transformText] - Transform text.
- * @returns {boolean}
- */
-function copyIfPresent(srcAbs, relDest, transformText = null) {
-  const existing = path.join(ROOT, relDest);
-  try {
-    if (fs.existsSync(srcAbs)) {
-      if (transformText) putFile(relDest, transformText(fs.readFileSync(srcAbs, 'utf8')));
-      else putFile(relDest, fs.readFileSync(srcAbs));
-      return true;
-    }
-  } catch {
-    // Fallback to existing checked-in asset if local GameAssets folder is unavailable.
-  }
-  if (fs.existsSync(existing)) {
-    if (!writtenFiles.includes(relDest)) writtenFiles.push(relDest);
-    return true;
-  }
-  return false;
-}
+const { writtenFiles, putFile, putJson, copyIfPresent, writePxz } = createDemoWriter(ROOT);
 
 // ---------------------------------------------------------------------------
 // 1. Import Real 3D Models (.glb, .obj, .mtl, Textures) from GameAssets
@@ -1306,12 +1263,7 @@ putJson('manifest.json', {
   },
 });
 
-const zip = new JSZip();
-for (const rel of writtenFiles) {
-  zip.file(rel, fs.readFileSync(path.join(ROOT, rel)));
-}
-const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-fs.writeFileSync(PXZ_OUT, bytes);
+const bytes = await writePxz(PXZ_OUT);
 console.log(
   `Built ${PXZ_OUT} (${bytes.length} bytes, ${writtenFiles.length} entries, ${importedModels.length} 3D models)`
 );

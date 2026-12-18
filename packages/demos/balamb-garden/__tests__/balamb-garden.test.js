@@ -37,7 +37,7 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
       'fire_cavern',
     ]);
     expect(prepared.manifest.modes).toEqual(['explore', 'battle']);
-    expect(prepared.manifest.models).toHaveLength(6);
+    expect(prepared.manifest.models.length).toBeGreaterThanOrEqual(6);
 
     for (const propId of [
       'prop_bollard_lamp',

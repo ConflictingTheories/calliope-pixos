@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createDemoWriter } from '../../../scripts/lib/demoArchiveUtils.mjs';
 import JSZip from 'jszip';
 import {
   generateAstralSanctumAtlas,
@@ -30,7 +31,6 @@ const PXZ_OUT = path.join(ROOT, 'astral-sanctum.pxz');
 /**
  * Encodes wav.
  * @param {{ durationSec?: number, sampleRate?: number, renderSample: any }} options - Options object.
- * @returns {*}
  */
 function encodeWav({ durationSec = 2.0, sampleRate = 22050, renderSample }) {
   const numSamples = Math.floor(durationSec * sampleRate);
@@ -57,26 +57,7 @@ function encodeWav({ durationSec = 2.0, sampleRate = 22050, renderSample }) {
   return buf;
 }
 
-const writtenFiles = [];
-/**
- * Handles put file.
- * @param {string} rel - Rel.
- * @param {React.ReactNode} content - Content.
- */
-function putFile(rel, content) {
-  const full = path.join(ROOT, rel);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-  if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
-}
-/**
- * Handles put JSON.
- * @param {string} rel - Rel.
- * @param {Object} obj - OBJ.
- */
-function putJson(rel, obj) {
-  putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
-}
+const { writtenFiles, putFile, putJson } = createDemoWriter(ROOT);
 
 // ---------------------------------------------------------------------------
 // 2. Shared 3D Tile Geometry Builder

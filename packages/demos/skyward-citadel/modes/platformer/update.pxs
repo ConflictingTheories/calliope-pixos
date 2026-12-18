@@ -189,9 +189,16 @@ return function(time, params)
           count = 34, life = 520, speed = 0.13, spread = 1.6, size = 0.16, color = { 1.0, 0.78, 0.25 }
         })
         if enemy and enemy.alive then
-          local ez = pixos.get_cell_height(math.floor(enemy.x), math.floor(enemy.y)) or 0
-          local dist = math.sqrt((px - enemy.x) ^ 2 + (py - enemy.y) ^ 2)
-          if dist <= 2.6 and math.abs(Platformer.z - ez) <= 1.2 then
+          local plungeHit = false
+          if pixos.check_hit_radius then
+            local res = pixos.check_hit_radius('avatar', enemy.id, { radius = 2.2, zTolerance = 1.2 })
+            plungeHit = res and pixos.from(res, 'hit')
+          else
+            local ez = pixos.get_cell_height(math.floor(enemy.x), math.floor(enemy.y)) or 0
+            local dist = math.sqrt((px - enemy.x) ^ 2 + (py - enemy.y) ^ 2)
+            plungeHit = (dist <= 2.6 and math.abs(Platformer.z - ez) <= 1.2)
+          end
+          if plungeHit then
             apply_enemy_hit(42, 0.85, true, 'AIR PLUNGE SHOCKWAVE!')
           end
         end
@@ -224,14 +231,27 @@ return function(time, params)
         color = Platformer.comboStep == 3 and { 1.0, 0.72, 0.2 } or { 0.45, 0.85, 1.0 }
       })
       if enemy and enemy.alive then
-        local ex, ey = enemy.x, enemy.y
-        local ez = pixos.get_cell_height(math.floor(ex), math.floor(ey)) or 0
-        local vx, vy = ex - px, ey - py
-        local dist = math.sqrt(vx * vx + vy * vy)
-        local zDiff = math.abs(Platformer.z - ez)
-        local dot = dist > 0.001 and ((vx / dist) * Platformer.faceX + (vy / dist) * Platformer.faceY) or 1.0
-        -- Require true melee range (<= 1.85), matching elevation (<= 0.9), and forward facing cone (or point-blank <= 0.85)
-        if dist <= 1.85 and zDiff <= 0.9 and (dot >= 0.25 or dist <= 0.85) then
+        local meleeHit = false
+        if pixos.check_hit_cone then
+          local res = pixos.check_hit_cone('avatar', enemy.id, {
+            range = Platformer.comboStep == 3 and 1.45 or 1.15,
+            zTolerance = 0.95,
+            minDot = 0.25,
+            pointBlank = 0.65,
+            dirX = Platformer.faceX,
+            dirY = Platformer.faceY,
+          })
+          meleeHit = res and pixos.from(res, 'hit')
+        else
+          local ex, ey = enemy.x, enemy.y
+          local ez = pixos.get_cell_height(math.floor(ex), math.floor(ey)) or 0
+          local vx, vy = ex - px, ey - py
+          local dist = math.sqrt(vx * vx + vy * vy)
+          local zDiff = math.abs(Platformer.z - ez)
+          local dot = dist > 0.001 and ((vx / dist) * Platformer.faceX + (vy / dist) * Platformer.faceY) or 1.0
+          meleeHit = (dist <= 1.85 and zDiff <= 0.9 and (dot >= 0.25 or dist <= 0.85))
+        end
+        if meleeHit then
           local baseDmg = sprinting and 30 or 24
           local mult = Platformer.comboStep == 3 and 1.55 or (Platformer.comboStep == 2 and 1.2 or 1.0)
           local dmg = math.floor(baseDmg * mult)

@@ -51,7 +51,9 @@
     "objects/chests/wood",
     "objects/chests/metal",
     "objects/chests/red",
-    "objects/chests/blue"
+    "objects/chests/blue",
+    "orange_tabby_cat",
+    "tuxedo_cat"
   ],
   "objects": [
     "apple",
@@ -114,7 +116,18 @@
     "textures/trees.png",
     "textures/water-knight.gif",
     "textures/water_portrait.gif",
-    "textures/witch_portrait.gif"
+    "textures/witch_portrait.gif",
+    "textures/sprites/hero_male.png",
+    "textures/sprites/hero_female.png",
+    "textures/sprites/air_knight.png",
+    "textures/sprites/fire_elemental.png",
+    "textures/sprites/water_elemental.png",
+    "textures/sprites/earth_elemental.png",
+    "textures/sprites/air_elemental.png",
+    "textures/sprites/orange_tabby_cat.png",
+    "textures/sprites/tuxedo_cat.png",
+    "textures/portraits/orange_tabby_cat.png",
+    "textures/portraits/tuxedo_cat.png"
   ],
   "fonts": [],
   "audio": [
@@ -133,7 +146,10 @@
     "audio/menu.mp3",
     "audio/ocean-waves.mp3",
     "audio/organ.mp3",
-    "audio/sewer-beat.mp3"
+    "audio/sewer-beat.mp3",
+    "audio/sfx/cat_meow_high.wav",
+    "audio/sfx/cat_meow_low.wav",
+    "audio/sfx/cat_purr.wav"
   ],
   "cutscenes": [
     "cutscenes/game-intro.pxc",
@@ -252,7 +268,7 @@
       "description": "Vanquish the Boss Arena guardian."
     }
   ],
-  "aestheticLineage": "Final Fantasy IV · VI · Dragon Warrior VII · Chrono Trigger",
+  "aestheticLineage": "Final Fantasy IV \u00b7 VI \u00b7 Dragon Warrior VII \u00b7 Chrono Trigger",
   "id": "example-spritz",
   "universe": {
     "id": "standalone",
@@ -265,7 +281,8 @@
     "allowCrossWorldItems": false,
     "allowCrossWorldSkills": false,
     "allowCrossWorldStats": false,
-    "resetToLevel1": true
+    "resetToLevel1": true,
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
   },
   "modding": {
     "allowMods": true

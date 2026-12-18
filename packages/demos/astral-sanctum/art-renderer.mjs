@@ -6,68 +6,10 @@
  * crisp 48x64 2.5HD party characters, 96x96 ornate portraits, 512x512 obsidian
  * & gold star-temple tileset atlas, animated props, and stained-glass backdrop.
  */
-import zlib from 'node:zlib';
 
 // ---------------------------------------------------------------------------
-// Pure-JS PNG Encoder
-// ---------------------------------------------------------------------------
-const CRC_TABLE = new Uint32Array(256);
-for (let n = 0; n < 256; n++) {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  CRC_TABLE[n] = c >>> 0;
-}
-/**
- * Handles CRC32.
- * @param {Uint8Array|ArrayBuffer} buf - Buf.
- * @returns {number}
- */
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-/**
- * Handles PNG chunk.
- * @param {string} type - Type.
- * @param {Object} data - Data.
- * @returns {Array}
- */
-function pngChunk(type, data) {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length, 0);
-  const t = Buffer.from(type, 'ascii');
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
-  return Buffer.concat([len, t, data, crc]);
-}
-/**
- * Encodes PNG.
- * @param {number} width - Width.
- * @param {number} height - Height.
- * @param {[number, number, number, number]} rgba - RGBA.
- * @returns {Array}
- */
-export function encodePng(width, height, rgba) {
-  const stride = width * 4;
-  const raw = Buffer.alloc((stride + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (stride + 1)] = 0;
-    raw.set(rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  const idat = zlib.deflateSync(raw, { level: 6 });
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', idat),
-    pngChunk('IEND', Buffer.alloc(0)),
-  ]);
-}
+import { encodePng } from '../../../scripts/lib/pngEncoder.mjs';
+export { encodePng };
 
 // ---------------------------------------------------------------------------
 // Pixel Canvas & Shading Primitives (with Ordered Bayer Dithering)
@@ -92,7 +34,6 @@ function clamp255(v) {
  * @param {number} a - A.
  * @param {number} b - B.
  * @param {number} t - T.
- * @returns {*}
  */
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -121,7 +62,6 @@ function mixColor(c1, c2, t, alpha = null) {
  * @param {number} t - T.
  * @param {number} x - X.
  * @param {number} y - Y.
- * @returns {*}
  */
 function ditherColor(c1, c2, t, x, y) {
   const b = (BAYER4[((y % 4) + 4) % 4][((x % 4) + 4) % 4] + 0.5) / 16;
@@ -160,7 +100,6 @@ function hash2(x, y, seed = 29) {
  * @param {number} x - X.
  * @param {number} y - Y.
  * @param {number} [seed] - Seed.
- * @returns {*}
  */
 function valueNoise(x, y, seed = 29) {
   const ix = Math.floor(x);
@@ -466,7 +405,6 @@ function makeStairTile(baseC, goldC, dir) {
 
 /**
  * Handles generate astral sanctum atlas.
- * @returns {*}
  */
 export function generateAstralSanctumAtlas() {
   const cv = createCanvas(512, 512);
@@ -647,7 +585,6 @@ function drawWing(cv, cx, cy, side, angleDeg, len, spread, phase, cBase, cMid, c
 
 /**
  * Handles generate aurelion boss sheet.
- * @returns {*}
  */
 export function generateAurelionBossSheet() {
   const cv = createCanvas(512, 512);
@@ -758,7 +695,6 @@ export function generateAurelionBossSheet() {
 // ---------------------------------------------------------------------------
 /**
  * Handles generate bahamut summon sheet.
- * @returns {*}
  */
 export function generateBahamutSummonSheet() {
   const cv = createCanvas(512, 512);
@@ -861,7 +797,6 @@ const HERO_CONFIGS = {
 /**
  * Handles generate astral hero sheet.
  * @param {string} id - ID.
- * @returns {*}
  */
 export function generateAstralHeroSheet(id) {
   const cfg = HERO_CONFIGS[id] || HERO_CONFIGS.lyra_valkyrie;
@@ -933,7 +868,6 @@ export function generateAstralHeroSheet(id) {
 /**
  * Handles generate astral portrait.
  * @param {string} id - ID.
- * @returns {*}
  */
 export function generateAstralPortrait(id) {
   const cv = createCanvas(96, 96);
@@ -997,7 +931,6 @@ export function generateAstralPortrait(id) {
 /**
  * Handles generate astral prop sheet.
  * @param {string} kind - Kind.
- * @returns {*}
  */
 export function generateAstralPropSheet(kind) {
   const cv = createCanvas(128, 80);
@@ -1034,7 +967,6 @@ export function generateAstralPropSheet(kind) {
 // ---------------------------------------------------------------------------
 /**
  * Handles generate eclipse backdrop.
- * @returns {*}
  */
 export function generateEclipseBackdrop() {
   const cv = createCanvas(320, 180);

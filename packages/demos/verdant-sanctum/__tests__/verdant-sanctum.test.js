@@ -31,7 +31,7 @@ describe('Verdant Sanctum Flagship Showcase', () => {
     expect(tileset.tileEmitters.FOUNTAIN_1.preset).toBe('fountain');
 
     const aurelia = JSON.parse(await zip.file('sprites/aurelia.json').async('string'));
-    expect(Object.keys(aurelia.directions)).toEqual(['S', 'W', 'E', 'N']);
+    expect(Object.keys(aurelia.directions)).toEqual(['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE']);
     expect(aurelia.animations.walk.frames.length).toBe(4);
     expect(aurelia.portraitSrc).toBe('portraits/aurelia.png');
     expect(zip.file('textures/portraits/aurelia.png')).not.toBeNull();

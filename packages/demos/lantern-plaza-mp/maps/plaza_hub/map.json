@@ -1,5 +1,5 @@
 {
-  "name": "Lantern Plaza Online — Central Hub",
+  "name": "Lantern Plaza Online \u2014 Central Hub",
   "mode": "multiplayer",
   "tileset": "plaza",
   "bounds": [0, 0, 16, 14],
@@ -68,6 +68,42 @@
         "onInteract": "sprite/courtyard_portal"
       },
       "blocking": false
+    },
+    {
+      "id": "plaza_tabby_cat",
+      "type": "orange_tabby_cat",
+      "pos": [10.0, 8.6, 0.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/orange_tabby_cat_interact"
+      }
+    },
+    {
+      "id": "plaza_tuxedo_cat",
+      "type": "tuxedo_cat",
+      "pos": [5.8, 8.4, 0.0],
+      "facing": "S",
+      "blocking": false,
+      "behaviors": {
+        "wander": {
+          "radius": 1.5,
+          "speed": 0.42,
+          "pauseChance": 0.5,
+          "intervalMs": 2400
+        }
+      },
+      "scripts": {
+        "onInteract": "sprite/tuxedo_cat_interact"
+      }
     }
   ],
   "scripts": [
@@ -97,6 +133,50 @@
       "color": [1, 0.68, 0.34],
       "range": 11,
       "intensity": 0.85
+    },
+    {
+      "id": "craft_l_nw",
+      "pos": [3.2, 3.2, 2.6],
+      "color": [1.0, 0.58, 0.14],
+      "range": 6.5,
+      "intensity": 2.5,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "craft_l_ne",
+      "pos": [12.8, 3.2, 2.6],
+      "color": [1.0, 0.58, 0.14],
+      "range": 6.5,
+      "intensity": 2.5,
+      "flicker": {
+        "speed": 0.12,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "craft_l_sw",
+      "pos": [3.2, 10.8, 2.6],
+      "color": [1.0, 0.58, 0.14],
+      "range": 6.5,
+      "intensity": 2.5,
+      "flicker": {
+        "speed": 0.13,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "craft_l_se",
+      "pos": [12.8, 10.8, 2.6],
+      "color": [1.0, 0.58, 0.14],
+      "range": 6.5,
+      "intensity": 2.5,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.06
+      }
     }
   ],
   "objects": [
@@ -131,6 +211,228 @@
       "pos": [13, 7, 0],
       "position": [13, 7, 0],
       "scale": [0.8, 0.8, 0.85]
+    },
+    {
+      "id": "craft_cottage_nw",
+      "type": "diorama-cottage-mid",
+      "pos": [2.2, 1.8, 0.0],
+      "scale": [2.6, 2.6, 2.6],
+      "emissiveStrength": 1.2,
+      "contactFootprint": [0.45, 0.45]
+    },
+    {
+      "id": "craft_cottage_ne",
+      "type": "diorama-cottage-slate",
+      "pos": [13.6, 1.8, 0.0],
+      "scale": [2.6, 2.6, 2.6],
+      "emissiveStrength": 1.2,
+      "contactFootprint": [0.45, 0.45]
+    },
+    {
+      "id": "craft_arch_n",
+      "type": "diorama-stone-arch",
+      "pos": [8.0, 1.8, 0.0],
+      "scale": [3.0, 3.0, 3.0],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_stall_w",
+      "type": "diorama-stall",
+      "pos": [1.8, 6.2, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "rotation": [0, 90, 0],
+      "contactFootprint": [0.45, 0.45]
+    },
+    {
+      "id": "craft_bench_s1",
+      "type": "diorama-bench",
+      "pos": [5.2, 11.8, 0.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bench_s2",
+      "type": "diorama-bench",
+      "pos": [10.8, 11.8, 0.0],
+      "scale": [1.6, 1.6, 1.6],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_nw",
+      "type": "diorama-streetlamp",
+      "pos": [3.2, 3.2, 0.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_ne",
+      "type": "diorama-streetlamp",
+      "pos": [12.8, 3.2, 0.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_sw",
+      "type": "diorama-streetlamp",
+      "pos": [3.2, 10.8, 0.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_lamp_se",
+      "type": "diorama-streetlamp",
+      "pos": [12.8, 10.8, 0.0],
+      "scale": [2.1, 2.1, 2.1],
+      "emissiveStrength": 1.15,
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_bush_sw",
+      "type": "diorama-bush",
+      "pos": [1.8, 11.5, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "swayWeight": 0.25,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_bush_se",
+      "type": "diorama-bush",
+      "pos": [14.2, 11.5, 0.0],
+      "scale": [1.1, 1.1, 1.1],
+      "swayWeight": 0.25,
+      "blocking": false,
+      "contactMode": "none",
+      "castShadow": false
+    },
+    {
+      "id": "craft_barrel_w",
+      "type": "diorama-barrel",
+      "pos": [1.8, 8.5, 0.0],
+      "scale": [0.72, 0.72, 0.72],
+      "blocking": false,
+      "contactMode": "none"
+    },
+    {
+      "id": "craft_crate_w",
+      "type": "diorama-crate",
+      "pos": [1.8, 9.2, 0.0],
+      "scale": [0.76, 0.76, 0.76],
+      "blocking": false,
+      "contactMode": "none"
     }
-  ]
+  ],
+  "decals": [
+    {
+      "id": "craft_puddle_1",
+      "pos": [4.5, 4.2, 0.01],
+      "shape": "puddle",
+      "size": [1.7, 1.2],
+      "color": [0.95, 0.68, 0.25],
+      "opacity": 0.25,
+      "wetness": 0.94
+    },
+    {
+      "id": "craft_puddle_2",
+      "pos": [11.5, 9.8, 0.01],
+      "shape": "puddle",
+      "size": [1.7, 1.2],
+      "color": [0.95, 0.68, 0.25],
+      "opacity": 0.25,
+      "wetness": 0.94
+    }
+  ],
+  "emitters": [
+    {
+      "id": "craft_fountain",
+      "pos": [8.0, 7.0, 1.8],
+      "preset": "fountain",
+      "rate": 12,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_fireflies",
+      "pos": [8.0, 7.0, 2.0],
+      "preset": "fireflies",
+      "rate": 5.0,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_smoke_w",
+      "pos": [2.2, 1.8, 4.5],
+      "preset": "smoke",
+      "rate": 5.0,
+      "relativeToZone": false
+    },
+    {
+      "id": "craft_smoke_e",
+      "pos": [13.6, 1.8, 4.5],
+      "preset": "smoke",
+      "rate": 5.0,
+      "relativeToZone": false
+    }
+  ],
+  "atmosphere": {
+    "sunDirection": [-0.26, 0.56, 0.78],
+    "sunColor": [0.42, 0.54, 0.88],
+    "sunIntensity": 0.22,
+    "skyAmbient": [0.12, 0.16, 0.3],
+    "groundAmbient": [0.06, 0.07, 0.13],
+    "fogColor": [0.09, 0.12, 0.22],
+    "fogDensity": 0.008,
+    "fogNear": 42,
+    "fogFar": 115,
+    "fogHeightFalloff": 0.2,
+    "rimLightColor": [0.52, 0.68, 1.0],
+    "rimLightStrength": 0.38,
+    "bounceStrength": 0.14,
+    "wetness": 0.32,
+    "windStrength": 0.24,
+    "windDirection": [1, 0.35],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.4,
+      "softness": 0.54
+    }
+  },
+  "voidZ": -0.75
 }

@@ -2,5 +2,5 @@
 
 newmtl colormap
 Kd 1 1 1
-map_Kd Textures/holiday_colormap.png
+map_Kd Textures/colormap.png
 

@@ -13,7 +13,6 @@ import { encodePng } from './art-renderer.mjs';
 /**
  * Creates palette texture.
  * @param {*} colors - Colors.
- * @returns {*}
  */
 function makePaletteTexture(colors) {
   const w = Math.max(64, colors.length * 32);
@@ -40,7 +39,6 @@ function makePaletteTexture(colors) {
 
 class ObjMeshBuilder {
   /**
-   * Creates a new ObjMeshBuilder instance.
    * @param {Object} name - Name.
    * @param {*} materials - Materials.
    */
@@ -266,7 +264,6 @@ class ObjMeshBuilder {
 
 /**
  * Builds balamb garden ext.
- * @returns {*}
  */
 function buildBalambGardenExt() {
   const m = new ObjMeshBuilder('balamb_garden_ext', {
@@ -299,7 +296,6 @@ function buildBalambGardenExt() {
 
 /**
  * Builds garden directory ring.
- * @returns {*}
  */
 function buildGardenDirectoryRing() {
   const m = new ObjMeshBuilder('garden_directory_ring', {
@@ -317,7 +313,6 @@ function buildGardenDirectoryRing() {
 
 /**
  * Builds balamb town ext.
- * @returns {*}
  */
 function buildBalambTownExt() {
   const m = new ObjMeshBuilder('balamb_town_ext', {
@@ -339,7 +334,6 @@ function buildBalambTownExt() {
 
 /**
  * Builds fire cavern arch.
- * @returns {*}
  */
 function buildFireCavernArch() {
   const m = new ObjMeshBuilder('fire_cavern_arch', {
@@ -358,7 +352,6 @@ function buildFireCavernArch() {
 
 /**
  * Builds world pine.
- * @returns {*}
  */
 function buildWorldPine() {
   const m = new ObjMeshBuilder('world_pine', {
@@ -375,7 +368,6 @@ function buildWorldPine() {
 
 /**
  * Builds balamb harbor ship.
- * @returns {*}
  */
 function buildBalambHarborShip() {
   // Multi-tiered Octopath-inspired caravel docked at Balamb Harbor pier

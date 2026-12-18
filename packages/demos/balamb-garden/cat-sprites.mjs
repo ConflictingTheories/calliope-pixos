@@ -341,7 +341,6 @@ function blitCell(sheet, cellX, cellY, cellBuf) {
  * @param {number} dx - Dx.
  * @param {number} dy - Dy.
  * @param {boolean} [isTabbyStripe] - Is tabby stripe.
- * @returns {*}
  */
 function shadeFur(pal, dx, dy, isTabbyStripe = false) {
   if (isTabbyStripe) return pal.stripeDark;
@@ -357,7 +356,6 @@ function shadeFur(pal, dx, dy, isTabbyStripe = false) {
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} dx - Dx.
  * @param {number} dy - Dy.
- * @returns {*}
  */
 function shadeWhite(pal, dx, dy) {
   const light = -dx * 0.35 - dy * 0.55;
@@ -721,7 +719,6 @@ function drawSleepZ(buf, cx, cy, big = false) {
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {string} dir - Dir.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderWalkCell(pal, dir, frame) {
   const buf = createBuf(CELL, CELL);
@@ -808,7 +805,6 @@ function renderWalkCell(pal, dir, frame) {
  * Renders idle cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderIdleCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -850,7 +846,6 @@ function renderIdleCell(pal, frame) {
  * Renders sleep cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderSleepCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -895,7 +890,6 @@ function renderSleepCell(pal, frame) {
  * Renders groom cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderGroomCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -935,7 +929,6 @@ function renderGroomCell(pal, frame) {
  * Renders stretch cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderStretchCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -985,7 +978,6 @@ function renderStretchCell(pal, frame) {
  * Renders pounce cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderPounceCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -1041,7 +1033,6 @@ function renderPounceCell(pal, frame) {
  * Renders happy cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderHappyCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -1081,7 +1072,6 @@ function renderHappyCell(pal, frame) {
  * Renders meow cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderMeowCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -1119,7 +1109,6 @@ function renderMeowCell(pal, frame) {
  * Renders belly roll cell.
  * @param {Record<string, number>|number[]} pal - Pal.
  * @param {number} frame - Frame.
- * @returns {*}
  */
 function renderBellyRollCell(pal, frame) {
   const buf = createBuf(CELL, CELL);
@@ -1169,7 +1158,6 @@ function renderBellyRollCell(pal, frame) {
 /**
  * Renders cat portrait buf.
  * @param {Record<string, number>|number[]} pal - Pal.
- * @returns {*}
  */
 function renderCatPortraitBuf(pal) {
   const W = 64;
@@ -1343,7 +1331,6 @@ function renderCatPortraitBuf(pal) {
 /**
  * Handles generate cat sprite sheet.
  * @param {string} [variant] - Variant.
- * @returns {*}
  */
 export function generateCatSpriteSheet(variant = 'tuxedo') {
   const pal = PALETTES[variant] || PALETTES.tuxedo;
@@ -1370,7 +1357,6 @@ export function generateCatSpriteSheet(variant = 'tuxedo') {
 /**
  * Handles generate cat portrait.
  * @param {string} [variant] - Variant.
- * @returns {*}
  */
 export function generateCatPortrait(variant = 'tuxedo') {
   const pal = PALETTES[variant] || PALETTES.tuxedo;

@@ -10,7 +10,6 @@
  * 4-tone hue-shifted color ramps, dark plum-indigo pixel outlines, and walk-cycle
  * bounce/stride/sway offsets so layered compositing is 100% pixel-aligned.
  */
-import zlib from 'node:zlib';
 
 export const MANA_RIG = Object.freeze({
   logicalW: 48,
@@ -41,71 +40,8 @@ export const MANA_RIG = Object.freeze({
 });
 
 // ---------------------------------------------------------------------------
-// PNG Encoder (Zero-dependency)
-// ---------------------------------------------------------------------------
-const CRC_TABLE = new Uint32Array(256);
-for (let n = 0; n < 256; n++) {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  CRC_TABLE[n] = c >>> 0;
-}
-
-/**
- * Handles CRC32.
- * @param {Uint8Array|ArrayBuffer} buf - Buf.
- * @returns {number}
- */
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-/**
- * Handles PNG chunk.
- * @param {string} type - Type.
- * @param {Object} data - Data.
- * @returns {Array}
- */
-function pngChunk(type, data) {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length, 0);
-  const t = Buffer.from(type, 'ascii');
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([t, data])), 0);
-  return Buffer.concat([len, t, data, crc]);
-}
-
-/**
- * Encodes RGBA PNG.
- * @param {number} width - Width.
- * @param {number} height - Height.
- * @param {[number, number, number, number]} rgba - RGBA.
- * @returns {Array}
- */
-export function encodeRgbaPng(width, height, rgba) {
-  const stride = width * 4;
-  const raw = Buffer.alloc((stride + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (stride + 1)] = 0;
-    rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
-  const idat = zlib.deflateSync(raw, { level: 6 });
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', idat),
-    pngChunk('IEND', Buffer.alloc(0)),
-  ]);
-}
+import { encodeRgbaPng } from '../../../scripts/lib/pngEncoder.mjs';
+export { encodeRgbaPng };
 
 // ---------------------------------------------------------------------------
 // 4-Tone Mana Hue-Shifted Color Ramp Utilities
@@ -152,7 +88,6 @@ export function makeManaRamp(rgb) {
 // ---------------------------------------------------------------------------
 class PixelGrid {
   /**
-   * Creates a new PixelGrid instance.
    * @param {number} [w] - W.
    * @param {number} [h] - H.
    */
@@ -1134,7 +1069,6 @@ function drawOverlayCell(g, slot, style, palette, dir, frame) {
  * @param {string} slot - 'hair' | 'eyes' | 'outfit' | 'hat' | 'back' | 'weapon' | 'aura'
  * @param {string} style - style identifier
  * @param {object} palette - { main: [r,g,b], accent: [r,g,b], outline?: [r,g,b,a] }
- * @returns {*}
  */
 export function generateOverlaySheet(slot, style, palette = {}) {
   const sheetBuf = Buffer.alloc(MANA_RIG.sheetW * MANA_RIG.sheetH * 4, 0);
@@ -1158,7 +1092,6 @@ export function generateOverlaySheet(slot, style, palette = {}) {
  * Generates the clean modular Mana-inspired base hero sprite sheet (384x512 PNG)
  * designed for Character Designer layering without double-drawn hair/cape/weapons.
  * @param {Object} [spec] - Spec.
- * @returns {*}
  */
 export function generateBaseHeroSheet(spec = {}) {
   const sheetBuf = Buffer.alloc(MANA_RIG.sheetW * MANA_RIG.sheetH * 4, 0);
@@ -1191,7 +1124,6 @@ export function generateBaseHeroSheet(spec = {}) {
  * Character Designer builds and in-game sprites.
  * @param {Object} [baseSpec] - Base spec.
  * @param {Array} [layers] - Layers.
- * @returns {*}
  */
 export function generateCompositeCharacterSheet(baseSpec = {}, layers = []) {
   const sheetBuf = Buffer.alloc(MANA_RIG.sheetW * MANA_RIG.sheetH * 4, 0);

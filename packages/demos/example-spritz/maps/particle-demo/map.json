@@ -208,5 +208,59 @@
     "questComplete": false,
     "weatherType": "clear",
     "particleIntensity": 1
-  }
+  },
+  "decals": [],
+  "emitters": [],
+  "atmosphere": {
+    "sunDirection": [0.22, -0.32, 0.9],
+    "sunColor": [0.58, 0.52, 0.92],
+    "sunIntensity": 0.28,
+    "skyAmbient": [0.14, 0.13, 0.28],
+    "groundAmbient": [0.07, 0.06, 0.12],
+    "fogColor": [0.09, 0.08, 0.18],
+    "fogDensity": 0.011,
+    "fogNear": 36,
+    "fogFar": 102,
+    "fogHeightFalloff": 0.24,
+    "rimLightColor": [0.68, 0.56, 1.0],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.14,
+    "wetness": 0.34,
+    "windStrength": 0.2,
+    "windDirection": [0.8, 0.5],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.4,
+      "softness": 0.54
+    }
+  },
+  "voidZ": -0.75
 }

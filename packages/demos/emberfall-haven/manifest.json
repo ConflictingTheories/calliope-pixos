@@ -27,7 +27,9 @@
     "bridge_cat",
     "terrace_sitter",
     "terrace_dog",
-    "terrace_villager"
+    "terrace_villager",
+    "orange_tabby_cat",
+    "tuxedo_cat"
   ],
   "models": [
     "models/windmill.obj",
@@ -119,7 +121,11 @@
     "textures/sprites/terrace_sitter.png",
     "textures/sprites/terrace_dog.png",
     "textures/sprites/terrace_villager.png",
-    "textures/sprites/soraia_emissive.png"
+    "textures/sprites/soraia_emissive.png",
+    "textures/sprites/orange_tabby_cat.png",
+    "textures/sprites/tuxedo_cat.png",
+    "textures/portraits/orange_tabby_cat.png",
+    "textures/portraits/tuxedo_cat.png"
   ],
   "audio": [
     "audio/music/haven_base.ogg",
@@ -133,7 +139,10 @@
     "audio/sfx/door.ogg",
     "audio/sfx/chime.ogg",
     "audio/sfx/select.ogg",
-    "audio/sfx/bell.ogg"
+    "audio/sfx/bell.ogg",
+    "audio/sfx/cat_meow_high.wav",
+    "audio/sfx/cat_meow_low.wav",
+    "audio/sfx/cat_purr.wav"
   ],
   "cutscenes": [
     "cutscenes/haven_opening.pxc",
@@ -179,7 +188,9 @@
     "triggers/sprite/bridge_cat_talk.pxs",
     "triggers/sprite/terrace_sitter_talk.pxs",
     "triggers/sprite/terrace_dog_talk.pxs",
-    "triggers/sprite/terrace_villager_talk.pxs"
+    "triggers/sprite/terrace_villager_talk.pxs",
+    "triggers/sprite/orange_tabby_cat_interact.pxs",
+    "triggers/sprite/tuxedo_cat_interact.pxs"
   ],
   "spriteAnimations": {
     "soraia": {
@@ -286,7 +297,7 @@
     "Interact": "Space / E",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Ico · Shadow of the Colossus · Diablo 2 · Chrono Cross",
+  "aestheticLineage": "Ico \u00b7 Shadow of the Colossus \u00b7 Diablo 2 \u00b7 Chrono Cross",
   "id": "emberfall-haven",
   "universe": {
     "id": "pixospritz-festival",

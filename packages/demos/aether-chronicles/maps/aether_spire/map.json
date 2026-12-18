@@ -1,6 +1,6 @@
 {
   "id": "aether_spire",
-  "name": "The Aether Spire — Tactical Trial",
+  "name": "The Aether Spire \u2014 Tactical Trial",
   "description": "An elevated tactical arena with Geo Panels, magma chasms, and the Ancient Sentinel.",
   "tileset": "precursor",
   "bounds": [0, 0, 14, 12],
@@ -105,5 +105,59 @@
       "id": "load-spritz",
       "trigger": "zone/spire_load"
     }
-  ]
+  ],
+  "decals": [],
+  "emitters": [],
+  "atmosphere": {
+    "sunDirection": [-0.24, 0.54, 0.8],
+    "sunColor": [0.64, 0.88, 1.0],
+    "sunIntensity": 0.42,
+    "skyAmbient": [0.16, 0.24, 0.34],
+    "groundAmbient": [0.08, 0.12, 0.16],
+    "fogColor": [0.1, 0.16, 0.24],
+    "fogDensity": 0.008,
+    "fogNear": 42,
+    "fogFar": 116,
+    "fogHeightFalloff": 0.2,
+    "rimLightColor": [0.46, 0.92, 1.0],
+    "rimLightStrength": 0.42,
+    "bounceStrength": 0.16,
+    "wetness": 0.3,
+    "windStrength": 0.22,
+    "windDirection": [1, 0.3],
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.56,
+      "intensity": 0.58,
+      "radius": 2.5
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.46,
+      "radius": 2.2,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.06,
+      "contrast": 1.2,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.4,
+      "softness": 0.54
+    }
+  },
+  "voidZ": -0.75
 }

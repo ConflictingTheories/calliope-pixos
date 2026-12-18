@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import JSZip from 'jszip';
+import { createDemoWriter } from '../../../scripts/lib/demoArchiveUtils.mjs';
 import {
   generateGardenTilesetAtlas,
   generatePortrait,
@@ -18,26 +18,7 @@ const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'lantern-plaza-mp.pxz');
 const EMBERFALL_AUDIO = path.resolve(ROOT, '../emberfall-haven/audio');
 
-const writtenFiles = [];
-/**
- * Handles put file.
- * @param {string} rel - Rel.
- * @param {React.ReactNode} content - Content.
- */
-function putFile(rel, content) {
-  const full = path.join(ROOT, rel);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content);
-  if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
-}
-/**
- * Handles put JSON.
- * @param {string} rel - Rel.
- * @param {Object} obj - OBJ.
- */
-function putJson(rel, obj) {
-  putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
-}
+const { writtenFiles, putFile, putJson, writePxz } = createDemoWriter(ROOT);
 
 // 1. Copy crisp OGG audio from emberfall-haven if present
 const importedAudio = [];
@@ -728,10 +709,5 @@ putJson('manifest.json', {
   },
 });
 
-const zip = new JSZip();
-for (const rel of writtenFiles) {
-  zip.file(rel, fs.readFileSync(path.join(ROOT, rel)));
-}
-const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-fs.writeFileSync(PXZ_OUT, bytes);
+const bytes = await writePxz(PXZ_OUT);
 console.log(`Built ${PXZ_OUT} (${bytes.length} bytes, ${writtenFiles.length} entries)`);

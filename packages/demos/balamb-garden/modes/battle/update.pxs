@@ -78,10 +78,14 @@ return function(time, params)
     ff8_open_battle_menu(FF8Battle.activeMember)
     return
   elseif chosen == 'Retreat' then
-    pixos.hide_action_menu()
-    pixos.hide_interaction_prompt()
-    pixos.reset_hud()
-    pixos.set_mode('explore')
+    if ff8_exit_battle then
+      ff8_exit_battle()
+    else
+      pixos.hide_action_menu()
+      pixos.hide_interaction_prompt()
+      pixos.reset_hud()
+      pixos.set_mode('explore')
+    end
     return
   end
 
@@ -236,26 +240,47 @@ return function(time, params)
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
       pixos.play_cutscene('cutscenes/seed_pass.pxc', {
         onEnd = function()
-          pixos.reset_hud()
-          pixos.set_mode('explore')
+          if ff8_exit_battle then
+            ff8_exit_battle({ removeSpriteIds = { 'ifrit' } })
+          else
+            pixos.reset_hud()
+            pixos.set_mode('explore')
+          end
         end
       })
       return
     else
-      if FF8Battle.enemySpriteId and pixos.get_sprite_pos(FF8Battle.enemySpriteId) then
+      local defeatedId = FF8Battle.enemySpriteId
+      if defeatedId and pixos.get_sprite_pos(defeatedId) then
         if FF8Battle.enemyId == 'bomb' then
           pixos.set_flag('cavern_bomb_defeated', true)
         elseif FF8Battle.enemyId == 'bite_bug' then
           pixos.set_flag('ow_bite_bug_defeated', true)
         end
-        if pixos.destroy_sprite then pixos.destroy_sprite(FF8Battle.enemySpriteId) end
+        if pixos.destroy_sprite then pixos.destroy_sprite(defeatedId) end
       end
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
       pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
+      local hasInteractiveHud = world and pixos.from(world, '_dialogUIActive')
+      if hasInteractiveHud and pixos.show_battle_results then
+        pixos.show_battle_results({
+          victory = true,
+          badge = 'VICTORY',
+          title = FF8Battle.enemyName .. ' Defeated!',
+          summary = 'Cleared in ' .. tostring(FF8Battle.turn) .. ' turns.',
+          rewards = { '+2 Hi-Potions', '+4 AP' },
+          popZone = true,
+          returnMode = 'explore',
+          removeSpriteIds = defeatedId and { defeatedId } or nil,
+        })
+      elseif ff8_exit_battle then
+        ff8_exit_battle({ removeSpriteIds = defeatedId and { defeatedId } or nil })
+      else
+        pixos.reset_hud()
+        pixos.set_mode('explore')
+      end
+      return
     end
-    pixos.reset_hud()
-    pixos.set_mode('explore')
-    return
   end
 
   ff8_next_turn_or_enemy()
