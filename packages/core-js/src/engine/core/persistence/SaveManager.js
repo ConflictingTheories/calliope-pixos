@@ -43,6 +43,8 @@ export default class SaveManager {
    * @param {object} [saveConfig]
    */
   configureFromManifest(saveConfig) {
+    // Reload metadata now that manifest.id is available (constructor ran before manifest load)
+    this.loadMetadata();
     if (!saveConfig || typeof saveConfig !== 'object') return;
     if (typeof saveConfig.enabled === 'boolean') this.saveEnabled = saveConfig.enabled;
     const slots = saveConfig.slots ?? saveConfig.maxSlots;
@@ -74,6 +76,14 @@ export default class SaveManager {
   }
 
   /**
+   * Gets universe ID.
+   * @returns {string}
+   */
+  _getUniverseId() {
+    return this.engine?.spritz?.manifest?.universe?.id || 'standalone';
+  }
+
+  /**
    * Gets metadata storage key.
    * @returns {string}
    */
@@ -102,6 +112,50 @@ export default class SaveManager {
       console.error('Failed to load save metadata:', e);
       this.slots = [];
     }
+  }
+
+  /**
+   * Rebuilds slot metadata from IndexedDB if localStorage was cleared or desynchronized.
+   * @returns {Promise<SaveSlot[]>}
+   */
+  async reconcileMetadataFromDb() {
+    const db = this.engine?.database || this.engine?.db;
+    if (!db?.db?.saves) return this.slots;
+    try {
+      const gameId = this._getGameId();
+      const rows = await db.db.saves.where('gameId').equals(gameId).toArray();
+      if (!rows.length) return this.slots;
+      const bySlot = new Map(this.slots.map(s => [String(s.id), s]));
+      let added = false;
+      for (const row of rows) {
+        const key = String(row.slotId);
+        if (!bySlot.has(key) && row.data) {
+          const d = row.data;
+          bySlot.set(
+            key,
+            new SaveSlot(key, {
+              name: d.slotName || `Slot ${key}`,
+              timestamp: row.timestamp || Date.parse(d.timestamp) || Date.now(),
+              zone: d.player?.zone || 'unknown',
+              gameId: d.gameId || gameId,
+              version: d.version,
+              namespace: d.namespace,
+              branch: d.branch,
+              parentId: d.parentId,
+              label: d.label,
+            })
+          );
+          added = true;
+        }
+      }
+      if (added) {
+        this.slots = Array.from(bySlot.values());
+        this.saveMetadata();
+      }
+    } catch {
+      // Keep existing slots if IndexedDB query is unavailable
+    }
+    return this.slots;
   }
 
   /**
@@ -151,6 +205,25 @@ export default class SaveManager {
           this.engine.spritz.render(this.engine, performance.now());
         } catch {
           // Fall back to direct readback if synchronous draw is unavailable
+        }
+      }
+
+      // Downscale to a compact thumbnail (240x135) so it stays well under the 32 KB
+      // localStorage metadata budget instead of being generated at full-res and discarded.
+      if (typeof document !== 'undefined' && canvas.width > 240) {
+        const thumbW = 240;
+        const thumbH = Math.max(
+          1,
+          Math.round((canvas.height / Math.max(1, canvas.width)) * thumbW)
+        );
+        const off = document.createElement('canvas');
+        off.width = thumbW;
+        off.height = thumbH;
+        const ctx = off.getContext?.('2d');
+        if (ctx) {
+          ctx.drawImage(canvas, 0, 0, thumbW, thumbH);
+          const jpeg = off.toDataURL('image/jpeg', 0.72);
+          if (jpeg && jpeg.startsWith('data:image/')) return jpeg;
         }
       }
 
@@ -205,9 +278,10 @@ export default class SaveManager {
       return false;
     }
 
-    // Collect active character sheet & StateRegistry snapshot for cohesive persistence
-    const activeByocDoc = this.engine.avatarBundleManager?.avatarDoc || null;
-    const activeProjection = this.engine.avatarBundleManager?.activeProjection || null;
+    // Collect active character sheet, full party, and StateRegistry snapshot
+    const memoryCard = this.engine.avatarBundleManager || null;
+    const activeByocDoc = memoryCard?.avatarDoc || null;
+    const activeProjection = memoryCard?.activeProjection || null;
     const charMgr = world.characters || null;
     let activeCharacterSnapshot = null;
     if (charMgr) {
@@ -221,15 +295,51 @@ export default class SaveManager {
         activeCharacterSnapshot = sheet.serialize();
       }
     }
-    const stateRegistrySnapshot = this.engine.stateRegistry?.serializeForSave?.() || null;
 
-    // Build save data according to schema
+    // Capture full party state (CharacterManager + UnitDatabase) when present
+    const unitDb = this.engine.unitDatabase || null;
+    const hasUnitParty = Boolean(unitDb?.party?.length);
+    const hasWorldChars = Boolean(charMgr?.characters?.size);
+    const partySnapshot =
+      hasUnitParty || hasWorldChars
+        ? {
+            ...(hasWorldChars && typeof charMgr.serialize === 'function'
+              ? { characters: charMgr.serialize() }
+              : {}),
+            ...(hasUnitParty && typeof unitDb.serialize === 'function'
+              ? { unitDatabase: unitDb.serialize() }
+              : {}),
+          }
+        : null;
+
+    // Deduplicated canonical flags (filtered by StateRegistry persistInSave / scope)
+    const rawRegistrySnap = this.engine.stateRegistry?.serializeForSave?.() || null;
+    const canonicalFlags =
+      this.includeFlags === false
+        ? {}
+        : rawRegistrySnap?.flags
+          ? { ...rawRegistrySnap.flags }
+          : this.engine.store?.all
+            ? { ...this.engine.store.all() }
+            : {};
+    const stateRegistrySnapshot = rawRegistrySnap
+      ? {
+          objects: rawRegistrySnap.objects || {},
+          bindingCount: rawRegistrySnap.bindingCount || 0,
+        }
+      : null;
+
+    const universeId = manifest.universe?.id || 'standalone';
+
+    // Build canonical .pxa Memory Card save slot
     const saveData = {
       version: SaveMigration.CURRENT_VERSION,
-      format: 'pxsave',
+      format: SaveMigration.FORMAT,
+      universeId,
       gameId: manifest.id || 'default',
       gameVersion: manifest.version || '1.0.0',
       timestamp: new Date().toISOString(),
+      playTime: Math.max(0, Math.round(Number(this.engine.simTime) || 0)),
       slotId: String(slotId),
       slotName: name || `Slot ${slotId}`,
       namespace: options.namespace || activeProjection?.saveNamespace || 'default',
@@ -248,24 +358,32 @@ export default class SaveManager {
         state: avatar.state || 'idle',
       },
       character: activeCharacterSnapshot,
-      flags:
-        this.includeFlags !== false && this.engine.store?.all ? { ...this.engine.store.all() } : {},
+      party: partySnapshot,
+      flags: canonicalFlags,
       stateRegistry: stateRegistrySnapshot,
       zones: this.collectZoneStates(world),
     };
 
-    // Automatically sync world progress back into the active BYOC .pxa Universal Avatar
-    if (activeByocDoc && typeof this.engine.avatarBundleManager?.commitSave === 'function') {
+    // Automatically sync world progress + shareable items/skills back into the active BYOC Avatar Slot
+    if (activeByocDoc && typeof memoryCard?.commitSave === 'function') {
       try {
-        this.engine.avatarBundleManager.commitSave(
+        const inv = Array.isArray(activeCharacterSnapshot?.inventory)
+          ? activeCharacterSnapshot.inventory
+          : [];
+        const sk = Array.isArray(activeCharacterSnapshot?.skills)
+          ? activeCharacterSnapshot.skills
+          : [];
+        memoryCard.commitSave(
           manifest,
           {
             level: activeCharacterSnapshot?.level ?? activeProjection?.level ?? 1,
             exp: activeCharacterSnapshot?.exp ?? activeProjection?.exp ?? 0,
             stats: activeCharacterSnapshot?.stats || {},
             equipment: activeCharacterSnapshot?.equipment || {},
-            inventory: activeCharacterSnapshot?.inventory || [],
-            skills: activeCharacterSnapshot?.skills || [],
+            inventory: inv,
+            skills: sk,
+            earnedItems: inv.filter(i => i && typeof i === 'object' && i.shareable === true),
+            earnedSkills: sk.filter(s => s && typeof s === 'object' && s.shareable === true),
             flags: saveData.flags,
             checkpoint: {
               slotId: saveData.slotId,
@@ -293,10 +411,15 @@ export default class SaveManager {
 
     const slotKey = String(slotId);
 
+    // Store save slot directly onto the mounted .pxa Memory Card
+    if (typeof memoryCard?.putSave === 'function') {
+      memoryCard.putSave(universeId, saveData.gameId, slotKey, saveData);
+    }
+
     try {
       const db = this.engine.database || this.engine.db;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
-      if (!db?.db && !desktopBridge?.writeSave) {
+      if (!db?.db && !desktopBridge?.writeSave && typeof memoryCard?.putSave !== 'function') {
         console.error('Database not initialized');
         return false;
       }
@@ -305,7 +428,7 @@ export default class SaveManager {
         await desktopBridge.writeSave(`${saveData.gameId}__${slotKey}`, saveData);
       }
 
-      // 1. Replace previous entries for this [gameId, slotId] so IndexedDB does not grow unbounded
+      // 1. Replace previous entries for this [gameId, slotId] in IndexedDB PixoVault
       if (db?.db?.saves) {
         const existing = await db.db.saves.where('slotId').anyOf(slotId, slotKey).toArray();
         const matchingIds = existing
@@ -320,9 +443,10 @@ export default class SaveManager {
           }
         }
         await db.dbAdd('saves', {
+          cardId: memoryCard?.cardDoc?.cardId || 'default-card',
           slotId: slotKey,
           gameId: saveData.gameId,
-          timestamp: Date.now(), // Store numeric timestamp for sorting
+          timestamp: Date.now(),
           data: saveData,
         });
       }
@@ -347,6 +471,11 @@ export default class SaveManager {
       }
 
       this.saveMetadata();
+      this.engine?._callbackManager?.emit?.('save:completed', {
+        slotId: slotKey,
+        gameId: saveData.gameId,
+        name: saveData.slotName,
+      });
       return true;
     } catch (e) {
       console.error('Failed to save game:', e);
@@ -387,17 +516,22 @@ export default class SaveManager {
   async loadGame(slotId, options = {}) {
     try {
       const gameId = this._getGameId();
+      const universeId = this._getUniverseId();
       const slotKey = String(slotId);
       const db = this.engine.database || this.engine.db;
+      const memoryCard = this.engine.avatarBundleManager || null;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
-      if (!db?.db && !desktopBridge?.readSave) {
+      if (!db?.db && !desktopBridge?.readSave && typeof memoryCard?.getSave !== 'function') {
         console.error('Database not initialized');
         return false;
       }
 
-      // 1. Prefer desktop save file when available, then IndexedDB scoped to [gameId, slotId]
+      // 1. Check mounted .pxa Memory Card, then desktop bridge, then IndexedDB PixoVault
       let saveData = null;
-      if (desktopBridge?.readSave) {
+      if (typeof memoryCard?.getSave === 'function') {
+        saveData = memoryCard.getSave(universeId, gameId, slotKey);
+      }
+      if (!saveData && desktopBridge?.readSave) {
         const res = await desktopBridge.readSave(`${gameId}__${slotKey}`);
         if (res?.ok && res.data) {
           saveData = res.data;
@@ -419,7 +553,7 @@ export default class SaveManager {
         return false;
       }
 
-      // 2. Verify checksum BEFORE migrating (migration modifies version/fields)
+      // 2. Verify checksum BEFORE normalizing
       if (saveData.checksum) {
         const storedChecksum = saveData.checksum;
         const dataWithoutChecksum = { ...saveData };
@@ -441,8 +575,11 @@ export default class SaveManager {
         }
       }
 
-      // 3. Migrate save data if needed
-      if (saveData.version !== SaveMigration.CURRENT_VERSION || saveData.format !== 'pxsave') {
+      // 3. Normalize save data if needed
+      if (
+        saveData.version !== SaveMigration.CURRENT_VERSION ||
+        saveData.format !== SaveMigration.FORMAT
+      ) {
         saveData = await SaveMigration.migrate(saveData);
         if (saveData.checksum) {
           const dataWithoutChecksum = { ...saveData };
@@ -504,12 +641,24 @@ export default class SaveManager {
         this.engine.stateRegistry.restoreFromSave(saveData.stateRegistry);
       }
 
-      // Restore active character sheet state if saved
+      // Restore full party state (CharacterManager + UnitDatabase) if saved
+      if (saveData.party?.characters && typeof world.characters?.deserialize === 'function') {
+        world.characters.deserialize(saveData.party.characters);
+      }
+      if (saveData.party?.unitDatabase && typeof this.engine.unitDatabase?.deserialize === 'function') {
+        this.engine.unitDatabase.deserialize(saveData.party.unitDatabase);
+      }
+
+      // Restore active character sheet state & sprite binding if saved
       if (saveData.character && world.characters?.createCharacter) {
         const restoredSheet = world.characters.createCharacter(saveData.character);
         if (avatar && typeof world.characters.bindSprite === 'function') {
           world.characters.bindSprite(restoredSheet.id, avatar);
         }
+      }
+
+      if (typeof saveData.playTime === 'number' && Number.isFinite(saveData.playTime)) {
+        this.engine.simTime = saveData.playTime;
       }
 
       // Restore zone states
@@ -557,12 +706,23 @@ export default class SaveManager {
   async deleteSave(slotId) {
     try {
       const gameId = this._getGameId();
+      const universeId = this._getUniverseId();
       const slotKey = String(slotId);
       const db = this.engine.database || this.engine.db;
+      const memoryCard = this.engine.avatarBundleManager || null;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
-      if (!db?.db && !desktopBridge?.readSave && !desktopBridge?.deleteSave) {
+      if (
+        !db?.db &&
+        !desktopBridge?.readSave &&
+        !desktopBridge?.deleteSave &&
+        typeof memoryCard?.deleteSave !== 'function'
+      ) {
         console.error('Database not initialized');
         return false;
+      }
+
+      if (typeof memoryCard?.deleteSave === 'function') {
+        memoryCard.deleteSave(universeId, gameId, slotKey);
       }
 
       if (desktopBridge?.deleteSave) {
@@ -799,6 +959,113 @@ export default class SaveManager {
   async quickSave() {
     if (this.quicksaveEnabled === false) return false;
     return this.saveGame(this.autoSaveSlotId, 'Quick Save');
+  }
+
+  /**
+   * Lists save slots from earlier episodes or sibling games in a Saga on the mounted
+   * `.pxa` Memory Card (e.g. Episode 2 inspecting `manifest.saga.importSavesFrom`).
+   * @param {string[]} [sourceGameIds] - Defaults to `manifest.saga.importSavesFrom`.
+   * @param {string|null} [universeId] - Optional universe filter.
+   * @returns {Array<Record<string, any>>}
+   */
+  listImportableSagaSaves(sourceGameIds = null, universeId = null) {
+    const manifest = this.engine?.spritz?.manifest || {};
+    const ids = Array.isArray(sourceGameIds)
+      ? sourceGameIds
+      : Array.isArray(manifest?.saga?.importSavesFrom)
+        ? manifest.saga.importSavesFrom
+        : [];
+    const memoryCard = this.engine?.avatarBundleManager;
+    if (!ids.length || typeof memoryCard?.listSaves !== 'function') return [];
+    const targetUniverse = universeId || manifest?.saga?.universeId || manifest?.universe?.id || null;
+    const results = [];
+    for (const gid of ids) {
+      const slots = memoryCard.listSaves(gid, targetUniverse);
+      for (const s of slots) results.push(s);
+    }
+    return results.sort((a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0));
+  }
+
+  /**
+   * Imports story flags, party roster, currency, and persisted object state from
+   * a previous episode / sibling game's save slot on the `.pxa` Memory Card.
+   * @param {string} sourceGameId
+   * @param {string|number} slotId
+   * @param {{ universeId?: string, includeFlags?: boolean, includeParty?: boolean, includeObjects?: boolean, flagPrefix?: string, levelCap?: number|null }} [options]
+   * @returns {Promise<{ ok: boolean, importedFlags: number, importedParty: boolean, sourceGameId: string, slotId: string }>}
+   */
+  async importFromGame(sourceGameId, slotId, options = {}) {
+    const memoryCard = this.engine?.avatarBundleManager || null;
+    const universeId = options.universeId || this._getUniverseId();
+    const slotKey = String(slotId);
+    let sourceSave =
+      typeof memoryCard?.getSave === 'function'
+        ? memoryCard.getSave(universeId, sourceGameId, slotKey) ||
+          memoryCard.getSave('standalone', sourceGameId, slotKey)
+        : null;
+
+    if (!sourceSave) {
+      const db = this.engine?.database || this.engine?.db;
+      if (db?.db?.saves) {
+        const entries = await db.db.saves.where('slotId').anyOf(slotId, slotKey).sortBy('timestamp');
+        const scoped = entries.filter(e => e.gameId === sourceGameId);
+        if (scoped.length > 0) sourceSave = scoped[scoped.length - 1].data;
+      }
+    }
+
+    if (!sourceSave) {
+      return { ok: false, importedFlags: 0, importedParty: false, sourceGameId, slotId: slotKey };
+    }
+
+    let importedFlags = 0;
+    if (options.includeFlags !== false && sourceSave.flags && this.engine?.store?.set) {
+      const prefix = typeof options.flagPrefix === 'string' ? options.flagPrefix : '';
+      for (const [k, v] of Object.entries(sourceSave.flags)) {
+        this.engine.store.set(`${prefix}${k}`, v);
+        importedFlags += 1;
+      }
+    }
+
+    let importedParty = false;
+    const world = this.engine?.spritz?.world || null;
+    if (options.includeParty !== false && sourceSave.party) {
+      if (sourceSave.party.characters && typeof world?.characters?.deserialize === 'function') {
+        world.characters.deserialize(sourceSave.party.characters);
+        importedParty = true;
+      }
+      if (
+        sourceSave.party.unitDatabase &&
+        typeof this.engine?.unitDatabase?.deserialize === 'function'
+      ) {
+        const cloned = JSON.parse(JSON.stringify(sourceSave.party.unitDatabase));
+        if (typeof options.levelCap === 'number' && Array.isArray(cloned.party)) {
+          for (const u of cloned.party) {
+            if (u.level > options.levelCap) u.level = options.levelCap;
+            if (u.sheetData?.level > options.levelCap) u.sheetData.level = options.levelCap;
+          }
+        }
+        this.engine.unitDatabase.deserialize(cloned);
+        importedParty = true;
+      }
+    }
+
+    if (
+      options.includeObjects === true &&
+      sourceSave.stateRegistry &&
+      typeof this.engine?.stateRegistry?.restoreFromSave === 'function'
+    ) {
+      this.engine.stateRegistry.restoreFromSave({ objects: sourceSave.stateRegistry.objects || {} });
+    }
+
+    this.engine?._callbackManager?.emit?.('save:saga-imported', {
+      sourceGameId,
+      slotId: slotKey,
+      universeId,
+      importedFlags,
+      importedParty,
+    });
+
+    return { ok: true, importedFlags, importedParty, sourceGameId, slotId: slotKey };
   }
 
   /**

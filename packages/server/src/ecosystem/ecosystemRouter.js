@@ -19,6 +19,8 @@ const DEFAULT_UPLOADS_DIR = path.resolve(__dirname, '..', '..', 'data', 'uploads
 const MAX_BODY_BYTES = 1024 * 1024; // 1MB
 const DEFAULT_MAX_UPLOAD_BYTES = 16 * 1024 * 1024; // 16MB
 
+let _warnedWildcardCorsInProd = false;
+
 /**
  * Resolves cors origin.
  * @param {import('http').IncomingMessage} req - Req.
@@ -29,7 +31,15 @@ function resolveCorsOrigin(req) {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  if (configured.length === 0) return '*';
+  if (configured.length === 0) {
+    if (process.env.NODE_ENV === 'production' && !_warnedWildcardCorsInProd) {
+      _warnedWildcardCorsInProd = true;
+      console.warn(
+        '[EcosystemRouter] PIXOS_CORS_ORIGINS is not set in production; falling back to wildcard CORS (*).'
+      );
+    }
+    return '*';
+  }
   const origin = req.headers?.origin || '';
   return configured.includes(origin) ? origin : null;
 }
@@ -52,6 +62,12 @@ function setSecurityAndCorsHeaders(req, res, { allowEmbed = false } = {}) {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   }
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const forwardedProto = String(req.headers?.['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim();
+  if (req.socket?.encrypted || forwardedProto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 }
 
 /**
@@ -82,6 +98,7 @@ function resolveSafeRedirectUrl(candidate, allowedOrigin, fallbackUrl) {
  */
 function sendJson(req, res, statusCode, payload) {
   setSecurityAndCorsHeaders(req, res);
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
   res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload));
 }
@@ -328,6 +345,141 @@ export function createEcosystemRouter({
         return sendJson(req, res, 200, { user });
       }
 
+      if (req.method === 'POST' && pathname === '/api/auth/logout') {
+        const header = req.headers?.authorization || '';
+        if (header.startsWith('Bearer ')) {
+          authenticator.revokeToken(header.slice(7));
+        }
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/refresh') {
+        const header = req.headers?.authorization || '';
+        if (!header.startsWith('Bearer ')) {
+          return sendJson(req, res, 401, { error: 'Authentication required.' });
+        }
+        const currentToken = header.slice(7);
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Invalid or expired token.' });
+        const refreshed = authenticator.jwtManager.refresh(currentToken);
+        if (!refreshed.success) {
+          return sendJson(req, res, 401, { error: refreshed.error || 'Token refresh failed.' });
+        }
+        authenticator.revokeToken(currentToken);
+        return sendJson(req, res, 200, { user, token: refreshed.token });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/change-password') {
+        if (!authLimiter(`auth:${clientIp}`)) {
+          return sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
+        }
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        const body = await readJsonBody(req);
+        const result = store.changePassword(user.id, body);
+        return sendJson(req, res, 200, result);
+      }
+
+      if (req.method === 'GET' && pathname === '/api/auth/export') {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        return sendJson(req, res, 200, store.exportUserData(user.id));
+      }
+
+      if (req.method === 'DELETE' && pathname === '/api/auth/me') {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        const header = req.headers?.authorization || '';
+        if (header.startsWith('Bearer ')) {
+          authenticator.revokeToken(header.slice(7));
+        }
+        return sendJson(req, res, 200, store.deleteAccount(user.id));
+      }
+
+      // --- CLOUD MEMORY CARDS (.pxa) ---
+      if (pathname === '/api/cards' && req.method === 'GET') {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        return sendJson(req, res, 200, { cards: store.listMemoryCards(user.id) });
+      }
+
+      if (pathname.startsWith('/api/cards/')) {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        const cardId = decodeURIComponent(pathname.slice('/api/cards/'.length)).split('/')[0];
+        if (!cardId) return sendJson(req, res, 400, { error: 'cardId is required.' });
+
+        if (req.method === 'GET') {
+          const card = store.getMemoryCard(user.id, cardId);
+          if (!card) return sendJson(req, res, 404, { error: 'Cloud Memory Card not found.' });
+          setSecurityAndCorsHeaders(req, res);
+          res.writeHead(200, {
+            'Content-Type': 'application/zip',
+            'Content-Length': card.buffer.length,
+            'Content-Disposition': `attachment; filename="${card.cardId}.pxa"`,
+            'X-Card-Updated-At': card.updatedAt || '',
+            'Cache-Control': 'private, no-store',
+          });
+          res.end(card.buffer);
+          return;
+        }
+
+        if (req.method === 'PUT') {
+          const maxCardBytes = 4 * 1024 * 1024;
+          const ctype = String(req.headers?.['content-type'] || '').toLowerCase();
+          let buf;
+          let meta = {
+            name: url.searchParams.get('name') || cardId,
+            activeAvatarId: url.searchParams.get('activeAvatarId') || null,
+            avatarCount: Number(url.searchParams.get('avatarCount')) || 0,
+            saveCount: Number(url.searchParams.get('saveCount')) || 0,
+          };
+          if (ctype.includes('application/json')) {
+            const body = await readJsonBody(req, Math.ceil(maxCardBytes * 1.4) + 16 * 1024);
+            const b64 = String(body.dataBase64 || '').replace(/^data:[^;]+;base64,/, '');
+            buf = Buffer.from(b64, 'base64');
+            meta = { ...meta, ...body };
+          } else {
+            buf = await readRawBody(req, maxCardBytes);
+          }
+          const card = store.putMemoryCard(user.id, cardId, buf, meta);
+          return sendJson(req, res, 200, { card });
+        }
+
+        if (req.method === 'DELETE') {
+          return sendJson(req, res, 200, store.deleteMemoryCard(user.id, cardId));
+        }
+      }
+
+      // --- CLOUD SAVE SYNC ---
+      if (pathname.startsWith('/api/saves/')) {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        const segments = pathname
+          .slice('/api/saves/'.length)
+          .split('/')
+          .filter(Boolean)
+          .map(decodeURIComponent);
+        const [gameId, slotId] = segments;
+        if (!gameId) return sendJson(req, res, 400, { error: 'gameId is required.' });
+        if (req.method === 'GET' && !slotId) {
+          return sendJson(req, res, 200, { slots: store.listCloudSaves(user.id, gameId) });
+        }
+        if (req.method === 'GET' && slotId) {
+          const save = store.getCloudSave(user.id, gameId, slotId);
+          if (!save) return sendJson(req, res, 404, { error: 'Cloud save slot not found.' });
+          return sendJson(req, res, 200, { save });
+        }
+        if (req.method === 'PUT' && slotId) {
+          const body = await readJsonBody(req, 600 * 1024);
+          const save = store.putCloudSave(user.id, gameId, slotId, body.data ?? body);
+          return sendJson(req, res, 200, { save });
+        }
+        if (req.method === 'DELETE' && slotId) {
+          return sendJson(req, res, 200, store.deleteCloudSave(user.id, gameId, slotId));
+        }
+      }
+
       // --- CREATOR DASHBOARD & DEVELOPER ACCOUNT ---
       if (req.method === 'GET' && pathname === '/api/creator/dashboard') {
         const user = extractAuthUser(req, authenticator, store);
@@ -485,15 +637,19 @@ export function createEcosystemRouter({
         ) {
           return sendJson(req, res, 404, { error: 'Uploaded cartridge not found.' });
         }
-        const buf = fs.readFileSync(filePath);
+        const stat = fs.statSync(filePath);
         setSecurityAndCorsHeaders(req, res);
         res.writeHead(200, {
           'Content-Type': 'application/zip',
-          'Content-Length': buf.length,
+          'Content-Length': stat.size,
           'Content-Disposition': `inline; filename="${slug}.pxz"`,
           'Cache-Control': 'public, max-age=300',
         });
-        res.end(buf);
+        if (typeof res.on === 'function' && typeof res.write === 'function') {
+          fs.createReadStream(filePath).pipe(res);
+        } else {
+          res.end(fs.readFileSync(filePath));
+        }
         return;
       }
 
@@ -702,17 +858,21 @@ export function createEcosystemRouter({
           if (!artifactPath) {
             return sendJson(req, res, 404, { error: 'Download artifact file not found.' });
           }
-          const buf = fs.readFileSync(artifactPath);
+          const stat = fs.statSync(artifactPath);
           store.resolveDownloadToken(token, { incrementCount: true });
           const safeFilename = path.basename(artifactPath).replace(/"/g, '');
           setSecurityAndCorsHeaders(req, res);
           res.writeHead(200, {
             'Content-Type': 'application/octet-stream',
-            'Content-Length': buf.length,
+            'Content-Length': stat.size,
             'Content-Disposition': `attachment; filename="${safeFilename}"`,
             'Cache-Control': 'private, no-store',
           });
-          res.end(buf);
+          if (typeof res.on === 'function' && typeof res.write === 'function') {
+            fs.createReadStream(artifactPath).pipe(res);
+          } else {
+            res.end(fs.readFileSync(artifactPath));
+          }
           return;
         }
 
@@ -744,6 +904,20 @@ export function createEcosystemRouter({
 
       if (req.method === 'GET' && pathname === '/api/community/tutorials') {
         return sendJson(req, res, 200, { tutorials: store.listTutorials() });
+      }
+
+      // --- DAILY CHALLENGES & REPLAY LEADERBOARDS ---
+      if (req.method === 'GET' && pathname === '/api/challenges/daily') {
+        const gameId = url.searchParams.get('gameId') || 'default';
+        const date = url.searchParams.get('date') || undefined;
+        return sendJson(req, res, 200, store.getDailyChallenge(gameId, date));
+      }
+
+      if (req.method === 'POST' && pathname === '/api/challenges/daily/submit') {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
+        const body = await readJsonBody(req, 320 * 1024);
+        return sendJson(req, res, 200, store.submitChallengeRun(user.id, body));
       }
 
       if (!pathname.startsWith('/api/') && handleStatic && handleStatic(req, res, url)) {

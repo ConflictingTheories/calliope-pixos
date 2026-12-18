@@ -6,7 +6,6 @@ import {
   getWorkspaceById,
   getWorkspaceForTool,
 } from './perspectives.js';
-import { reportSaveOk } from './saveStatus.js';
 import { resolveMonacoLanguage } from '../shared/monacoLanguages.js';
 import { SIDECARS } from './useAssetCatalog.js';
 import { getZipEntries } from './zipHelpers.js';
@@ -26,11 +25,7 @@ import {
   openGeometryEditorEntry,
   openTilesetEditorEntry,
 } from './openers/tilesetOpeners.jsx';
-import {
-  openCutsceneToolEntry,
-  saveVfxPayload,
-  saveNewCutscene,
-} from './openers/cutsceneOpener.jsx';
+import { openCutsceneToolEntry } from './openers/cutsceneOpener.jsx';
 import {
   openTilesetWorkspaceTool,
   openAvatarViewerWorkspaceTab,
@@ -38,6 +33,12 @@ import {
   openOverviewTabEntry,
   openMenuWorkspaceTab,
 } from './openers/workspaceOpeners.jsx';
+import { openSystemWorkspaceTab, openRpgDatabaseTab } from './openers/systemOpeners.jsx';
+import {
+  openVfxFileTab,
+  openCharacterFileTab,
+  openContentRailTab,
+} from './openers/contentOpeners.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
 const SkyboxEditor = getTool('skybox-editor').component;
@@ -522,56 +523,21 @@ export function useToolOpeners({
       if (name.endsWith('.json')) {
         if (name.endsWith('.vfx.json')) {
           const fullPath = getEntryFullPath(entry) || name;
-          const text = await getData(entry, true);
-          let parsedVfx = {};
-          try {
-            parsedVfx = JSON.parse(text || '{}');
-          } catch {
-            /* ignore */
-          }
-          let companionPxcText = '';
-          if (
-            (!Array.isArray(parsedVfx.tracks) || parsedVfx.tracks.length === 0) &&
-            parsedVfx.cutawayScript
-          ) {
-            const pxcEntry = findEntryByPath(parsedVfx.cutawayScript);
-            if (pxcEntry) companionPxcText = (await getData(pxcEntry, true)) || '';
-          }
-          openTab(
+          await openVfxFileTab({
+            entry,
             fullPath,
-            entry.name,
-            <VFXSkillEditor
-              key={fullPath}
-              documentPath={fullPath}
-              initialSkillName={
-                parsedVfx.name || parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')
-              }
-              initialTracks={parsedVfx.tracks || null}
-              initialPxcContent={companionPxcText}
-              initialMetadata={parsedVfx}
-              packageFiles={Array.from(assetCatalog.byPath.keys())}
-              usedBy={catalogWithSync?.byPath?.get(fullPath)?.referencedBy || []}
-              onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-              onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
-              onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
-              onSave={vfxData =>
-                saveVfxPayload({
-                  vfxData,
-                  currentPath: fullPath,
-                  findEntryByPath,
-                  writeFile: writeFileRef.current,
-                  refreshPackageView: refreshPackageViewRef.current,
-                  openFile: openFileRef.current,
-                })
-              }
-              onExportPxc={async pxcSource => {
-                const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
-                await writeFileRef.current?.(pxcPath, pxcSource);
-                refreshPackageViewRef.current?.();
-                reportSaveOk(pxcPath, `Exported ${pxcPath}`);
-              }}
-            />
-          );
+            getData,
+            findEntryByPath,
+            assetCatalog,
+            catalogWithSync,
+            bus,
+            writeFileRef,
+            refreshPackageViewRef,
+            openFileRef,
+            handleAssetSelectRef,
+            openTab,
+            VFXSkillEditor,
+          });
           return;
         }
 
@@ -675,84 +641,25 @@ export function useToolOpeners({
           )
         ) {
           const text = await getData(entry, true);
-          const packageFilePaths = Array.from(assetCatalog.byPath.keys());
-          openTab(
+          openRpgDatabaseTab({
             fullPath,
-            entry.name,
-            <RPGDatabaseEditor
-              key={fullPath}
-              documentPath={fullPath}
-              filePath={fullPath}
-              content={text}
-              packageFiles={packageFilePaths}
-              onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
-              onOpenAsset={targetPath => {
-                const targetEntry = findEntryByPath(targetPath);
-                if (targetEntry) openFileRef.current?.(targetEntry);
-              }}
-              onCreateAsset={async (targetPath, rowData) => {
-                if (!zip) return;
-                let scaffold = '';
-                if (targetPath.endsWith('.vfx.json')) {
-                  scaffold = JSON.stringify(
-                    {
-                      id: rowData?.id || 'skill',
-                      name: rowData?.name || rowData?.id || 'Skill',
-                      tracks: [
-                        {
-                          id: 't1',
-                          timeMs: 0,
-                          command: '@camera',
-                          args: 'zoom [distance=11] [pitch=24] [duration=300]',
-                        },
-                        {
-                          id: 't2',
-                          timeMs: 250,
-                          command: '@sprite',
-                          args: 'hero anim [name=skill]',
-                        },
-                        {
-                          id: 't3',
-                          timeMs: 450,
-                          command: '@vfx',
-                          args: 'fire [x=5] [y=5] [z=1] [count=48]',
-                        },
-                      ],
-                    },
-                    null,
-                    2
-                  );
-                } else if (targetPath.endsWith('.pxc')) {
-                  scaffold = `# ${rowData?.name || 'Skill Cutaway'}\n@live3d on\n@end\n`;
-                } else {
-                  scaffold = `-- ${targetPath}\nreturn nil\n`;
-                }
-                await writeFileRef.current?.(targetPath, scaffold);
-                refreshPackageViewRef.current?.();
-                handleAssetSelectRef.current?.(targetPath);
-              }}
-              onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
-              onOpenSaveSettings={() => {
-                modals.setProjectSettingsSection?.('display');
-                modals.setProjectSettingsOpen(true);
-              }}
-              onSelectTable={async tableKey => {
-                const tablePath = `data/${tableKey}.json`;
-                let targetEntry = findEntryByPath(tablePath);
-                if (!targetEntry && zip) {
-                  await writeFile(tablePath, '[]');
-                  refreshPackageView();
-                  targetEntry = findEntryByPath(tablePath);
-                }
-                if (targetEntry) openFileRef.current?.(targetEntry);
-              }}
-              onSave={async serialized => {
-                await writeFile(fullPath, serialized);
-                refreshPackageView();
-                reportSaveOk(fullPath, `Saved ${entry.name}`);
-              }}
-            />
-          );
+            entryName: entry.name,
+            text,
+            zip,
+            assetCatalog,
+            bus,
+            findEntryByPath,
+            openFileRef,
+            writeFile,
+            writeFileRef,
+            refreshPackageView,
+            refreshPackageViewRef,
+            handleAssetSelectRef,
+            handleRailToolSelectRef,
+            modals,
+            openTab,
+            RPGDatabaseEditor,
+          });
           return;
         }
         if (
@@ -760,43 +667,24 @@ export function useToolOpeners({
           /(?:^|\/)data\/character-schema\.json$/i.test(fullLower)
         ) {
           const text = await getData(entry, true);
-          const packageFilePaths = Array.from(assetCatalog.byPath.keys());
-          openTab(
+          openCharacterFileTab({
             fullPath,
-            entry.name,
-            <CharacterBuilder
-              key={fullPath}
-              documentPath={fullPath}
-              filePath={fullPath}
-              initialContent={text}
-              zip={zip}
-              packageFiles={packageFilePaths}
-              writeFile={writeFile}
-              deleteFile={async targetPath => {
-                const targetEntry = findEntryByPath(targetPath);
-                if (targetEntry) {
-                  await zip.remove(targetEntry);
-                  setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
-                }
-              }}
-              onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-              onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
-              onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
-              onOpenAvatarHub={(bytes, fileName) => {
-                modals.setAvatarViewerData({ bytes, fileName });
-                modals.setAvatarViewerOpen(true);
-              }}
-              onRefresh={() => {
-                refreshPackageViewRef.current?.();
-                buildAssetListRef.current?.(zip);
-              }}
-              onSave={async serialized => {
-                await writeFileRef.current?.(fullPath, serialized);
-                refreshPackageViewRef.current?.();
-                reportSaveOk(fullPath, `Saved ${entry.name}`);
-              }}
-            />
-          );
+            entryName: entry.name,
+            text,
+            zip,
+            setZip,
+            assetCatalog,
+            findEntryByPath,
+            writeFile,
+            writeFileRef,
+            refreshPackageViewRef,
+            buildAssetListRef,
+            handleAssetSelectRef,
+            handleRailToolSelectRef,
+            modals,
+            openTab,
+            CharacterBuilder,
+          });
           return;
         }
         if (fullLower.includes('cutscene')) {
@@ -993,101 +881,43 @@ export function useToolOpeners({
         });
         return;
       }
-      if (toolId === 'hud-editor') {
-        openTab(
-          'hud-editor',
-          'HUD & UI Studio',
-          <HudEditorTool
-            key="hud-editor"
-            tabId="hud-editor"
-            manifest={manifestDataRef.current}
-            onSaveManifest={nextManifest => handleSaveManifestRef.current?.(nextManifest)}
-            onSaveUiTheme={async uiTheme => {
-              if (!zip) return;
-              await writeFileRef.current?.('ui/theme.json', JSON.stringify(uiTheme, null, 2));
-              refreshPackageViewRef.current?.();
-            }}
-          />,
-          'tool'
-        );
-        return;
-      }
-      if (toolId === 'mode-editor') {
-        const targetMode = opts?.mode !== undefined ? opts.mode : modals.selectedMode || null;
-        openTab(
-          'mode-editor',
-          'Game Modes',
-          <ModeEditor
-            key={`mode-editor-${targetMode || 'default'}`}
-            embedded
-            mode={targetMode}
-            modes={manifestData?.modes || []}
-            packageFiles={Array.from(assetCatalog.byPath.keys())}
-            manifestMaps={manifestData?.maps || []}
-            readScript={readPackageText}
-            onSave={handleSaveMode}
-            onDelete={handleDeleteMode}
-            onPreview={playtest.handlePreviewMode}
-            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-            onOpenInScriptEditor={scriptPath =>
-              handleAssetSelectRef.current?.(scriptPath, { openRaw: true })
-            }
-            onClose={() => {
-              modals.setSelectedMode(null);
-              doCloseTab('mode-editor');
-            }}
-          />,
-          'tool'
-        );
-        return;
-      }
-      if (toolId === 'skybox-editor') {
-        openTab(
-          'skybox-editor',
-          'Skybox & Sky Shaders',
-          <SkyboxEditor
-            key="skybox-editor"
-            embedded
-            maps={manifestData?.maps || []}
-            shaders={manifestData?.shaders || []}
-            textures={assets}
-            readShader={readPackageText}
-            onSaveShader={handleSaveShader}
-            onOpenShaderEditor={shaderPath => {
-              modals.setSelectedShader?.(shaderPath);
-              handleRailToolSelectRef.current?.('shader-editor', { shader: shaderPath });
-            }}
-            readMapSkybox={readMapSkybox}
-            onApply={handleApplySkybox}
-            onClose={() => doCloseTab('skybox-editor')}
-          />,
-          'tool'
-        );
-        return;
-      }
-      if (toolId === 'shader-editor') {
-        const targetShader =
-          opts?.shader !== undefined ? opts.shader : modals.selectedShader || null;
-        openTab(
-          'shader-editor',
-          'Shader Editor',
-          <ShaderEditor
-            key={`shader-editor-${targetShader || 'default'}`}
-            embedded
-            shader={targetShader}
-            shaders={manifestData?.shaders || []}
-            maps={manifestData?.maps || []}
-            readShader={readPackageText}
-            onSave={handleSaveShader}
-            onApplyToMap={handleApplyShaderToMap}
-            onDelete={handleDeleteShader}
-            onClose={() => {
-              modals.setSelectedShader(null);
-              doCloseTab('shader-editor');
-            }}
-          />,
-          'tool'
-        );
+      if (
+        openSystemWorkspaceTab(toolId, {
+          opts,
+          zip,
+          assets,
+          assetCatalog,
+          manifestData,
+          manifestDataRef,
+          updateLog,
+          setUpdateLog,
+          modals,
+          playtest,
+          readPackageText,
+          writeFile,
+          writeFileRef,
+          refreshPackageViewRef,
+          handleSaveManifest,
+          handleSaveManifestRef,
+          handleSaveMode,
+          handleDeleteMode,
+          handleSaveShader,
+          handleDeleteShader,
+          readMapSkybox,
+          handleApplySkybox,
+          handleApplyShaderToMap,
+          handleAssetSelectRef,
+          handleRailToolSelectRef,
+          openTab,
+          doCloseTab,
+          HudEditorTool,
+          ModeEditor,
+          SkyboxEditor,
+          ShaderEditor,
+          NetworkEditor,
+          UpdateTracker,
+        })
+      ) {
         return;
       }
       if (toolId === 'portal-editor' || toolId === 'light-editor' || toolId === 'behavior-editor') {
@@ -1138,55 +968,7 @@ export function useToolOpeners({
         else modals.setBehaviorEditorOpen(true);
         return;
       }
-      if (toolId === 'network-editor') {
-        openTab(
-          'network-editor',
-          'Network & Multiplayer',
-          <NetworkEditor
-            key="network-editor"
-            embedded
-            network={manifestData?.network}
-            onSave={async network => {
-              const nextManifest = {
-                ...(manifestData || {
-                  title: 'Untitled Game',
-                  version: '1.0.0',
-                  initialZones: ['main'],
-                  maps: ['main'],
-                  modes: ['explore'],
-                }),
-                network,
-              };
-              await handleSaveManifest(nextManifest);
-              doCloseTab('network-editor');
-            }}
-            onClose={() => doCloseTab('network-editor')}
-          />,
-          'tool'
-        );
-        return;
-      }
-      if (toolId === 'update-tracker') {
-        openTab(
-          'update-tracker',
-          'Update History',
-          <UpdateTracker
-            key="update-tracker"
-            embedded
-            entries={updateLog}
-            onAdd={entry => {
-              const next = [...updateLog, entry];
-              setUpdateLog(next);
-              if (zip) {
-                writeFile('project-log.json', JSON.stringify(next, null, 2)).catch(() => {});
-              }
-            }}
-            onClose={() => doCloseTab('update-tracker')}
-          />,
-          'tool'
-        );
-        return;
-      }
+
       if (toolId === 'menu-editor') {
         openMenuWorkspaceTab({
           tabsRef,
@@ -1292,175 +1074,6 @@ export function useToolOpeners({
         }
       }
 
-      if (toolId === 'vfx-skill-editor') {
-        const firstVfxPath = Array.from(assetCatalog.byPath.keys())
-          .filter(p => p.endsWith('.vfx.json'))
-          .sort()[0];
-        if (firstVfxPath) {
-          const entry = findEntryByPath(firstVfxPath);
-          if (entry) {
-            openFileRef.current?.(entry);
-            return;
-          }
-        }
-        openTab(
-          'vfx-skill-editor',
-          'VFX & Skill Editor',
-          <VFXSkillEditor
-            key="vfx-skill-editor"
-            documentPath="vfx-skill-editor"
-            initialSkillName="Crimson Flame"
-            packageFiles={Array.from(assetCatalog.byPath.keys())}
-            onRegisterUndoHandler={handler => bus.registerUndoHandler('vfx-skill-editor', handler)}
-            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-            onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
-            onSave={async vfxData => {
-              if (!zip) {
-                toast.info('Open or create a package to save VFX files.');
-                return;
-              }
-              const savedPath = await saveVfxPayload({
-                vfxData,
-                findEntryByPath,
-                writeFile,
-                refreshPackageView,
-              });
-              toast(`Saved ${savedPath}`);
-            }}
-            onExportPxc={async (pxcSource, skillLabel) => {
-              if (!zip) {
-                toast.info('Open or create a package to save exported .pxc files.');
-                return;
-              }
-              const slug =
-                String(skillLabel || 'crimson_flame')
-                  .toLowerCase()
-                  .replace(/[^a-z0-9_-]+/g, '_')
-                  .replace(/^_+|_+$/g, '') || 'crimson_flame';
-              let pxcPath = `vfx/${slug}.pxc`;
-              if (findEntryByPath(pxcPath)) {
-                let n = 2;
-                while (findEntryByPath(`vfx/${slug}_${n}.pxc`)) n += 1;
-                pxcPath = `vfx/${slug}_${n}.pxc`;
-              }
-              await writeFile(pxcPath, pxcSource);
-              refreshPackageView();
-              reportSaveOk(pxcPath, `Exported ${pxcPath}`);
-              toast(`Exported ${pxcPath}`);
-            }}
-          />,
-          'tool'
-        );
-        return;
-      }
-      if (toolId === 'rpg-database-editor') {
-        const firstDbPath = Array.from(assetCatalog.byPath.keys())
-          .filter(p =>
-            /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
-              p
-            )
-          )
-          .sort()[0];
-        if (firstDbPath) {
-          const entry = findEntryByPath(firstDbPath);
-          if (entry) {
-            openFileRef.current?.(entry);
-            return;
-          }
-        }
-        const loadTableIntoTab = async tableKey => {
-          const tablePath = `data/${tableKey}.json`;
-          let targetEntry = findEntryByPath(tablePath);
-          if (!targetEntry && zip) {
-            await writeFile(tablePath, '[]');
-            refreshPackageView();
-            targetEntry = findEntryByPath(tablePath);
-          }
-          if (targetEntry) openFileRef.current?.(targetEntry);
-          else toast.info('Open or create a package to edit State Database tables.');
-        };
-        openTab(
-          'rpg-database-editor',
-          'State Database',
-          <RPGDatabaseEditor
-            key="rpg-database-editor"
-            documentPath="rpg-database-editor"
-            filePath="data/flags.json"
-            content="[]"
-            packageFiles={Array.from(assetCatalog.byPath.keys())}
-            onRegisterUndoHandler={handler =>
-              bus.registerUndoHandler('rpg-database-editor', handler)
-            }
-            onOpenAsset={targetPath => {
-              const targetEntry = findEntryByPath(targetPath);
-              if (targetEntry) openFileRef.current?.(targetEntry);
-            }}
-            onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
-            onOpenSaveSettings={() => {
-              modals.setProjectSettingsSection?.('display');
-              modals.setProjectSettingsOpen(true);
-            }}
-            onSelectTable={loadTableIntoTab}
-            onSave={async (serialized, tableKey) => {
-              if (!zip) {
-                toast.info('Open or create a package to save RPG database tables.');
-                return;
-              }
-              const targetPath = `data/${tableKey || 'classes'}.json`;
-              await writeFile(targetPath, serialized);
-              refreshPackageView();
-              reportSaveOk(targetPath, `Saved ${targetPath}`);
-              toast(`Saved ${targetPath}`);
-            }}
-          />,
-          'tool'
-        );
-        return;
-      }
-      if (toolId === 'character-builder') {
-        const firstCharPath = Array.from(assetCatalog.byPath.keys())
-          .filter(p => /^characters\/[^/]+\.json$/i.test(p))
-          .sort()[0];
-        if (firstCharPath) {
-          const entry = findEntryByPath(firstCharPath);
-          if (entry) {
-            openFileRef.current?.(entry);
-            return;
-          }
-        }
-        openTab(
-          'character-builder',
-          'Character Builder',
-          <CharacterBuilder
-            key="character-builder"
-            documentPath="character-builder"
-            filePath="characters/hero_custom.json"
-            zip={zip}
-            packageFiles={Array.from(assetCatalog.byPath.keys())}
-            writeFile={writeFile}
-            deleteFile={async targetPath => {
-              const targetEntry = findEntryByPath(targetPath);
-              if (targetEntry) {
-                await zip.remove(targetEntry);
-                setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
-              }
-            }}
-            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-            onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
-            onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
-            onOpenAvatarHub={(bytes, fileName) => {
-              modals.setAvatarViewerData({ bytes, fileName });
-              modals.setAvatarViewerOpen(true);
-            }}
-            onRefresh={() => {
-              refreshPackageView();
-              buildAssetList(zip);
-            }}
-          />,
-          'tool'
-        );
-        return;
-      }
       if (resolvedToolId === 'model-preview') {
         openModelPreviewEmptyTab({
           openTab,
@@ -1470,35 +1083,29 @@ export function useToolOpeners({
         });
         return;
       }
-      if (toolId === 'cutscene-tool') {
-        openTab(
-          'cutscene-tool',
-          'Cutscene Editor',
-          <CutsceneTool
-            key="cutscene-tool"
-            documentPath="cutscene-tool"
-            content={'# New SpritzCut Scene\nHERO: Ready for battle!\n'}
-            fileExtension=".pxc"
-            assets={assets}
-            packageFiles={Array.from(assetCatalog.byPath.keys())}
-            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-            onRegisterUndoHandler={handler => bus.registerUndoHandler('cutscene-tool', handler)}
-            onSave={async data => {
-              if (!zip) {
-                toast.info('Open or create a package to save cutscenes.');
-                return;
-              }
-              await saveNewCutscene({
-                data,
-                findEntryByPath,
-                writeFile,
-                refreshPackageView,
-                openFile: openFileRef.current,
-              });
-            }}
-          />,
-          'tool'
-        );
+      if (
+        openContentRailTab(toolId, {
+          zip,
+          setZip,
+          assets,
+          assetCatalog,
+          bus,
+          findEntryByPath,
+          openFileRef,
+          writeFile,
+          refreshPackageView,
+          buildAssetList,
+          handleAssetSelectRef,
+          handleRailToolSelectRef,
+          modals,
+          openTab,
+          toast,
+          VFXSkillEditor,
+          RPGDatabaseEditor,
+          CharacterBuilder,
+          CutsceneTool,
+        })
+      ) {
         return;
       }
 

@@ -98,6 +98,7 @@ export class JwtManager {
 
     const tokenPayload = {
       ...payload,
+      jti: crypto.randomUUID(),
       iat: now,
       exp: now + this.expiresIn,
     };
@@ -171,8 +172,9 @@ export class JwtManager {
       return { success: false, error: result.error };
     }
 
-    // Remove timing claims before regenerating
+    // Remove per-token claims before regenerating
     const payload = { ...result.payload };
+    delete payload.jti;
     delete payload.iat;
     delete payload.exp;
     const newToken = this.generate(payload);
@@ -202,26 +204,57 @@ export class JwtManager {
 }
 
 /**
- * Token store for tracking active tokens (optional revocation support)
+ * Token store for tracking revoked tokens with expiration-aware cleanup.
  */
 export class TokenStore {
   /**
    * Creates a new TokenStore instance.
    */
   constructor() {
-    /** @type {Set<string>} */
-    this.revokedTokens = new Set();
+    /** @type {Map<string, number>} token -> expiresAtMs */
+    this.revokedTokens = new Map();
 
     // Cleanup expired revoked tokens periodically
     this.cleanupInterval = setInterval(() => this.cleanup(), 3600000); // Every hour
+    this.cleanupInterval.unref?.();
   }
 
   /**
-   * Revoke a token
+   * Decodes the `exp` claim (in ms) from a JWT without verifying signature,
+   * falling back to `now + 24h` when unavailable.
+   * @private
    * @param {string} token
+   * @returns {number}
    */
-  revoke(token) {
-    this.revokedTokens.add(token);
+  _extractExpiryMs(token) {
+    try {
+      const parts = String(token || '').split('.');
+      if (parts.length === 3) {
+        let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const payload = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
+        if (typeof payload?.exp === 'number' && Number.isFinite(payload.exp)) {
+          return payload.exp * 1000;
+        }
+      }
+    } catch {
+      // Fall back to default retention window
+    }
+    return Date.now() + 24 * 60 * 60 * 1000;
+  }
+
+  /**
+   * Revoke a token until its expiration time.
+   * @param {string} token
+   * @param {number} [expiresAtMs]
+   */
+  revoke(token, expiresAtMs = null) {
+    if (!token) return;
+    const exp =
+      typeof expiresAtMs === 'number' && Number.isFinite(expiresAtMs)
+        ? expiresAtMs
+        : this._extractExpiryMs(token);
+    this.revokedTokens.set(token, exp);
   }
 
   /**
@@ -230,18 +263,24 @@ export class TokenStore {
    * @returns {boolean}
    */
   isRevoked(token) {
-    return this.revokedTokens.has(token);
+    const exp = this.revokedTokens.get(token);
+    if (exp === undefined) return false;
+    if (Date.now() > exp) {
+      this.revokedTokens.delete(token);
+      return false;
+    }
+    return true;
   }
 
   /**
-   * Cleanup revoked tokens (called periodically)
+   * Cleanup expired revoked tokens (never evicts still-active revocations).
    */
   cleanup() {
-    // In a real implementation, you'd check expiration times
-    // For now, just limit the set size
-    if (this.revokedTokens.size > 10000) {
-      const tokens = Array.from(this.revokedTokens);
-      tokens.slice(0, 5000).forEach(t => this.revokedTokens.delete(t));
+    const now = Date.now();
+    for (const [token, exp] of this.revokedTokens) {
+      if (now > exp) {
+        this.revokedTokens.delete(token);
+      }
     }
   }
 

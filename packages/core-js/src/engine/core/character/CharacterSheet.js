@@ -643,16 +643,20 @@ export default class CharacterSheet {
   /**
    * Pushes resolved appearance + equipment + status overlays onto a live Sprite.
    * @param {import('../scene/Sprite.js').default} sprite
+   * @param {object|null} [zipOverride=null]
    * @returns {Promise<void>}
    */
-  async syncToSprite(sprite) {
+  async syncToSprite(sprite, zipOverride = null) {
     if (!sprite) return;
+    if (this.name && typeof sprite === 'object') {
+      sprite.displayName = this.name;
+    }
     const { layers, tint } = this.resolveSpriteLayers();
     if (typeof sprite.setStatusTint === 'function') {
       sprite.setStatusTint(tint);
     }
     if (typeof sprite.applyAppearance === 'function') {
-      await sprite.applyAppearance(layers);
+      await sprite.applyAppearance(layers, zipOverride);
     } else if (sprite.layerStack) {
       sprite.layerStack.clearLayers();
       for (const layer of layers) {

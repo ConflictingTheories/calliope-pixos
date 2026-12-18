@@ -210,7 +210,7 @@ describe('PixoSpritz Ecosystem API', () => {
 
     const games = await rawInvoke('/games.html');
     expect(games.status).toBe(200);
-    expect(games.text).toContain('Community Shared Universes');
+    expect(games.text).toContain('Shared Universes of the Pixoverse');
 
     const creator = await rawInvoke('/creator.html');
     expect(creator.status).toBe(200);

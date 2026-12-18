@@ -16,7 +16,7 @@ function formatTimestamp(ts) {
 }
 
 /**
- * Renders the SaveAvatarDrawer component.
+ * Renders the SaveAvatarDrawer component (Memory Card & BYOC Avatar Manager).
  * @param {{ slots: Array<any>, maxSlots: number, activeAvatarName: string, saveNotice: string, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
@@ -24,12 +24,18 @@ export default function SaveAvatarDrawer({
   slots,
   maxSlots,
   activeAvatarName,
+  cardAvatars = [],
+  activeAvatarId = null,
+  accountSignedIn = false,
   saveNotice,
   onSaveSlot,
   onLoadSlot,
   onDeleteSlot,
+  onSelectAvatar = null,
   onTriggerAvatarPicker,
   onExportPxa,
+  onPushCloudCard = null,
+  onPullCloudCard = null,
   onClose,
 }) {
   const [confirmOverwriteSlot, setConfirmOverwriteSlot] = useState(null);
@@ -48,9 +54,9 @@ export default function SaveAvatarDrawer({
   const autosaveMeta = slotMap.get(0);
 
   return (
-    <div className="console-controls-popover" role="dialog" aria-label="Saves and BYOC Avatar">
+    <div className="console-controls-popover" role="dialog" aria-label="Memory Card and BYOC Avatars">
       <div className="drawer-header-row">
-        <strong>Saves &amp; Universal Avatar (.pxa)</strong>
+        <strong>Memory Card (.pxa) &amp; Avatars</strong>
         <button
           type="button"
           className="launcher-button secondary compact"
@@ -60,6 +66,38 @@ export default function SaveAvatarDrawer({
           Close
         </button>
       </div>
+
+      {Array.isArray(cardAvatars) && cardAvatars.length > 0 && (
+        <div className="save-slot-list" aria-label="Memory Card Avatar Slots">
+          {cardAvatars.map(av => {
+            const isActive = av.id === activeAvatarId;
+            return (
+              <div key={av.id} className="save-slot-row">
+                <div className="save-slot-meta">
+                  <div className="save-slot-title">
+                    {av.name || av.id}
+                    {isActive ? ' · Active' : ''}
+                  </div>
+                  <div className="save-slot-time">
+                    {av.persona ? `${av.persona} · ` : ''}Lv. {av.progression?.level || 1}
+                  </div>
+                </div>
+                <div className="save-slot-actions">
+                  {!isActive && onSelectAvatar && (
+                    <button
+                      type="button"
+                      className="launcher-button secondary compact"
+                      onClick={() => onSelectAvatar(av.id)}
+                    >
+                      Use
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {autosaveMeta && (
         <div className="save-slot-row save-slot-autosave" data-testid="autosave-slot-0">
@@ -225,11 +263,27 @@ export default function SaveAvatarDrawer({
           className="launcher-button secondary compact"
           onClick={onTriggerAvatarPicker}
         >
-          Load .pxa Avatar
+          Load .pxa Card
         </button>
-        {activeAvatarName && (
-          <button type="button" className="launcher-button compact" onClick={onExportPxa}>
-            Export Updated .pxa
+        <button type="button" className="launcher-button compact" onClick={onExportPxa}>
+          {activeAvatarName ? 'Export .pxa Card' : 'Export Saves (.pxa)'}
+        </button>
+        {accountSignedIn && onPushCloudCard && (
+          <button
+            type="button"
+            className="launcher-button secondary compact"
+            onClick={onPushCloudCard}
+          >
+            Sync to Cloud
+          </button>
+        )}
+        {accountSignedIn && onPullCloudCard && (
+          <button
+            type="button"
+            className="launcher-button secondary compact"
+            onClick={onPullCloudCard}
+          >
+            Pull Cloud Card
           </button>
         )}
       </div>
@@ -242,11 +296,17 @@ SaveAvatarDrawer.propTypes = {
   slots: PropTypes.arrayOf(PropTypes.object),
   maxSlots: PropTypes.number,
   activeAvatarName: PropTypes.string,
+  cardAvatars: PropTypes.arrayOf(PropTypes.object),
+  activeAvatarId: PropTypes.string,
+  accountSignedIn: PropTypes.bool,
   saveNotice: PropTypes.string,
   onSaveSlot: PropTypes.func.isRequired,
   onLoadSlot: PropTypes.func.isRequired,
   onDeleteSlot: PropTypes.func.isRequired,
+  onSelectAvatar: PropTypes.func,
   onTriggerAvatarPicker: PropTypes.func.isRequired,
   onExportPxa: PropTypes.func.isRequired,
+  onPushCloudCard: PropTypes.func,
+  onPullCloudCard: PropTypes.func,
   onClose: PropTypes.func.isRequired,
 };

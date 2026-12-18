@@ -13,6 +13,7 @@
 
 import Utils from '../utils/index.js';
 import Database from './database/index.js';
+import ContentDatabase from './content/ContentDatabase.js';
 import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
 import StateRegistry from './store/StateRegistry.js';
@@ -27,7 +28,9 @@ import CutsceneManager from './cutscene/CutsceneManager.js';
 import ModeManager from './mode/ModeManager.js'; // Import ModeManager
 import InputManager from './input/InputManager.js'; // Import InputManager
 import NetworkManager from './net/NetworkManager.js';
+import JSZip from 'jszip';
 import SaveManager from './persistence/SaveManager.js';
+import ReplayManager from './persistence/ReplayManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
 import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
@@ -118,6 +121,9 @@ export default class GLEngine {
     /** @type {Database} */
     this.database = this.context.registerService('database', new Database());
 
+    /** @type {ContentDatabase} Read-only authored game data tables + mod overlays */
+    this.contentDatabase = this.context.registerService('contentDatabase', new ContentDatabase());
+
     /** @type {UnitDatabase} */
     this.unitDatabase = this.context.registerService('unitDatabase', new UnitDatabase());
 
@@ -159,6 +165,9 @@ export default class GLEngine {
     /** @type {SaveManager} */
     this.saveManager = this.context.registerService('saves', new SaveManager(this));
 
+    /** @type {ReplayManager} Deterministic input replay & Daily Challenge RNG */
+    this.replayManager = this.context.registerService('replays', new ReplayManager(this));
+
     /** @type {TrophyManager} */
     this.trophyManager = this.context.registerService('trophies', new TrophyManager(this));
 
@@ -177,11 +186,12 @@ export default class GLEngine {
     /** @type {LocalizationManager} Standard `locales/<lang>.json` string tables */
     this.localization = this.context.registerService('localization', new LocalizationManager(this));
 
-    /** @type {AvatarBundleManager} Portable `.pxa` Universal Avatar (BYOC) manager */
+    /** @type {AvatarBundleManager} Portable `.pxa` Memory Card & BYOC Avatar manager */
     this.avatarBundleManager = this.context.registerService(
       'avatars',
       new AvatarBundleManager(this)
     );
+    this.memoryCard = this.avatarBundleManager;
 
     /** @type {PixelVfxOverlayRenderer} Dual-buffer pixel-art VFX & transition overlay renderer */
     this.pixelVfxRenderer = this.context.registerService(
@@ -318,15 +328,13 @@ export default class GLEngine {
   }
 
   /**
-   * Loads a portable `.pxa` Universal Avatar (BYOC), projects it against the
-   * active spritz manifest policy, and applies its appearance, stats, inventory,
-   * and per-world flags to the active world & store.
-   * @param {Uint8Array|ArrayBuffer} bytes
+   * Projects the currently active `.pxa` Avatar Slot onto the active world,
+   * updating `AvatarManager`, `CharacterManager`, `Store` flags, and the live
+   * rendered player `Sprite` (including `.pxa` binary overlay & portrait textures).
    * @param {{ universeId?: string, worldId?: string }} [context]
-   * @returns {Promise<{ loaded: any, projection: any }>}
+   * @returns {Promise<object>}
    */
-  async loadByocAvatar(bytes, context = {}) {
-    const loaded = await this.avatarBundleManager.loadFromBytes(bytes);
+  async applyActiveByocToWorld(context = {}) {
     const manifest = this.spritz?.manifest || { byoc: { enabled: true, policy: 'base-only' } };
     const projection = this.avatarBundleManager.projectForGame(manifest, context);
     if (projection?.compatible && projection.character) {
@@ -337,8 +345,14 @@ export default class GLEngine {
         }
       }
       const world = this.spritz?.world;
-      if (world?.characters?.createCharacter) {
-        const sheet = world.characters.createCharacter({
+      let alreadyBoundSprite = null;
+      if (world?.avatarManager?.applyByocAvatar) {
+        await world.avatarManager.applyByocAvatar(projChar);
+        alreadyBoundSprite = world.avatarManager.avatar || null;
+      }
+      let sheet = world?.characters?.getCharacter?.(projChar.id) || null;
+      if (!sheet && world?.characters?.createCharacter) {
+        sheet = world.characters.createCharacter({
           id: projChar.id,
           name: projChar.name,
           level: projChar.level,
@@ -348,20 +362,101 @@ export default class GLEngine {
           inventory: projChar.inventory,
           skills: projChar.skills,
           appearance: projChar.appearance,
+          portraitSrc: projChar.portraitSrc,
+          rigProfile: projChar.rigProfile,
         });
-        const avatarSprite = world.avatarManager?.avatar || world.currentZone?.avatar;
-        if (avatarSprite && typeof world.characters.bindSprite === 'function') {
-          world.characters.bindSprite(sheet.id, avatarSprite);
+      }
+      // Bind and sync to the REAL live rendered Sprite in the active zone
+      const liveSprites = [
+        world?.currentZone?.avatar,
+        world?.avatar,
+        world?.avatarManager?.avatar,
+      ].filter(Boolean);
+      const seen = new Set();
+      for (const sprite of liveSprites) {
+        if (seen.has(sprite)) continue;
+        seen.add(sprite);
+        sprite.characterId = projChar.id;
+        sprite.displayName = projChar.name;
+        if (sprite !== alreadyBoundSprite) {
+          if (sheet && typeof world?.characters?.bindSprite === 'function') {
+            await world.characters.bindSprite(sheet.id, sprite);
+          } else if (sheet && typeof sheet.syncToSprite === 'function') {
+            await sheet.syncToSprite(sprite);
+          }
+        }
+        // Load .pxa portrait texture directly onto the live sprite if present
+        if (
+          projChar.portraitSrc &&
+          this.resourceManager?.loadTextureFromZip &&
+          this.avatarBundleManager?.assets?.has(projChar.portraitSrc)
+        ) {
+          const pBytes = this.avatarBundleManager.assets.get(projChar.portraitSrc);
+          const pKey = `pxa:${projChar.id}:${projChar.portraitSrc}`;
+          sprite.portrait = await this.resourceManager.loadTextureFromZip(pKey, {
+            file: () => ({
+              async: async () =>
+                pBytes.buffer.slice(pBytes.byteOffset, pBytes.byteOffset + pBytes.byteLength),
+            }),
+          });
         }
       }
       this._callbackManager?.emit?.('byoc:loaded', {
-        avatarId: loaded.avatarDoc.id,
-        name: loaded.avatarDoc.name,
+        avatarId: this.avatarBundleManager.avatarDoc?.id || projChar.id,
+        name: projChar.name,
         mode: projection.mode,
         policy: projection.policy,
       });
     }
+    return projection;
+  }
+
+  /**
+   * Loads a portable `.pxa` Memory Card / Universal Avatar (BYOC), projects it
+   * against the active spritz manifest policy, and applies its appearance, stats,
+   * inventory, and per-world flags to the active world & live rendered sprite.
+   * @param {Uint8Array|ArrayBuffer} bytes
+   * @param {{ universeId?: string, worldId?: string }} [context]
+   * @returns {Promise<{ loaded: any, projection: any }>}
+   */
+  async loadByocAvatar(bytes, context = {}) {
+    const loaded = await this.avatarBundleManager.loadFromBytes(bytes);
+    const projection = await this.applyActiveByocToWorld(context);
     return { loaded, projection };
+  }
+
+  /**
+   * Mounts a layered `.pxpack` mod or remix archive over the active cartridge's
+   * `ContentDatabase`, respecting `manifest.modding.allowMods` policy.
+   * @param {Uint8Array|ArrayBuffer|object} zipOrBytes - Raw `.pxpack` bytes or JSZip instance.
+   * @param {string} [modId='mod'] - Identifier for overlay lineage.
+   * @returns {Promise<{ ok: boolean, overlayId: string, overlays: string[], reason?: string }>} 
+   */
+  async mountModOverlay(zipOrBytes, modId = 'mod') {
+    const manifest = this.spritz?.manifest || {};
+    if (manifest?.modding?.allowMods === false) {
+      return {
+        ok: false,
+        overlayId: modId,
+        overlays: [...(this.contentDatabase?.appliedOverlays || [])],
+        reason: 'This cartridge has disabled runtime mod overlays (manifest.modding.allowMods = false).',
+      };
+    }
+    const zip =
+      zipOrBytes && typeof zipOrBytes.file === 'function'
+        ? zipOrBytes
+        : await JSZip.loadAsync(zipOrBytes);
+    await this.contentDatabase.loadOverlayFromZip(zip, modId);
+    this.contentDatabase.hydrateEngine(this, this.spritz?.world || null);
+    this._callbackManager?.emit?.('mod:mounted', {
+      overlayId: modId,
+      overlays: [...this.contentDatabase.appliedOverlays],
+    });
+    return {
+      ok: true,
+      overlayId: modId,
+      overlays: [...this.contentDatabase.appliedOverlays],
+    };
   }
 
   /**
@@ -991,10 +1086,12 @@ export default class GLEngine {
     this._callbackManager?.clear?.();
     this._scriptEventListeners?.clear?.();
     this.saveManager?.dispose?.();
+    this.replayManager?.stop?.();
     if (this.trophyManager?._syncTimer) {
       clearTimeout(this.trophyManager._syncTimer);
       this.trophyManager._syncTimer = null;
     }
+    this.contentDatabase?.clear?.();
     this.stateRegistry?.clear?.();
     this.avatarBundleManager?.clear?.();
     this._worldMerger = null;

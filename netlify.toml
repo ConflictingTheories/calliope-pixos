@@ -7,8 +7,8 @@
   publish = "packages/website/dist"
 
 [build.environment]
-  # Ensure a modern Node version is used on Netlify build image
-  NODE_VERSION = "20"
+  # Node 22 LTS (required for server node:sqlite support and modern runtime parity)
+  NODE_VERSION = "22"
 
 [[redirects]]
   from = "/docs"

@@ -5,11 +5,27 @@
   "formatVersion": "1.2.0",
   "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
   "author": "PixoSpritz",
-  "initialZones": ["sunlit_keep"],
-  "maps": ["sunlit_keep", "sky_spire"],
-  "modes": ["platformer"],
-  "tilesets": ["skyward"],
-  "sprites": ["hero", "lyra_npc", "iron_sentinel", "chest", "sundial", "portal_arch"],
+  "initialZones": [
+    "sunlit_keep"
+  ],
+  "maps": [
+    "sunlit_keep",
+    "sky_spire"
+  ],
+  "modes": [
+    "platformer"
+  ],
+  "tilesets": [
+    "skyward"
+  ],
+  "sprites": [
+    "hero",
+    "lyra_npc",
+    "iron_sentinel",
+    "chest",
+    "sundial",
+    "portal_arch"
+  ],
   "models": [
     "models/coin-gold.obj",
     "models/jewel.obj",
@@ -84,7 +100,10 @@
     "preset": "cobalt-filigree"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
@@ -108,7 +127,9 @@
   "byoc": {
     "enabled": true,
     "policy": "universe",
-    "allowedUniverses": ["pixospritz-festival"],
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
     "allowCrossWorldWardrobe": true,
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
@@ -144,7 +165,11 @@
     },
     "pause": {
       "title": "CITADEL PAUSE",
-      "items": ["Resume", "Relic Tracker", "Controls"]
+      "items": [
+        "Resume",
+        "Relic Tracker",
+        "Controls"
+      ]
     }
   },
   "characters": [
@@ -158,7 +183,10 @@
     "items": "data/items.json",
     "statuses": "data/statuses.json"
   },
-  "vfx": ["vfx/sky_slash.vfx.json", "vfx/sun_relic_burst.vfx.json"],
+  "vfx": [
+    "vfx/sky_slash.vfx.json",
+    "vfx/sun_relic_burst.vfx.json"
+  ],
   "trophies": [
     {
       "id": "sky_relic",
@@ -182,5 +210,13 @@
     "Combo": "J / F (Air Plunge)",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Jak & Daxter · Sly Cooper 2 · Prince of Persia · Ratchet & Clank"
+  "aestheticLineage": "Jak & Daxter \u00b7 Sly Cooper 2 \u00b7 Prince of Persia \u00b7 Ratchet & Clank",
+  "id": "skyward-citadel",
+  "universe": {
+    "id": "pixospritz-festival",
+    "name": "PixoSpritz Shared Universe"
+  },
+  "modding": {
+    "allowMods": true
+  }
 }

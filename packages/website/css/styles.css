@@ -1,6 +1,12 @@
 /* ==========================================================================
  * PixoSpritz Website — Lantern & Cartridge Design System
  * Zero external frameworks. Shared tokens synced from @pixospritz/tokens.
+ *
+ * Site-wide accent policy (calm mode):
+ * - One primary accent (teal) for every interactive signal: buttons, links,
+ *   eyebrows, active states, badges.
+ * - Ember/gold token rules are intentionally retired; keep legacy class names
+ *   working by mapping them to the single accent so markup can lag behind.
  * ========================================================================== */
 
 @import './tokens.css';
@@ -13,12 +19,12 @@
   --bg-elevated: #1c2233;
   --bg-hover: #232a3e;
 
-  /* Brand accents */
-  --ember: var(--px-ember);
-  --ember-bright: var(--px-ember-bright);
-  --ember-dim: rgba(249, 115, 22, 0.14);
-  --gold: var(--px-gold);
-  --gold-dim: rgba(245, 185, 66, 0.14);
+  /* Brand accents — single-accent policy: ember/gold aliases fold into teal */
+  --ember: var(--px-brand-secondary);
+  --ember-bright: #6ee7df;
+  --ember-dim: rgba(78, 205, 196, 0.14);
+  --gold: var(--px-brand-secondary);
+  --gold-dim: rgba(78, 205, 196, 0.14);
   --teal: var(--px-brand-secondary);
   --teal-bright: #6ee7df;
   --teal-dim: rgba(78, 205, 196, 0.14);
@@ -68,9 +74,11 @@ body {
   line-height: 1.62;
   color: var(--text-primary);
   background-color: var(--bg-ink);
-  background-image:
-    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(249, 115, 22, 0.09), transparent 65%),
-    radial-gradient(ellipse 55% 35% at 88% 12%, rgba(78, 205, 196, 0.07), transparent 60%);
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% -12%,
+    rgba(78, 205, 196, 0.08),
+    transparent 65%
+  );
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -172,11 +180,11 @@ pre code {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: linear-gradient(135deg, var(--ember), var(--gold));
+  background: linear-gradient(135deg, var(--teal), #38b2ac);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 10px rgba(249, 115, 22, 0.35);
+  box-shadow: 0 2px 10px rgba(78, 205, 196, 0.3);
 }
 
 .brand__mark svg {
@@ -281,15 +289,15 @@ pre code {
 }
 
 .btn-primary {
-  background: var(--ember);
+  background: var(--teal);
   color: #0b0d13;
-  border-color: var(--ember);
-  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.28);
+  border-color: var(--teal);
+  box-shadow: 0 4px 16px rgba(78, 205, 196, 0.22);
 }
 
 .btn-primary:hover {
-  background: var(--ember-bright);
-  border-color: var(--ember-bright);
+  background: var(--teal-bright);
+  border-color: var(--teal-bright);
   color: #0b0d13;
   transform: translateY(-1px);
 }
@@ -375,7 +383,7 @@ pre code {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ember-bright);
+  color: var(--teal);
   margin-bottom: 10px;
 }
 
@@ -384,7 +392,7 @@ pre code {
 }
 
 .eyebrow--gold {
-  color: var(--gold);
+  color: var(--teal);
 }
 
 .section-title {
@@ -428,7 +436,7 @@ pre code {
 
 .hero__title em {
   font-style: normal;
-  color: var(--ember-bright);
+  color: var(--teal-bright);
 }
 
 .hero__lead {
@@ -641,8 +649,8 @@ pre code {
 }
 
 .cartridge-switcher__btn.is-active {
-  border-color: var(--ember);
-  background: var(--ember-dim);
+  border-color: var(--teal);
+  background: var(--teal-dim);
   color: var(--text-primary);
 }
 
@@ -664,9 +672,9 @@ pre code {
 }
 
 .badge--ember {
-  background: var(--ember-dim);
-  border-color: rgba(249, 115, 22, 0.32);
-  color: var(--ember-bright);
+  background: var(--teal-dim);
+  border-color: rgba(78, 205, 196, 0.32);
+  color: var(--teal-bright);
 }
 
 .badge--teal {
@@ -676,9 +684,9 @@ pre code {
 }
 
 .badge--gold {
-  background: var(--gold-dim);
-  border-color: rgba(245, 185, 66, 0.32);
-  color: var(--gold);
+  background: var(--teal-dim);
+  border-color: rgba(78, 205, 196, 0.32);
+  color: var(--teal-bright);
 }
 
 .tag-row {
@@ -736,7 +744,7 @@ pre code {
   margin-bottom: 14px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-default);
-  color: var(--ember-bright);
+  color: var(--teal-bright);
 }
 
 .pillar-card__icon--teal {
@@ -744,7 +752,7 @@ pre code {
 }
 
 .pillar-card__icon--gold {
-  color: var(--gold);
+  color: var(--teal);
 }
 
 .pillar-card h3 {
@@ -810,7 +818,7 @@ pre code {
 }
 
 .catalog-card--featured {
-  border-color: rgba(249, 115, 22, 0.28);
+  border-color: rgba(78, 205, 196, 0.32);
 }
 
 .catalog-card__media {
@@ -922,7 +930,7 @@ pre code {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--gold);
+  color: var(--teal);
   padding-top: 2px;
 }
 
@@ -1009,7 +1017,7 @@ pre code {
 }
 
 .tok-kw {
-  color: #f97316;
+  color: #6ee7df;
   font-weight: 600;
 }
 
@@ -1018,7 +1026,7 @@ pre code {
 }
 
 .tok-str {
-  color: #f5b942;
+  color: #a8b3c9;
 }
 
 .tok-com {
@@ -1035,7 +1043,7 @@ pre code {
   padding: 32px;
   border-radius: var(--radius-lg);
   background:
-    linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(78, 205, 196, 0.06)), var(--bg-surface);
+    linear-gradient(135deg, rgba(78, 205, 196, 0.08), rgba(78, 205, 196, 0.03)), var(--bg-surface);
   border: 1px solid var(--border-default);
 }
 
@@ -1114,7 +1122,7 @@ pre code {
 
 .faq-item[open] summary::after {
   content: '−';
-  color: var(--ember-bright);
+  color: var(--teal-bright);
 }
 
 .faq-item p {
@@ -1217,9 +1225,9 @@ pre code {
 }
 
 .filter-pill.is-active {
-  background: var(--ember-dim);
-  border-color: var(--ember);
-  color: var(--ember-bright);
+  background: var(--teal-dim);
+  border-color: var(--teal);
+  color: var(--teal-bright);
 }
 
 .notice-bar {
@@ -1391,7 +1399,7 @@ pre code {
 .form-status {
   margin: 0;
   font-size: 0.84rem;
-  color: var(--ember-bright);
+  color: var(--px-error);
   min-height: 1.2em;
 }
 
@@ -1529,8 +1537,8 @@ pre code {
 .docs-prose blockquote {
   margin: 16px 0;
   padding: 12px 16px;
-  border-left: 3px solid var(--ember);
-  background: rgba(249, 115, 22, 0.06);
+  border-left: 3px solid var(--teal);
+  background: rgba(78, 205, 196, 0.06);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   color: var(--text-secondary);
 }

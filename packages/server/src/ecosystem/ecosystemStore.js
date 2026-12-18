@@ -109,6 +109,9 @@ export class EcosystemStore {
     this.orders = new Map();
     this.downloadTokens = new Map();
     this.universes = new Map();
+    this.cloudSaves = new Map();
+    this.memoryCards = new Map();
+    this.challengeRuns = new Map();
     this.announcements = [...DEFAULT_ANNOUNCEMENTS];
     this.tutorials = [...DEFAULT_TUTORIALS];
 
@@ -152,6 +155,25 @@ export class EcosystemStore {
         id TEXT PRIMARY KEY,
         data TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS cloud_saves (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        game_id TEXT NOT NULL,
+        slot_id TEXT NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS memory_cards (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        card_id TEXT NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS challenge_runs (
+        id TEXT PRIMARY KEY,
+        challenge_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        data TEXT NOT NULL
+      );
     `);
 
     const loadRows = table => this._db.prepare(`SELECT data FROM ${table}`).all();
@@ -160,6 +182,9 @@ export class EcosystemStore {
     const dbOrders = loadRows('orders');
     const dbTokens = loadRows('download_tokens');
     const dbUniverses = loadRows('universes');
+    const dbCloudSaves = loadRows('cloud_saves');
+    const dbMemoryCards = loadRows('memory_cards');
+    const dbChallengeRuns = loadRows('challenge_runs');
 
     const hydrateTable = (rows, targetMap, keyField, tableName) => {
       for (const row of rows) {
@@ -181,6 +206,9 @@ export class EcosystemStore {
     hydrateTable(dbOrders, this.orders, 'id', 'orders');
     hydrateTable(dbTokens, this.downloadTokens, 'token', 'download_tokens');
     hydrateTable(dbUniverses, this.universes, 'id', 'universes');
+    hydrateTable(dbCloudSaves, this.cloudSaves, 'id', 'cloud_saves');
+    hydrateTable(dbMemoryCards, this.memoryCards, 'id', 'memory_cards');
+    hydrateTable(dbChallengeRuns, this.challengeRuns, 'id', 'challenge_runs');
 
     // Ensure seeded defaults are persisted on first boot
     this._runSqliteTransaction(() => {
@@ -279,6 +307,45 @@ export class EcosystemStore {
   }
 
   /**
+   * Handles upsert sqlite cloud save.
+   * @param {Record<string, any>} save - Cloud save record.
+   */
+  _upsertSqliteCloudSave(save) {
+    if (!this._db || !save) return;
+    this._db
+      .prepare(
+        'INSERT OR REPLACE INTO cloud_saves (id, user_id, game_id, slot_id, data) VALUES (?, ?, ?, ?, ?)'
+      )
+      .run(save.id, save.userId, save.gameId, save.slotId, JSON.stringify(save));
+  }
+
+  /**
+   * Handles upsert sqlite memory card.
+   * @param {Record<string, any>} card - Memory card record.
+   */
+  _upsertSqliteMemoryCard(card) {
+    if (!this._db || !card) return;
+    this._db
+      .prepare(
+        'INSERT OR REPLACE INTO memory_cards (id, user_id, card_id, data) VALUES (?, ?, ?, ?)'
+      )
+      .run(card.id, card.userId, card.cardId, JSON.stringify(card));
+  }
+
+  /**
+   * Handles upsert sqlite challenge run.
+   * @param {Record<string, any>} run - Challenge run record.
+   */
+  _upsertSqliteChallengeRun(run) {
+    if (!this._db || !run) return;
+    this._db
+      .prepare(
+        'INSERT OR REPLACE INTO challenge_runs (id, challenge_id, user_id, data) VALUES (?, ?, ?, ?)'
+      )
+      .run(run.id, run.challengeId, run.userId, JSON.stringify(run));
+  }
+
+  /**
    * Closes and cleans up resources.
    */
   close() {
@@ -339,6 +406,15 @@ export class EcosystemStore {
       if (Array.isArray(raw.universes)) {
         for (const u of raw.universes) this.universes.set(u.id, u);
       }
+      if (Array.isArray(raw.cloudSaves)) {
+        for (const s of raw.cloudSaves) this.cloudSaves.set(s.id, s);
+      }
+      if (Array.isArray(raw.memoryCards)) {
+        for (const c of raw.memoryCards) this.memoryCards.set(c.id, c);
+      }
+      if (Array.isArray(raw.challengeRuns)) {
+        for (const r of raw.challengeRuns) this.challengeRuns.set(r.id, r);
+      }
     } catch (err) {
       console.warn('[EcosystemStore] Failed to load persisted state:', err.message);
     }
@@ -356,13 +432,17 @@ export class EcosystemStore {
         for (const order of this.orders.values()) this._upsertSqliteOrder(order);
         for (const tok of this.downloadTokens.values()) this._upsertSqliteToken(tok);
         for (const uni of this.universes.values()) this._upsertSqliteUniverse(uni);
+        for (const save of this.cloudSaves.values()) this._upsertSqliteCloudSave(save);
+        for (const card of this.memoryCards.values()) this._upsertSqliteMemoryCard(card);
+        for (const run of this.challengeRuns.values()) this._upsertSqliteChallengeRun(run);
       });
       return;
     }
     try {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      const tmpPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
       fs.writeFileSync(
-        this.filePath,
+        tmpPath,
         JSON.stringify(
           {
             users: [...this.users.values()],
@@ -370,11 +450,15 @@ export class EcosystemStore {
             orders: [...this.orders.values()],
             downloadTokens: [...this.downloadTokens.values()],
             universes: [...this.universes.values()],
+            cloudSaves: [...this.cloudSaves.values()],
+            memoryCards: [...this.memoryCards.values()],
+            challengeRuns: [...this.challengeRuns.values()],
           },
           null,
           2
         )
       );
+      fs.renameSync(tmpPath, this.filePath);
     } catch (err) {
       console.warn('[EcosystemStore] Failed to persist state:', err.message);
     }
@@ -440,6 +524,9 @@ export class EcosystemStore {
     }
     if (!password || String(password).length < 6) {
       throw httpError(400, 'Password must be at least 6 characters.');
+    }
+    if (String(password).length > 128) {
+      throw httpError(400, 'Password must be 128 characters or fewer.');
     }
     for (const existing of this.users.values()) {
       if (existing.email === cleanEmail) {
@@ -1267,6 +1354,420 @@ export class EcosystemStore {
    */
   listTutorials() {
     return this.tutorials;
+  }
+
+  /**
+   * Changes an authenticated user's password after verifying the current password.
+   * @param {string} userId - User ID.
+   * @param {{ currentPassword?: string, newPassword?: string }} [input] - Password payload.
+   * @returns {{ ok: boolean }}
+   */
+  changePassword(userId, { currentPassword, newPassword } = {}) {
+    const user = this.users.get(userId);
+    if (!user) throw httpError(404, 'Account not found.');
+    if (!verifyPassword(currentPassword, user.passwordHash)) {
+      throw httpError(403, 'Current password is incorrect.');
+    }
+    const next = String(newPassword || '');
+    if (next.length < 6) {
+      throw httpError(400, 'New password must be at least 6 characters.');
+    }
+    if (next.length > 128) {
+      throw httpError(400, 'New password must be 128 characters or fewer.');
+    }
+    user.passwordHash = hashPassword(next);
+    user.passwordUpdatedAt = new Date().toISOString();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteUser(user));
+    } else {
+      this._persist();
+    }
+    return { ok: true };
+  }
+
+  /**
+   * Exports all stored data belonging to a user (GDPR-style portability).
+   * @param {string} userId - User ID.
+   * @returns {Record<string, any>}
+   */
+  exportUserData(userId) {
+    const user = this.users.get(userId);
+    if (!user) throw httpError(404, 'Account not found.');
+    return {
+      exportedAt: new Date().toISOString(),
+      profile: this._sanitizeUser(user),
+      listings: [...this.catalog.values()].filter(i => i.creatorId === userId),
+      orders: [...this.orders.values()].filter(o => o.userId === userId),
+      cloudSaves: [...this.cloudSaves.values()].filter(s => s.userId === userId),
+      memoryCards: this.listMemoryCards(userId),
+    };
+  }
+
+  /**
+   * Permanently deletes a user account, its cloud saves, memory cards, and revokes its download tokens.
+   * @param {string} userId - User ID.
+   * @returns {{ ok: boolean, deletedUserId: string, deletedCloudSaves: number, deletedMemoryCards: number }}
+   */
+  deleteAccount(userId) {
+    const user = this.users.get(userId);
+    if (!user) throw httpError(404, 'Account not found.');
+    this.users.delete(userId);
+
+    const removedSaveIds = [];
+    for (const [id, save] of this.cloudSaves) {
+      if (save.userId === userId) {
+        this.cloudSaves.delete(id);
+        removedSaveIds.push(id);
+      }
+    }
+
+    const removedCardIds = [];
+    for (const [id, card] of this.memoryCards) {
+      if (card.userId === userId) {
+        this.memoryCards.delete(id);
+        removedCardIds.push(id);
+      }
+    }
+
+    const updatedTokens = [];
+    const now = new Date().toISOString();
+    for (const tok of this.downloadTokens.values()) {
+      if (tok.ownerUserId === userId) {
+        tok.revoked = true;
+        tok.revokedAt = now;
+        updatedTokens.push(tok);
+      }
+    }
+
+    if (this._db) {
+      this._runSqliteTransaction(() => {
+        this._db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+        this._db.prepare('DELETE FROM cloud_saves WHERE user_id = ?').run(userId);
+        this._db.prepare('DELETE FROM memory_cards WHERE user_id = ?').run(userId);
+        for (const tok of updatedTokens) this._upsertSqliteToken(tok);
+      });
+    } else {
+      this._persist();
+    }
+    return {
+      ok: true,
+      deletedUserId: userId,
+      deletedCloudSaves: removedSaveIds.length,
+      deletedMemoryCards: removedCardIds.length,
+    };
+  }
+
+  /**
+   * Builds a stable composite key for a cloud save slot.
+   * @param {string} userId - User ID.
+   * @param {string} gameId - Game ID.
+   * @param {string} slotId - Slot ID.
+   * @returns {string}
+   */
+  _cloudSaveKey(userId, gameId, slotId) {
+    const cleanGame = String(gameId || '').trim().slice(0, 80);
+    const cleanSlot = String(slotId || '').trim().slice(0, 64);
+    if (!cleanGame || !cleanSlot) {
+      throw httpError(400, 'Both gameId and slotId are required.');
+    }
+    return `${userId}:${cleanGame}:${cleanSlot}`;
+  }
+
+  /**
+   * Stores or updates a cloud save slot for an authenticated user.
+   * @param {string} userId - User ID.
+   * @param {string} gameId - Game ID.
+   * @param {string} slotId - Slot ID.
+   * @param {any} data - Save payload.
+   * @returns {Record<string, any>}
+   */
+  putCloudSave(userId, gameId, slotId, data) {
+    if (!this.users.has(userId)) throw httpError(404, 'Account not found.');
+    const id = this._cloudSaveKey(userId, gameId, slotId);
+    const serialized = JSON.stringify(data ?? {});
+    if (serialized.length > 512 * 1024) {
+      throw httpError(413, 'Cloud save payload exceeds 512KB limit.');
+    }
+    const record = {
+      id,
+      userId,
+      gameId: String(gameId).trim().slice(0, 80),
+      slotId: String(slotId).trim().slice(0, 64),
+      data: data ?? {},
+      bytes: serialized.length,
+      updatedAt: new Date().toISOString(),
+    };
+    this.cloudSaves.set(id, record);
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteCloudSave(record));
+    } else {
+      this._persist();
+    }
+    return record;
+  }
+
+  /**
+   * Lists cloud save metadata for a user and game.
+   * @param {string} userId - User ID.
+   * @param {string} gameId - Game ID.
+   * @returns {Array<Record<string, any>>}
+   */
+  listCloudSaves(userId, gameId) {
+    const cleanGame = String(gameId || '').trim();
+    return [...this.cloudSaves.values()]
+      .filter(s => s.userId === userId && s.gameId === cleanGame)
+      .map(({ id, gameId: gid, slotId, bytes, updatedAt }) => ({
+        id,
+        gameId: gid,
+        slotId,
+        bytes,
+        updatedAt,
+      }));
+  }
+
+  /**
+   * Retrieves a single cloud save slot for a user.
+   * @param {string} userId - User ID.
+   * @param {string} gameId - Game ID.
+   * @param {string} slotId - Slot ID.
+   * @returns {Record<string, any>|null}
+   */
+  getCloudSave(userId, gameId, slotId) {
+    const id = this._cloudSaveKey(userId, gameId, slotId);
+    return this.cloudSaves.get(id) || null;
+  }
+
+  /**
+   * Deletes a cloud save slot for a user.
+   * @param {string} userId - User ID.
+   * @param {string} gameId - Game ID.
+   * @param {string} slotId - Slot ID.
+   * @returns {{ ok: boolean, deleted: boolean }}
+   */
+  deleteCloudSave(userId, gameId, slotId) {
+    const id = this._cloudSaveKey(userId, gameId, slotId);
+    const existed = this.cloudSaves.delete(id);
+    if (existed) {
+      if (this._db) {
+        this._runSqliteTransaction(() => {
+          this._db.prepare('DELETE FROM cloud_saves WHERE id = ?').run(id);
+        });
+      } else {
+        this._persist();
+      }
+    }
+    return { ok: true, deleted: existed };
+  }
+
+  /**
+   * Builds a stable composite key for a cloud `.pxa` Memory Card.
+   * @param {string} userId
+   * @param {string} cardId
+   * @returns {string}
+   */
+  _memoryCardKey(userId, cardId) {
+    const clean = String(cardId || '').trim().replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64);
+    if (!clean) throw httpError(400, 'cardId is required.');
+    return `${userId}:${clean}`;
+  }
+
+  /**
+   * Stores or updates a `.pxa` Memory Card ZIP archive for an authenticated user.
+   * @param {string} userId
+   * @param {string} cardId
+   * @param {Buffer|Uint8Array} buffer
+   * @param {Record<string, any>} [meta]
+   * @returns {Record<string, any>}
+   */
+  putMemoryCard(userId, cardId, buffer, meta = {}) {
+    if (!this.users.has(userId)) throw httpError(404, 'Account not found.');
+    const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
+    if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+      throw httpError(400, 'Invalid .pxa Memory Card archive (expected ZIP payload).');
+    }
+    if (buf.length > 4 * 1024 * 1024) {
+      throw httpError(413, 'Memory Card exceeds 4MB cloud sync limit.');
+    }
+    const id = this._memoryCardKey(userId, cardId);
+    const cleanCardId = id.slice(userId.length + 1);
+    const record = {
+      id,
+      userId,
+      cardId: cleanCardId,
+      name: String(meta.name || cleanCardId).slice(0, 64),
+      activeAvatarId: meta.activeAvatarId ? String(meta.activeAvatarId).slice(0, 64) : null,
+      avatarCount: Math.max(0, Number(meta.avatarCount) || 0),
+      saveCount: Math.max(0, Number(meta.saveCount) || 0),
+      bytes: buf.length,
+      updatedAt: new Date().toISOString(),
+      dataBase64: buf.toString('base64'),
+    };
+    this.memoryCards.set(id, record);
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteMemoryCard(record));
+    } else {
+      this._persist();
+    }
+    return {
+      id: record.id,
+      userId: record.userId,
+      cardId: record.cardId,
+      name: record.name,
+      activeAvatarId: record.activeAvatarId,
+      avatarCount: record.avatarCount,
+      saveCount: record.saveCount,
+      bytes: record.bytes,
+      updatedAt: record.updatedAt,
+    };
+  }
+
+  /**
+   * Lists `.pxa` Memory Card summaries for an authenticated user.
+   * @param {string} userId
+   * @returns {Array<Record<string, any>>}
+   */
+  listMemoryCards(userId) {
+    return [...this.memoryCards.values()]
+      .filter(c => c.userId === userId)
+      .map(c => ({
+        id: c.id,
+        userId: c.userId,
+        cardId: c.cardId,
+        name: c.name,
+        activeAvatarId: c.activeAvatarId,
+        avatarCount: c.avatarCount,
+        saveCount: c.saveCount,
+        bytes: c.bytes,
+        updatedAt: c.updatedAt,
+      }));
+  }
+
+  /**
+   * Retrieves a `.pxa` Memory Card including its binary ZIP buffer.
+   * @param {string} userId
+   * @param {string} cardId
+   * @returns {(Record<string, any> & { buffer: Buffer })|null}
+   */
+  getMemoryCard(userId, cardId) {
+    const id = this._memoryCardKey(userId, cardId);
+    const record = this.memoryCards.get(id);
+    if (!record) return null;
+    const { dataBase64, ...summary } = record;
+    return { ...summary, buffer: Buffer.from(dataBase64 || '', 'base64') };
+  }
+
+  /**
+   * Deletes a `.pxa` Memory Card for an authenticated user.
+   * @param {string} userId
+   * @param {string} cardId
+   * @returns {{ ok: boolean, deleted: boolean }}
+   */
+  deleteMemoryCard(userId, cardId) {
+    const id = this._memoryCardKey(userId, cardId);
+    const existed = this.memoryCards.delete(id);
+    if (existed) {
+      if (this._db) {
+        this._runSqliteTransaction(() => {
+          this._db.prepare('DELETE FROM memory_cards WHERE id = ?').run(id);
+        });
+      } else {
+        this._persist();
+      }
+    }
+    return { ok: true, deleted: existed };
+  }
+
+  /**
+   * Derives the deterministic FNV-1a 32-bit Daily Challenge seed and returns the
+   * current top leaderboard for `(gameId, utcDate)`.
+   * @param {string} gameId
+   * @param {string} [utcDate]
+   * @returns {{ challengeId: string, gameId: string, date: string, seed: number, leaderboard: Array<Record<string, any>> }}
+   */
+  getDailyChallenge(gameId, utcDate = new Date().toISOString().slice(0, 10)) {
+    const cleanGame = String(gameId || 'default').trim().slice(0, 80);
+    const cleanDate = String(utcDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const challengeId = `daily:${cleanGame}:${cleanDate}`;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < challengeId.length; i++) {
+      h ^= challengeId.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    const seed = h >>> 0;
+    const leaderboard = [...this.challengeRuns.values()]
+      .filter(r => r.challengeId === challengeId)
+      .sort((a, b) => b.score - a.score || a.durationMs - b.durationMs)
+      .slice(0, 50)
+      .map((r, idx) => ({
+        rank: idx + 1,
+        userId: r.userId,
+        displayName: r.displayName,
+        score: r.score,
+        durationMs: r.durationMs,
+        hasReplay: Boolean(r.replay),
+        submittedAt: r.submittedAt,
+      }));
+    return { challengeId, gameId: cleanGame, date: cleanDate, seed, leaderboard };
+  }
+
+  /**
+   * Submits a Daily Challenge run (keeping the player's highest score / fastest tiebreaker).
+   * @param {string} userId
+   * @param {{ gameId: string, date?: string, score: number, durationMs?: number, replay?: object|null }} input
+   * @returns {{ run: Record<string, any>, rank: number, leaderboard: Array<Record<string, any>> }}
+   */
+  submitChallengeRun(userId, input = {}) {
+    const user = this.users.get(userId);
+    if (!user) throw httpError(404, 'Account not found.');
+    const gameId = String(input.gameId || '').trim().slice(0, 80);
+    if (!gameId) throw httpError(400, 'gameId is required.');
+    const score = Number(input.score);
+    if (!Number.isFinite(score) || score < 0) {
+      throw httpError(400, 'A valid non-negative numeric score is required.');
+    }
+    const durationMs = Math.max(0, Math.round(Number(input.durationMs) || 0));
+    const daily = this.getDailyChallenge(gameId, input.date);
+    const id = `${daily.challengeId}:${userId}`;
+    const existing = this.challengeRuns.get(id);
+    const isBetter =
+      !existing ||
+      score > existing.score ||
+      (score === existing.score && durationMs > 0 && durationMs < existing.durationMs);
+
+    let replay = null;
+    if (input.replay && typeof input.replay === 'object') {
+      const serialized = JSON.stringify(input.replay);
+      if (serialized.length > 256 * 1024) {
+        throw httpError(413, 'Replay payload exceeds 256KB limit.');
+      }
+      replay = input.replay;
+    }
+
+    const record = isBetter
+      ? {
+          id,
+          challengeId: daily.challengeId,
+          gameId,
+          userId,
+          displayName: user.displayName || user.username,
+          score,
+          durationMs,
+          replay,
+          submittedAt: new Date().toISOString(),
+        }
+      : existing;
+
+    if (isBetter) {
+      this.challengeRuns.set(id, record);
+      if (this._db) {
+        this._runSqliteTransaction(() => this._upsertSqliteChallengeRun(record));
+      } else {
+        this._persist();
+      }
+    }
+    const refreshed = this.getDailyChallenge(gameId, daily.date);
+    const rank = refreshed.leaderboard.findIndex(entry => entry.userId === userId) + 1;
+    return { run: record, rank, leaderboard: refreshed.leaderboard };
   }
 }
 

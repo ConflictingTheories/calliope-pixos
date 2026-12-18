@@ -269,9 +269,13 @@ export default class TrophyManager {
    * Handles persist.
    */
   _persist() {
+    const unlockedObj = Object.fromEntries(this.unlocked);
+    if (typeof this.engine?.avatarBundleManager?.putTrophies === 'function') {
+      this.engine.avatarBundleManager.putTrophies(this.gameId, unlockedObj);
+    }
     if (!this.storage) return;
     try {
-      const payload = { unlocked: Object.fromEntries(this.unlocked) };
+      const payload = { unlocked: unlockedObj };
       this.storage.setItem(this._storageKey(), JSON.stringify(payload));
     } catch (e) {
       debug('TrophyManager', `persist failed: ${e.message}`);
@@ -282,6 +286,14 @@ export default class TrophyManager {
    * Loads persisted.
    */
   _loadPersisted() {
+    if (typeof this.engine?.avatarBundleManager?.getTrophies === 'function') {
+      const cardTrophies = this.engine.avatarBundleManager.getTrophies(this.gameId);
+      if (cardTrophies && typeof cardTrophies === 'object') {
+        for (const [id, at] of Object.entries(cardTrophies)) {
+          if (this.definitions.has(id)) this.unlocked.set(id, at);
+        }
+      }
+    }
     if (!this.storage) return;
     try {
       const raw = this.storage.getItem(this._storageKey());
@@ -289,7 +301,7 @@ export default class TrophyManager {
       const payload = JSON.parse(raw);
       if (payload && typeof payload.unlocked === 'object') {
         for (const [id, at] of Object.entries(payload.unlocked)) {
-          if (this.definitions.has(id)) this.unlocked.set(id, at);
+          if (this.definitions.has(id) && !this.unlocked.has(id)) this.unlocked.set(id, at);
         }
       }
     } catch (e) {

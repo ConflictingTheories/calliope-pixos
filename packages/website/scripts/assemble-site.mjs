@@ -24,6 +24,13 @@ const distDir = resolve(websiteRoot, 'dist');
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(distDir, { recursive: true });
 
+// Keep website/css/tokens.css synchronized from the canonical @pixospritz/tokens package
+const canonicalTokensSrc = resolve(repoRoot, 'packages', 'tokens', 'tokens.css');
+if (existsSync(canonicalTokensSrc)) {
+  mkdirSync(resolve(websiteRoot, 'css'), { recursive: true });
+  cpSync(canonicalTokensSrc, resolve(websiteRoot, 'css', 'tokens.css'));
+}
+
 const STATIC_ENTRIES = [
   'index.html',
   'docs.html',

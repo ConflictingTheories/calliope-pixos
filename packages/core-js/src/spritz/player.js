@@ -375,7 +375,12 @@ export default class SpritzPlayer extends DynamicSpritz {
     }
     const world = this.world;
 
-    await this.engine?.stateRegistry?.loadFromZip?.(zipAdapter);
+    if (this.engine?.contentDatabase?.loadFromZip) {
+      await this.engine.contentDatabase.loadFromZip(zipAdapter);
+      this.engine.contentDatabase.hydrateEngine(this.engine, world);
+    } else {
+      await this.engine?.stateRegistry?.loadFromZip?.(zipAdapter);
+    }
     const activeLocale =
       this.engine?.localization?.getLocale?.() ||
       manifest.defaultLocale ||
@@ -390,6 +395,11 @@ export default class SpritzPlayer extends DynamicSpritz {
       } else {
         await world.loadZoneFromZip(zoneId, zipAdapter, true, null);
       }
+    }
+
+    // Re-apply any mounted .pxa BYOC avatar now that initial zones & avatar sprite exist
+    if (this.engine?.avatarBundleManager?.avatarDoc && this.engine?.applyActiveByocToWorld) {
+      await this.engine.applyActiveByocToWorld();
     }
 
     world.isPaused = false;

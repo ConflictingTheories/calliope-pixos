@@ -139,8 +139,8 @@ bool save_manager_write_slot(
     cJSON* root = cJSON_CreateObject();
     if (!root) return false;
 
-    cJSON_AddStringToObject(root, "version", "1.0.0");
-    cJSON_AddStringToObject(root, "format", "pxsave");
+    cJSON_AddStringToObject(root, "version", "2.0.0");
+    cJSON_AddStringToObject(root, "format", "pxa-save");
     cJSON_AddStringToObject(root, "gameId", payload->game_id[0] ? payload->game_id : "default");
 
     char slot_str[32];

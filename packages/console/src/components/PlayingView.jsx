@@ -107,12 +107,18 @@ export default function PlayingView({
   saveSlots,
   maxSaveSlots,
   activeAvatarName,
+  cardAvatars,
+  activeAvatarId,
+  accountSignedIn,
   saveNotice,
   onSaveSlot,
   onLoadSlot,
   onDeleteSlot,
+  onSelectAvatar,
   onTriggerAvatarPicker,
   onExportPxa,
+  onPushCloudCard,
+  onPullCloudCard,
   onCloseSaveDrawer,
   onCloseControls,
   onReturnToLauncher,
@@ -635,12 +641,18 @@ export default function PlayingView({
           slots={saveSlots}
           maxSlots={maxSaveSlots}
           activeAvatarName={activeAvatarName}
+          cardAvatars={cardAvatars}
+          activeAvatarId={activeAvatarId}
+          accountSignedIn={accountSignedIn}
           saveNotice={saveNotice}
           onSaveSlot={onSaveSlot}
           onLoadSlot={onLoadSlot}
           onDeleteSlot={onDeleteSlot}
+          onSelectAvatar={onSelectAvatar}
           onTriggerAvatarPicker={onTriggerAvatarPicker}
           onExportPxa={onExportPxa}
+          onPushCloudCard={onPushCloudCard}
+          onPullCloudCard={onPullCloudCard}
           onClose={onCloseSaveDrawer}
         />
       )}
@@ -746,12 +758,18 @@ PlayingView.propTypes = {
   saveSlots: PropTypes.array.isRequired,
   maxSaveSlots: PropTypes.number.isRequired,
   activeAvatarName: PropTypes.string,
+  cardAvatars: PropTypes.array,
+  activeAvatarId: PropTypes.string,
+  accountSignedIn: PropTypes.bool,
   saveNotice: PropTypes.string,
   onSaveSlot: PropTypes.func.isRequired,
   onLoadSlot: PropTypes.func.isRequired,
   onDeleteSlot: PropTypes.func.isRequired,
+  onSelectAvatar: PropTypes.func,
   onTriggerAvatarPicker: PropTypes.func.isRequired,
   onExportPxa: PropTypes.func.isRequired,
+  onPushCloudCard: PropTypes.func,
+  onPullCloudCard: PropTypes.func,
   onCloseSaveDrawer: PropTypes.func.isRequired,
   onCloseControls: PropTypes.func.isRequired,
   onReturnToLauncher: PropTypes.func.isRequired,

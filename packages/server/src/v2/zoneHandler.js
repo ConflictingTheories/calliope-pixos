@@ -16,6 +16,9 @@ export default class ZoneHandler {
     this._rateState = new Map();
     /** @type {Map<string, string>} */
     this.zoneHosts = new Map();
+    /** @type {Map<string, number>} */
+    this._lastSnapshotPersistMs = new Map();
+    this.snapshotPersistIntervalMs = opts.snapshotPersistIntervalMs ?? 1000;
     this.authority = opts.authority || 'server';
     this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
     this.maxStepDistance = opts.maxStepDistance ?? 12;
@@ -553,7 +556,11 @@ export default class ZoneHandler {
     });
 
     this.stateStore?.savePlayerPosition?.(zoneId, clientId, next).catch(() => {});
-    this._persistZoneSnapshot(zoneId);
+    const lastPersist = this._lastSnapshotPersistMs.get(zoneId) || 0;
+    if (nowMs - lastPersist >= this.snapshotPersistIntervalMs) {
+      this._lastSnapshotPersistMs.set(zoneId, nowMs);
+      this._persistZoneSnapshot(zoneId);
+    }
 
     this.broadcastToZone(
       zoneId,
@@ -575,5 +582,6 @@ export default class ZoneHandler {
     this.roomSnapshots?.clear?.();
     this.zoneHosts?.clear?.();
     this._rateState?.clear?.();
+    this._lastSnapshotPersistMs?.clear?.();
   }
 }

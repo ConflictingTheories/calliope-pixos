@@ -268,19 +268,13 @@ export default class TransitionManager {
       return;
     }
 
-    // Save WebGL state
-    const depthEnabled = gl.isEnabled(gl.DEPTH_TEST);
-    const blendEnabled = gl.isEnabled(gl.BLEND);
-    const prevBlendSrc = gl.getParameter(gl.BLEND_SRC_RGB);
-    const prevBlendDst = gl.getParameter(gl.BLEND_DST_RGB);
-
     // Ensure transition renders directly onto the default framebuffer at full viewport size
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     if (gl.canvas && gl.canvas.width > 0 && gl.canvas.height > 0) {
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     }
 
-    // Draw the quad
+    // Draw the quad (avoid gl.getParameter / gl.isEnabled GPU pipeline stalls)
     gl.useProgram(trans.program);
     gl.bindBuffer(gl.ARRAY_BUFFER, trans.buffer);
     gl.enableVertexAttribArray(0);
@@ -296,10 +290,10 @@ export default class TransitionManager {
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    // Restore WebGL state
-    if (depthEnabled) gl.enable(gl.DEPTH_TEST);
-    if (!blendEnabled) gl.disable(gl.BLEND);
-    gl.blendFunc(prevBlendSrc, prevBlendDst);
+    // Restore canonical engine WebGL state
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.disableVertexAttribArray(0);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);

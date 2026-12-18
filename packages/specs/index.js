@@ -18,6 +18,7 @@ import cameraSpec from './math/camera.spec.json' with { type: 'json' };
 
 // Format schemas
 import saveSchema from './formats/save.schema.json' with { type: 'json' };
+import memoryCardSchema from './formats/memory-card.schema.json' with { type: 'json' };
 import spriteSchema from './formats/sprite.schema.json' with { type: 'json' };
 import mapSchema from './formats/map.schema.json' with { type: 'json' };
 import manifestSchema from './formats/manifest.schema.json' with { type: 'json' };
@@ -35,6 +36,7 @@ import shaderTypes from './constants/shader-types.json' with { type: 'json' };
 
 import {
   validateSave,
+  validateMemoryCard,
   validateSprite,
   validateMap,
   validateManifest,
@@ -55,6 +57,7 @@ export const math = {
 
 export const formats = {
   save: saveSchema,
+  memoryCard: memoryCardSchema,
   sprite: spriteSchema,
   map: mapSchema,
   manifest: manifestSchema,
@@ -90,7 +93,11 @@ export {
 
 export {
   BYOC_POLICIES,
+  MEMORY_CARD_FORMAT,
+  MEMORY_CARD_SPEC_VERSION,
   createAvatarDoc,
+  createMemoryCardDoc,
+  validateMemoryCardDoc,
   resolveByocPolicy,
   isSafeAvatarAssetPath,
   validateAvatarBundle,
@@ -118,6 +125,7 @@ export {
 
 export {
   validateSave,
+  validateMemoryCard,
   validateSprite,
   validateMap,
   validateManifest,
@@ -134,6 +142,7 @@ export default {
   formats,
   constants,
   validateSave,
+  validateMemoryCard,
   validateSprite,
   validateMap,
   validateManifest,

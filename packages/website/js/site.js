@@ -231,6 +231,35 @@
     });
   }
 
+  /**
+   * Initializes the devlog email capture (stores locally until a hub endpoint exists).
+   */
+  function initDevlogSubscribe() {
+    const btn = document.getElementById('subscribeDevlogBtn');
+    const status = document.getElementById('subscribeStatus');
+    if (!btn || !status) return;
+
+    btn.addEventListener('click', () => {
+      const email = window.prompt('Where should the PixoSpritz devlog go?');
+      if (!email) return;
+      const trimmed = email.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        status.textContent = 'That email address does not look right — try again.';
+        status.classList.remove('form-status--ok');
+        return;
+      }
+      try {
+        const key = 'pixospritz_devlog_subscriber';
+        window.localStorage.setItem(key, trimmed);
+        status.textContent = `Saved ${trimmed} on this device. The devlog feed lands here first when the hub goes live — thanks for joining the Pixoverse.`;
+        status.classList.add('form-status--ok');
+      } catch {
+        status.textContent = 'Thanks for joining the Pixoverse!';
+        status.classList.add('form-status--ok');
+      }
+    });
+  }
+
   window.PixoSpritzSite = {
     esc,
     formatPrice,
@@ -247,5 +276,6 @@
     initHeaderNav();
     initConfigLinks();
     initCodeProofTabs();
+    initDevlogSubscribe();
   });
 })();

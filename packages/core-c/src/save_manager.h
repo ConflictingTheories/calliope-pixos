@@ -47,7 +47,7 @@ bool save_manager_slot_path(
 );
 
 /**
- * Writes a SaveManager v1 JSON file (`format: "pxsave"`) containing player state + flags.
+ * Writes a Memory Card save slot JSON file (`format: "pxa-save"`, version `2.0.0`) containing player state + flags.
  * @param base_dir Base dir.
  * @param payload Payload.
  * @param flags Flags.

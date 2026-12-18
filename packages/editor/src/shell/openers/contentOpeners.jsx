@@ -1,0 +1,367 @@
+import { reportSaveOk } from '../saveStatus.js';
+import { saveVfxPayload, saveNewCutscene } from './cutsceneOpener.jsx';
+
+/**
+ * Opens a `.vfx.json` file in the VFX & Skill Editor.
+ * @param {Record<string, any>} ctx
+ */
+export async function openVfxFileTab({
+  entry,
+  fullPath,
+  getData,
+  findEntryByPath,
+  assetCatalog,
+  catalogWithSync,
+  bus,
+  writeFileRef,
+  refreshPackageViewRef,
+  openFileRef,
+  handleAssetSelectRef,
+  openTab,
+  VFXSkillEditor,
+}) {
+  const text = await getData(entry, true);
+  let parsedVfx = {};
+  try {
+    parsedVfx = JSON.parse(text || '{}');
+  } catch {
+    /* ignore */
+  }
+  let companionPxcText = '';
+  if (
+    (!Array.isArray(parsedVfx.tracks) || parsedVfx.tracks.length === 0) &&
+    parsedVfx.cutawayScript
+  ) {
+    const pxcEntry = findEntryByPath(parsedVfx.cutawayScript);
+    if (pxcEntry) companionPxcText = (await getData(pxcEntry, true)) || '';
+  }
+  openTab(
+    fullPath,
+    entry.name,
+    <VFXSkillEditor
+      key={fullPath}
+      documentPath={fullPath}
+      initialSkillName={parsedVfx.name || parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+      initialTracks={parsedVfx.tracks || null}
+      initialPxcContent={companionPxcText}
+      initialMetadata={parsedVfx}
+      packageFiles={Array.from(assetCatalog.byPath.keys())}
+      usedBy={catalogWithSync?.byPath?.get(fullPath)?.referencedBy || []}
+      onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+      onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
+      onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
+      onSave={vfxData =>
+        saveVfxPayload({
+          vfxData,
+          currentPath: fullPath,
+          findEntryByPath,
+          writeFile: writeFileRef.current,
+          refreshPackageView: refreshPackageViewRef.current,
+          openFile: openFileRef.current,
+        })
+      }
+      onExportPxc={async pxcSource => {
+        const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
+        await writeFileRef.current?.(pxcPath, pxcSource);
+        refreshPackageViewRef.current?.();
+        reportSaveOk(pxcPath, `Exported ${pxcPath}`);
+      }}
+    />
+  );
+}
+
+/**
+ * Opens a character or character-schema JSON file in CharacterBuilder.
+ * @param {Record<string, any>} ctx
+ */
+export function openCharacterFileTab({
+  fullPath,
+  entryName,
+  text,
+  zip,
+  setZip,
+  assetCatalog,
+  findEntryByPath,
+  writeFile,
+  writeFileRef,
+  refreshPackageViewRef,
+  buildAssetListRef,
+  handleAssetSelectRef,
+  handleRailToolSelectRef,
+  modals,
+  openTab,
+  CharacterBuilder,
+}) {
+  const packageFilePaths = Array.from(assetCatalog.byPath.keys());
+  openTab(
+    fullPath,
+    entryName,
+    <CharacterBuilder
+      key={fullPath}
+      documentPath={fullPath}
+      filePath={fullPath}
+      initialContent={text}
+      zip={zip}
+      packageFiles={packageFilePaths}
+      writeFile={writeFile}
+      deleteFile={async targetPath => {
+        const targetEntry = findEntryByPath(targetPath);
+        if (targetEntry) {
+          await zip.remove(targetEntry);
+          setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+        }
+      }}
+      onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+      onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+      onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
+      onOpenAvatarHub={(bytes, fileName) => {
+        modals.setAvatarViewerData({ bytes, fileName });
+        modals.setAvatarViewerOpen(true);
+      }}
+      onRefresh={() => {
+        refreshPackageViewRef.current?.();
+        buildAssetListRef.current?.(zip);
+      }}
+      onSave={async serialized => {
+        await writeFileRef.current?.(fullPath, serialized);
+        refreshPackageViewRef.current?.();
+        reportSaveOk(fullPath, `Saved ${entryName}`);
+      }}
+    />
+  );
+}
+
+/**
+ * Opens default rail tabs for VFX, RPG Database, Character Builder, or Cutscene Tool.
+ * Returns true if handled.
+ * @param {string} toolId
+ * @param {Record<string, any>} ctx
+ * @returns {boolean}
+ */
+export function openContentRailTab(toolId, ctx) {
+  const {
+    zip,
+    setZip,
+    assets,
+    assetCatalog,
+    bus,
+    findEntryByPath,
+    openFileRef,
+    writeFile,
+    refreshPackageView,
+    buildAssetList,
+    handleAssetSelectRef,
+    handleRailToolSelectRef,
+    modals,
+    openTab,
+    toast,
+    VFXSkillEditor,
+    RPGDatabaseEditor,
+    CharacterBuilder,
+    CutsceneTool,
+  } = ctx;
+
+  if (toolId === 'vfx-skill-editor') {
+    const firstVfxPath = Array.from(assetCatalog.byPath.keys())
+      .filter(p => p.endsWith('.vfx.json'))
+      .sort()[0];
+    if (firstVfxPath) {
+      const entry = findEntryByPath(firstVfxPath);
+      if (entry) {
+        openFileRef.current?.(entry);
+        return true;
+      }
+    }
+    openTab(
+      'vfx-skill-editor',
+      'VFX & Skill Editor',
+      <VFXSkillEditor
+        key="vfx-skill-editor"
+        documentPath="vfx-skill-editor"
+        initialSkillName="Crimson Flame"
+        packageFiles={Array.from(assetCatalog.byPath.keys())}
+        onRegisterUndoHandler={handler => bus.registerUndoHandler('vfx-skill-editor', handler)}
+        onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+        onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
+        onSave={async vfxData => {
+          if (!zip) {
+            toast.info('Open or create a package to save VFX files.');
+            return;
+          }
+          const savedPath = await saveVfxPayload({
+            vfxData,
+            findEntryByPath,
+            writeFile,
+            refreshPackageView,
+          });
+          toast(`Saved ${savedPath}`);
+        }}
+        onExportPxc={async (pxcSource, skillLabel) => {
+          if (!zip) {
+            toast.info('Open or create a package to save exported .pxc files.');
+            return;
+          }
+          const slug =
+            String(skillLabel || 'crimson_flame')
+              .toLowerCase()
+              .replace(/[^a-z0-9_-]+/g, '_')
+              .replace(/^_+|_+$/g, '') || 'crimson_flame';
+          let pxcPath = `vfx/${slug}.pxc`;
+          if (findEntryByPath(pxcPath)) {
+            let n = 2;
+            while (findEntryByPath(`vfx/${slug}_${n}.pxc`)) n += 1;
+            pxcPath = `vfx/${slug}_${n}.pxc`;
+          }
+          await writeFile(pxcPath, pxcSource);
+          refreshPackageView();
+          reportSaveOk(pxcPath, `Exported ${pxcPath}`);
+          toast(`Exported ${pxcPath}`);
+        }}
+      />,
+      'tool'
+    );
+    return true;
+  }
+
+  if (toolId === 'rpg-database-editor') {
+    const firstDbPath = Array.from(assetCatalog.byPath.keys())
+      .filter(p =>
+        /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|stages|statuses|outfits)\.json$/i.test(
+          p
+        )
+      )
+      .sort()[0];
+    if (firstDbPath) {
+      const entry = findEntryByPath(firstDbPath);
+      if (entry) {
+        openFileRef.current?.(entry);
+        return true;
+      }
+    }
+    const loadTableIntoTab = async tableKey => {
+      const tablePath = `data/${tableKey}.json`;
+      let targetEntry = findEntryByPath(tablePath);
+      if (!targetEntry && zip) {
+        await writeFile(tablePath, '[]');
+        refreshPackageView();
+        targetEntry = findEntryByPath(tablePath);
+      }
+      if (targetEntry) openFileRef.current?.(targetEntry);
+      else toast.info('Open or create a package to edit State Database tables.');
+    };
+    openTab(
+      'rpg-database-editor',
+      'State Database',
+      <RPGDatabaseEditor
+        key="rpg-database-editor"
+        documentPath="rpg-database-editor"
+        filePath="data/flags.json"
+        content="[]"
+        packageFiles={Array.from(assetCatalog.byPath.keys())}
+        onRegisterUndoHandler={handler => bus.registerUndoHandler('rpg-database-editor', handler)}
+        onOpenAsset={targetPath => {
+          const targetEntry = findEntryByPath(targetPath);
+          if (targetEntry) openFileRef.current?.(targetEntry);
+        }}
+        onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+        onOpenSaveSettings={() => {
+          modals.setProjectSettingsSection?.('display');
+          modals.setProjectSettingsOpen(true);
+        }}
+        onSelectTable={loadTableIntoTab}
+        onSave={async (serialized, tableKey) => {
+          if (!zip) {
+            toast.info('Open or create a package to save RPG database tables.');
+            return;
+          }
+          const targetPath = `data/${tableKey || 'classes'}.json`;
+          await writeFile(targetPath, serialized);
+          refreshPackageView();
+          reportSaveOk(targetPath, `Saved ${targetPath}`);
+          toast(`Saved ${targetPath}`);
+        }}
+      />,
+      'tool'
+    );
+    return true;
+  }
+
+  if (toolId === 'character-builder') {
+    const firstCharPath = Array.from(assetCatalog.byPath.keys())
+      .filter(p => /^characters\/[^/]+\.json$/i.test(p))
+      .sort()[0];
+    if (firstCharPath) {
+      const entry = findEntryByPath(firstCharPath);
+      if (entry) {
+        openFileRef.current?.(entry);
+        return true;
+      }
+    }
+    openTab(
+      'character-builder',
+      'Character Builder',
+      <CharacterBuilder
+        key="character-builder"
+        documentPath="character-builder"
+        filePath="characters/hero_custom.json"
+        zip={zip}
+        packageFiles={Array.from(assetCatalog.byPath.keys())}
+        writeFile={writeFile}
+        deleteFile={async targetPath => {
+          const targetEntry = findEntryByPath(targetPath);
+          if (targetEntry) {
+            await zip.remove(targetEntry);
+            setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+          }
+        }}
+        onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+        onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+        onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
+        onOpenAvatarHub={(bytes, fileName) => {
+          modals.setAvatarViewerData({ bytes, fileName });
+          modals.setAvatarViewerOpen(true);
+        }}
+        onRefresh={() => {
+          refreshPackageView();
+          buildAssetList(zip);
+        }}
+      />,
+      'tool'
+    );
+    return true;
+  }
+
+  if (toolId === 'cutscene-tool') {
+    openTab(
+      'cutscene-tool',
+      'Cutscene Editor',
+      <CutsceneTool
+        key="cutscene-tool"
+        documentPath="cutscene-tool"
+        content={'# New SpritzCut Scene\nHERO: Ready for battle!\n'}
+        fileExtension=".pxc"
+        assets={assets}
+        packageFiles={Array.from(assetCatalog.byPath.keys())}
+        onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+        onRegisterUndoHandler={handler => bus.registerUndoHandler('cutscene-tool', handler)}
+        onSave={async data => {
+          if (!zip) {
+            toast.info('Open or create a package to save cutscenes.');
+            return;
+          }
+          await saveNewCutscene({
+            data,
+            findEntryByPath,
+            writeFile,
+            refreshPackageView,
+            openFile: openFileRef.current,
+          });
+        }}
+      />,
+      'tool'
+    );
+    return true;
+  }
+
+  return false;
+}

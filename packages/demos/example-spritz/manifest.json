@@ -10,8 +10,14 @@
     "Combat": "1-3 / Enter",
     "Menu": "Esc / M"
   },
-  "initialZones": ["village-hub"],
-  "modes": ["explore", "fight", "tactics"],
+  "initialZones": [
+    "village-hub"
+  ],
+  "modes": [
+    "explore",
+    "fight",
+    "tactics"
+  ],
   "maps": [
     "village-hub",
     "dungeon-entrance",
@@ -29,7 +35,11 @@
     "particle-demo",
     "town-village"
   ],
-  "tilesets": ["common", "sewer", "village"],
+  "tilesets": [
+    "common",
+    "sewer",
+    "village"
+  ],
   "network": {
     "enabled": false,
     "authority": "client"
@@ -184,7 +194,10 @@
     "preset": "classic-crystal"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.85,
@@ -218,17 +231,25 @@
     },
     "pause": {
       "title": "TRIAL CHRONICLE",
-      "items": ["Resume", "Chamber Progress", "Controls"]
+      "items": [
+        "Resume",
+        "Chamber Progress",
+        "Controls"
+      ]
     }
   },
-  "characters": ["characters/champion.json"],
+  "characters": [
+    "characters/champion.json"
+  ],
   "data": {
     "classes": "data/classes.json",
     "skills": "data/skills.json",
     "items": "data/items.json",
     "statuses": "data/statuses.json"
   },
-  "vfx": ["vfx/elemental_convergence.vfx.json"],
+  "vfx": [
+    "vfx/elemental_convergence.vfx.json"
+  ],
   "trophies": [
     {
       "id": "trials_oath",
@@ -246,5 +267,22 @@
       "description": "Vanquish the Boss Arena guardian."
     }
   ],
-  "aestheticLineage": "Final Fantasy IV · VI · Dragon Warrior VII · Chrono Trigger"
+  "aestheticLineage": "Final Fantasy IV \u00b7 VI \u00b7 Dragon Warrior VII \u00b7 Chrono Trigger",
+  "id": "example-spritz",
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true
+  },
+  "modding": {
+    "allowMods": true
+  }
 }

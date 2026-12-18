@@ -80,6 +80,10 @@ export default function AvatarArchiveViewer({
   onOpenSaveBindings = null,
   onOpenByocSettings = null,
 }) {
+  const [cardDoc, setCardDoc] = useState(null);
+  const [avatarSlots, setAvatarSlots] = useState([]);
+  const [activeSlotId, setActiveSlotId] = useState(null);
+  const [cardSaves, setCardSaves] = useState([]);
   const [avatarDoc, setAvatarDoc] = useState(null);
   const [validation, setValidation] = useState(null);
   const [fileName, setFileName] = useState(initialFileName || '');
@@ -118,23 +122,111 @@ export default function AvatarArchiveViewer({
 
   useEffect(() => () => revokeUrls(), [revokeUrls]);
 
+  const selectAvatarSlot = useCallback(slot => {
+    if (!slot) return;
+    setActiveSlotId(slot.id);
+    setAvatarDoc(slot.doc);
+    setValidation(slot.validation);
+    setArchiveFiles(slot.files);
+    setAssetUrls(slot.assetUrls);
+  }, []);
+
   const loadArchiveBytes = useCallback(
     async (bytes, name = 'avatar.pxa') => {
       setLoadError(null);
       try {
         const zip = await JSZip.loadAsync(bytes);
-        const avatarEntry = zip.file('avatar.json');
-        if (!avatarEntry) {
-          throw new Error('Archive is missing required avatar.json at root.');
+        const cardEntry = zip.file('card.json');
+        const rootAvatarEntry = zip.file('avatar.json');
+        const createdUrls = [];
+        const entryList = Object.values(zip.files).filter(f => !f.dir);
+
+        if (cardEntry) {
+          const parsedCard = JSON.parse(await cardEntry.async('string'));
+          const avatarEntries = entryList.filter(f => /^avatars\/[^/]+\/avatar\.json$/.test(f.name));
+          const parsedSlots = [];
+
+          for (const entry of avatarEntries) {
+            const match = entry.name.match(/^avatars\/([^/]+)\/avatar\.json$/);
+            const slotId = match?.[1];
+            if (!slotId) continue;
+            const prefix = `avatars/${slotId}/`;
+            const parsedDoc = JSON.parse(await entry.async('string'));
+            const slotFiles = [];
+            const slotUrls = {};
+
+            for (const f of entryList) {
+              if (!f.name.startsWith(prefix)) continue;
+              const relPath = f.name.slice(prefix.length);
+              if (!isSafeAvatarAssetPath(relPath)) continue;
+              slotFiles.push(relPath);
+              const mime = guessImageMime(relPath);
+              if (
+                mime &&
+                typeof URL !== 'undefined' &&
+                typeof URL.createObjectURL === 'function'
+              ) {
+                const bin = await f.async('uint8array');
+                const url = URL.createObjectURL(new Blob([bin], { type: mime }));
+                slotUrls[relPath] = url;
+                createdUrls.push(url);
+              }
+            }
+
+            const report = validateAvatarBundle(parsedDoc, { archiveFiles: slotFiles });
+            parsedSlots.push({
+              id: parsedDoc.id || slotId,
+              doc: parsedDoc,
+              files: slotFiles.sort(),
+              assetUrls: slotUrls,
+              validation: report,
+            });
+          }
+
+          if (parsedSlots.length === 0) {
+            throw new Error('Memory card archive does not contain any avatar slots.');
+          }
+
+          const parsedSaves = [];
+          for (const f of entryList) {
+            if (!f.name.startsWith('saves/') || !f.name.endsWith('.json')) continue;
+            try {
+              const saveData = JSON.parse(await f.async('string'));
+              const parts = f.name.replace(/^saves\//, '').replace(/\.json$/, '').split('/');
+              parsedSaves.push({
+                path: f.name,
+                universeId: saveData.universeId || parts[0] || 'default',
+                gameId: saveData.gameId || parts[1] || 'unknown',
+                slotId: saveData.slotId || parts[2] || 'slot1',
+                data: saveData,
+              });
+            } catch {
+              /* ignore malformed save */
+            }
+          }
+
+          revokeUrls();
+          urlsRef.current = createdUrls;
+
+          const initialSlot =
+            parsedSlots.find(s => s.id === parsedCard.activeAvatarId) || parsedSlots[0];
+          setCardDoc(parsedCard);
+          setAvatarSlots(parsedSlots);
+          setCardSaves(parsedSaves);
+          selectAvatarSlot(initialSlot);
+          setFileName(name);
+          return;
         }
-        const rawJson = await avatarEntry.async('string');
+
+        if (!rootAvatarEntry) {
+          throw new Error('Archive is missing required card.json or avatar.json at root.');
+        }
+        const rawJson = await rootAvatarEntry.async('string');
         const parsed = JSON.parse(rawJson);
 
         const files = [];
         const nextUrls = {};
-        const createdUrls = [];
 
-        const entryList = Object.values(zip.files).filter(f => !f.dir);
         for (const entry of entryList) {
           if (!isSafeAvatarAssetPath(entry.name)) continue;
           files.push(entry.name);
@@ -151,6 +243,10 @@ export default function AvatarArchiveViewer({
         urlsRef.current = createdUrls;
 
         const report = validateAvatarBundle(parsed, { archiveFiles: files });
+        setCardDoc(null);
+        setAvatarSlots([]);
+        setActiveSlotId(parsed.id || null);
+        setCardSaves([]);
         setAvatarDoc(parsed);
         setValidation(report);
         setArchiveFiles(files.sort());
@@ -160,7 +256,7 @@ export default function AvatarArchiveViewer({
         setLoadError(err?.message || String(err));
       }
     },
-    [revokeUrls]
+    [revokeUrls, selectAvatarSlot]
   );
 
   useEffect(() => {
@@ -356,6 +452,21 @@ export default function AvatarArchiveViewer({
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
         >
+          {cardDoc && avatarSlots.length > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+              <Badge variant="info">Memory Card v{cardDoc.specVersion || '2.0.0'}</Badge>
+              {avatarSlots.map(slot => (
+                <Button
+                  key={slot.id}
+                  size="small"
+                  variant={slot.id === activeSlotId ? 'primary' : 'secondary'}
+                  onClick={() => selectAvatarSlot(slot)}
+                >
+                  {slot.doc?.name || slot.id}
+                </Button>
+              ))}
+            </div>
+          )}
           {/* Avatar Identity Summary Banner */}
           <div
             style={{
@@ -778,7 +889,49 @@ export default function AvatarArchiveViewer({
 
           {/* TAB 4: Worlds & Saves */}
           {activeTab === 'worlds' && (
-            <SectionCard title={`Per-World Save States (${saveEntries.length})`}>
+            <div className="ps-stack-md">
+              {cardSaves.length > 0 && (
+                <SectionCard title={`Memory Card Game Saves (${cardSaves.length})`}>
+                  <div className="ps-stack">
+                    {cardSaves.map(save => (
+                      <div
+                        key={save.path}
+                        style={{
+                          padding: 10,
+                          borderRadius: 6,
+                          border: '1px solid var(--color-border-subtle, #2d3748)',
+                          fontSize: 12,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            marginBottom: 4,
+                          }}
+                        >
+                          <strong>
+                            <code>
+                              {save.universeId}/{save.gameId} ({save.slotId})
+                            </code>
+                          </strong>
+                          <Badge variant="info">
+                            {save.data?.world?.currentZone || 'Saved'}
+                          </Badge>
+                        </div>
+                        {save.data?.savedAt && (
+                          <div style={{ fontSize: 11, opacity: 0.7 }}>
+                            Saved: {save.data.savedAt}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+              )}
+              <SectionCard title={`Per-World Save States (${saveEntries.length})`}>
               {saveEntries.length === 0 ? (
                 <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>
                   This avatar has not recorded any per-world save states yet.
@@ -834,7 +987,8 @@ export default function AvatarArchiveViewer({
                   ))}
                 </div>
               )}
-            </SectionCard>
+              </SectionCard>
+            </div>
           )}
 
           {/* TAB 5: BYOC Policy Simulator */}

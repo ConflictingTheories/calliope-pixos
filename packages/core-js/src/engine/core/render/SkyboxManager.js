@@ -14,6 +14,11 @@
 import { fetchSkyboxShaderFiles } from './shaders.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/index.js';
 
+const SKYBOX_IDENTITY_MAT4 = new Float32Array([
+  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+]);
+const DEFAULT_SKYBOX_TINT = new Float32Array([1.0, 1.0, 1.0]);
+
 export const SKYBOX_PRESETS = Object.freeze([
   {
     id: 'cosmic',
@@ -477,6 +482,7 @@ export default class SkyboxManager {
     );
     shaderProgram.uTime = gl.getUniformLocation(shaderProgram, 'uTime');
     shaderProgram.uResolution = gl.getUniformLocation(shaderProgram, 'uResolution');
+    shaderProgram.uTint = gl.getUniformLocation(shaderProgram, 'uTint');
 
     // Return the initialized shader program for use in rendering or further configuration.
     return shaderProgram;
@@ -546,13 +552,12 @@ export default class SkyboxManager {
       this.shaderProgram.uModelMatrix ||
       this.shaderProgram.uViewMatrix
     ) {
-      const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
       if (this.shaderProgram.pMatrixUniform)
-        gl.uniformMatrix4fv(this.shaderProgram.pMatrixUniform, false, identity);
+        gl.uniformMatrix4fv(this.shaderProgram.pMatrixUniform, false, SKYBOX_IDENTITY_MAT4);
       if (this.shaderProgram.uModelMatrix)
-        gl.uniformMatrix4fv(this.shaderProgram.uModelMatrix, false, identity);
+        gl.uniformMatrix4fv(this.shaderProgram.uModelMatrix, false, SKYBOX_IDENTITY_MAT4);
       if (this.shaderProgram.uViewMatrix)
-        gl.uniformMatrix4fv(this.shaderProgram.uViewMatrix, false, identity);
+        gl.uniformMatrix4fv(this.shaderProgram.uViewMatrix, false, SKYBOX_IDENTITY_MAT4);
     }
 
     // Bind the cubemap or custom 2D skybox texture
@@ -591,9 +596,9 @@ export default class SkyboxManager {
     // Default uTint to neutral white when a custom PXSL shader declares it and
     // no explicit tint override is configured (otherwise WebGL leaves it 0,0,0).
     if (!this.skyboxParams?.tint) {
-      const tintLoc = gl.getUniformLocation(this.shaderProgram, 'uTint');
-      if (tintLoc !== null && tintLoc !== -1) {
-        gl.uniform3fv(tintLoc, [1.0, 1.0, 1.0]);
+      const tintLoc = this.shaderProgram.uTint;
+      if (tintLoc !== null && tintLoc !== undefined && tintLoc !== -1) {
+        gl.uniform3fv(tintLoc, DEFAULT_SKYBOX_TINT);
       }
     }
     if (this.skyboxParams) this._applySkyboxParams(this.shaderProgram);
@@ -643,10 +648,12 @@ export default class SkyboxManager {
       if (this.shaderProgram) gl.deleteProgram(this.shaderProgram);
       if (this.cubeMap) gl.deleteTexture(this.cubeMap);
       if (this.buffer) gl.deleteBuffer(this.buffer);
+      if (this.uvBuffer) gl.deleteBuffer(this.uvBuffer);
     }
     this.shaderProgram = null;
     this.cubeMap = null;
     this.buffer = null;
+    this.uvBuffer = null;
     this.texture = null;
     this.initialized = false;
     if (SkyboxManager.instance === this) {

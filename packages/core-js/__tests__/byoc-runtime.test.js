@@ -3,7 +3,7 @@ import AvatarBundleManager from '../src/engine/core/character/AvatarBundleManage
 import {
   buildAvatarDocumentFromSheet,
   exportAvatarArchive,
-} from '../../editor/src/character-builder/exportAvatarBundle.js';
+} from '../../editor/src/tools/character-builder/exportAvatarBundle.js';
 
 describe('AvatarBundleManager (.pxa runtime round-trip)', () => {
   it('exports, loads, projects, commits earned shareable loot, and re-exports deterministically', async () => {

@@ -1,14 +1,28 @@
 {
-  "title": "Balamb Garden — SeeD Exam",
+  "title": "Balamb Garden \u2014 SeeD Exam",
   "version": "1.0.0",
   "format": "spritz",
   "formatVersion": "1.2.0",
-  "description": "Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.",
+  "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute \u2014 not affiliated with any existing game franchise.",
   "author": "PixoSpritz",
-  "initialZones": ["balamb_garden"],
-  "maps": ["balamb_garden", "balamb_overworld", "balamb_town", "fire_cavern"],
-  "modes": ["explore", "battle"],
-  "tilesets": ["garden_hall", "peninsula_world", "volcanic_cavern"],
+  "initialZones": [
+    "balamb_garden"
+  ],
+  "maps": [
+    "balamb_garden",
+    "balamb_overworld",
+    "balamb_town",
+    "fire_cavern"
+  ],
+  "modes": [
+    "explore",
+    "battle"
+  ],
+  "tilesets": [
+    "garden_hall",
+    "peninsula_world",
+    "volcanic_cavern"
+  ],
   "sprites": [
     "squall",
     "quistis",
@@ -157,7 +171,11 @@
     "outfits": "data/outfits.json",
     "stages": "data/stages.json"
   },
-  "vfx": ["vfx/renzokuken.vfx.json", "vfx/diamond_dust.vfx.json", "vfx/hellfire.vfx.json"],
+  "vfx": [
+    "vfx/renzokuken.vfx.json",
+    "vfx/diamond_dust.vfx.json",
+    "vfx/hellfire.vfx.json"
+  ],
   "theme": {
     "preset": "cobalt-filigree",
     "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
@@ -193,12 +211,15 @@
     "cornerOrnament": "filigree",
     "headerDecoration": "flourish",
     "bgPattern": "weave",
-    "cursorSymbol": "◆",
+    "cursorSymbol": "\u25c6",
     "portraitStyle": "smooth",
     "portraitShape": "rounded"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.9,
@@ -222,7 +243,7 @@
   "genre": "Classic JRPG Academy & Trial",
   "menus": {
     "start": {
-      "title": "BALAMB GARDEN — SeeD EXAM",
+      "title": "BALAMB GARDEN \u2014 SeeD EXAM",
       "items": [
         {
           "label": "Begin SeeD Field Exam",
@@ -248,7 +269,12 @@
     },
     "pause": {
       "title": "GARDEN TERMINAL",
-      "items": ["Resume", "Party & Junction Status", "Triple Triad Record", "Controls"]
+      "items": [
+        "Resume",
+        "Party & Junction Status",
+        "Triple Triad Record",
+        "Controls"
+      ]
     }
   },
   "trophies": [
@@ -271,8 +297,25 @@
   "controls": {
     "Move": "WASD / Arrows",
     "Interact": "Space / E",
-    "Camera": "Q / E · V",
+    "Camera": "Q / E \u00b7 V",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Final Fantasy VIII · IX · XII"
+  "aestheticLineage": "Classic JRPG academies (fan tribute)",
+  "id": "balamb-garden",
+  "universe": {
+    "id": "standalone",
+    "name": "Standalone"
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "base-only",
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": false,
+    "allowCrossWorldSkills": false,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": true
+  },
+  "modding": {
+    "allowMods": true
+  }
 }

@@ -43,6 +43,9 @@ export default function PlaytestSaveInspector({
   getRuntimeState = null,
   onApplyRuntimeState = null,
   onOpenSaveSettings = null,
+  onLoadPxaCard = null,
+  onExportPxaCard = null,
+  onMountModOverlay = null,
   onClose = null,
 }) {
   const [slots, setSlots] = useState(() => readMockSlots(gameId));
@@ -296,6 +299,73 @@ export default function PlaytestSaveInspector({
           ))
         )}
       </section>
+      <section className="ps-flex-col-tight">
+        <div className="ps-row-between">
+          <span style={{ fontWeight: 600 }}>.pxa Memory Card &amp; Mod Overlays</span>
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {typeof onLoadPxaCard === 'function' && (
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.pxa,.zip';
+                input.onchange = async () => {
+                  const file = input.files?.[0];
+                  if (!file) return;
+                  const bytes = new Uint8Array(await file.arrayBuffer());
+                  await onLoadPxaCard(bytes, file.name);
+                  setNotice(`Mounted .pxa Memory Card: ${file.name}`);
+                  refreshLiveState();
+                };
+                input.click();
+              }}
+            >
+              Load .pxa Card
+            </Button>
+          )}
+          {typeof onExportPxaCard === 'function' && (
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={async () => {
+                await onExportPxaCard();
+                setNotice('Exported .pxa Memory Card');
+              }}
+            >
+              Export .pxa
+            </Button>
+          )}
+          {typeof onMountModOverlay === 'function' && (
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.pxpack,.zip';
+                input.onchange = async () => {
+                  const file = input.files?.[0];
+                  if (!file) return;
+                  const bytes = new Uint8Array(await file.arrayBuffer());
+                  const res = await onMountModOverlay(bytes, file.name.replace(/\.pxpack$/i, ''));
+                  setNotice(
+                    res?.ok === false
+                      ? res.reason || 'Mod overlay blocked'
+                      : `Mounted mod overlay: ${file.name}`
+                  );
+                  refreshLiveState();
+                };
+                input.click();
+              }}
+            >
+              + Mount .pxpack Mod
+            </Button>
+          )}
+        </div>
+      </section>
     </aside>
   );
 }
@@ -305,5 +375,8 @@ PlaytestSaveInspector.propTypes = {
   getRuntimeState: PropTypes.func,
   onApplyRuntimeState: PropTypes.func,
   onOpenSaveSettings: PropTypes.func,
+  onLoadPxaCard: PropTypes.func,
+  onExportPxaCard: PropTypes.func,
+  onMountModOverlay: PropTypes.func,
   onClose: PropTypes.func,
 };

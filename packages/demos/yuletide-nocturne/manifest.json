@@ -4,12 +4,23 @@
   "format": "spritz",
   "kind": "game",
   "formatVersion": "1.2.0",
-  "description": "A festive JRPG winter mystery reminiscent of Disgaea 2, Sword of Mana, and The Nightmare Before Christmas. Investigate clues across North Pole Square and Santa’s Workshop, fly Santa’s Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch’s Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
+  "description": "A festive JRPG winter mystery in the spirit of classic holiday adventures. Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch's Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
   "author": "PixoSpritz",
-  "initialZones": ["north_pole_square"],
-  "maps": ["north_pole_square", "santas_workshop", "frostfang_approach", "sasquatch_lair"],
-  "modes": ["adventure"],
-  "tilesets": ["yuletide"],
+  "initialZones": [
+    "north_pole_square"
+  ],
+  "maps": [
+    "north_pole_square",
+    "santas_workshop",
+    "frostfang_approach",
+    "sasquatch_lair"
+  ],
+  "modes": [
+    "adventure"
+  ],
+  "tilesets": [
+    "yuletide"
+  ],
   "sprites": [
     "hero_base",
     "noel",
@@ -108,7 +119,10 @@
     "cutscenes/sasquatch_confrontation.pxc",
     "cutscenes/first_gift_ceremony.pxc"
   ],
-  "vfx": ["vfx/starlight_wish.vfx.json", "vfx/frost_roar.vfx.json"],
+  "vfx": [
+    "vfx/starlight_wish.vfx.json",
+    "vfx/frost_roar.vfx.json"
+  ],
   "characters": [
     "characters/noel.json",
     "characters/santa_claus.json",
@@ -121,8 +135,13 @@
   "byoc": {
     "enabled": true,
     "policy": "unrestricted",
-    "allowedRigProfiles": ["rig_96x128_4dir", "hd2d_96x128_8dir"],
-    "allowedUniverses": ["pixospritz-festival"],
+    "allowedRigProfiles": [
+      "rig_96x128_4dir",
+      "hd2d_96x128_8dir"
+    ],
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
     "allowCrossWorldWardrobe": true,
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
@@ -190,7 +209,10 @@
     "successColor": "#34d399"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,
@@ -211,7 +233,10 @@
     "showPartyBar": true,
     "showMinimap": true
   },
-  "locales": ["en", "fr"],
+  "locales": [
+    "en",
+    "fr"
+  ],
   "defaultLocale": "en",
   "genre": "Festive JRPG Mystery",
   "menus": {
@@ -242,19 +267,24 @@
     },
     "pause": {
       "title": "SOLSTICE CASEBOOK",
-      "items": ["Resume", "Clue Log", "Elf Costume & .pxa Export", "Controls"]
+      "items": [
+        "Resume",
+        "Clue Log",
+        "Elf Costume & .pxa Export",
+        "Controls"
+      ]
     }
   },
   "trophies": [
     {
       "id": "yuletide_sleuth",
       "title": "North Pole Sleuth",
-      "description": "Solve all 3 clues across North Pole Square and Santa’s Workshop."
+      "description": "Solve all 3 clues across North Pole Square and Santa\u2019s Workshop."
     },
     {
       "id": "yuletide_sleigh",
       "title": "Aurora Sleigh Rider",
-      "description": "Ride Santa’s Enchanted Sleigh to Frostfang Glacier."
+      "description": "Ride Santa\u2019s Enchanted Sleigh to Frostfang Glacier."
     },
     {
       "id": "yuletide_first_gift",
@@ -268,5 +298,13 @@
     "Interact": "Space / E",
     "FestiveWheel": "Tab / M"
   },
-  "aestheticLineage": "Disgaea 2 · Sword of Mana · The Nightmare Before Christmas"
+  "aestheticLineage": "Classic holiday JRPG adventures",
+  "id": "yuletide-nocturne",
+  "universe": {
+    "id": "pixospritz-festival",
+    "name": "PixoSpritz Shared Universe"
+  },
+  "modding": {
+    "allowMods": true
+  }
 }

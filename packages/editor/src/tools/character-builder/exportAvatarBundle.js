@@ -1,11 +1,16 @@
 /**
- * Deterministic `.pxa` Universal Avatar Exporter for PixoSpritz Studio.
+ * Deterministic `.pxa` Memory Card & Universal Avatar Exporter for PixoSpritz Studio.
  *
  * Converts an editor CharacterSheet + local overlay asset blobs into a
- * spec-compliant, deterministic `.pxa` (PixoSpritz Avatar) archive.
+ * spec-compliant, deterministic `.pxa` v2 Memory Card archive (`card.json` +
+ * `avatars/<id>/avatar.json` + `avatars/<id>/assets/...`).
  */
 import JSZip from 'jszip';
-import { validateAvatarBundle, isSafeAvatarAssetPath } from 'pixospritz-specs/byoc';
+import {
+  createMemoryCardDoc,
+  validateAvatarBundle,
+  isSafeAvatarAssetPath,
+} from 'pixospritz-specs/byoc';
 
 const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 
@@ -64,12 +69,14 @@ export function buildAvatarDocumentFromSheet(sheet, options = {}) {
 }
 
 /**
- * Packs an avatar document and its local asset bytes into a deterministic `.pxa` Uint8Array.
+ * Packs an avatar document and its local asset bytes into a deterministic `.pxa` v2
+ * Memory Card Uint8Array (`card.json` + `avatars/<id>/avatar.json` + assets).
  * @param {object} avatarDoc
  * @param {Record<string, Uint8Array>|Map<string, Uint8Array>} assetMap
- * @returns {Promise<*>}
+ * @param {{ cardId?: string, cardName?: string }} [cardOpts]
+ * @returns {Promise<Uint8Array>}
  */
-export async function exportAvatarArchive(avatarDoc, assetMap = {}) {
+export async function exportAvatarArchive(avatarDoc, assetMap = {}, cardOpts = {}) {
   const entries =
     assetMap instanceof Map ? Array.from(assetMap.entries()) : Object.entries(assetMap);
   const archiveFiles = ['avatar.json'];
@@ -86,15 +93,41 @@ export async function exportAvatarArchive(avatarDoc, assetMap = {}) {
     throw new Error(first?.message || 'Cannot export invalid .pxa avatar');
   }
 
+  const avatarId = String(avatarDoc.id || 'avatar');
+  const cardDoc = createMemoryCardDoc({
+    cardId: cardOpts.cardId || `${avatarId}-card`,
+    name: cardOpts.cardName || `${avatarDoc.name || avatarId} Memory Card`,
+    activeAvatarId: avatarId,
+    avatars: [
+      {
+        id: avatarId,
+        name: avatarDoc.name || avatarId,
+        persona: avatarDoc.persona || null,
+        rigProfileId: avatarDoc.rigProfile?.id || null,
+        level: Number(avatarDoc.progression?.level) || 1,
+        updatedAt: DETERMINISTIC_DATE.toISOString(),
+      },
+    ],
+    createdAt: DETERMINISTIC_DATE.toISOString(),
+    updatedAt: DETERMINISTIC_DATE.toISOString(),
+  });
+
   const zip = new JSZip();
-  zip.file('avatar.json', JSON.stringify(avatarDoc, null, 2) + '\n', {
+  zip.file('card.json', JSON.stringify(cardDoc, null, 2) + '\n', {
+    date: DETERMINISTIC_DATE,
+  });
+
+  const prefix = `avatars/${avatarId}/`;
+  zip.file(`${prefix}avatar.json`, JSON.stringify(avatarDoc, null, 2) + '\n', {
     date: DETERMINISTIC_DATE,
   });
   entries.sort(([a], [b]) => a.localeCompare(b));
   for (const [relPath, bytes] of entries) {
-    zip.file(relPath, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0), {
-      date: DETERMINISTIC_DATE,
-    });
+    zip.file(
+      `${prefix}${relPath}`,
+      bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0),
+      { date: DETERMINISTIC_DATE }
+    );
   }
   for (const entry of Object.values(zip.files)) {
     entry.date = DETERMINISTIC_DATE;

@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "memory-card.schema.json",
+  "title": "PixoSpritz Memory Card (.pxa)",
+  "description": "Canonical portable PixoSpritz Memory Card (.pxa) manifest (card.json). Holds game save slots (for BYOC and non-BYOC games), multiple custom BYOC Avatar Slots, and trophy unlocks.",
+  "type": "object",
+  "required": ["format", "specVersion", "cardId", "name"],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "pixospritz-memory-card"
+    },
+    "specVersion": {
+      "type": "string",
+      "const": "2.0.0"
+    },
+    "cardId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "userId": { "type": ["string", "null"] },
+        "handle": { "type": ["string", "null"] }
+      }
+    },
+    "activeAvatarId": {
+      "type": ["string", "null"],
+      "description": "Currently selected BYOC avatar slot ID on this memory card"
+    },
+    "avatars": {
+      "type": "array",
+      "description": "Index of avatar slots stored under avatars/<id>/avatar.json",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "persona": { "type": ["string", "null"] },
+          "rigProfileId": { "type": ["string", "null"] },
+          "level": { "type": "integer", "minimum": 1 },
+          "updatedAt": { "type": "string" }
+        }
+      }
+    },
+    "saves": {
+      "type": "array",
+      "description": "Index of game save slots stored under saves/<universeId>/<gameId>/<slotId>.json",
+      "items": {
+        "type": "object",
+        "required": ["gameId", "slotId"],
+        "properties": {
+          "universeId": { "type": "string" },
+          "gameId": { "type": "string" },
+          "slotId": { "type": "string" },
+          "slotName": { "type": "string" },
+          "zone": { "type": "string" },
+          "branch": { "type": "string" },
+          "parentId": { "type": ["string", "null"] },
+          "avatarId": { "type": ["string", "null"] },
+          "timestamp": { "type": "string" }
+        }
+      }
+    },
+    "trophies": {
+      "type": "array",
+      "description": "Game IDs that have trophy unlock files under trophies/<gameId>.json",
+      "items": { "type": "string" }
+    },
+    "createdAt": { "type": "string" },
+    "updatedAt": { "type": "string" }
+  }
+}

@@ -157,17 +157,50 @@ export class MessageValidator {
           params: { type: 'object' },
         },
       },
-      'turn-command-batch': { required: [], properties: {} },
-      'turn-commit': { required: [], properties: {} },
-      'session-vote': { required: [], properties: {} },
-      'shared-data-upload': { required: [], properties: {} },
+      'turn-command-batch': {
+        required: [],
+        properties: {
+          turnId: { type: 'string', maxLength: 128 },
+          commands: { type: 'array' },
+        },
+      },
+      'turn-commit': {
+        required: [],
+        properties: {
+          turnId: { type: 'string', maxLength: 128 },
+          hash: { type: 'string', maxLength: 128 },
+        },
+      },
+      'session-vote': {
+        required: [],
+        properties: {
+          pollId: { type: 'string', maxLength: 128 },
+          choice: { type: 'string', maxLength: 128 },
+        },
+      },
+      'shared-data-upload': {
+        required: [],
+        properties: {
+          collection: { type: 'string', maxLength: 128 },
+          key: { type: 'string', maxLength: 128 },
+          data: { type: 'object' },
+        },
+      },
       'shared-data-list': {
         required: [],
         properties: {
           collection: { type: 'string', maxLength: 128 },
+          limit: { type: 'number' },
         },
       },
-      'custom-event': { required: [], properties: {} },
+      'custom-event': {
+        required: [],
+        properties: {
+          name: { type: 'string', maxLength: 128 },
+          event: { type: 'string', maxLength: 128 },
+          data: { type: 'object' },
+        },
+      },
       'create-session': {
         required: ['zoneId'],
         properties: {
@@ -248,8 +281,12 @@ export class MessageValidator {
             errors.push(`Field ${key} exceeds maximum length of ${constraints.maxLength}`);
           }
         } else if (constraints.type === 'object') {
-          if (typeof value !== 'object' || value === null) {
+          if (typeof value !== 'object' || value === null || Array.isArray(value)) {
             errors.push(`Field ${key} must be an object`);
+          }
+        } else if (constraints.type === 'array') {
+          if (!Array.isArray(value)) {
+            errors.push(`Field ${key} must be an array`);
           }
         } else if (constraints.type === 'number') {
           if (typeof value !== 'number' || isNaN(value)) {
@@ -263,40 +300,38 @@ export class MessageValidator {
   }
 
   /**
-   * Sanitize a message payload to remove potentially dangerous content
+   * Sanitize a message payload to remove prototype pollution keys and cap string sizes
+   * without double JSON serialization overhead.
    * @param {object} payload - Message payload
    * @returns {object} Sanitized payload
    */
   sanitize(payload) {
-    // Deep clone and sanitize
-    const sanitized = JSON.parse(JSON.stringify(payload));
-
-    // Remove any prototype pollution attempts
-    const dangerous = ['__proto__', 'constructor', 'prototype'];
+    const dangerous = new Set(['__proto__', 'constructor', 'prototype']);
 
     /**
-     * Handles clean object.
-     * @param {Object} obj - OBJ.
+     * Recursively clones and sanitizes values.
+     * @param {*} value
+     * @param {number} depth
      * @returns {*}
      */
-    function cleanObject(obj) {
-      if (typeof obj !== 'object' || obj === null) return obj;
-
-      for (const key of Object.keys(obj)) {
-        if (dangerous.includes(key)) {
-          delete obj[key];
-        } else if (typeof obj[key] === 'object') {
-          cleanObject(obj[key]);
-        } else if (typeof obj[key] === 'string') {
-          // Escape HTML angle brackets and limit string length
-          obj[key] = obj[key].replace(/</g, '&lt;').replace(/>/g, '&gt;').substring(0, 10000);
-        }
+    function cleanValue(value, depth = 0) {
+      if (depth > 16 || value === null || value === undefined) return value;
+      if (typeof value === 'string') {
+        return value.replace(/</g, '&lt;').replace(/>/g, '&gt;').substring(0, 10000);
       }
-
-      return obj;
+      if (typeof value !== 'object') return value;
+      if (Array.isArray(value)) {
+        return value.map(item => cleanValue(item, depth + 1));
+      }
+      const out = {};
+      for (const [key, val] of Object.entries(value)) {
+        if (dangerous.has(key)) continue;
+        out[key] = cleanValue(val, depth + 1);
+      }
+      return out;
     }
 
-    return cleanObject(sanitized);
+    return cleanValue(payload, 0);
   }
 }
 

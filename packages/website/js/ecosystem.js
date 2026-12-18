@@ -413,6 +413,22 @@
       homeGames.innerHTML = featured.map(buildGameCard).join('');
     }
 
+    // Keep catalog counts on the homepage dynamic so they never rot.
+    const gameCount = state.catalog.filter(i => i.type === 'game').length;
+    const packCount = state.catalog.filter(i => i.type === 'asset').length;
+    document.querySelectorAll('[data-home-game-count]').forEach(el => {
+      el.textContent = String(gameCount);
+    });
+    document.querySelectorAll('[data-home-pack-count]').forEach(el => {
+      el.textContent = String(packCount);
+    });
+    const gameCta = document.getElementById('homeGameCtaLabel');
+    if (gameCta) gameCta.textContent = `Explore ${gameCount} Playable Worlds`;
+    const gameCtaSection = document.getElementById('homeGameSectionCta');
+    if (gameCtaSection) gameCtaSection.textContent = `All ${gameCount} Playable Worlds →`;
+    const packCta = document.getElementById('homePackCtaLabel');
+    if (packCta) packCta.textContent = `Browse All ${packCount} Packs →`;
+
     const homePacks = document.getElementById('homeFeaturedPacks');
     if (homePacks) {
       const packs = state.catalog.filter(i => i.type === 'asset' && i.featured).slice(0, 3);
@@ -880,7 +896,10 @@
       }
     });
 
-    document.getElementById('creatorLogoutBtn')?.addEventListener('click', () => {
+    document.getElementById('creatorLogoutBtn')?.addEventListener('click', async () => {
+      if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
+        await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
+      }
       saveSession(null);
       renderAll();
     });
@@ -934,18 +953,17 @@
       if (state.apiAvailable && state.session?.token) {
         try {
           if (pxzFile) {
-            const bytes = new Uint8Array(await pxzFile.arrayBuffer());
-            let bin = '';
-            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-            const dataBase64 = btoa(bin);
-            const res = await apiFetch('/creator/upload', {
+            const uploadSlug = encodeURIComponent(pxzFile.name.replace(/\.pxz$/i, ''));
+            const uploadRes = await fetch(`${state.apiBase}/creator/upload?slug=${uploadSlug}`, {
               method: 'POST',
-              body: JSON.stringify({
-                ...payload,
-                filename: pxzFile.name,
-                dataBase64,
-              }),
+              headers: {
+                'Content-Type': 'application/zip',
+                Authorization: `Bearer ${state.session.token}`,
+              },
+              body: pxzFile,
             });
+            const res = await uploadRes.json().catch(() => ({}));
+            if (!uploadRes.ok) throw new Error(res.error || `Upload failed (${uploadRes.status})`);
             created = res.listing;
             if (statusEl) statusEl.textContent = `Uploaded ${pxzFile.name} to Game Gallery.`;
           } else {
@@ -992,6 +1010,68 @@
       renderAll();
     });
 
+    /**
+     * Renders an accessible in-page modal dialog (replaces native prompt/confirm/alert).
+     * @param {{ title: string, message?: string, mode?: 'alert'|'confirm'|'prompt', initialValue?: string, confirmLabel?: string }} opts
+     * @returns {Promise<string|boolean|null>}
+     */
+    function showPortalDialog({
+      title,
+      message = '',
+      mode = 'alert',
+      initialValue = '',
+      confirmLabel = 'Confirm',
+    }) {
+      return new Promise(resolve => {
+        const { esc } = site();
+        const overlay = document.createElement('div');
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.style.cssText =
+          'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(6,6,12,0.78);backdrop-filter:blur(3px);';
+        overlay.innerHTML = `
+          <div style="width:min(100%,440px);padding:20px;border-radius:12px;background:var(--px-bg-elevated,#151520);border:1px solid var(--px-border-default,rgba(255,255,255,0.14));color:var(--px-text-primary,#f0f0f5);box-shadow:0 20px 56px rgba(0,0,0,0.6);">
+            <h3 style="margin:0 0 8px;font-size:1.05rem;">${esc(title)}</h3>
+            ${message ? `<p style="margin:0 0 12px;font-size:0.9rem;color:var(--px-text-secondary,#a0a0b0);">${esc(message)}</p>` : ''}
+            ${mode === 'prompt' ? `<input type="text" data-dialog-input value="${esc(initialValue)}" style="width:100%;box-sizing:border-box;margin-bottom:14px;padding:9px 11px;border-radius:7px;border:1px solid var(--px-border-default,rgba(255,255,255,0.16));background:var(--px-bg-base,#0a0a12);color:var(--px-text-primary,#f0f0f5);font:inherit;" />` : ''}
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              ${mode !== 'alert' ? '<button type="button" class="btn btn-ghost btn-sm" data-dialog-cancel>Cancel</button>' : ''}
+              <button type="button" class="btn btn-primary btn-sm" data-dialog-ok>${esc(mode === 'alert' ? 'OK' : confirmLabel)}</button>
+            </div>
+          </div>`;
+        const close = val => {
+          document.removeEventListener('keydown', onKey);
+          overlay.remove();
+          resolve(val);
+        };
+        const onKey = ev => {
+          if (ev.key === 'Escape') close(mode === 'prompt' ? null : false);
+        };
+        document.addEventListener('keydown', onKey);
+        overlay.addEventListener('click', ev => {
+          if (ev.target === overlay) close(mode === 'prompt' ? null : false);
+        });
+        overlay
+          .querySelector('[data-dialog-cancel]')
+          ?.addEventListener('click', () => close(mode === 'prompt' ? null : false));
+        overlay.querySelector('[data-dialog-ok]')?.addEventListener('click', () => {
+          if (mode === 'prompt') {
+            close(overlay.querySelector('[data-dialog-input]')?.value ?? '');
+          } else {
+            close(true);
+          }
+        });
+        document.body.appendChild(overlay);
+        const input = overlay.querySelector('[data-dialog-input]');
+        if (input) {
+          input.focus();
+          input.select();
+        } else {
+          overlay.querySelector('[data-dialog-ok]')?.focus();
+        }
+      });
+    }
+
     document.getElementById('creatorListingsList')?.addEventListener('click', async e => {
       const editBtn = e.target.closest('[data-edit-listing]');
       const delBtn = e.target.closest('[data-delete-listing]');
@@ -999,21 +1079,31 @@
         const id = editBtn.getAttribute('data-edit-listing');
         const current = state.catalog.find(i => i.id === id);
         if (!current) return;
-        const nextTitle = window.prompt('Update listing title:', current.title);
-        if (!nextTitle || !nextTitle.trim()) return;
+        const nextTitle = await showPortalDialog({
+          title: 'Rename Listing',
+          message: 'Enter a new title for this Game Gallery listing:',
+          mode: 'prompt',
+          initialValue: current.title,
+          confirmLabel: 'Save Title',
+        });
+        if (!nextTitle || !String(nextTitle).trim()) return;
+        const cleanTitle = String(nextTitle).trim();
         if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
           try {
             const res = await apiFetch(`/creator/listings/${encodeURIComponent(id)}`, {
               method: 'PUT',
-              body: JSON.stringify({ title: nextTitle.trim() }),
+              body: JSON.stringify({ title: cleanTitle }),
             });
             if (res.listing) Object.assign(current, res.listing);
           } catch (err) {
-            window.alert(err.message || 'Unable to update listing.');
+            await showPortalDialog({
+              title: 'Update Failed',
+              message: err.message || 'Unable to update listing.',
+            });
             return;
           }
         } else {
-          current.title = nextTitle.trim();
+          current.title = cleanTitle;
           const local = loadLocalOverlay();
           local.customListings = (local.customListings || []).map(item =>
             item.id === id ? { ...item, title: current.title } : item
@@ -1023,12 +1113,21 @@
         renderAll();
       } else if (delBtn) {
         const id = delBtn.getAttribute('data-delete-listing');
-        if (!window.confirm('Delete this listing?')) return;
+        const confirmed = await showPortalDialog({
+          title: 'Delete Listing',
+          message: 'Remove this listing from the Game Gallery? This cannot be undone.',
+          mode: 'confirm',
+          confirmLabel: 'Delete',
+        });
+        if (!confirmed) return;
         if (state.apiAvailable && state.session?.token && !state.session?.isPreview) {
           try {
             await apiFetch(`/creator/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
           } catch (err) {
-            window.alert(err.message || 'Unable to delete listing.');
+            await showPortalDialog({
+              title: 'Delete Failed',
+              message: err.message || 'Unable to delete listing.',
+            });
             return;
           }
         } else {
@@ -1061,7 +1160,10 @@
           a.remove();
         }
       } catch (err) {
-        window.alert(err.message || 'Failed to refresh download link.');
+        await showPortalDialog({
+          title: 'Download Link Error',
+          message: err.message || 'Failed to refresh download link.',
+        });
       } finally {
         btn.disabled = false;
       }

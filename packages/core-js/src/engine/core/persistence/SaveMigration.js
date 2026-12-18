@@ -1,8 +1,8 @@
 /*                                                 *\
 ** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine   	       **
+**          Calliope - Pixos Game Engine           **
 ** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
 **                                                 **
 ** PixoSpritz Dual License - see LICENSE.          **
 ** Free for education, non-commercial use, and     **
@@ -12,19 +12,20 @@
 \*                                                 */
 
 /**
- * SaveMigration handles version migration for save files.
- * Ensures backward compatibility when save format changes.
+ * SaveMigration handles schema normalization and validation for `.pxa` Memory Card
+ * game save slots (`format: "pxa-save"`, version `2.0.0`).
  */
 export default class SaveMigration {
-  /**
-   * Current save format version
-   */
-  static CURRENT_VERSION = '1.0.0';
+  /** Current canonical save slot format version */
+  static CURRENT_VERSION = '2.0.0';
+
+  /** Canonical save slot format identifier inside `.pxa` Memory Cards */
+  static FORMAT = 'pxa-save';
 
   /**
-   * Migrates a save file to the current version.
-   * @param {Object} saveData - The save data to migrate.
-   * @returns {Promise<Record<string, any>|null>} - Migrated save data.
+   * Normalizes a save slot document to the current `pxa-save` 2.0.0 schema.
+   * @param {Object} saveData - The save data to normalize.
+   * @returns {Promise<Record<string, any>|null>}
    */
   static async migrate(saveData) {
     if (!saveData || typeof saveData !== 'object') {
@@ -32,35 +33,18 @@ export default class SaveMigration {
     }
 
     const version = saveData.version ? String(saveData.version) : '0.0.0';
-
-    // Already at current version and valid format
-    if (version === this.CURRENT_VERSION && saveData.format === 'pxsave') {
+    if (version === this.CURRENT_VERSION && saveData.format === this.FORMAT) {
       return saveData;
     }
 
-    // Migrate through versions sequentially
-    let migrated = { ...saveData };
-
-    if (this.compareVersions(version, '1.0.0') < 0 || migrated.format !== 'pxsave') {
-      migrated = await this.migrateTo1_0_0(migrated);
-    }
-
-    migrated.version = this.CURRENT_VERSION;
-    return migrated;
-  }
-
-  /**
-   * Migrates save data to version 1.0.0 format.
-   * @param {Object} saveData - Save data to migrate.
-   * @returns {Promise<Record<string, any>>} - Migrated save data.
-   */
-  static async migrateTo1_0_0(saveData) {
     const rawFacing = saveData.player?.facing ?? saveData.player?.direction ?? 0;
     const facing =
       typeof rawFacing === 'number' && rawFacing >= 0 && rawFacing <= 7 ? rawFacing : 0;
-    const migrated = {
-      version: '1.0.0',
-      format: 'pxsave',
+
+    const normalized = {
+      version: this.CURRENT_VERSION,
+      format: this.FORMAT,
+      universeId: saveData.universeId || 'standalone',
       gameId: saveData.gameId || 'default',
       timestamp: saveData.timestamp
         ? new Date(saveData.timestamp).toISOString()
@@ -69,22 +53,13 @@ export default class SaveMigration {
         zone: saveData.player?.zone || saveData.zone || 'unknown',
         position: saveData.player?.position || saveData.position || [0, 0, 0],
         facing,
-        ...(saveData.player?.inventory !== undefined
-          ? { inventory: saveData.player.inventory }
-          : {}),
-        ...(saveData.player?.stats !== undefined ? { stats: saveData.player.stats } : {}),
-        ...(saveData.player?.equipment !== undefined
-          ? { equipment: saveData.player.equipment }
-          : {}),
-        ...(saveData.player?.level !== undefined ? { level: saveData.player.level } : {}),
-        ...(saveData.player?.exp !== undefined ? { exp: saveData.player.exp } : {}),
-        ...(saveData.player?.currency !== undefined ? { currency: saveData.player.currency } : {}),
+        ...(saveData.player?.sprite !== undefined ? { sprite: saveData.player.sprite } : {}),
+        ...(saveData.player?.state !== undefined ? { state: saveData.player.state } : {}),
       },
       flags: saveData.flags || saveData.variables || {},
       zones: saveData.zones || {},
     };
 
-    // Preserve any additional fields
     const passthrough = [
       'playTime',
       'slotId',
@@ -98,51 +73,53 @@ export default class SaveMigration {
       'parentId',
       'label',
       'gameVersion',
+      'avatarId',
+      'character',
+      'party',
+      'stateRegistry',
     ];
     for (const key of passthrough) {
-      if (saveData[key] !== undefined) migrated[key] = saveData[key];
+      if (saveData[key] !== undefined) normalized[key] = saveData[key];
     }
 
-    return migrated;
+    return normalized;
   }
 
   /**
-   * Compares two version strings.
-   * @param {string} v1 - First version.
-   * @param {string} v2 - Second version.
-   * @returns {number} - Negative if v1 < v2, positive if v1 > v2, 0 if equal.
+   * Compares two semver strings.
+   * @param {string} v1
+   * @param {string} v2
+   * @returns {number}
    */
   static compareVersions(v1, v2) {
-    const parts1 = v1.split('.').map(Number);
-    const parts2 = v2.split('.').map(Number);
+    const parts1 = String(v1 || '0.0.0').split('.').map(Number);
+    const parts2 = String(v2 || '0.0.0').split('.').map(Number);
 
     for (let i = 0; i < Math.max(parts1.length, parts2.length); i++) {
       const part1 = parts1[i] || 0;
       const part2 = parts2[i] || 0;
-
       if (part1 < part2) return -1;
       if (part1 > part2) return 1;
     }
-
     return 0;
   }
 
   /**
-   * Validates save data structure.
-   * @param {Object} saveData - Save data to validate.
-   * @returns {boolean} - True if valid.
+   * Validates canonical `pxa-save` structure.
+   * @param {Object} saveData
+   * @returns {boolean}
    */
   static validate(saveData) {
     if (!saveData) return false;
     if (!saveData.version) return false;
-    if (!saveData.format || saveData.format !== 'pxsave') return false;
+    if (saveData.format !== this.FORMAT) return false;
     if (!saveData.gameId) return false;
     if (!saveData.timestamp) return false;
     if (!saveData.player) return false;
     if (!saveData.player.zone) return false;
-    if (!Array.isArray(saveData.player.position) || saveData.player.position.length !== 3)
+    if (!Array.isArray(saveData.player.position) || saveData.player.position.length !== 3) {
       return false;
-
+    }
     return true;
   }
 }

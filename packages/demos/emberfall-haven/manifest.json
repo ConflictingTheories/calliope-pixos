@@ -309,5 +309,13 @@
     "Interact": "Space / E",
     "Menu": "Esc / M"
   },
-  "aestheticLineage": "Ico · Shadow of the Colossus · Diablo 2 · Chrono Cross"
+  "aestheticLineage": "Ico \u00b7 Shadow of the Colossus \u00b7 Diablo 2 \u00b7 Chrono Cross",
+  "id": "emberfall-haven",
+  "universe": {
+    "id": "pixospritz-festival",
+    "name": "PixoSpritz Shared Universe"
+  },
+  "modding": {
+    "allowMods": true
+  }
 }

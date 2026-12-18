@@ -20,8 +20,18 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
-  "files": ["dist", "src", "README.md"],
-  "keywords": ["pixospritz", "game-engine", "webgl", "canvas", "react"],
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "pixospritz",
+    "game-engine",
+    "webgl",
+    "canvas",
+    "react"
+  ],
   "homepage": "https://pixospritz.com",
   "repository": {
     "url": "https://github.com/ConflictingTheories/calliope-pixos.git",
@@ -39,13 +49,12 @@
     "pixoscript": "*",
     "pixospritz-math": "*",
     "pixospritz-specs": "*",
-    "prop-types": "^15.7.2"
+    "prop-types": "^15.8.1"
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.0",
+    "@testing-library/jest-dom": "^6.4.0",
+    "@testing-library/react": "^14.2.0",
     "@testing-library/user-event": "^14.6.1",
-    "identity-obj-proxy": "^3.0.0",
     "rimraf": "^5.0.0"
   }
 }

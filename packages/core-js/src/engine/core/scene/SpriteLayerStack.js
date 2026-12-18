@@ -129,7 +129,45 @@ export default class SpriteLayerStack {
     const rm = this.sprite?.engine?.resourceManager;
     const effectiveZip = zip || this.sprite?._zip || null;
     if (src && rm) {
-      if (effectiveZip && typeof rm.loadTextureFromZip === 'function') {
+      // 1. Prefer binary assets bundled inside the active .pxa Memory Card Avatar Slot
+      const bundleMgr = this.sprite?.engine?.avatarBundleManager;
+      const pxaAssets = bundleMgr?.assets;
+      let pxaBytes = null;
+      if (pxaAssets instanceof Map && pxaAssets.size > 0) {
+        const clean = String(src).replace(/^\/+/, '');
+        const candidates = [
+          src,
+          clean,
+          clean.replace(/^textures\//, ''),
+          `textures/${clean}`,
+        ];
+        for (const c of candidates) {
+          if (pxaAssets.has(c)) {
+            pxaBytes = pxaAssets.get(c);
+            break;
+          }
+        }
+      }
+
+      if (pxaBytes && typeof rm.loadTextureFromZip === 'function') {
+        const avatarKey = bundleMgr.activeAvatarId || bundleMgr.avatarDoc?.id || 'byoc';
+        const cacheKey = `pxa:${avatarKey}:${src}`;
+        const pxaZipAdapter = {
+          file: () => ({
+            async: async () =>
+              pxaBytes.buffer.slice(pxaBytes.byteOffset, pxaBytes.byteOffset + pxaBytes.byteLength),
+          }),
+        };
+        const tex = await rm.loadTextureFromZip(cacheKey, pxaZipAdapter);
+        entry.texture = tex;
+        if (tex && typeof tex.runWhenLoaded === 'function') {
+          tex.runWhenLoaded(() => {
+            entry.loaded = true;
+          });
+        } else if (tex) {
+          entry.loaded = true;
+        }
+      } else if (effectiveZip && typeof rm.loadTextureFromZip === 'function') {
         const tex = await rm.loadTextureFromZip(src, effectiveZip);
         entry.texture = tex;
         if (tex && typeof tex.runWhenLoaded === 'function') {

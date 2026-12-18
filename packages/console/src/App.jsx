@@ -17,6 +17,13 @@ import {
   resolvePackageAssetUrl,
 } from './manifestUrl.js';
 import pkg from '../package.json';
+import {
+  loadMountedCardFromVault,
+  saveMountedCardToVault,
+  clearMountedCardFromVault,
+  pushCardToCloud,
+  pullCardFromCloud,
+} from './memoryCardVault.js';
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
 
@@ -100,6 +107,8 @@ function App() {
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(null);
   const [activeAvatarName, setActiveAvatarName] = useState(null);
+  const [cardAvatars, setCardAvatars] = useState([]);
+  const [activeAvatarId, setActiveAvatarId] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
   const [saveSlots, setSaveSlots] = useState([]);
   const [saveNotice, setSaveNotice] = useState('');
@@ -159,24 +168,59 @@ function App() {
     }
   }, []);
 
+  const syncCardStateFromEngine = useCallback(async engine => {
+    const mgr = engine?.avatarBundleManager;
+    if (!mgr) return;
+    const list = typeof mgr.listAvatars === 'function' ? mgr.listAvatars() : [];
+    setCardAvatars(list);
+    setActiveAvatarId(mgr.activeAvatarId || mgr.avatarDoc?.id || null);
+    const activeName = mgr.avatarDoc?.name || persistentAvatarNameRef.current || null;
+    if (activeName) {
+      persistentAvatarNameRef.current = activeName;
+      setActiveAvatarName(activeName);
+    }
+    if (typeof mgr.exportToBytes === 'function') {
+      try {
+        const bytes = await mgr.exportToBytes();
+        if (bytes instanceof Uint8Array && bytes.length > 0) {
+          persistentAvatarBytesRef.current = bytes;
+          await saveMountedCardToVault(bytes, {
+            cardId: mgr.cardDoc?.cardId || 'default-card',
+            name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
+            activeAvatarName: activeName,
+          });
+        }
+      } catch {
+        // Non-blocking vault persistence
+      }
+    }
+  }, []);
+
   const applyAvatarToEngine = useCallback(
     async (engine, bytes, fallbackName = 'Portable Avatar') => {
       if (!engine?.loadByocAvatar || !(bytes instanceof Uint8Array) || bytes.length === 0) return;
       try {
         const res = await engine.loadByocAvatar(bytes);
+        const mgr = engine.avatarBundleManager;
+        const list = typeof mgr?.listAvatars === 'function' ? mgr.listAvatars() : [];
+        setCardAvatars(list);
+        setActiveAvatarId(mgr?.activeAvatarId || res.loaded?.avatarDoc?.id || null);
         if (res?.projection?.compatible) {
           const name = res.loaded?.avatarDoc?.name || fallbackName;
           persistentAvatarNameRef.current = name;
           setActiveAvatarName(name);
           setSaveNotice(`Loaded BYOC avatar: ${name}`);
+        } else if (res.loaded?.saveCount > 0 && !res.loaded?.avatarDoc) {
+          setSaveNotice(`Loaded Memory Card (${res.loaded.saveCount} save slots)`);
         } else {
           setSaveNotice(res?.projection?.reasons?.[0] || 'Avatar incompatible with this spritz.');
         }
+        refreshSaveSlots(engine);
       } catch (err) {
         setSaveNotice(`Avatar load failed: ${err?.message || err}`);
       }
     },
-    []
+    [refreshSaveSlots]
   );
 
   const loadAvatarBytes = useCallback(
@@ -186,6 +230,7 @@ function App() {
       persistentAvatarBytesRef.current = bytes;
       persistentAvatarNameRef.current = cleanName;
       setActiveAvatarName(cleanName);
+      saveMountedCardToVault(bytes, { activeAvatarName: cleanName }).catch(() => {});
 
       const engine = engineRef.current;
       if (!engine?.loadByocAvatar) {
@@ -205,6 +250,9 @@ function App() {
     persistentAvatarBytesRef.current = null;
     persistentAvatarNameRef.current = null;
     setActiveAvatarName(null);
+    setCardAvatars([]);
+    setActiveAvatarId(null);
+    clearMountedCardFromVault().catch(() => {});
     setLauncherNotice({
       kind: 'info',
       message: 'Ejected .pxa Avatar Memory Card.',
@@ -222,6 +270,11 @@ function App() {
         sys.setChannelMuted('sfx', true);
       }
       refreshSaveSlots(engine);
+      engine.saveManager?.reconcileMetadataFromDb?.().then(() => refreshSaveSlots(engine));
+      // Keep the Save Drawer in sync with engine-managed autosaves without a duplicate timer.
+      if (typeof engine._callbackManager?.on === 'function') {
+        engine._callbackManager.on('save:completed', () => refreshSaveSlots(engine));
+      }
       if (persistentAvatarBytesRef.current) {
         applyAvatarToEngine(
           engine,
@@ -290,6 +343,18 @@ function App() {
     const unsubAvatar = desktop?.onLoadAvatar
       ? desktop.onLoadAvatar(p => loadLocalAvatarPath(p))
       : null;
+
+    // Restore previously mounted .pxa Memory Card from IndexedDB vault
+    loadMountedCardFromVault()
+      .then(rec => {
+        if (!active || !rec?.bytes || persistentAvatarBytesRef.current) return;
+        persistentAvatarBytesRef.current = rec.bytes;
+        if (rec.activeAvatarName) {
+          persistentAvatarNameRef.current = rec.activeAvatarName;
+          setActiveAvatarName(rec.activeAvatarName);
+        }
+      })
+      .catch(() => {});
 
     /**
      * Initializes and boots the runtime.
@@ -444,21 +509,8 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showControls]);
 
-  useEffect(() => {
-    const saveCfg = activeManifest?.saveConfig;
-    if (!manifestOk || !saveCfg?.autosave) return undefined;
-    const intervalSec = Math.max(15, Number(saveCfg.autosaveInterval) || 300);
-    const timer = setInterval(() => {
-      const engine = engineRef.current;
-      if (engine?.saveManager?.saveGame) {
-        engine.saveManager
-          .saveGame(0, 'Autosave')
-          .then(() => refreshSaveSlots(engine))
-          .catch(() => {});
-      }
-    }, intervalSec * 1000);
-    return () => clearInterval(timer);
-  }, [manifestOk, activeManifest, refreshSaveSlots]);
+  // Autosave scheduling is owned by core-js SaveManager.configureFromManifest(saveConfig);
+  // Console subscribes to 'save:completed' in handleEngineReady to refresh slot metadata.
 
   useEffect(() => {
     const onFederatedPortal = event => {
@@ -573,6 +625,24 @@ function App() {
     }
   };
 
+  const handleSelectAvatarSlot = async avatarId => {
+    const engine = engineRef.current;
+    const mgr = engine?.avatarBundleManager;
+    if (!mgr?.selectAvatar?.(avatarId)) return;
+    const projection =
+      typeof engine.applyActiveByocToWorld === 'function'
+        ? await engine.applyActiveByocToWorld()
+        : mgr.projectForGame(
+            engine.spritz?.manifest || { byoc: { enabled: true, policy: 'base-only' } }
+          );
+    if (projection?.compatible && projection.character) {
+      setSaveNotice(`Switched active BYOC avatar to ${projection.character.name}`);
+    } else {
+      setSaveNotice(projection?.reasons?.[0] || `Selected ${avatarId} on Memory Card`);
+    }
+    await syncCardStateFromEngine(engine);
+  };
+
   const handleQuickSaveSlot = async (slotId, isOverwrite = false, opts = {}) => {
     const engine = engineRef.current;
     if (!engine?.saveManager) return;
@@ -583,8 +653,9 @@ function App() {
     }
     const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
     refreshSaveSlots(engine);
+    if (ok) await syncCardStateFromEngine(engine);
     setSaveNotice(
-      ok ? `Saved to Slot ${slotId}${activeAvatarName ? ' + synced .pxa' : ''}` : 'Save failed'
+      ok ? `Saved to Slot ${slotId} (.pxa Memory Card)` : 'Save failed'
     );
   };
 
@@ -601,21 +672,27 @@ function App() {
     if (!engine?.saveManager) return;
     const ok = await engine.saveManager.deleteSave(slotId);
     refreshSaveSlots(engine);
+    if (ok) await syncCardStateFromEngine(engine);
     const label = slotId === 0 ? 'Autosave (Slot 0)' : `Slot ${slotId}`;
     setSaveNotice(ok ? `Deleted ${label}` : `Failed to delete ${label}`);
   };
 
   const handleExportUpdatedPxa = async () => {
     const mgr = engineRef.current?.avatarBundleManager;
-    if (!mgr?.avatarDoc) return;
+    if (!mgr?.exportToBytes) return;
     const bytes = await mgr.exportToBytes();
     persistentAvatarBytesRef.current = bytes;
-    const avatarId = mgr.avatarDoc.id || 'avatar';
+    await saveMountedCardToVault(bytes, {
+      cardId: mgr.cardDoc?.cardId || 'default-card',
+      name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
+      activeAvatarName: mgr.avatarDoc?.name || activeAvatarName,
+    });
+    const fileId = mgr.avatarDoc?.id || mgr.cardDoc?.cardId || 'memory-card';
     const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
     if (desktop?.writeAvatar) {
       try {
-        await desktop.writeAvatar(avatarId, bytes, 'pxa');
-        setSaveNotice(`Saved updated ${avatarId}.pxa to Desktop Avatar Library`);
+        await desktop.writeAvatar(fileId, bytes, 'pxa');
+        setSaveNotice(`Saved updated ${fileId}.pxa to Desktop Library`);
         return;
       } catch {
         // Fall back to browser download
@@ -625,12 +702,42 @@ function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${avatarId}.pxa`;
+    a.download = `${fileId}.pxa`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    setSaveNotice(`Exported updated ${avatarId}.pxa`);
+    setSaveNotice(`Exported updated ${fileId}.pxa`);
+  };
+
+  const handlePushCloudCard = async () => {
+    const token = accountSession?.token;
+    const mgr = engineRef.current?.avatarBundleManager;
+    if (!token || !mgr?.exportToBytes) return;
+    const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+    const bytes = await mgr.exportToBytes();
+    const cardId = mgr.cardDoc?.cardId || 'default-card';
+    const res = await pushCardToCloud(apiBase, token, cardId, bytes, {
+      name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
+      activeAvatarId: mgr.activeAvatarId,
+      avatarCount: mgr.avatars?.size || 0,
+      saveCount: mgr.saves?.size || 0,
+    });
+    setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
+  };
+
+  const handlePullCloudCard = async () => {
+    const token = accountSession?.token;
+    if (!token) return;
+    const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+    const cardId = engineRef.current?.avatarBundleManager?.cardDoc?.cardId || 'default-card';
+    const res = await pullCardFromCloud(apiBase, token, cardId);
+    if (!res.ok || !res.bytes) {
+      setSaveNotice(res.error || 'No cloud Memory Card found');
+      return;
+    }
+    await loadAvatarBytes(res.bytes, `${cardId}.pxa`);
+    setSaveNotice(`Pulled ${cardId}.pxa from Cloud`);
   };
 
   const returnToLauncher = useCallback(async () => {
@@ -813,6 +920,14 @@ function App() {
             setShowAccountModal(false);
           }}
           onSignOutAccount={() => {
+            const token = accountSession?.token;
+            if (token && token !== 'local-demo-token') {
+              const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+              fetch(`${apiBase}/auth/logout`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+              }).catch(() => {});
+            }
             signInAccount(null);
             setSelectedGenre('All');
             setShowAccountModal(false);
@@ -860,12 +975,18 @@ function App() {
           saveSlots={saveSlots}
           maxSaveSlots={maxSaveSlots}
           activeAvatarName={activeAvatarName}
+          cardAvatars={cardAvatars}
+          activeAvatarId={activeAvatarId}
+          accountSignedIn={Boolean(accountSession?.token && accountSession.token !== 'local-demo-token')}
           saveNotice={saveNotice}
           onSaveSlot={handleQuickSaveSlot}
           onLoadSlot={handleLoadSaveSlot}
           onDeleteSlot={handleDeleteSaveSlot}
+          onSelectAvatar={handleSelectAvatarSlot}
           onTriggerAvatarPicker={() => avatarInputRef.current?.click()}
           onExportPxa={handleExportUpdatedPxa}
+          onPushCloudCard={handlePushCloudCard}
+          onPullCloudCard={handlePullCloudCard}
           onCloseSaveDrawer={() => setShowSaveDrawer(false)}
           onCloseControls={() => setShowControls(false)}
           onReturnToLauncher={returnToLauncher}

@@ -22,6 +22,15 @@ import { degToRad } from '../../utils/math/vector.js';
 import { debug } from '@Engine/utils/debugLogger.js';
 import SpriteLayerStack, { multiplyColors, parseTintColor } from './SpriteLayerStack.js';
 
+const HIGHLIGHT_STYLE_COLORS = Object.freeze({
+  selectable: [0.3, 0.8, 0.3, 0.6],
+  targetable: [0.8, 0.3, 0.3, 0.6],
+  targeted: [1.0, 0.2, 0.2, 0.8],
+  move: [0.3, 0.8, 0.3, 0.5],
+});
+const IDENTITY_COLOR_MULT = Object.freeze([1, 1, 1, 1]);
+const DEFAULT_SILHOUETTE_COLOR = Object.freeze([0.2, 0.6, 1.0, 0.35]);
+
 export default class Sprite extends Loadable {
   /**
    * Sprites are 2D objects
@@ -68,8 +77,7 @@ export default class Sprite extends Loadable {
     this.lightIndex = null;
     this.lightColor = [1.0, 0.9, 0.7];
     this.density = 1;
-    this.voice =
-      typeof SpeechSynthesisUtterance !== 'undefined' ? new SpeechSynthesisUtterance() : null;
+    this.voice = null;
     this.isSelected = false;
     // Interchangeable sprite overlay layer stack
     this.layerStack = new SpriteLayerStack(this);
@@ -120,22 +128,29 @@ export default class Sprite extends Loadable {
   }
 
   /**
-   * Load Sprite data and configure
-   * @param {*} instanceData
-   * @returns
+   * Validates required sprite definition fields before loading GPU resources.
+   * @returns {boolean}
+   * @private
    */
-  onLoad = instanceData => {
-    if (this.loaded) return;
+  _hasValidDefinition() {
     if (!this.src || !this.sheetSize || !this.tileSize || (!this.frames && !this.animations)) {
       console.error('Invalid sprite definition');
-      return;
+      return false;
     }
-    // Zone Information
+    return true;
+  }
+
+  /**
+   * Applies per-instance zone placement, lighting, sorting, and hook overrides.
+   * Shared between `onLoad` and `onLoadFromZip`.
+   * @param {Record<string, any>} instanceData
+   * @private
+   */
+  _applyInstanceData(instanceData) {
     this.zone = instanceData.zone;
     if (instanceData.id) this.id = instanceData.id;
     if (instanceData.pos) {
       this.pos = instanceData.pos;
-      // If z is not defined, compute from zone tile height
       if (this.pos && (this.pos.z === null || this.pos.z === undefined)) {
         try {
           const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
@@ -153,44 +168,48 @@ export default class Sprite extends Loadable {
     if (instanceData.direction) this.direction = instanceData.direction;
     if (instanceData.lightColor) this.lightColor = instanceData.lightColor;
     if (instanceData.density) this.density = instanceData.density;
-    if (instanceData.scatteringCoefficients)
+    if (instanceData.scatteringCoefficients) {
       this.scatteringCoefficients = instanceData.scatteringCoefficients;
+    }
     if (instanceData.rotation) this.rotation = instanceData.rotation;
+    if (instanceData.fixed) this.fixed = instanceData.fixed;
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
     if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);
     if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
     if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
-    if (instanceData.swayWeight !== undefined)
+    if (instanceData.swayWeight !== undefined) {
       this.swayWeight = Number(instanceData.swayWeight) || 0;
+    }
     if (instanceData.layer !== undefined) this.layer = instanceData.layer;
     if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
-    // Step Handler
-    if (instanceData.onStep && typeof instanceData.onStep == 'function') {
-      let stepParent = this.onStep;
+    if (typeof instanceData.onStep === 'function') {
+      const stepParent = this.onStep;
       this.onStep = async () => {
         await instanceData.onStep(this, this);
         await stepParent(this, this);
       };
     }
-    // select handler
-    if (instanceData.onSelect && typeof instanceData.onSelect == 'function') {
-      let selectParent = this.onSelect;
+    if (typeof instanceData.onSelect === 'function') {
+      const selectParent = this.onSelect;
       this.onSelect = async () => {
         await instanceData.onSelect(this, this);
         await selectParent(this, this);
       };
     }
-    // Texture Buffer
-    this.texture = this.engine.resourceManager.loadTexture(this.src);
+  }
+
+  /**
+   * Initializes shared texture UV buffer, speech bubble, and point light.
+   * @private
+   */
+  _initSharedBuffersAndLight() {
     this.texture.runWhenLoaded(this.onTilesetOrTextureLoaded);
     this.vertexTexBuf = this.engine.renderManager.createBuffer(
       this.getTexCoords(),
       this.engine.gl.DYNAMIC_DRAW,
       2
     );
-
-    // // Speech bubble
     if (this.enableSpeech) {
       this.speech = this.engine.resourceManager.loadSpeech(this.id, this.engine.mipmap);
       this.speech.runWhenLoaded(this.onTilesetOrTextureLoaded);
@@ -199,18 +218,6 @@ export default class Sprite extends Loadable {
         this.engine.gl.DYNAMIC_DRAW,
         2
       );
-    }
-    // load Portrait
-    if (this.portraitSrc) {
-      this.portrait = this.engine.resourceManager.loadTexture(this.portraitSrc);
-      this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
-    }
-    // Phase 2B: Optional sprite normal & emissive maps
-    if (this.normalMapSrc) {
-      this.normalMap = this.engine.resourceManager.loadTexture(this.normalMapSrc);
-    }
-    if (this.emissiveMapSrc) {
-      this.emissiveMap = this.engine.resourceManager.loadTexture(this.emissiveMapSrc);
     }
     if (this.isLit) {
       const [ax, ay, az] = this.getGroundAnchorWorldPos();
@@ -227,128 +234,59 @@ export default class Sprite extends Loadable {
         true
       );
     }
+  }
+
+  /**
+   * Load Sprite data and configure from remote/URL resources.
+   * @param {Record<string, any>} instanceData
+   */
+  onLoad = instanceData => {
+    if (this.loaded || !this._hasValidDefinition()) return;
+    this._applyInstanceData(instanceData);
+
+    const rm = this.engine.resourceManager;
+    this.texture = rm.loadTexture(this.src);
+    this._initSharedBuffersAndLight();
+
+    if (this.portraitSrc) {
+      this.portrait = rm.loadTexture(this.portraitSrc);
+      this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    }
+    if (this.normalMapSrc) this.normalMap = rm.loadTexture(this.normalMapSrc);
+    if (this.emissiveMapSrc) this.emissiveMap = rm.loadTexture(this.emissiveMapSrc);
     if (Array.isArray(this.layers) && this.layers.length > 0 && this.layerStack) {
       this.layerStack.loadLayers(this.layers, null);
     }
-    //
     this.zone.tileset.runWhenDefinitionLoaded(this.onTilesetDefinitionLoaded);
   };
 
   /**
-   * Load Texture / Location
-   * @param {*} instanceData
-   * @param {Zip} zip
-   * @returns
+   * Load Sprite data and configure from a `.pxz` zip archive.
+   * @param {Record<string, any>} instanceData
+   * @param {Object} zip
    */
   onLoadFromZip = async (instanceData, zip) => {
-    if (this.loaded) return;
-    if (!this.src || !this.sheetSize || !this.tileSize || (!this.frames && !this.animations)) {
-      console.error('Invalid sprite definition');
-      return;
-    }
-
+    if (this.loaded || !this._hasValidDefinition()) return;
     debug('Sprite', { msg: 'sprite load from zip', instanceData });
-
-    // Zone Information
     this.update(instanceData);
-    this.zone = instanceData.zone;
-    if (instanceData.id) this.id = instanceData.id;
-    if (instanceData.isLit) this.isLit = instanceData.isLit;
-    if (instanceData.lightColor) this.lightColor = instanceData.lightColor;
-    if (instanceData.density) this.density = instanceData.density;
-    if (instanceData.attenuation) this.attenuation = instanceData.attenuation;
-    if (instanceData.direction) this.direction = instanceData.direction;
-    if (instanceData.scatteringCoefficients)
-      this.scatteringCoefficients = instanceData.scatteringCoefficients;
-    if (instanceData.fixed) this.fixed = instanceData.fixed;
-    if (instanceData.pos) {
-      this.pos = instanceData.pos;
-      if (this.pos && (this.pos.z === null || this.pos.z === undefined)) {
-        try {
-          const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
-          const hy = this.pos.y + (this.hotspotOffset?.y ?? 0);
-          const z = this.zone.getHeight(hx, hy);
-          this.pos.z = typeof z === 'number' ? z : 0;
-        } catch (err) {
-          console.warn('Error computing sprite height from zone', err);
-          this.pos.z = 0;
-        }
-      }
-    }
-    if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
-    if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
-    if (instanceData.blocking !== undefined) this.blocking = Boolean(instanceData.blocking);
-    if (instanceData.sortLayer !== undefined) this.sortLayer = instanceData.sortLayer;
-    if (instanceData.zBias !== undefined) this.zBias = Number(instanceData.zBias) || 0;
-    if (instanceData.swayWeight !== undefined)
-      this.swayWeight = Number(instanceData.swayWeight) || 0;
-    if (instanceData.layer !== undefined) this.layer = instanceData.layer;
-    if (instanceData.biomeLayer !== undefined) this.biomeLayer = instanceData.biomeLayer;
-    if (instanceData.onStep && typeof instanceData.onStep == 'function') {
-      let stepParent = this.onStep;
-      this.onStep = async () => {
-        await instanceData.onStep(this, this);
-        await stepParent(this, this);
-      };
-    }
+    this._applyInstanceData(instanceData);
 
-    // Texture Buffer
     this._zip = zip;
-    this.texture = await this.engine.resourceManager.loadTextureFromZip(this.src, zip);
-    this.texture.runWhenLoaded(this.onTilesetOrTextureLoaded);
-    this.vertexTexBuf = this.engine.renderManager.createBuffer(
-      this.getTexCoords(),
-      this.engine.gl.DYNAMIC_DRAW,
-      2
-    );
+    const rm = this.engine.resourceManager;
+    this.texture = await rm.loadTextureFromZip(this.src, zip);
+    this._initSharedBuffersAndLight();
 
-    // Speech bubble
-    if (this.enableSpeech) {
-      this.speech = this.engine.resourceManager.loadSpeech(this.id, this.engine.mipmap);
-      this.speech.runWhenLoaded(this.onTilesetOrTextureLoaded);
-      this.speechTexBuf = this.engine.renderManager.createBuffer(
-        this.getSpeechBubbleTexture(),
-        this.engine.gl.DYNAMIC_DRAW,
-        2
-      );
-    }
-
-    // load Portrait
     if (this.portraitSrc) {
-      this.portrait = await this.engine.resourceManager.loadTextureFromZip(this.portraitSrc, zip);
+      this.portrait = await rm.loadTextureFromZip(this.portraitSrc, zip);
       this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
     }
-    // Phase 2B: Optional sprite normal & emissive maps
-    if (this.normalMapSrc) {
-      this.normalMap = await this.engine.resourceManager.loadTextureFromZip(this.normalMapSrc, zip);
-    }
+    if (this.normalMapSrc) this.normalMap = await rm.loadTextureFromZip(this.normalMapSrc, zip);
     if (this.emissiveMapSrc) {
-      this.emissiveMap = await this.engine.resourceManager.loadTextureFromZip(
-        this.emissiveMapSrc,
-        zip
-      );
+      this.emissiveMap = await rm.loadTextureFromZip(this.emissiveMapSrc, zip);
     }
-
-    // lighting
-    if (this.isLit) {
-      const [ax, ay, az] = this.getGroundAnchorWorldPos();
-      const lightPos = [ax, ay, az + 0.5];
-      this.lightIndex = this.engine.renderManager.lightManager.addLight(
-        this.id,
-        lightPos,
-        this.lightColor,
-        this.attenuation ?? [1.0, 0.22, 0.12],
-        this.direction,
-        this.density,
-        this.scatteringCoefficients,
-        true
-      );
-    }
-
     if (Array.isArray(this.layers) && this.layers.length > 0 && this.layerStack) {
       await this.layerStack.loadLayers(this.layers, zip);
     }
-
     this.zone.tileset.runWhenDefinitionLoaded(this.onTilesetDefinitionLoaded);
   };
 
@@ -477,7 +415,7 @@ export default class Sprite extends Loadable {
     this.carriedBy = val;
   }
 
-  playAnimation = (name, opts = {}) => {
+  playAnimation(name, opts = {}) {
     const resolved =
       this.animations && this.animations[name]
         ? name
@@ -502,7 +440,7 @@ export default class Sprite extends Loadable {
     }
   };
 
-  _emitFrameEvent = frameIdx => {
+  _emitFrameEvent(frameIdx) {
     if (this._lastEventFrame === frameIdx) return;
     this._lastEventFrame = frameIdx;
     const anim = this.animations?.[this.currentAnimation];
@@ -516,14 +454,14 @@ export default class Sprite extends Loadable {
       frame: frameIdx,
       event: eventName,
     });
-  };
+  }
 
   /**
    * Attaches targetSprite onto this sprite's overhead Lift Tower stack.
    * @param {Sprite} targetSprite
    * @returns {boolean}
    */
-  liftUnit = targetSprite => {
+  liftUnit(targetSprite) {
     if (!targetSprite || targetSprite === this || targetSprite.carriedBy) return false;
     // Find top of this unit's stack (up to 10 units tall)
     let carrier = this;
@@ -542,13 +480,13 @@ export default class Sprite extends Loadable {
     );
     this.playAnimation('lift');
     return true;
-  };
+  }
 
   /**
    * Releases the unit directly carried by this sprite (e.g. for Throw).
    * @returns {Sprite|null}
    */
-  releaseCarriedUnit = () => {
+  releaseCarriedUnit() {
     const carried = this.carrying;
     if (!carried) return null;
     this.carrying = null;
@@ -557,14 +495,14 @@ export default class Sprite extends Loadable {
       this.playAnimation('idle');
     }
     return carried;
-  };
+  }
 
   /**
    * Smoothly interpolates this sprite along a parabolic 3D arc to targetPos (for Throw/Jump).
    * @param {{x:number,y:number,z?:number}|Vector} targetPos
    * @param {object} [opts]
    */
-  arcMoveTo = (targetPos, opts = {}) => {
+  arcMoveTo(targetPos, opts = {}) {
     const tx = targetPos.x ?? targetPos[0] ?? this.pos.x;
     const ty = targetPos.y ?? targetPos[1] ?? this.pos.y;
     const tz =
@@ -590,7 +528,7 @@ export default class Sprite extends Loadable {
    * - Sprite v2 directional coordinate maps: `anim.frames = { S: [[x,y], ...], N: ... }`
    * - Index-based animation lists: `anim.frames = [0, 1, 2, 3]` referencing `this.frames[dir]` / `this.directions[dir]`
    */
-  _resolveAnimationFrames = () => {
+  _resolveAnimationFrames() {
     const sequence = Direction.spriteSequence(
       this.facing,
       this.engine?.renderManager?.camera?.cameraDir || 'N'
@@ -666,13 +604,13 @@ export default class Sprite extends Loadable {
     const v1 = resolveDirectionalSheet(this.frames) ||
       resolveDirectionalSheet(this.directions) || { frames: [[0, 0]], mirrorX: false };
     return { frames: v1.frames, mirrorX: v1.mirrorX, anim: null };
-  };
+  }
 
   /**
    * Get Texture Coordinates
    * @returns
    */
-  getTexCoords = () => {
+  getTexCoords() {
     const { frames, mirrorX } = this._resolveAnimationFrames();
     const length = Math.max(1, frames.length);
     const t = frames[this.animFrame % length];
@@ -690,23 +628,14 @@ export default class Sprite extends Loadable {
     const u0 = mirrorX ? uLeft : uRight;
     const u1 = mirrorX ? uRight : uLeft;
 
-    const bl = [u0, vTop];
-    const tr = [u1, vBot];
-    const br = [tr[0], bl[1]];
-    const tl = [bl[0], tr[1]];
-    const v = [bl, br, tr, tl];
-    const poly = [
-      [v[0], v[1], v[2]],
-      [v[0], v[2], v[3]],
-    ];
-    return poly.flat(3);
-  };
+    return [u0, vTop, u1, vTop, u1, vBot, u0, vTop, u1, vBot, u0, vBot];
+  }
 
   /**
    * Speech Area texture
    * @returns
    */
-  getSpeechBubbleTexture = () => {
+  getSpeechBubbleTexture() {
     return [
       [1.0, 1.0],
       [0.0, 1.0],
@@ -715,13 +644,13 @@ export default class Sprite extends Loadable {
       [0.0, 0.0],
       [1.0, 0.0],
     ].flat(3);
-  };
+  }
 
   /**
    * speech bubble position
    * @returns
    */
-  getSpeechBubbleVertices = () => {
+  getSpeechBubbleVertices() {
     return [
       new Vector(...[2, 0, 4]).toArray(),
       new Vector(...[0, 0, 4]).toArray(),
@@ -730,14 +659,14 @@ export default class Sprite extends Loadable {
       new Vector(...[0, 0, 2]).toArray(),
       new Vector(...[2, 0, 2]).toArray(),
     ].flat(3);
-  };
+  }
 
   /**
    * Resolves the sprite's drawOffset as a [x, y, z] numeric tuple, supporting both
    * Vector/Array values and direction-keyed maps ({ N, S, E, W, ... }).
    * @returns {[number, number, number]}
    */
-  getDrawOffsetArray = () => {
+  getDrawOffsetArray() {
     const rm = this.engine?.renderManager;
     const camDir = rm?.camera?.cameraDir || 'N';
     if (this.drawOffset && typeof this.drawOffset === 'object') {
@@ -762,7 +691,7 @@ export default class Sprite extends Loadable {
       }
     }
     return [0, 0, 0];
-  };
+  }
 
   /**
    * Returns the canonical world-space ground foot pivot [ax, ay, az] for this sprite.
@@ -771,20 +700,20 @@ export default class Sprite extends Loadable {
    * share the exact same ground contact point from every camera angle and sun direction.
    * @returns {[number, number, number]}
    */
-  getGroundAnchorWorldPos = () => {
+  getGroundAnchorWorldPos() {
     const px = Array.isArray(this.pos) ? (this.pos[0] ?? 0) : (this.pos?.x ?? 0);
     const py = Array.isArray(this.pos) ? (this.pos[1] ?? 0) : (this.pos?.y ?? 0);
     const pz = Array.isArray(this.pos) ? (this.pos[2] ?? 0) : (this.pos?.z ?? 0);
     const [ox, oy, oz] = this.getDrawOffsetArray();
     return [px + 0.5 + ox, py + 0.5 + oy, pz + oz];
-  };
+  }
 
   /**
    * Computes the world-space visual center of this sprite's billboarded quad,
    * matching the exact transform applied in draw() so VFX & popups align at any camera yaw.
    * @returns {[number, number, number]}
    */
-  getVisualCenterWorldPos = () => {
+  getVisualCenterWorldPos() {
     const [ax, ay, az] = this.getGroundAnchorWorldPos();
     const h =
       this._worldSize?.[1] ?? (Array.isArray(this.worldSize) ? Number(this.worldSize[1]) || 1 : 1);
@@ -792,13 +721,13 @@ export default class Sprite extends Loadable {
       ? (this._quadBounds.bottom + this._quadBounds.top) * 0.5
       : h * 0.5;
     return [ax, ay, az + midZ];
-  };
+  }
 
   /**
    * Draw Sprite Sprite
    * @returns
    */
-  draw = () => {
+  draw() {
     if (!this.loaded || this.visible === false || this.removed) return;
 
     const rm = this.engine.renderManager;
@@ -935,14 +864,8 @@ export default class Sprite extends Loadable {
             return uid === this.id;
           });
           if (isHighlighted) {
-            const styleColors = {
-              selectable: [0.3, 0.8, 0.3, 0.6],
-              targetable: [0.8, 0.3, 0.3, 0.6],
-              targeted: [1.0, 0.2, 0.2, 0.8],
-              move: [0.3, 0.8, 0.3, 0.5],
-            };
             const style = this.zone._highlightStyle || 'targetable';
-            highlightColor = styleColors[style] || styleColors.targetable;
+            highlightColor = HIGHLIGHT_STYLE_COLORS[style] || HIGHLIGHT_STYLE_COLORS.targetable;
           }
         }
         if (highlightColor) {
@@ -1043,7 +966,7 @@ export default class Sprite extends Loadable {
             swayWeight: this.swayWeight || 0,
             ...(spriteScale ? { scale: spriteScale } : {}),
             sampler: 1.0,
-            ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: [1, 1, 1, 1] }),
+            ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: IDENTITY_COLOR_MULT }),
           });
           gl.depthMask(!firstDrawn);
           gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
@@ -1060,7 +983,7 @@ export default class Sprite extends Loadable {
         gl.depthMask(false);
         gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
         if (rm.shaderProgram.uSilhouetteColor) {
-          const silCol = this.silhouetteColor || [0.2, 0.6, 1.0, 0.35];
+          const silCol = this.silhouetteColor || DEFAULT_SILHOUETTE_COLOR;
           gl.uniform4fv(rm.shaderProgram.uSilhouetteColor, silCol);
         }
         gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
@@ -1103,13 +1026,13 @@ export default class Sprite extends Loadable {
 
       rm.mvPopMatrix();
     }
-  };
+  }
 
   /**
    * Return id for picking
    * @returns
    */
-  getPickingId = () => {
+  getPickingId() {
     const id = [
       ((this.objId >> 0) & 0xff) / 0xff,
       ((this.objId >> 8) & 0xff) / 0xff,
@@ -1117,13 +1040,13 @@ export default class Sprite extends Loadable {
       255,
     ];
     return id;
-  };
+  }
 
   /**
    * Returns the AABB for this sprite.
    * @returns {AABB}
    */
-  getAABB = () => {
+  getAABB() {
     const px = Array.isArray(this.pos) ? (this.pos[0] ?? 0) : (this.pos?.x ?? 0);
     const py = Array.isArray(this.pos) ? (this.pos[1] ?? 0) : (this.pos?.y ?? 0);
     const pz = Array.isArray(this.pos) ? (this.pos[2] ?? 0) : (this.pos?.z ?? 0);
@@ -1137,29 +1060,29 @@ export default class Sprite extends Loadable {
       new Vector(px + 0.5 - halfX, py + 0.5 - halfY, pz),
       new Vector(px + 0.5 + halfX, py + 0.5 + halfY, pz + heightZ)
     );
-  };
+  }
 
   /**
    * Set Frame
    * @param {number} frame
    */
-  setFrame = frame => {
+  setFrame(frame) {
     this.animFrame = frame;
     this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
-  };
+  }
 
   /**
    * Set Facing
    * @param {string} facing
    */
-  setFacing = facing => {
+  setFacing(facing) {
     if (facing !== undefined && facing !== null) {
       this.facing = facing;
     }
     if (this.vertexTexBuf && this.engine?.renderManager) {
       this.setFrame(this.animFrame);
     }
-  };
+  }
 
   /**
    * Moves this sprite directly to (x, y[, z]) and updates facing, walk cycle & ground height.
@@ -1167,7 +1090,7 @@ export default class Sprite extends Loadable {
    * @param {number} y
    * @param {number|object} [zOrOpts]
    */
-  moveTo = (x, y, zOrOpts) => {
+  moveTo(x, y, zOrOpts) {
     const opts = zOrOpts && typeof zOrOpts === 'object' ? zOrOpts : null;
     const zVal = typeof zOrOpts === 'number' ? zOrOpts : opts?.z;
     const dx = x - this.pos.x;
@@ -1207,14 +1130,14 @@ export default class Sprite extends Loadable {
     if (opts && typeof opts.onComplete === 'function') {
       opts.onComplete(this);
     }
-  };
+  }
 
   /**
    * Sets the active animation name (supports both Sprite v2 and legacy v1 frame sheets).
    * @param {string} name
    * @param {object} [opts]
    */
-  setAnimation = (name, opts = {}) => {
+  setAnimation(name, opts = {}) {
     if (this.animations && this.animations[name]) {
       this.playAnimation(name, opts);
       return;
@@ -1233,68 +1156,69 @@ export default class Sprite extends Loadable {
    * Sets a state string on this sprite (e.g. 'open', 'opened', 'closed').
    * @param {string} state
    */
-  setState = state => {
+  setState(state) {
     this.state = state;
-  };
+  }
 
   /**
    * Sets or replaces an interchangeable overlay layer on this sprite.
    * @param {string} slot
    * @param {object} def
    */
-  setLayer = (slot, def) => {
+  setLayer(slot, def) {
     return this.layerStack.setLayer(slot, def, this._zip);
-  };
+  }
 
   /**
    * Removes an overlay layer by slot.
    * @param {string} slot
    */
-  removeLayer = slot => {
+  removeLayer(slot) {
     return this.layerStack.removeLayer(slot);
-  };
+  }
 
   /**
    * Updates the tint color of a layer slot (e.g. '#ffaa44').
    * @param {string} slot
    * @param {string|number[]} tint
    */
-  setLayerTint = (slot, tint) => {
+  setLayerTint(slot, tint) {
     return this.layerStack.setLayerTint(slot, tint);
-  };
+  }
 
   /**
    * Toggles visibility of a layer slot.
    * @param {string} slot
    * @param {boolean} visible
    */
-  setLayerVisible = (slot, visible) => {
+  setLayerVisible(slot, visible) {
     return this.layerStack.setLayerVisible(slot, visible);
-  };
+  }
 
   /**
    * Sets a transient composite status tint multiplier (e.g. poison green, freeze cyan).
    * @param {string|number[]|null} tint
    */
-  setStatusTint = tint => {
+  setStatusTint(tint) {
     this._statusTint = tint ? parseTintColor(tint) : null;
-  };
+  }
 
   /**
    * Replaces the full overlay appearance stack from a layer list.
    * @param {Array<object>} layersList
+   * @param {object|null} [zipOverride=null]
    */
-  applyAppearance = async layersList => {
+  async applyAppearance(layersList, zipOverride = null) {
     this.layerStack.clearLayers();
     if (Array.isArray(layersList)) {
-      await this.layerStack.loadLayers(layersList, this._zip);
+      await this.layerStack.loadLayers(layersList, zipOverride || this._zip);
     }
-  };
+  }
 
   /**
    * Removes this sprite from its zone and releases GPU resources.
    */
-  destroy = () => {
+  destroy() {
     this.removed = true;
     this.visible = false;
     this.blocking = false;
@@ -1306,43 +1230,43 @@ export default class Sprite extends Loadable {
       this.zone.removeSprite(this.id);
     }
     this.dispose();
-  };
+  }
 
   /**
    * Add Action to Queue
    * @param {*} action
    */
-  addAction = async action => {
+  async addAction(action) {
     action = await Promise.resolve(action);
     if (!action) return;
     if (this.actionDict[action.id]) this.removeAction(action.id);
     this.actionDict[action.id] = action;
     this.actionList.push(action);
-  };
+  }
 
   /**
    * Remove Action
    * @param {string} id
    */
-  removeAction = id => {
+  removeAction(id) {
     this.actionList = this.actionList.filter(action => action.id !== id);
     delete this.actionDict[id];
-  };
+  }
 
   /**
    * Remove all actions
    */
-  removeAllActions = () => {
+  removeAllActions() {
     this.actionList = [];
     this.actionDict = {};
-  };
+  }
 
   /**
    * Tick Outer Wrapper - represents a logical cycle / step - runs the action queue & sprite actions
    * @param {int} time
    * @returns
    */
-  tickOuter = time => {
+  tickOuter(time) {
     if (!this.loaded) return;
 
     // Auto-return to idle when no scripted/manual movement occurred recently
@@ -1428,12 +1352,14 @@ export default class Sprite extends Loadable {
       }
     }
 
-    // Sort activities by increasing startTime, then by id
-    this.actionList.sort((a, b) => {
-      let dt = a.startTime - b.startTime;
-      if (dt !== 0) return dt;
-      return a.id > b.id ? 1 : -1;
-    });
+    // Sort activities by increasing startTime, then by id (skip when <= 1 action)
+    if (this.actionList.length > 1) {
+      this.actionList.sort((a, b) => {
+        const dt = a.startTime - b.startTime;
+        if (dt !== 0) return dt;
+        return a.id > b.id ? 1 : -1;
+      });
+    }
     // Run & Queue for Removal when complete
     let toRemove = [];
     this.actionList.forEach(action => {
@@ -1452,7 +1378,7 @@ export default class Sprite extends Loadable {
     toRemove.forEach(action => this.removeAction(action.id));
     // tick
     if (this.tick) this.tick(time);
-  };
+  }
 
   /**
    * Hook for sprite implementations
@@ -1463,13 +1389,13 @@ export default class Sprite extends Loadable {
    * load from json specification
    * @param {string} url
    */
-  loadRemote = async url => {
+  async loadRemote(url) {
     let response = await fetch(url);
     if (!response.ok) {
       throw new Error();
     }
     this.update(await response.json());
-  };
+  }
 
   /**
    * Output Dialogue to the HUD
@@ -1477,7 +1403,7 @@ export default class Sprite extends Loadable {
    * @param {boolean} showBubble
    * @param {*} dialogue
    */
-  speak = (text, showBubble = false, dialogue = {}) => {
+  speak(text, showBubble = false, dialogue = {}) {
     if (!text && this.speech.clearHud) this.speech.clearHud();
     else {
       // speech tts output
@@ -1510,21 +1436,35 @@ export default class Sprite extends Loadable {
    * @param {number} volume
    * @param {number} pitch
    */
-  speechSynthesis = (text, voice = null, lang = 'en', rate = null, volume = null, pitch = null) => {
-    let speech = this.voice;
-    let voices = window.speechSynthesis.getVoices() ?? [];
-
-    // set voice
-    speech.voice = this.gender ? (this.gender === 'male' ? voices[7] : voices[28]) : voices[0];
+  speechSynthesis(text, voice = null, lang = 'en', rate = null, volume = null, pitch = null) {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    if (!this.voice && typeof SpeechSynthesisUtterance !== 'undefined') {
+      this.voice = new SpeechSynthesisUtterance();
+    }
+    const speech = this.voice;
+    if (!speech) return;
+    const voices = window.speechSynthesis.getVoices?.() ?? [];
+    const langPrefix = String(lang || 'en').toLowerCase().split('-')[0];
+    const langVoices = voices.filter(v => String(v?.lang || '').toLowerCase().startsWith(langPrefix));
+    const pool = langVoices.length > 0 ? langVoices : voices;
+    let resolvedVoice = voice;
+    if (!resolvedVoice && pool.length > 0) {
+      if (this.gender === 'male') {
+        resolvedVoice = pool.find(v => /\b(male|david|daniel|alex|fred|mark|james)\b/i.test(v.name || '')) || pool[0];
+      } else if (this.gender === 'female') {
+        resolvedVoice = pool.find(v => /\b(female|samantha|victoria|zira|karen|kate|aria)\b/i.test(v.name || '')) || pool[0];
+      } else {
+        resolvedVoice = pool[0];
+      }
+    }
+    if (resolvedVoice) speech.voice = resolvedVoice;
     if (rate) speech.rate = rate;
     if (volume) speech.volume = volume;
     if (pitch) speech.pitch = pitch;
     speech.text = text;
     speech.lang = lang;
-
-    // speak
     window.speechSynthesis.speak(speech);
-  };
+  }
 
   /**
    * handles interaction -- default (should be overridden in definition)
@@ -1532,7 +1472,7 @@ export default class Sprite extends Loadable {
    * @param {*} finish callback to call on completion
    * @returns
    */
-  interact = async (sprite, finish) => {
+  async interact(sprite, finish) {
     let ret = null;
     // React based on internal state
     switch (this.state) {
@@ -1542,7 +1482,7 @@ export default class Sprite extends Loadable {
     // If completion handler passed through - call it when done
     if (finish) finish(true);
     return ret;
-  };
+  }
 
   /**
    * Set Facing
@@ -1550,17 +1490,17 @@ export default class Sprite extends Loadable {
    * @param {boolean} override
    * @returns
    */
-  faceDir = (facing, override = false) => {
+  faceDir(facing, override = false) {
     if ((!override && this.facing === facing) || facing === Direction.None) return null;
     return ActionLoader.load(this.engine, 'face', [facing], this);
-  };
+  }
 
   /**
    * Sets a greeting text for this sprite and records it in the engine store via hud.setGreeting().
    * @param {string} greeting - The greeting text.
    * @returns {Promise<import('../queue/Action.js').default|null>} A greeting action promise.
    */
-  setGreeting = greeting => {
+  setGreeting(greeting) {
     this.engine.hud.setGreeting(greeting);
 
     // Original sprite greeting behavior
@@ -1570,12 +1510,12 @@ export default class Sprite extends Loadable {
     this.speech.writeText(greeting);
     this.speech.loadImage();
     return ActionLoader.load(this.engine, 'greeting', [greeting, { autoclose: true }], this);
-  };
+  }
 
   /**
    * Release WebGL buffers and texture references owned by this Sprite.
    */
-  dispose = () => {
+  dispose() {
     const gl = this.engine?.gl;
     if (gl) {
       for (const buf of [
@@ -1601,5 +1541,5 @@ export default class Sprite extends Loadable {
     this.carriedBy = null;
     this.layerStack?.clearLayers();
     this._zip = null;
-  };
+  }
 }

@@ -126,6 +126,7 @@ export function createViewportState() {
       missingCells: [],
       deps: null,
     },
+    modelBuffers: new Map(),
   };
 }
 
@@ -183,6 +184,14 @@ export function disposeViewportState(state) {
       if (sb.ao) gl.deleteBuffer(sb.ao);
       if (sb.emissive) gl.deleteBuffer(sb.emissive);
       state.staticMesh.buffers = null;
+    }
+    if (state.modelBuffers) {
+      for (const mb of state.modelBuffers.values()) {
+        if (mb.position) gl.deleteBuffer(mb.position);
+        if (mb.normal) gl.deleteBuffer(mb.normal);
+        if (mb.uv) gl.deleteBuffer(mb.uv);
+      }
+      state.modelBuffers.clear();
     }
   }
   state.gl = null;
@@ -517,16 +526,15 @@ function bindStaticBufferSet(gl, info, buffers) {
   }
 }
 
-const _modelBufferCache = new WeakMap();
-
-function getModelGlBuffers(gl, mesh) {
-  let perGl = _modelBufferCache.get(gl);
-  if (!perGl) {
-    perGl = new WeakMap();
-    _modelBufferCache.set(gl, perGl);
-  }
-  let cached = perGl.get(mesh);
+function getModelGlBuffers(state, gl, mesh) {
+  if (!state.modelBuffers) state.modelBuffers = new Map();
+  const cached = state.modelBuffers.get(mesh);
   if (cached && cached.positionsRef === mesh.positions) return cached;
+  if (cached) {
+    if (cached.position) gl.deleteBuffer(cached.position);
+    if (cached.normal) gl.deleteBuffer(cached.normal);
+    if (cached.uv) gl.deleteBuffer(cached.uv);
+  }
 
   const position = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, position);
@@ -544,9 +552,9 @@ function getModelGlBuffers(gl, mesh) {
     gl.STATIC_DRAW
   );
 
-  cached = { position, normal, uv, positionsRef: mesh.positions };
-  perGl.set(mesh, cached);
-  return cached;
+  const entry = { position, normal, uv, positionsRef: mesh.positions };
+  state.modelBuffers.set(mesh, entry);
+  return entry;
 }
 
 const _subModelMatScratch = createMat4();
@@ -703,7 +711,7 @@ function renderModelPreviewMesh(state, gl, info, obj, mesh, isSelected, evaluate
     evaluateAnimation,
     scene
   );
-  const buffers = getModelGlBuffers(gl, mesh);
+  const buffers = getModelGlBuffers(state, gl, mesh);
 
   if (info.aVertexPosition !== -1) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
@@ -885,7 +893,7 @@ function runViewportShadowPass(
         evaluateAnimation,
         scene
       );
-      const buffers = getModelGlBuffers(gl, mesh);
+      const buffers = getModelGlBuffers(state, gl, mesh);
       if (shadowProg.aVertexPosition >= 0) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
         gl.enableVertexAttribArray(shadowProg.aVertexPosition);

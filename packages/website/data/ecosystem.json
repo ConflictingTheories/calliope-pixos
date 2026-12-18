@@ -19,7 +19,7 @@
       "date": "2026-12-05",
       "tag": "Ecosystem",
       "title": "PixoSpritz Game Gallery, Starter Asset Packs & Live Multiplayer",
-      "summary": "Play every Game Gallery .pxz world for free (including Lantern Plaza Online multiplayer and Balamb Garden) and download free starter .pxpack bundles for PixoSpritz Studio."
+      "summary": "Play every Game Gallery .pxz world for free (including Lantern Plaza Online multiplayer and the classic-JRPG academy tribute) and download free starter .pxpack bundles for PixoSpritz Studio."
     },
     {
       "id": "ann-spritz-spec",
@@ -423,8 +423,8 @@
       "priceCents": 0,
       "format": ".pxz",
       "featured": true,
-      "tags": ["Flagship", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
-      "description": "Flagship 2.5HD & Cinematic VFX showcase featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea-intensity Overdrive cutaways, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders.",
+      "tags": ["Flagship", "Fan Homage", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
+      "description": "Flagship 2.5HD & cinematic VFX showcase with 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders. Original fan-style homage — not affiliated with any existing game franchise.",
       "manifestUrl": "/demos/astral-sanctum/manifest.json",
       "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "downloadPath": "/demos/astral-sanctum/astral-sanctum.pxz",
@@ -513,8 +513,8 @@
       "priceCents": 0,
       "format": ".pxz",
       "featured": true,
-      "tags": ["JRPG", "2.5D Diorama", "Cutscenes", "Free"],
-      "description": "Multi-wing academy campus featuring painterly 2.5D diorama architecture, feline cadet sprites, and interactive SpritzCut 2.0 sequences.",
+      "tags": ["Fan Tribute", "JRPG", "2.5D Diorama", "Cutscenes", "Free"],
+      "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake with concentric main halls, 3D landmarks, card-duel side games, and summon spirits. Non-commercial fan tribute — not affiliated with any existing game franchise.",
       "manifestUrl": "/demos/balamb-garden/manifest.json",
       "pxzUrl": "/demos/balamb-garden/balamb-garden.pxz",
       "downloadPath": "/demos/balamb-garden/balamb-garden.pxz",

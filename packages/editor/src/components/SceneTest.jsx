@@ -661,12 +661,13 @@ export default function SceneTest({
         }
         world?.currentZone?.loadScripts?.(true);
       }
-      if (
-        filePath?.startsWith('data/') &&
-        filePath.endsWith('.json') &&
-        world?.characters?.loadFromZip
-      ) {
-        await world.characters.loadFromZip(rtZip);
+      if (filePath?.startsWith('data/') && filePath.endsWith('.json')) {
+        if (eng.contentDatabase?.loadFromZip) {
+          await eng.contentDatabase.loadFromZip(rtZip);
+          eng.contentDatabase.hydrateEngine(eng, world);
+        } else if (world?.characters?.loadFromZip) {
+          await world.characters.loadFromZip(rtZip);
+        }
       }
       eng.uiManager?.toast?.(
         filePath ? `Hot-reloaded ${filePath}` : 'Hot-reloaded scripts & data',
@@ -981,7 +982,46 @@ export default function SceneTest({
 
           {showSaveInspector && (
             <PlaytestSaveInspector
-              engineRef={engineRef}
+              gameId={engineRef.current?.spritz?.manifest?.id || activeMapId || 'playtest'}
+              getRuntimeState={() => {
+                const eng = engineRef.current;
+                return {
+                  flags: eng?.store?.all ? { ...eng.store.all() } : {},
+                  zone: eng?.spritz?.world?.currentZoneId || activeMapId || 'main',
+                  avatarName: eng?.avatarBundleManager?.avatarDoc?.name || null,
+                };
+              }}
+              onApplyRuntimeState={snap => {
+                const eng = engineRef.current;
+                if (!eng?.store?.set || !snap?.flags) return;
+                for (const [k, v] of Object.entries(snap.flags)) {
+                  eng.store.set(k, v);
+                }
+              }}
+              onLoadPxaCard={async bytes => {
+                const eng = engineRef.current;
+                if (eng?.loadByocAvatar) await eng.loadByocAvatar(bytes);
+              }}
+              onExportPxaCard={async () => {
+                const eng = engineRef.current;
+                const mgr = eng?.avatarBundleManager;
+                if (!mgr?.exportToBytes) return;
+                const bytes = await mgr.exportToBytes();
+                const blob = new Blob([bytes], { type: 'application/zip' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${mgr.cardDoc?.cardId || 'memory-card'}.pxa`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+              }}
+              onMountModOverlay={async (bytes, modId) => {
+                const eng = engineRef.current;
+                if (!eng?.mountModOverlay) return { ok: false, reason: 'Engine not ready' };
+                return eng.mountModOverlay(bytes, modId);
+              }}
               onClose={() => setShowSaveInspector(false)}
             />
           )}

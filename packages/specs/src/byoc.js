@@ -513,38 +513,155 @@ export function commitWorldSaveToAvatar(
   return next;
 }
 
+export const MEMORY_CARD_FORMAT = 'pixospritz-memory-card';
+export const MEMORY_CARD_SPEC_VERSION = '2.0.0';
+
 /**
- * Construct a valid `avatar.json` document conforming to `avatar-bundle.schema.json`.
+ * Construct a valid `avatar.json` document conforming to `avatar-bundle.schema.json`
+ * and `validateAvatarBundle()`.
  * @param {object} [opts]
  * @returns {object}
  */
 export function createAvatarDoc(opts = {}) {
   const now = new Date().toISOString();
-  const id = String(opts.id || 'avatar');
-  const name = String(opts.name || id);
-  const sprite = opts.sprite || 'sprites/avatar.json';
+  const id = String(opts.id || 'avatar')
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(0, 64);
+  const name = String(opts.name || id).slice(0, 64);
+  const rigInput = opts.rigProfile;
+  const rigId =
+    typeof rigInput === 'string'
+      ? rigInput
+      : rigInput?.id || 'hd2d_96x128_8dir';
+  const presetRig = RIG_PROFILES[rigId];
+  const cellSize = Array.isArray(rigInput?.cellSize)
+    ? rigInput.cellSize
+    : presetRig?.cellSize || [96, 128];
+
+  const defaultLayerSrc = opts.sprite || 'assets/body.png';
+  const layers =
+    Array.isArray(opts.layers) && opts.layers.length > 0
+      ? opts.layers
+      : [{ slot: 'body', src: defaultLayerSrc }];
+
   return {
-    format: 'pixospritz-avatar',
-    formatVersion: '1.0.0',
+    specVersion: '1.0.0',
     id,
     name,
-    createdAt: opts.createdAt || now,
-    updatedAt: opts.updatedAt || now,
-    rigProfile: opts.rigProfile || 'humanoid-32x48',
-    appearance: {
-      sprite,
-      ...(opts.portrait ? { portrait: opts.portrait } : {}),
-      ...(opts.layers ? { layers: opts.layers } : {}),
+    ...(opts.persona ? { persona: String(opts.persona).slice(0, 64) } : {}),
+    ...(opts.pronouns ? { pronouns: String(opts.pronouns).slice(0, 32) } : {}),
+    ...(opts.bio ? { bio: String(opts.bio).slice(0, 512) } : {}),
+    ...(opts.creator ? { creator: opts.creator } : {}),
+    rigProfile: {
+      id: rigId,
+      cellSize: [Number(cellSize[0]) || 96, Number(cellSize[1]) || 128],
     },
+    ...(opts.portrait ? { portrait: opts.portrait } : {}),
     progression: {
-      level: Number(opts.level) || 1,
-      exp: Number(opts.exp) || 0,
+      level: Math.max(1, Number(opts.level) || 1),
+      exp: Math.max(0, Number(opts.exp) || 0),
+      titles: Array.isArray(opts.titles) ? [...opts.titles] : [],
       worldsVisited: Array.isArray(opts.worldsVisited) ? [...opts.worldsVisited] : [],
     },
-    ...(opts.stats && typeof opts.stats === 'object' ? { stats: { ...opts.stats } } : {}),
+    appearance: {
+      ...(opts.bodyType ? { bodyType: opts.bodyType } : {}),
+      ...(opts.skinTint ? { skinTint: opts.skinTint } : {}),
+      ...(opts.hairTint ? { hairTint: opts.hairTint } : {}),
+      ...(opts.eyeTint ? { eyeTint: opts.eyeTint } : {}),
+      layers,
+    },
     wardrobe: Array.isArray(opts.wardrobe) ? [...opts.wardrobe] : [],
     items: Array.isArray(opts.items) ? [...opts.items] : [],
     skills: Array.isArray(opts.skills) ? [...opts.skills] : [],
+    traits: opts.traits && typeof opts.traits === 'object' ? { ...opts.traits } : {},
     saves: opts.saves && typeof opts.saves === 'object' ? { ...opts.saves } : {},
+    createdAt: opts.createdAt || now,
+    updatedAt: opts.updatedAt || now,
+  };
+}
+
+/**
+ * Constructs a canonical `.pxa` v2 Memory Card manifest (`card.json`).
+ * @param {object} [opts]
+ * @returns {object}
+ */
+export function createMemoryCardDoc(opts = {}) {
+  const now = new Date().toISOString();
+  const cardId = String(opts.cardId || 'default-card')
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(0, 64);
+  return {
+    format: MEMORY_CARD_FORMAT,
+    specVersion: MEMORY_CARD_SPEC_VERSION,
+    cardId,
+    name: String(opts.name || 'PixoSpritz Memory Card').slice(0, 64),
+    owner: {
+      userId: opts.owner?.userId ?? null,
+      handle: opts.owner?.handle ?? null,
+    },
+    activeAvatarId: opts.activeAvatarId ?? null,
+    avatars: Array.isArray(opts.avatars) ? [...opts.avatars] : [],
+    saves: Array.isArray(opts.saves) ? [...opts.saves] : [],
+    trophies: Array.isArray(opts.trophies) ? [...opts.trophies] : [],
+    createdAt: opts.createdAt || now,
+    updatedAt: opts.updatedAt || now,
+  };
+}
+
+/**
+ * Validates a `.pxa` v2 Memory Card manifest (`card.json`).
+ * @param {object} cardDoc
+ * @returns {{ valid: boolean, issues: Array<{ code: string, path: string, severity: 'error'|'warning', message: string }> }}
+ */
+export function validateMemoryCardDoc(cardDoc) {
+  const issues = [];
+  if (!cardDoc || typeof cardDoc !== 'object') {
+    return {
+      valid: false,
+      issues: [
+        {
+          code: 'invalid-card',
+          path: '',
+          severity: 'error',
+          message: 'Memory card document must be an object',
+        },
+      ],
+    };
+  }
+  if (cardDoc.format !== MEMORY_CARD_FORMAT) {
+    issues.push({
+      code: 'invalid-card-format',
+      path: 'format',
+      severity: 'error',
+      message: `Expected format "${MEMORY_CARD_FORMAT}", got "${cardDoc.format}"`,
+    });
+  }
+  if (cardDoc.specVersion !== MEMORY_CARD_SPEC_VERSION) {
+    issues.push({
+      code: 'unsupported-card-version',
+      path: 'specVersion',
+      severity: 'error',
+      message: `Expected specVersion "${MEMORY_CARD_SPEC_VERSION}", got "${cardDoc.specVersion}"`,
+    });
+  }
+  if (!cardDoc.cardId || !SAFE_ID_RE.test(String(cardDoc.cardId))) {
+    issues.push({
+      code: 'invalid-card-id',
+      path: 'cardId',
+      severity: 'error',
+      message: 'cardId must match [a-zA-Z0-9._-] (1-64 chars)',
+    });
+  }
+  if (!cardDoc.name || typeof cardDoc.name !== 'string') {
+    issues.push({
+      code: 'missing-card-name',
+      path: 'name',
+      severity: 'error',
+      message: 'Memory card name is required',
+    });
+  }
+  return {
+    valid: !issues.some(i => i.severity === 'error'),
+    issues,
   };
 }

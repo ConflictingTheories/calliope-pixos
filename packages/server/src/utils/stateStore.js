@@ -18,12 +18,13 @@ export class StateStore {
     this.sessionTtl = options.sessionTtl || 300;
     this.zoneTtl = options.zoneTtl || 3600;
 
-    /** @type {Map<string, string>} */
+    /** @type {Map<string, any>} */
     this.memoryStore = new Map();
     /** @type {Map<string, number>} */
     this.memoryTtls = new Map();
 
     this.cleanupInterval = setInterval(() => this.cleanupExpired(), 60000);
+    this.cleanupInterval.unref?.();
   }
 
   /**
@@ -37,32 +38,38 @@ export class StateStore {
   }
 
   /**
-   * Reads and parses a JSON record if present and unexpired.
+   * Reads a cloned record if present and unexpired (avoids JSON parse overhead).
    * @param {string} storageKey - Namespaced storage key.
    * @returns {any|null}
    * @private
    */
   _readJson(storageKey) {
-    const raw = this.memoryStore.get(storageKey);
-    if (!raw) return null;
+    if (!this.memoryStore.has(storageKey)) return null;
     const expiresAt = this.memoryTtls.get(storageKey);
     if (expiresAt && Date.now() > expiresAt) {
       this.memoryStore.delete(storageKey);
       this.memoryTtls.delete(storageKey);
       return null;
     }
-    return JSON.parse(raw);
+    const val = this.memoryStore.get(storageKey);
+    return typeof globalThis.structuredClone === 'function'
+      ? globalThis.structuredClone(val)
+      : JSON.parse(JSON.stringify(val));
   }
 
   /**
-   * Serializes and writes a record with the given TTL in seconds.
+   * Clones and writes a record with the given TTL in seconds (avoids JSON stringify overhead).
    * @param {string} storageKey - Namespaced storage key.
    * @param {any} value - Serializable payload.
    * @param {number} ttlSeconds - Time-to-live in seconds.
    * @private
    */
   _writeJson(storageKey, value, ttlSeconds) {
-    this.memoryStore.set(storageKey, JSON.stringify(value));
+    const cloned =
+      typeof globalThis.structuredClone === 'function'
+        ? globalThis.structuredClone(value)
+        : JSON.parse(JSON.stringify(value));
+    this.memoryStore.set(storageKey, cloned);
     this.memoryTtls.set(storageKey, Date.now() + ttlSeconds * 1000);
   }
 

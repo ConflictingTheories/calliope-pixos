@@ -27,6 +27,7 @@
 import manifestSchema from '../formats/manifest.schema.json' with { type: 'json' };
 import mapSchema from '../formats/map.schema.json' with { type: 'json' };
 import saveSchema from '../formats/save.schema.json' with { type: 'json' };
+import memoryCardSchema from '../formats/memory-card.schema.json' with { type: 'json' };
 import spriteSchema from '../formats/sprite.schema.json' with { type: 'json' };
 import characterSchema from '../formats/character.schema.json' with { type: 'json' };
 import characterSchemaDef from '../formats/character-schema.schema.json' with { type: 'json' };
@@ -384,6 +385,9 @@ export const validateMap = compile(mapSchema, 'map', {
   checkFormatVersion: false,
 });
 export const validateSave = compile(saveSchema, 'save', { checkFormatVersion: false });
+export const validateMemoryCard = compile(memoryCardSchema, 'memoryCard', {
+  checkFormatVersion: false,
+});
 export const validateSprite = compile(spriteSchema, 'sprite', {
   allowExtendsSkip: true,
   checkFormatVersion: false,
@@ -405,6 +409,7 @@ export const schemas = {
   manifest: manifestSchema,
   map: mapSchema,
   save: saveSchema,
+  memoryCard: memoryCardSchema,
   sprite: spriteSchema,
   character: characterSchema,
   characterSchema: characterSchemaDef,
@@ -416,6 +421,7 @@ export default {
   validateManifest,
   validateMap,
   validateSave,
+  validateMemoryCard,
   validateSprite,
   validateCharacter,
   validateCharacterSchema,

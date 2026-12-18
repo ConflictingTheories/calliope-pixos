@@ -1301,6 +1301,43 @@ export default function ProjectSettings({
               </div>
             </>
           )}
+
+          <hr style={{ margin: '8px 0', opacity: 0.2 }} />
+          <h3 style={{ margin: 0, fontSize: 13 }}>
+            Shared Universe, Episodic Saga Continuity &amp; Modding
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Field
+              label="Universe ID"
+              hint="Shared universe namespace (e.g. pixospritz-festival, aether)"
+            >
+              <Input
+                type="text"
+                value={values.universe?.id || ''}
+                placeholder="standalone"
+                onChange={e =>
+                  handleNestedChange('universe', 'id', e.target.value.trim() || undefined)
+                }
+              />
+            </Field>
+            <Field
+              label="Saga Import Sources"
+              hint="Previous episode game IDs whose .pxa saves this episode can import"
+            >
+              <ListEditor
+                items={Array.isArray(values.saga?.importSavesFrom) ? values.saga.importSavesFrom : []}
+                onChange={items => handleNestedChange('saga', 'importSavesFrom', items)}
+              />
+            </Field>
+          </div>
+          <label className="ps-row-sm-text">
+            <input
+              type="checkbox"
+              checked={values.modding?.allowMods !== false}
+              onChange={e => handleNestedChange('modding', 'allowMods', e.target.checked)}
+            />
+            Allow Runtime .pxpack Mod &amp; Remix Overlays
+          </label>
         </div>
       )}
     </Modal>

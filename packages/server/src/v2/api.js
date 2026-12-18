@@ -43,8 +43,9 @@ export default class API {
     this.httpServer = http.createServer(this.httpHandler);
 
     // Attach WebSocketServer to the shared HTTP server (maxPayload caps frame size)
+    // Actual port binding happens in listen() after connection handlers are attached.
     this.wss = new WebSocketServer({ server: this.httpServer, maxPayload: 256 * 1024 });
-    this.httpServer.listen(port);
+    this._listening = false;
 
     // Heartbeat: drop clients that stop answering pings (half-open sockets)
     this.heartbeat = setInterval(() => {
@@ -79,9 +80,11 @@ export default class API {
   }
 
   /**
-   * Setup Connection Listener for API
+   * Setup Connection Listener for API and bind the HTTP/WebSocket port.
    */
   listen() {
+    if (this._listening) return;
+    this._listening = true;
     this.wss.on('connection', (ws, req) => {
       const ip = req.socket.remoteAddress || 'unknown';
 
@@ -157,6 +160,10 @@ export default class API {
         console.error(`[API] WebSocket error for client ${clientId}:`, error.message);
       });
     });
+
+    if (!this.httpServer.listening) {
+      this.httpServer.listen(this.port);
+    }
   }
 
   /**
