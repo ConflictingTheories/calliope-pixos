@@ -42,7 +42,13 @@
     "test:e2e": "playwright test",
     "verify": "node scripts/verify.mjs",
     "sbom": "node scripts/sbom.mjs",
-    "contracts": "node scripts/check-contracts.mjs"
+    "contracts": "node scripts/check-contracts.mjs",
+    "cf:doctor": "python3 scripts/cloudflare/doctor.py",
+    "cf:domains": "python3 scripts/cloudflare/domains.py status",
+    "cf:domains:setup": "python3 scripts/cloudflare/domains.py setup",
+    "cf:seed": "node scripts/cloudflare/seed-d1.mjs",
+    "cf:migrate": "npx wrangler d1 migrations apply pixospritz-ecosystem --remote",
+    "cf:deploy": "npx wrangler deploy"
   },
   "keywords": [
     "pixospritz",

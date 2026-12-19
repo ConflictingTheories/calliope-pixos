@@ -316,7 +316,7 @@
         </div>
         <div class="catalog-card__body">
           <div class="catalog-card__head">
-            <h3 class="catalog-card__title">${esc(item.title)}</h3>
+            <h3 class="catalog-card__title"><a href="games/${encodeURIComponent(String(item.id || '').toLowerCase())}/" class="catalog-card__title-link">${esc(item.title)}</a></h3>
             <p class="catalog-card__byline">
               ${esc(item.creatorName)}${uni ? ` · ${esc(uni.name)}` : ''}${meta ? ` · ${meta.zones} zones` : ''}
             </p>
@@ -369,7 +369,7 @@
         </div>
         <div class="catalog-card__body">
           <div class="catalog-card__head">
-            <h3 class="catalog-card__title">${esc(item.title)}</h3>
+            <h3 class="catalog-card__title"><a href="store/${encodeURIComponent(String(item.id || '').toLowerCase())}/" class="catalog-card__title-link">${esc(item.title)}</a></h3>
             <p class="catalog-card__byline">
               ${esc(item.creatorName)} · <code>${esc(item.format || '.pxpack')}</code>${uni ? ` · ${esc(uni.name)}` : ''}
             </p>

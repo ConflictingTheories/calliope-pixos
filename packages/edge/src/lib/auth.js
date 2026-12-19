@@ -1,0 +1,293 @@
+/**
+ * Cloudflare Worker D1 Authentication & Account Lifecycle Service.
+ * Uses Web Crypto PBKDF2-SHA256 password hashing (100k iterations, per-user random salt),
+ * HS256 JWTs with D1-backed persistent revocation (`revoked_tokens`),
+ * and hashed single-use `auth_tokens` for password resets and email verification.
+ */
+import { sha256Hex, signJwt, timingSafeEqual, verifyJwt } from './crypto.js';
+
+const PBKDF2_ITERATIONS = 100_000;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
+const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const encoder = new TextEncoder();
+
+function toHex(bytes) {
+  return Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function fromHex(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+/**
+ * Hashes a password with PBKDF2-SHA256 using Web Crypto.
+ * Format: `pbkdf2$<iterations>$<saltHex>$<hashHex>`
+ * @param {string} password
+ * @returns {Promise<string>}
+ */
+export async function hashPasswordWebCrypto(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', encoder.encode(String(password)), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const derived = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${toHex(salt)}$${toHex(new Uint8Array(derived))}`;
+}
+
+/**
+ * Verifies a plaintext password against a stored PBKDF2 hash in constant time.
+ * @param {string} password
+ * @param {string} stored
+ * @returns {Promise<boolean>}
+ */
+export async function verifyPasswordWebCrypto(password, stored) {
+  const parts = String(stored || '').split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isFinite(iterations) || iterations < 10_000) return false;
+  const salt = fromHex(parts[2]);
+  const expectedHex = parts[3];
+  const key = await crypto.subtle.importKey('raw', encoder.encode(String(password)), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const derived = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return timingSafeEqual(toHex(new Uint8Array(derived)), expectedHex);
+}
+
+function sanitizeUser(row) {
+  return {
+    id: row.id,
+    email: row.email,
+    username: row.username,
+    displayName: row.display_name,
+    role: row.role,
+    emailVerified: Boolean(row.email_verified),
+    createdAt: row.created_at,
+  };
+}
+
+function randomTokenHex(byteLen = 24) {
+  return toHex(crypto.getRandomValues(new Uint8Array(byteLen)));
+}
+
+/**
+ * Registers a new user in D1, creates an email verification token, and returns a signed JWT.
+ */
+export async function registerEdgeUser(env, body) {
+  const email = String(body?.email || '').trim().toLowerCase();
+  const password = String(body?.password || '');
+  const username = String(body?.username || email.split('@')[0] || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 32);
+  const displayName = String(body?.displayName || username || 'Creator').trim().slice(0, 64);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { status: 400, body: { error: 'Valid email address is required.' } };
+  }
+  if (password.length < 8) {
+    return { status: 400, body: { error: 'Password must be at least 8 characters.' } };
+  }
+  if (!username) {
+    return { status: 400, body: { error: 'A valid username is required.' } };
+  }
+
+  const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? OR username = ? LIMIT 1')
+    .bind(email, username)
+    .first();
+  if (existing) {
+    return { status: 409, body: { error: 'An account with that email or username already exists.' } };
+  }
+
+  const userId = `usr_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  const passwordHash = await hashPasswordWebCrypto(password);
+  const now = new Date().toISOString();
+
+  await env.DB.prepare(
+    `INSERT INTO users (id, email, username, display_name, password_hash, role, email_verified, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'player', 0, ?, ?)`
+  )
+    .bind(userId, email, username, displayName, passwordHash, now, now)
+    .run();
+
+  const verifyRaw = randomTokenHex(24);
+  const verifyHash = await sha256Hex(verifyRaw);
+  const verifyExpires = new Date(Date.now() + VERIFY_TOKEN_TTL_MS).toISOString();
+  await env.DB.prepare(
+    `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
+     VALUES (?, ?, 'email_verify', ?, ?, ?)`
+  )
+    .bind(`tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, userId, verifyHash, verifyExpires, now)
+    .run();
+
+  const user = sanitizeUser({
+    id: userId,
+    email,
+    username,
+    display_name: displayName,
+    role: 'player',
+    email_verified: 0,
+    created_at: now,
+  });
+  const token = await signJwt({ sub: userId, email, username, role: 'player' }, env.JWT_SECRET);
+
+  return {
+    status: 201,
+    body: {
+      user,
+      token,
+      ...(env.EXPOSE_TEST_TOKENS === '1' ? { verificationToken: verifyRaw } : {}),
+    },
+  };
+}
+
+/**
+ * Authenticates a user by email or username and returns a fresh HS256 JWT.
+ */
+export async function loginEdgeUser(env, body) {
+  const identifier = String(body?.email || body?.username || '').trim().toLowerCase();
+  const password = String(body?.password || '');
+  if (!identifier || !password) {
+    return { status: 400, body: { error: 'Email/username and password are required.' } };
+  }
+
+  const row = await env.DB.prepare('SELECT * FROM users WHERE email = ? OR username = ? LIMIT 1')
+    .bind(identifier, identifier)
+    .first();
+  if (!row || !(await verifyPasswordWebCrypto(password, row.password_hash))) {
+    return { status: 401, body: { error: 'Invalid credentials.' } };
+  }
+
+  const token = await signJwt(
+    { sub: row.id, email: row.email, username: row.username, role: row.role },
+    env.JWT_SECRET
+  );
+  return { status: 200, body: { user: sanitizeUser(row), token } };
+}
+
+/**
+ * Persistently revokes a Bearer JWT by storing its `jti` in D1 `revoked_tokens`.
+ */
+export async function logoutEdgeUser(env, authHeader) {
+  if (!authHeader?.startsWith('Bearer ')) {
+    return { status: 200, body: { ok: true } };
+  }
+  const token = authHeader.slice(7).trim();
+  const verified = await verifyJwt(token, env.JWT_SECRET);
+  if (verified.valid && verified.payload?.jti) {
+    const expiresAt = new Date((verified.payload.exp || Math.floor(Date.now() / 1000) + 3600) * 1000).toISOString();
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO revoked_tokens (jti, user_id, expires_at, revoked_at)
+       VALUES (?, ?, ?, ?) ON CONFLICT(jti) DO NOTHING`
+    )
+      .bind(verified.payload.jti, verified.payload.sub || null, expiresAt, now)
+      .run();
+  }
+  return { status: 200, body: { ok: true } };
+}
+
+/**
+ * Issues a single-use hashed password reset token in D1 without leaking account existence.
+ */
+export async function requestEdgePasswordReset(env, body) {
+  const email = String(body?.email || '').trim().toLowerCase();
+  if (!email) return { status: 400, body: { error: 'Email is required.' } };
+
+  const row = await env.DB.prepare('SELECT id FROM users WHERE email = ? LIMIT 1').bind(email).first();
+  let resetRaw = null;
+  if (row) {
+    resetRaw = randomTokenHex(24);
+    const resetHash = await sha256Hex(resetRaw);
+    const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS).toISOString();
+    await env.DB.prepare(
+      `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
+       VALUES (?, ?, 'password_reset', ?, ?, ?)`
+    )
+      .bind(`tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, row.id, resetHash, expiresAt, now)
+      .run();
+  }
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      message: 'If an account matches that email, a password reset link has been issued.',
+      ...(env.EXPOSE_TEST_TOKENS === '1' && resetRaw ? { resetToken: resetRaw } : {}),
+    },
+  };
+}
+
+/**
+ * Consumes a hashed password reset token and updates the user's password hash in D1.
+ */
+export async function completeEdgePasswordReset(env, body) {
+  const rawToken = String(body?.token || '').trim();
+  const newPassword = String(body?.newPassword || '');
+  if (!rawToken || newPassword.length < 8) {
+    return { status: 400, body: { error: 'Valid reset token and newPassword (min 8 chars) are required.' } };
+  }
+
+  const tokenHash = await sha256Hex(rawToken);
+  const tokenRow = await env.DB.prepare(
+    "SELECT * FROM auth_tokens WHERE token_hash = ? AND token_type = 'password_reset' AND used_at IS NULL LIMIT 1"
+  )
+    .bind(tokenHash)
+    .first();
+
+  if (!tokenRow || Date.parse(tokenRow.expires_at) <= Date.now()) {
+    return { status: 400, body: { error: 'Reset token is invalid or expired.' } };
+  }
+
+  const now = new Date().toISOString();
+  const nextHash = await hashPasswordWebCrypto(newPassword);
+  await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+    .bind(nextHash, now, tokenRow.user_id)
+    .run();
+  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id).run();
+
+  return { status: 200, body: { ok: true, message: 'Password updated successfully.' } };
+}
+
+/**
+ * Consumes a hashed email verification token and marks the user's email verified in D1.
+ */
+export async function verifyEdgeEmail(env, body) {
+  const rawToken = String(body?.token || '').trim();
+  if (!rawToken) return { status: 400, body: { error: 'Verification token is required.' } };
+
+  const tokenHash = await sha256Hex(rawToken);
+  const tokenRow = await env.DB.prepare(
+    "SELECT * FROM auth_tokens WHERE token_hash = ? AND token_type = 'email_verify' AND used_at IS NULL LIMIT 1"
+  )
+    .bind(tokenHash)
+    .first();
+
+  if (!tokenRow || Date.parse(tokenRow.expires_at) <= Date.now()) {
+    return { status: 400, body: { error: 'Verification token is invalid or expired.' } };
+  }
+
+  const now = new Date().toISOString();
+  await env.DB.prepare('UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?')
+    .bind(now, tokenRow.user_id)
+    .run();
+  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id).run();
+
+  return { status: 200, body: { ok: true, emailVerified: true } };
+}

@@ -33,6 +33,7 @@ export function useMemoryCardVault({
   const avatarInputRef = useRef(null);
   const persistentAvatarBytesRef = useRef(null);
   const persistentAvatarNameRef = useRef(null);
+  const cloudCardEtagRef = useRef(null);
 
   const refreshSaveSlots = useCallback(
     engineOverride => {
@@ -263,7 +264,15 @@ export function useMemoryCardVault({
         activeAvatarId: mgr.activeAvatarId,
         avatarCount: mgr.avatars?.size || 0,
         saveCount: mgr.saves?.size || 0,
+        etag: cloudCardEtagRef.current,
       });
+      if (res.ok && res.etag) {
+        cloudCardEtagRef.current = res.etag;
+      }
+      if (res.conflict) {
+        setSaveNotice('Cloud conflict: newer .pxa found in Cloud Locker. Pull before pushing.');
+        return;
+      }
       setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
     } catch (err) {
       setSaveNotice(err?.message || 'Cloud sync failed');
@@ -280,6 +289,9 @@ export function useMemoryCardVault({
       if (!res.ok || !res.bytes) {
         setSaveNotice(res.error || 'No cloud Memory Card found');
         return;
+      }
+      if (res.etag) {
+        cloudCardEtagRef.current = res.etag;
       }
       await loadAvatarBytes(res.bytes, `${cardId}.pxa`);
       setSaveNotice(`Pulled ${cardId}.pxa from Cloud`);

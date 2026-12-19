@@ -132,6 +132,16 @@ export default function PlayingView({
   const moreWrapRef = useRef(null);
   const localEngineRef = useRef(null);
 
+  // Auto-surface MediaTransportBar when a cartridge declares a non-game media format
+  const mediaFormat = String(activeManifest?.format || activeManifest?.genre || '').toLowerCase();
+  const isMediaCartridge =
+    mediaFormat === 'visual-novel' ||
+    mediaFormat === 'visual_novel' ||
+    mediaFormat === 'movie' ||
+    mediaFormat === 'cinema' ||
+    mediaFormat === 'film' ||
+    mediaFormat === 'podcast';
+
   const trophies = useMemo(
     () => (Array.isArray(activeManifest?.trophies) ? activeManifest.trophies : []),
     [activeManifest]
@@ -154,6 +164,7 @@ export default function PlayingView({
       new URLSearchParams(window.location.search).get('autoplay') === '1';
     setStartMenuDismissed(Boolean(autoSkip));
     setShowTrophies(false);
+    setShowMediaBar(isMediaCartridge);
     try {
       const raw = localStorage.getItem(trophyStorageKey);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -161,7 +172,7 @@ export default function PlayingView({
     } catch {
       setUnlockedTrophies([]);
     }
-  }, [cartridgeKey, trophyStorageKey, embedMode]);
+  }, [cartridgeKey, trophyStorageKey, embedMode, isMediaCartridge]);
 
   const persistUnlocked = useCallback(
     nextIds => {

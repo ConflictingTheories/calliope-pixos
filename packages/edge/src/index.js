@@ -3,6 +3,14 @@
  * Unified Edge API (D1 + R2 + Stripe + Static Assets + Scheduled Retention Cron).
  */
 import { verifyJwt } from './lib/crypto.js';
+import {
+  completeEdgePasswordReset,
+  loginEdgeUser,
+  logoutEdgeUser,
+  registerEdgeUser,
+  requestEdgePasswordReset,
+  verifyEdgeEmail,
+} from './lib/auth.js';
 import { getCatalogItem, listCatalogItems, publishCatalogItem } from './lib/catalog.js';
 import {
   createCheckoutOrder,
@@ -15,6 +23,12 @@ import {
   listUserMemoryCards,
   putUserMemoryCard,
 } from './lib/memoryCards.js';
+import {
+  createStripeConnectOnboarding,
+  disbursePendingPayouts,
+  getCreatorPayoutSummary,
+  isAuthorizedAdmin,
+} from './lib/payouts.js';
 import { getStateMachinesContract } from './lib/stateMachines.js';
 
 const SECURITY_HEADERS = {
@@ -117,6 +131,65 @@ export default {
       return json(getStateMachinesContract());
     }
 
+    // 2b. D1 Auth & Account Lifecycle
+    if (pathname.startsWith('/api/auth/')) {
+      if (!env.DB || !env.JWT_SECRET) return json({ error: 'Auth service unavailable.' }, 503);
+      if (pathname === '/api/auth/me' && request.method === 'GET') {
+        const user = await authenticateRequest(request, env);
+        if (!user) return json({ error: 'Authentication required.' }, 401);
+        const row = await env.DB.prepare(
+          'SELECT id, email, username, display_name, role, email_verified, created_at FROM users WHERE id = ? LIMIT 1'
+        )
+          .bind(user.id)
+          .first();
+        if (!row) return json({ error: 'User not found.' }, 404);
+        return json({
+          user: {
+            id: row.id,
+            email: row.email,
+            username: row.username,
+            displayName: row.display_name,
+            role: row.role,
+            emailVerified: Boolean(row.email_verified),
+            createdAt: row.created_at,
+          },
+        });
+      }
+      if (pathname === '/api/auth/logout' && request.method === 'POST') {
+        const res = await logoutEdgeUser(env, request.headers.get('authorization'));
+        return json(res.body, res.status);
+      }
+      if (request.method === 'POST') {
+        let body = {};
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: 'Invalid JSON body.' }, 400);
+        }
+        if (pathname === '/api/auth/register') {
+          const res = await registerEdgeUser(env, body);
+          return json(res.body, res.status);
+        }
+        if (pathname === '/api/auth/login') {
+          const res = await loginEdgeUser(env, body);
+          return json(res.body, res.status);
+        }
+        if (pathname === '/api/auth/forgot-password') {
+          const res = await requestEdgePasswordReset(env, body);
+          return json(res.body, res.status);
+        }
+        if (pathname === '/api/auth/reset-password') {
+          const res = await completeEdgePasswordReset(env, body);
+          return json(res.body, res.status);
+        }
+        if (pathname === '/api/auth/verify-email') {
+          const res = await verifyEdgeEmail(env, body);
+          return json(res.body, res.status);
+        }
+      }
+      return json({ error: 'Auth route not found.' }, 404);
+    }
+
     // 3. D1 + R2 Catalog Endpoints
     if (pathname === '/api/catalog' || pathname === '/api/store/catalog') {
       if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
@@ -201,6 +274,41 @@ export default {
     if (downloadMatch && request.method === 'GET') {
       if (!env.DB || !env.CARTRIDGES) return json({ error: 'Storage unavailable.' }, 503);
       return redeemDownloadToken({ env, token: downloadMatch[1] });
+    }
+
+    // 4b. Creator Stripe Connect Onboarding & 90% Revenue-Share Payouts
+    if (pathname === '/api/creator/payouts' && request.method === 'GET') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      const summary = await getCreatorPayoutSummary(env.DB, user.id);
+      return json(summary);
+    }
+
+    if (pathname === '/api/creator/stripe-connect' && request.method === 'POST') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        body = {};
+      }
+      const res = await createStripeConnectOnboarding({
+        env,
+        user,
+        returnUrl: body.returnUrl || `${url.origin}/creator.html?connect=complete`,
+        refreshUrl: body.refreshUrl || `${url.origin}/creator.html?connect=refresh`,
+      });
+      return json(res.body, res.status);
+    }
+
+    if (pathname === '/api/admin/payouts/disburse' && request.method === 'POST') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      if (!isAuthorizedAdmin(request, env)) return json({ error: 'Admin authorization required.' }, 403);
+      const res = await disbursePendingPayouts({ env });
+      return json(res.body, res.status);
     }
 
     // 5. R2 + D1 .pxa Memory Card Cloud Locker (with ETag concurrency)

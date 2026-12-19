@@ -212,6 +212,159 @@ def import_namecheap_records(apex, zone_id, token, credentials, sld, tld):
     return added
 
 
+def ask(question, default=""):
+    suffix = f" [{default}]" if default else ""
+    try:
+        answer = input(f"{question}{suffix}: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return default
+    return answer or default
+
+
+def require_setting(name, prompt, secret=False):
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    val = (getpass.getpass(prompt + ": ") if secret else input(prompt + ": ")).strip()
+    if not val:
+        raise SetupError(f"{name} is required.")
+    if ask(f"Save {name} in .env (gitignored, mode 0600)? [y/N]", "n").lower() == "y":
+        save_local_settings({name: val})
+    os.environ[name] = val
+    return val
+
+
+def normalize_domain(value, label):
+    val = value.strip().lower().rstrip(".")
+    if "://" in val:
+        val = val.split("://", 1)[1].split("/", 1)[0]
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", val) or ".." in val:
+        raise SetupError(f"Invalid {label}: {val}")
+    return val
+
+
+def split_domain_parts(apex):
+    compound = {"co.uk", "org.uk", "com.au", "co.nz", "com.br", "co.jp", "co.in"}
+    tld = next((s for s in sorted(compound, key=len, reverse=True) if apex.endswith("." + s)), apex.rsplit(".", 1)[-1])
+    sld = apex[: -(len(tld) + 1)]
+    return sld, tld
+
+
+def wait_for_active_zone(zone_id, token, seconds=90):
+    deadline = time.monotonic() + seconds
+    while True:
+        zone = cf_api("GET", f"/zones/{zone_id}", token)
+        if zone.get("status") == "active":
+            return zone
+        remaining = int(deadline - time.monotonic())
+        if remaining <= 0:
+            return zone
+        print(f"Waiting for Cloudflare zone activation ({remaining}s left)...", flush=True)
+        time.sleep(min(15, remaining))
+
+
+def clear_hostname_conflicts(zone_id, hostname, token):
+    records = cf_api("GET", f"/zones/{zone_id}/dns_records?name={hostname}&per_page=100", token)
+    conflicts = [r for r in records if r.get("type") in {"A", "AAAA", "CNAME"}]
+    if not conflicts:
+        return True
+    print(f"Conflicting DNS records found for {hostname}:")
+    for r in conflicts:
+        print(f"  {r.get('type')} -> {r.get('content')}")
+    if ask(f"Delete these conflicting records for {hostname}?", "no").lower() not in ("y", "yes"):
+        return False
+    for r in conflicts:
+        cf_api("DELETE", f"/zones/{zone_id}/dns_records/{r['id']}", token)
+    return True
+
+
+def attach_r2_domain(account_id, zone_id, hostname, bucket, token):
+    path = f"/accounts/{account_id}/r2/buckets/{bucket}/domains/custom"
+    existing = existing_r2_domain(account_id, hostname, bucket, token)
+    if existing:
+        if not existing.get("enabled"):
+            cf_api("PUT", f"{path}/{hostname}", token, {"enabled": True})
+        return f"R2 {bucket}: {hostname} already connected."
+    cf_api("POST", path, token, {"domain": hostname, "zoneId": zone_id, "enabled": True})
+    return f"R2 {bucket}: connected {hostname}."
+
+
+def update_wrangler_hosts(hosts, cdn_url=""):
+    toml_path = cf_settings.WRANGLER_TOML
+    if not toml_path.is_file():
+        return
+    text = toml_path.read_text(encoding="utf-8")
+    hosts_line = f"HOSTS = '{json.dumps(hosts, separators=(',', ':'))}'"
+    if re.search(r"(?m)^HOSTS\s*=.*$", text):
+        text = re.sub(r"(?m)^HOSTS\s*=.*$", hosts_line, text)
+    else:
+        text = text.rstrip() + "\n" + hosts_line + "\n"
+    if cdn_url:
+        cdn_line = f'PIXOS_CARTRIDGE_CDN_URL = "{cdn_url}"'
+        if re.search(r"(?m)^PIXOS_CARTRIDGE_CDN_URL\s*=.*$", text):
+            text = re.sub(r"(?m)^PIXOS_CARTRIDGE_CDN_URL\s*=.*$", cdn_line, text)
+    toml_path.write_text(text, encoding="utf-8")
+
+
+def setup():
+    load_env()
+    cfg = cf_settings.load(strict=False)
+    token = require_setting("CLOUDFLARE_API_TOKEN", "Cloudflare API token (hidden)", secret=True)
+    account_id = require_setting("CLOUDFLARE_ACCOUNT_ID", "Cloudflare account ID")
+    worker_name = cfg["worker_name"] or "pixospritz"
+    cartridge_bucket = cfg["cartridge_bucket"] or "pixospritz-cartridges"
+
+    default_apex = (cfg["hosts"] or {}).get("main") or "pixospritz.com"
+    apex = normalize_domain(ask("Registered apex domain", default_apex), "apex domain")
+    worker_host = normalize_domain(ask("Main Worker hostname", apex), "Worker hostname")
+    cdn_host = normalize_domain(ask("Public R2 cartridges CDN hostname", f"cdn.{apex}"), "R2 CDN hostname")
+
+    print(f"\nPlan:\n  Worker {worker_name:24} -> {worker_host}\n  R2     {cartridge_bucket:24} -> {cdn_host}")
+    if ask("Continue?", "no").lower() not in ("y", "yes"):
+        print("Cancelled.")
+        return
+
+    zones = cf_api("GET", f"/zones?name={apex}&per_page=50", token)
+    zone = next((z for z in zones if z.get("name", "").lower() == apex), None)
+    if not zone:
+        if ask(f"Create Cloudflare zone for {apex}?", "no").lower() not in ("y", "yes"):
+            return
+        zone = cf_api("POST", "/zones", token, {"account": {"id": account_id}, "name": apex, "type": "full"})
+        print(f"Created zone {apex} ({zone.get('status')}).")
+
+    if zone.get("status") != "active":
+        sld, tld = split_domain_parts(apex)
+        creds = {
+            "NAMECHEAP_API_USER": require_setting("NAMECHEAP_API_USER", "Namecheap API user"),
+            "NAMECHEAP_API_KEY": require_setting("NAMECHEAP_API_KEY", "Namecheap API key", secret=True),
+            "NAMECHEAP_USERNAME": require_setting("NAMECHEAP_USERNAME", "Namecheap username"),
+            "NAMECHEAP_CLIENT_IP": require_setting("NAMECHEAP_CLIENT_IP", "Allowlisted IPv4 for Namecheap"),
+        }
+        added = import_namecheap_records(apex, zone["id"], token, creds, sld, tld)
+        print(f"Imported {added} DNS record(s) from Namecheap into Cloudflare.")
+        nameservers = zone.get("name_servers") or []
+        if nameservers and ask(f"Switch Namecheap nameservers for {apex} to {', '.join(nameservers)}?", "no").lower() in ("y", "yes"):
+            namecheap_request("namecheap.domains.dns.setCustom", {"SLD": sld, "TLD": tld, "NameServers": ",".join(nameservers)}, creds)
+            zone = wait_for_active_zone(zone["id"], token)
+        if zone.get("status") != "active":
+            print("Zone is pending DNS propagation; re-run `setup` once active.")
+            return
+
+    if clear_hostname_conflicts(zone["id"], worker_host, token):
+        cf_api("PUT", f"/accounts/{account_id}/workers/domains", token, {
+            "hostname": worker_host, "service": worker_name, "enabled": True,
+            "zone_id": zone["id"], "zone_name": apex,
+        })
+        print(f"Worker attached: {worker_host}")
+
+    if clear_hostname_conflicts(zone["id"], cdn_host, token):
+        print(attach_r2_domain(account_id, zone["id"], cdn_host, cartridge_bucket, token))
+
+    update_wrangler_hosts({"main": worker_host}, cdn_url=f"https://{cdn_host}")
+    print("Updated wrangler.toml HOSTS and PIXOS_CARTRIDGE_CDN_URL.")
+
+
 def show_status():
     load_env()
     cfg = cf_settings.load(strict=False)
@@ -229,8 +382,14 @@ def show_status():
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("status", "verify"):
-        sys.exit("Usage: python3 scripts/cloudflare/domains.py status | verify")
+    if len(sys.argv) < 2 or sys.argv[1] not in ("setup", "status", "verify"):
+        sys.exit("Usage: python3 scripts/cloudflare/domains.py setup | status | verify")
+    if sys.argv[1] == "setup":
+        try:
+            setup()
+        except (SetupError, OSError, ValueError, KeyError) as err:
+            sys.exit(f"Domain setup stopped: {err}")
+        return
     show_status()
 
 

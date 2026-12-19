@@ -88,12 +88,13 @@ export async function clearMountedCardFromVault() {
 
 /**
  * Uploads the `.pxa` Memory Card binary archive to the signed-in user's Cloud Locker.
+ * Supports optimistic concurrency via `meta.etag` (`If-Match`) to prevent multi-device overwrites.
  * @param {string} apiBase
  * @param {string} token
  * @param {string} cardId
  * @param {Uint8Array} bytes
- * @param {{ name?: string, activeAvatarId?: string|null, avatarCount?: number, saveCount?: number }} [meta]
- * @returns {Promise<{ ok: boolean, card?: object, error?: string }>}
+ * @param {{ name?: string, activeAvatarId?: string|null, avatarCount?: number, saveCount?: number, etag?: string|null }} [meta]
+ * @returns {Promise<{ ok: boolean, conflict?: boolean, card?: object, etag?: string|null, revision?: number|null, currentEtag?: string|null, error?: string }>}
  */
 export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) {
   if (!token || !(bytes instanceof Uint8Array) || bytes.length === 0) {
@@ -105,21 +106,36 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
   if (meta.avatarCount !== undefined) params.set('avatarCount', String(meta.avatarCount));
   if (meta.saveCount !== undefined) params.set('saveCount', String(meta.saveCount));
   const qs = params.toString() ? `?${params.toString()}` : '';
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/octet-stream',
+  };
+  if (meta.name) headers['X-Pixos-Card-Label'] = String(meta.name).slice(0, 80);
+  if (meta.etag) headers['If-Match'] = meta.etag;
+
   try {
     const res = await fetch(
       `${apiBase}/cards/${encodeURIComponent(cardId || 'default-card')}${qs}`,
       {
         method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/octet-stream',
-        },
+        headers,
         body: bytes,
       }
     );
     const json = await res.json().catch(() => ({}));
+    if (res.status === 412) {
+      return {
+        ok: false,
+        conflict: true,
+        currentEtag: json.currentEtag || null,
+        revision: json.currentRevision || null,
+        error: json.error || 'Cloud Memory Card is newer. Pull before pushing.',
+      };
+    }
     if (!res.ok) return { ok: false, error: json.error || `Cloud sync failed (${res.status})` };
-    return { ok: true, card: json.card };
+    const etag = res.headers?.get?.('etag') || json.etag || null;
+    const revision = Number(json.revision) || null;
+    return { ok: true, card: json.card || json, etag, revision };
   } catch (err) {
     return { ok: false, error: err?.message || 'Network error syncing Memory Card to cloud.' };
   }
@@ -130,7 +146,7 @@ export async function pushCardToCloud(apiBase, token, cardId, bytes, meta = {}) 
  * @param {string} apiBase
  * @param {string} token
  * @param {string} [cardId='default-card']
- * @returns {Promise<{ ok: boolean, bytes?: Uint8Array, error?: string }>}
+ * @returns {Promise<{ ok: boolean, bytes?: Uint8Array, updatedAt?: string|null, etag?: string|null, revision?: number|null, error?: string }>}
  */
 export async function pullCardFromCloud(apiBase, token, cardId = 'default-card') {
   if (!token) return { ok: false, error: 'Sign in to pull your Cloud Memory Card.' };
@@ -144,8 +160,11 @@ export async function pullCardFromCloud(apiBase, token, cardId = 'default-card')
       return { ok: false, error: json.error || `Cloud pull failed (${res.status})` };
     }
     const updatedAt = res.headers?.get?.('x-card-updated-at') || null;
+    const etag = res.headers?.get?.('etag') || null;
+    const revHeader = res.headers?.get?.('x-pixos-revision');
+    const revision = revHeader ? Number(revHeader) : null;
     const buf = await res.arrayBuffer();
-    return { ok: true, bytes: new Uint8Array(buf), updatedAt };
+    return { ok: true, bytes: new Uint8Array(buf), updatedAt, etag, revision };
   } catch (err) {
     return { ok: false, error: err?.message || 'Network error pulling Memory Card from cloud.' };
   }

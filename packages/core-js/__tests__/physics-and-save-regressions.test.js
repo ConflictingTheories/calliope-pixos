@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import PhysicsManager from '../src/engine/core/physics/PhysicsManager.js';
 import SaveManager from '../src/engine/core/persistence/SaveManager.js';
 import { AABB } from '../src/engine/utils/math/collision.js';
@@ -84,5 +84,51 @@ describe('SaveManager manifest saveConfig enforcement', () => {
     expect(await sm.saveGame(1, 'NoFlags', { captureScreenshot: false })).toBe(true);
     expect(storedRows.length).toBe(1);
     expect(storedRows[0].data.flags).toEqual({});
+  });
+
+  it('recovers from localStorage QuotaExceededError by stripping thumbnails and emitting save:quota-warning', () => {
+    const warnings = [];
+    const fakeEngine = {
+      spritz: { manifest: { id: 'quota-test' } },
+      _callbackManager: {
+        emit(event, payload) {
+          warnings.push({ event, payload });
+        },
+      },
+    };
+    const sm = new SaveManager(fakeEngine);
+    sm.slots = [
+      {
+        serialize: () => ({
+          id: '1',
+          name: 'Slot 1',
+          thumbnail: 'data:image/jpeg;base64,' + 'A'.repeat(1000),
+        }),
+      },
+    ];
+
+    let calls = 0;
+    let savedPayload = null;
+    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation((_k, v) => {
+      calls += 1;
+      if (calls === 1) {
+        const err = new Error('Quota exceeded');
+        err.name = 'QuotaExceededError';
+        throw err;
+      }
+      savedPayload = JSON.parse(v);
+    });
+
+    try {
+      sm.saveMetadata();
+      expect(calls).toBe(2);
+      expect(savedPayload).toHaveLength(1);
+      expect(savedPayload[0].thumbnail).toBeNull();
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].event).toBe('save:quota-warning');
+      expect(warnings[0].payload.recovered).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

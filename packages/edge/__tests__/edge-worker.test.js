@@ -274,4 +274,151 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
       .first();
     expect(remaining).toBeNull();
   });
+
+  it('supports full D1 auth lifecycle: register, verify-email, logout revocation, forgot & reset password', async () => {
+    env.EXPOSE_TEST_TOKENS = '1';
+
+    const regRes = await worker.fetch(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'creator@example.com',
+          username: 'nova_dev',
+          displayName: 'Nova Dev',
+          password: 'initial-password-123',
+        }),
+      }),
+      env
+    );
+    expect(regRes.status).toBe(201);
+    const regData = await regRes.json();
+    expect(regData.user.emailVerified).toBe(false);
+    expect(regData.verificationToken).toBeTruthy();
+
+    const verRes = await worker.fetch(
+      new Request('http://localhost/api/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: regData.verificationToken }),
+      }),
+      env
+    );
+    expect(verRes.status).toBe(200);
+
+    const meRes = await worker.fetch(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${regData.token}` },
+      }),
+      env
+    );
+    expect((await meRes.json()).user.emailVerified).toBe(true);
+
+    // Logout persistently revokes the JWT in D1
+    const outRes = await worker.fetch(
+      new Request('http://localhost/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${regData.token}` },
+      }),
+      env
+    );
+    expect(outRes.status).toBe(200);
+
+    const revokedMe = await worker.fetch(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${regData.token}` },
+      }),
+      env
+    );
+    expect(revokedMe.status).toBe(401);
+
+    // Forgot + Reset Password
+    const forgotRes = await worker.fetch(
+      new Request('http://localhost/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'creator@example.com' }),
+      }),
+      env
+    );
+    const { resetToken } = await forgotRes.json();
+    expect(resetToken).toBeTruthy();
+
+    const resetRes = await worker.fetch(
+      new Request('http://localhost/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, newPassword: 'new-strong-password-456' }),
+      }),
+      env
+    );
+    expect(resetRes.status).toBe(200);
+
+    const badLogin = await worker.fetch(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'creator@example.com', password: 'initial-password-123' }),
+      }),
+      env
+    );
+    expect(badLogin.status).toBe(401);
+
+    const goodLogin = await worker.fetch(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'creator@example.com', password: 'new-strong-password-456' }),
+      }),
+      env
+    );
+    expect(goodLogin.status).toBe(200);
+    expect((await goodLogin.json()).token).toBeTruthy();
+  });
+
+  it('tracks 90% creator payouts and rejects unauthorized admin payout disbursement', async () => {
+    const token = await signJwt({ sub: 'creator-1', role: 'creator', email: 'c@example.com' }, env.JWT_SECRET);
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO users (id, email, username, display_name, password_hash, role, email_verified, stripe_connect_id, created_at, updated_at)
+       VALUES ('creator-1', 'c@example.com', 'c1', 'Creator One', 'pbkdf2$100000$00$00', 'creator', 1, 'acct_test_1', ?, ?)`
+    )
+      .bind(now, now)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO orders (id, status, total_cents, platform_fee_cents, creator_net_cents, currency, items_json, created_at, updated_at)
+       VALUES ('ord_p1', 'fulfilled', 2000, 200, 1800, 'usd', '[]', ?, ?)`
+    )
+      .bind(now, now)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO creator_payouts (id, order_id, creator_id, amount_cents, currency, status, created_at, updated_at)
+       VALUES ('pay_1', 'ord_p1', 'creator-1', 1800, 'usd', 'pending', ?, ?)`
+    )
+      .bind(now, now)
+      .run();
+
+    const summaryRes = await worker.fetch(
+      new Request('http://localhost/api/creator/payouts', {
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+    expect(summaryRes.status).toBe(200);
+    const summary = await summaryRes.json();
+    expect(summary).toMatchObject({
+      stripeConnected: true,
+      pendingCents: 1800,
+      transferredCents: 0,
+    });
+
+    const unauthDisburse = await worker.fetch(
+      new Request('http://localhost/api/admin/payouts/disburse', {
+        method: 'POST',
+        headers: { 'X-Admin-Token': 'wrong-token' },
+      }),
+      env
+    );
+    expect(unauthDisburse.status).toBe(403);
+  });
 });
