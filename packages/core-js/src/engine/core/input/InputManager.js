@@ -610,7 +610,24 @@ export default class InputManager {
               avatar
             );
           case 'clear_speech':
+            if (typeof avatar.hideBubble === 'function') {
+              avatar.hideBubble();
+              return null;
+            }
             return avatar.speech?.clearHud?.() || null;
+          case 'chat': {
+            const world = avatar.zone?.world || this.engine?.spritz?.world || this.engine?.world;
+            if (world && typeof world.openChat === 'function') {
+              world.openChat();
+              return null;
+            }
+            return ActionLoader.load(
+              this.engine,
+              'prompt',
+              [{}, [], false, { autoclose: false }],
+              avatar
+            );
+          }
           case 'move_up':
           case 'move_down':
           case 'move_left':

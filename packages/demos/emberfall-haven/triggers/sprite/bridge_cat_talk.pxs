@@ -1,5 +1,7 @@
 pixos.play_sfx('audio/sfx/select.ogg')
-pixos.show_dialogue(
-  '*Mrrp~* The tabby perches neatly along the timber footbridge railing, watching ripples drift down the east canal.',
-  { speaker = 'Bramble' }
-)
+-- Pure in-scene floating speech bubble (no bottom HUD textbox)
+pixos.say('bridge_cat', '*Purrr~* Mrrp!', {
+  style = 'emote',
+  duration = 2600,
+  speaker = 'Bramble',
+})

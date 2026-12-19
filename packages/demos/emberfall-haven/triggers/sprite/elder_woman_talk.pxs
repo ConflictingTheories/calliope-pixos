@@ -1,5 +1,34 @@
 pixos.play_sfx('audio/sfx/select.ogg')
-pixos.show_dialogue(
-  'Good evening, Soraia! Master Orin was just saying the Spire lanterns are glowing warmer than they\'ve shone in years.',
-  { speaker = 'Elder Martha' }
-)
+if pixos.get_flag('martha_riddle_solved') then
+  pixos.say('elder_woman', 'May the Lantern always guide you!', {
+    style = 'default',
+    duration = 2800,
+    speaker = 'Elder Martha',
+  })
+else
+  local answer = pixos.prompt_input(
+    'Elder Martha smiles: "Tell me the Keeper\'s watchword that lights the Haven (hint: lantern):"',
+    {
+      speaker = 'Elder Martha',
+      placeholder = 'Type the watchword...',
+      maxLength = 32,
+      showBubble = true,
+    }
+  )
+  if answer and string.lower(answer) == 'lantern' then
+    pixos.set_flag('martha_riddle_solved', true)
+    pixos.play_sfx('audio/sfx/chime.ogg')
+    pixos.say('elder_woman', 'Spot on! You truly are a Keeper!', {
+      style = 'shout',
+      duration = 3200,
+      speaker = 'Elder Martha',
+    })
+    pixos.add_item('ember_charm')
+  elseif answer ~= nil then
+    pixos.say('elder_woman', 'Psst... think of what glows on the Spire.', {
+      style = 'whisper',
+      duration = 3000,
+      speaker = 'Elder Martha',
+    })
+  end
+end

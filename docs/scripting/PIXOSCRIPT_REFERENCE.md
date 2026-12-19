@@ -51,11 +51,30 @@ end
 --        'space', 'enter', 'escape', 'e', 'tab'
 ```
 
-## UI & Dialogue
+## UI, Dialogue, Floating Bubbles & Chat Input
 
 ```lua
--- Show dialogue
+-- Bottom HUD dialogue textbox
 pixos.show_dialogue('Elder', 'Hello!')
+
+-- In-scene floating speech bubble above a sprite or 3D object (distinct from the HUD textbox)
+pixos.say('npc_elder', 'Over here, traveler!', { style = 'default', duration = 2800 })
+pixos.show_bubble('avatar', 'Hmm...', { style = 'thought', duration = 2000 })
+pixos.set_greeting('avatar', 'Looking for a party!')
+
+-- Text-input prompt for passwords, riddles, names, or greetings
+local secret = pixos.prompt_input('Speak the gate password:', {
+  speaker = 'Gatekeeper',
+  password = true,
+  placeholder = 'Enter password...',
+})
+if secret == 'ember' then
+  pixos.say('npc_gatekeeper', 'Welcome inside!', { style = 'shout', duration = 2400 })
+end
+
+-- Multiplayer / in-world zone chat
+pixos.open_chat()
+pixos.send_chat('Greetings everyone!')
 
 -- Show a branching choice menu (0-based index)
 local choice = pixos.show_choice('Elder: What do you want?', {'Buy sword', 'Leave'})
@@ -233,14 +252,20 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.show_cutout(sprite: string, cutout: string, position?: string)` | Displays a character portrait cutout on the cutscene stage (left, right, center).        |
 | `pixos.skip_cutscene()`                                                | Skips the currently playing cutscene.                                                    |
 
-### Dialogue
+### Dialogue, Floating Bubbles & Text Input
 
-| Function                                                                   | Description                                                                      |
-| :------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `pixos.hide_dialogue()`                                                    | Hides the active dialogue box.                                                   |
-| `pixos.show_choice(prompt: string, options: table)`                        | Presents a branching choice menu and resolves with the 0-based selected index.   |
-| `pixos.show_dialogue(speakerOrText: string, textOrOpts?: string \| table)` | Displays a dialogue box with speaker name and text.                              |
-| `pixos.sprite_dialogue(sprite_id: string, text: string, options?: table)`  | Returns a thunk that shows a dialogue bubble above a sprite (use inside `sync`). |
+| Function                                                                   | Description                                                                                                                                             |
+| :------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pixos.ask_input(prompt: string, options?: table)`                         | Alias for `pixos.prompt_input` — opens a modal text-input prompt for riddles, passwords, names, or greetings.                                           |
+| `pixos.hide_bubble(sprite_id?: string)`                                    | Hides a sprite's floating speech bubble (or all active bubbles in the zone when omitted).                                                               |
+| `pixos.hide_dialogue()`                                                    | Hides the active dialogue box, choice prompt, and text-input prompt.                                                                                    |
+| `pixos.prompt_input(prompt: string, options?: table)`                      | Opens a themed modal text-input prompt (`{ placeholder, defaultValue, maxLength, password, speaker, submitLabel, cancelLabel, showBubble }`).           |
+| `pixos.say(sprite_id: string, text: string, options?: table)`              | Alias for `pixos.show_bubble` — floats an in-scene speech bubble over a sprite or 3D object.                                                            |
+| `pixos.set_greeting(sprite_or_text: string, text?: string, opts?: table)`  | Sets a sprite or avatar greeting and floats it in an in-scene speech bubble.                                                                            |
+| `pixos.show_bubble(sprite_id: string, text: string, options?: table)`      | Shows a styled floating speech bubble above a sprite/object (`style`: `default`, `thought`, `shout`, `whisper`, `emote`, `system`; `duration`, `wait`). |
+| `pixos.show_choice(prompt: string, options: table)`                        | Presents a branching choice menu and resolves with the 0-based selected index.                                                                          |
+| `pixos.show_dialogue(speakerOrText: string, textOrOpts?: string \| table)` | Displays a bottom-HUD dialogue textbox with speaker name and optional portrait.                                                                         |
+| `pixos.sprite_dialogue(sprite_id: string, text: string, options?: table)`  | Returns a thunk that shows a dialogue bubble above a sprite (use inside `sync`).                                                                        |
 
 ### Effects
 
@@ -411,11 +436,15 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.set_mode(modeId: string, params?: table)`             | Switches to a registered gameplay mode.                                            |
 | `pixos.set_mode_mappings(modeName: string, mappings: table)` | Sets custom input action mappings for a gameplay mode.                             |
 
-### Network
+### Network & Zone Chat
 
-| Function                           | Description                           |
-| :--------------------------------- | :------------------------------------ |
-| `pixos.send_action(action: table)` | Sends a network action to the server. |
+| Function                                         | Description                                                                                                |
+| :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `pixos.close_chat()`                             | Closes the in-world zone chat drawer and releases gameplay focus.                                          |
+| `pixos.get_chat_history(limit?: number)`         | Returns recent zone chat messages (`{ sender, senderId, text, channel, timestamp }`).                      |
+| `pixos.open_chat(options?: table)`               | Opens the in-world zone chat drawer (`{ channel, placeholder }`) for multiplayer discussions & greetings.  |
+| `pixos.send_action(action: table)`               | Sends a network action to the server.                                                                      |
+| `pixos.send_chat(text: string, options?: table)` | Logs a chat message, floats a speech bubble above the avatar, emits `chat:message`, and broadcasts online. |
 
 ### Party
 

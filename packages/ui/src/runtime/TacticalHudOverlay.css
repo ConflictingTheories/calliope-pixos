@@ -1212,3 +1212,120 @@
   }
 }
 
+/* Text-Input Prompt (Passwords, Riddles, Greetings) */
+.pixos-hud-prompt-form {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pixos-hud-prompt-input,
+.pixos-hud-chat-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(2, 6, 23, 0.85);
+  border: 1px solid var(--pixos-panel-border);
+  border-radius: max(3px, calc(var(--pixos-radius) - 3px));
+  color: var(--pixos-text);
+  font-family: var(--pixos-font);
+  font-size: var(--pixos-font-size);
+  padding: 8px 10px;
+  outline: none;
+  user-select: text;
+}
+
+.pixos-hud-prompt-input:focus,
+.pixos-hud-chat-input:focus {
+  border-color: var(--pixos-accent);
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.2);
+}
+
+.pixos-hud-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pixos-hud-prompt-btn {
+  padding: 6px 14px;
+  border-radius: max(3px, calc(var(--pixos-radius) - 3px));
+  border: 1px solid var(--pixos-inner-border);
+  background: rgba(15, 23, 42, 0.85);
+  color: var(--pixos-text);
+  font-family: var(--pixos-font);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pixos-hud-prompt-btn.is-submit {
+  border-color: var(--pixos-accent);
+  background: rgba(253, 224, 71, 0.18);
+}
+
+/* Multiplayer & In-World Chat Drawer */
+.pixos-hud-chat-drawer {
+  position: absolute;
+  left: var(--pixos-safe-pad, 14px);
+  bottom: calc(var(--pixos-safe-pad, 14px) + 32px);
+  width: min(360px, calc(100% - 28px));
+  background: var(--pixos-panel-surface);
+  border: var(--pixos-border-width) solid var(--pixos-panel-border);
+  border-radius: var(--pixos-radius);
+  padding: 8px 10px;
+  box-shadow: var(--pixos-shadow);
+  backdrop-filter: blur(var(--pixos-blur));
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pixos-hud-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--pixos-accent);
+}
+
+.pixos-hud-chat-close {
+  background: transparent;
+  border: none;
+  color: var(--pixos-text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.pixos-hud-chat-log {
+  max-height: 140px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  padding-right: 4px;
+}
+
+.pixos-hud-chat-empty {
+  color: var(--pixos-text-muted);
+  font-style: italic;
+}
+
+.pixos-hud-chat-sender {
+  font-weight: 700;
+  color: var(--pixos-accent);
+}
+
+.pixos-hud-chat-form {
+  display: flex;
+  gap: 6px;
+}
+

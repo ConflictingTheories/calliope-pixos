@@ -68,9 +68,17 @@ npm run verify
 
 ## Key Features
 
+### Core 2.5HD WebGL2 Engine (`packages/core-js`)
+
+- **Rendering & Performance**: Order-preserving WebGL2 instanced sprite batching, 2-cascade texel-snapped directional shadows, KTX2/BasisU compressed texture & mipmap support, automatic WebGL context-loss rehydration, and zero-stall CPU ray + async PBO picking.
+- **Physics & Scripting**: Persistent static + dynamic spatial-hash broad-phase with swept AABB Continuous Collision Detection (CCD) and hardened PixoScript execution budgets (recursion depth, loop iterations, wall-clock timeout).
+- **In-Scene Dialogue, Bubbles & Chat**: Styled floating in-world speech bubbles above sprites/objects (`pixos.say`, `pixos.show_bubble`, `@bubble`), modal text-input prompts for passwords/riddles/greetings (`pixos.prompt_input`), and live multiplayer Zone Chat (`pixos.open_chat`, `pixos.send_chat`).
+- **Audio & Netcode**: Multi-stem music crossfading, dialogue auto-ducking, 3-band lip-sync viseme envelopes, 100ms remote avatar snapshot interpolation, prediction reconciliation, and exponential-backoff auto-reconnect.
+- **Cloudflare Edge Ecosystem (`packages/edge`)**: Global D1 + R2 + Stripe marketplace with ZIP-validated uploads, 1–5 star reviews, remix lineage, Trust & Safety moderation, Pixoverse `pxz://` portals, and `ZoneRoomDO` Durable Object WebSocket rooms.
+
 ### PixoSpritz Studio (`packages/editor`)
 
-Organized around seven rail **Studio Workspaces** grouped into three bands (`Space`, `Play`, `Tech`):
+Organized around seven rail **Studio Workspaces** grouped into three bands (`Space`, `Play`, `Tech`) with live Playtest HMR, Git-ready Folder Workspaces, reusable Entity Prefabs, a 6-lane Cutscene Timeline, and a 40-frame Playtest Profiler:
 
 - **World & Tiles**: World & Zone linkage graph, 2.5D/3D Map Editor (`paint`, `erase`, `fill`, `rect`, `line`, `height`, sprites, portals, lights, skybox), Tileset Atlas, Tile Composer, 3D Block Geometry Editor, and 3D Model Previewer (`.glb`/`.gltf`/`.obj`).
 - **Chars, Story & Systems**: Character Builder & `.pxa` Avatar Archive Viewer, Sprite & Animation Editor, SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (classes, skills, items, statuses, flags, state schema), Game Modes (`setup.pxs` / `update.pxs`), and VFX/Skill Timeline Editor.

@@ -1352,6 +1352,12 @@ export default class RenderManager {
     if (rmCache && typeof rmCache.values === 'function') {
       for (const tex of rmCache.values()) tryRehydrateTex(tex);
     }
+    const speeches = this.engine?.resourceManager?.speeches;
+    if (speeches && typeof speeches === 'object') {
+      for (const sp of Object.values(speeches)) {
+        if (typeof sp?.rehydrate === 'function') sp.rehydrate();
+      }
+    }
 
     let zonesRebuilt = 0;
     const world = this.engine?.spritz?.world;

@@ -101,7 +101,14 @@ export default class UiFocusManager {
     if (!eng) return false;
     const world = eng.spritz?.world || eng.world;
     if (world?.isPaused) return true;
-    if (world?._pendingMessage || world?._pendingChoice) return true;
+    if (
+      world?._pendingMessage ||
+      world?._pendingChoice ||
+      world?._pendingInput ||
+      world?._chatOpen
+    ) {
+      return true;
+    }
     if (eng.uiManager?.hasOpenMenu?.()) return true;
     if (eng.menuManager?.getActive?.()) return true;
     if (eng.cutsceneManager?.isRunning?.()) return true;

@@ -13,6 +13,7 @@ import { evaluateGLTFAnimation } from '@Engine/utils/loaders/gltf.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
 import { debug } from '@Engine/utils/debugLogger.js';
+import { buildSpeechBubbleVertices, drawEntitySpeechBubble } from '../scene/spriteDraw.js';
 
 /**
  * Minimum non-zero extent used when normalizing degenerate mesh bounding boxes.
@@ -416,10 +417,13 @@ export default class ModelObject extends Loadable {
     debug('ModelObject', `Object ${this.id} loaded successfully, adding to physics manager`);
     this.init(); // Hook for sprite implementations
     if (this.enableSpeech && this.speech) {
-      if (this.speech.clearHud) {
+      if (this.defaultGreeting && typeof this.speech.show === 'function') {
+        this.speech.show(this.defaultGreeting, {
+          duration: 0,
+          style: this.bubbleStyle || 'default',
+        });
+      } else if (this.speech.clearHud) {
         this.speech.clearHud();
-        this.speech.writeText(this.id);
-        this.speech.loadImage();
       }
     }
     this.loaded = true;
@@ -1014,6 +1018,18 @@ export default class ModelObject extends Loadable {
       engine.gl.enableVertexAttribArray(engine.renderManager.shaderProgram.aTextureCoord);
       engine.gl.disableVertexAttribArray(engine.renderManager.shaderProgram.aVertexNormal);
     }
+    if (!isShadowPass && !rm?.isPickerPass && this.hasActiveSpeechBubble()) {
+      const camYawDeg =
+        typeof rm?.camera?.getEffectiveYawDeg === 'function'
+          ? rm.camera.getEffectiveYawDeg()
+          : (rm?.camera?.cameraAngle || 0) * (rm?.camera?.cameraVector?.z || 0);
+      const anchor = [
+        (this.pos?.x ?? 0) + (this.drawOffset?.x ?? 0.5),
+        (this.pos?.y ?? 0) + (this.drawOffset?.y ?? 0.5),
+        (this.pos?.z ?? 0) + (this.drawOffset?.z ?? 0),
+      ];
+      drawEntitySpeechBubble(this, anchor, camYawDeg);
+    }
   };
 
   /**
@@ -1157,18 +1173,85 @@ export default class ModelObject extends Loadable {
    * @param {*} text
    * @param {*} showBubble
    */
-  speak = (text, showBubble = false) => {
-    if (!text) this.speech.clearHud();
-    else {
+  ensureSpeechBubble = () => {
+    this.enableSpeech = true;
+    const rm = this.engine?.resourceManager;
+    const render = this.engine?.renderManager;
+    const gl = this.engine?.gl;
+    if ((!this.speech || typeof this.speech.show !== 'function') && rm?.loadSpeech) {
+      this.speech = rm.loadSpeech(this.id || `obj_${this.objId}`, this.engine?.mipmap || null);
+    }
+    if (!this.speechTexBuf && render?.createBuffer && gl) {
+      this.speechTexBuf = render.createBuffer(this.getSpeechBubbleTexture(), gl.DYNAMIC_DRAW, 2);
+    }
+    if (!this.speechVerBuf && render?.createBuffer && gl) {
+      const topZ = Math.max(0.8, (this.size?.z ?? 1) * (this.scale?.z ?? 1));
+      this.speechVerBuf = render.createBuffer(buildSpeechBubbleVertices(topZ), gl.STATIC_DRAW, 3);
+    }
+    return this.speech;
+  };
+
+  showBubble = (text, options = {}) => {
+    const clean = String(text ?? '').trim();
+    if (!clean) {
+      this.hideBubble();
+      return;
+    }
+    const speech = this.ensureSpeechBubble();
+    const dur =
+      options.duration === 0 || options.duration === Infinity
+        ? null
+        : Math.max(250, Number(options.duration) || 3200);
+    this.speechBubble = {
+      text: clean,
+      style: options.style || this.bubbleStyle || 'default',
+      speaker: options.speaker ?? null,
+      expiresAt: dur != null ? Date.now() + dur : null,
+    };
+    if (speech && typeof speech.show === 'function') {
+      speech.show(clean, {
+        ...options,
+        style: this.speechBubble.style,
+        speaker: this.speechBubble.speaker,
+      });
+    }
+  };
+
+  hideBubble = () => {
+    this.speechBubble = null;
+    if (this.speech && typeof this.speech.hide === 'function') {
+      this.speech.hide();
+    } else if (this.speech?.clearHud) {
+      this.speech.clearHud();
+    }
+  };
+
+  hasActiveSpeechBubble = (nowMs = Date.now()) => {
+    if (this.speech && typeof this.speech.isActive === 'function') {
+      const active = this.speech.isActive(nowMs);
+      if (!active && this.speechBubble) this.speechBubble = null;
+      return active;
+    }
+    if (!this.speechBubble?.text) return false;
+    if (this.speechBubble.expiresAt != null && nowMs >= this.speechBubble.expiresAt) {
+      this.speechBubble = null;
+      return false;
+    }
+    return true;
+  };
+
+  speak = (text, showBubble = false, dialogue = {}) => {
+    if (!text) {
+      this.hideBubble();
+      return;
+    }
+    if (!dialogue.bubbleOnly && this.engine?.hud?.scrollText) {
       this.textbox = this.engine.hud.scrollText(this.id + ':> ' + text, true, {
         portrait: this.portrait ?? false,
       });
-      if (showBubble && this.speech) {
-        this.speech.scrollText(text, false, {
-          portrait: this.portrait ?? false,
-        });
-        this.speech.loadImage();
-      }
+    }
+    if (showBubble || dialogue.bubbleOnly) {
+      this.showBubble(text, dialogue);
     }
   };
 
@@ -1203,13 +1286,18 @@ export default class ModelObject extends Loadable {
   /**
    * set message (for chat bubbles)
    */
-  setGreeting = greeting => {
-    if (this.speech.clearHud) {
-      this.speech.clearHud();
+  setGreeting = (greeting, options = {}) => {
+    this.greeting = String(greeting ?? '').trim();
+    if (this.greeting) {
+      this.showBubble(this.greeting, {
+        duration: options.duration ?? 4000,
+        style: options.style || 'default',
+        speaker: options.speaker ?? null,
+      });
+    } else {
+      this.hideBubble();
     }
-    this.speech.writeText(greeting);
-    this.speech.loadImage();
-    return ActionLoader.load(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+    return ActionLoader.load(this.engine, 'greeting', [this.greeting, { autoclose: true }], this);
   };
 
   /**

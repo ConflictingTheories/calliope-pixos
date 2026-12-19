@@ -7,6 +7,9 @@
   "defaultAnimation": "idle",
   "billboard": true,
   "blocking": true,
+  "enableSpeech": true,
+  "bubbleStyle": "shout",
+  "defaultGreeting": "Fresh Hearthstone loaves!",
   "anchor": [0.5, 0.92],
   "hotspotOffset": [0.5, 0.5, 0],
   "drawOffset": {

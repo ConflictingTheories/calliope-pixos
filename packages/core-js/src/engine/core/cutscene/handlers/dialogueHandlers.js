@@ -20,15 +20,35 @@ export function handleBubbleCommand(player, spriteId, text, duration = 2200, arg
   if (spr) {
     if (!resolvedText) {
       spr.speechBubble = null;
+      if (typeof spr.hideBubble === 'function') {
+        spr.hideBubble();
+      } else {
+        spr.speech?.hide?.();
+      }
     } else {
+      const bubbleDur = Math.max(200, Number(duration) || 2200);
       spr.speechBubble = {
         text: resolvedText,
-        expiresAt: Date.now() + Math.max(200, Number(duration) || 2200),
+        expiresAt: Date.now() + bubbleDur,
         style: args.style || 'default',
       };
-      if (typeof spr.speak === 'function') {
+      if (typeof spr.showBubble === 'function') {
         try {
-          spr.speak(resolvedText, duration);
+          spr.showBubble(resolvedText, {
+            duration: bubbleDur,
+            style: args.style || 'default',
+            speaker: args.speaker || null,
+          });
+        } catch {
+          // Optional visual hook
+        }
+      } else if (typeof spr.speak === 'function') {
+        try {
+          spr.speak(resolvedText, true, {
+            bubbleOnly: true,
+            duration: bubbleDur,
+            style: args.style,
+          });
         } catch {
           // Optional visual hook
         }

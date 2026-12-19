@@ -401,6 +401,12 @@ export default class NetworkManager {
         case 'shared-data-list':
           this.handleSharedDataList(data.payload || data);
           break;
+        case 'chat-message':
+          this.handleChatMessage(data.payload || data);
+          break;
+        case 'speech-bubble':
+          this.handleSpeechBubble(data.payload || data);
+          break;
         case 'custom-event':
           this.handleCustomEvent(data.payload || data);
           break;
@@ -1177,6 +1183,108 @@ export default class NetworkManager {
 
   getSharedData(collection = 'default') {
     return sessionProtocol.getSharedData(this, collection);
+  }
+
+  /**
+   * Broadcasts a multiplayer chat room message to the active zone.
+   * @param {string} text
+   * @param {{ sender?: string, channel?: string, style?: string }} [options={}]
+   */
+  sendChatMessage(text, options = {}) {
+    const clean = String(text ?? '')
+      .trim()
+      .slice(0, 300);
+    if (!clean || !this.isConnected()) return false;
+    this.send('chat-message', {
+      text: clean,
+      sender: options.sender ? String(options.sender).slice(0, 48) : undefined,
+      channel: options.channel || 'zone',
+      style: options.style || 'default',
+      zoneId: this.zoneId,
+    });
+    return true;
+  }
+
+  /**
+   * Broadcasts an in-world floating speech bubble to peers in the active zone.
+   * @param {string} spriteId
+   * @param {string} text
+   * @param {{ duration?: number, style?: string }} [options={}]
+   */
+  sendSpeechBubble(spriteId, text, options = {}) {
+    const clean = String(text ?? '')
+      .trim()
+      .slice(0, 300);
+    if (!clean || !this.isConnected()) return false;
+    this.send('speech-bubble', {
+      spriteId: String(spriteId || 'avatar').slice(0, 64),
+      text: clean,
+      duration: Math.max(250, Math.min(15000, Number(options.duration) || 3200)),
+      style: options.style || 'default',
+      zoneId: this.zoneId,
+    });
+    return true;
+  }
+
+  /**
+   * Handles an incoming multiplayer chat message, appends to room history, and
+   * displays a floating speech bubble above the sender's remote avatar.
+   * @param {object} payload
+   */
+  handleChatMessage(payload) {
+    if (!payload || !payload.text) return;
+    if (payload.clientId && payload.clientId === this.clientId) return;
+    const world = this.engine?.spritz?.world || this.engine?.world;
+    const entry = {
+      id: payload.id || `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      sender: String(payload.sender || payload.clientId || 'Player'),
+      senderId: String(payload.clientId || payload.senderId || 'remote'),
+      text: String(payload.text).slice(0, 300),
+      channel: payload.channel || 'zone',
+      style: payload.style || 'default',
+      timestamp: Number(payload.timestamp) || Date.now(),
+      remote: true,
+    };
+    if (world) {
+      if (!Array.isArray(world._chatHistory)) world._chatHistory = [];
+      world._chatHistory.push(entry);
+      if (world._chatHistory.length > 100) world._chatHistory.shift();
+      const remoteAvatar = world.remoteAvatars?.get?.(entry.senderId);
+      if (remoteAvatar && typeof remoteAvatar.showBubble === 'function') {
+        remoteAvatar.showBubble(entry.text, {
+          duration: 4000,
+          style: entry.style,
+          speaker: entry.sender,
+        });
+      }
+    }
+    this.engine?.eventSystem?.emit?.('net:chat-message', entry);
+    this.engine?.eventSystem?.emit?.('chat:message', entry);
+    this.engine?._callbackManager?.emit?.('chat:message', entry);
+    dispatchEngineEvent(this.engine, 'pixos:chat-message', entry);
+  }
+
+  /**
+   * Handles an incoming remote floating speech bubble.
+   * @param {object} payload
+   */
+  handleSpeechBubble(payload) {
+    if (!payload || !payload.text) return;
+    if (payload.clientId && payload.clientId === this.clientId) return;
+    const world = this.engine?.spritz?.world || this.engine?.world;
+    const remoteAvatar = payload.clientId ? world?.remoteAvatars?.get?.(payload.clientId) : null;
+    const target =
+      remoteAvatar ||
+      world?.currentZone?.getSpriteById?.(payload.spriteId) ||
+      world?.spriteDict?.[payload.spriteId] ||
+      null;
+    if (target && typeof target.showBubble === 'function') {
+      target.showBubble(String(payload.text).slice(0, 300), {
+        duration: Number(payload.duration) || 3200,
+        style: payload.style || 'default',
+      });
+    }
+    dispatchEngineEvent(this.engine, 'pixos:speech-bubble', payload);
   }
 
   sendCustomEvent(eventType, data = {}) {

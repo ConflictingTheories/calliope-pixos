@@ -1,4 +1,4 @@
--- Lantern Plaza Online Multiplayer Mode Setup (Co-op Beacons + Live Duel Courtyard Arena)
+-- Lantern Plaza Online Multiplayer Mode Setup (Co-op Beacons + Live Duel Courtyard + Zone Chat)
 PlazaMP = PlazaMP or {
   speed = 0.095,
   faceX = 0,
@@ -18,6 +18,7 @@ PlazaMP = PlazaMP or {
   hurtCool = 0,
   anim = 'idle',
   lastPrompt = nil,
+  chatHookRegistered = false,
 }
 
 function plaza_set_anim(name)
@@ -38,14 +39,14 @@ function plaza_refresh_hud()
       title = 'Duel Courtyard (Wins: ' .. tostring(PlazaMP.duelWins) .. ')',
       lines = {
         '1: Quick Jab (Rng 2) · 2: Guard Heal · 3: Aether Flare AoE (Rng 3.2)',
-        'Step out of the center ring when the Sparring Golem charges!'
+        'T: Zone Chat · Step out of the center ring when the Sparring Golem charges!'
       }
     })
   else
     pixos.ui.panel('mp_status', {
       title = 'Lantern Plaza Online',
       lines = {
-        'WASD Move · E Interact · 1/2/3 Emotes',
+        'WASD Move · E Interact · T Zone Chat · 1/2/3 Emote Bubbles',
         'Light all 3 plaza beacons or enter the Duel Courtyard!'
       }
     })
@@ -58,8 +59,27 @@ pixos.register_mode('multiplayer', {
     PlazaMP.anim = 'idle'
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
+    if pixos.bind_action then
+      pixos.bind_action('chat', 'keyboard', 't')
+    end
+    if not PlazaMP.chatHookRegistered and pixos.on then
+      PlazaMP.chatHookRegistered = true
+      pixos.on('chat:message', function(entry)
+        local text = entry and pixos.from(entry, 'text')
+        if type(text) == 'string' then
+          local lower = string.lower(text)
+          if string.find(lower, 'hello') or string.find(lower, 'hi') or string.find(lower, 'greet') then
+            pixos.say('guide_lyra', 'Welcome to Lantern Plaza, traveler!', {
+              style = 'default',
+              duration = 2800,
+              speaker = 'Guide Lyra',
+            })
+          end
+        end
+      end)
+    end
     plaza_refresh_hud()
-    pixos.show_interaction_prompt('WASD Move | E Interact | 1 Wave/Jab | 2 Cheer/Heal | 3 Flare AoE')
+    pixos.show_interaction_prompt('WASD Move | E Interact | T Zone Chat | 1/2/3 Emote Bubbles')
     return {}
   end,
   teardown = function(params)

@@ -7,6 +7,9 @@
   "defaultAnimation": "idle",
   "billboard": true,
   "blocking": false,
+  "enableSpeech": true,
+  "bubbleStyle": "emote",
+  "defaultGreeting": "Mrrp~",
   "anchor": [0.5, 0.92],
   "hotspotOffset": [0.5, 0.5, 0],
   "drawOffset": {

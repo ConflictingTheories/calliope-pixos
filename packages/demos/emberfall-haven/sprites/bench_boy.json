@@ -7,6 +7,9 @@
   "defaultAnimation": "idle",
   "billboard": true,
   "blocking": false,
+  "enableSpeech": true,
+  "bubbleStyle": "thought",
+  "defaultGreeting": "Watch the lantern reflections...",
   "anchor": [0.5, 0.92],
   "hotspotOffset": [0.5, 0.5, 0],
   "drawOffset": {

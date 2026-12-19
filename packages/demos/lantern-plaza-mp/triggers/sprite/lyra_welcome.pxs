@@ -1,5 +1,23 @@
 pixos.play_sfx('audio/sfx/chime.ogg')
-pixos.show_dialogue(
-  'Guide Lyra: Welcome to Lantern Plaza Online! Walk around with friends, press 1/2/3 to emote, and light all three lantern beacons together.',
-  { speaker = 'Guide Lyra', portrait = 'textures/portraits/guide_lyra.png' }
+pixos.say('guide_lyra', 'Welcome to Lantern Plaza Online!', {
+  style = 'default',
+  duration = 2800,
+  speaker = 'Guide Lyra',
+})
+local choice = pixos.show_choice(
+  'Guide Lyra: Welcome to Lantern Plaza Online! Press T anytime to chat with travelers, or 1/2/3 for emote bubbles. What would you like to do?',
+  { 'Set My Greeting Bubble', 'Open Zone Chat', 'Just Exploring' }
 )
+if choice == 0 then
+  local greeting = pixos.prompt_input('Enter a greeting to float above your traveler:', {
+    speaker = 'Guide Lyra',
+    placeholder = 'e.g. Looking for a beacon party!',
+    maxLength = 64,
+  })
+  if greeting and greeting ~= '' then
+    pixos.set_greeting('avatar', greeting, { duration = 4500, style = 'emote' })
+    pixos.send_chat(greeting, { showBubble = false })
+  end
+elseif choice == 1 then
+  pixos.open_chat({ placeholder = 'Say hello to Lantern Plaza...' })
+end

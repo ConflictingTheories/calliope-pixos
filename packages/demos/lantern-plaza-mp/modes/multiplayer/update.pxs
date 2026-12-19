@@ -23,7 +23,13 @@ return function(time, params)
     end
   end
 
-  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice') or pixos.from(world, '_pendingInput') or pixos.from(world, '_chatOpen'))) then
+    return
+  end
+
+  -- Open live Multiplayer Zone Chat drawer on [T]
+  if pixos.is_action_pressed('chat') and pixos.open_chat then
+    pixos.open_chat({ placeholder = 'Chat with travelers in Lantern Plaza...' })
     return
   end
 
@@ -65,7 +71,7 @@ return function(time, params)
       else
         PlazaMP.emoteCool = 800
         pixos.play_sfx('audio/sfx/chime.ogg')
-        pixos.ui.toast('You waved to nearby players!', { kind = 'info', durationMs = 1500 })
+        pixos.say('avatar', 'Waves hello!', { style = 'emote', duration = 2400, broadcast = true })
       end
     elseif pixos.is_action_pressed('emote_cheer') then
       PlazaMP.emoteCool = 900
@@ -76,12 +82,17 @@ return function(time, params)
         PlazaMP.duelHp = math.min(PlazaMP.duelMaxHp, PlazaMP.duelHp + 30)
         pixos.show_damage_number(px, py, 30, { type = 'heal' })
         plaza_refresh_hud()
+      else
+        pixos.say('avatar', 'Cheers!', { style = 'shout', duration = 2400, broadcast = true })
       end
     elseif pixos.is_action_pressed('emote_lantern') then
       PlazaMP.emoteCool = 950
       pixos.play_sfx('audio/sfx/select.ogg')
       pixos.play_pixel_vfx('lightning', { targetId = 'avatar' })
       pixos.emit_particles({ px, py, 1.0 }, { count = 26, life = 520, speed = 0.11, size = 0.16, color = { 0.38, 0.88, 1.0 } })
+      if zone ~= 'duel_courtyard' then
+        pixos.say('avatar', 'Light the beacons!', { style = 'system', duration = 2400, broadcast = true })
+      end
       if zone == 'duel_courtyard' then
         local dist = math.sqrt((PlazaMP.dummyX - px) ^ 2 + (PlazaMP.dummyY - py) ^ 2)
         if dist <= 3.4 then
@@ -207,7 +218,7 @@ return function(time, params)
     pixos.show_interaction_prompt(
       zone == 'duel_courtyard'
         and 'DUEL COURTYARD: 1 Jab | 2 Heal | 3 Aether Flare AoE | E Return'
-        or 'WASD Move | E Interact | 1 Wave | 2 Cheer | 3 Flare'
+        or 'WASD Move | E Interact | T Zone Chat | 1/2/3 Emote Bubbles'
     )
     PlazaMP.lastPrompt = nil
   end

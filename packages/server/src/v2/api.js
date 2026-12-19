@@ -387,6 +387,8 @@ export default class API {
           }
           break;
         }
+        case 'chat-message':
+        case 'speech-bubble':
         case 'turn-command-batch':
         case 'turn-commit':
         case 'session-vote':
@@ -395,7 +397,10 @@ export default class API {
           if (client && client.getZoneId()) {
             this.zoneHandler.broadcastToZone(
               client.getZoneId(),
-              { type: data.type, payload: { clientId, ...(data.payload || {}) } },
+              {
+                type: data.type,
+                payload: { clientId, timestamp: Date.now(), ...(data.payload || {}) },
+              },
               clientId
             );
           }

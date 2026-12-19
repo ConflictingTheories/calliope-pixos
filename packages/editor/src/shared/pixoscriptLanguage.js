@@ -256,7 +256,7 @@ export const PIXOS_API = {
     category: 'Cutscene',
   },
 
-  // Dialogue
+  // Dialogue, Floating Speech Bubbles & Chat/Text Input
   'pixos.sprite_dialogue': {
     signature: 'sprite_dialogue(sprite_id: string, text: string, options?: table)',
     description: 'Shows a dialogue bubble above a sprite.',
@@ -267,6 +267,95 @@ export const PIXOS_API = {
     ],
     example: 'pixos.sync({ pixos.sprite_dialogue("npc_elder", "Welcome, traveler!") })',
     category: 'Dialogue',
+  },
+  'pixos.show_bubble': {
+    signature: 'show_bubble(sprite_id: string, text: string, options?: table)',
+    description:
+      'Displays a floating in-scene speech bubble above a sprite or 3D object (distinct from the HUD textbox).',
+    params: [
+      'sprite_id: Sprite or object ID (or "avatar")',
+      'text: Bubble text (empty clears)',
+      'options: { duration, style: "default"|"thought"|"shout"|"whisper"|"emote"|"system", speaker, broadcast, wait }',
+    ],
+    example:
+      'pixos.show_bubble("npc_guard", "Halt! Who goes there?", { style = "shout", duration = 2600 })',
+    category: 'Dialogue',
+  },
+  'pixos.say': {
+    signature: 'say(sprite_id: string, text: string, options?: table)',
+    description: 'Alias for pixos.show_bubble — floats an in-scene speech bubble over a sprite.',
+    params: [
+      'sprite_id: Sprite or object ID',
+      'text: Bubble text',
+      'options: { duration, style, speaker, broadcast, wait }',
+    ],
+    example: 'pixos.say("avatar", "Let us explore!", { duration = 2500, broadcast = true })',
+    category: 'Dialogue',
+  },
+  'pixos.hide_bubble': {
+    signature: 'hide_bubble(sprite_id?: string)',
+    description:
+      'Hides a sprite floating speech bubble (or all active bubbles in the zone if omitted).',
+    params: ['sprite_id: Optional sprite or object ID'],
+    category: 'Dialogue',
+  },
+  'pixos.set_greeting': {
+    signature: 'set_greeting(sprite_id_or_text: string, maybe_text?: string, options?: table)',
+    description: 'Sets a sprite or avatar greeting and floats it in an in-scene speech bubble.',
+    params: ['sprite_id_or_text: Sprite ID (or text for avatar)', 'maybe_text: Greeting text'],
+    example: 'pixos.set_greeting("avatar", "Looking for a party!")',
+    category: 'Dialogue',
+  },
+  'pixos.prompt_input': {
+    signature: 'prompt_input(prompt: string, options?: table)',
+    description:
+      'Opens a modal text-input prompt for passwords, riddles, names, or greetings and resolves to the entered string (or nil if cancelled).',
+    params: [
+      'prompt: Prompt question or riddle text',
+      'options: { placeholder, defaultValue, maxLength, password, speaker, submitLabel, cancelLabel, showBubble }',
+    ],
+    returns: 'Promise<string | nil>',
+    example:
+      'local pw = pixos.prompt_input("Speak the password:", { password = true, speaker = "Gatekeeper" })',
+    category: 'Dialogue',
+  },
+  'pixos.ask_input': {
+    signature: 'ask_input(prompt: string, options?: table)',
+    description:
+      'Alias for pixos.prompt_input — prompts the player for text input (riddles, passwords, greetings).',
+    params: ['prompt: Prompt text', 'options: Input prompt options'],
+    returns: 'Promise<string | nil>',
+    example:
+      'local ans = pixos.ask_input("What walks on four legs at dawn?", { speaker = "Sphinx" })',
+    category: 'Dialogue',
+  },
+  'pixos.open_chat': {
+    signature: 'open_chat(options?: table)',
+    description:
+      'Opens the in-world zone chat drawer for multiplayer discussions, greetings, and commands.',
+    params: ['options: { channel, placeholder }'],
+    category: 'Network',
+  },
+  'pixos.close_chat': {
+    signature: 'close_chat()',
+    description: 'Closes the in-world zone chat drawer.',
+    category: 'Network',
+  },
+  'pixos.send_chat': {
+    signature: 'send_chat(text: string, options?: table)',
+    description:
+      'Sends a zone chat message (floats a speech bubble, logs to chat history, and broadcasts in multiplayer).',
+    params: ['text: Chat message', 'options: { channel, style, broadcast, showBubble }'],
+    returns: 'table | nil',
+    category: 'Network',
+  },
+  'pixos.get_chat_history': {
+    signature: 'get_chat_history(limit?: number)',
+    description:
+      'Returns recent zone chat messages as an array of { sender, senderId, text, channel, timestamp }.',
+    params: ['limit: Max messages to return (default 50)'],
+    returns: 'table',
+    category: 'Network',
   },
 
   // Sprite Control

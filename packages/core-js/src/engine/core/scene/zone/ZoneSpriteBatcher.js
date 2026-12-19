@@ -21,7 +21,8 @@ import { degToRad } from '../../../utils/math/vector.js';
  */
 export function isSpriteBatchEligible(sp) {
   if (!sp || !sp.loaded || sp.visible === false || sp.removed) return false;
-  if (sp.isSelected || sp._statusTint || sp.enableSpeech) return false;
+  if (sp.isSelected || sp._statusTint) return false;
+  if (sp.hasActiveSpeechBubble?.() || sp.speech?.isActive?.()) return false;
   if (sp.normalMap?.loaded || sp.emissiveMap?.loaded) return false;
   if (sp.layerStack?.hasVisibleLayers?.()) return false;
   // Highlight tints are applied per sprite from zone state; batching would drop them.
@@ -47,7 +48,9 @@ function buildSpriteInstance(sp, prepared) {
     x: prepared.groundAnchor[0] ?? 0,
     y: prepared.groundAnchor[1] ?? 0,
     z: prepared.groundAnchor[2] ?? 0,
-    rotate: sp.fixed ? 0 : degToRad(prepared.yawDeg || 0),
+    // The engine's billboard rotation is `rotate(m, m, degToRad(yaw), [0,0,-1])`,
+    // which post-multiplies Rz(-yaw); match that sign exactly.
+    rotate: sp.fixed ? 0 : -degToRad(prepared.yawDeg || 0),
     cx: (b.left + b.right) / 2,
     cz: (b.bottom + b.top) / 2,
     w: Math.max(0.0001, b.right - b.left),

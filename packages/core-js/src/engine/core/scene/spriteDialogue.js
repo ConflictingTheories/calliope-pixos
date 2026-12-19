@@ -4,39 +4,58 @@
  */
 
 /**
- * Dialogue HUD output and Web Speech API synthesis helpers for `Sprite`.
+ * Dialogue HUD output, in-world floating speech bubbles, and Web Speech API synthesis helpers for `Sprite`.
  */
 
 /**
- * Outputs dialogue to the HUD textbox and optional in-world speech bubble.
+ * Outputs dialogue to the HUD textbox and/or an in-world floating speech bubble.
+ * Pass `dialogue.bubbleOnly = true` to display only the floating in-scene bubble
+ * without opening the bottom HUD dialogue textbox.
  * @param {import('./Sprite.js').default} sprite
  * @param {string} text
  * @param {boolean} [showBubble=false]
  * @param {Record<string, any>} [dialogue={}]
  */
 export function speakSprite(sprite, text, showBubble = false, dialogue = {}) {
-  if (!text && sprite.speech.clearHud) {
-    sprite.speech.clearHud();
+  const cleanText = String(text ?? '').trim();
+  if (!cleanText) {
+    if (typeof sprite.hideBubble === 'function') {
+      sprite.hideBubble();
+    } else if (sprite.speech?.clearHud) {
+      sprite.speech.clearHud();
+    }
     return;
   }
 
   // Trigger optional TTS voice output once per dialogue payload
   if (dialogue.speechOutput) {
-    synthesizeSpriteSpeech(sprite, text);
+    synthesizeSpriteSpeech(sprite, cleanText);
     dialogue.speechOutput = false;
   }
 
-  // Dialogue box
-  sprite.textbox = sprite.engine.hud.scrollText(sprite.id + ':> ' + text, true, {
-    portrait: sprite.portrait ?? false,
-  });
-
-  // In-world speech bubble
-  if (showBubble && sprite.speech) {
-    sprite.speech.scrollText(text, false, {
+  // Bottom HUD dialogue box (skipped when bubbleOnly is requested)
+  if (!dialogue.bubbleOnly && sprite.engine?.hud?.scrollText) {
+    sprite.textbox = sprite.engine.hud.scrollText(sprite.id + ':> ' + cleanText, true, {
       portrait: sprite.portrait ?? false,
     });
-    sprite.speech.loadImage();
+  }
+
+  // In-world floating speech bubble above the sprite
+  if (showBubble || dialogue.bubbleOnly) {
+    if (typeof sprite.showBubble === 'function') {
+      sprite.showBubble(cleanText, {
+        duration: dialogue.duration ?? 3200,
+        style: dialogue.style || 'default',
+        speaker: dialogue.speaker ?? null,
+      });
+    } else if (sprite.speech?.show) {
+      sprite.speech.show(cleanText, dialogue);
+    } else if (sprite.speech?.scrollText) {
+      sprite.speech.scrollText(cleanText, false, {
+        portrait: sprite.portrait ?? false,
+      });
+      sprite.speech.loadImage?.();
+    }
   }
 }
 

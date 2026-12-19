@@ -80,6 +80,10 @@ export default function TacticalHudOverlay({
   const [themeCursorSpriteUrl, setThemeCursorSpriteUrl] = useState(null);
   const [choice, setChoice] = useState(null);
   const [choiceIndex, setChoiceIndex] = useState(0);
+  const [textPrompt, setTextPrompt] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatPlaceholder, setChatPlaceholder] = useState('Type a message, greeting, or command...');
+  const [chatMessages, setChatMessages] = useState([]);
   const [declMenuIndex, setDeclMenuIndex] = useState(0);
   const [declarativeUi, setDeclarativeUi] = useState({
     meters: [],
@@ -93,6 +97,7 @@ export default function TacticalHudOverlay({
 
   const activeMessage = isPreview ? previewState.message || null : message;
   const activeChoice = isPreview ? previewState.choice || null : choice;
+  const activePrompt = isPreview ? previewState.prompt || null : textPrompt;
   const activeHudState = isPreview ? { ...DEFAULT_HUD_STATE, ...previewState } : hudState;
   const resolvedControlsHint = isPreview
     ? (previewState.controlsHint ?? controlsHint)
@@ -307,6 +312,14 @@ export default function TacticalHudOverlay({
         } else {
           setChoice(prev => (prev ? null : prev));
         }
+        if (world._pendingInput) {
+          setTextPrompt(prev => (prev === world._pendingInput ? prev : world._pendingInput));
+        } else {
+          setTextPrompt(prev => (prev ? null : prev));
+        }
+        if (Array.isArray(world._chatHistory)) {
+          setChatMessages(world._chatHistory.slice(-50));
+        }
         return true;
       } catch {
         return false;
@@ -315,10 +328,26 @@ export default function TacticalHudOverlay({
     const onDialogUpdate = () => {
       syncFromWorld();
     };
+    const onChatToggle = e => {
+      const detail = e.detail || {};
+      setChatOpen(Boolean(detail.open));
+      if (detail.placeholder) setChatPlaceholder(String(detail.placeholder));
+      const world = getWorld();
+      if (Array.isArray(world?._chatHistory)) {
+        setChatMessages(world._chatHistory.slice(-50));
+      }
+    };
+    const onChatMessage = e => {
+      const entry = e.detail;
+      if (!entry?.text) return;
+      setChatMessages(prev => [...prev.slice(-49), entry]);
+    };
     const eng = getEngine();
     const bus = eng?.events && eng.mirrorEventsToWindow === false ? eng.events : window;
     bus.addEventListener('pixos:dialog-update', onDialogUpdate);
     bus.addEventListener('pixos:world-ready', onDialogUpdate);
+    bus.addEventListener('pixos:chat-toggle', onChatToggle);
+    bus.addEventListener('pixos:chat-message', onChatMessage);
     syncFromWorld();
     return () => {
       if (ctx) {
@@ -326,6 +355,8 @@ export default function TacticalHudOverlay({
       }
       bus.removeEventListener('pixos:dialog-update', onDialogUpdate);
       bus.removeEventListener('pixos:world-ready', onDialogUpdate);
+      bus.removeEventListener('pixos:chat-toggle', onChatToggle);
+      bus.removeEventListener('pixos:chat-message', onChatMessage);
     };
   }, [renderDialogue, isPreview, getEngine, getWorld]);
 
@@ -427,6 +458,61 @@ export default function TacticalHudOverlay({
     },
     [isPreview, onPreviewAction, getWorld, getEngine]
   );
+
+  const submitPrompt = useCallback(
+    value => {
+      if (isPreview) {
+        onPreviewAction?.('promptSubmit', value);
+        return;
+      }
+      try {
+        const world = getWorld();
+        if (world?._pendingInput?.resolve) {
+          world._pendingInput.resolve(value);
+          world._pendingInput = null;
+        }
+        getEngine()?.inputManager?.flushTransientInput?.();
+      } catch {
+        // ignore
+      }
+      setTextPrompt(null);
+    },
+    [isPreview, onPreviewAction, getWorld, getEngine]
+  );
+
+  const cancelPrompt = useCallback(() => {
+    if (isPreview) {
+      onPreviewAction?.('promptCancel');
+      return;
+    }
+    try {
+      const world = getWorld();
+      if (world?._pendingInput?.resolve) {
+        world._pendingInput.resolve(null);
+        world._pendingInput = null;
+      }
+      getEngine()?.inputManager?.flushTransientInput?.();
+    } catch {
+      // ignore
+    }
+    setTextPrompt(null);
+  }, [isPreview, onPreviewAction, getWorld, getEngine]);
+
+  const sendChat = useCallback(
+    text => {
+      if (isPreview) {
+        onPreviewAction?.('chatSend', text);
+        return;
+      }
+      getWorld()?.sendChatMessage?.(text);
+    },
+    [isPreview, onPreviewAction, getWorld]
+  );
+
+  const closeChat = useCallback(() => {
+    setChatOpen(false);
+    getWorld()?.closeChat?.();
+  }, [getWorld]);
 
   const dismissBattleResults = useCallback(() => {
     if (isPreview) {
@@ -544,8 +630,10 @@ export default function TacticalHudOverlay({
     };
 
     const onKeyDown = e => {
-      // Never hijack keystrokes while the user is typing in a host form field outside the player.
+      // Never hijack keystrokes while the user is typing in a host form field outside the player,
+      // or inside the active in-game text prompt / chat input.
       if (isExternalEditableTarget(e.target)) return;
+      if (activePrompt || chatOpen) return;
       // Strict modal priority: Dialogue/Choice ALWAYS takes precedence over results & menus.
       if (renderDialogue && activeChoice) {
         const opts = activeChoice.options || [];
@@ -672,6 +760,8 @@ export default function TacticalHudOverlay({
     renderDialogue,
     activeMessage,
     activeChoice,
+    activePrompt,
+    chatOpen,
     choiceIndex,
     dismissMessage,
     selectChoice,
@@ -921,6 +1011,14 @@ export default function TacticalHudOverlay({
         choiceIndex={choiceIndex}
         setChoiceIndex={setChoiceIndex}
         selectChoice={selectChoice}
+        activePrompt={activePrompt}
+        submitPrompt={submitPrompt}
+        cancelPrompt={cancelPrompt}
+        chatOpen={chatOpen}
+        chatMessages={chatMessages}
+        chatPlaceholder={chatPlaceholder}
+        sendChat={sendChat}
+        closeChat={closeChat}
         battleResults={battleResults}
         dismissBattleResults={dismissBattleResults}
         renderCursor={renderCursor}

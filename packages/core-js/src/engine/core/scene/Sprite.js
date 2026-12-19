@@ -14,6 +14,7 @@ import SpriteLayerStack, { parseTintColor } from './SpriteLayerStack.js';
 import {
   SPEECH_BUBBLE_TEX_COORDS,
   SPEECH_BUBBLE_VERTICES,
+  buildSpeechBubbleVertices,
   drawSpriteFrame,
   getSpriteTexRect,
 } from './spriteDraw.js';
@@ -361,10 +362,13 @@ export default class Sprite extends Loadable {
 
     this.init(); // Hook for sprite implementations
     if (this.enableSpeech && this.speech) {
-      if (this.speech.clearHud) {
+      if (this.defaultGreeting && typeof this.speech.show === 'function') {
+        this.speech.show(this.defaultGreeting, {
+          duration: 0,
+          style: this.bubbleStyle || 'default',
+        });
+      } else if (this.speech.clearHud) {
         this.speech.clearHud();
-        this.speech.writeText(this.id);
-        this.speech.loadImage();
       }
     }
     this.loaded = true;
@@ -618,11 +622,95 @@ export default class Sprite extends Loadable {
   }
 
   /**
-   * speech bubble position
-   * @returns
+   * Speech bubble quad vertices positioned cleanly above this sprite's head.
+   * @returns {number[]}
    */
   getSpeechBubbleVertices() {
-    return SPEECH_BUBBLE_VERTICES;
+    const topZ = this._quadBounds?.top ?? this._worldSize?.[1] ?? 1.1;
+    return buildSpeechBubbleVertices ? buildSpeechBubbleVertices(topZ) : SPEECH_BUBBLE_VERTICES;
+  }
+
+  /**
+   * Lazily initializes speech bubble canvas, WebGL texture, and quad buffers
+   * so any sprite can show floating in-scene bubbles even without `enableSpeech: true`.
+   */
+  ensureSpeechBubble() {
+    this.enableSpeech = true;
+    const rm = this.engine?.resourceManager;
+    const render = this.engine?.renderManager;
+    const gl = this.engine?.gl;
+    if ((!this.speech || typeof this.speech.show !== 'function') && rm?.loadSpeech) {
+      this.speech = rm.loadSpeech(this.id || `sprite_${this.objId}`, this.engine?.mipmap || null);
+    }
+    if (!this.speechTexBuf && render?.createBuffer && gl) {
+      this.speechTexBuf = render.createBuffer(this.getSpeechBubbleTexture(), gl.DYNAMIC_DRAW, 2);
+    }
+    if (!this.speechVerBuf && render?.createBuffer && gl) {
+      this.speechVerBuf = render.createBuffer(this.getSpeechBubbleVertices(), gl.STATIC_DRAW, 3);
+    }
+    return this.speech;
+  }
+
+  /**
+   * Displays an in-world floating speech bubble above this sprite.
+   * @param {string} text
+   * @param {{ duration?: number, style?: string, speaker?: string|null }} [options={}]
+   */
+  showBubble(text, options = {}) {
+    const clean = String(text ?? '').trim();
+    if (!clean) {
+      this.hideBubble();
+      return;
+    }
+    const speech = this.ensureSpeechBubble();
+    const dur =
+      options.duration === 0 || options.duration === Infinity
+        ? null
+        : Math.max(250, Number(options.duration) || 3200);
+    this.speechBubble = {
+      text: clean,
+      style: options.style || this.bubbleStyle || 'default',
+      speaker: options.speaker ?? null,
+      expiresAt: dur != null ? Date.now() + dur : null,
+    };
+    if (speech && typeof speech.show === 'function') {
+      speech.show(clean, {
+        ...options,
+        style: this.speechBubble.style,
+        speaker: this.speechBubble.speaker,
+      });
+    }
+  }
+
+  /**
+   * Hides this sprite's floating speech bubble.
+   */
+  hideBubble() {
+    this.speechBubble = null;
+    if (this.speech && typeof this.speech.hide === 'function') {
+      this.speech.hide();
+    } else if (this.speech?.clearHud) {
+      this.speech.clearHud();
+    }
+  }
+
+  /**
+   * Returns true if this sprite currently has an active, unexpired speech bubble.
+   * @param {number} [nowMs=Date.now()]
+   * @returns {boolean}
+   */
+  hasActiveSpeechBubble(nowMs = Date.now()) {
+    if (this.speech && typeof this.speech.isActive === 'function') {
+      const active = this.speech.isActive(nowMs);
+      if (!active && this.speechBubble) this.speechBubble = null;
+      return active;
+    }
+    if (!this.speechBubble?.text) return false;
+    if (this.speechBubble.expiresAt != null && nowMs >= this.speechBubble.expiresAt) {
+      this.speechBubble = null;
+      return false;
+    }
+    return true;
   }
 
   /**
@@ -1201,16 +1289,19 @@ export default class Sprite extends Loadable {
    * @param {string} greeting - The greeting text.
    * @returns {Promise<import('../queue/Action.js').default|null>} A greeting action promise.
    */
-  setGreeting(greeting) {
-    this.engine.hud.setGreeting(greeting);
-
-    // Original sprite greeting behavior
-    if (this.speech.clearHud) {
-      this.speech.clearHud();
+  setGreeting(greeting, options = {}) {
+    this.engine?.hud?.setGreeting?.(greeting);
+    this.greeting = String(greeting ?? '').trim();
+    if (this.greeting) {
+      this.showBubble(this.greeting, {
+        duration: options.duration ?? 4000,
+        style: options.style || 'default',
+        speaker: options.speaker ?? null,
+      });
+    } else {
+      this.hideBubble();
     }
-    this.speech.writeText(greeting);
-    this.speech.loadImage();
-    return ActionLoader.load(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+    return ActionLoader.load(this.engine, 'greeting', [this.greeting, { autoclose: true }], this);
   }
 
   /**

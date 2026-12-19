@@ -6,6 +6,9 @@
   "worldSize": [1.2, 1.6],
   "defaultAnimation": "idle",
   "billboard": true,
+  "enableSpeech": true,
+  "bubbleStyle": "default",
+  "defaultGreeting": "Welcome to Lantern Plaza! Press T to chat.",
   "anchor": [0.5, 0.92],
   "hotspotOffset": [0.5, 0.5, 0],
   "drawOffset": {

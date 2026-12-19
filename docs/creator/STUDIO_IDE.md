@@ -21,21 +21,24 @@ When you open PixoSpritz Studio, you can:
 - **Document Tabs (Top)**: Keep multiple maps, scripts, and cutscenes open side by side. Unsaved tabs show a dot (`●`).
 - **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump to any tool, command, or editor dialog without leaving the keyboard.
 - **Quick Search (`Ctrl+P` / `Cmd+P`)**: Find any file or script reference inside your spritz.
-- **Playtest (`Ctrl+T`)**: Saves pending changes and launches the active zone immediately in the Console preview (`16:9` default, or the manifest's configured viewport). **Alt+Click** any NPC or portal during playtest to jump straight to its script or Portal Editor.
+- **Playtest (`Ctrl+T`) & Live HMR**: Saves pending changes and launches the active zone immediately in the Console preview (`16:9` default, or the manifest's configured viewport). Saving `.pxs` scripts, `.pxsl`/`.glsl` shaders, `.pxc` cutscenes, `maps/*.json`, or `data/*.json` hot-reloads the running playtest without losing your session. **Alt+Click** any NPC or portal during playtest to jump straight to its script or Portal Editor.
+- **Playtest Profiler (`PlaytestDevTools`)**: Displays a live 40-frame SVG frame-time sparkline with a 16.6ms (60fps) budget indicator alongside entity and draw-call counters.
+- **Git-Ready Folder Workspaces (`FolderFileSystem`)**: Open an unpacked project directory via the File System Access API alongside `.pxz` archives so teams can version-control maps, scripts, and prefabs cleanly in Git.
+- **Schema-Validated Saves**: All direct and structured saves validate JSON and cartridge schemas through `saveCoordinator` before writing.
 
 ---
 
 ## 3. Core Studio Tools
 
-### Map Editor (`World`)
+### Map Editor & Prefabs (`World`)
 
 - **Tiles Mode**: Paint terrain (`P`), erase (`E`), flood-fill (`F`), draw rectangles (`R`) or lines (`M`), sample tiles (`I`), and sculpt 3D elevation (`H`).
-- **Entities Mode**: Place NPCs, interactive objects, lights (`L`), portals, and script triggers directly on the grid.
+- **Entities & Prefabs Mode**: Place NPCs, interactive objects, reusable **Entity Prefabs** (`prefabRegistry`), lights (`L`), portals, and script triggers directly on the grid.
 - **2D / 3D Toggle**: Switch between top-down 2D editing and isometric 3D preview.
 
 ### Character Designer & Sprite Editor (`Chars`)
 
-- **Sprite Editor**: Slice spritesheets into 4- or 8-direction walk cycles, set frame timing, and preview with onion-skinning.
+- **Sprite Editor**: Slice spritesheets into 4- or 8-direction walk cycles, set frame timing, configure floating speech bubbles (`enableSpeech`, `bubbleStyle`, `defaultGreeting`), and preview with onion-skinning.
 - **Character Designer**: Assemble modular heroes on the formalized `48×64` modular pixel-art rig (`hair`, `eyes`, `outfit`, `hat`, `back`, `weapon`, `aura`) and export portable **`.pxa` Avatars** that players can carry between spritzes.
 
 ### State & World Database (`Systems`)
@@ -45,12 +48,12 @@ When you open PixoSpritz Studio, you can:
 
 ### Cutscene Director & Pixel-Art VFX Editor (`Story` / `Systems`)
 
-- **Cutscene Editor (`.pxc`)**: Direct dialogue, character portraits, choices, camera pans, and sprite actions with a live preview stage.
+- **Cutscene Editor (`.pxc`)**: Direct dialogue, floating `@bubble` callouts, character portraits, choices, camera pans, and sprite actions on a 6-lane multi-track timeline (`camera`, `actors`, `dialogue`, `audio`, `vfx`, `flow`) with deterministic scrubbing.
 - **VFX & Skill Editor (`.vfx.json`)**: Layer native pixel-art bursts, arcane rings, slashes, screen shakes, and transitions on a visual timeline, then preview or export directly into a cutscene.
 
 ### PixoScript Editor (`Code`)
 
-- Write `.pxs` scripts with syntax highlighting, autocomplete (`Ctrl+Space`), live error checks, and a built-in Debug Console (`pixos.log(...)`).
+- Write `.pxs` scripts with syntax highlighting, full `pixos.*` autocomplete (`Ctrl+Space`) including floating speech bubbles (`pixos.say`, `pixos.show_bubble`), text prompts (`pixos.prompt_input`), and zone chat (`pixos.open_chat`, `pixos.send_chat`), live error checks, and a built-in Debug Console (`pixos.log(...)`).
 
 ---
 

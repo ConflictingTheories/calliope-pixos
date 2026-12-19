@@ -22,15 +22,15 @@ SpritzCut (`.pxc`) is the declarative cutscene scripting DSL parsed by `packages
 
 ### Stage, Characters & Dialogue
 
-| Directive    | Syntax / Example                            | Description                                                               |
-| :----------- | :------------------------------------------ | :------------------------------------------------------------------------ |
-| `@backdrop`  | `@backdrop textures/room.png [fadeIn=800]`  | Set or fade in a 2D backdrop image (alias: `@set_backdrop`).              |
-| `@char`      | `@char HERO sprite=characters/male`         | Register or configure a character portrait/actor (alias: `@show_cutout`). |
-| `@speaker`   | `@speaker HERO [position=left]`             | Set active speaker identity and portrait for subsequent dialogue.         |
-| `@text`      | `@text "Chapter 1: Dawn"`                   | Display standalone narration or title overlay text.                       |
-| `@bubble`    | `@bubble HERO "Over here!" [duration=2000]` | Show an in-world speech bubble above a sprite.                            |
-| `@stagemode` | `@stagemode overlay` / `@stagemode theater` | Switch cutscene presentation stage mode.                                  |
-| `@live3d`    | `@live3d on` / `@live3d off`                | Toggle live 3D WebGL world rendering behind dialogue.                     |
+| Directive    | Syntax / Example                                        | Description                                                                                                                                                                                              |
+| :----------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@backdrop`  | `@backdrop textures/room.png [fadeIn=800]`              | Set or fade in a 2D backdrop image (alias: `@set_backdrop`).                                                                                                                                             |
+| `@char`      | `@char HERO sprite=characters/male`                     | Register or configure a character portrait/actor (alias: `@show_cutout`).                                                                                                                                |
+| `@speaker`   | `@speaker HERO [position=left]`                         | Set active speaker identity and portrait for subsequent dialogue.                                                                                                                                        |
+| `@text`      | `@text "Chapter 1: Dawn"`                               | Display standalone narration or title overlay text.                                                                                                                                                      |
+| `@bubble`    | `@bubble HERO "Over here!" [duration=2000,style=shout]` | Show an in-world floating speech bubble above a sprite or 3D object without opening the bottom HUD textbox (`style`: `default`, `thought`, `shout`, `whisper`, `emote`, `system`; pass `clear` to hide). |
+| `@stagemode` | `@stagemode overlay` / `@stagemode theater`             | Switch cutscene presentation stage mode.                                                                                                                                                                 |
+| `@live3d`    | `@live3d on` / `@live3d off`                            | Toggle live 3D WebGL world rendering behind dialogue.                                                                                                                                                    |
 
 ### Camera, Sprites, World & Actions
 

@@ -103,9 +103,7 @@ export default {
       // Single tap submits current text (mobile equivalent of Enter)
       if (this.text.length > 0) {
         this.sprite.setGreeting(this.text);
-        if (this.sprite.speech.clearHud) this.sprite.speech.clearHud();
-        this.speechbox = this.sprite.speech.scrollText(this.text);
-        this.sprite.speech.loadImage();
+        this.sprite.zone?.world?.sendChatMessage?.(this.text, { showBubble: false });
         this.completed = true;
       }
       this.isTouched = false; // consume the touch
@@ -131,9 +129,7 @@ export default {
         }
         case 'Enter':
           this.sprite.setGreeting(this.text);
-          if (this.sprite.speech.clearHud) this.sprite.speech.clearHud();
-          this.speechbox = this.sprite.speech.scrollText(this.text);
-          this.sprite.speech.loadImage();
+          this.sprite.zone?.world?.sendChatMessage?.(this.text, { showBubble: false });
           this.completed = true;
           skipChar = true;
           break;

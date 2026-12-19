@@ -259,7 +259,7 @@ export default class PixoScriptInterpreter {
     if (!this.env) this.createEnv();
     if (!this.library) this.initLibrary();
     const hasYieldingCall =
-      /\bpixos\.(wait|move_to|play_cutscene|show_choice|show_dialogue|transition_zone|push_zone|pop_zone|sprite_dialogue|ui\.menu|save|load|delete_save|has_save|quick_save|fork_save|play_transition|play_vfx|load_locale|set_skybox)\b/.test(
+      /\bpixos\.(wait|move_to|play_cutscene|show_choice|show_dialogue|prompt_input|ask_input|show_bubble|say|transition_zone|push_zone|pop_zone|sprite_dialogue|ui\.menu|save|load|delete_save|has_save|quick_save|fork_save|play_transition|play_vfx|load_locale|set_skybox)\b/.test(
         source
       );
     const isModeRegistrar = /\bpixos\.register_mode\b/.test(source);

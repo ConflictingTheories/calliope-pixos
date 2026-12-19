@@ -1,6 +1,6 @@
 # Multiplayer & Live Sessions Guide
 
-PixoSpritz includes built-in WebSocket multiplayer synchronization so your `.pxz` worlds can host live social hubs, cooperative quests, and real-time minigames.
+PixoSpritz includes built-in WebSocket multiplayer synchronization — backed by either **Cloudflare Durable Objects (`ZoneRoomDO`)** at the global edge or the self-hosted Node relay (`packages/server`) — so `.pxz` worlds can host live social hubs, cooperative quests, Live Premieres, and real-time minigames.
 
 ## 1. Enable Multiplayer in `manifest.json`
 
@@ -21,31 +21,46 @@ Add a `network` block to your project's `manifest.json`:
 }
 ```
 
-When `network.enabled` is `true` and `network.url` is set, `SpritzPlayer` connects to the PixoSpritz Server before loading the initial zone. If the server is unreachable, the world degrades gracefully to local single-player mode so players can still explore.
+When `network.enabled` is `true` and `network.url` is set, `SpritzPlayer` connects before loading the initial zone. If the relay is unreachable, the world degrades gracefully to local single-player mode so players can still explore.
 
-## 2. Start the Local Multiplayer Server
+## 2. Cloudflare Durable Objects (`ZoneRoomDO`) & Local Relay
 
-From the repository root (or your self-hosted deployment):
+### Global Edge (`packages/edge`)
+
+Each `zoneId` maps to an isolated **`ZoneRoomDO`** Durable Object (`ZONE_ROOMS` binding in `wrangler.toml`):
+
+- **WebSocket Endpoint**: `GET /ws/zone/:zoneId` (hibernatable WebSocket room with zero idle cost).
+- **Live Room Status**: `GET /api/zones/:zoneId/status` (returns `zoneId`, `playerCount`, `hostId`, and `version`).
+- **Authoritative Validation**: 30Hz per-client rate limiting, anti-speedhack step checks (`avatar-update-rejected` with `ackSeq`), compact `avatar-delta` broadcasts, and automatic host failover on disconnect.
+- **Live Chat & Floating Bubbles**: Relays sanitized `chat-message` frames (max 300 chars) and `speech-bubble` frames across the room.
+- **Live Director Sessions**: Relays `session-commentary`, `session-cue`, and `session-vote` events.
+
+### Local Self-Hosted Relay (`packages/server`)
+
+From the repository root:
 
 ```bash
 npm run start:server
 ```
 
-The server listens on port `8080` by default and handles:
+The server listens on port `8080` (`ws://localhost:8080`) and implements the same zone presence, avatar sync, `chat-message`, `speech-bubble`, action, and shared-data protocol.
 
-- **Zone Presence (`join-zone`, `zone-joined`, `player-joined`, `player-left`)** — players entering the same zone ID automatically see each other's sprites.
-- **Avatar Sync (`update-avatar`, `avatar-updated`)** — position (`x, y, z`), direction, and animation frame broadcast at `tickRate`.
-- **Shared World Actions (`action`, `custom-event`)** — broadcast emotes, switch flips, beacon lighting, or combat events across every client in the zone.
-- **Shared Session Data (`shared-data-set`, `shared-data-get`)** — synchronize cooperative quest counters and room flags.
+## 3. Smooth Netcode Feel
 
-## 3. Scripting Multiplayer Events in PixoScript
+`NetworkManager` and `NetworkAvatarManager` include:
 
-Use `pixos.send_action(actionTable)` (alongside your `manifest.network` configuration and standard mode hooks) inside `setup.pxs` and `update.pxs`:
+- **100ms Snapshot Interpolation**: Remote avatars buffer incoming transforms and smoothly interpolate positions rather than snapping at 10–20Hz.
+- **Prediction & Reconciliation**: Local movement records sequenced inputs (`seq`), and server `avatar-update-rejected` frames reconcile smoothly using `ackSeq` instead of hard rubber-banding.
+- **Exponential-Backoff Auto-Reconnect**: Drops trigger automatic reconnect attempts with jitter and optional session resume tokens.
 
-- **Co-op switches & beacons**: when a player activates a beacon, broadcast a custom event with the beacon ID and increment the shared counter.
-- **Emotes & quick chat**: bind a key (for example `1`–`3` or `E`) to display a speech bubble above the player's avatar and broadcast the emote to remote players.
-- **Zone portals**: walking through a portal calls `joinZone` for the destination zone and cleanly removes remote avatars from the previous zone.
+## 4. Zone Chat, Greetings & Floating Speech Bubbles
 
-## 4. Reference Demo: Lantern Plaza Online
+Players and scripts can communicate in-scene without opening a modal dialogue box:
 
-Open `packages/demos/lantern-plaza-mp` in PixoSpritz Studio or play `lantern-plaza-mp.pxz` in two browser tabs side by side while `pixospritz-server` is running to test live avatar movement, cooperative lantern beacons, and cross-zone portals between **Lantern Plaza** and **Duel Courtyard**.
+- **Zone Chat Drawer**: Press the bound `chat` key (or call `pixos.open_chat()`) to open the Zone Chat drawer. Submitting a message logs it to room history, floats a speech bubble above the player's avatar, emits `chat:message` for script listeners, and broadcasts `chat-message` to every peer in the zone.
+- **Floating Speech Bubbles**: Call `pixos.say('avatar', 'LFG!', { style = 'emote', broadcast = true })` or `pixos.set_greeting('avatar', 'Trading potions!')` to float a styled bubble above any sprite or 3D object.
+- **Interactive Riddles & Passwords**: Call `pixos.prompt_input('Speak the password:', { password = true })` for gated doors, NPC riddles, or custom naming — gameplay input locks automatically via `UiFocusManager` while typing.
+
+## 5. Reference Demo: Lantern Plaza Online
+
+Open `packages/demos/lantern-plaza-mp` in PixoSpritz Studio or play `lantern-plaza-mp.pxz` in two browser tabs side by side while `pixospritz-server` (or `wrangler dev`) is running to test live avatar movement, zone chat, floating bubbles, cooperative lantern beacons, and cross-zone portals between **Lantern Plaza** and **Duel Courtyard**.

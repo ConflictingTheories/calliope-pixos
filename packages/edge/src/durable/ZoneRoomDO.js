@@ -220,6 +220,48 @@ export class ZoneRoomDO {
         break;
       }
 
+      case 'chat-message': {
+        const text = String(payload.text || '')
+          .trim()
+          .slice(0, 300);
+        if (!text) break;
+        const sender = String(payload.sender || clientId)
+          .trim()
+          .slice(0, 48);
+        this._broadcast(
+          'chat-message',
+          {
+            clientId,
+            sender,
+            text,
+            channel: String(payload.channel || 'zone').slice(0, 32),
+            style: String(payload.style || 'default').slice(0, 24),
+            timestamp: nowMs,
+          },
+          clientId
+        );
+        break;
+      }
+
+      case 'speech-bubble': {
+        const text = String(payload.text || '')
+          .trim()
+          .slice(0, 300);
+        if (!text) break;
+        this._broadcast(
+          'speech-bubble',
+          {
+            clientId,
+            spriteId: String(payload.spriteId || client.avatar.id || 'avatar').slice(0, 64),
+            text,
+            duration: Math.max(250, Math.min(15000, Number(payload.duration) || 3200)),
+            style: String(payload.style || 'default').slice(0, 24),
+          },
+          clientId
+        );
+        break;
+      }
+
       case 'session-commentary':
       case 'session-cue':
       case 'session-vote':

@@ -26,11 +26,13 @@ import { CharacterManager } from '../character/index.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
 import {
   clearWorldPendingChoice,
+  clearWorldPendingInput,
   clearWorldPendingMessage,
   emitWorldDialogUpdate,
   popWorldZone,
   pushWorldZone,
   setWorldPendingChoice,
+  setWorldPendingInput,
   setWorldPendingMessage,
 } from './worldZoneStack.js';
 /**
@@ -662,6 +664,110 @@ export default class World {
   setPendingChoice = entry => setWorldPendingChoice(this, entry);
 
   clearPendingChoice = (index = 0) => clearWorldPendingChoice(this, index);
+
+  setPendingInput = entry => setWorldPendingInput(this, entry);
+
+  clearPendingInput = (value = null) => clearWorldPendingInput(this, value);
+
+  /**
+   * Opens the in-world multiplayer & greeting chat drawer.
+   * @param {{ channel?: string, placeholder?: string }} [options={}]
+   */
+  openChat = (options = {}) => {
+    this._chatOpen = true;
+    this.engine?.uiFocus?.push?.('chat-input');
+    dispatchEngineEvent(this.engine, 'pixos:chat-toggle', {
+      open: true,
+      channel: options.channel || 'zone',
+      placeholder: options.placeholder || 'Type a message, greeting, or command...',
+    });
+  };
+
+  /**
+   * Closes the in-world chat drawer.
+   */
+  closeChat = () => {
+    this._chatOpen = false;
+    this.engine?.uiFocus?.pop?.('chat-input');
+    dispatchEngineEvent(this.engine, 'pixos:chat-toggle', { open: false });
+  };
+
+  /**
+   * Records a chat message in room history, shows a floating speech bubble above
+   * the speaking avatar/sprite, emits `chat:message`, and broadcasts to multiplayer peers.
+   * @param {string} text
+   * @param {{ sender?: string, senderId?: string, channel?: string, style?: string, duration?: number, broadcast?: boolean, showBubble?: boolean, spriteId?: string }} [options={}]
+   * @returns {object|null}
+   */
+  sendChatMessage = (text, options = {}) => {
+    const clean = String(text ?? '')
+      .trim()
+      .slice(0, 300);
+    if (!clean) return null;
+    const avatar =
+      this.avatarManager?.avatar ||
+      this.getAvatar?.() ||
+      this.currentZone?.getSpriteById?.('avatar') ||
+      null;
+    const senderId =
+      options.senderId || this.engine?.networkManager?.clientId || avatar?.id || 'player';
+    const sender =
+      options.sender ||
+      avatar?.name ||
+      avatar?.displayName ||
+      (senderId === 'player' ? 'You' : String(senderId));
+    const entry = {
+      id: `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      sender,
+      senderId,
+      text: clean,
+      channel: options.channel || 'zone',
+      style: options.style || 'default',
+      timestamp: Date.now(),
+    };
+    if (!Array.isArray(this._chatHistory)) this._chatHistory = [];
+    this._chatHistory.push(entry);
+    if (this._chatHistory.length > 100) this._chatHistory.shift();
+
+    if (options.showBubble !== false) {
+      const target =
+        (options.spriteId &&
+          (this.currentZone?.getSpriteById?.(options.spriteId) ||
+            this.spriteDict?.[options.spriteId])) ||
+        avatar;
+      if (target && typeof target.showBubble === 'function') {
+        target.showBubble(clean, {
+          duration: options.duration ?? 4000,
+          style: entry.style,
+          speaker: options.showSpeaker ? sender : null,
+        });
+      }
+    }
+
+    if (options.broadcast !== false && this.engine?.networkManager?.sendChatMessage) {
+      this.engine.networkManager.sendChatMessage(clean, {
+        sender,
+        channel: entry.channel,
+        style: entry.style,
+      });
+    }
+
+    this.engine?.eventSystem?.emit?.('chat:message', entry);
+    this.engine?._callbackManager?.emit?.('chat:message', entry);
+    dispatchEngineEvent(this.engine, 'pixos:chat-message', entry);
+    return entry;
+  };
+
+  /**
+   * Returns recent chat room messages (newest last).
+   * @param {number} [limit=50]
+   * @returns {Array<object>}
+   */
+  getChatHistory = (limit = 50) => {
+    const list = Array.isArray(this._chatHistory) ? this._chatHistory : [];
+    const n = Math.max(1, Math.min(100, Number(limit) || 50));
+    return list.slice(-n);
+  };
 
   /**
    * Process behavior hooks for all objects in active zones.

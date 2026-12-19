@@ -200,6 +200,26 @@ export class MessageValidator {
           data: { type: 'object' },
         },
       },
+      'chat-message': {
+        required: ['text'],
+        properties: {
+          text: { type: 'string', maxLength: 300 },
+          sender: { type: 'string', maxLength: 64 },
+          channel: { type: 'string', maxLength: 32 },
+          style: { type: 'string', maxLength: 24 },
+          zoneId: { type: 'string', maxLength: 256 },
+        },
+      },
+      'speech-bubble': {
+        required: ['text'],
+        properties: {
+          spriteId: { type: 'string', maxLength: 64 },
+          text: { type: 'string', maxLength: 300 },
+          duration: { type: 'number' },
+          style: { type: 'string', maxLength: 24 },
+          zoneId: { type: 'string', maxLength: 256 },
+        },
+      },
       'create-session': {
         required: ['zoneId'],
         properties: {

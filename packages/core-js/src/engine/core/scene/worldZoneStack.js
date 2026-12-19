@@ -14,6 +14,7 @@ export function emitWorldDialogUpdate(world) {
   dispatchEngineEvent(world.engine, 'pixos:dialog-update', {
     message: world._pendingMessage || null,
     choice: world._pendingChoice || null,
+    input: world._pendingInput || null,
   });
 }
 
@@ -105,6 +106,52 @@ export function clearWorldPendingChoice(world, index = 0) {
   } else {
     world._pendingChoice = null;
     world.engine?.uiFocus?.pop?.('choice');
+    emitWorldDialogUpdate(world);
+  }
+}
+
+export function setWorldPendingInput(world, entry) {
+  const prev = world._pendingInput;
+  if (prev && prev !== entry && typeof prev.resolve === 'function') {
+    world._pendingInput = null;
+    try {
+      prev.resolve(null);
+    } catch {
+      // best-effort resolution of superseded text input prompt
+    }
+  }
+  if (!entry) {
+    world._pendingInput = null;
+    world.engine?.uiFocus?.pop?.('text-input');
+    emitWorldDialogUpdate(world);
+    return;
+  }
+  let resolved = false;
+  const rawResolve = entry.resolve;
+  const wrapped = {
+    ...entry,
+    resolve: value => {
+      if (resolved) return;
+      resolved = true;
+      if (world._pendingInput === wrapped) {
+        world._pendingInput = null;
+        world.engine?.uiFocus?.pop?.('text-input');
+        emitWorldDialogUpdate(world);
+      }
+      if (typeof rawResolve === 'function') rawResolve(value);
+    },
+  };
+  world._pendingInput = wrapped;
+  world.engine?.uiFocus?.push?.('text-input');
+  emitWorldDialogUpdate(world);
+}
+
+export function clearWorldPendingInput(world, value = null) {
+  if (world._pendingInput?.resolve) {
+    world._pendingInput.resolve(value);
+  } else {
+    world._pendingInput = null;
+    world.engine?.uiFocus?.pop?.('text-input');
     emitWorldDialogUpdate(world);
   }
 }

@@ -271,6 +271,31 @@ export function SpriteSettingsTab({
           </label>
         ))}
       </div>
+      <div className="sprite-editor__props-grid">
+        <label>
+          <span>Bubble style</span>
+          <select
+            className="ps-input"
+            value={spriteData.bubbleStyle || 'default'}
+            onChange={e => updateSpriteProperty('bubbleStyle', e.target.value)}
+          >
+            <option value="default">Default</option>
+            <option value="thought">Thought</option>
+            <option value="shout">Shout</option>
+            <option value="whisper">Whisper</option>
+            <option value="emote">Emote</option>
+            <option value="system">System</option>
+          </select>
+        </label>
+        <label>
+          <span>Default greeting (floating bubble)</span>
+          <Input
+            value={spriteData.defaultGreeting || ''}
+            onChange={e => updateSpriteProperty('defaultGreeting', e.target.value || undefined)}
+            placeholder="Optional ambient greeting above sprite"
+          />
+        </label>
+      </div>
     </section>
   );
 }

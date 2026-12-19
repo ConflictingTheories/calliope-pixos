@@ -163,6 +163,7 @@
   ],
   "controls": {
     "Move": "WASD / Arrows",
+    "Zone Chat": "T",
     "Skills / Emotes": "1 / 2 / 3",
     "Interact": "Space / E",
     "Menu": "Esc / M"

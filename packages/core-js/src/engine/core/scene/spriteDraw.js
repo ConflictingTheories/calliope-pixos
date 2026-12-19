@@ -24,8 +24,63 @@ export const SPEECH_BUBBLE_TEX_COORDS = Object.freeze([
   1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0,
 ]);
 export const SPEECH_BUBBLE_VERTICES = Object.freeze([
-  2, 0, 4, 0, 0, 4, 0, 0, 2, 2, 0, 4, 0, 0, 2, 2, 0, 2,
+  1.1, 0, 2.35, -1.1, 0, 2.35, -1.1, 0, 1.25, 1.1, 0, 2.35, -1.1, 0, 1.25, 1.1, 0, 1.25,
 ]);
+
+/**
+ * Computes centered billboard quad vertices for a floating speech bubble above an entity's head.
+ * @param {number} [topZ=1.1] - World height of the sprite/object top edge.
+ * @param {number} [halfWidth=1.1]
+ * @param {number} [height=1.1]
+ * @returns {number[]}
+ */
+export function buildSpeechBubbleVertices(topZ = 1.1, halfWidth = 1.1, height = 1.1) {
+  const zBot = Math.max(0.5, Number(topZ) || 1.1) + 0.15;
+  const zTop = zBot + height;
+  const hw = halfWidth;
+  return [hw, 0, zTop, -hw, 0, zTop, -hw, 0, zBot, hw, 0, zTop, -hw, 0, zBot, hw, 0, zBot];
+}
+
+/**
+ * Draws an entity's active in-world floating speech bubble above `groundAnchor`.
+ * @param {object} entity - Sprite or ModelObject with `speech`, `speechVerBuf`, `speechTexBuf`.
+ * @param {number[]} groundAnchor - `[x, y, z]` world anchor.
+ * @param {number} yawDeg - Camera yaw in degrees.
+ */
+export function drawEntitySpeechBubble(entity, groundAnchor, yawDeg) {
+  const isActive =
+    typeof entity.hasActiveSpeechBubble === 'function'
+      ? entity.hasActiveSpeechBubble()
+      : Boolean(entity.enableSpeech && entity.speech?.isActive?.());
+  if (!isActive || !entity.speech || !entity.speechVerBuf || !entity.speechTexBuf) return;
+
+  const rm = entity.engine?.renderManager;
+  const gl = entity.engine?.gl;
+  if (!rm || !gl || !rm.shaderProgram) return;
+
+  rm.mvPushMatrix();
+  translate(rm.uModelMat, rm.uModelMat, groundAnchor);
+  rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
+
+  rm.bindBuffer(entity.speechVerBuf, rm.shaderProgram.aVertexPosition);
+  rm.bindBuffer(entity.speechTexBuf, rm.shaderProgram.aTextureCoord);
+  entity.speech.attach();
+
+  rm.shaderProgram.setMatrixUniforms({
+    id: typeof entity.getPickingId === 'function' ? entity.getPickingId() : [0, 0, 0, 1],
+    isBillboard: true,
+    receiveShadow: false,
+    sampler: 1.0,
+    colorMultiplier: IDENTITY_COLOR_MULT,
+  });
+  gl.depthFunc(gl.ALWAYS);
+  gl.depthMask(false);
+  gl.drawArrays(gl.TRIANGLES, 0, entity.speechVerBuf.numItems);
+  gl.depthMask(true);
+  gl.depthFunc(gl.LEQUAL);
+
+  rm.mvPopMatrix();
+}
 
 /**
  * Snaps a 3D world coordinate to virtual pixel-art texel increments to prevent
@@ -395,25 +450,8 @@ export function drawSpriteFrame(sprite) {
 
   rm.mvPopMatrix();
 
-  // Draw Speech (skip during picker & shadow passes)
-  if (sprite.enableSpeech && !isPickerPass && !isShadowPass) {
-    rm.mvPushMatrix();
-
-    // Undo rotation so that speech bubble plane stays anchored over the sprite
-    translate(rm.uModelMat, rm.uModelMat, groundAnchor);
-    rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
-
-    // Bind texture for speech bubble
-    rm.bindBuffer(sprite.speechVerBuf, rm.shaderProgram.aVertexPosition);
-    rm.bindBuffer(sprite.speechTexBuf, rm.shaderProgram.aTextureCoord);
-    sprite.speech.attach();
-
-    // Draw Speech bubble
-    rm.shaderProgram.setMatrixUniforms({ id: sprite.getPickingId() });
-    sprite.engine.gl.depthFunc(sprite.engine.gl.ALWAYS);
-    sprite.engine.gl.drawArrays(sprite.engine.gl.TRIANGLES, 0, sprite.speechVerBuf.numItems);
-    sprite.engine.gl.depthFunc(sprite.engine.gl.LESS);
-
-    rm.mvPopMatrix();
+  // Draw in-world floating speech bubble (skip during picker & shadow passes)
+  if (!isPickerPass && !isShadowPass) {
+    drawEntitySpeechBubble(sprite, groundAnchor, yawDeg);
   }
 }

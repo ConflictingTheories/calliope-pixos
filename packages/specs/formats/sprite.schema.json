@@ -183,8 +183,18 @@
     },
     "enableSpeech": {
       "type": "boolean",
-      "description": "Whether sprite can display speech bubbles",
+      "description": "Whether sprite can display floating in-scene speech bubbles",
       "default": false
+    },
+    "bubbleStyle": {
+      "type": "string",
+      "enum": ["default", "thought", "shout", "whisper", "emote", "system"],
+      "description": "Default visual style for floating in-scene speech bubbles",
+      "default": "default"
+    },
+    "defaultGreeting": {
+      "type": "string",
+      "description": "Optional ambient floating speech bubble greeting displayed over the sprite"
     },
     "cutouts": {
       "type": "object",
