@@ -3,16 +3,21 @@
  * @fileoverview Shared React Context + Portal for docking tool-specific
  * inspectors into the PixoSpritz Studio Shell's unified Right Inspector pane.
  *
- * When a tool renders `<ShellInspectorPortal>` inside `<ShellInspectorProvider>`
- * (mounted by EditorShell), its inspector content portals into the Shell's
- * resizable Right Inspector. When rendered standalone (e.g., unit tests or
- * isolated previews without a provider), it falls back to rendering in-place.
+ * - `ShellInspectorProvider` (mounted by EditorShell) supplies the DOM slot and
+ *   tracks active tool inspector registrations.
+ * - `ShellInspectorScope` (wrapped around each workspace tabpanel in App.jsx)
+ *   ensures background/hidden tabs never register or stack into the active Right
+ *   Inspector.
+ * - `ShellInspectorPortal` portals children into the Shell's Right Inspector when
+ *   inside an active provider scope, and falls back to rendering in-place when
+ *   rendered standalone (e.g., isolated unit tests).
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const ShellInspectorContext = createContext(null);
+const ShellInspectorScopeContext = createContext(true);
 
 /**
  * Provides the unified Shell Right Inspector mount slot to descendant tools.
@@ -48,6 +53,18 @@ export function ShellInspectorProvider({ children }) {
 }
 
 /**
+ * Marks a tabpanel subtree as active or inactive so hidden tabs do not leak
+ * their `ShellInspectorPortal` content into the shared Right Inspector.
+ */
+export function ShellInspectorScope({ active = true, children }) {
+  return (
+    <ShellInspectorScopeContext.Provider value={Boolean(active)}>
+      {children}
+    </ShellInspectorScopeContext.Provider>
+  );
+}
+
+/**
  * Read the current Shell Inspector context (returns `null` when outside EditorShell).
  */
 export function useShellInspector() {
@@ -62,18 +79,19 @@ let nextPortalId = 1;
  */
 export function ShellInspectorPortal({ title = null, children }) {
   const ctx = useContext(ShellInspectorContext);
+  const isScopeActive = useContext(ShellInspectorScopeContext);
   const [portalId] = useState(() => `shell-inspector-portal-${nextPortalId++}`);
 
   useEffect(() => {
-    if (!ctx) return undefined;
+    if (!ctx || !isScopeActive) return undefined;
     return ctx.registerPortal(portalId, title);
-  }, [ctx, portalId, title]);
+  }, [ctx, isScopeActive, portalId, title]);
 
   if (!ctx) {
     return children;
   }
 
-  if (!ctx.slotEl) {
+  if (!isScopeActive || !ctx.slotEl) {
     return null;
   }
 

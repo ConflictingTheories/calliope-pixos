@@ -1016,6 +1016,23 @@ button.editor-shell__pill:hover {
   flex: 1 1 auto;
 }
 
+/* Collapse empty grid tracks left behind when a tool's sidebar portals into EditorShellInspector */
+.editor-shell__tool-stage .ps-hud-studio-body,
+.editor-shell__tool-stage .geo-editor__workspace,
+.editor-shell__tool-stage .char-builder__body,
+.editor-shell__tool-stage .sprite-editor__body,
+.editor-shell__tool-stage .sprite-baker__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor-shell__tool-stage .ps-menu-editor__body {
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.editor-shell__tool-stage .ps-tileset-editor__sheet-body {
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+
 .editor-shell__inspector__header h3 {
   margin: 0;
   font-size: var(--text-xs);

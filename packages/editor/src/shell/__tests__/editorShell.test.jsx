@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ShellInspectorPortal } from '@pixospritz/ui';
+import { ShellInspectorPortal, ShellInspectorScope } from '@pixospritz/ui';
 import EditorShell from '../EditorShell.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
 
@@ -287,5 +287,29 @@ describe('EditorShell interactions', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Tool' }));
     expect(screen.getByTestId('portaled-tool-inspector')).toBeVisible();
+  });
+
+  it('isolates background tabs via ShellInspectorScope so inactive tool portals never stack', () => {
+    renderShell({
+      activeTool: 'hud-editor',
+      children: (
+        <div>
+          <ShellInspectorScope active={false}>
+            <ShellInspectorPortal title="Background Tool">
+              <div data-testid="inactive-portal">Should stay hidden</div>
+            </ShellInspectorPortal>
+          </ShellInspectorScope>
+          <ShellInspectorScope active>
+            <ShellInspectorPortal title="Active Tool">
+              <div data-testid="active-portal">Visible controls</div>
+            </ShellInspectorPortal>
+          </ShellInspectorScope>
+        </div>
+      ),
+    });
+
+    expect(screen.getByText('Active Tool')).toBeInTheDocument();
+    expect(screen.getByTestId('active-portal')).toBeVisible();
+    expect(screen.queryByTestId('inactive-portal')).not.toBeInTheDocument();
   });
 });

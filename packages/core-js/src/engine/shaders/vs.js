@@ -4,17 +4,23 @@
  */
 
 /**
+ * Canonical vertex shader. Supports both GLSL ES 1.00 (default for WebGL1/mock compatibility)
+ * and GLSL ES 3.00 (`{ glsl300: true }` for WebGL2 UBO/VAO pipelines).
+ * @param {{ glsl300?: boolean }} [options]
  * @returns {string}
  */
-export default function vs() {
-  return `
+export default function vs({ glsl300 = false } = {}) {
+  const header = glsl300 ? '#version 300 es\n' : '';
+  const attr = glsl300 ? 'in' : 'attribute';
+  const vary = glsl300 ? 'out' : 'varying';
+  return `${header}
   precision mediump float;
 
-  attribute vec3 aVertexPosition;
-  attribute vec3 aVertexNormal;
-  attribute vec2 aTextureCoord;
-  attribute float aVertexAO;
-  attribute float aVertexEmissive;
+  ${attr} vec3 aVertexPosition;
+  ${attr} vec3 aVertexNormal;
+  ${attr} vec2 aTextureCoord;
+  ${attr} float aVertexAO;
+  ${attr} float aVertexEmissive;
 
   uniform mat4 uModelMatrix;
   uniform mat4 uViewMatrix;
@@ -22,17 +28,17 @@ export default function vs() {
   uniform mat3 uNormalMatrix;
 
   uniform vec3 uCameraPosition;
-  varying vec3 vFragPos;
-  varying vec3 vViewDir;
-  varying float vCameraDist;
+  ${vary} vec3 vFragPos;
+  ${vary} vec3 vViewDir;
+  ${vary} float vCameraDist;
 
-  varying vec4 vWorldVertex;
-  varying vec3 vWorldNormal;
-  varying vec3 vTransformedNormal;
-  varying vec4 vPosition;
-  varying vec2 vTextureCoord;
-  varying float vVertexAO;
-  varying float vVertexEmissive;
+  ${vary} vec4 vWorldVertex;
+  ${vary} vec3 vWorldNormal;
+  ${vary} vec3 vTransformedNormal;
+  ${vary} vec4 vPosition;
+  ${vary} vec2 vTextureCoord;
+  ${vary} float vVertexAO;
+  ${vary} float vVertexEmissive;
 
   uniform vec3 u_scale;
   uniform float uDepthBias;

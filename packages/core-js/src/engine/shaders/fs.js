@@ -3,10 +3,13 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 /**
+ * Canonical 2.5HD fragment shader. Supports both GLSL ES 1.00 (default) and
+ * GLSL ES 3.00 (`{ glsl300: true }`) with a std140 `LightsBlock` Uniform Buffer Object.
+ * @param {{ glsl300?: boolean }} [options]
  * @returns {string}
  */
-export default function fs() {
-  return `
+export default function fs({ glsl300 = false } = {}) {
+  const source100 = `
   precision mediump int;
   #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -587,4 +590,42 @@ export default function fs() {
     gl_FragColor = finalColor;
   }
 `;
+
+  if (!glsl300) {
+    return source100;
+  }
+
+  const uboBlock = `layout(std140) uniform LightsBlock {
+    ivec4 uLightMeta;
+    vec4 uLightPosType[32];
+    vec4 uLightColorEnabled[32];
+    vec4 uLightAttenDensity[32];
+    vec4 uLightDirCone[32];
+    vec4 uLightScatter[32];
+  };
+  PointLight getLight(int i) {
+    PointLight l;
+    l.position = uLightPosType[i].xyz;
+    l.lightType = uLightPosType[i].w;
+    l.color = uLightColorEnabled[i].rgb;
+    l.enabled = uLightColorEnabled[i].a;
+    l.attenuation = uLightAttenDensity[i].xyz;
+    l.density = uLightAttenDensity[i].w;
+    l.direction = uLightDirCone[i].xyz;
+    l.coneCos = uLightDirCone[i].w;
+    l.scatteringCoefficients = uLightScatter[i].rgb;
+    return l;
+  }
+  out vec4 fragColor;`;
+
+  return (
+    '#version 300 es\n' +
+    source100
+      .replace(/\bvarying\s+/g, 'in ')
+      .replace(/uniform int uLightCount;\s*uniform PointLight uLights\[32\];/, uboBlock)
+      .replace(/\buLightCount\b/g, 'uLightMeta.x')
+      .replace(/\buLights\[i\]/g, 'getLight(i)')
+      .replace(/\btexture2D\s*\(/g, 'texture(')
+      .replace(/\bgl_FragColor\b/g, 'fragColor')
+  );
 }

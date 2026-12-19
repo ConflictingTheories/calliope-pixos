@@ -224,3 +224,146 @@ export async function publishCatalogItem({
 
   return getCatalogItem(db, id);
 }
+
+/**
+ * Updates an existing catalog listing owned by the authenticated creator.
+ * @param {{ db: any, creatorId: string, id: string, patch: Record<string, any> }} opts
+ */
+export async function updateCatalogItem({ db, creatorId, id, patch }) {
+  const existing = await db
+    .prepare('SELECT * FROM catalog_items WHERE id = ? LIMIT 1')
+    .bind(id)
+    .first();
+  if (!existing) return { status: 404, body: { error: 'Listing not found.' } };
+  if (existing.creator_id !== creatorId) {
+    return { status: 403, body: { error: 'You do not own this listing.' } };
+  }
+
+  const title =
+    patch?.title !== undefined
+      ? String(patch.title).trim().slice(0, 120) || existing.title
+      : existing.title;
+  const description =
+    patch?.description !== undefined
+      ? String(patch.description).slice(0, 2000)
+      : existing.description;
+  const category =
+    patch?.category !== undefined
+      ? String(patch.category).trim().slice(0, 64) || existing.category
+      : existing.category;
+  const status =
+    patch?.status === 'draft' ||
+    patch?.status === 'published' ||
+    patch?.status === 'unlisted' ||
+    patch?.status === 'archived'
+      ? patch.status
+      : existing.status;
+  const priceCents =
+    patch?.priceCents !== undefined
+      ? Math.max(0, Math.min(50_000, Math.round(Number(patch.priceCents) || 0)))
+      : existing.price_cents;
+  const tagsJson = Array.isArray(patch?.tags)
+    ? JSON.stringify(patch.tags.slice(0, 12))
+    : existing.tags_json;
+  const now = new Date().toISOString();
+
+  await db
+    .prepare(
+      `UPDATE catalog_items
+       SET title = ?, description = ?, category = ?, status = ?, price_cents = ?, tags_json = ?, updated_at = ?
+       WHERE id = ?`
+    )
+    .bind(title, description, category, status, priceCents, tagsJson, now, id)
+    .run();
+
+  const listing = await getCatalogItem(db, id);
+  return { status: 200, body: { listing } };
+}
+
+/**
+ * Deletes an existing catalog listing owned by the authenticated creator (and removes R2 binary if present).
+ * @param {{ db: any, cartridgesBucket?: any, creatorId: string, id: string }} opts
+ */
+export async function deleteCatalogItem({ db, cartridgesBucket, creatorId, id }) {
+  const existing = await db
+    .prepare('SELECT id, creator_id, r2_key FROM catalog_items WHERE id = ? LIMIT 1')
+    .bind(id)
+    .first();
+  if (!existing) return { status: 404, body: { error: 'Listing not found.' } };
+  if (existing.creator_id !== creatorId) {
+    return { status: 403, body: { error: 'You do not own this listing.' } };
+  }
+  if (existing.r2_key && typeof cartridgesBucket?.delete === 'function') {
+    await cartridgesBucket.delete(existing.r2_key).catch(() => {});
+  }
+  await db.prepare('DELETE FROM catalog_items WHERE id = ?').bind(id).run();
+  return { status: 200, body: { ok: true, deleted: true, id } };
+}
+
+/**
+ * Aggregates the authenticated creator's profile, listings, revenue stats, and purchased items.
+ * @param {any} db
+ * @param {{ id: string }} user
+ */
+export async function getCreatorDashboard(db, user) {
+  const userRow = await db
+    .prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
+    .bind(user.id)
+    .first();
+  const [listingsRes, payoutsRes, ordersRes] = await Promise.all([
+    db
+      .prepare('SELECT * FROM catalog_items WHERE creator_id = ? ORDER BY updated_at DESC')
+      .bind(user.id)
+      .all(),
+    db
+      .prepare('SELECT amount_cents, status FROM creator_payouts WHERE creator_id = ?')
+      .bind(user.id)
+      .all(),
+    db
+      .prepare("SELECT items_json FROM orders WHERE user_id = ? AND status = 'fulfilled'")
+      .bind(user.id)
+      .all(),
+  ]);
+
+  const listings = (listingsRes?.results || []).map(serializeCatalogRow);
+  const netCreatorRevenueCents = (payoutsRes?.results || []).reduce(
+    (sum, p) => sum + (Number(p.amount_cents) || 0),
+    0
+  );
+  const totalRevenueCents = Math.round(netCreatorRevenueCents / 0.9);
+  const purchasedMap = new Map();
+  for (const row of ordersRes?.results || []) {
+    try {
+      for (const item of JSON.parse(row.items_json || '[]')) {
+        if (item?.id) purchasedMap.set(item.id, item);
+      }
+    } catch {
+      // ignore malformed order JSON
+    }
+  }
+
+  return {
+    profile: userRow
+      ? {
+          id: userRow.id,
+          email: userRow.email,
+          username: userRow.username,
+          displayName: userRow.display_name,
+          studioName: userRow.studio_name || '',
+          bio: userRow.bio || '',
+          role: userRow.role,
+          emailVerified: Boolean(userRow.email_verified),
+          purchasedItemIds: Array.from(purchasedMap.keys()),
+        }
+      : null,
+    stats: {
+      listingCount: listings.length,
+      totalDownloads: 0,
+      totalRevenueCents,
+      netCreatorRevenueCents,
+      platformFeeBps: 1000,
+    },
+    listings,
+    purchasedItems: Array.from(purchasedMap.values()),
+  };
+}

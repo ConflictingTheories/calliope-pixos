@@ -60,11 +60,8 @@
   to = "/console/index.html"
   status = 200
 
-[[redirects]]
-  from = "/api/*"
-  to = "https://<api-host>/api/:splat"
-  status = 200
-  force = true
+# Canonical production deployment is Cloudflare Workers + D1 + R2 (`wrangler.toml` / `packages/edge`).
+# If hosting static previews on Netlify, uncomment the `/api/*` proxy block above with a real origin.
 [[headers]]
   for = "/*"
   [headers.values]

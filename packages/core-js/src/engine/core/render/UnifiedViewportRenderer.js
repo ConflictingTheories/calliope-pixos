@@ -20,6 +20,12 @@ import shadowInit from '../../shaders/shadow/init.js';
 import { linkGlProgram } from './ShaderManager.js';
 import { SKYBOX_PRESETS } from './SkyboxManager.js';
 import { normalizeZoneLight, normalizeAttenuation, lightTypeToCode } from './LightManager.js';
+import {
+  supportsWebGL2Ubo,
+  createLightUboState,
+  uploadLightsToUbo,
+  disposeLightUboState,
+} from './lightUbo.js';
 import EffectManager from './EffectManager.js';
 import ShadowManager from './ShadowManager.js';
 import { resolveAtmosphereConfig } from '../scene/atmospherePresets.js';
@@ -94,6 +100,8 @@ export function createViewportState() {
     gl: null,
     program: null,
     programInfo: null,
+    lightUbo: null,
+    glsl300: false,
     texture: null,
     atlasSize: null,
     effectManager: null,
@@ -117,6 +125,7 @@ export function createViewportState() {
     staticMesh: {
       key: null,
       gl: null,
+      vao: null,
       buffers: null,
       vertexCount: 0,
       missingCells: [],
@@ -163,6 +172,10 @@ export function disposeViewportState(state) {
       gl.deleteProgram?.(state.shadowProgram);
       state.shadowProgram = null;
     }
+    if (state.lightUbo) {
+      disposeLightUboState(gl, state.lightUbo);
+      state.lightUbo = null;
+    }
     if (state.program) {
       gl.deleteProgram(state.program);
       state.program = null;
@@ -177,6 +190,10 @@ export function disposeViewportState(state) {
       if (b.normal) gl.deleteBuffer(b.normal);
       if (b.uv) gl.deleteBuffer(b.uv);
       state.scratch.buffers = null;
+    }
+    if (state.staticMesh?.vao) {
+      gl.deleteVertexArray?.(state.staticMesh.vao);
+      state.staticMesh.vao = null;
     }
     if (state.staticMesh?.buffers) {
       const sb = state.staticMesh.buffers;
@@ -342,12 +359,15 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
     if (state.scratch?.buffers) state.scratch.buffers = null;
     if (state.staticMesh?.buffers) state.staticMesh.buffers = null;
     if (state.staticMesh) {
+      state.staticMesh.vao = null;
       state.staticMesh.wireframeBuffer = null;
       state.staticMesh.wireframeVertexCount = 0;
       state.staticMesh.wireframeDeps = null;
     }
     state.modelBuffers?.clear?.();
     state.modelTextures?.clear?.();
+    state.lightUbo = null;
+    state.glsl300 = false;
     state.texture = null;
     state.program = null;
     state.programInfo = null;
@@ -356,14 +376,19 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
   state.staticMesh.deps = null;
   state.lastLightCount = MAX_VIEWPORT_LIGHTS;
 
+  if (state.lightUbo) {
+    disposeLightUboState(gl, state.lightUbo);
+    state.lightUbo = null;
+  }
   if (state.program) {
     gl.deleteProgram(state.program);
     state.program = null;
   }
 
+  const useGlsl300 = supportsWebGL2Ubo(gl);
   let program = null;
   try {
-    program = linkGlProgram(gl, vs(), fs(), {
+    program = linkGlProgram(gl, vs({ glsl300: useGlsl300 }), fs({ glsl300: useGlsl300 }), {
       label: 'unified-viewport-main',
       bindAttribs: [
         [0, 'aVertexPosition'],
@@ -371,13 +396,32 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
         [2, 'aVertexNormal'],
       ],
     });
+    state.glsl300 = useGlsl300;
   } catch (err) {
-    console.error('UnifiedViewportRenderer shader link failed:', err);
-    return null;
+    if (useGlsl300) {
+      try {
+        program = linkGlProgram(gl, vs({ glsl300: false }), fs({ glsl300: false }), {
+          label: 'unified-viewport-main-fallback',
+          bindAttribs: [
+            [0, 'aVertexPosition'],
+            [1, 'aTextureCoord'],
+            [2, 'aVertexNormal'],
+          ],
+        });
+        state.glsl300 = false;
+      } catch (fallbackErr) {
+        console.error('UnifiedViewportRenderer shader link failed:', fallbackErr);
+        return null;
+      }
+    } else {
+      console.error('UnifiedViewportRenderer shader link failed:', err);
+      return null;
+    }
   }
 
   state.program = program;
   state.programInfo = null;
+  state.lightUbo = state.glsl300 ? createLightUboState(gl, program) : null;
 
   ensureSubsystems(state, gl);
 
@@ -404,7 +448,7 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
  * @param {WebGLProgram} program
  * @returns {Record<string, any>}
  */
-function getCanonicalProgramInfo(state, gl, program) {
+export function getCanonicalProgramInfo(state, gl, program) {
   if (state.programInfo && state.programInfo.program === program) {
     return state.programInfo;
   }
@@ -651,6 +695,13 @@ export function renderViewportFrame(
           gl.STATIC_DRAW
         );
       }
+      if (typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function') {
+        if (!sm.vao) sm.vao = gl.createVertexArray();
+        const vaoInfo = getCanonicalProgramInfo(state, gl, state.program);
+        gl.bindVertexArray(sm.vao);
+        bindStaticBufferSet(gl, vaoInfo, sBufs);
+        gl.bindVertexArray(null);
+      }
     } else {
       sm.positionsCopy = null;
     }
@@ -863,53 +914,64 @@ export function renderViewportFrame(
   if (info.uFogFar) gl.uniform1f(info.uFogFar, fogFar);
   if (info.uFogHeightFalloff) gl.uniform1f(info.uFogHeightFalloff, fogHeightFalloff);
 
-  // Lights via canonical LightManager normalization (exact parity with PointLight.draw)
+  // Lights via canonical LightManager normalization (WebGL2 UBO single-upload or GLSL 1.00 fallback)
   const activeLights = lightsEnabled && Array.isArray(lights) ? lights : [];
   const lightCount = Math.min(activeLights.length, MAX_VIEWPORT_LIGHTS);
-  if (info.uLightCount) gl.uniform1i(info.uLightCount, lightCount);
+  if (state.lightUbo) {
+    uploadLightsToUbo(
+      gl,
+      state.lightUbo,
+      activeLights,
+      normalizeZoneLight,
+      normalizeAttenuation,
+      lightTypeToCode
+    );
+  } else {
+    if (info.uLightCount) gl.uniform1i(info.uLightCount, lightCount);
 
-  for (let i = 0; i < lightCount; i++) {
-    const nl = normalizeZoneLight(activeLights[i]);
-    const loc = info.uLights[i];
-    const pos = Array.isArray(nl.pos)
-      ? nl.pos
-      : Array.isArray(nl.direction)
-        ? nl.direction
-        : [0, 0, 0];
-    const dir = Array.isArray(nl.direction) ? nl.direction : [0, 0, -1];
-    const atten = normalizeAttenuation(nl.attenuation);
-    const scatter = Array.isArray(nl.scatteringCoefficients)
-      ? nl.scatteringCoefficients
-      : [0.06, 0.05, 0.04];
-    const density = typeof nl.density === 'number' ? nl.density : 0.8;
+    for (let i = 0; i < lightCount; i++) {
+      const nl = normalizeZoneLight(activeLights[i]);
+      const loc = info.uLights[i];
+      const pos = Array.isArray(nl.pos)
+        ? nl.pos
+        : Array.isArray(nl.direction)
+          ? nl.direction
+          : [0, 0, 0];
+      const dir = Array.isArray(nl.direction) ? nl.direction : [0, 0, -1];
+      const atten = normalizeAttenuation(nl.attenuation);
+      const scatter = Array.isArray(nl.scatteringCoefficients)
+        ? nl.scatteringCoefficients
+        : [0.06, 0.05, 0.04];
+      const density = typeof nl.density === 'number' ? nl.density : 0.8;
 
-    if (loc.enabled) gl.uniform1f(loc.enabled, nl.enabled !== false ? 1.0 : 0.0);
-    if (loc.position) gl.uniform3f(loc.position, pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
-    if (loc.color) {
-      gl.uniform3f(loc.color, nl.color[0] ?? 1, nl.color[1] ?? 1, nl.color[2] ?? 1);
+      if (loc.enabled) gl.uniform1f(loc.enabled, nl.enabled !== false ? 1.0 : 0.0);
+      if (loc.position) gl.uniform3f(loc.position, pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
+      if (loc.color) {
+        gl.uniform3f(loc.color, nl.color[0] ?? 1, nl.color[1] ?? 1, nl.color[2] ?? 1);
+      }
+      if (loc.attenuation)
+        gl.uniform3f(loc.attenuation, atten[0] ?? 1.0, atten[1] ?? 0.25, atten[2] ?? 0.12);
+      if (loc.direction) gl.uniform3f(loc.direction, dir[0] ?? 0, dir[1] ?? 0, dir[2] ?? -1);
+      if (loc.scatteringCoefficients) {
+        gl.uniform3f(
+          loc.scatteringCoefficients,
+          scatter[0] ?? 0.06,
+          scatter[1] ?? 0.05,
+          scatter[2] ?? 0.04
+        );
+      }
+      if (loc.density) gl.uniform1f(loc.density, density);
+      if (loc.lightType) gl.uniform1f(loc.lightType, lightTypeToCode(nl.type));
+      if (loc.coneCos) {
+        const clampedDeg = Math.max(1, Math.min(89, Number(nl.angle) || 45));
+        gl.uniform1f(loc.coneCos, Math.cos((clampedDeg * Math.PI) / 180));
+      }
     }
-    if (loc.attenuation)
-      gl.uniform3f(loc.attenuation, atten[0] ?? 1.0, atten[1] ?? 0.25, atten[2] ?? 0.12);
-    if (loc.direction) gl.uniform3f(loc.direction, dir[0] ?? 0, dir[1] ?? 0, dir[2] ?? -1);
-    if (loc.scatteringCoefficients) {
-      gl.uniform3f(
-        loc.scatteringCoefficients,
-        scatter[0] ?? 0.06,
-        scatter[1] ?? 0.05,
-        scatter[2] ?? 0.04
-      );
+    const prevLightCount = state.lastLightCount ?? MAX_VIEWPORT_LIGHTS;
+    for (let i = lightCount; i < prevLightCount; i++) {
+      const loc = info.uLights[i];
+      if (loc?.enabled) gl.uniform1f(loc.enabled, 0.0);
     }
-    if (loc.density) gl.uniform1f(loc.density, density);
-    if (loc.lightType) gl.uniform1f(loc.lightType, lightTypeToCode(nl.type));
-    if (loc.coneCos) {
-      const clampedDeg = Math.max(1, Math.min(89, Number(nl.angle) || 45));
-      gl.uniform1f(loc.coneCos, Math.cos((clampedDeg * Math.PI) / 180));
-    }
-  }
-  const prevLightCount = state.lastLightCount ?? MAX_VIEWPORT_LIGHTS;
-  for (let i = lightCount; i < prevLightCount; i++) {
-    const loc = info.uLights[i];
-    if (loc?.enabled) gl.uniform1f(loc.enabled, 0.0);
   }
   state.lastLightCount = lightCount;
 
@@ -952,13 +1014,20 @@ export function renderViewportFrame(
       gl.drawArrays(gl.LINES, 0, sm.wireframeVertexCount);
       if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
     } else {
-      bindStaticBufferSet(gl, info, sm.buffers);
+      if (sm.vao && typeof gl.bindVertexArray === 'function') {
+        gl.bindVertexArray(sm.vao);
+      } else {
+        bindStaticBufferSet(gl, info, sm.buffers);
+      }
       if (info.useSampler) gl.uniform1f(info.useSampler, hasTexture ? 1.0 : 0.0);
       if (info.uDiffuse) {
         if (hasTexture) gl.uniform3f(info.uDiffuse, 1.0, 1.0, 1.0);
         else gl.uniform3f(info.uDiffuse, 0.62, 0.62, 0.66);
       }
       gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
+      if (sm.vao && typeof gl.bindVertexArray === 'function') {
+        gl.bindVertexArray(null);
+      }
     }
     // Reset terrain-only per-vertex AO & emissive attributes before drawing 3D objects/overlays
     if (info.aVertexAO !== -1 && info.aVertexAO !== undefined) {

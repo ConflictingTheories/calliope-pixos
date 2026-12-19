@@ -82,6 +82,8 @@ function sanitizeUser(row) {
     email: row.email,
     username: row.username,
     displayName: row.display_name,
+    studioName: row.studio_name || '',
+    bio: row.bio || '',
     role: row.role,
     emailVerified: Boolean(row.email_verified),
     createdAt: row.created_at,
@@ -334,4 +336,180 @@ export async function verifyEdgeEmail(env, body) {
     .run();
 
   return { status: 200, body: { ok: true, emailVerified: true } };
+}
+
+/**
+ * Rotates a valid Bearer JWT by revoking the prior `jti` and issuing a fresh signed JWT.
+ */
+export async function refreshEdgeToken(env, authHeader) {
+  if (!authHeader?.startsWith('Bearer ')) {
+    return { status: 401, body: { error: 'Authentication required.' } };
+  }
+  const raw = authHeader.slice(7).trim();
+  const verified = await verifyJwt(raw, env.JWT_SECRET);
+  if (!verified.valid || !verified.payload?.sub) {
+    return { status: 401, body: { error: 'Invalid or expired token.' } };
+  }
+  if (verified.payload.jti) {
+    const revoked = await env.DB.prepare('SELECT jti FROM revoked_tokens WHERE jti = ? LIMIT 1')
+      .bind(verified.payload.jti)
+      .first();
+    if (revoked) return { status: 401, body: { error: 'Token has been revoked.' } };
+  }
+
+  const row = await env.DB.prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
+    .bind(String(verified.payload.sub))
+    .first();
+  if (!row) return { status: 404, body: { error: 'User not found.' } };
+
+  if (verified.payload.jti) {
+    const expiresAt = new Date(
+      (verified.payload.exp || Math.floor(Date.now() / 1000) + 3600) * 1000
+    ).toISOString();
+    await env.DB.prepare(
+      `INSERT INTO revoked_tokens (jti, user_id, expires_at, revoked_at)
+       VALUES (?, ?, ?, ?) ON CONFLICT(jti) DO NOTHING`
+    )
+      .bind(verified.payload.jti, row.id, expiresAt, new Date().toISOString())
+      .run();
+  }
+
+  const token = await signJwt(
+    { sub: row.id, email: row.email, username: row.username, role: row.role },
+    env.JWT_SECRET
+  );
+  return { status: 200, body: { user: sanitizeUser(row), token } };
+}
+
+/**
+ * Changes the authenticated user's password, revokes the active JWT, and issues a fresh token.
+ */
+export async function changeEdgePassword(env, userId, body, authHeader) {
+  const currentPassword = String(body?.currentPassword || '');
+  const newPassword = String(body?.newPassword || '');
+  if (!currentPassword || newPassword.length < 8) {
+    return {
+      status: 400,
+      body: { error: 'Current password and newPassword (min 8 chars) are required.' },
+    };
+  }
+  const row = await env.DB.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').bind(userId).first();
+  if (!row || !(await verifyPasswordWebCrypto(currentPassword, row.password_hash))) {
+    return { status: 401, body: { error: 'Current password is incorrect.' } };
+  }
+
+  const now = new Date().toISOString();
+  const nextHash = await hashPasswordWebCrypto(newPassword);
+  await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+    .bind(nextHash, now, userId)
+    .run();
+
+  await logoutEdgeUser(env, authHeader);
+  const token = await signJwt(
+    { sub: row.id, email: row.email, username: row.username, role: row.role },
+    env.JWT_SECRET
+  );
+  return { status: 200, body: { ok: true, token } };
+}
+
+/**
+ * Updates creator profile fields (`displayName`, `studioName`, `bio`) in D1.
+ */
+export async function updateEdgeProfile(env, userId, body) {
+  const row = await env.DB.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').bind(userId).first();
+  if (!row) return { status: 404, body: { error: 'User not found.' } };
+
+  const displayName =
+    body?.displayName !== undefined
+      ? String(body.displayName).trim().slice(0, 64) || row.display_name
+      : row.display_name;
+  const studioName =
+    body?.studioName !== undefined
+      ? String(body.studioName).trim().slice(0, 80)
+      : row.studio_name || '';
+  const bio = body?.bio !== undefined ? String(body.bio).trim().slice(0, 500) : row.bio || '';
+  const now = new Date().toISOString();
+
+  await env.DB.prepare(
+    'UPDATE users SET display_name = ?, studio_name = ?, bio = ?, updated_at = ? WHERE id = ?'
+  )
+    .bind(displayName, studioName, bio, now, userId)
+    .run();
+
+  const updated = await env.DB.prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
+    .bind(userId)
+    .first();
+  return { status: 200, body: { profile: sanitizeUser(updated) } };
+}
+
+/**
+ * Exports all personal & creator data for an authenticated user (data portability).
+ */
+export async function exportEdgeUserData(env, userId) {
+  const userRow = await env.DB.prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
+    .bind(userId)
+    .first();
+  if (!userRow) return { status: 404, body: { error: 'User not found.' } };
+
+  const [listings, orders, saves, cards, runs, payouts] = await Promise.all([
+    env.DB.prepare('SELECT * FROM catalog_items WHERE creator_id = ?').bind(userId).all(),
+    env.DB.prepare('SELECT * FROM orders WHERE user_id = ?').bind(userId).all(),
+    env.DB.prepare(
+      'SELECT id, game_id, slot_id, revision, etag, size_bytes, updated_at, data_json FROM cloud_saves WHERE user_id = ?'
+    )
+      .bind(userId)
+      .all(),
+    env.DB.prepare(
+      'SELECT card_id, label, revision, etag, size_bytes, sha256, updated_at FROM memory_cards WHERE user_id = ?'
+    )
+      .bind(userId)
+      .all(),
+    env.DB.prepare('SELECT * FROM challenge_runs WHERE user_id = ?').bind(userId).all(),
+    env.DB.prepare('SELECT * FROM creator_payouts WHERE creator_id = ?').bind(userId).all(),
+  ]);
+
+  return {
+    status: 200,
+    body: {
+      exportedAt: new Date().toISOString(),
+      user: sanitizeUser(userRow),
+      listings: listings?.results || [],
+      orders: orders?.results || [],
+      cloudSaves: saves?.results || [],
+      memoryCards: cards?.results || [],
+      challengeRuns: runs?.results || [],
+      payouts: payouts?.results || [],
+    },
+  };
+}
+
+/**
+ * Permanently deletes an authenticated user's account, D1 rows, and R2 objects, and revokes the active JWT.
+ */
+export async function deleteEdgeAccount(env, userId, authHeader) {
+  const [cards, items] = await Promise.all([
+    env.DB.prepare('SELECT r2_key FROM memory_cards WHERE user_id = ?').bind(userId).all(),
+    env.DB.prepare('SELECT r2_key FROM catalog_items WHERE creator_id = ?').bind(userId).all(),
+  ]);
+
+  if (typeof env.MEMORY_CARDS?.delete === 'function') {
+    for (const c of cards?.results || []) {
+      if (c.r2_key) await env.MEMORY_CARDS.delete(c.r2_key).catch(() => {});
+    }
+  }
+  if (typeof env.CARTRIDGES?.delete === 'function') {
+    for (const item of items?.results || []) {
+      if (item.r2_key) await env.CARTRIDGES.delete(item.r2_key).catch(() => {});
+    }
+  }
+
+  await env.DB.prepare('DELETE FROM cloud_saves WHERE user_id = ?').bind(userId).run();
+  await env.DB.prepare('DELETE FROM memory_cards WHERE user_id = ?').bind(userId).run();
+  await env.DB.prepare('DELETE FROM challenge_runs WHERE user_id = ?').bind(userId).run();
+  await env.DB.prepare('DELETE FROM catalog_items WHERE creator_id = ?').bind(userId).run();
+  await env.DB.prepare('DELETE FROM auth_tokens WHERE user_id = ?').bind(userId).run();
+  await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
+
+  await logoutEdgeUser(env, authHeader);
+  return { status: 200, body: { ok: true, deleted: true } };
 }

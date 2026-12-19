@@ -262,15 +262,17 @@ export default function TacticalHudOverlay({
     const onDeclarativeUi = e => {
       if (e.detail) setDeclarativeUi(e.detail);
     };
-    window.addEventListener('pixos:tactical-hud', onHud);
-    window.addEventListener('pixos:hud-reset', onReset);
-    window.addEventListener('pixos:ui-update', onDeclarativeUi);
+    const eng = getEngine();
+    const bus = eng?.events && eng.mirrorEventsToWindow === false ? eng.events : window;
+    bus.addEventListener('pixos:tactical-hud', onHud);
+    bus.addEventListener('pixos:hud-reset', onReset);
+    bus.addEventListener('pixos:ui-update', onDeclarativeUi);
     return () => {
-      window.removeEventListener('pixos:tactical-hud', onHud);
-      window.removeEventListener('pixos:hud-reset', onReset);
-      window.removeEventListener('pixos:ui-update', onDeclarativeUi);
+      bus.removeEventListener('pixos:tactical-hud', onHud);
+      bus.removeEventListener('pixos:hud-reset', onReset);
+      bus.removeEventListener('pixos:ui-update', onDeclarativeUi);
     };
-  }, [isPreview]);
+  }, [isPreview, getEngine]);
 
   useEffect(() => {
     setRuntimeTheme(null);
@@ -310,15 +312,17 @@ export default function TacticalHudOverlay({
     const onDialogUpdate = () => {
       syncFromWorld();
     };
-    window.addEventListener('pixos:dialog-update', onDialogUpdate);
-    window.addEventListener('pixos:world-ready', onDialogUpdate);
+    const eng = getEngine();
+    const bus = eng?.events && eng.mirrorEventsToWindow === false ? eng.events : window;
+    bus.addEventListener('pixos:dialog-update', onDialogUpdate);
+    bus.addEventListener('pixos:world-ready', onDialogUpdate);
     syncFromWorld();
     return () => {
       if (ctx) {
         ctx.dialogUIMounted = false;
       }
-      window.removeEventListener('pixos:dialog-update', onDialogUpdate);
-      window.removeEventListener('pixos:world-ready', onDialogUpdate);
+      bus.removeEventListener('pixos:dialog-update', onDialogUpdate);
+      bus.removeEventListener('pixos:world-ready', onDialogUpdate);
     };
   }, [renderDialogue, isPreview, getEngine, getWorld]);
 
@@ -368,11 +372,14 @@ export default function TacticalHudOverlay({
         ctx.selectedMenuAction = item;
       }
       getEngine()?.inputManager?.flushTransientInput?.();
-      window.dispatchEvent(
-        new CustomEvent('pixos:action-menu-select', {
-          detail: { item, unit: activeHudState.actionMenu?.unit || null },
-        })
+      const eng = getEngine();
+      const evtDetail = { item, unit: activeHudState.actionMenu?.unit || null };
+      eng?.events?.dispatchEvent?.(
+        new CustomEvent('pixos:action-menu-select', { detail: evtDetail })
       );
+      if (eng?.mirrorEventsToWindow !== false && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pixos:action-menu-select', { detail: evtDetail }));
+      }
       setHudState(prev => ({ ...prev, actionMenu: null }));
     },
     [isPreview, onPreviewAction, activeHudState.actionMenu, getWorld, getEngine]
@@ -434,15 +441,17 @@ export default function TacticalHudOverlay({
       }
       eng?.uiFocus?.pop?.('hud:battle-results');
       eng?.inputManager?.flushTransientInput?.();
-      if (typeof window !== 'undefined') {
+      const dismissedDetail = {
+        victory: current?.victory !== false,
+        returnZone: current?.returnZone || null,
+        returnMode: current?.returnMode || null,
+      };
+      eng?.events?.dispatchEvent?.(
+        new CustomEvent('pixos:battle-results-dismissed', { detail: dismissedDetail })
+      );
+      if (eng?.mirrorEventsToWindow !== false && typeof window !== 'undefined') {
         window.dispatchEvent(
-          new CustomEvent('pixos:battle-results-dismissed', {
-            detail: {
-              victory: current?.victory !== false,
-              returnZone: current?.returnZone || null,
-              returnMode: current?.returnMode || null,
-            },
-          })
+          new CustomEvent('pixos:battle-results-dismissed', { detail: dismissedDetail })
         );
       }
       if (typeof cb === 'function') {

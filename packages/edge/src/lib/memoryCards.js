@@ -152,3 +152,20 @@ export async function getUserMemoryCard({ db, bucket, userId, cardId }) {
     },
   });
 }
+
+/**
+ * Deletes a user's `.pxa` Memory Card from R2 and D1.
+ * @param {{ db: any, bucket: any, userId: string, cardId: string }} opts
+ */
+export async function deleteUserMemoryCard({ db, bucket, userId, cardId }) {
+  const row = await db
+    .prepare('SELECT id, r2_key FROM memory_cards WHERE user_id = ? AND card_id = ? LIMIT 1')
+    .bind(userId, cardId)
+    .first();
+  if (!row) return { status: 404, body: { error: 'Memory card not found.' } };
+  if (row.r2_key && typeof bucket?.delete === 'function') {
+    await bucket.delete(row.r2_key).catch(() => {});
+  }
+  await db.prepare('DELETE FROM memory_cards WHERE id = ?').bind(row.id).run();
+  return { status: 200, body: { ok: true, deleted: true, cardId } };
+}

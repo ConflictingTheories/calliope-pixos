@@ -354,3 +354,78 @@ export async function redeemDownloadToken({ env, token }) {
     },
   });
 }
+
+/**
+ * Re-issues a fresh download token for an item the authenticated user owns (fulfilled order)
+ * or for a free published catalog item.
+ * @param {{ env: any, user: { id: string }, itemId: string }} opts
+ */
+export async function refreshDownloadToken({ env, user, itemId }) {
+  const safeItemId = String(itemId || '').trim();
+  if (!safeItemId) return { status: 400, body: { error: 'itemId is required.' } };
+
+  const item = await env.DB.prepare(
+    "SELECT id, price_cents, r2_key FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
+  )
+    .bind(safeItemId)
+    .first();
+  if (!item || !item.r2_key) {
+    return { status: 404, body: { error: 'Downloadable catalog item not found.' } };
+  }
+
+  let matchedOrderId = null;
+  const orders = await env.DB.prepare(
+    "SELECT id, items_json FROM orders WHERE user_id = ? AND status = 'fulfilled' ORDER BY created_at DESC LIMIT 50"
+  )
+    .bind(user.id)
+    .all();
+  for (const ord of orders?.results || []) {
+    try {
+      const items = JSON.parse(ord.items_json || '[]');
+      if (items.some(i => i?.id === safeItemId)) {
+        matchedOrderId = ord.id;
+        break;
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
+
+  if (!matchedOrderId && Number(item.price_cents) > 0) {
+    return { status: 403, body: { error: 'Purchase required to refresh download link.' } };
+  }
+
+  if (!matchedOrderId) {
+    // Free item — create a zero-dollar fulfillment order to anchor the download token FK
+    const now = new Date().toISOString();
+    matchedOrderId = `ord_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    await env.DB.prepare(
+      `INSERT INTO orders (
+        id, user_id, customer_email, status, total_cents, platform_fee_cents,
+        creator_net_cents, currency, items_json, created_at, updated_at
+      ) VALUES (?, ?, '', 'fulfilled', 0, 0, 0, 'usd', ?, ?, ?)`
+    )
+      .bind(
+        matchedOrderId,
+        user.id,
+        JSON.stringify([{ id: item.id, r2Key: item.r2_key }]),
+        now,
+        now
+      )
+      .run();
+  }
+
+  const [issued] = await issueDownloadTokens(env.DB, matchedOrderId, [
+    { id: item.id, r2Key: item.r2_key },
+  ]);
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      download: {
+        ...issued,
+        fileUrl: `/api/downloads/${issued.token}`,
+      },
+    },
+  };
+}

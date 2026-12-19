@@ -20,50 +20,82 @@ const templates = Array.isArray(data.templates) ? data.templates : [];
 const TEMPLATE_METADATA = {
   'hello-world': {
     genre: 'Interactive Diorama',
+    formatMode: 'game',
     difficulty: 'beginner',
     themePreset: 'classic-crystal',
+    tags: ['beginner', 'tutorial', 'starter', '2.5hd'],
     teaches: ['Zones & Tilemaps', 'Sprites & Camera', 'First Trigger'],
   },
   blank: {
     genre: 'Top-Down Adventure',
+    formatMode: 'game',
     difficulty: 'beginner',
     themePreset: 'storybook-walnut',
+    tags: ['beginner', 'blank', 'starter'],
     teaches: ['Multi-Zone Portals', 'Flags & Quests', 'NPC Dialogue'],
   },
   'dialogue-sequence': {
     genre: 'Visual Novel / Narrative',
+    formatMode: 'visual-novel',
     difficulty: 'beginner',
     themePreset: 'illuminated-parchment',
+    tags: ['visual-novel', 'dialogue', 'cutscene', 'branching'],
     teaches: ['SpritzCut 2.0 (.pxc)', 'Branching Choices', 'Portraits & Camera Rails'],
+  },
+  'cinema-short': {
+    genre: 'Animated Film / Machinima',
+    formatMode: 'cinema',
+    difficulty: 'beginner',
+    themePreset: 'obsidian-forge',
+    tags: ['cinema', 'movie', 'machinima', 'cutscene', 'camera-rails', '2.5hd'],
+    teaches: ['Live Camera Rails', 'Atmospheric Fog & Bloom', '16:9 / 9:16 Video Export'],
+  },
+  'animated-podcast': {
+    genre: 'Animated Podcast / Audio Drama',
+    formatMode: 'podcast',
+    difficulty: 'beginner',
+    themePreset: 'storybook-walnut',
+    tags: ['podcast', 'audio-drama', 'captions', 'subtitles', '9:16', '2.5hd'],
+    teaches: ['Multi-Host Portrait Staging', '@subtitle Captions', 'Media Transport & Clips'],
   },
   'pixel-art-challenge': {
     genre: 'Arcade Puzzle',
+    formatMode: 'game',
     difficulty: 'intermediate',
     themePreset: 'cobalt-filigree',
+    tags: ['intermediate', 'pixel-art', 'sprites', 'vfx'],
     teaches: ['Custom Pixel VFX', 'Timer & Score HUD', 'Tile Interactions'],
   },
   'space-shooter': {
     genre: 'Sci-Fi Arcade',
+    formatMode: 'game',
     difficulty: 'intermediate',
     themePreset: 'holo-terminal',
+    tags: ['intermediate', 'arcade', 'action', 'sci-fi'],
     teaches: ['Custom Game Modes', 'Projectiles & Waves', 'Dynamic Particles'],
   },
   'action-platformer': {
     genre: '2.5HD Action-Platformer',
+    formatMode: 'game',
     difficulty: 'intermediate',
     themePreset: 'cobalt-filigree',
+    tags: ['intermediate', 'platformer', 'action', 'physics', '2.5hd'],
     teaches: ['Multi-Elevation Heights', 'Jump & Gravity Physics', 'Relic Pickups'],
   },
   'tactical-grid-rpg': {
     genre: 'Tactical Strategy RPG',
+    formatMode: 'game',
     difficulty: 'advanced',
     themePreset: 'royal-velvet',
+    tags: ['tactics', 'rpg', 'tile-effects', 'turn-based'],
     teaches: ['Turn Order & Grid Highlighting', 'Geo Panels', 'Battle & Explore Modes'],
   },
   'multiplayer-plaza': {
     genre: 'Multiplayer Social & Arena',
+    formatMode: 'game',
     difficulty: 'advanced',
     themePreset: 'obsidian-forge',
+    tags: ['multiplayer', 'byoc', 'trophies', 'social', 'network'],
     teaches: ['WebSocket Zone Sync', 'Shared Beacons & Emotes', 'Co-op & Duel Modes'],
   },
 };
@@ -73,9 +105,13 @@ for (const tmpl of templates) {
   const meta = TEMPLATE_METADATA[tmpl.id];
   if (meta) {
     tmpl.genre = meta.genre;
+    tmpl.formatMode = meta.formatMode;
     tmpl.difficulty = meta.difficulty;
     tmpl.category = meta.difficulty;
     tmpl.teaches = meta.teaches;
+    if (!Array.isArray(tmpl.tags) || tmpl.tags.length === 0) {
+      tmpl.tags = meta.tags;
+    }
   } else if (typeof tmpl.difficulty === 'string') {
     tmpl.difficulty = tmpl.difficulty.toLowerCase();
     tmpl.category = tmpl.difficulty;

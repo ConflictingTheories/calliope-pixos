@@ -28,7 +28,6 @@ export default defineConfig(() => {
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (id.includes('monaco-editor')) return 'monaco-editor';
-              if (id.includes('html2canvas')) return 'html2canvas';
               if (id.includes('lucide-react')) return 'lucide-icons';
               if (id.includes('jszip')) return 'jszip';
               if (id.includes('@zip.js')) return 'zip-js';

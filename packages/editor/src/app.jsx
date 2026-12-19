@@ -13,6 +13,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
+import { ShellInspectorScope } from '@pixospritz/ui';
 import { TOOLS_WITH_OWN_INSPECTOR } from './shell/perspectives.js';
 import { commands } from './shell/commands/commands.js';
 import { useSaveStatus } from './shell/saveStatus.js';
@@ -613,9 +614,11 @@ const App = () => {
                 id={`editor-panel-${encodeURIComponent(tab.id)}`}
                 aria-labelledby={`editor-tab-${encodeURIComponent(tab.id)}`}
               >
-                <ErrorBoundary toolName={tab.label} onReset={() => workspace.closeTab(tab.id)}>
-                  {tab.element}
-                </ErrorBoundary>
+                <ShellInspectorScope active={tab.id === workspace.activeTabId}>
+                  <ErrorBoundary toolName={tab.label} onReset={() => workspace.closeTab(tab.id)}>
+                    {tab.element}
+                  </ErrorBoundary>
+                </ShellInspectorScope>
               </div>
             ))}
           </Suspense>

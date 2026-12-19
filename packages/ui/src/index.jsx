@@ -912,6 +912,7 @@ export function ToolInspectorLayout({
 // Re-export Studio composite widgets so `@pixospritz/ui` is the single canonical entrypoint.
 export {
   ShellInspectorProvider,
+  ShellInspectorScope,
   ShellInspectorPortal,
   useShellInspector,
 } from './ShellInspectorContext.jsx';

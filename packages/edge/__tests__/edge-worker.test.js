@@ -61,6 +61,9 @@ function createMockR2() {
     async get(key) {
       return store.get(key) || null;
     },
+    async delete(key) {
+      store.delete(key);
+    },
   };
 }
 
@@ -442,5 +445,323 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
       env
     );
     expect(unauthDisburse.status).toBe(403);
+  });
+
+  it('supports token refresh, change-password, GDPR data export, and full account deletion', async () => {
+    const regRes = await worker.fetch(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'gdpr@example.com',
+          username: 'gdpr_user',
+          displayName: 'GDPR User',
+          password: 'password-1111',
+        }),
+      }),
+      env
+    );
+    const { token: tok1 } = await regRes.json();
+
+    // Refresh rotates JWT and revokes old jti
+    const refRes = await worker.fetch(
+      new Request('http://localhost/api/auth/refresh', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tok1}` },
+      }),
+      env
+    );
+    expect(refRes.status).toBe(200);
+    const { token: tok2 } = await refRes.json();
+    expect(tok2).toBeTruthy();
+
+    const oldMe = await worker.fetch(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${tok1}` },
+      }),
+      env
+    );
+    expect(oldMe.status).toBe(401);
+
+    // Change password revokes tok2 and returns tok3
+    const chRes = await worker.fetch(
+      new Request('http://localhost/api/auth/change-password', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tok2}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: 'password-1111', newPassword: 'password-2222' }),
+      }),
+      env
+    );
+    expect(chRes.status).toBe(200);
+    const { token: tok3 } = await chRes.json();
+
+    // Data portability export
+    const expRes = await worker.fetch(
+      new Request('http://localhost/api/auth/export', {
+        headers: { Authorization: `Bearer ${tok3}` },
+      }),
+      env
+    );
+    expect(expRes.status).toBe(200);
+    const expData = await expRes.json();
+    expect(expData.user.email).toBe('gdpr@example.com');
+    expect(Array.isArray(expData.cloudSaves)).toBe(true);
+
+    // Permanent account deletion revokes tok3 and removes user row
+    const delRes = await worker.fetch(
+      new Request('http://localhost/api/auth/me', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${tok3}` },
+      }),
+      env
+    );
+    expect(delRes.status).toBe(200);
+
+    const postDelMe = await worker.fetch(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${tok3}` },
+      }),
+      env
+    );
+    expect(postDelMe.status).toBe(401);
+  });
+
+  it('supports conflict-safe D1 cloud saves, memory card deletion, universes, and daily challenges', async () => {
+    const regRes = await worker.fetch(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'player@example.com',
+          username: 'hero1',
+          displayName: 'Hero One',
+          password: 'password-1234',
+        }),
+      }),
+      env
+    );
+    const { token } = await regRes.json();
+
+    // Cloud save PUT + ETag concurrency + GET + DELETE
+    const put1 = await worker.fetch(
+      new Request('http://localhost/api/saves/emberfall-haven/slot1', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ zone: 'lantern_square', gold: 120 }),
+      }),
+      env
+    );
+    expect(put1.status).toBe(200);
+    const etag1 = put1.headers.get('etag');
+
+    const stale = await worker.fetch(
+      new Request('http://localhost/api/saves/emberfall-haven/slot1', {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'If-Match': '"stale-etag"',
+        },
+        body: JSON.stringify({ zone: 'lantern_square', gold: 999 }),
+      }),
+      env
+    );
+    expect(stale.status).toBe(412);
+
+    const put2 = await worker.fetch(
+      new Request('http://localhost/api/saves/emberfall-haven/slot1', {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'If-Match': etag1,
+        },
+        body: JSON.stringify({ zone: 'lantern_spire', gold: 250 }),
+      }),
+      env
+    );
+    expect(put2.status).toBe(200);
+    expect((await put2.json()).revision).toBe(2);
+
+    const listSaves = await worker.fetch(
+      new Request('http://localhost/api/saves/emberfall-haven', {
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+    expect((await listSaves.json()).saves.length).toBe(1);
+
+    const delSave = await worker.fetch(
+      new Request('http://localhost/api/saves/emberfall-haven/slot1', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+    expect(delSave.status).toBe(200);
+
+    // Memory card DELETE removes from R2 and D1
+    await worker.fetch(
+      new Request('http://localhost/api/cards/temp-card', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+        body: new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1]),
+      }),
+      env
+    );
+    const delCard = await worker.fetch(
+      new Request('http://localhost/api/cards/temp-card', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+    expect(delCard.status).toBe(200);
+
+    // Shared Universes & Community feeds
+    const createUni = await worker.fetch(
+      new Request('http://localhost/api/community/universes', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Lantern Realms', tagline: 'Connected 2.5HD villages' }),
+      }),
+      env
+    );
+    expect(createUni.status).toBe(201);
+
+    const listUni = await worker.fetch(
+      new Request('http://localhost/api/community/universes'),
+      env
+    );
+    expect((await listUni.json()).universes.length).toBe(1);
+
+    const ann = await worker.fetch(
+      new Request('http://localhost/api/community/announcements'),
+      env
+    );
+    expect((await ann.json()).announcements.length).toBeGreaterThan(0);
+
+    const tut = await worker.fetch(new Request('http://localhost/api/community/tutorials'), env);
+    expect((await tut.json()).tutorials.length).toBeGreaterThan(0);
+
+    // Daily challenge submit & leaderboard
+    const sub = await worker.fetch(
+      new Request('http://localhost/api/challenges/daily/submit', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score: 4200, durationMs: 38500 }),
+      }),
+      env
+    );
+    expect(sub.status).toBe(201);
+
+    const daily = await worker.fetch(new Request('http://localhost/api/challenges/daily'), env);
+    const dailyData = await daily.json();
+    expect(dailyData.leaderboard[0].score).toBe(4200);
+  });
+
+  it('supports Creator Portal dashboard, profile, listings CRUD, raw .pxz upload, and download refresh', async () => {
+    const regRes = await worker.fetch(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'studio@example.com',
+          username: 'studio_dev',
+          displayName: 'Studio Dev',
+          password: 'password-5678',
+        }),
+      }),
+      env
+    );
+    const { token } = await regRes.json();
+
+    const profRes = await worker.fetch(
+      new Request('http://localhost/api/creator/profile', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studioName: 'Ember Workshop', bio: '2.5HD worlds' }),
+      }),
+      env
+    );
+    expect(profRes.status).toBe(200);
+    expect((await profRes.json()).profile.studioName).toBe('Ember Workshop');
+
+    // Raw .pxz upload via /api/creator/upload?slug=...
+    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 7, 8, 9]);
+    const upRes = await worker.fetch(
+      new Request('http://localhost/api/creator/upload?slug=starlight-inn', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/zip' },
+        body: zipBytes,
+      }),
+      env
+    );
+    expect(upRes.status).toBe(201);
+    const { listing } = await upRes.json();
+    expect(listing.slug).toBe('starlight-inn');
+
+    // Update listing title
+    const editRes = await worker.fetch(
+      new Request(`http://localhost/api/creator/listings/${listing.id}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Starlight Inn (Director Cut)' }),
+      }),
+      env
+    );
+    expect(editRes.status).toBe(200);
+    expect((await editRes.json()).listing.title).toBe('Starlight Inn (Director Cut)');
+
+    // Dashboard aggregates profile + listing
+    const dashRes = await worker.fetch(
+      new Request('http://localhost/api/creator/dashboard', {
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+    expect(dashRes.status).toBe(200);
+    expect((await dashRes.json()).stats.listingCount).toBe(1);
+
+    // Download refresh for free item
+    const refDl = await worker.fetch(
+      new Request('http://localhost/api/downloads/refresh', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemId: listing.id }),
+      }),
+      env
+    );
+    expect(refDl.status).toBe(200);
+    expect((await refDl.json()).download.fileUrl).toMatch(/^\/api\/downloads\/dl_/);
+
+    // Delete listing
+    const delRes = await worker.fetch(
+      new Request(`http://localhost/api/creator/listings/${listing.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+    expect(delRes.status).toBe(200);
+  });
+
+  it('rewrites /editor/* and /console/* SPA routes with route-scoped CSP headers', async () => {
+    const editorRes = await worker.fetch(new Request('http://localhost/editor/world/main'), env);
+    expect(editorRes.status).toBe(200);
+    expect(await editorRes.text()).toBe('STATIC:/editor/index.html');
+    expect(editorRes.headers.get('content-security-policy')).toContain("'unsafe-eval'");
+    expect(editorRes.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+
+    const consoleRes = await worker.fetch(new Request('http://localhost/console/play/demo'), env);
+    expect(consoleRes.status).toBe(200);
+    expect(await consoleRes.text()).toBe('STATIC:/console/index.html');
+    expect(consoleRes.headers.get('content-security-policy')).toContain('frame-ancestors *');
+    expect(consoleRes.headers.get('x-frame-options')).toBeNull();
+
+    const homeRes = await worker.fetch(new Request('http://localhost/'), env);
+    expect(homeRes.status).toBe(200);
+    expect(await homeRes.text()).toBe('STATIC:/index.html');
+    expect(homeRes.headers.get('content-security-policy')).not.toContain("'unsafe-eval'");
   });
 });

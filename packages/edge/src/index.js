@@ -1,30 +1,60 @@
 /**
  * PixoSpritz Cloudflare Worker Entrypoint
- * Unified Edge API (D1 + R2 + Stripe + Static Assets + Scheduled Retention Cron).
+ * Unified Edge API (D1 + R2 + Stripe + Static Assets + SPA Rewrites + CSP + Scheduled Retention Cron).
  */
 import { verifyJwt } from './lib/crypto.js';
 import {
+  changeEdgePassword,
   completeEdgePasswordReset,
+  deleteEdgeAccount,
+  exportEdgeUserData,
   loginEdgeUser,
   logoutEdgeUser,
+  refreshEdgeToken,
   registerEdgeUser,
   requestEdgePasswordReset,
+  updateEdgeProfile,
   verifyEdgeEmail,
 } from './lib/auth.js';
-import { getCatalogItem, listCatalogItems, publishCatalogItem } from './lib/catalog.js';
+import {
+  deleteCatalogItem,
+  getCatalogItem,
+  getCreatorDashboard,
+  listCatalogItems,
+  publishCatalogItem,
+  updateCatalogItem,
+} from './lib/catalog.js';
 import {
   createCheckoutOrder,
   getPublicOrderStatus,
   handleStripeWebhook,
   redeemDownloadToken,
+  refreshDownloadToken,
 } from './lib/commerce.js';
-import { getUserMemoryCard, listUserMemoryCards, putUserMemoryCard } from './lib/memoryCards.js';
+import {
+  deleteUserMemoryCard,
+  getUserMemoryCard,
+  listUserMemoryCards,
+  putUserMemoryCard,
+} from './lib/memoryCards.js';
 import {
   createStripeConnectOnboarding,
   disbursePendingPayouts,
   getCreatorPayoutSummary,
   isAuthorizedAdmin,
 } from './lib/payouts.js';
+import {
+  createUniverse,
+  deleteCloudSave,
+  getCloudSave,
+  getDailyChallenge,
+  listCloudSaves,
+  listCommunityAnnouncements,
+  listCommunityTutorials,
+  listUniverses,
+  putCloudSave,
+  submitDailyChallenge,
+} from './lib/playerData.js';
 import { getStateMachinesContract } from './lib/stateMachines.js';
 
 const SECURITY_HEADERS = {
@@ -32,6 +62,15 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 };
+
+const CSP_MARKETING =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';";
+
+const CSP_STUDIO =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:* blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';";
+
+const CSP_CONSOLE =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self';";
 
 function json(data, status = 200, extraHeaders = {}) {
   return Response.json(data, {
@@ -78,6 +117,59 @@ async function authenticateRequest(request, env) {
     role: String(verified.payload.role || 'player'),
     displayName: String(verified.payload.username || verified.payload.displayName || 'Creator'),
   };
+}
+
+/**
+ * Applies route-scoped security & CSP headers and archive MIME types to static asset responses.
+ * @param {Response} response
+ * @param {string} pathname
+ * @returns {Response}
+ */
+function withStaticSecurityHeaders(response, pathname) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(k, v);
+  }
+  if (pathname.startsWith('/editor')) {
+    headers.set('X-Frame-Options', 'SAMEORIGIN');
+    headers.set('Content-Security-Policy', CSP_STUDIO);
+  } else if (pathname.startsWith('/console')) {
+    headers.delete('X-Frame-Options');
+    headers.set('Content-Security-Policy', CSP_CONSOLE);
+  } else {
+    headers.set('X-Frame-Options', 'SAMEORIGIN');
+    headers.set('Content-Security-Policy', CSP_MARKETING);
+  }
+  if (/\.(?:pxz|pxpack|pxa)$/i.test(pathname)) {
+    headers.set('Content-Type', 'application/octet-stream');
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+/**
+ * Resolves clean page routes and SPA fallbacks for Studio (`/editor/*`) and Console (`/console/*`).
+ * @param {string} pathname
+ * @returns {string}
+ */
+function resolveStaticPathname(pathname) {
+  if (pathname === '/') return '/index.html';
+  if (pathname === '/docs') return '/docs.html';
+  if (pathname === '/store') return '/store.html';
+  if (pathname === '/games') return '/games.html';
+  if (pathname === '/creator') return '/creator.html';
+  if (pathname === '/editor' || pathname === '/editor/') return '/editor/index.html';
+  if (pathname.startsWith('/editor/') && !/\.[a-zA-Z0-9]+$/.test(pathname)) {
+    return '/editor/index.html';
+  }
+  if (pathname === '/console' || pathname === '/console/') return '/console/index.html';
+  if (pathname.startsWith('/console/') && !/\.[a-zA-Z0-9]+$/.test(pathname)) {
+    return '/console/index.html';
+  }
+  return pathname;
 }
 
 /**
@@ -134,7 +226,7 @@ export default {
         const user = await authenticateRequest(request, env);
         if (!user) return json({ error: 'Authentication required.' }, 401);
         const row = await env.DB.prepare(
-          'SELECT id, email, username, display_name, role, email_verified, created_at FROM users WHERE id = ? LIMIT 1'
+          'SELECT id, email, username, display_name, studio_name, bio, role, email_verified, created_at FROM users WHERE id = ? LIMIT 1'
         )
           .bind(user.id)
           .first();
@@ -145,11 +237,29 @@ export default {
             email: row.email,
             username: row.username,
             displayName: row.display_name,
+            studioName: row.studio_name || '',
+            bio: row.bio || '',
             role: row.role,
             emailVerified: Boolean(row.email_verified),
             createdAt: row.created_at,
           },
         });
+      }
+      if (pathname === '/api/auth/me' && request.method === 'DELETE') {
+        const user = await authenticateRequest(request, env);
+        if (!user) return json({ error: 'Authentication required.' }, 401);
+        const res = await deleteEdgeAccount(env, user.id, request.headers.get('authorization'));
+        return json(res.body, res.status);
+      }
+      if (pathname === '/api/auth/export' && request.method === 'GET') {
+        const user = await authenticateRequest(request, env);
+        if (!user) return json({ error: 'Authentication required.' }, 401);
+        const res = await exportEdgeUserData(env, user.id);
+        return json(res.body, res.status);
+      }
+      if (pathname === '/api/auth/refresh' && request.method === 'POST') {
+        const res = await refreshEdgeToken(env, request.headers.get('authorization'));
+        return json(res.body, res.status);
       }
       if (pathname === '/api/auth/logout' && request.method === 'POST') {
         const res = await logoutEdgeUser(env, request.headers.get('authorization'));
@@ -170,7 +280,21 @@ export default {
           const res = await loginEdgeUser(env, body);
           return json(res.body, res.status);
         }
-        if (pathname === '/api/auth/forgot-password') {
+        if (pathname === '/api/auth/change-password') {
+          const user = await authenticateRequest(request, env);
+          if (!user) return json({ error: 'Authentication required.' }, 401);
+          const res = await changeEdgePassword(
+            env,
+            user.id,
+            body,
+            request.headers.get('authorization')
+          );
+          return json(res.body, res.status);
+        }
+        if (
+          pathname === '/api/auth/forgot-password' ||
+          pathname === '/api/auth/request-password-reset'
+        ) {
           const res = await requestEdgePasswordReset(env, body);
           return json(res.body, res.status);
         }
@@ -218,7 +342,7 @@ export default {
             payload,
             binary,
           });
-          return json({ item: created }, 201);
+          return json({ item: created, listing: created }, 201);
         } catch (err) {
           return json({ error: err?.message || 'Failed to publish catalog item.' }, 400);
         }
@@ -234,7 +358,12 @@ export default {
     }
 
     // 4. Commerce, Orders, Stripe Webhook & R2 Downloads
-    if (pathname === '/api/orders' && request.method === 'POST') {
+    if (
+      (pathname === '/api/orders' ||
+        pathname === '/api/store/checkout' ||
+        pathname === '/api/store/stripe/create-checkout-session') &&
+      request.method === 'POST'
+    ) {
       if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
       const user = await authenticateRequest(request, env);
       let body = {};
@@ -246,7 +375,7 @@ export default {
       const res = await createCheckoutOrder({
         env,
         user,
-        itemIds: body.itemIds,
+        itemIds: body.itemIds || (body.itemId ? [body.itemId] : []),
         successUrl: body.successUrl || `${url.origin}/store.html?checkout=success`,
         cancelUrl: body.cancelUrl || `${url.origin}/store.html?checkout=cancelled`,
       });
@@ -260,9 +389,26 @@ export default {
       return status ? json(status) : json({ error: 'Order not found.' }, 404);
     }
 
-    if (pathname === '/api/stripe-webhook' && request.method === 'POST') {
+    if (
+      (pathname === '/api/stripe-webhook' || pathname === '/api/store/stripe/webhook') &&
+      request.method === 'POST'
+    ) {
       if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
       const res = await handleStripeWebhook({ request, env });
+      return json(res.body, res.status);
+    }
+
+    if (pathname === '/api/downloads/refresh' && request.method === 'POST') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: 'Invalid JSON body.' }, 400);
+      }
+      const res = await refreshDownloadToken({ env, user, itemId: body.itemId });
       return json(res.body, res.status);
     }
 
@@ -272,7 +418,117 @@ export default {
       return redeemDownloadToken({ env, token: downloadMatch[1] });
     }
 
-    // 4b. Creator Stripe Connect Onboarding & 90% Revenue-Share Payouts
+    // 4b. Creator Portal, Listings, Uploads & Stripe Connect Payouts
+    if (pathname === '/api/creator/dashboard' && request.method === 'GET') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      const dashboard = await getCreatorDashboard(env.DB, user);
+      return json(dashboard);
+    }
+
+    if (pathname === '/api/creator/profile' && request.method === 'PUT') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: 'Invalid JSON body.' }, 400);
+      }
+      const res = await updateEdgeProfile(env, user.id, body);
+      return json(res.body, res.status);
+    }
+
+    if (pathname === '/api/creator/listings' && request.method === 'POST') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: 'Invalid JSON body.' }, 400);
+      }
+      try {
+        const tags = Array.isArray(body.tags)
+          ? body.tags
+          : typeof body.tags === 'string'
+            ? body.tags
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean)
+            : [];
+        const listing = await publishCatalogItem({
+          db: env.DB,
+          cartridgesBucket: env.CARTRIDGES,
+          creator: user,
+          payload: { ...body, tags },
+        });
+        return json({ listing, item: listing }, 201);
+      } catch (err) {
+        return json({ error: err?.message || 'Failed to publish listing.' }, 400);
+      }
+    }
+
+    const creatorListingMatch = pathname.match(/^\/api\/creator\/listings\/([a-zA-Z0-9_-]+)$/);
+    if (creatorListingMatch) {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      if (request.method === 'PUT') {
+        let body = {};
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: 'Invalid JSON body.' }, 400);
+        }
+        const res = await updateCatalogItem({
+          db: env.DB,
+          creatorId: user.id,
+          id: creatorListingMatch[1],
+          patch: body,
+        });
+        return json(res.body, res.status);
+      }
+      if (request.method === 'DELETE') {
+        const res = await deleteCatalogItem({
+          db: env.DB,
+          cartridgesBucket: env.CARTRIDGES,
+          creatorId: user.id,
+          id: creatorListingMatch[1],
+        });
+        return json(res.body, res.status);
+      }
+      return json({ error: 'Method not allowed.' }, 405);
+    }
+
+    if (pathname === '/api/creator/upload' && request.method === 'POST') {
+      if (!env.DB || !env.CARTRIDGES) return json({ error: 'Storage unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      try {
+        const slug = String(searchParams.get('slug') || 'untitled-spritz')
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 64);
+        const title = searchParams.get('title') || slug.replace(/-/g, ' ');
+        const binary = new Uint8Array(await request.arrayBuffer());
+        const listing = await publishCatalogItem({
+          db: env.DB,
+          cartridgesBucket: env.CARTRIDGES,
+          creator: user,
+          payload: { slug, title, type: 'game' },
+          binary,
+        });
+        return json({ listing, item: listing }, 201);
+      } catch (err) {
+        return json({ error: err?.message || 'Upload failed.' }, 400);
+      }
+    }
+
     if (pathname === '/api/creator/payouts' && request.method === 'GET') {
       if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
       const user = await authenticateRequest(request, env);
@@ -343,27 +599,121 @@ export default {
         });
         return json(res.body, res.status, res.headers || {});
       }
+      if (request.method === 'DELETE') {
+        const res = await deleteUserMemoryCard({
+          db: env.DB,
+          bucket: env.MEMORY_CARDS,
+          userId: user.id,
+          cardId: cardMatch[1],
+        });
+        return json(res.body, res.status);
+      }
       return json({ error: 'Method not allowed.' }, 405);
     }
 
-    // 6. Static Assets Fallback (Website + Studio + Console + Pre-rendered SEO pages)
+    // 5b. D1 Cloud Saves (conflict-safe ETag concurrency)
+    const saveSlotMatch = pathname.match(/^\/api\/saves\/([a-zA-Z0-9_-]+)\/([a-zA-Z0-9_-]+)$/);
+    if (saveSlotMatch) {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      const [, gameId, slotId] = saveSlotMatch;
+      if (request.method === 'GET') {
+        const res = await getCloudSave(env.DB, user.id, gameId, slotId);
+        return json(res.body, res.status, res.headers || {});
+      }
+      if (request.method === 'PUT') {
+        let payload = {};
+        try {
+          payload = await request.json();
+        } catch {
+          return json({ error: 'Invalid JSON body.' }, 400);
+        }
+        const res = await putCloudSave({
+          db: env.DB,
+          userId: user.id,
+          gameId,
+          slotId,
+          payload,
+          ifMatch: request.headers.get('if-match'),
+        });
+        return json(res.body, res.status, res.headers || {});
+      }
+      if (request.method === 'DELETE') {
+        const res = await deleteCloudSave(env.DB, user.id, gameId, slotId);
+        return json(res.body, res.status);
+      }
+      return json({ error: 'Method not allowed.' }, 405);
+    }
+
+    const saveListMatch = pathname.match(/^\/api\/saves\/([a-zA-Z0-9_-]+)$/);
+    if (saveListMatch && request.method === 'GET') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      const res = await listCloudSaves(env.DB, user.id, saveListMatch[1]);
+      return json(res.body, res.status);
+    }
+
+    // 5c. Shared Universes, Community Feeds & Daily Challenges
+    if (pathname === '/api/community/universes') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      if (request.method === 'GET') {
+        const universes = await listUniverses(env.DB);
+        return json({ universes });
+      }
+      if (request.method === 'POST') {
+        const user = await authenticateRequest(request, env);
+        if (!user) return json({ error: 'Authentication required.' }, 401);
+        let body = {};
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: 'Invalid JSON body.' }, 400);
+        }
+        const res = await createUniverse(env.DB, user, body);
+        return json(res.body, res.status);
+      }
+      return json({ error: 'Method not allowed.' }, 405);
+    }
+
+    if (pathname === '/api/community/announcements' && request.method === 'GET') {
+      return json({ announcements: listCommunityAnnouncements() });
+    }
+
+    if (pathname === '/api/community/tutorials' && request.method === 'GET') {
+      return json({ tutorials: listCommunityTutorials() });
+    }
+
+    if (pathname === '/api/challenges/daily' && request.method === 'GET') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const challenge = await getDailyChallenge(env.DB);
+      return json(challenge);
+    }
+
+    if (pathname === '/api/challenges/daily/submit' && request.method === 'POST') {
+      if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+      const user = await authenticateRequest(request, env);
+      if (!user) return json({ error: 'Authentication required.' }, 401);
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: 'Invalid JSON body.' }, 400);
+      }
+      const res = await submitDailyChallenge(env.DB, user, body);
+      return json(res.body, res.status);
+    }
+
+    // 6. Static Assets Fallback (Website + Studio + Console + SPA Rewrites + Route-Scoped CSP)
     if (env.ASSETS) {
-      if (pathname === '/') {
-        return env.ASSETS.fetch(new Request(new URL(`/index.html${url.search}`, url), request));
-      }
-      if (pathname === '/docs') {
-        return env.ASSETS.fetch(new Request(new URL(`/docs.html${url.search}`, url), request));
-      }
-      if (pathname === '/store') {
-        return env.ASSETS.fetch(new Request(new URL(`/store.html${url.search}`, url), request));
-      }
-      if (pathname === '/games') {
-        return env.ASSETS.fetch(new Request(new URL(`/games.html${url.search}`, url), request));
-      }
-      if (pathname === '/creator') {
-        return env.ASSETS.fetch(new Request(new URL(`/creator.html${url.search}`, url), request));
-      }
-      return env.ASSETS.fetch(request);
+      const targetPathname = resolveStaticPathname(pathname);
+      const assetReq =
+        targetPathname !== pathname
+          ? new Request(new URL(`${targetPathname}${url.search}`, url), request)
+          : request;
+      const assetRes = await env.ASSETS.fetch(assetReq);
+      return withStaticSecurityHeaders(assetRes, pathname);
     }
 
     return json({ error: 'Not found.' }, 404);
