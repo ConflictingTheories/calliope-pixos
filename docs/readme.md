@@ -14,6 +14,7 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Multiplayer & Live Sessions](creator/MULTIPLAYER_GUIDE.md): Configure `manifest.network`, run `pixospritz-server`, and sync avatars and co-op events.
 - [Desktop Suite & Offline Mode](creator/DESKTOP_AND_OFFLINE.md): Use PixoSpritz Studio + Console Player offline with no account required.
 - [Modding & `.pxpack` Asset Packs](creator/MODDING_AND_PACKS.md): Remix `.pxz` worlds, import `.pxpack` bundles, and publish free games to the Game Gallery.
+- [Creator Economy & Payout Mechanics](creator/CREATOR_ECONOMY.md): 90/10 revenue split, `.pxz`/`.pxpack` publishing, Stripe Checkout/Connect payouts, download tokens, and refunds.
 - [Creator Tutorials](creator/TUTORIALS.md): Step-by-step project walkthroughs from first zone to multiplayer and BYOC avatars.
 - [Creator FAQ](creator/FAQ.md): Licensing, platforms, desktop packaging, and scripting overview.
 - [Core Engine Internals (`core-js`)](internal/CORE_JS_INTERNALS.md): `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.

@@ -228,11 +228,41 @@ export async function runScheduledCleanup(env) {
   return { pruned: true, timestamp: now };
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const { pathname, searchParams } = url;
-    const corsHeaders = buildCorsHeaders(request, env);
+function finalizeEdgeResponse(response, { requestId, method, pathname, startedAt, corsHeaders }) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Request-Id', requestId);
+  if (pathname.startsWith('/api/')) {
+    for (const [k, v] of Object.entries(corsHeaders)) {
+      if (!headers.has(k)) headers.set(k, v);
+    }
+    const durationMs = Math.max(0, Date.now() - startedAt);
+    const logLine = JSON.stringify({
+      level: response.status >= 500 ? 'error' : response.status >= 400 ? 'warn' : 'info',
+      event: 'http_request',
+      requestId,
+      method,
+      path: pathname,
+      status: response.status,
+      durationMs,
+    });
+    if (response.status >= 500) {
+      console.error(logLine);
+    } else if (response.status >= 400) {
+      console.warn(logLine);
+    } else {
+      console.info(logLine);
+    }
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function handleEdgeRequest(request, env, corsHeaders) {
+  const url = new URL(request.url);
+  const { pathname, searchParams } = url;
 
     // 0. CORS Preflight & Edge Rate Limiting for /api/*
     if (pathname.startsWith('/api/') && request.method === 'OPTIONS') {
@@ -790,7 +820,47 @@ export default {
       return withStaticSecurityHeaders(assetRes, pathname);
     }
 
-    return json({ error: 'Not found.' }, 404);
+  return json({ error: 'Not found.' }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const startedAt = Date.now();
+    const requestId =
+      request.headers.get('x-request-id') ||
+      (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `req-${startedAt}`);
+    const corsHeaders = buildCorsHeaders(request, env);
+    const pathname = new URL(request.url).pathname;
+    try {
+      const response = await handleEdgeRequest(request, env, corsHeaders);
+      return finalizeEdgeResponse(response, {
+        requestId,
+        method: request.method,
+        pathname,
+        startedAt,
+        corsHeaders,
+      });
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          event: 'unhandled_exception',
+          requestId,
+          method: request.method,
+          path: pathname,
+          message: err?.message || String(err),
+        })
+      );
+      return finalizeEdgeResponse(json({ error: 'Internal server error.', requestId }, 500), {
+        requestId,
+        method: request.method,
+        pathname,
+        startedAt,
+        corsHeaders,
+      });
+    }
   },
 
   async scheduled(_event, env, ctx) {

@@ -7,6 +7,7 @@ import {
   validateSave,
   validateSprite,
   validateUiTheme,
+  validatePack,
   ISSUE_CODES,
 } from '../src/validator.js';
 import { migrateManifest, listMigrations, LATEST_FORMAT_VERSION } from '../src/migrations/index.js';
@@ -118,6 +119,30 @@ describe('validator (P1-03)', () => {
 
     expect(validateUiTheme({ id: 'retro-gold', name: 'Retro Gold' }).valid).toBe(true);
     expect(validateUiTheme('not-an-object').valid).toBe(false);
+  });
+
+  it('resolves local JSON-Pointer $ref definitions (e.g. pack.schema.json)', () => {
+    const validPack = {
+      format: 'pixopack',
+      formatVersion: '1.0.0',
+      id: 'starter-kit',
+      name: 'Starter Kit',
+      version: '1.0.0',
+      contents: {
+        tilesets: [{ id: 'village', files: ['tilesets/village/tileset.json'] }],
+      },
+    };
+    expect(validatePack(validPack).valid).toBe(true);
+
+    const invalidPack = {
+      ...validPack,
+      contents: {
+        tilesets: [{ id: 'village', files: [] }], // violates minItems: 1 inside #/definitions/entries
+      },
+    };
+    const res = validatePack(invalidPack);
+    expect(res.valid).toBe(false);
+    expect(codes(res)).toContain(ISSUE_CODES.ARRAY_LENGTH);
   });
 
   it('produces no console output (pure)', () => {

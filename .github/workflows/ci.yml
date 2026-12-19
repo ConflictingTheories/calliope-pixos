@@ -20,6 +20,7 @@ jobs:
       # archives directly) pass on a clean checkout.
       - run: npm run build:demos -- --if-missing
       - run: npm run verify
+      - run: npm run test:coverage
       - run: npm run build:catalog
 
   verify-core-c:

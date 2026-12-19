@@ -22,6 +22,7 @@ const DOCS_MAP = [
   ['docs/creator/MULTIPLAYER_GUIDE.md', 'MULTIPLAYER_GUIDE.md'],
   ['docs/creator/DESKTOP_AND_OFFLINE.md', 'DESKTOP_AND_OFFLINE.md'],
   ['docs/creator/MODDING_AND_PACKS.md', 'MODDING_AND_PACKS.md'],
+  ['docs/creator/CREATOR_ECONOMY.md', 'CREATOR_ECONOMY.md'],
   ['docs/creator/TUTORIALS.md', 'TUTORIALS.md'],
   ['docs/creator/FAQ.md', 'FAQ.md'],
   ...tutorialFiles,

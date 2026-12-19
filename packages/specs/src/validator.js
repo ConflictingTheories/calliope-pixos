@@ -33,6 +33,7 @@ import characterSchema from '../formats/character.schema.json' with { type: 'jso
 import characterSchemaDef from '../formats/character-schema.schema.json' with { type: 'json' };
 import uiThemeSchema from '../formats/ui-theme.schema.json' with { type: 'json' };
 import assetSpecSchema from '../formats/asset-spec.schema.json' with { type: 'json' };
+import packSchema from '../formats/pack.schema.json' with { type: 'json' };
 import { DEFAULT_COMPAT_POLICY } from './compat.js';
 
 /** Stable, machine-readable issue codes. */
@@ -126,8 +127,51 @@ function checkType(value, expected, path, issues) {
  * @param {Array} issues - collector
  * @param {object} opts - { allowUnknownFields: boolean }
  */
+/**
+ * Resolves a local JSON-Pointer `$ref` (e.g. `#/definitions/entries` or `#/$defs/foo`)
+ * against the root schema document.
+ * @param {object} rootSchema
+ * @param {string} ref
+ * @returns {object|null}
+ */
+function resolveLocalRef(rootSchema, ref) {
+  if (!rootSchema || typeof ref !== 'string' || !ref.startsWith('#/')) return null;
+  const segments = ref
+    .slice(2)
+    .split('/')
+    .map(s => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+  let current = rootSchema;
+  for (const seg of segments) {
+    if (current && typeof current === 'object' && seg in current) {
+      current = current[seg];
+    } else {
+      return null;
+    }
+  }
+  return current && typeof current === 'object' ? current : null;
+}
+
 function validateNode(value, schema, path, issues, opts) {
   if (!schema || typeof schema !== 'object') return;
+
+  // Local JSON-Pointer $ref resolution (with cycle guard)
+  if (typeof schema.$ref === 'string') {
+    const seen = opts._seenRefs || new Set();
+    if (!seen.has(schema.$ref)) {
+      const target = resolveLocalRef(opts.rootSchema, schema.$ref);
+      if (target) {
+        const nextSeen = new Set(seen);
+        nextSeen.add(schema.$ref);
+        const { $ref: _ignored, ...siblings } = schema;
+        const nextOpts = { ...opts, _seenRefs: nextSeen };
+        validateNode(value, target, path, issues, nextOpts);
+        if (Object.keys(siblings).length > 0) {
+          validateNode(value, siblings, path, issues, nextOpts);
+        }
+        return;
+      }
+    }
+  }
 
   // const
   if ('const' in schema && value !== schema.const) {
@@ -364,7 +408,7 @@ function compile(schema, name, compileOpts = {}) {
       });
       return { valid: false, issues };
     }
-    validateNode(data, schema, '', issues, { ...compileOpts, ...opts });
+    validateNode(data, schema, '', issues, { ...compileOpts, ...opts, rootSchema: schema });
     // P1-02 (decided 2026-10-06): migrate-on-load is the default policy for manifests.
     const defaultPolicy = compileOpts.checkFormatVersion === false ? null : DEFAULT_COMPAT_POLICY;
     const policy = 'compatPolicy' in opts ? opts.compatPolicy : defaultPolicy;
@@ -403,6 +447,9 @@ export const validateUiTheme = compile(uiThemeSchema, 'uiTheme', {
 export const validateAssetSpec = compile(assetSpecSchema, 'assetSpec', {
   checkFormatVersion: false,
 });
+export const validatePack = compile(packSchema, 'pack', {
+  checkFormatVersion: false,
+});
 
 export const schemas = {
   manifest: manifestSchema,
@@ -414,6 +461,7 @@ export const schemas = {
   characterSchema: characterSchemaDef,
   uiTheme: uiThemeSchema,
   assetSpec: assetSpecSchema,
+  pack: packSchema,
 };
 
 export default {
@@ -426,6 +474,7 @@ export default {
   validateCharacterSchema,
   validateUiTheme,
   validateAssetSpec,
+  validatePack,
   schemas,
   ISSUE_CODES,
 };

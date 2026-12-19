@@ -51,8 +51,8 @@
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
   --shadow-lift: 0 20px 48px rgba(0, 0, 0, 0.56);
 
-  /* Typography */
-  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', var(--px-font-sans);
+  /* Typography (local-first system stack; no external font CDN requests under strict CSP) */
+  --font-display: var(--px-font-sans);
   --font-sans: var(--px-font-sans);
   --font-mono: var(--px-font-mono);
 
