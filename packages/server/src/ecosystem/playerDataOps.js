@@ -10,8 +10,12 @@ function httpError(statusCode, message) {
 }
 
 export function buildCloudSaveKey(userId, gameId, slotId) {
-  const cleanGame = String(gameId || '').trim().slice(0, 80);
-  const cleanSlot = String(slotId || '').trim().slice(0, 64);
+  const cleanGame = String(gameId || '')
+    .trim()
+    .slice(0, 80);
+  const cleanSlot = String(slotId || '')
+    .trim()
+    .slice(0, 64);
   if (!cleanGame || !cleanSlot) {
     throw httpError(400, 'Both gameId and slotId are required.');
   }
@@ -187,8 +191,14 @@ export function deleteMemoryCardOp(store, userId, cardId) {
   return { ok: true, deleted: existed };
 }
 
-export function getDailyChallengeOp(store, gameId, utcDate = new Date().toISOString().slice(0, 10)) {
-  const cleanGame = String(gameId || 'default').trim().slice(0, 80);
+export function getDailyChallengeOp(
+  store,
+  gameId,
+  utcDate = new Date().toISOString().slice(0, 10)
+) {
+  const cleanGame = String(gameId || 'default')
+    .trim()
+    .slice(0, 80);
   const cleanDate = String(utcDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
   const challengeId = `daily:${cleanGame}:${cleanDate}`;
   let h = 0x811c9dc5;
@@ -216,7 +226,9 @@ export function getDailyChallengeOp(store, gameId, utcDate = new Date().toISOStr
 export function submitChallengeRunOp(store, userId, input = {}) {
   const user = store.users.get(userId);
   if (!user) throw httpError(404, 'Account not found.');
-  const gameId = String(input.gameId || '').trim().slice(0, 80);
+  const gameId = String(input.gameId || '')
+    .trim()
+    .slice(0, 80);
   if (!gameId) throw httpError(400, 'gameId is required.');
   const score = Number(input.score);
   if (!Number.isFinite(score) || score < 0) {

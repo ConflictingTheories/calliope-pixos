@@ -1,10 +1,11 @@
 {
   "name": "pixospritz-website",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PixoSpritz Website - Marketing and documentation site",
   "type": "module",
   "scripts": {
-    "dev": "node ../server/src/main.js",
+    "dev": "node scripts/assemble-site.mjs && serve -l 3000 dist",
+    "start": "serve -l 3000 dist",
     "build": "node scripts/sync-docs.mjs && node scripts/assemble-site.mjs"
   },
   "files": ["*.html", "assets", "css", "js", "data", "README.md"],

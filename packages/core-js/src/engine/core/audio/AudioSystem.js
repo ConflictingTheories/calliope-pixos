@@ -9,6 +9,7 @@
  */
 
 import { createMachine } from '../stateMachine.js';
+import { emitEngineTelemetry } from '../../utils/telemetry.js';
 
 /**
  * Built-in procedural reverb presets for 2.5D HD environments.
@@ -384,6 +385,10 @@ export default class AudioSystem {
       this.bufferCache.set(url, audioBuffer);
       return audioBuffer;
     } catch (e) {
+      emitEngineTelemetry('AudioSystem', 'audio-load-failed', {
+        url,
+        message: e?.message || String(e),
+      });
       if (this.engine?.debug) console.warn('AudioSystem.loadBuffer failed:', url, e);
       return null;
     }

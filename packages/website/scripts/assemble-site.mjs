@@ -123,6 +123,29 @@ if (existsSync(sharedFontSrc)) {
 // Disable Jekyll processing on GitHub Pages so all static assets serve directly
 writeFileSync(resolve(distDir, '.nojekyll'), '');
 
+// Emit serve.json so `npm run dev:website` / `serve dist` serves index.html at
+// `/`, `/editor/`, and `/console/` without stripping trailing slashes (which would
+// break Vite's relative `./assets/` paths).
+writeFileSync(
+  resolve(distDir, 'serve.json'),
+  `${JSON.stringify(
+    {
+      cleanUrls: false,
+      trailingSlash: true,
+      directoryListing: false,
+      rewrites: [
+        { source: '/', destination: '/index.html' },
+        { source: '/editor', destination: '/editor/index.html' },
+        { source: '/editor/', destination: '/editor/index.html' },
+        { source: '/console', destination: '/console/index.html' },
+        { source: '/console/', destination: '/console/index.html' },
+      ],
+    },
+    null,
+    2
+  )}\n`
+);
+
 // Emit Cloudflare Pages _redirects and _headers so the assembled dist/ is
 // ready to drop straight onto Cloudflare Pages without extra dashboard config.
 const cfRedirects = [

@@ -1,6 +1,6 @@
 {
   "name": "pixospritz-console",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "PixoSpritz Console - Web player for running PixoSpritz games",
   "type": "module",
   "scripts": {

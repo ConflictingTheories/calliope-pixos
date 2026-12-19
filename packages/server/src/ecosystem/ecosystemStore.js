@@ -282,6 +282,25 @@ export class EcosystemStore {
   }
 
   /**
+   * Lightweight, non-sensitive store statistics for the /metrics endpoint.
+   * @returns {{ storage: string, sqliteOpen: boolean, users: number, catalog: number, orders: number, downloadTokens: number, universes: number, cloudSaves: number, memoryCards: number, challengeRuns: number }}
+   */
+  getStorageStats() {
+    return {
+      storage: this.storage,
+      sqliteOpen: Boolean(this._db),
+      users: this.users.size,
+      catalog: this.catalog.size,
+      orders: this.orders.size,
+      downloadTokens: this.downloadTokens.size,
+      universes: this.universes.size,
+      cloudSaves: this.cloudSaves.size,
+      memoryCards: this.memoryCards.size,
+      challengeRuns: this.challengeRuns.size,
+    };
+  }
+
+  /**
    * Closes and cleans up resources.
    */
   close() {

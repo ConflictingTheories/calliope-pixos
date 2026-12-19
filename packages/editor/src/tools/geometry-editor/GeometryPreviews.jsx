@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '@pixospritz/ui';
 import { buildTileTriangles, paintTileTriangles } from '../tileset-editor/tileGeometry.js';
 import { CAMERA_PRESETS, pointInTriangle2D } from './geometryPresets.js';
 

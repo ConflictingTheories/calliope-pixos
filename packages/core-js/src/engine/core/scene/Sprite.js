@@ -8,20 +8,11 @@ import { AABB } from '../../utils/math/collision.js';
 import { Direction } from '@Engine/utils/enums.js';
 import ActionQueue from '../queue/index.js';
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
-import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
-import { degToRad } from '../../utils/math/vector.js';
 import { debug } from '@Engine/utils/debugLogger.js';
-import SpriteLayerStack, { multiplyColors, parseTintColor } from './SpriteLayerStack.js';
-
-const HIGHLIGHT_STYLE_COLORS = Object.freeze({
-  selectable: [0.3, 0.8, 0.3, 0.6],
-  targetable: [0.8, 0.3, 0.3, 0.6],
-  targeted: [1.0, 0.2, 0.2, 0.8],
-  move: [0.3, 0.8, 0.3, 0.5],
-});
-const IDENTITY_COLOR_MULT = Object.freeze([1, 1, 1, 1]);
-const DEFAULT_SILHOUETTE_COLOR = Object.freeze([0.2, 0.6, 1.0, 0.35]);
+import SpriteLayerStack, { parseTintColor } from './SpriteLayerStack.js';
+import { SPEECH_BUBBLE_TEX_COORDS, SPEECH_BUBBLE_VERTICES, drawSpriteFrame } from './spriteDraw.js';
+import { speakSprite, synthesizeSpriteSpeech } from './spriteDialogue.js';
 
 /**
  * Sprite class.
@@ -625,14 +616,7 @@ export default class Sprite extends Loadable {
    * @returns
    */
   getSpeechBubbleTexture() {
-    return [
-      [1.0, 1.0],
-      [0.0, 1.0],
-      [0.0, 0.0],
-      [1.0, 1.0],
-      [0.0, 0.0],
-      [1.0, 0.0],
-    ].flat(3);
+    return SPEECH_BUBBLE_TEX_COORDS;
   }
 
   /**
@@ -640,14 +624,7 @@ export default class Sprite extends Loadable {
    * @returns
    */
   getSpeechBubbleVertices() {
-    return [
-      new Vector(...[2, 0, 4]).toArray(),
-      new Vector(...[0, 0, 4]).toArray(),
-      new Vector(...[0, 0, 2]).toArray(),
-      new Vector(...[2, 0, 4]).toArray(),
-      new Vector(...[0, 0, 2]).toArray(),
-      new Vector(...[2, 0, 2]).toArray(),
-    ].flat(3);
+    return SPEECH_BUBBLE_VERTICES;
   }
 
   /**
@@ -717,306 +694,7 @@ export default class Sprite extends Loadable {
    * @returns
    */
   draw() {
-    if (!this.loaded || this.visible === false || this.removed) return;
-
-    const rm = this.engine.renderManager;
-    const isPickerPass = rm.isPickerPass;
-    const isShadowPass = Boolean(rm.isShadowPass);
-
-    if (
-      isShadowPass &&
-      (this.castShadow === false ||
-        rm.shadowManager?.config?.castFromSprites === false ||
-        rm.shadowManager?.shouldSpritesCastDepthShadow?.() === false)
-    ) {
-      return;
-    }
-
-    // Increment sprite draw counter for debug metrics (skip shadow pass).
-    if (!isShadowPass && rm && rm.debug) {
-      rm.debug.spritesDrawn++;
-    }
-
-    const groundAnchor = this.getGroundAnchorWorldPos();
-
-    // Update light position at sprite ground anchor (skip redundant update during shadow pass)
-    if (!isShadowPass && this.isLit) {
-      rm.lightManager.updateLight(this.lightIndex, [
-        groundAnchor[0],
-        groundAnchor[1],
-        groundAnchor[2] + 0.5,
-      ]);
-    }
-
-    // Render pixel-art VFX ground shadow or grounded contact shadow before drawing the sprite
-    if (!isPickerPass && !isShadowPass && this.castShadow !== false) {
-      if (rm.shadowManager?.isPixelVfxSpriteShadowActive?.()) {
-        rm.shadowManager.drawPixelVfxSpriteShadow(this);
-      } else if (rm.shadowManager?.isContactShadowActive?.()) {
-        rm.shadowManager.drawSpriteContactShadow(this);
-      }
-    }
-
-    rm.mvPushMatrix();
-
-    // Refresh UVs automatically if camera yaw/octant changed since last draw
-    const camDir = rm.camera?.cameraDir || 'N';
-    if (!isShadowPass && this._lastCameraDir !== camDir) {
-      this._lastCameraDir = camDir;
-      if (this.vertexTexBuf) {
-        rm.updateBuffer(this.vertexTexBuf, this.getTexCoords());
-      }
-    }
-
-    // Translate to the canonical world-space ground anchor BEFORE yaw rotation so
-    // billboarding, directional shadow-map passes, pixel-VFX shadows, and VFX hooks
-    // all pivot on the exact same foot position from every camera and sun angle.
-    translate(rm.uModelMat, rm.uModelMat, groundAnchor);
-
-    const camYawDeg =
-      typeof rm.camera?.getEffectiveYawDeg === 'function'
-        ? rm.camera.getEffectiveYawDeg()
-        : (rm.camera?.cameraAngle || 0) * (rm.camera?.cameraVector?.z || 0);
-    const yawDeg =
-      isShadowPass && rm.shadowManager ? rm.shadowManager.getLightYawDeg(camYawDeg) : camYawDeg;
-
-    if (!this.fixed) {
-      rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
-    }
-
-    // Local-space billboard normal: uNormalMatrix already applies the yaw rotation,
-    // so local (0, -0.944, 0.33) rotates to face the camera with a gentle skyward tilt.
-    const gl = this.engine.gl;
-    if (
-      !isPickerPass &&
-      !isShadowPass &&
-      rm.shaderProgram?.aVertexNormal !== -1 &&
-      rm.shaderProgram?.aVertexNormal !== undefined
-    ) {
-      gl.disableVertexAttribArray(rm.shaderProgram.aVertexNormal);
-      gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, 0.0, -0.944, 0.33);
-    }
-
-    // Bind buffers - resolve attribute locations from the active shader (shadow vs picker vs main)
-    const shadowProg = isShadowPass ? rm.effectPrograms?.['shadow'] : null;
-    const pickerProg = isPickerPass ? rm.effectPrograms?.['picker'] : null;
-    const posAttr =
-      shadowProg && shadowProg.aVertexPosition >= 0
-        ? shadowProg.aVertexPosition
-        : pickerProg && pickerProg.aVertexPosition >= 0
-          ? pickerProg.aVertexPosition
-          : rm.shaderProgram.aVertexPosition;
-    const texAttr =
-      shadowProg && shadowProg.aTextureCoord >= 0
-        ? shadowProg.aTextureCoord
-        : pickerProg && pickerProg.aTextureCoord >= 0
-          ? pickerProg.aTextureCoord
-          : rm.shaderProgram.aTextureCoord;
-    rm.bindBuffer(this.vertexPosBuf, posAttr);
-    if (texAttr >= 0) {
-      rm.bindBuffer(this.vertexTexBuf, texAttr);
-    }
-
-    const hasLayers =
-      !isPickerPass && !isShadowPass && this.layerStack && this.layerStack.hasVisibleLayers();
-
-    if (isShadowPass && shadowProg) {
-      this.texture.attach();
-      shadowProg.setMatrixUniforms({
-        sampler: 1.0,
-        alphaCutoff: 0.15,
-      });
-      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-    } else if (isPickerPass) {
-      this.texture.attach();
-      // During picker pass, only set picker shader uniforms
-      rm.effectPrograms['picker'].setMatrixUniforms({
-        sampler: 1.0,
-        id: this.getPickingId(),
-      });
-      gl.depthFunc(gl.LEQUAL);
-      gl.depthMask(true);
-      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-    } else {
-      let baseMultiplier = null;
-      let isColoredPass = false;
-      if (this.isSelected) {
-        isColoredPass = true;
-        baseMultiplier = this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
-      } else {
-        // Check if this sprite is highlighted by script (highlight_units API)
-        let highlightColor = null;
-        const hlUnits = this.zone?._highlightedUnits;
-        if (hlUnits && hlUnits.length && this.id) {
-          const isHighlighted = hlUnits.some(u => {
-            const uid = typeof u === 'string' ? u : u.id || u.unitId;
-            return uid === this.id;
-          });
-          if (isHighlighted) {
-            const style = this.zone._highlightStyle || 'targetable';
-            highlightColor = HIGHLIGHT_STYLE_COLORS[style] || HIGHLIGHT_STYLE_COLORS.targetable;
-          }
-        }
-        if (highlightColor) {
-          isColoredPass = true;
-          baseMultiplier = highlightColor;
-        }
-      }
-
-      if (this._statusTint) {
-        baseMultiplier = baseMultiplier
-          ? multiplyColors(baseMultiplier, this._statusTint)
-          : [...this._statusTint];
-      }
-
-      const spriteRimStrength = this.rimLightStrength ?? 0.25;
-      const spriteRimColor = this.rimLightColor || [0.65, 0.8, 1.0];
-      const hasNormalMap = Boolean(this.normalMap?.loaded && this.normalMap?.texture);
-      const hasEmissiveMap = Boolean(this.emissiveMap?.loaded && this.emissiveMap?.texture);
-      const bindSpriteSurfaceMaps = () => {
-        if (hasNormalMap && rm.shaderProgram?.uUseNormalMap) {
-          gl.activeTexture((gl.TEXTURE0 ?? 33984) + 3);
-          gl.bindTexture(gl.TEXTURE_2D, this.normalMap.texture);
-          if (rm.shaderProgram.uNormalMap) gl.uniform1i(rm.shaderProgram.uNormalMap, 3);
-          gl.uniform1f(rm.shaderProgram.uUseNormalMap, 1.0);
-          if (rm.shaderProgram.uNormalStrength) {
-            gl.uniform1f(rm.shaderProgram.uNormalStrength, this.normalStrength ?? 1.0);
-          }
-        }
-        if (hasEmissiveMap && rm.shaderProgram?.uUseEmissiveMap) {
-          gl.activeTexture((gl.TEXTURE0 ?? 33984) + 4);
-          gl.bindTexture(gl.TEXTURE_2D, this.emissiveMap.texture);
-          if (rm.shaderProgram.uEmissiveMap) gl.uniform1i(rm.shaderProgram.uEmissiveMap, 4);
-          gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 1.0);
-          if (rm.shaderProgram.uEmissiveStrength) {
-            gl.uniform1f(rm.shaderProgram.uEmissiveStrength, this.emissiveStrength ?? 1.0);
-          }
-        }
-        if (hasNormalMap || hasEmissiveMap) {
-          gl.activeTexture(gl.TEXTURE0 ?? 33984);
-        }
-      };
-      const resetSpriteSurfaceMaps = () => {
-        if (hasNormalMap && rm.shaderProgram?.uUseNormalMap) {
-          gl.uniform1f(rm.shaderProgram.uUseNormalMap, 0.0);
-        }
-        if (hasEmissiveMap && rm.shaderProgram?.uUseEmissiveMap) {
-          gl.uniform1f(rm.shaderProgram.uUseEmissiveMap, 0.0);
-        }
-      };
-
-      const [sqX, sqY] = this.getSquashScale();
-      const spriteScale = sqX !== 1 || sqY !== 1 ? [sqX, 1.0, sqY] : undefined;
-      if (!hasLayers) {
-        this.texture.attach();
-        rm.shaderProgram.setMatrixUniforms({
-          id: this.getPickingId(),
-          isSelected: isColoredPass,
-          isBillboard: !this.fixed,
-          receiveShadow: this.receiveShadow !== false,
-          rimLightStrength: spriteRimStrength,
-          rimLightColor: spriteRimColor,
-          depthBias: this.zBias || 0,
-          swayWeight: this.swayWeight || 0,
-          ...(spriteScale ? { scale: spriteScale } : {}),
-          sampler: 1.0,
-          ...(baseMultiplier ? { colorMultiplier: baseMultiplier } : {}),
-        });
-        bindSpriteSurfaceMaps();
-        gl.depthFunc(gl.LEQUAL);
-        gl.depthMask(true);
-        gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-        resetSpriteSurfaceMaps();
-      } else {
-        const relDir = Direction.spriteSequence(this.facing, rm.camera?.cameraDir || 'N');
-        const drawList = this.layerStack.getSortedDrawList(relDir);
-        let firstDrawn = false;
-        gl.depthFunc(gl.LEQUAL);
-        for (const item of drawList) {
-          const tex = item.isBase ? this.texture : item.texture;
-          if (!tex) continue;
-          tex.attach();
-          const layerTint = parseTintColor(item.tint, item.opacity ?? 1);
-          const combined = baseMultiplier ? multiplyColors(baseMultiplier, layerTint) : layerTint;
-          const needsMult =
-            isColoredPass ||
-            combined[0] < 0.996 ||
-            combined[1] < 0.996 ||
-            combined[2] < 0.996 ||
-            combined[3] < 0.996;
-          rm.shaderProgram.setMatrixUniforms({
-            id: this.getPickingId(),
-            isSelected: isColoredPass,
-            isBillboard: !this.fixed,
-            receiveShadow: this.receiveShadow !== false,
-            rimLightStrength: spriteRimStrength,
-            rimLightColor: spriteRimColor,
-            depthBias: this.zBias || 0,
-            swayWeight: this.swayWeight || 0,
-            ...(spriteScale ? { scale: spriteScale } : {}),
-            sampler: 1.0,
-            ...(needsMult
-              ? { colorMultiplier: combined }
-              : { colorMultiplier: IDENTITY_COLOR_MULT }),
-          });
-          gl.depthMask(!firstDrawn);
-          gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-          firstDrawn = true;
-        }
-        gl.depthMask(true);
-      }
-
-      // Occluded silhouette pass: if sprite is hidden behind a tall 3D cliff,
-      // render a subtle translucent silhouette so the player never loses track of units.
-      if (this.showOccludedSilhouette !== false && rm.shaderProgram?.uSilhouettePass) {
-        this.texture.attach();
-        gl.depthFunc(gl.GREATER);
-        gl.depthMask(false);
-        gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
-        if (rm.shaderProgram.uSilhouetteColor) {
-          const silCol = this.silhouetteColor || DEFAULT_SILHOUETTE_COLOR;
-          gl.uniform4fv(rm.shaderProgram.uSilhouetteColor, silCol);
-        }
-        gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-        gl.uniform1f(rm.shaderProgram.uSilhouettePass, 0.0);
-        gl.depthMask(true);
-        gl.depthFunc(gl.LEQUAL);
-      }
-    }
-
-    // Restore default upward normal so subsequent legacy draws never inherit sprite normal
-    if (
-      !isPickerPass &&
-      !isShadowPass &&
-      rm.shaderProgram?.aVertexNormal !== -1 &&
-      rm.shaderProgram?.aVertexNormal !== undefined
-    ) {
-      gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, 0.0, 0.0, 1.0);
-    }
-
-    rm.mvPopMatrix();
-
-    // Draw Speech (skip during picker & shadow passes)
-    if (this.enableSpeech && !isPickerPass && !isShadowPass) {
-      rm.mvPushMatrix();
-
-      // Undo rotation so that speech bubble plane stays anchored over the sprite
-      translate(rm.uModelMat, rm.uModelMat, groundAnchor);
-      rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
-
-      // Bind texture for speech bubble
-      rm.bindBuffer(this.speechVerBuf, rm.shaderProgram.aVertexPosition);
-      rm.bindBuffer(this.speechTexBuf, rm.shaderProgram.aTextureCoord);
-      this.speech.attach();
-
-      // Draw Speech bubble
-      rm.shaderProgram.setMatrixUniforms({ id: this.getPickingId() });
-      this.engine.gl.depthFunc(this.engine.gl.ALWAYS);
-      this.engine.gl.drawArrays(this.engine.gl.TRIANGLES, 0, this.speechVerBuf.numItems);
-      this.engine.gl.depthFunc(this.engine.gl.LESS);
-
-      rm.mvPopMatrix();
-    }
+    drawSpriteFrame(this);
   }
 
   /**
@@ -1475,27 +1153,7 @@ export default class Sprite extends Loadable {
    * @param {*} dialogue
    */
   speak(text, showBubble = false, dialogue = {}) {
-    if (!text && this.speech.clearHud) this.speech.clearHud();
-    else {
-      // speech tts output
-      if (dialogue.speechOutput) {
-        this.speechSynthesis(text);
-        dialogue.speechOutput = false;
-      }
-
-      // dialogue box
-      this.textbox = this.engine.hud.scrollText(this.id + ':> ' + text, true, {
-        portrait: this.portrait ?? false,
-      });
-
-      // speech bubble?
-      if (showBubble && this.speech) {
-        this.speech.scrollText(text, false, {
-          portrait: this.portrait ?? false,
-        });
-        this.speech.loadImage();
-      }
-    }
+    speakSprite(this, text, showBubble, dialogue);
   }
 
   /**
@@ -1508,44 +1166,7 @@ export default class Sprite extends Loadable {
    * @param {number} pitch
    */
   speechSynthesis(text, voice = null, lang = 'en', rate = null, volume = null, pitch = null) {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-    if (!this.voice && typeof SpeechSynthesisUtterance !== 'undefined') {
-      this.voice = new SpeechSynthesisUtterance();
-    }
-    const speech = this.voice;
-    if (!speech) return;
-    const voices = window.speechSynthesis.getVoices?.() ?? [];
-    const langPrefix = String(lang || 'en')
-      .toLowerCase()
-      .split('-')[0];
-    const langVoices = voices.filter(v =>
-      String(v?.lang || '')
-        .toLowerCase()
-        .startsWith(langPrefix)
-    );
-    const pool = langVoices.length > 0 ? langVoices : voices;
-    let resolvedVoice = voice;
-    if (!resolvedVoice && pool.length > 0) {
-      if (this.gender === 'male') {
-        resolvedVoice =
-          pool.find(v => /\b(male|david|daniel|alex|fred|mark|james)\b/i.test(v.name || '')) ||
-          pool[0];
-      } else if (this.gender === 'female') {
-        resolvedVoice =
-          pool.find(v =>
-            /\b(female|samantha|victoria|zira|karen|kate|aria)\b/i.test(v.name || '')
-          ) || pool[0];
-      } else {
-        resolvedVoice = pool[0];
-      }
-    }
-    if (resolvedVoice) speech.voice = resolvedVoice;
-    if (rate) speech.rate = rate;
-    if (volume) speech.volume = volume;
-    if (pitch) speech.pitch = pitch;
-    speech.text = text;
-    speech.lang = lang;
-    window.speechSynthesis.speak(speech);
+    synthesizeSpriteSpeech(this, text, voice, lang, rate, volume, pitch);
   }
 
   /**

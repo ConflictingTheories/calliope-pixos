@@ -19,6 +19,13 @@ import { debug } from '@Engine/utils/debugLogger.js';
  * @type {number}
  */
 const MIN_BOUND_EXTENT = 0.001;
+const _modelScaleScratch = new Vector(1, 1, 1);
+const SPEECH_BUBBLE_TEX_COORDS = Object.freeze([
+  1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+]);
+const SPEECH_BUBBLE_VERTICES = Object.freeze([
+  2, 0, 4, 0, 0, 4, 0, 0, 2, 2, 0, 4, 0, 0, 2, 2, 0, 2,
+]);
 
 /**
  * Resolves the normalized engine scale vector and logical user scale tuple
@@ -426,31 +433,13 @@ export default class ModelObject extends Loadable {
    * Speech Area texture
    * @returns
    */
-  getSpeechBubbleTexture = () => {
-    return [
-      [1.0, 1.0],
-      [0.0, 1.0],
-      [0.0, 0.0],
-      [1.0, 1.0],
-      [0.0, 0.0],
-      [1.0, 0.0],
-    ].flat(3);
-  };
+  getSpeechBubbleTexture = () => SPEECH_BUBBLE_TEX_COORDS;
 
   /**
    * speech bubble position
    * @returns
    */
-  getSpeechBubbleVertices = () => {
-    return [
-      new Vector(...[2, 0, 4]).toArray(),
-      new Vector(...[0, 0, 4]).toArray(),
-      new Vector(...[0, 0, 2]).toArray(),
-      new Vector(...[2, 0, 4]).toArray(),
-      new Vector(...[0, 0, 2]).toArray(),
-      new Vector(...[2, 0, 2]).toArray(),
-    ].flat(3);
-  };
+  getSpeechBubbleVertices = () => SPEECH_BUBBLE_VERTICES;
 
   /**
    * bind texture
@@ -547,11 +536,10 @@ export default class ModelObject extends Loadable {
           }
         }
         if (trs.scale && trs.scale.length === 3) {
-          effScale = new Vector(
-            this.scale.x * trs.scale[0],
-            this.scale.y * trs.scale[1],
-            this.scale.z * trs.scale[2]
-          );
+          _modelScaleScratch.x = this.scale.x * trs.scale[0];
+          _modelScaleScratch.y = this.scale.y * trs.scale[1];
+          _modelScaleScratch.z = this.scale.z * trs.scale[2];
+          effScale = _modelScaleScratch;
         }
       }
 
@@ -1134,12 +1122,14 @@ export default class ModelObject extends Loadable {
   tickOuter = time => {
     if (!this.loaded) return;
     this.updateGLTFAnimation(time);
-    // Sort activities by increasing startTime, then by id
-    this.actionList.sort((a, b) => {
-      let dt = a.startTime - b.startTime;
-      if (!dt) return dt;
-      return a.id > b.id ? 1 : -1;
-    });
+    // Sort activities by increasing startTime, then by id (skip when <= 1 action)
+    if (this.actionList.length > 1) {
+      this.actionList.sort((a, b) => {
+        const dt = a.startTime - b.startTime;
+        if (dt !== 0) return dt;
+        return a.id > b.id ? 1 : -1;
+      });
+    }
     // Run & Queue for Removal when complete
     let toRemove = [];
     this.actionList.forEach(action => {

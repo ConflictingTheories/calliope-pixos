@@ -38,6 +38,7 @@ export default class API {
     this.httpHandler = createEcosystemRouter({
       store: this.ecosystemStore,
       authenticator: this.authenticator,
+      getRuntimeMetrics: () => this.getRuntimeMetrics(),
     });
     this.httpServer = http.createServer(this.httpHandler);
 
@@ -402,19 +403,74 @@ export default class API {
   }
 
   /**
-   * Graceful shutdown
+   * Lightweight runtime counters exposed by the /metrics endpoint.
+   * @returns {{ websocketClients: number, connectedClients: number, zones: number, sessions: number }}
    */
-  shutdown() {
+  getRuntimeMetrics() {
+    return {
+      websocketClients: this.wss?.clients?.size ?? 0,
+      connectedClients: this.clientManager?.clients?.size ?? 0,
+      zones: this.zoneHandler?.zones?.size ?? 0,
+      sessions: this.sessionHandler?.sessions?.size ?? 0,
+    };
+  }
+
+  /**
+   * Graceful shutdown: stop timers, drain WebSocket clients and in-flight HTTP
+   * requests up to `drainTimeoutMs`, then close persistent stores.
+   * @param {{ drainTimeoutMs?: number }} [options]
+   * @returns {Promise<{ drained: boolean }>}
+   */
+  async shutdown({ drainTimeoutMs = 10_000 } = {}) {
     console.info('[API] Shutting down...');
     clearInterval(this.heartbeat);
     this.rateLimiter.destroy();
     this.authenticator.destroy();
     this.clientManager?.destroy?.();
     this.zoneHandler?.destroy?.();
+
+    const wssClosed = new Promise(resolve => {
+      try {
+        this.wss.close(() => resolve());
+      } catch {
+        resolve();
+      }
+    });
+    for (const ws of this.wss?.clients ?? []) {
+      try {
+        ws.close(1001, 'Server shutting down');
+      } catch {
+        ws.terminate?.();
+      }
+    }
+    const httpClosed = new Promise(resolve => {
+      if (!this.httpServer?.listening) return resolve();
+      this.httpServer.close(() => resolve());
+      this.httpServer.closeIdleConnections?.();
+    });
+    const stateStoreClosed = this.stateStore?.destroy?.().catch(() => {}) ?? Promise.resolve();
+
+    let timer = null;
+    const timeout = new Promise(resolve => {
+      timer = setTimeout(() => resolve('timeout'), drainTimeoutMs);
+      timer.unref?.();
+    });
+    const outcome = await Promise.race([
+      Promise.all([wssClosed, httpClosed, stateStoreClosed]).then(() => 'drained'),
+      timeout,
+    ]);
+    clearTimeout(timer);
+
+    if (outcome === 'timeout') {
+      console.warn(`[API] Drain timed out after ${drainTimeoutMs}ms; forcing shutdown.`);
+      for (const ws of this.wss?.clients ?? []) {
+        ws.terminate?.();
+      }
+      this.httpServer?.closeAllConnections?.();
+    }
+
     this.ecosystemStore?.close?.();
-    this.stateStore?.destroy?.().catch(() => {});
-    this.wss.close();
-    this.httpServer?.close?.();
+    return { drained: outcome !== 'timeout' };
   }
 
   /**

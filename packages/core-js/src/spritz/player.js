@@ -10,6 +10,7 @@ import World from '@Engine/core/scene/World.js';
 import Zone from '@Engine/core/scene/Zone.js';
 import JSZip from 'jszip';
 import { debug } from '@Engine/utils/debugLogger.js';
+import { emitEngineTelemetry } from '@Engine/utils/telemetry.js';
 import Resources from '@Engine/utils/resources.js';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { migrateManifest } from 'pixospritz-specs/migrations';
@@ -533,6 +534,9 @@ export default class SpritzPlayer extends DynamicSpritz {
       world?.portalManager?.loadUniverse?.(universeDoc);
       debug('SpritzPlayer', 'Loaded universe.json federation manifest:', universeDoc?.id);
     } catch (err) {
+      emitEngineTelemetry('SpritzPlayer', 'universe-manifest-skipped', {
+        message: err?.message || String(err),
+      });
       debug('SpritzPlayer', 'Optional universe.json skipped:', err?.message);
     }
   };

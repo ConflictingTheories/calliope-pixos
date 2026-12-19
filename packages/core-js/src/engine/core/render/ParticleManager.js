@@ -5,6 +5,8 @@
 
 import { Vector } from '../../utils/math/vector.js';
 
+const _particleScaleScratch = new Vector(1, 1, 1);
+
 /**
  * @typedef {object} ParticleConfig
  * @property {number} [count=8] - Number of particles to emit.
@@ -724,8 +726,15 @@ export default class ParticleManager {
       const alpha = Math.max(0, 1.0 - lifeRatio * lifeRatio) * fadeIn * (p.opacity ?? 1.0);
 
       // Set scale and matrix uniforms with alpha
-      const scaleVec = new Vector(p.size, p.size, p.size);
-      shader.setMatrixUniforms({ scale: scaleVec, color: p.color, alpha: alpha, instanced: false });
+      _particleScaleScratch.x = p.size;
+      _particleScaleScratch.y = p.size;
+      _particleScaleScratch.z = p.size;
+      shader.setMatrixUniforms({
+        scale: _particleScaleScratch,
+        color: p.color,
+        alpha: alpha,
+        instanced: false,
+      });
 
       // Bind buffers and draw
       rm.bindBuffer(this.vertexPosBuf, shader.aVertexPosition);

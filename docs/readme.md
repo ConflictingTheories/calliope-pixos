@@ -34,5 +34,5 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Internal Engineering Docs](internal/README.md): Monorepo architecture, `core-js` internals, Studio architecture, cross-platform parity, and contributor workflows.
 - [Code & Documentation Conventions](CONVENTIONS.md): Module layout, barrel files, JSDoc standards, and service registration conventions.
 - [Cross-Platform Engine Parity (JS / C / ARM)](internal/CROSS_PLATFORM_PARITY.md): Spec alignment between WebGL2 (`packages/core-js`) and native C/OpenGL (`packages/core-c`).
-- [Package Architecture Summary](../packages/SUMMARY.md): Overview of every package in the monorepo.
+- [Package Architecture Summary](./PACKAGES.md): Overview of every package in the monorepo.
 - [Contribution Guide](internal/CONTRIBUTING.md): Workflow, linting, testing, and verification expectations.

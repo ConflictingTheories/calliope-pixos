@@ -91,6 +91,17 @@ describe('PixoSpritz Ecosystem API', () => {
     expect(tutRes.json.tutorials.length).toBeGreaterThanOrEqual(3);
   });
 
+  test('exposes a non-sensitive /metrics summary', async () => {
+    const res = await invokeRoute(router, { url: '/metrics' });
+    expect(res.status).toBe(200);
+    expect(res.json.ok).toBe(true);
+    expect(res.json.uptimeSec).toBeGreaterThanOrEqual(0);
+    expect(res.json.memory.rssBytes).toBeGreaterThan(0);
+    expect(res.json.storage.users).toBeGreaterThanOrEqual(0);
+    expect(res.json.storage.catalog).toBeGreaterThan(0);
+    expect(res.text).not.toMatch(/passwordHash/i);
+  });
+
   test('supports guest checkout with email receipt and verifiable download link', async () => {
     const res = await invokeRoute(router, {
       method: 'POST',

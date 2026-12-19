@@ -14,6 +14,7 @@ import API from './v2/api.js';
 const DEFAULT_PORT = 8080;
 const ACTION_QUEUE_INTERVAL_MS = 100;
 const RETENTION_PRUNE_INTERVAL_MS = 60 * 60 * 1000; // Hourly
+const SHUTDOWN_DRAIN_TIMEOUT_MS = Number(process.env.PIXOS_SHUTDOWN_DRAIN_MS) || 10_000;
 
 const api = new API();
 
@@ -44,14 +45,23 @@ pruneInterval.unref?.();
 
 /**
  * Perform a graceful server shutdown on process termination signals.
+ * Drains HTTP/WebSocket work up to a bounded timeout before exiting.
  * @param {string} signal OS signal name (e.g. `'SIGTERM'`, `'SIGINT'`).
  */
-function handleShutdown(signal) {
+let shuttingDown = false;
+async function handleShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.info(`[PixoSpritz Server] ${signal} received, shutting down...`);
   clearInterval(queueInterval);
   clearInterval(pruneInterval);
-  api.shutdown();
-  process.exit(0);
+  let drained = false;
+  try {
+    ({ drained } = await api.shutdown({ drainTimeoutMs: SHUTDOWN_DRAIN_TIMEOUT_MS }));
+  } catch (err) {
+    console.error('[PixoSpritz Server] Shutdown error:', err?.message || err);
+  }
+  process.exit(drained ? 0 : 1);
 }
 
 process.on('SIGTERM', () => handleShutdown('SIGTERM'));

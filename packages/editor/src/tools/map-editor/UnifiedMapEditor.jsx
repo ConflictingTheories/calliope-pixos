@@ -451,7 +451,7 @@ function UnifiedMapEditor({
   }, []);
 
   const handleRender = useCallback(
-    (gl, projectionMatrix, viewMatrix, camera, showGridFlag, cameraPos) => {
+    (gl, projectionMatrix, viewMatrix, camera, showGridFlag, cameraPos, frameTimeSec) => {
       renderMapGLFrame(
         glStateRef.current,
         gl,
@@ -494,7 +494,8 @@ function UnifiedMapEditor({
           reverbZones: Array.isArray(map?.reverbZones) ? map.reverbZones : [],
           modelMeshCache: pkg.modelMeshCacheRef.current,
           spritePreviewCache: pkg.spritePreviewCacheRef.current,
-        }
+        },
+        frameTimeSec
       );
     },
     [

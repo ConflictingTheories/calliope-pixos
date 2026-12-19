@@ -106,6 +106,17 @@ describe('AtmosphereAndLensPanel presets & color helpers', () => {
 
   it('exposes complete look presets with swatch, atmosphere, and postProcessing', () => {
     expect(ATMOSPHERE_LOOK_PRESETS.length).toBeGreaterThanOrEqual(5);
+    const ids = ATMOSPHERE_LOOK_PRESETS.map(p => p.id);
+    for (const id of [
+      'lantern_dusk',
+      'noir_rain',
+      'golden_hour',
+      'cyber_neon',
+      'candlelit_library',
+      'alpine_mist',
+    ]) {
+      expect(ids).toContain(id);
+    }
     for (const preset of ATMOSPHERE_LOOK_PRESETS) {
       expect(preset.swatch).toBeTruthy();
       expect(Array.isArray(preset.atmosphere.skyAmbient)).toBe(true);

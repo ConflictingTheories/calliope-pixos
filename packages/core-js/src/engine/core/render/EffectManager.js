@@ -12,6 +12,7 @@ import effects, {
 } from '../../shaders/effects/index.js';
 import { linkGlProgram } from './ShaderManager.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
+import { emitEngineTelemetry } from '../../utils/telemetry.js';
 
 const HDR_LINEAR_EFFECTS = new Set(['lightShafts', 'bloom', 'focalShift']);
 
@@ -553,6 +554,10 @@ export default class EffectManager {
       try {
         this.programs[id] = this._compileProgram(id, config);
       } catch (e) {
+        emitEngineTelemetry('EffectManager', 'effect-init-failed', {
+          effectId: id,
+          message: e?.message || String(e),
+        });
         console.error(`Failed to initialize effect "${id}":`, e);
       }
     }
@@ -568,6 +573,10 @@ export default class EffectManager {
         this._bloomPrograms[key] = this._compileProgram(`bloom_${key}`, config);
       } catch (e) {
         this._bloomPrograms[key] = null;
+        emitEngineTelemetry('EffectManager', 'bloom-stage-init-failed', {
+          stage: key,
+          message: e?.message || String(e),
+        });
         console.warn(`Failed to initialize Dual-Kawase bloom stage "${key}":`, e);
       }
     }

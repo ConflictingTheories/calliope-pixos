@@ -39,7 +39,7 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
 /**
  * WebGL3DCanvas - A reusable 3D canvas with camera controls
  *
- * @param {Function} onRender - Render callback (gl, projectionMatrix, viewMatrix, camera, showGrid, cameraPos)
+ * @param {Function} onRender - Render callback (gl, projectionMatrix, viewMatrix, camera, showGrid, cameraPos, frameTimeSec)
  * @param {Function} onInit - Optional callback when WebGL initializes. Receives (gl)
  * @param {Object} initialCamera - Initial camera settings (persisted per tool)
  * @param {Function} onCellClick - Optional callback when a cell is clicked (map editing)
@@ -198,7 +198,7 @@ export default function WebGL3DCanvas({
   // Demand-driven WebGL render scheduler — eliminates continuous 60fps GPU burn
   // on static/hidden tabs while staying responsive at 60fps during interactions.
   const renderRef = useRef(null);
-  renderRef.current = () => {
+  renderRef.current = frameTimeSec => {
     const gl = glRef.current;
     const canvas = canvasRef.current;
     if (!gl || !canvas) return;
@@ -221,7 +221,8 @@ export default function WebGL3DCanvas({
       canvas.height
     );
 
-    if (onRender) onRender(gl, projectionMatrix, viewMatrix, cam, showGrid, cameraPos);
+    if (onRender)
+      onRender(gl, projectionMatrix, viewMatrix, cam, showGrid, cameraPos, frameTimeSec);
   };
 
   useEffect(() => {
@@ -239,14 +240,14 @@ export default function WebGL3DCanvas({
       }
     };
 
-    const drawOnce = () => {
+    const drawOnce = timestamp => {
       animationFrameRef.current = null;
       if (!active || shouldPause()) return;
       const canvas = canvasRef.current;
       if (!canvas) return;
       if (typeof canvas.closest === 'function' && canvas.closest('[hidden]')) return;
       if (canvas.clientWidth > 0 || canvas.width > 0) {
-        renderRef.current?.();
+        renderRef.current?.(Number.isFinite(timestamp) ? timestamp / 1000 : null);
       }
     };
 

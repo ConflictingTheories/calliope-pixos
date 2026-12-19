@@ -3,8 +3,9 @@
  * Release-readiness verification gate: the single local/CI command.
  *
  * Composes, in order (fail fast, named steps):
- *   1. format:check   (prettier)
- *   2. lint budget    (ratcheted warnings, zero errors)
+ *   1. versions      (workspace package versions match the monorepo root)
+ *   2. format:check   (prettier)
+ *   3. lint budget    (ratcheted warnings, zero errors)
  *   3. demos          (ensure demo .pxz archives exist)
  *   4. unit tests     (vitest)
  *   5. ordered build  (scripts/build.mjs)
@@ -57,7 +58,7 @@ function markdownLinkCheck() {
   console.log('[verify] STEP markdown-links');
   const mdFiles = execSync('git ls-files README.md "docs/**/*.md"', { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => f && existsSync(join(root, f)));
+    .filter(f => f && existsSync(join(root, f)));
   const extraMd = [
     ...walkMarkdownFiles(join(root, 'docs')),
     ...walkMarkdownFiles(join(root, 'packages', 'website', 'docs')),
@@ -111,12 +112,10 @@ function secretScan() {
   ];
   const files = execSync('git ls-files', { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => f && f !== 'scripts/verify.mjs')
+    .filter(f => f && f !== 'scripts/verify.mjs')
     .filter(
-      (f) =>
-        !/node_modules|\/dist\/|\/build\/|\.min\.(js|css)|\.png$|\.jpg$|\.mp3$|\.zip$|\.gz$/.test(
-          f
-        )
+      f =>
+        !/node_modules|\/dist\/|\/build\/|\.min\.(js|css)|\.png$|\.jpg$|\.mp3$|\.zip$|\.gz$/.test(f)
     );
   const hits = [];
   for (const f of files) {
@@ -138,6 +137,7 @@ function secretScan() {
   console.log(`[verify] OK secret-scan (${files.length} files)`);
 }
 
+sh('versions', 'node', ['scripts/sync-versions.mjs', '--check']);
 sh('format', 'npm', ['run', 'format:check']);
 sh('lint', 'npm', ['run', 'lint']);
 sh('demos', 'npm', ['run', 'build:demos', '--', '--if-missing']);

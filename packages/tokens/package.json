@@ -1,6 +1,6 @@
 {
   "name": "@pixospritz/tokens",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Shared design system CSS tokens (palette, surfaces, typography, radii, shadows) across Studio, Console, Website, and UI.",
   "exports": {

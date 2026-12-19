@@ -10,7 +10,10 @@ function httpError(statusCode, message) {
   return err;
 }
 
-export function checkoutOp(store, { itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
+export function checkoutOp(
+  store,
+  { itemIds = [], mode = 'guest', userId = null, guestEmail = '' }
+) {
   const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
   if (uniqueIds.length === 0) {
     throw httpError(400, 'At least one store item is required for checkout.');
@@ -27,7 +30,9 @@ export function checkoutOp(store, { itemIds = [], mode = 'guest', userId = null,
   }
 
   const isAccount = mode === 'account' && userId && store.users.has(userId);
-  const cleanGuestEmail = String(guestEmail || '').trim().toLowerCase();
+  const cleanGuestEmail = String(guestEmail || '')
+    .trim()
+    .toLowerCase();
   if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
     throw httpError(
       400,
@@ -136,12 +141,11 @@ export function createPendingStripeOrderOp(
   });
   const isAccount = mode === 'account' && userId && store.users.has(userId);
   const user = isAccount ? store.users.get(userId) : null;
-  const cleanGuestEmail = String(guestEmail || '').trim().toLowerCase();
+  const cleanGuestEmail = String(guestEmail || '')
+    .trim()
+    .toLowerCase();
   if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
-    throw httpError(
-      400,
-      'A valid email address is required for your receipt and download links.'
-    );
+    throw httpError(400, 'A valid email address is required for your receipt and download links.');
   }
   const recipientEmail = isAccount ? user.email : cleanGuestEmail;
   const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);

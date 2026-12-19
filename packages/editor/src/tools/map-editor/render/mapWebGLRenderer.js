@@ -102,6 +102,7 @@ export function initMapGLProgram(state, gl, textureAtlas, onAtlasLoaded) {
  * @param {boolean} showGridFlag
  * @param {number[]|null} cameraPos
  * @param {Record<string, any>} scene
+ * @param {number|null} [frameTimeSec] deterministic frame clock in seconds
  */
 export function renderMapGLFrame(
   state,
@@ -111,7 +112,8 @@ export function renderMapGLFrame(
   camera,
   showGridFlag,
   cameraPos,
-  scene
+  scene,
+  frameTimeSec = null
 ) {
   return renderViewportFrame(
     state,
@@ -122,6 +124,9 @@ export function renderMapGLFrame(
     showGridFlag,
     cameraPos,
     scene,
-    { evaluateAnimation: evaluateGLTFAnimation }
+    {
+      evaluateAnimation: evaluateGLTFAnimation,
+      ...(Number.isFinite(frameTimeSec) ? { frameTimeSec } : {}),
+    }
   );
 }

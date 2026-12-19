@@ -17,7 +17,6 @@ function setVec3(v, x, y, z) {
   return v;
 }
 
-
 /**
  * Easing functions for smooth animations
  */
@@ -242,7 +241,8 @@ export default class CameraEffects {
         break;
       case 'random':
       default:
-        setVec3(this._shakeState.offset,
+        setVec3(
+          this._shakeState.offset,
           (Math.random() * 2 - 1) * currentIntensity,
           (Math.random() * 2 - 1) * currentIntensity,
           0
@@ -547,7 +547,8 @@ export default class CameraEffects {
     const easedProgress = Easing.easeOutElastic(progress);
     const currentIntensity = this._punchState.intensity * (1 - easedProgress);
 
-    return setVec3(this._punchOffset,
+    return setVec3(
+      this._punchOffset,
       this._punchState.direction.x * currentIntensity,
       this._punchState.direction.y * currentIntensity,
       this._punchState.direction.z * currentIntensity

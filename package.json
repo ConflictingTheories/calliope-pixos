@@ -2,9 +2,7 @@
   "name": "pixospritz-monorepo",
   "version": "1.1.0",
   "description": "PixoSpritz - A WebGL-based game engine and editor ecosystem",
-  "workspaces": [
-    "packages/*"
-  ],
+  "workspaces": ["packages/*"],
   "private": true,
   "scripts": {
     "clean": "rimraf packages/*/dist packages/*/build",
@@ -26,7 +24,7 @@
     "dev": "npm run dev:editor",
     "dev:editor": "npm run dev -w pixospritz-editor",
     "dev:console": "npm run dev -w pixospritz-console",
-    "dev:website": "npm run start:server",
+    "dev:website": "npm run dev -w pixospritz-website",
     "start": "npm run start:server",
     "start:server": "npm run start -w pixospritz-server",
     "start:local-ai": "node tools/local-ai/local-ai-server.mjs",
@@ -35,6 +33,7 @@
     "lint:fix": "eslint . --fix && prettier --write '**/*.{js,jsx,ts,tsx,json,md}'",
     "format": "prettier --write '**/*.{js,jsx,ts,tsx,json,md}'",
     "format:check": "prettier --check '**/*.{js,jsx,ts,tsx,json,md}'",
+    "sync-versions": "node scripts/sync-versions.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
