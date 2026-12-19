@@ -31,8 +31,8 @@ import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
 import {
   UnifiedWebGLRenderer,
-  buildInstancedSpriteBuffer,
-  drawInstancedSprites,
+  buildSpriteInstanceData,
+  INSTANCED_SPRITE_QUAD,
 } from './UnifiedWebGLRenderer.js';
 
 // Shader imports
@@ -268,6 +268,7 @@ export default class RenderManager {
       this._onContextRestored = () => {
         this.stats.trackContextRestored();
         this.contextLifecycle.send({ type: 'CONTEXT_RESTORED' });
+        this.rehydrateContext();
       };
       gl.canvas.addEventListener('webglcontextlost', this._onContextLost);
       gl.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
@@ -876,36 +877,155 @@ export default class RenderManager {
   };
 
   /**
-   * Builds a WebGL2 instanced sprite batch using the unified VAO pipeline.
-   * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number }>} instances
+   * Builds the CPU-side instance data for a batched sprite draw. The GL
+   * resources are shared and persistent (see `drawSpriteBatch`), so creating a
+   * batch never touches the GPU.
+   * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number, cx?: number, cz?: number, w?: number, h?: number, uLeft?: number, uRight?: number, vBottom?: number, vTop?: number }>} instances
+   * @returns {{ transformData: Float32Array, uvData: Float32Array, instanceCount: number, vertexCount: number }|null}
    */
   createSpriteBatch = instances => {
-    const gl = this.engine?.gl;
-    if (!gl || !this.shaderProgram || typeof gl.createVertexArray !== 'function') return null;
-    return buildInstancedSpriteBuffer(gl, this.shaderProgram, instances);
+    if (!this.engine?.gl) return null;
+    const { transformData, uvData, instanceCount } = buildSpriteInstanceData(instances);
+    return { transformData, uvData, instanceCount, vertexCount: 6 };
   };
 
   /**
-   * Draws a WebGL2 instanced sprite batch using `gl.drawArraysInstanced`.
-   * @param {{ vao: WebGLVertexArrayObject, vertexCount: number, instanceCount: number }} batch
-   * @param {Record<string, any>} [uniforms]
+   * Ensures the shared instanced sprite VAO/buffers exist with at least the
+   * requested instance capacity. One VAO is reused by every batch in a frame.
+   * @param {number} needed - Required instance capacity.
+   * @returns {{ vao: WebGLVertexArrayObject, quadBuffer: WebGLBuffer, transformBuffer: WebGLBuffer, uvBuffer: WebGLBuffer, capacity: number }|null}
    */
-  drawSpriteBatch = (batch, uniforms = {}) => {
+  ensureSpriteBatchResources = needed => {
     const gl = this.engine?.gl;
-    if (!gl || !this.shaderProgram || !batch) return;
-    drawInstancedSprites(
-      gl,
-      this.shaderProgram,
-      batch.vao,
-      batch.vertexCount,
-      batch.instanceCount,
-      {
-        uProjectionMatrix: this.uProjMat,
-        uViewMatrix: this.camera?.uViewMat,
-        uModelMatrix: this.uModelMat,
-        ...uniforms,
+    const program = this.shaderProgram;
+    if (!gl || !program || typeof gl.createVertexArray !== 'function') return null;
+
+    if (this._spriteBatch && this._spriteBatch.capacity >= needed) return this._spriteBatch;
+
+    this.disposeSpriteBatchResources?.();
+
+    const capacity = Math.max(16, 1 << Math.ceil(Math.log2(Math.max(1, needed))));
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+
+    const quadBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, INSTANCED_SPRITE_QUAD, gl.STATIC_DRAW);
+    const posLoc = program.aVertexPosition;
+    if (posLoc >= 0) {
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 12, 0);
+    }
+
+    const transformBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, transformBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, capacity * 16 * 4, gl.DYNAMIC_DRAW);
+    const baseLoc = program.aInstanceMatrix;
+    for (let col = 0; col < 4; col += 1) {
+      const loc = baseLoc >= 0 ? baseLoc + col : -1;
+      if (loc >= 0) {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 64, col * 16);
+        gl.vertexAttribDivisor(loc, 1);
       }
-    );
+    }
+
+    const uvBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, capacity * 4 * 4, gl.DYNAMIC_DRAW);
+    const uvLoc = program.aInstanceUV;
+    if (uvLoc >= 0) {
+      gl.enableVertexAttribArray(uvLoc);
+      gl.vertexAttribPointer(uvLoc, 4, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribDivisor(uvLoc, 1);
+    }
+
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+    this._spriteBatch = { vao, quadBuffer, transformBuffer, uvBuffer, capacity };
+    return this._spriteBatch;
+  };
+
+  /**
+   * Releases the shared instanced sprite VAO/buffers.
+   * @returns {void}
+   */
+  disposeSpriteBatchResources = () => {
+    const gl = this.engine?.gl;
+    const res = this._spriteBatch;
+    this._spriteBatch = null;
+    if (!gl || !res) return;
+    if (typeof gl.deleteVertexArray === 'function' && res.vao) gl.deleteVertexArray(res.vao);
+    if (typeof gl.deleteBuffer === 'function') {
+      if (res.quadBuffer) gl.deleteBuffer(res.quadBuffer);
+      if (res.transformBuffer) gl.deleteBuffer(res.transformBuffer);
+      if (res.uvBuffer) gl.deleteBuffer(res.uvBuffer);
+    }
+  };
+
+  /**
+   * Draws a sprite batch built by `createSpriteBatch` with one shared uniform
+   * setup, one texture bind, and two instanced draw calls (main + occluded
+   * silhouette). Leaves no instancing state behind.
+   * @param {{ transformData: Float32Array, uvData: Float32Array, instanceCount: number, vertexCount?: number }|null} batch
+   * @param {object|null} [texture] - Texture to bind for the whole batch.
+   * @returns {boolean} Whether the batch was drawn.
+   */
+  drawSpriteBatch = (batch, texture = null) => {
+    const gl = this.engine?.gl;
+    const program = this.shaderProgram;
+    if (
+      !gl ||
+      !program ||
+      !batch ||
+      !batch.instanceCount ||
+      typeof gl.drawArraysInstanced !== 'function' ||
+      !(program.aInstanceMatrix >= 0)
+    ) {
+      return false;
+    }
+
+    const res = this.ensureSpriteBatchResources(batch.instanceCount);
+    if (!res) return false;
+
+    texture?.attach?.();
+
+    // Full shared uniform state once per batch (also uploads lights/shadows
+    // once per frame). Per-instance transforms come from the instanced attributes.
+    program.setMatrixUniforms({
+      id: [0, 0, 0, 1],
+      isSelected: false,
+      sampler: 1.0,
+      colorMultiplier: [1, 1, 1, 1],
+    });
+    if (program.uUseInstancing) gl.uniform1f(program.uUseInstancing, 1.0);
+
+    gl.bindVertexArray(res.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, res.transformBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.transformData);
+    gl.bindBuffer(gl.ARRAY_BUFFER, res.uvBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.uvData);
+
+    const vertexCount = batch.vertexCount || 6;
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, vertexCount, batch.instanceCount);
+
+    // Match the per-sprite occluded-silhouette pass.
+    if (program.uSilhouettePass) {
+      gl.uniform1f(program.uSilhouettePass, 1.0);
+      gl.depthFunc(gl.GREATER);
+      gl.depthMask(false);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, vertexCount, batch.instanceCount);
+      gl.uniform1f(program.uSilhouettePass, 0.0);
+      gl.depthMask(true);
+      gl.depthFunc(gl.LEQUAL);
+    }
+
+    gl.bindVertexArray(null);
+    if (program.uUseInstancing) gl.uniform1f(program.uUseInstancing, 0.0);
+    return true;
   };
 
   /**
@@ -1201,6 +1321,72 @@ export default class RenderManager {
   };
 
   /**
+   * Re-initializes WebGL shaders/FBOs and re-uploads textures, chunk VAOs/VBOs,
+   * and sprite buffers after a `webglcontextrestored` event so the scene never
+   * remains black-screened after a GPU reset or mobile tab suspension.
+   * @returns {{ ok: boolean, texturesRehydrated: number, zonesRebuilt: number }}
+   */
+  rehydrateContext = () => {
+    const gl = this.engine?.gl;
+    if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) {
+      return { ok: false, texturesRehydrated: 0, zonesRebuilt: 0 };
+    }
+
+    if (this.transitionManager) {
+      this.transitionManager.transitionGL = {};
+    }
+    this.effectPrograms = {};
+    this.init();
+
+    let texturesRehydrated = 0;
+    const seenTextures = new Set();
+    const tryRehydrateTex = tex => {
+      if (!tex || seenTextures.has(tex)) return;
+      seenTextures.add(tex);
+      if (typeof tex.rehydrate === 'function' && tex.rehydrate()) {
+        texturesRehydrated++;
+      }
+    };
+
+    const rmCache = this.engine?.resourceManager?.textureCache;
+    if (rmCache && typeof rmCache.values === 'function') {
+      for (const tex of rmCache.values()) tryRehydrateTex(tex);
+    }
+
+    let zonesRebuilt = 0;
+    const world = this.engine?.spritz?.world;
+    const zones = new Set(world?.zoneList || []);
+    if (world?.currentZone) zones.add(world.currentZone);
+
+    for (const zone of zones) {
+      if (!zone) continue;
+      if (zone.tileset?.texture) tryRehydrateTex(zone.tileset.texture);
+      if (Array.isArray(zone.chunks)) {
+        for (const chunk of zone.chunks) {
+          if (chunk?._vaoCache) chunk._vaoCache.clear();
+        }
+      }
+      if (typeof zone.rebuildMeshes === 'function') {
+        zone.rebuildMeshes();
+        zonesRebuilt++;
+      } else if (typeof zone.buildChunks === 'function') {
+        zone.buildChunks();
+        zonesRebuilt++;
+      }
+      for (const sp of zone.spriteList || []) {
+        if (sp?._vaoCache) sp._vaoCache.clear();
+        tryRehydrateTex(sp?.texture);
+      }
+    }
+
+    this.engine?._callbackManager?.emit?.('renderer:context-restored', {
+      texturesRehydrated,
+      zonesRebuilt,
+    });
+    return { ok: true, texturesRehydrated, zonesRebuilt };
+  };
+
+  /**
    * Releases all GPU framebuffers, textures, buffers, and programs owned by RenderManager.
    * @returns {void}
    */
@@ -1220,6 +1406,7 @@ export default class RenderManager {
 
     this.particleManager?.dispose?.();
     this.decalManager?.dispose?.();
+    this.disposeSpriteBatchResources();
     this.effectManager?.dispose?.();
     this.debugOverlay?.dispose?.();
     this.skyboxManager?.dispose?.();

@@ -853,6 +853,10 @@ export default class GLEngine {
       this.renderManager.camera?.updateRig?.(rawDelta);
     }
 
+    // Advance smooth remote avatar interpolation & local prediction reconciliation
+    this.spritz?.world?.networkAvatarManager?.tickInterpolation?.(timestamp);
+    this.networkManager?.tickReconciliation?.(this.timer.deltaTime);
+
     // Core render loop (actually render scene to screen)
     const gl = this.renderManager.engine.gl;
 

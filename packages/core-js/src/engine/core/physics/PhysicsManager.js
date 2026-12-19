@@ -63,7 +63,7 @@ export default class PhysicsManager {
   /**
    * @param {GLEngine} engine - Engine.
    */
-  constructor(engine) {
+  constructor(engine, opts = {}) {
     this.engine = engine;
     this.bodies = [];
     this.staticBodies = [];
@@ -73,8 +73,13 @@ export default class PhysicsManager {
     this.triggerVolumes = new Map();
     /** @type {Map<string, Set<object>>} */
     this._triggerOccupancy = new Map();
-    /** @type {SpatialHash} */
-    this.spatialHash = new SpatialHash(32); // 32px cells
+    const cellSize = opts.cellSize ?? 4;
+    /** @type {SpatialHash} Persistent hash for static geometry (never rebuilt per tick) */
+    this.staticSpatialHash = new SpatialHash(cellSize);
+    /** @type {SpatialHash} Per-tick hash for dynamic bodies */
+    this.dynamicSpatialHash = new SpatialHash(cellSize);
+    /** @type {SpatialHash} Legacy alias pointing to dynamicSpatialHash */
+    this.spatialHash = this.dynamicSpatialHash;
     /** @type {Map<Object, Set<Object>>} */
     this.currentCollisions = new Map(); // Track ongoing collisions for events
     /** @type {FixedStepper} */
@@ -110,7 +115,7 @@ export default class PhysicsManager {
       if (body.collisionLayer === undefined) body.collisionLayer = layer;
       if (body.collisionMask === undefined) body.collisionMask = mask;
       body.isTrigger = body.isTrigger || false;
-      this.spatialHash.insert(body);
+      this.dynamicSpatialHash.insert(body);
     }
   }
 
@@ -120,7 +125,7 @@ export default class PhysicsManager {
    */
   removeBody(body) {
     this.bodies = this.bodies.filter(b => b !== body);
-    this.spatialHash.remove(body);
+    this.dynamicSpatialHash.remove(body);
     this.currentCollisions.delete(body);
     for (const occupants of this._triggerOccupancy.values()) {
       occupants.delete(body);
@@ -139,7 +144,7 @@ export default class PhysicsManager {
       body.collisionLayer = layer;
       body.collisionMask = mask;
       body.isTrigger = body.isTrigger || false;
-      this.spatialHash.insert(body);
+      this.staticSpatialHash.insert(body);
     }
   }
 
@@ -149,8 +154,18 @@ export default class PhysicsManager {
    */
   removeStaticBody(body) {
     this.staticBodies = this.staticBodies.filter(b => b !== body);
-    this.spatialHash.remove(body);
+    this.staticSpatialHash.remove(body);
     this.currentCollisions.delete(body);
+  }
+
+  /**
+   * Rebuilds the static spatial hash (call only if static bodies mutated externally).
+   */
+  rebuildStaticHash() {
+    this.staticSpatialHash.clear();
+    for (let i = 0; i < this.staticBodies.length; i++) {
+      this.staticSpatialHash.insert(this.staticBodies[i]);
+    }
   }
 
   /**
@@ -183,7 +198,7 @@ export default class PhysicsManager {
   removeMovingPlatform(platform) {
     this.movingPlatforms = this.movingPlatforms.filter(p => p !== platform);
     this.staticBodies = this.staticBodies.filter(b => b !== platform);
-    this.spatialHash.remove(platform);
+    this.staticSpatialHash.remove(platform);
   }
 
   /**
@@ -278,7 +293,8 @@ export default class PhysicsManager {
     this.movingPlatforms = [];
     this.triggerVolumes.clear();
     this._triggerOccupancy.clear();
-    this.spatialHash.clear();
+    this.staticSpatialHash.clear();
+    this.dynamicSpatialHash.clear();
     this.currentCollisions.clear();
   }
 
@@ -341,6 +357,9 @@ export default class PhysicsManager {
       }
 
       if (!prevAABB || (moveX === 0 && moveY === 0 && moveZ === 0)) continue;
+
+      // Incrementally update only this moved platform in the persistent static hash
+      this.staticSpatialHash.insert(plat);
 
       // Carry dynamic bodies standing on top of this platform
       const axis = plat.oneWayAxis || 'z';
@@ -523,14 +542,59 @@ export default class PhysicsManager {
    * Updates the physics simulation.
    * @param {number} deltaTime - Time since last update in seconds.
    */
+  /**
+   * Swept AABB Time-Of-Impact test (slab method) preventing fast bodies from tunneling.
+   * Returns `{ toi, axis, sign }` with `toi` in `[0, 1]` or `null` if no swept hit occurs.
+   * @private
+   */
+  _sweptAABBTOI(aabb, dx, dy, dz, otherAABB) {
+    const EPS = 1e-9;
+    let tEnter = 0;
+    let tExit = 1;
+    let hitAxis = -1;
+    let hitSign = 0;
+
+    const axes = [
+      [aabb.min.x, aabb.max.x, otherAABB.min.x, otherAABB.max.x, dx],
+      [aabb.min.y, aabb.max.y, otherAABB.min.y, otherAABB.max.y, dy],
+      [aabb.min.z, aabb.max.z, otherAABB.min.z, otherAABB.max.z, dz],
+    ];
+
+    for (let i = 0; i < 3; i++) {
+      const [aMin, aMax, bMin, bMax, d] = axes[i];
+      if (Math.abs(d) < EPS) {
+        if (aMax <= bMin || aMin >= bMax) return null;
+      } else {
+        let t1 = (bMin - aMax) / d;
+        let t2 = (bMax - aMin) / d;
+        let sign = -1;
+        if (d < 0) {
+          const tmp = t1;
+          t1 = t2;
+          t2 = tmp;
+          sign = 1;
+        }
+        if (t1 > tEnter) {
+          tEnter = t1;
+          hitAxis = i;
+          hitSign = sign;
+        }
+        if (t2 < tExit) tExit = t2;
+        if (tEnter > tExit || tExit < 0 || tEnter > 1) return null;
+      }
+    }
+    if (hitAxis === -1 || tEnter < 0 || tEnter > 1) return null;
+    return { toi: tEnter, axis: hitAxis, sign: hitSign };
+  }
+
   update(deltaTime) {
     // 1. Advance moving platforms & carry standing bodies
     this._updateMovingPlatforms(deltaTime);
 
-    // 2. Rebuild spatial hash
-    this.spatialHash.clear();
-    for (const body of [...this.bodies, ...this.staticBodies]) {
-      this.spatialHash.insert(body);
+    // 2. Rebuild dynamic spatial hash only (staticSpatialHash stays persistent)
+    this.dynamicSpatialHash.clear();
+    for (let i = 0; i < this.bodies.length; i++) {
+      this.dynamicSpatialHash.insert(this.bodies[i]);
     }
 
     // Track collisions for event system
@@ -554,15 +618,99 @@ export default class PhysicsManager {
         }
       }
 
-      // Integration (simple Euler)
+      // Integration with Swept AABB Continuous Collision Detection (CCD) for fast bodies
+      const ccdHits = [];
       if (body.velocity) {
-        position.x += body.velocity.x * deltaTime;
-        position.y += body.velocity.y * deltaTime;
-        position.z += body.velocity.z * deltaTime;
+        const dx = body.velocity.x * deltaTime;
+        const dy = body.velocity.y * deltaTime;
+        const dz = body.velocity.z * deltaTime;
+        const disp = Math.hypot(dx, dy, dz);
+        const minExtent = prevAABB
+          ? Math.max(
+              0.05,
+              Math.min(
+                prevAABB.max.x - prevAABB.min.x,
+                prevAABB.max.y - prevAABB.min.y,
+                Math.max(0.05, prevAABB.max.z - prevAABB.min.z)
+              )
+            )
+          : 1;
+        const useCcd = Boolean(prevAABB && disp > 1e-6 && (body.ccd || disp > minExtent * 0.5));
+
+        if (useCcd && !body.isTrigger && body.blocking !== false && body.contactMode !== 'none') {
+          const sweptBox = new AABB(
+            new Vector(
+              Math.min(prevAABB.min.x, prevAABB.min.x + dx),
+              Math.min(prevAABB.min.y, prevAABB.min.y + dy),
+              Math.min(prevAABB.min.z, prevAABB.min.z + dz)
+            ),
+            new Vector(
+              Math.max(prevAABB.max.x, prevAABB.max.x + dx),
+              Math.max(prevAABB.max.y, prevAABB.max.y + dy),
+              Math.max(prevAABB.max.z, prevAABB.max.z + dz)
+            )
+          );
+          const sweptCandidates = new Set();
+          this.staticSpatialHash.queryAABB(sweptBox, sweptCandidates, body);
+          this.dynamicSpatialHash.queryAABB(sweptBox, sweptCandidates, body);
+
+          const layerA = body.collisionLayer ?? CollisionMask.Layers.DEFAULT;
+          const maskA = body.collisionMask ?? CollisionMask.Layers.ALL;
+          let earliest = null;
+          let earliestOther = null;
+
+          for (const other of sweptCandidates) {
+            if (
+              !other.getAABB ||
+              other.isTrigger ||
+              other.blocking === false ||
+              other.contactMode === 'none'
+            ) {
+              continue;
+            }
+            const layerB = other.collisionLayer ?? CollisionMask.Layers.DEFAULT;
+            const maskB = other.collisionMask ?? CollisionMask.Layers.ALL;
+            if (!CollisionMask.shouldCollide(layerA, maskA, layerB, maskB)) continue;
+            const otherAABB = other.getAABB();
+            if (!otherAABB) continue;
+            if (other.isOneWay) {
+              const axis = other.oneWayAxis || 'z';
+              const velAxis = body.velocity[axis];
+              const prevBottom = axis === 'y' ? prevMinY : prevMinZ;
+              const ledgeTop = axis === 'y' ? otherAABB.max.y : otherAABB.max.z;
+              if (velAxis > 0 || prevBottom < ledgeTop - 0.05) continue;
+            }
+            const hit = this._sweptAABBTOI(prevAABB, dx, dy, dz, otherAABB);
+            if (hit && (!earliest || hit.toi < earliest.toi)) {
+              earliest = hit;
+              earliestOther = other;
+            }
+          }
+
+          if (earliest) {
+            const safeToi = Math.max(0, earliest.toi - 1e-4);
+            position.x += dx * safeToi;
+            position.y += dy * safeToi;
+            position.z += dz * safeToi;
+            if (earliest.axis === 0) body.velocity.x = 0;
+            else if (earliest.axis === 1) body.velocity.y = 0;
+            else if (earliest.axis === 2) body.velocity.z = 0;
+            if (earliestOther) ccdHits.push(earliestOther);
+          } else {
+            position.x += dx;
+            position.y += dy;
+            position.z += dz;
+          }
+        } else {
+          position.x += dx;
+          position.y += dy;
+          position.z += dz;
+        }
       }
 
       // Collision detection and resolution
       const collisions = this._detectCollisions(body);
+      for (let i = 0; i < ccdHits.length; i++) collisions.add(ccdHits[i]);
       newCollisions.set(body, collisions);
 
       // Resolve collisions
@@ -577,7 +725,7 @@ export default class PhysicsManager {
   }
 
   /**
-   * Detects collisions for a body using spatial hashing.
+   * Detects collisions for a body using both persistent static and dynamic spatial hashes.
    * @private
    * @param {PhysicsBody} body - Body.
    * @returns {Set}
@@ -589,7 +737,9 @@ export default class PhysicsManager {
     if (!aabb) return new Set();
 
     const collisions = new Set();
-    const candidates = this.spatialHash.getPotentialCollisions(body);
+    const candidates = new Set();
+    this.staticSpatialHash.queryAABB(aabb, candidates, body);
+    this.dynamicSpatialHash.queryAABB(aabb, candidates, body);
 
     for (const other of candidates) {
       if (!other.getAABB) continue;
@@ -783,15 +933,19 @@ export default class PhysicsManager {
    * @param {*} direction - Direction.
    * @returns {*|null}
    */
-  raycast(origin, direction) {
+  raycast(origin, direction, maxDistance = Infinity) {
     let closestHit = null;
-    let minDistance = Infinity;
+    let minDistance = Number.isFinite(maxDistance) ? maxDistance : Infinity;
 
-    const allBodies = [...this.staticBodies, ...this.bodies];
+    // Broad-phase DDA traversal over persistent static + dynamic spatial hashes
+    const candidates = new Set();
+    this.staticSpatialHash.queryRay(origin, direction, minDistance, candidates);
+    this.dynamicSpatialHash.queryRay(origin, direction, minDistance, candidates);
 
-    for (const body of allBodies) {
+    for (const body of candidates) {
       if (!body.getAABB) continue;
       const aabb = body.getAABB();
+      if (!aabb) continue;
       const distance = this._intersectRayAABB(origin, direction, aabb);
 
       if (distance !== null && distance < minDistance) {

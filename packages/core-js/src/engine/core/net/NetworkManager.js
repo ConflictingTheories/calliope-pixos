@@ -30,6 +30,20 @@ export default class NetworkManager {
     this.authority = 'server'; // Default to server authority, can be overridden by manifest
     /** @type {string|null} */
     this.zoneId = null;
+    /** @type {{ enabled: boolean, baseDelayMs: number, maxDelayMs: number, maxAttempts: number }} */
+    this.reconnectConfig = { enabled: true, baseDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 8 };
+    this._reconnectAttempts = 0;
+    this._reconnectTimer = null;
+    this._intentionalDisconnect = false;
+    this._lastUrl = null;
+    this._lastConnectOptions = null;
+    /** @type {string|null} Session resume token supplied by server */
+    this._resumeToken = null;
+    /** @type {Array<{ seq: number, x: number, y: number, z: number, ts: number }>} Client-side prediction input buffer */
+    this._pendingInputs = [];
+    this._inputSeq = 0;
+    /** @type {{ targetX: number, targetY: number, targetZ: number, remainingMs: number, durationMs: number }|null} */
+    this._reconcileBlend = null;
     this.setAuthorityFromManifest();
   }
 
@@ -91,6 +105,13 @@ export default class NetworkManager {
     if (this.ws) {
       this.disconnect();
     }
+    this._intentionalDisconnect = false;
+    this._lastUrl = url;
+    this._lastConnectOptions = options;
+    if (this._reconnectTimer) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+    }
 
     try {
       this.ws = new WebSocket(url);
@@ -111,9 +132,22 @@ export default class NetworkManager {
         }
       };
       this.ws.onopen = () => {
+        const wasReconnecting = this._reconnectAttempts > 0;
+        this._reconnectAttempts = 0;
         debug('NetworkManager', 'WebSocket connection established');
-        this.engine?.eventSystem?.emit?.('net:connected', { url });
-        dispatchEngineEvent(this.engine, 'pixos:net-connected', { url });
+        if (wasReconnecting && (this._resumeToken || this.clientId)) {
+          this.send('reconnect', {
+            clientId: this.clientId,
+            resumeToken: this._resumeToken,
+            zoneId: this.zoneId,
+          });
+          if (this.zoneId) this.joinZone(this.zoneId);
+        }
+        this.engine?.eventSystem?.emit?.('net:connected', { url, reconnected: wasReconnecting });
+        dispatchEngineEvent(this.engine, 'pixos:net-connected', {
+          url,
+          reconnected: wasReconnecting,
+        });
         finish();
       };
 
@@ -129,6 +163,9 @@ export default class NetworkManager {
         this.engine?.eventSystem?.emit?.('net:disconnected', { url });
         dispatchEngineEvent(this.engine, 'pixos:net-disconnected', { url });
         finish();
+        if (!this._intentionalDisconnect && this.reconnectConfig?.enabled) {
+          this._scheduleReconnect();
+        }
       };
 
       this.ws.onerror = error => {
@@ -184,7 +221,44 @@ export default class NetworkManager {
   /**
    * Closes the connection.
    */
+  /**
+   * Schedules an automatic exponential-backoff reconnect with jitter.
+   * @private
+   */
+  _scheduleReconnect() {
+    if (!this._lastUrl || this._reconnectTimer) return;
+    const maxAttempts = this.reconnectConfig?.maxAttempts ?? 8;
+    if (this._reconnectAttempts >= maxAttempts) {
+      this.engine?.eventSystem?.emit?.('net:reconnect-failed', {
+        attempts: this._reconnectAttempts,
+      });
+      return;
+    }
+    const base = this.reconnectConfig?.baseDelayMs ?? 1000;
+    const maxDelay = this.reconnectConfig?.maxDelayMs ?? 30000;
+    const expDelay = Math.min(maxDelay, base * Math.pow(2, this._reconnectAttempts));
+    const jitter = Math.round(expDelay * 0.2 * Math.random());
+    const delayMs = expDelay + jitter;
+    this._reconnectAttempts += 1;
+    this.engine?.eventSystem?.emit?.('net:reconnecting', {
+      attempt: this._reconnectAttempts,
+      delayMs,
+    });
+    this._reconnectTimer = setTimeout(() => {
+      this._reconnectTimer = null;
+      if (!this._intentionalDisconnect && this._lastUrl) {
+        this.connect(this._lastUrl, this._lastConnectOptions || {}).catch(() => {});
+      }
+    }, delayMs);
+  }
+
   disconnect() {
+    this._intentionalDisconnect = true;
+    if (this._reconnectTimer) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+    }
+    this._reconnectAttempts = 0;
     if (this.ws) {
       this.ws.onopen = null;
       this.ws.onmessage = null;
@@ -198,6 +272,8 @@ export default class NetworkManager {
       this.ws = null;
     }
     this.players.clear();
+    this._pendingInputs = [];
+    this._reconcileBlend = null;
     this.engine?.spritz?.world?.networkAvatarManager?.clear?.();
     this._session = null;
   }
@@ -605,12 +681,26 @@ export default class NetworkManager {
       }
       this._lastAvatarSendAt = now;
     }
+    const seq = ++this._inputSeq;
+    const x = Number(avatar.pos.x) || 0;
+    const y = Number(avatar.pos.y) || 0;
+    const z = Number(avatar.pos.z) || 0;
+    this._pendingInputs.push({
+      seq,
+      x,
+      y,
+      z,
+      ts: typeof performance !== 'undefined' ? performance.now() : Date.now(),
+    });
+    if (this._pendingInputs.length > 60) this._pendingInputs.shift();
+
     this.send('update-avatar', {
+      seq,
       avatar: {
         id: avatar.id || 'avatar',
-        x: Number(avatar.pos.x) || 0,
-        y: Number(avatar.pos.y) || 0,
-        z: Number(avatar.pos.z) || 0,
+        x,
+        y,
+        z,
         facing: avatar.facing ?? 0,
         animFrame: avatar.animFrame ?? 0,
         zoneId: this.zoneId,
@@ -709,15 +799,46 @@ export default class NetworkManager {
   handleAvatarUpdateRejected(payload) {
     debug('NetworkManager', 'Avatar update rejected by server:', payload);
     const authPos = payload?.authoritative || payload?.position || payload?.avatar || payload;
+    const ackSeq = Number(payload?.ackSeq ?? payload?.seq);
+    if (Number.isFinite(ackSeq)) {
+      this._pendingInputs = this._pendingInputs.filter(inp => inp.seq > ackSeq);
+    } else {
+      this._pendingInputs = [];
+    }
     const world = this.engine?.spritz?.world;
     const avatar = world?.avatarManager?.avatar || world?.getAvatar?.();
     if (avatar?.pos && authPos) {
-      if (typeof authPos.x === 'number') avatar.pos.x = authPos.x;
-      if (typeof authPos.y === 'number') avatar.pos.y = authPos.y;
-      if (typeof authPos.z === 'number') avatar.pos.z = authPos.z;
+      const tx = typeof authPos.x === 'number' ? authPos.x : avatar.pos.x;
+      const ty = typeof authPos.y === 'number' ? authPos.y : avatar.pos.y;
+      const tz = typeof authPos.z === 'number' ? authPos.z : avatar.pos.z;
+      const errDist = Math.hypot(tx - avatar.pos.x, ty - avatar.pos.y, tz - avatar.pos.z);
+      if (errDist > 0.01 && errDist <= 3.0 && payload?.smooth !== false && !payload?.hardSnap) {
+        this._reconcileBlend = {
+          targetX: tx,
+          targetY: ty,
+          targetZ: tz,
+          remainingMs: 120,
+          durationMs: 120,
+        };
+      }
+      avatar.pos.x = tx;
+      avatar.pos.y = ty;
+      avatar.pos.z = tz;
       if (authPos.facing !== undefined) avatar.facing = authPos.facing;
     }
     this.engine?.eventSystem?.emit?.('net:avatar-rejected', payload || {});
+  }
+
+  /**
+   * Advances smooth local prediction reconciliation blend (called per frame).
+   * @param {number} deltaMs
+   */
+  tickReconciliation(deltaMs = 16.67) {
+    if (!this._reconcileBlend) return;
+    this._reconcileBlend.remainingMs -= Math.max(0, Number(deltaMs) || 0);
+    if (this._reconcileBlend.remainingMs <= 0) {
+      this._reconcileBlend = null;
+    }
   }
 
   /**

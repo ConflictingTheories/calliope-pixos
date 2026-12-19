@@ -3,9 +3,11 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { invert, mul } from '../../utils/math/matrix4.js';
+
 /**
- * Deterministic 24-bit color-picking ID allocator and WebGL 1x1 FBO scene picker
- * extracted from GLEngine.
+ * Deterministic 24-bit color-picking ID allocator, non-stalling CPU ray-AABB/cell picker,
+ * and optional WebGL2 async PBO (PIXEL_PACK_BUFFER + fenceSync) scene picker.
  */
 export default class ScenePicker {
   /**
@@ -18,6 +20,16 @@ export default class ScenePicker {
     /** @type {number} Zone IDs are packed into the 6-bit blue channel of the tile picker */
     this._nextZoneObjId = 1;
     this._zoneObjIdWrapped = false;
+    /** @type {boolean} Prefer CPU ray-casting on hover/click to avoid GPU readPixels stalls */
+    this.preferCpuRayPicking = false;
+    /** @type {WebGLBuffer|null} */
+    this._pbo = null;
+    /** @type {WebGLSync|null} */
+    this._pboSync = null;
+    /** @type {Uint8Array} */
+    this._pboReadBuf = new Uint8Array(4);
+    /** @type {number} */
+    this._lastAsyncPickedId = 0;
   }
 
   /**
@@ -62,11 +74,82 @@ export default class ScenePicker {
   }
 
   /**
-   * Non-stalling ray-AABB hover/selection picker backed by `pickViewportTarget`.
-   * Returns a decoded `{ kind, id, cell }` hit without invoking `gl.readPixels`.
+   * Unprojects a screen coordinate `(screenX, screenY)` into a world-space ray
+   * `{ origin: [x,y,z], dir: [dx,dy,dz] }` using the inverse View-Projection matrix.
+   * Returns null if matrices are unavailable or singular.
    * @param {number} screenX
    * @param {number} screenY
-   * @returns {{ kind: string, id: number, cell: { x: number, y: number }|null }|null}
+   * @returns {{ origin: number[], dir: number[] }|null}
+   */
+  screenToWorldRay(screenX, screenY) {
+    const rm = this.engine?.renderManager;
+    const canvas = this.engine?.gl?.canvas;
+    if (!rm?.uProjMat || !rm?.camera?.uViewMat || !canvas) return null;
+
+    const rect = canvas.getBoundingClientRect
+      ? canvas.getBoundingClientRect()
+      : { width: canvas.width || 1, height: canvas.height || 1 };
+    const w = Math.max(1, rect.width || canvas.width || 1);
+    const h = Math.max(1, rect.height || canvas.height || 1);
+    const ndcX = (screenX / w) * 2 - 1;
+    const ndcY = 1 - (screenY / h) * 2;
+
+    const invVP = invert(mul(rm.uProjMat, rm.camera.uViewMat));
+    if (!invVP) return null;
+
+    const unproject = ndcZ => {
+      const x = invVP[0] * ndcX + invVP[4] * ndcY + invVP[8] * ndcZ + invVP[12];
+      const y = invVP[1] * ndcX + invVP[5] * ndcY + invVP[9] * ndcZ + invVP[13];
+      const z = invVP[2] * ndcX + invVP[6] * ndcY + invVP[10] * ndcZ + invVP[14];
+      const ww = invVP[3] * ndcX + invVP[7] * ndcY + invVP[11] * ndcZ + invVP[15];
+      if (!Number.isFinite(ww) || Math.abs(ww) < 1e-8) return null;
+      return [x / ww, y / ww, z / ww];
+    };
+
+    const nearPt = unproject(-1);
+    const farPt = unproject(1);
+    if (!nearPt || !farPt) return null;
+
+    const dx = farPt[0] - nearPt[0];
+    const dy = farPt[1] - nearPt[1];
+    const dz = farPt[2] - nearPt[2];
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-8) return null;
+    return { origin: nearPt, dir: [dx / len, dy / len, dz / len] };
+  }
+
+  /**
+   * Slab ray-AABB intersection test returning hit distance `t >= 0` or `null`.
+   * @private
+   */
+  _rayAABB(origin, dir, minX, minY, minZ, maxX, maxY, maxZ) {
+    const mins = [minX, minY, minZ];
+    const maxs = [maxX, maxY, maxZ];
+    let tMin = -Infinity;
+    let tMax = Infinity;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(dir[i]) < 1e-9) {
+        if (origin[i] < mins[i] || origin[i] > maxs[i]) return null;
+      } else {
+        let t1 = (mins[i] - origin[i]) / dir[i];
+        let t2 = (maxs[i] - origin[i]) / dir[i];
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        if (t1 > tMin) tMin = t1;
+        if (t2 < tMax) tMax = t2;
+        if (tMin > tMax) return null;
+      }
+    }
+    if (tMax < 0) return null;
+    return tMin >= 0 ? tMin : 0;
+  }
+
+  /**
+   * Non-stalling 3D CPU ray-AABB / heightfield picker.
+   * Uses exact inverse View-Projection ray casting when matrices are available,
+   * avoiding synchronous `gl.readPixels` GPU pipeline flushes.
+   * @param {number} screenX
+   * @param {number} screenY
+   * @returns {{ kind: string, id: number, cell: { x: number, y: number }|null, distance?: number }|null}
    */
   pickByRay(screenX, screenY) {
     const engine = this.engine;
@@ -78,18 +161,100 @@ export default class ScenePicker {
 
     const sprites = world.spriteList || [];
     const objects = world.objectList || [];
+    const ray = this.screenToWorldRay(screenX, screenY);
+
+    if (ray) {
+      let best = null;
+      let bestT = Infinity;
+
+      for (const sp of sprites) {
+        if (!sp?.objId || sp.visible === false || sp.removed) continue;
+        const sx = sp.pos?.x ?? 0;
+        const sy = sp.pos?.y ?? 0;
+        const sz = sp.pos?.z ?? 0;
+        const halfW = Number(sp.pickRadius) || 0.48;
+        const height = Number(sp.pickHeight) || 1.4;
+        const t = this._rayAABB(
+          ray.origin,
+          ray.dir,
+          sx - halfW,
+          sy - halfW,
+          sz,
+          sx + halfW,
+          sy + halfW,
+          sz + height
+        );
+        if (t !== null && t < bestT) {
+          bestT = t;
+          best = {
+            kind: 'sprite',
+            id: sp.objId,
+            cell: { x: Math.floor(sx), y: Math.floor(sy) },
+            distance: t,
+          };
+        }
+      }
+
+      for (const obj of objects) {
+        if (!obj?.objId || obj.visible === false || obj.removed) continue;
+        const ox = obj.pos?.x ?? 0;
+        const oy = obj.pos?.y ?? 0;
+        const oz = obj.pos?.z ?? 0;
+        const halfW = Number(obj.pickRadius) || 0.5;
+        const height = Number(obj.pickHeight) || 1.2;
+        const t = this._rayAABB(
+          ray.origin,
+          ray.dir,
+          ox - halfW,
+          oy - halfW,
+          oz,
+          ox + halfW,
+          oy + halfW,
+          oz + height
+        );
+        if (t !== null && t < bestT) {
+          bestT = t;
+          best = {
+            kind: 'object',
+            id: obj.objId,
+            cell: { x: Math.floor(ox), y: Math.floor(oy) },
+            distance: t,
+          };
+        }
+      }
+
+      if (best) return best;
+
+      // Ground-plane cell pick fallback (z = 0)
+      if (Math.abs(ray.dir[2]) > 1e-6) {
+        const tGround = -ray.origin[2] / ray.dir[2];
+        if (tGround >= 0) {
+          const gx = ray.origin[0] + ray.dir[0] * tGround;
+          const gy = ray.origin[1] + ray.dir[1] * tGround;
+          const bx = zone.bounds?.[0] ?? 0;
+          const by = zone.bounds?.[1] ?? 0;
+          const cellX = Math.floor(gx - bx);
+          const cellY = Math.floor(gy - by);
+          const w = zone.size?.[0] ?? 0;
+          const h = zone.size?.[1] ?? 0;
+          if (cellX >= 0 && cellY >= 0 && cellX < w && cellY < h) {
+            const zoneObjId = (zone.objId ?? 1) & 0x3f;
+            const tileId = (cellX & 0xff) | ((cellY & 0xff) << 8) | (zoneObjId << 16);
+            return {
+              kind: 'tile',
+              id: tileId,
+              cell: { x: cellX, y: cellY },
+              distance: tGround,
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    // Fallback approximation when projection/view matrices are not yet initialized
     const cam = rm.camera;
     const target = cam.target || cam.position || { x: 0, y: 0, z: 0 };
-    const camera = {
-      centerX: target.x ?? 0,
-      centerY: target.y ?? 0,
-      centerZ: target.z ?? 0,
-      distance: cam.distance ?? 18,
-      angleX: cam.pitch ?? 0.72,
-      angleY: cam.yaw ?? 0,
-      fov: cam.fov ?? 45,
-    };
-
     const rect = canvas.getBoundingClientRect
       ? canvas.getBoundingClientRect()
       : { width: canvas.width || 1, height: canvas.height || 1 };
@@ -97,8 +262,9 @@ export default class ScenePicker {
     const h = Math.max(1, rect.height || canvas.height || 1);
     const nx = (screenX / w) * 2 - 1;
     const ny = 1 - (screenY / h) * 2;
-    const worldX = camera.centerX + nx * (camera.distance * 0.5);
-    const worldY = camera.centerY - ny * (camera.distance * 0.5);
+    const dist = cam.distance ?? 18;
+    const worldX = (target.x ?? 0) + nx * (dist * 0.5);
+    const worldY = (target.y ?? 0) - ny * (dist * 0.5);
 
     let best = null;
     let bestDist = 0.85;
@@ -123,6 +289,74 @@ export default class ScenePicker {
       }
     }
     return best;
+  }
+
+  /**
+   * Queues a non-blocking WebGL2 PIXEL_PACK_BUFFER readback + fenceSync from the 1x1 picker FBO.
+   * Returns true if async PBO readback was scheduled (no GPU stall).
+   * @returns {boolean}
+   */
+  startAsyncPickReadback() {
+    const gl = this.engine?.gl;
+    if (
+      !gl ||
+      gl.PIXEL_PACK_BUFFER === undefined ||
+      typeof gl.fenceSync !== 'function' ||
+      typeof gl.getBufferSubData !== 'function'
+    ) {
+      return false;
+    }
+    if (!this._pbo) {
+      this._pbo = gl.createBuffer();
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this._pbo);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    }
+    if (this._pboSync) {
+      gl.deleteSync(this._pboSync);
+      this._pboSync = null;
+    }
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this._pbo);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this._pboSync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    return Boolean(this._pboSync);
+  }
+
+  /**
+   * Polls a pending WebGL2 async PBO readback with zero timeout (never stalls).
+   * @returns {number|null} Decoded 24-bit ID if ready, or null if still in flight.
+   */
+  pollAsyncPickReadback() {
+    const gl = this.engine?.gl;
+    if (!gl || !this._pbo || !this._pboSync || typeof gl.clientWaitSync !== 'function') {
+      return null;
+    }
+    const status = gl.clientWaitSync(this._pboSync, 0, 0);
+    if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) {
+      gl.deleteSync(this._pboSync);
+      this._pboSync = null;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this._pbo);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this._pboReadBuf);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this._lastAsyncPickedId =
+        this._pboReadBuf[0] + (this._pboReadBuf[1] << 8) + (this._pboReadBuf[2] << 16);
+      return this._lastAsyncPickedId;
+    }
+    return null;
+  }
+
+  /**
+   * Releases WebGL2 PBO/sync resources owned by ScenePicker.
+   */
+  dispose() {
+    const gl = this.engine?.gl;
+    if (gl) {
+      if (this._pboSync && typeof gl.deleteSync === 'function') gl.deleteSync(this._pboSync);
+      if (this._pbo && typeof gl.deleteBuffer === 'function') gl.deleteBuffer(this._pbo);
+    }
+    this._pboSync = null;
+    this._pbo = null;
   }
 
   /**
@@ -151,11 +385,23 @@ export default class ScenePicker {
       return 0;
     }
 
-    const gl = engine.gl;
-    const data = new Uint8Array(4);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    let id = 0;
+    let data = null;
+    if (this.preferCpuRayPicking) {
+      const mousePos = engine.inputManager?.mouse?.position;
+      if (mousePos && Number.isFinite(mousePos.x) && Number.isFinite(mousePos.y)) {
+        const hit = this.pickByRay(mousePos.x, mousePos.y);
+        id = hit?.id ?? 0;
+        data = new Uint8Array([id & 0xff, (id >> 8) & 0xff, (id >> 16) & 0xff, 255]);
+      }
+    }
 
-    const id = data[0] + (data[1] << 8) + (data[2] << 16);
+    if (!data) {
+      const gl = engine.gl;
+      data = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      id = data[0] + (data[1] << 8) + (data[2] << 16);
+    }
 
     if (!isSelectPressed) {
       return id;

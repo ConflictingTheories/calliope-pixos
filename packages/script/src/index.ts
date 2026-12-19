@@ -94,16 +94,60 @@ const get = (t: Table | string, v: LuaType): LuaType => {
 };
 
 const DEFAULT_MAX_ITERATIONS = 500_000;
+const DEFAULT_MAX_CALL_DEPTH = 256;
+const DEFAULT_MAX_EXECUTION_MS = 2000;
 
-const makeTick = (maxIterations: number): (() => void) => {
-  if (!Number.isFinite(maxIterations) || maxIterations <= 0) {
+interface ExecBudgets {
+  maxIterations: number;
+  maxCallDepth: number;
+  maxExecutionMs: number;
+}
+
+const makeTick = (maxIterations: number, maxExecutionMs: number): (() => void) => {
+  const checkIter = Number.isFinite(maxIterations) && maxIterations > 0;
+  const checkTime = Number.isFinite(maxExecutionMs) && maxExecutionMs > 0;
+  if (!checkIter && !checkTime) {
     return () => {};
   }
   let count = 0;
+  const startMs = checkTime ? Date.now() : 0;
   return () => {
     count += 1;
-    if (count > maxIterations) {
+    if (checkIter && count > maxIterations) {
       throw new LuaError(`Script exceeded execution budget (${maxIterations} loop iterations)`);
+    }
+    if (checkTime && (count & 1023) === 0 && Date.now() - startMs > maxExecutionMs) {
+      throw new LuaError(`Script exceeded wall-clock timeout (${maxExecutionMs}ms)`);
+    }
+  };
+};
+
+const makeGuardedCall = (maxCallDepth: number) => {
+  let depth = 0;
+  return (f: Function | Table, ...args: LuaType[]): LuaType[] => {
+    if (maxCallDepth > 0 && depth >= maxCallDepth) {
+      throw new LuaError(`Script exceeded maximum call depth (${maxCallDepth})`);
+    }
+    depth += 1;
+    try {
+      return call(f, ...args);
+    } finally {
+      depth -= 1;
+    }
+  };
+};
+
+const makeGuardedCallAsync = (maxCallDepth: number) => {
+  let depth = 0;
+  return async (f: Function | Table, ...args: LuaType[]): Promise<LuaType[]> => {
+    if (maxCallDepth > 0 && depth >= maxCallDepth) {
+      throw new LuaError(`Script exceeded maximum call depth (${maxCallDepth})`);
+    }
+    depth += 1;
+    try {
+      return await callAsync(f, ...args);
+    } finally {
+      depth -= 1;
     }
   };
 };
@@ -113,15 +157,23 @@ const makeTick = (maxIterations: number): (() => void) => {
  * @param {Table} _G - Global execution table.
  * @param {string} chunk - JavaScript-compiled Lua chunk.
  * @param {string} [chunkName] - Optional chunk name for varargs.
- * @param {number} [maxIterations] - Loop iteration budget (0 disables).
+ * @param {number|ExecBudgets} [budgets] - Execution budgets (iterations, call depth, wall-clock ms).
  * @returns {LuaType[]}
  */
 const execChunk = (
   _G: Table,
   chunk: string,
   chunkName?: string,
-  maxIterations: number = DEFAULT_MAX_ITERATIONS
+  budgets: number | ExecBudgets = DEFAULT_MAX_ITERATIONS
 ): LuaType[] => {
+  const b: ExecBudgets =
+    typeof budgets === 'number'
+      ? {
+          maxIterations: budgets,
+          maxCallDepth: DEFAULT_MAX_CALL_DEPTH,
+          maxExecutionMs: DEFAULT_MAX_EXECUTION_MS,
+        }
+      : budgets;
   const exec = new Function('__lua', chunk);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
@@ -129,9 +181,9 @@ const execChunk = (
     globalScope,
     ...operators,
     Table,
-    call,
+    call: makeGuardedCall(b.maxCallDepth),
     get,
-    tick: makeTick(maxIterations),
+    tick: makeTick(b.maxIterations, b.maxExecutionMs),
   });
   return res === undefined ? [undefined] : res;
 };
@@ -140,15 +192,23 @@ const execChunk = (
  * @param {Table} _G - G.
  * @param {string} chunk - Chunk.
  * @param {string} chunkName - Chunk name.
- * @param {number} [maxIterations] - Loop iteration budget (0 disables).
+ * @param {number|ExecBudgets} [budgets] - Execution budgets.
  * @returns {Promise<LuaType[]>}
  */
 const execChunkAsync = async (
   _G: Table,
   chunk: string,
   chunkName?: string,
-  maxIterations: number = DEFAULT_MAX_ITERATIONS
+  budgets: number | ExecBudgets = DEFAULT_MAX_ITERATIONS
 ): Promise<LuaType[]> => {
+  const b: ExecBudgets =
+    typeof budgets === 'number'
+      ? {
+          maxIterations: budgets,
+          maxCallDepth: DEFAULT_MAX_CALL_DEPTH,
+          maxExecutionMs: 0,
+        }
+      : { ...budgets, maxExecutionMs: 0 };
   const exec = new AsyncFunction('__lua', chunk);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
@@ -156,10 +216,10 @@ const execChunkAsync = async (
     globalScope,
     ...operators,
     Table,
-    call: callAsync,
+    call: makeGuardedCallAsync(b.maxCallDepth),
     buildTable: buildTableAsync,
     get,
-    tick: makeTick(maxIterations),
+    tick: makeTick(b.maxIterations, b.maxExecutionMs),
   });
   return res === undefined ? [undefined] : res;
 };
@@ -183,12 +243,19 @@ function createEnv(config: Config = {}): {
     stdin: '',
     stdout: console.log,
     maxIterations: DEFAULT_MAX_ITERATIONS,
+    maxCallDepth: DEFAULT_MAX_CALL_DEPTH,
+    maxExecutionMs: DEFAULT_MAX_EXECUTION_MS,
     ...config,
   };
-  const maxIter =
-    typeof cfg.maxIterations === 'number' ? cfg.maxIterations : DEFAULT_MAX_ITERATIONS;
+  const budgets: ExecBudgets = {
+    maxIterations:
+      typeof cfg.maxIterations === 'number' ? cfg.maxIterations : DEFAULT_MAX_ITERATIONS,
+    maxCallDepth: typeof cfg.maxCallDepth === 'number' ? cfg.maxCallDepth : DEFAULT_MAX_CALL_DEPTH,
+    maxExecutionMs:
+      typeof cfg.maxExecutionMs === 'number' ? cfg.maxExecutionMs : DEFAULT_MAX_EXECUTION_MS,
+  };
   const boundExec = (g: Table, chunk: string, chunkName?: string) =>
-    execChunk(g, chunk, chunkName, maxIter);
+    execChunk(g, chunk, chunkName, budgets);
 
   const _G = createG(cfg, boundExec);
   const builtinLibs = new Set<string>();
@@ -238,7 +305,7 @@ function createEnv(config: Config = {}): {
   const parseAsync = (code: string): AsyncScript => {
     const script = parseScript(code, { async: true });
     return {
-      exec: async () => (await execChunkAsync(_G, script, undefined, maxIter))[0],
+      exec: async () => (await execChunkAsync(_G, script, undefined, budgets))[0],
     };
   };
 

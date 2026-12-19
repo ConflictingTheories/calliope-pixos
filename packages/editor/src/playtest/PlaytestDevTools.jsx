@@ -53,6 +53,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
     avgFrameMs: null,
     p95FrameMs: null,
     withinBudget: true,
+    samples: [],
   });
   const [saveSlots, setSaveSlots] = useState([]);
 
@@ -110,6 +111,11 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
         avgFrameMs: frameReport?.avgFrameMs ?? null,
         p95FrameMs: frameReport?.p95FrameMs ?? null,
         withinBudget: frameReport ? Boolean(frameReport.withinBudget) : true,
+        samples: Array.isArray(rm?.stats?._frameSamples)
+          ? rm.stats._frameSamples.slice(-40)
+          : frameReport?.avgFrameMs != null
+            ? [frameReport.avgFrameMs]
+            : [],
       });
 
       if (eng.saveManager?.getSlots) {
@@ -444,6 +450,36 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
             >
               {profiler.withinBudget ? 'Within budget' : 'Over budget'}
             </strong>
+            {profiler.samples.length > 0 && (
+              <div style={{ gridColumn: '1 / -1', marginTop: 4 }} aria-label="Frame time sparkline">
+                <svg width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none">
+                  <line
+                    x1="0"
+                    y1="17"
+                    x2="200"
+                    y2="17"
+                    stroke="rgba(251,191,36,0.45)"
+                    strokeDasharray="3,3"
+                    strokeWidth="1"
+                  />
+                  {profiler.samples.map((ms, idx) => {
+                    const barW = 200 / Math.max(1, profiler.samples.length);
+                    const h = Math.max(2, Math.min(32, (Number(ms) / 33.3) * 32));
+                    const fill = Number(ms) > 16.67 ? '#f87171' : '#34d399';
+                    return (
+                      <rect
+                        key={idx}
+                        x={idx * barW}
+                        y={34 - h}
+                        width={Math.max(1, barW - 1)}
+                        height={h}
+                        fill={fill}
+                      />
+                    );
+                  })}
+                </svg>
+              </div>
+            )}
             <span className="ps-opacity-70">Fixed Sim Tick (60Hz)</span>
             <strong>{profiler.simTick}</strong>
             <span className="ps-opacity-70">Draw Calls (Scene)</span>

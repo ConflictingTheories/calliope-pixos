@@ -28,6 +28,7 @@ import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normali
 import PlaytestDevTools from './PlaytestDevTools.jsx';
 import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
+import { applyPlaytestHmrPatch } from './playtestHmr.js';
 import './SceneTest.css';
 import { downloadBlob } from '../shared/utils/downloadBlob.js';
 
@@ -730,36 +731,17 @@ export default function SceneTest({
     };
   }, [activeMapId, activeMode, mapId, mode, scope, zip, runKey]);
 
-  // Live hot-reload of .pxs, .pxc, and data/*.json edits without tearing down WebGL
+  // Live HMR patch for .pxs, .pxsl/.glsl, .pxc, maps/*.json, and data/*.json without tearing down WebGL
   const handleHotReload = useCallback(async (filePath = null, content = null) => {
     const eng = engineRef.current;
     const rtZip = runtimeZipRef.current;
     if (!eng || !rtZip) return;
     try {
-      if (filePath && content !== null && typeof rtZip.file === 'function') {
-        rtZip.file(filePath, content);
-      }
-      const world = eng.spritz?.world;
-      if (filePath?.endsWith('.pxs') || !filePath) {
-        if (filePath && content !== null) {
-          eng.spritz?.interpreter?.registerScript?.(filePath, content);
-        } else {
-          eng.spritz?.interpreter?.clearModuleCache?.();
-        }
-        world?.currentZone?.loadScripts?.(true);
-      }
-      if (filePath?.startsWith('data/') && filePath.endsWith('.json')) {
-        if (eng.contentDatabase?.loadFromZip) {
-          await eng.contentDatabase.loadFromZip(rtZip);
-          eng.contentDatabase.hydrateEngine(eng, world);
-        } else if (world?.characters?.loadFromZip) {
-          await world.characters.loadFromZip(rtZip);
-        }
-      }
-      eng.uiManager?.toast?.(
-        filePath ? `Hot-reloaded ${filePath}` : 'Hot-reloaded scripts & data',
-        { kind: 'info', durationMs: 1800 }
-      );
+      const res = await applyPlaytestHmrPatch(eng, rtZip, filePath, content);
+      eng.uiManager?.toast?.(res.detail || 'Hot-reloaded package', {
+        kind: res.ok ? 'info' : 'warn',
+        durationMs: 1800,
+      });
     } catch (e) {
       console.warn('Hot-reload failed:', e);
     }

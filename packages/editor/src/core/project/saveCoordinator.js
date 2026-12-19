@@ -12,6 +12,8 @@
  * successful write advances the revision.
  */
 
+import { notifyPlaytestHmr } from '../../playtest/playtestHmr.js';
+
 export const SaveStatus = Object.freeze({
   IDLE: 'idle',
   VALIDATING: 'validating',
@@ -150,6 +152,7 @@ export class SaveCoordinator {
         const revision = this.store.markSaved(path);
         this._setStatus(path, SaveStatus.SAVED, { revision });
         this.emit('saved', { path, revision });
+        notifyPlaytestHmr(path, typeof payload === 'string' ? payload : null);
         return { ok: true, revision };
       } catch (error) {
         attempt += 1;
@@ -182,6 +185,37 @@ export class SaveCoordinator {
       return { ok: false, error };
     }
 
+    // Schema validation parity for direct tool writes when registry knows this document kind
+    if (this.registry && !options.skipValidation && typeof content === 'string') {
+      const kind =
+        typeof this.registry.resolveKind === 'function' ? this.registry.resolveKind(path) : null;
+      if (kind) {
+        this._setStatus(path, SaveStatus.VALIDATING);
+        let parsed = content;
+        if (path.endsWith('.json')) {
+          try {
+            parsed = JSON.parse(content);
+          } catch (parseErr) {
+            const error = new Error(`validation failed: invalid JSON (${parseErr.message})`);
+            this._setStatus(path, SaveStatus.ERROR, { error });
+            this.store.markSaveError(path, error);
+            this.emit('save-error', { path, error, direct: true });
+            return { ok: false, error };
+          }
+        }
+        const issues = this.registry.validateDocument(kind, parsed, path) || [];
+        const errors = issues.filter(i => i.severity === 'error');
+        if (errors.length > 0) {
+          const error = new Error(`validation failed: ${errors[0].message}`);
+          error.issues = errors;
+          this._setStatus(path, SaveStatus.ERROR, { error });
+          this.store.markSaveError(path, error);
+          this.emit('save-error', { path, error, direct: true });
+          return { ok: false, error };
+        }
+      }
+    }
+
     if (!options.skipConflictCheck) {
       const { conflict, detail } = await this.detectConflict(path);
       if (conflict) {
@@ -205,6 +239,7 @@ export class SaveCoordinator {
         this.store.setExternalDirty?.(path, false);
         this._setStatus(path, SaveStatus.SAVED, { revision });
         this.emit('saved', { path, revision, direct: true });
+        notifyPlaytestHmr(path, typeof content === 'string' ? content : null);
         return { ok: true, revision };
       } catch (error) {
         attempt += 1;

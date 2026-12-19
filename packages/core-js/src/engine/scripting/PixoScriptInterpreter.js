@@ -51,6 +51,8 @@ export default class PixoScriptInterpreter {
       resolvePolicy(engine?.spritz?.manifest?.capabilities || [], engine?.hostGrants || {});
     this.hostHandlers = engine?.scriptHostHandlers || {};
     this.timeoutMs = SANDBOX_BUDGETS.timeoutMs;
+    this.maxCallDepth = 256;
+    this.maxIterations = 500_000;
     this.scriptBoundary = engine?.scriptBoundary || null;
   }
 
@@ -65,6 +67,12 @@ export default class PixoScriptInterpreter {
     if (options.hostHandlers) this.hostHandlers = options.hostHandlers;
     if (typeof options.timeoutMs === 'number' && options.timeoutMs > 0) {
       this.timeoutMs = options.timeoutMs;
+    }
+    if (typeof options.maxCallDepth === 'number' && options.maxCallDepth > 0) {
+      this.maxCallDepth = Math.floor(options.maxCallDepth);
+    }
+    if (typeof options.maxIterations === 'number' && options.maxIterations > 0) {
+      this.maxIterations = Math.floor(options.maxIterations);
     }
     if (options.scriptBoundary) {
       this.scriptBoundary = options.scriptBoundary;
@@ -146,9 +154,12 @@ export default class PixoScriptInterpreter {
       );
     }
 
-    // Create config with virtual filesystem handlers (sandbox strips dynamic load/dofile)
+    // Create config with virtual filesystem handlers & main-thread execution guards
     const config = {
       sandbox: true,
+      maxIterations: this.maxIterations,
+      maxCallDepth: this.maxCallDepth,
+      maxExecutionMs: this.timeoutMs,
       PIXOSCRIPT_PATH: './?.pxs;./?/init.pxs',
       LUA_PATH: './?.pxs;./?/init.pxs',
       fileExists: path => {
@@ -260,6 +271,11 @@ export default class PixoScriptInterpreter {
       }
       return await this.env.parse(source).exec();
     } catch (e) {
+      if (e && typeof e.message === 'string' && !e.code) {
+        if (e.message.includes('wall-clock timeout')) e.code = 'timeout';
+        else if (e.message.includes('maximum call depth')) e.code = 'stack-overflow';
+        else if (e.message.includes('execution budget')) e.code = 'iteration-limit';
+      }
       console.error('[PixoScript] Runtime Error:', e.message);
 
       // Attempt to extract line number from typical Lua error format: [string "..."]:line: message

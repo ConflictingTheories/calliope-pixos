@@ -15,11 +15,19 @@ export default class NetworkAvatarManager {
   /**
    * @param {import('./World.js').default} world - Reference to the world.
    */
-  constructor(world) {
+  constructor(world, opts = {}) {
     this.world = world;
     this.engine = world.engine;
     /** @type {Map<string, Avatar>} */
     this.remoteAvatars = new Map();
+    /** @type {Map<string, Array<{ t: number, x: number, y: number, z: number, facing?: any, animFrame?: number }>>} */
+    this._snapshotBuffers = new Map();
+    /** @type {number} Render remote avatars behind latest packet for jitter-free lerp */
+    this.interpolationDelayMs = opts.interpolationDelayMs ?? 100;
+    /** @type {number} Snap immediately instead of lerping if teleport distance exceeds this (tiles) */
+    this.teleportSnapDistance = opts.teleportSnapDistance ?? 8;
+    /** @type {boolean} Becomes true once tickInterpolation() is driven by the render loop */
+    this._interpolationActive = Boolean(opts.interpolate);
   }
 
   /**
@@ -222,36 +230,77 @@ export default class NetworkAvatarManager {
     avatar.speechVerBuf = null;
     avatar.speechTexBuf = null;
     this.remoteAvatars.delete(clientId);
+    this._snapshotBuffers.delete(clientId);
   }
 
   /**
-   * Updates remote avatar.
+   * Pushes a timestamped snapshot into a remote avatar's interpolation buffer.
+   * Smooth lerping is driven by `tickInterpolation(nowMs)`; large teleports or
+   * `opts.immediate` snap immediately.
    * @param {string} clientId - Client ID.
    * @param {*} avatarData - Avatar data.
+   * @param {{ nowMs?: number, immediate?: boolean }} [opts]
    * @returns {*|null}
    */
-  updateRemoteAvatar(clientId, avatarData) {
+  updateRemoteAvatar(clientId, avatarData, opts = {}) {
     const avatar = this.remoteAvatars.get(clientId);
     if (avatar) {
-      try {
-        debug(
-          'NetworkAvatarManager',
-          `updateRemoteAvatar: client=${clientId} pre pos=${avatar.pos?.x},${avatar.pos?.y},${avatar.pos?.z} loaded=${avatar.loaded} id=${avatar.id} zone=${avatar.zone?.id}`
-        );
-      } catch (e) {
-        /* ignore */
+      const nx = avatarData.x ?? avatar.pos?.x ?? 0;
+      const ny = avatarData.y ?? avatar.pos?.y ?? 0;
+      const nz = avatarData.z ?? avatar.pos?.z ?? 0;
+      const nowMs =
+        opts.nowMs ?? (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const curX = avatar.pos?.x ?? nx;
+      const curY = avatar.pos?.y ?? ny;
+      const curZ = avatar.pos?.z ?? nz;
+      const jumpDist = Math.hypot(nx - curX, ny - curY, nz - curZ);
+
+      let buf = this._snapshotBuffers.get(clientId);
+      if (!buf) {
+        buf = [];
+        this._snapshotBuffers.set(clientId, buf);
       }
-      if (typeof avatar.setPosition === 'function') {
-        avatar.setPosition(avatarData.x, avatarData.y, avatarData.z);
-      } else if (avatar.pos) {
-        avatar.pos.x = avatarData.x ?? avatar.pos.x;
-        avatar.pos.y = avatarData.y ?? avatar.pos.y;
-        avatar.pos.z = avatarData.z ?? avatar.pos.z;
+      const shouldBufferOnly =
+        (this._interpolationActive || opts.interpolate === true) &&
+        !opts.immediate &&
+        this.interpolationDelayMs > 0 &&
+        jumpDist <= this.teleportSnapDistance;
+
+      if (!shouldBufferOnly) {
+        buf.length = 0;
+        buf.push({
+          t: nowMs,
+          x: nx,
+          y: ny,
+          z: nz,
+          facing: avatarData.facing,
+          animFrame: avatarData.animFrame,
+        });
+        if (typeof avatar.setPosition === 'function') {
+          avatar.setPosition(nx, ny, nz);
+        } else if (avatar.pos) {
+          avatar.pos.x = nx;
+          avatar.pos.y = ny;
+          avatar.pos.z = nz;
+        }
+      } else {
+        if (buf.length === 0) {
+          buf.push({ t: nowMs - this.interpolationDelayMs, x: curX, y: curY, z: curZ });
+        }
+        buf.push({
+          t: nowMs,
+          x: nx,
+          y: ny,
+          z: nz,
+          facing: avatarData.facing,
+          animFrame: avatarData.animFrame,
+        });
+        if (buf.length > 20) buf.shift();
       }
+
       if (typeof avatar.updateState === 'function') {
         avatar.updateState(avatarData);
       } else {
-        // fallback: apply facing and animation frame
         if (avatarData.facing != null) avatar.facing = avatarData.facing;
         if (avatarData.animFrame != null) avatar.animFrame = avatarData.animFrame;
       }
@@ -320,9 +369,54 @@ export default class NetworkAvatarManager {
   /**
    * Clears all remote avatars.
    */
+  /**
+   * Advances smooth snapshot interpolation for all remote avatars.
+   * Call once per render frame with current monotonic ms timestamp.
+   * @param {number} [nowMs]
+   */
+  tickInterpolation(nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()) {
+    this._interpolationActive = true;
+    const renderTime = nowMs - this.interpolationDelayMs;
+    for (const [clientId, buf] of this._snapshotBuffers.entries()) {
+      const avatar = this.remoteAvatars.get(clientId);
+      if (!avatar || !avatar.pos || buf.length === 0) continue;
+
+      while (buf.length >= 2 && buf[1].t <= renderTime) {
+        buf.shift();
+      }
+
+      let ix;
+      let iy;
+      let iz;
+      if (buf.length >= 2 && renderTime >= buf[0].t) {
+        const a = buf[0];
+        const b = buf[1];
+        const span = Math.max(1e-3, b.t - a.t);
+        const alpha = Math.max(0, Math.min(1, (renderTime - a.t) / span));
+        ix = a.x + (b.x - a.x) * alpha;
+        iy = a.y + (b.y - a.y) * alpha;
+        iz = a.z + (b.z - a.z) * alpha;
+      } else {
+        const latest = buf[buf.length - 1];
+        ix = latest.x;
+        iy = latest.y;
+        iz = latest.z;
+      }
+
+      if (typeof avatar.setPosition === 'function') {
+        avatar.setPosition(ix, iy, iz);
+      } else {
+        avatar.pos.x = ix;
+        avatar.pos.y = iy;
+        avatar.pos.z = iz;
+      }
+    }
+  }
+
   clear() {
     for (const [clientId] of this.remoteAvatars) {
       this.removeRemoteAvatar(clientId);
     }
+    this._snapshotBuffers.clear();
   }
 }

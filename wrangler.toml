@@ -26,6 +26,15 @@ bucket_name = "pixospritz-memory-cards"
 [[send_email]]
 name = "EMAIL"
 
+# Global Durable Object rooms for low-latency WebSocket multiplayer & Live Premiere sessions
+[[durable_objects.bindings]]
+name = "ZONE_ROOMS"
+class_name = "ZoneRoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ZoneRoomDO"]
+
 [triggers]
 # Hourly cleanup of expired auth tokens, revoked JWT entries, and download grants
 crons = ["0 * * * *"]

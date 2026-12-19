@@ -5,6 +5,7 @@
 
 import { validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
+import { ALL_KNOWN_TRANSITIONS } from 'pixospritz-core/engine/core/render/TransitionManager.js';
 
 export const ARM_MAX_TEXTURE_DIM = 1024;
 export const ARM_MAX_PACKAGE_BYTES = 64 * 1024 * 1024; // 64 MB
@@ -376,29 +377,8 @@ export async function runPreflightValidation(zipOrFiles) {
 
   // 2c. SpritzCut (.pxc) Static Directive Validation (@transition & @camera)
   const VALID_PXC_TRANSITIONS = new Set([
-    'fade',
-    'fade_in',
-    'fade_out',
-    'fade-in',
-    'fade-out',
+    ...ALL_KNOWN_TRANSITIONS.map(n => n.toLowerCase()),
     'fadeoutbackdrop',
-    'cross',
-    'swirl',
-    'blur',
-    'iris_in',
-    'iris_out',
-    'diamond_wipe',
-    'pixel_dissolve',
-    'pixelate_dissolve',
-    'curtain',
-    'wipe',
-    'bayer_fade',
-    'iris_wipe',
-    'scanline_wipe',
-    'battle_shatter',
-    'radial_flash',
-    'dimension_crack',
-    'white_out',
   ]);
   const VALID_PXC_CAMERA_CMDS = new Set([
     'shake',

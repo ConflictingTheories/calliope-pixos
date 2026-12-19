@@ -18,7 +18,7 @@ PixoSpritz is built around a transparent, creator-first marketplace for **`.pxz`
 
 1. Paid purchases create a pending order and redirect the buyer to **Stripe Checkout**.
 2. Fulfillment occurs **only** after a verified Stripe `checkout.session.completed` webhook confirms `payment_status` is `paid` (or `no_payment_required`) and `amount_total` matches the order total.
-3. Webhook events are deduplicated idempotently in `stripe_events` *after* fulfillment completes, preventing both double-fulfillment and lost orders on transient failures.
+3. Webhook events are deduplicated idempotently in `stripe_events` _after_ fulfillment completes, preventing both double-fulfillment and lost orders on transient failures.
 4. Fulfilled orders issue time-limited, atomic-counter download tokens (`GET /api/downloads/:token`, capped at `max_downloads`). Signed-in buyers can refresh expired download links via `POST /api/downloads/refresh`.
 
 ## Payouts & Refunds

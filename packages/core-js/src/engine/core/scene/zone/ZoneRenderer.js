@@ -553,11 +553,11 @@ export function drawZone(zone) {
       obj.draw();
       rm.stats?.trackDrawCall?.(1);
     }
-    for (const sp of zone.spriteList) {
-      if (!isLayerVisible(sp?.layer || sp?.biomeLayer)) continue;
-      sp.draw(zone.engine);
-      rm.stats?.trackDrawCall?.(1);
-    }
+
+    // Instanced sprite batching: group eligible standard sprites sharing the same
+    // texture into WebGL2 instanced batches when supported by the active shader,
+    // falling back cleanly to per-sprite draw for layered/selected/special sprites.
+    drawZoneSpritesBatched(zone, rm, gl, isLayerVisible);
 
     rm.mvPopMatrix();
     return;
@@ -594,3 +594,6 @@ export function drawZone(zone) {
 
   rm.mvPopMatrix();
 }
+
+export { isSpriteBatchEligible, drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';
+import { drawZoneSpritesBatched } from './ZoneSpriteBatcher.js';

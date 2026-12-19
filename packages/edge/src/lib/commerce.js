@@ -384,6 +384,11 @@ export async function redeemDownloadToken({ env, token }) {
     });
   }
 
+  // Track real download telemetry on the catalog item
+  await env.DB.prepare('UPDATE catalog_items SET download_count = download_count + 1 WHERE id = ?')
+    .bind(row.item_id)
+    .run();
+
   const filename = row.r2_key.split('/').pop() || `${row.item_id}.pxz`;
   return new Response(obj.body, {
     status: 200,

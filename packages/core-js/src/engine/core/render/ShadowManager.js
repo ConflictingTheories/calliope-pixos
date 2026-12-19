@@ -70,6 +70,8 @@ export default class ShadowManager {
     this.lightProjMatrix = create();
     /** @type {Float32Array} */
     this.lightSpaceMatrix = create();
+    /** @type {Array<{ view: Float32Array, proj: Float32Array, matrix: Float32Array, halfExtent: number }>} */
+    this.cascadeMatrices = [];
 
     /**
      * Shadow configuration (tunable per-zone via `atmosphere.shadows` or `engine.setShadows()`).
@@ -77,6 +79,9 @@ export default class ShadowManager {
     this.config = {
       enabled: true,
       resolution: 2048,
+      cascades: 1,
+      cascadeSplitRatio: 0.35,
+      texelSnap: true,
       bias: 0.0015,
       normalBias: 0.035,
       billboardOffset: 0.45,
@@ -224,6 +229,15 @@ export default class ShadowManager {
     }
     if (Number.isFinite(Number(options.frustumHalfSize))) {
       next.frustumHalfSize = Math.max(4, Number(options.frustumHalfSize));
+    }
+    if (Number.isFinite(Number(options.cascades))) {
+      next.cascades = Math.max(1, Math.min(2, Math.floor(Number(options.cascades))));
+    }
+    if (Number.isFinite(Number(options.cascadeSplitRatio))) {
+      next.cascadeSplitRatio = Math.max(0.15, Math.min(0.65, Number(options.cascadeSplitRatio)));
+    }
+    if (options.texelSnap !== undefined) {
+      next.texelSnap = Boolean(options.texelSnap);
     }
     if (options.castFromTerrain !== undefined) {
       next.castFromTerrain = Boolean(options.castFromTerrain);
@@ -459,26 +473,70 @@ export default class ShadowManager {
       this.lightProjMatrix
     );
 
-    // Stabilize shadow map by snapping the world origin in light clip space to shadow texel grid
+    // Exact clip-space origin texel snapping eliminates sub-texel shadow shimmer on camera pan
     const res = this.config.resolution || 2048;
-    const worldUnitsPerTexel = (2.0 * halfExtent) / res;
-    if (worldUnitsPerTexel > 1e-6) {
-      const ox = view[12];
-      const oy = view[13];
-      view[12] = Math.round(ox / worldUnitsPerTexel) * worldUnitsPerTexel;
-      view[13] = Math.round(oy / worldUnitsPerTexel) * worldUnitsPerTexel;
+    let combined = mul(proj, view);
+    if (this.config.texelSnap !== false && res > 0) {
+      const halfRes = res * 0.5;
+      const shadowOriginX = combined[12] * halfRes;
+      const shadowOriginY = combined[13] * halfRes;
+      const roundOffsetX = (Math.round(shadowOriginX) - shadowOriginX) / halfRes;
+      const roundOffsetY = (Math.round(shadowOriginY) - shadowOriginY) / halfRes;
+      proj[12] += roundOffsetX;
+      proj[13] += roundOffsetY;
+      combined = mul(proj, view);
     }
 
     this.lightViewMatrix = view;
     this.lightProjMatrix = proj;
-    const combined = mul(proj, view);
     if (combined instanceof Float32Array) {
       this.lightSpaceMatrix = combined;
     } else {
       for (let i = 0; i < 16; i++) this.lightSpaceMatrix[i] = combined[i];
     }
 
+    // Compute optional 2-cascade split-frustum matrices (tight near + wide far)
+    this.computeCascadeMatrices(sunDir, [centerX, centerY, centerZ], halfExtent);
+
     return this.lightSpaceMatrix;
+  }
+
+  /**
+   * Computes texel-snapped light-space matrices for 1 or 2 directional shadow cascades.
+   * Cascade 0 covers the tight camera-focus near region for crisp sprite shadows;
+   * Cascade 1 covers the full zone extent.
+   * @param {number[]} [sunDir]
+   * @param {number[]} [center]
+   * @param {number} [farHalfExtent]
+   * @returns {Array<{ view: Float32Array, proj: Float32Array, matrix: Float32Array, halfExtent: number }>}
+   */
+  computeCascadeMatrices(sunDir = null, center = null, farHalfExtent = null) {
+    const dir = sunDir || this._currentSunDir || [0.45, -0.55, 0.72];
+    const c = center || this._getCameraFocusPoint(this.renderManager?.camera, 0, 0);
+    const fullExtent = farHalfExtent || this.config.frustumHalfSize || 24.0;
+    const count = this.config.cascades === 2 ? 2 : 1;
+    const split = this.config.cascadeSplitRatio ?? 0.35;
+    const extents = count === 2 ? [Math.max(4.0, fullExtent * split), fullExtent] : [fullExtent];
+    const up = Math.abs(dir[2]) > 0.98 ? [0, 1, 0] : [0, 0, 1];
+    const res = this.config.resolution || 2048;
+    const halfRes = res * 0.5;
+
+    this.cascadeMatrices = extents.map(ext => {
+      const dist = ext * 2.0 + 24.0;
+      const eye = [c[0] + dir[0] * dist, c[1] + dir[1] * dist, c[2] + dir[2] * dist];
+      const view = lookAt(eye, c, up);
+      const proj = createOrthoMatrix(-ext, ext, -ext, ext, 0.5, dist * 2.0 + 36.0);
+      let matrix = mul(proj, view);
+      if (this.config.texelSnap !== false && halfRes > 0) {
+        const sx = matrix[12] * halfRes;
+        const sy = matrix[13] * halfRes;
+        proj[12] += (Math.round(sx) - sx) / halfRes;
+        proj[13] += (Math.round(sy) - sy) / halfRes;
+        matrix = mul(proj, view);
+      }
+      return { view, proj, matrix: new Float32Array(matrix), halfExtent: ext };
+    });
+    return this.cascadeMatrices;
   }
 
   /**

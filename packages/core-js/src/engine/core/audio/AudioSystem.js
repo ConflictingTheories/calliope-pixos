@@ -162,10 +162,14 @@ export default class AudioSystem {
     this.reverbZones = new Map();
     /** @type {Map<string, string[]>} Surface name -> list of footstep audio URLs */
     this.footstepMap = new Map();
-    /** @type {Map<string, { analyser: AnalyserNode, buffer: Float32Array }>} Per-channel RMS analysers */
+    /** @type {Map<string, { analyser: AnalyserNode, buffer: Float32Array, freqBuffer: Uint8Array }>} Per-channel RMS & FFT analysers */
     this._channelAnalysers = new Map();
     /** @type {MediaStreamAudioDestinationNode|null} Lazy capture stream destination */
     this._streamDestination = null;
+    /** @type {Map<string, { baseVolume: number, duckFactor: number, activeCount: number }>} */
+    this._duckState = new Map();
+    /** @type {boolean} Automatically duck music/ambient channels while dialogue plays */
+    this.autoDuckDialogue = true;
   }
 
   /**
@@ -445,9 +449,17 @@ export default class AudioSystem {
     this.activeSources.set(id, source);
     this.sourceChannels.set(id, channel);
 
+    const shouldDuck = Boolean(this.autoDuckDialogue && channel === 'dialogue');
+    if (shouldDuck) {
+      this.duckChannel('music', { amount: 0.3, attackSec: 0.12 });
+    }
+
     source.onended = () => {
       this.activeSources.delete(id);
       this.sourceChannels.delete(id);
+      if (shouldDuck) {
+        this.unduckChannel('music', 0.35);
+      }
     };
 
     source.start();
@@ -738,6 +750,81 @@ export default class AudioSystem {
       stem.gain.gain.linearRampToValueAtTime(w, now + fadeSec);
     } else {
       stem.gain.gain.value = w;
+    }
+    return true;
+  }
+
+  /**
+   * Smoothly crossfades multiple music stems simultaneously toward target weights.
+   * @param {string} groupId
+   * @param {Record<string, number>} targetWeights
+   * @param {number} [durationSec=1.0]
+   * @returns {boolean}
+   */
+  crossfadeStems(groupId, targetWeights = {}, durationSec = 1.0) {
+    const group = this.stemGroups.get(groupId);
+    if (!group || !targetWeights || typeof targetWeights !== 'object') return false;
+    let updated = false;
+    for (const [stemName, weight] of Object.entries(targetWeights)) {
+      if (this.setStemWeight(groupId, stemName, weight, durationSec)) {
+        updated = true;
+      }
+    }
+    return updated;
+  }
+
+  /**
+   * Ducks a target mixer channel (e.g. 'music' or 'ambient') by `amount` (0..1 multiplier).
+   * Supports nested/overlapping duck requests via reference counting.
+   * @param {string} [targetChannel='music']
+   * @param {{ amount?: number, attackSec?: number }} [opts]
+   * @returns {boolean}
+   */
+  duckChannel(targetChannel = 'music', opts = {}) {
+    const channel = this.channels.get(targetChannel);
+    if (!channel) return false;
+    const amount = Math.max(0.05, Math.min(1, Number(opts.amount ?? 0.3)));
+    const attackSec = Math.max(0, Number(opts.attackSec ?? 0.15));
+    let state = this._duckState.get(targetChannel);
+    if (!state) {
+      state = { baseVolume: channel.volume, duckFactor: amount, activeCount: 0 };
+      this._duckState.set(targetChannel, state);
+    }
+    state.activeCount += 1;
+    state.duckFactor = Math.min(state.duckFactor, amount);
+    const targetVol = channel.muted ? 0 : state.baseVolume * state.duckFactor;
+    if (attackSec > 0 && this.context) {
+      const now = this.context.currentTime;
+      channel.gainNode.gain.cancelScheduledValues?.(now);
+      channel.gainNode.gain.setValueAtTime?.(channel.gainNode.gain.value, now);
+      channel.gainNode.gain.linearRampToValueAtTime(targetVol, now + attackSec);
+    } else {
+      channel.gainNode.gain.value = targetVol;
+    }
+    return true;
+  }
+
+  /**
+   * Releases a duck request on `targetChannel` and restores base volume when count reaches 0.
+   * @param {string} [targetChannel='music']
+   * @param {number} [releaseSec=0.4]
+   * @returns {boolean}
+   */
+  unduckChannel(targetChannel = 'music', releaseSec = 0.4) {
+    const channel = this.channels.get(targetChannel);
+    const state = this._duckState.get(targetChannel);
+    if (!channel || !state) return false;
+    state.activeCount = Math.max(0, state.activeCount - 1);
+    if (state.activeCount > 0) return true;
+    const restoreVol = channel.muted ? 0 : state.baseVolume;
+    this._duckState.delete(targetChannel);
+    if (releaseSec > 0 && this.context) {
+      const now = this.context.currentTime;
+      channel.gainNode.gain.cancelScheduledValues?.(now);
+      channel.gainNode.gain.setValueAtTime?.(channel.gainNode.gain.value, now);
+      channel.gainNode.gain.linearRampToValueAtTime(restoreVol, now + releaseSec);
+    } else {
+      channel.gainNode.gain.value = restoreVol;
     }
     return true;
   }
@@ -1142,7 +1229,11 @@ export default class AudioSystem {
         const analyser = this.context.createAnalyser();
         analyser.fftSize = 256;
         channel.gainNode.connect(analyser);
-        entry = { analyser, buffer: new Float32Array(analyser.fftSize) };
+        entry = {
+          analyser,
+          buffer: new Float32Array(analyser.fftSize),
+          freqBuffer: new Uint8Array(analyser.frequencyBinCount || 128),
+        };
         this._channelAnalysers.set(channelName, entry);
       } catch {
         return 0;
@@ -1159,6 +1250,50 @@ export default class AudioSystem {
     }
     const rms = Math.sqrt(sumSq / buffer.length);
     return Math.max(0, Math.min(1, rms));
+  }
+
+  /**
+   * Computes a real-time lip-sync envelope and approximate viseme classification
+   * (`sil`, `AA`, `EE`, `OH`, `FF`, `MM`) from a channel's time-domain RMS and
+   * 3-band spectral energy (low/mid/high) for Visual Novel & Podcast portrait rigs.
+   * @param {string} [channelName='dialogue']
+   * @param {number} [threshold=0.02]
+   * @returns {{ amplitude: number, speaking: boolean, mouthOpen: number, viseme: 'sil'|'AA'|'EE'|'OH'|'FF'|'MM' }}
+   */
+  getLipSyncEnvelope(channelName = 'dialogue', threshold = 0.02) {
+    const amplitude = this.getChannelAmplitude(channelName);
+    if (amplitude < threshold) {
+      return { amplitude, speaking: false, mouthOpen: 0, viseme: 'sil' };
+    }
+    const mouthOpen = Math.max(0, Math.min(1, (amplitude - threshold) * 4.0));
+    const entry = this._channelAnalysers.get(channelName);
+    let viseme = mouthOpen > 0.65 ? 'AA' : mouthOpen > 0.35 ? 'OH' : 'MM';
+    if (
+      entry?.analyser &&
+      typeof entry.analyser.getByteFrequencyData === 'function' &&
+      entry.freqBuffer
+    ) {
+      const freq = entry.freqBuffer;
+      entry.analyser.getByteFrequencyData(freq);
+      const n = freq.length;
+      const lowEnd = Math.max(1, Math.floor(n * 0.15));
+      const midEnd = Math.max(lowEnd + 1, Math.floor(n * 0.5));
+      let low = 0;
+      let mid = 0;
+      let high = 0;
+      for (let i = 0; i < lowEnd; i++) low += freq[i];
+      for (let i = lowEnd; i < midEnd; i++) mid += freq[i];
+      for (let i = midEnd; i < n; i++) high += freq[i];
+      low /= lowEnd;
+      mid /= midEnd - lowEnd;
+      high /= Math.max(1, n - midEnd);
+      if (high > mid * 1.15 && high > low) viseme = 'FF';
+      else if (mid > low * 1.2 && mouthOpen > 0.25) viseme = 'EE';
+      else if (low > mid * 1.25 && mouthOpen > 0.35) viseme = 'OH';
+      else if (mouthOpen > 0.55) viseme = 'AA';
+      else viseme = 'MM';
+    }
+    return { amplitude, speaking: true, mouthOpen, viseme };
   }
 
   /**

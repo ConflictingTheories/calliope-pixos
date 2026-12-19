@@ -11,7 +11,12 @@ import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
 import { debug } from '@Engine/utils/debugLogger.js';
 import SpriteLayerStack, { parseTintColor } from './SpriteLayerStack.js';
-import { SPEECH_BUBBLE_TEX_COORDS, SPEECH_BUBBLE_VERTICES, drawSpriteFrame } from './spriteDraw.js';
+import {
+  SPEECH_BUBBLE_TEX_COORDS,
+  SPEECH_BUBBLE_VERTICES,
+  drawSpriteFrame,
+  getSpriteTexRect,
+} from './spriteDraw.js';
 import { speakSprite, synthesizeSpriteSpeech } from './spriteDialogue.js';
 
 /**
@@ -591,24 +596,17 @@ export default class Sprite extends Loadable {
    * @returns
    */
   getTexCoords() {
-    const { frames, mirrorX } = this._resolveAnimationFrames();
-    const length = Math.max(1, frames.length);
-    const t = frames[this.animFrame % length];
-    const ss = this.sheetSize;
-    const ts = this.tileSize;
-
-    const uInset = 0.25 / ss[0];
-    const vInset = 0.25 / ss[1];
-    const uLeft = t[0] / ss[0] + uInset;
-    const uRight = (t[0] + ts[0]) / ss[0] - uInset;
-    const vTop = t[1] / ss[1] + vInset;
-    const vBot = (t[1] + ts[1]) / ss[1] - vInset;
-
-    // Standard engine sprite quad flips horizontally by default; invert when mirrorX is active
-    const u0 = mirrorX ? uLeft : uRight;
-    const u1 = mirrorX ? uRight : uLeft;
-
+    const [u0, u1, vBot, vTop] = getSpriteTexRect(this);
     return [u0, vTop, u1, vTop, u1, vBot, u0, vTop, u1, vBot, u0, vBot];
+  }
+
+  /**
+   * Current frame texture rectangle as `[uAtLeft, uAtRight, vBottom, vTop]`.
+   * Used by the instanced sprite batcher.
+   * @returns {[number, number, number, number]}
+   */
+  getTexRect() {
+    return getSpriteTexRect(this);
   }
 
   /**

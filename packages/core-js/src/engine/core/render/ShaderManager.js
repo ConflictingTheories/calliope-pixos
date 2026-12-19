@@ -193,6 +193,9 @@ export default class ShaderManager {
     shaderProgram.aTextureCoord = gl.getAttribLocation(shaderProgram, 'aTextureCoord');
     shaderProgram.aVertexAO = gl.getAttribLocation(shaderProgram, 'aVertexAO');
     shaderProgram.aVertexEmissive = gl.getAttribLocation(shaderProgram, 'aVertexEmissive');
+    // Optional per-instance sprite batching attributes (mat4 consumes 4 slots).
+    shaderProgram.aInstanceMatrix = gl.getAttribLocation(shaderProgram, 'aInstanceMatrix');
+    shaderProgram.aInstanceUV = gl.getAttribLocation(shaderProgram, 'aInstanceUV');
 
     // Safe constant defaults when a mesh omits optional attributes
     if (shaderProgram.aVertexNormal !== -1) gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
@@ -235,6 +238,7 @@ export default class ShaderManager {
     shaderProgram.uFogFar = gl.getUniformLocation(shaderProgram, 'uFogFar');
     shaderProgram.uFogHeightFalloff = gl.getUniformLocation(shaderProgram, 'uFogHeightFalloff');
     shaderProgram.uSilhouettePass = gl.getUniformLocation(shaderProgram, 'uSilhouettePass');
+    shaderProgram.uUseInstancing = gl.getUniformLocation(shaderProgram, 'uUseInstancing');
     shaderProgram.uSilhouetteColor = gl.getUniformLocation(shaderProgram, 'uSilhouetteColor');
     shaderProgram.uRimLightStrength = gl.getUniformLocation(shaderProgram, 'uRimLightStrength');
     shaderProgram.uRimLightColor = gl.getUniformLocation(shaderProgram, 'uRimLightColor');

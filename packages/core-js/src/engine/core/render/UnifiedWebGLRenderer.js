@@ -117,24 +117,35 @@ export function createInstancedVAO(gl, program, positions, vertexCount, attrDesc
 }
 
 /**
- * Unit sprite quad (2 triangles = 6 vertices) for `gl.drawArraysInstanced(gl.TRIANGLES, ...)`.
+ * Unit sprite quad in the engine's XZ billboard plane (2 triangles = 6 vertices).
+ * Matches the winding of `Sprite`'s local quad: top-right, top-left, bottom-left,
+ * top-right, bottom-left, bottom-right.
  */
-const INSTANCED_SPRITE_QUAD = new Float32Array([
-  -0.5, -0.5, 0.0, 0.5, -0.5, 0.0, 0.5, 0.5, 0.0, -0.5, -0.5, 0.0, 0.5, 0.5, 0.0, -0.5, 0.5, 0.0,
+export const INSTANCED_SPRITE_QUAD = new Float32Array([
+  0.5, 0.0, 0.5, -0.5, 0.0, 0.5, -0.5, 0.0, -0.5, 0.5, 0.0, 0.5, -0.5, 0.0, -0.5, 0.5, 0.0, -0.5,
 ]);
 
 /**
- * Build a WebGL2 instanced sprite batch with column-major 4x4 per-instance transform matrices
- * (64-byte stride, 4 vec4 column attributes with divisor = 1).
- * @param {WebGL2RenderingContext} gl
- * @param {WebGLProgram|null} program
- * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number }>} instances
- * @returns {{ vao: WebGLVertexArrayObject, quadBuffer: WebGLBuffer, buffer: WebGLBuffer, vertexCount: number, instanceCount: number, transformData: Float32Array }}
+ * Builds per-instance transform and UV data for a batched sprite draw.
+ *
+ * Each instance describes a world-space billboard:
+ * - `x,y,z`: ground anchor (foot pivot) in world space.
+ * - `rotate`: billboard yaw in radians around the world Z axis.
+ * - `cx,cz`: quad center in local space (from a sprite's quad bounds).
+ * - `w,h`: quad width/height in world units.
+ * - `uLeft,uRight,vBottom,vTop`: the sprite-sheet UV rect for the current frame
+ *   (already mirror-corrected).
+ *
+ * The generated matrix is `T(anchor) * Rz(yaw) * T(cx,0,cz) * S(w,1,h)`, which is
+ * exactly the transform `Sprite.draw()` applies to its local quad.
+ *
+ * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number, cx?: number, cz?: number, w?: number, h?: number, uLeft?: number, uRight?: number, vBottom?: number, vTop?: number }>} instances
+ * @returns {{ transformData: Float32Array, uvData: Float32Array, instanceCount: number }}
  */
-export function buildInstancedSpriteBuffer(gl, program, instances = []) {
-  const vertexCount = 6;
+export function buildSpriteInstanceData(instances = []) {
   const instanceCount = instances.length;
   const transformData = new Float32Array(instanceCount * 16);
+  const uvData = new Float32Array(instanceCount * 4);
 
   for (let i = 0; i < instanceCount; i += 1) {
     const inst = instances[i] || {};
@@ -144,27 +155,55 @@ export function buildInstancedSpriteBuffer(gl, program, instances = []) {
     const z = Number(inst.z) || 0;
     const s = inst.scale !== undefined ? Number(inst.scale) : 1.0;
     const r = Number(inst.rotate) || 0;
+    const cx = Number(inst.cx) || 0;
+    const cz = Number(inst.cz) || 0;
+    const w = (inst.w !== undefined ? Number(inst.w) : 1.0) * s;
+    const h = (inst.h !== undefined ? Number(inst.h) : 1.0) * s;
     const c = Math.cos(r);
     const sn = Math.sin(r);
 
-    // WebGL column-major 4x4 matrix: Translate(x,y,z) * RotateZ(r) * Scale(s)
-    m[0] = c * s;
-    m[1] = sn * s;
+    // Column 0: rotated local X axis scaled by quad width.
+    m[0] = c * w;
+    m[1] = sn * w;
     m[2] = 0;
     m[3] = 0;
-    m[4] = -sn * s;
-    m[5] = c * s;
+    // Column 1: rotated local Y axis (billboard plane normal direction).
+    m[4] = -sn;
+    m[5] = c;
     m[6] = 0;
     m[7] = 0;
+    // Column 2: local Z axis (vertical) scaled by quad height.
     m[8] = 0;
     m[9] = 0;
-    m[10] = s;
+    m[10] = h;
     m[11] = 0;
-    m[12] = x;
-    m[13] = y;
-    m[14] = z;
+    // Column 3: anchor + rotated local center.
+    m[12] = x + c * cx;
+    m[13] = y + sn * cx;
+    m[14] = z + cz;
     m[15] = 1;
+
+    const u = uvData.subarray(i * 4, (i + 1) * 4);
+    u[0] = inst.uLeft !== undefined ? Number(inst.uLeft) : 0;
+    u[1] = inst.uRight !== undefined ? Number(inst.uRight) : 1;
+    u[2] = inst.vBottom !== undefined ? Number(inst.vBottom) : 0;
+    u[3] = inst.vTop !== undefined ? Number(inst.vTop) : 1;
   }
+
+  return { transformData, uvData, instanceCount };
+}
+
+/**
+ * Build a WebGL2 instanced sprite batch with column-major 4x4 per-instance transform matrices
+ * (64-byte stride, 4 vec4 column attributes with divisor = 1) plus a per-instance UV rect.
+ * @param {WebGL2RenderingContext} gl
+ * @param {WebGLProgram|null} program
+ * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number, cx?: number, cz?: number, w?: number, h?: number, uLeft?: number, uRight?: number, vBottom?: number, vTop?: number }>} instances
+ * @returns {{ vao: WebGLVertexArrayObject, quadBuffer: WebGLBuffer, buffer: WebGLBuffer, uvBuffer: WebGLBuffer, vertexCount: number, instanceCount: number, transformData: Float32Array, uvData: Float32Array }}
+ */
+export function buildInstancedSpriteBuffer(gl, program, instances = []) {
+  const vertexCount = 6;
+  const { transformData, uvData, instanceCount } = buildSpriteInstanceData(instances);
 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -199,10 +238,31 @@ export function buildInstancedSpriteBuffer(gl, program, instances = []) {
     }
   }
 
+  const uvBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, uvData, gl.DYNAMIC_DRAW);
+  if (program) {
+    const uvLoc = gl.getAttribLocation(program, 'aInstanceUV');
+    if (uvLoc >= 0) {
+      gl.enableVertexAttribArray(uvLoc);
+      gl.vertexAttribPointer(uvLoc, 4, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribDivisor(uvLoc, 1);
+    }
+  }
+
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
-  return { vao, quadBuffer, buffer: transformBuffer, vertexCount, instanceCount, transformData };
+  return {
+    vao,
+    quadBuffer,
+    buffer: transformBuffer,
+    uvBuffer,
+    vertexCount,
+    instanceCount,
+    transformData,
+    uvData,
+  };
 }
 
 /**

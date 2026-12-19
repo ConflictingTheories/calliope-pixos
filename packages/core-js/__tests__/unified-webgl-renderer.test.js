@@ -2,9 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   UnifiedWebGLRenderer,
   buildInstancedSpriteBuffer,
+  buildSpriteInstanceData,
   createInstancedVAO,
   drawInstancedSprites,
 } from '../src/engine/core/render/UnifiedWebGLRenderer.js';
+import vs from '../src/engine/shaders/vs.js';
 
 function createMockGl() {
   const calls = [];
@@ -70,7 +72,7 @@ describe('UnifiedWebGLRenderer VAO & Instanced Sprite Batching', () => {
     expect(batch.transformData[13]).toBe(20);
     expect(batch.transformData[14]).toBe(3);
     expect(batch.transformData[0]).toBeCloseTo(2, 5);
-    expect(batch.transformData[5]).toBeCloseTo(2, 5);
+    expect(batch.transformData[10]).toBeCloseTo(2, 5);
     // 4 vec4 columns with 64-byte stride and divisor=1
     expect(gl.vertexAttribDivisor).toHaveBeenCalledTimes(4);
     expect(gl.vertexAttribPointer).toHaveBeenCalledWith(4, 4, gl.FLOAT, false, 64, 0);
@@ -140,5 +142,46 @@ describe('UnifiedWebGLRenderer VAO & Instanced Sprite Batching', () => {
     expect(uboState.data[5]).toBe(4);
     expect(uboState.data[6]).toBe(2);
     expect(uboGl.bufferSubData).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds per-instance transforms as T(anchor)·Rz(yaw)·T(center)·S(w,h) with a UV rect', () => {
+    const { transformData, uvData, instanceCount } = buildSpriteInstanceData([
+      {
+        x: 10,
+        y: 2,
+        z: 0,
+        rotate: Math.PI / 2,
+        cx: 1,
+        cz: 0.5,
+        w: 2,
+        h: 4,
+        uLeft: 0.25,
+        uRight: 0.75,
+        vBottom: 0.1,
+        vTop: 0.9,
+      },
+    ]);
+    expect(instanceCount).toBe(1);
+    // Rz(90°): local X maps to world +Y, quad width 2.
+    expect(transformData[0]).toBeCloseTo(0, 5);
+    expect(transformData[1]).toBeCloseTo(2, 5);
+    expect(transformData[10]).toBeCloseTo(4, 5);
+    // Anchor + rotated center: (10 + cos90*1, 2 + sin90*1, 0 + 0.5)
+    expect(transformData[12]).toBeCloseTo(10, 5);
+    expect(transformData[13]).toBeCloseTo(3, 5);
+    expect(transformData[14]).toBeCloseTo(0.5, 5);
+    expect(uvData[0]).toBeCloseTo(0.25, 6);
+    expect(uvData[1]).toBeCloseTo(0.75, 6);
+    expect(uvData[2]).toBeCloseTo(0.1, 6);
+    expect(uvData[3]).toBeCloseTo(0.9, 6);
+  });
+
+  it('keeps the canonical shader contract for instancing (attributes + uniform)', () => {
+    for (const glsl300 of [false, true]) {
+      const src = vs({ glsl300 });
+      expect(src).toContain('aInstanceMatrix');
+      expect(src).toContain('aInstanceUV');
+      expect(src).toContain('uUseInstancing');
+    }
   });
 });

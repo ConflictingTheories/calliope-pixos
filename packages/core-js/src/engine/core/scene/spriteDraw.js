@@ -44,12 +44,40 @@ export function snapWorldToTexelGrid(pos, pixelsPerTile = 16) {
 }
 
 /**
- * Draws a sprite instance for the active pass (main, shadow, or picker),
- * including optional overlay layers, occluded silhouette pass, and speech bubble.
+ * Returns the current frame's texture rectangle as
+ * `[uAtLeft, uAtRight, vBottom, vTop]`, already mirror-corrected for the quad's
+ * default horizontal flip. Shared by per-vertex UV generation and instanced batching.
  * @param {import('./Sprite.js').default} sprite
+ * @returns {[number, number, number, number]}
  */
-export function drawSpriteFrame(sprite) {
-  if (!sprite.loaded || sprite.visible === false || sprite.removed) return;
+export function getSpriteTexRect(sprite) {
+  const { frames, mirrorX } = sprite._resolveAnimationFrames();
+  const length = Math.max(1, frames.length);
+  const t = frames[sprite.animFrame % length];
+  const ss = sprite.sheetSize;
+  const ts = sprite.tileSize;
+
+  const uInset = 0.25 / ss[0];
+  const vInset = 0.25 / ss[1];
+  const uLeft = t[0] / ss[0] + uInset;
+  const uRight = (t[0] + ts[0]) / ss[0] - uInset;
+  const vTop = t[1] / ss[1] + vInset;
+  const vBot = (t[1] + ts[1]) / ss[1] - vInset;
+
+  return [mirrorX ? uLeft : uRight, mirrorX ? uRight : uLeft, vBot, vTop];
+}
+
+/**
+ * Runs the per-sprite work that must happen before a sprite quad is drawn:
+ * debug metrics, texel snapping, point-light updates and grounded contact shadows.
+ * Returns the resolved draw transform, or null when the sprite must not be drawn
+ * in the current pass. `drawSpriteFrame` and the instanced batcher share this so
+ * batching never drops lighting or shadows.
+ * @param {import('./Sprite.js').default} sprite
+ * @returns {{ groundAnchor: number[], yawDeg: number, isPickerPass: boolean, isShadowPass: boolean }|null}
+ */
+export function prepareSpriteDraw(sprite) {
+  if (!sprite.loaded || sprite.visible === false || sprite.removed) return null;
 
   const rm = sprite.engine.renderManager;
   const isPickerPass = rm.isPickerPass;
@@ -61,7 +89,7 @@ export function drawSpriteFrame(sprite) {
       rm.shadowManager?.config?.castFromSprites === false ||
       rm.shadowManager?.shouldSpritesCastDepthShadow?.() === false)
   ) {
-    return;
+    return null;
   }
 
   // Increment sprite draw counter for debug metrics (skip shadow pass).
@@ -94,6 +122,28 @@ export function drawSpriteFrame(sprite) {
     }
   }
 
+  const camYawDeg =
+    typeof rm.camera?.getEffectiveYawDeg === 'function'
+      ? rm.camera.getEffectiveYawDeg()
+      : (rm.camera?.cameraAngle || 0) * (rm.camera?.cameraVector?.z || 0);
+  const yawDeg =
+    isShadowPass && rm.shadowManager ? rm.shadowManager.getLightYawDeg(camYawDeg) : camYawDeg;
+
+  return { groundAnchor, yawDeg, isPickerPass, isShadowPass };
+}
+
+/**
+ * Draws a sprite instance for the active pass (main, shadow, or picker),
+ * including optional overlay layers, occluded silhouette pass, and speech bubble.
+ * @param {import('./Sprite.js').default} sprite
+ */
+export function drawSpriteFrame(sprite) {
+  const prepared = prepareSpriteDraw(sprite);
+  if (!prepared) return;
+
+  const { groundAnchor, yawDeg, isPickerPass, isShadowPass } = prepared;
+  const rm = sprite.engine.renderManager;
+
   rm.mvPushMatrix();
 
   // Refresh UVs automatically if camera yaw/octant changed since last draw
@@ -109,13 +159,6 @@ export function drawSpriteFrame(sprite) {
   // billboarding, directional shadow-map passes, pixel-VFX shadows, and VFX hooks
   // all pivot on the exact same foot position from every camera and sun angle.
   translate(rm.uModelMat, rm.uModelMat, groundAnchor);
-
-  const camYawDeg =
-    typeof rm.camera?.getEffectiveYawDeg === 'function'
-      ? rm.camera.getEffectiveYawDeg()
-      : (rm.camera?.cameraAngle || 0) * (rm.camera?.cameraVector?.z || 0);
-  const yawDeg =
-    isShadowPass && rm.shadowManager ? rm.shadowManager.getLightYawDeg(camYawDeg) : camYawDeg;
 
   if (!sprite.fixed) {
     rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);

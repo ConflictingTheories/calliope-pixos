@@ -3,8 +3,7 @@
  * Replaces in-memory Map hydration with direct indexed D1 queries and R2 object storage.
  */
 import { sha256Hex } from './crypto.js';
-
-const MAX_CARTRIDGE_BYTES = 64 * 1024 * 1024; // 64 MB cap per uploaded cartridge/pack
+import { validatePxzBinary } from './archiveValidator.js';
 
 /**
  * Normalizes a D1 `catalog_items` row into a clean public API object.
@@ -42,6 +41,14 @@ export function serializeCatalogRow(row) {
     r2Key: row.r2_key || null,
     sha256: row.sha256 || null,
     sizeBytes: Number(row.size_bytes) || 0,
+    downloadCount: Number(row.download_count) || 0,
+    version: row.version || '1.0.0',
+    remixOfId: row.remix_of_id || null,
+    ratingCount: Number(row.rating_count) || 0,
+    ratingAvg:
+      Number(row.rating_count) > 0
+        ? Math.round((Number(row.rating_sum) / Number(row.rating_count)) * 100) / 100
+        : null,
     thumbnailUrl: row.thumbnail_url || null,
     tags,
     metadata,
@@ -162,12 +169,9 @@ export async function publishCatalogItem({
   let sizeBytes = Number(existing?.size_bytes) || 0;
 
   if (binary) {
-    if (binary.byteLength === 0 || binary.byteLength > MAX_CARTRIDGE_BYTES) {
-      throw new Error(`Archive size must be between 1 byte and ${MAX_CARTRIDGE_BYTES} bytes.`);
-    }
-    // Verify ZIP magic header (PK\x03\x04)
-    if (binary.byteLength < 4 || binary[0] !== 0x50 || binary[1] !== 0x4b) {
-      throw new Error('Uploaded file must be a valid ZIP-based .pxz or .pxpack archive.');
+    const check = validatePxzBinary(binary);
+    if (!check.valid) {
+      throw new Error(check.error || 'Invalid archive.');
     }
     sha256 = await sha256Hex(binary);
     sizeBytes = binary.byteLength;
@@ -189,13 +193,19 @@ export async function publishCatalogItem({
     payload.metadata && typeof payload.metadata === 'object' ? payload.metadata : {}
   );
 
+  const version =
+    String(payload.version || '1.0.0')
+      .trim()
+      .slice(0, 32) || '1.0.0';
+  const remixOfId = payload.remixOfId ? String(payload.remixOfId).trim().slice(0, 80) : null;
+
   await db
     .prepare(
       `INSERT INTO catalog_items (
         id, slug, item_type, title, category, description, creator_id, creator_name,
         universe_id, format, status, featured, price_cents, currency, r2_key, sha256,
-        size_bytes, thumbnail_url, tags_json, metadata_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'usd', ?, ?, ?, ?, ?, ?, ?, ?)
+        size_bytes, version, remix_of_id, thumbnail_url, tags_json, metadata_json, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'usd', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         category = excluded.category,
@@ -205,6 +215,8 @@ export async function publishCatalogItem({
         r2_key = COALESCE(excluded.r2_key, catalog_items.r2_key),
         sha256 = COALESCE(excluded.sha256, catalog_items.sha256),
         size_bytes = CASE WHEN excluded.size_bytes > 0 THEN excluded.size_bytes ELSE catalog_items.size_bytes END,
+        version = excluded.version,
+        remix_of_id = COALESCE(excluded.remix_of_id, catalog_items.remix_of_id),
         thumbnail_url = COALESCE(excluded.thumbnail_url, catalog_items.thumbnail_url),
         tags_json = excluded.tags_json,
         metadata_json = excluded.metadata_json,
@@ -227,6 +239,8 @@ export async function publishCatalogItem({
       r2Key,
       sha256,
       sizeBytes,
+      version,
+      remixOfId,
       payload.thumbnailUrl || null,
       tagsJson,
       metadataJson,
@@ -371,7 +385,7 @@ export async function getCreatorDashboard(db, user) {
       : null,
     stats: {
       listingCount: listings.length,
-      totalDownloads: 0,
+      totalDownloads: listings.reduce((sum, l) => sum + (Number(l.downloadCount) || 0), 0),
       totalRevenueCents,
       netCreatorRevenueCents,
       platformFeeBps: 1000,

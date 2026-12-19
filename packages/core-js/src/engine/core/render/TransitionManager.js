@@ -57,9 +57,50 @@ export const SHADER_TRANSITIONS = Object.freeze([
   'blur',
   'blur-in',
   'blur-out',
+  'diamond_wipe',
+  'curtain',
+  'wipe',
 ]);
 
 const SHADER_TRANSITION_SET = new Set(SHADER_TRANSITIONS.map(n => n.toLowerCase()));
+
+/** Canonical set of all valid transition names across both pixel and WebGL pipelines. */
+export const ALL_KNOWN_TRANSITIONS = Object.freeze([
+  'none',
+  ...Object.keys(PIXEL_TRANSITION_ALIASES),
+  ...SHADER_TRANSITIONS,
+]);
+
+const ALL_KNOWN_TRANSITION_SET = new Set(ALL_KNOWN_TRANSITIONS.map(n => n.toLowerCase()));
+
+/**
+ * Returns true if `name` is a recognized PixoSpritz transition effect (pixel or shader).
+ * Used by preflight validation and `.pxc` authoring tools to prevent silent fade fallbacks.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function isKnownTransition(name) {
+  if (!name || typeof name !== 'string') return false;
+  return ALL_KNOWN_TRANSITION_SET.has(name.trim().toLowerCase());
+}
+
+/**
+ * Maps pixel transition kinds to their closest WebGL shader fallback when running
+ * in pure WebGL mode without a 2D pixel VFX overlay.
+ */
+const PIXEL_TO_SHADER_FALLBACK = Object.freeze({
+  bayer_fade: 'fade',
+  iris_wipe: 'fade',
+  scanline_wipe: 'wipe',
+  battle_shatter: 'swirl',
+  pixelate_dissolve: 'blur',
+  radial_flash: 'fade',
+  dimension_crack: 'swirl',
+  white_out: 'fade',
+  clock_wipe: 'swirl',
+  vortex_swirl: 'swirl',
+  glitch_tear: 'cross',
+});
 
 /**
  * Resolves any transition name or alias into a canonical descriptor:
@@ -166,14 +207,25 @@ export default class TransitionManager {
       return Promise.resolve();
     }
 
-    if (resolved.unknown && typeof console !== 'undefined') {
-      console.warn(
-        `[TransitionManager] Unknown transition "${resolved.requestedEffect}"; falling back to "fade".`
-      );
+    if (resolved.unknown) {
+      this.engine?._callbackManager?.emit?.('transition:unknown', {
+        requestedEffect: resolved.requestedEffect,
+        fallback: 'fade',
+      });
+      if (typeof console !== 'undefined') {
+        console.warn(
+          `[TransitionManager] Unknown transition "${resolved.requestedEffect}"; falling back to "fade".`
+        );
+      }
     }
 
-    // Route pixel transitions to the pixel VFX overlay when available
-    if (resolved.kind === 'pixel' && typeof this.engine?.playPixelTransition === 'function') {
+    // Unified routing: prefer pixel VFX overlay when available unless forceShader is requested,
+    // otherwise degrade deterministically via PIXEL_TO_SHADER_FALLBACK.
+    if (
+      resolved.kind === 'pixel' &&
+      !params.forceShader &&
+      typeof this.engine?.playPixelTransition === 'function'
+    ) {
       return Promise.resolve(
         this.engine.playPixelTransition(resolved.type, {
           ...params,
@@ -184,7 +236,10 @@ export default class TransitionManager {
       );
     }
 
-    const effect = resolved.kind === 'shader' ? resolved.effect : 'fade';
+    const effect =
+      resolved.kind === 'shader'
+        ? resolved.effect
+        : PIXEL_TO_SHADER_FALLBACK[resolved.type] || 'fade';
     const direction = resolved.direction;
     const duration = resolved.durationMs;
 
