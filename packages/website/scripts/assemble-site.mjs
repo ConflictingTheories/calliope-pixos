@@ -15,6 +15,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateCatalogSeoPages } from './generate-seo-pages.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const websiteRoot = resolve(__dirname, '..');
@@ -195,9 +196,17 @@ const cfHeaders = [
 ].join('\n');
 writeFileSync(resolve(distDir, '_headers'), `${cfHeaders}\n`);
 
-// Generate robots.txt, sitemap.xml, and absolute OG image URLs from root package.json homepage
+// Generate static SEO detail pages for catalog items (games & .pxpack kits)
 const rootPkg = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8'));
 const siteOrigin = String(rootPkg.homepage || '').replace(/\/+$/, '');
+const ecoPathForSeo = resolve(distDir, 'data', 'ecosystem.json');
+let catalogSeoRoutes = [];
+if (existsSync(ecoPathForSeo)) {
+  const ecoData = JSON.parse(readFileSync(ecoPathForSeo, 'utf8'));
+  catalogSeoRoutes = generateCatalogSeoPages(distDir, ecoData.catalog || [], { siteOrigin });
+}
+
+// Generate robots.txt, sitemap.xml, and absolute OG image URLs from root package.json homepage
 if (siteOrigin) {
   const today = new Date().toISOString().slice(0, 10);
   writeFileSync(
@@ -211,6 +220,7 @@ if (siteOrigin) {
     { path: '/store', freq: 'weekly', prio: '0.9' },
     { path: '/docs', freq: 'weekly', prio: '0.8' },
     { path: '/creator', freq: 'monthly', prio: '0.7' },
+    ...catalogSeoRoutes,
   ];
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',

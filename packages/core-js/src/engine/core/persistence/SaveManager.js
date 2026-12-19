@@ -151,19 +151,58 @@ export default class SaveManager {
   }
 
   /**
-   * Saves slot metadata to LocalStorage (strips oversized full-res screenshots to protect quota).
+   * Returns true when a storage exception represents a browser quota limit.
+   * @param {unknown} err
+   * @returns {boolean}
+   */
+  _isQuotaExceededError(err) {
+    if (!err || typeof err !== 'object') return false;
+    const e = /** @type {{ name?: string, code?: number }} */ (err);
+    return (
+      e.name === 'QuotaExceededError' ||
+      e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      e.code === 22 ||
+      e.code === 1014
+    );
+  }
+
+  /**
+   * Saves slot metadata to LocalStorage (strips oversized full-res screenshots to protect quota,
+   * and falls back to thumbnail-free compact metadata on QuotaExceededError).
    */
   saveMetadata() {
+    const key = this._getMetadataStorageKey();
+    const serialized = this.slots.map(s => {
+      const item = s.serialize();
+      if (typeof item.thumbnail === 'string' && item.thumbnail.length > 32768) {
+        item.thumbnail = null;
+      }
+      return item;
+    });
     try {
-      const serialized = this.slots.map(s => {
-        const item = s.serialize();
-        if (typeof item.thumbnail === 'string' && item.thumbnail.length > 32768) {
-          item.thumbnail = null;
-        }
-        return item;
-      });
-      localStorage.setItem(this._getMetadataStorageKey(), JSON.stringify(serialized));
+      localStorage.setItem(key, JSON.stringify(serialized));
     } catch (e) {
+      if (this._isQuotaExceededError(e)) {
+        // Retry without thumbnails so save slot indices remain intact on tight mobile/Safari quotas
+        const compact = serialized.map(item => ({ ...item, thumbnail: null }));
+        try {
+          localStorage.setItem(key, JSON.stringify(compact));
+          this.engine?._callbackManager?.emit?.('save:quota-warning', {
+            gameId: this._getGameId(),
+            recovered: true,
+            reason: 'Thumbnails omitted to fit localStorage quota',
+          });
+          return;
+        } catch (retryErr) {
+          this.engine?._callbackManager?.emit?.('save:quota-warning', {
+            gameId: this._getGameId(),
+            recovered: false,
+            reason: retryErr?.message || 'localStorage quota exceeded',
+          });
+          console.error('Failed to save compact save metadata after quota error:', retryErr);
+          return;
+        }
+      }
       console.error('Failed to save save metadata:', e);
     }
   }

@@ -1,0 +1,51 @@
+# Cloudflare Worker + Static Assets + D1 + R2 for PixoSpritz Ecosystem
+# Deploy with: npx wrangler deploy
+# Audit with:  python3 scripts/cloudflare/doctor.py
+name = "pixospritz"
+main = "packages/edge/src/index.js"
+compatibility_date = "2026-10-31"
+
+# Replace with your Cloudflare Account ID (or set CLOUDFLARE_ACCOUNT_ID in .env)
+# account_id = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pixospritz-ecosystem"
+# Create via `npx wrangler d1 create pixospritz-ecosystem`, then set database_id below.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "CARTRIDGES"
+bucket_name = "pixospritz-cartridges"
+
+[[r2_buckets]]
+binding = "MEMORY_CARDS"
+bucket_name = "pixospritz-memory-cards"
+
+[[send_email]]
+name = "EMAIL"
+
+[triggers]
+# Hourly cleanup of expired auth tokens, revoked JWT entries, and download grants
+crons = ["0 * * * *"]
+
+[assets]
+directory = "./packages/website/dist"
+binding = "ASSETS"
+html_handling = "none"
+not_found_handling = "none"
+run_worker_first = true
+
+[vars]
+EMAIL_PROVIDER = "cloudflare"
+PIXOS_CARTRIDGE_BUCKET = "pixospritz-cartridges"
+PIXOS_MEMORY_CARD_BUCKET = "pixospritz-memory-cards"
+# Optional custom public R2 CDN hostname for public .pxz & .pxpack downloads
+PIXOS_CARTRIDGE_CDN_URL = ""
+# Multi-host routing map (managed by `python3 scripts/cloudflare/domains.py setup`)
+HOSTS = '{"main":"pixospritz.com"}'
+
+# Refuse production deploys if critical payment, auth, or admin secrets are missing
+[secrets]
+required = ["JWT_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "ADMIN_TOKEN"]

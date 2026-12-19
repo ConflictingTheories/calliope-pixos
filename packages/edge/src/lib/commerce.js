@@ -1,0 +1,331 @@
+/**
+ * D1 + R2 + Stripe Commerce service for PixoSpritz.
+ * Enforces server-side D1 pricing, idempotent Stripe webhook processing via `stripe_events`,
+ * 90/10 creator revenue split ledger, and capped R2 download tokens.
+ */
+import { verifyStripeWebhook } from './crypto.js';
+import { canTransition, ORDER_STATUS_LABELS, ORDER_TERMINAL, ORDER_TRANSITIONS } from './stateMachines.js';
+
+const PLATFORM_FEE_RATE = 0.1; // Creators keep 90% of hub sales
+const DOWNLOAD_TOKEN_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours
+
+/**
+ * Creates a server-priced order in D1 and optionally initiates a Stripe Checkout session.
+ * Never trusts client-supplied prices.
+ * @param {{ env: any, user?: { id: string, email: string }|null, itemIds: string[], successUrl: string, cancelUrl: string, fetchImpl?: typeof fetch }} opts
+ */
+export async function createCheckoutOrder({
+  env,
+  user = null,
+  itemIds,
+  successUrl,
+  cancelUrl,
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!Array.isArray(itemIds) || itemIds.length === 0 || itemIds.length > 20) {
+    return { status: 400, body: { error: 'Provide between 1 and 20 catalog item IDs.' } };
+  }
+
+  const resolvedItems = [];
+  let totalCents = 0;
+  for (const id of itemIds) {
+    const row = await env.DB.prepare(
+      "SELECT id, title, price_cents, currency, creator_id, r2_key, format FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
+    )
+      .bind(String(id))
+      .first();
+    if (!row) {
+      return { status: 404, body: { error: `Catalog item not found or unpublished: ${id}` } };
+    }
+    const priceCents = Math.max(0, Number(row.price_cents) || 0);
+    totalCents += priceCents;
+    resolvedItems.push({
+      id: row.id,
+      title: row.title,
+      priceCents,
+      currency: row.currency || 'usd',
+      creatorId: row.creator_id,
+      r2Key: row.r2_key || '',
+      format: row.format || '.pxz',
+    });
+  }
+
+  const platformFeeCents = Math.round(totalCents * PLATFORM_FEE_RATE);
+  const creatorNetCents = totalCents - platformFeeCents;
+  const orderId = `ord_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  const now = new Date().toISOString();
+
+  // Free orders fulfill immediately and issue download tokens without hitting Stripe
+  if (totalCents === 0) {
+    await env.DB.prepare(
+      `INSERT INTO orders (
+        id, user_id, customer_email, status, total_cents, platform_fee_cents,
+        creator_net_cents, currency, items_json, created_at, updated_at
+      ) VALUES (?, ?, ?, 'fulfilled', 0, 0, 0, 'usd', ?, ?, ?)`
+    )
+      .bind(orderId, user?.id || null, user?.email || '', JSON.stringify(resolvedItems), now, now)
+      .run();
+
+    const downloadTokens = await issueDownloadTokens(env.DB, orderId, resolvedItems);
+    return {
+      status: 201,
+      body: { orderId, status: 'fulfilled', totalCents: 0, downloadTokens },
+    };
+  }
+
+  if (!env.STRIPE_SECRET_KEY) {
+    return { status: 503, body: { error: 'Stripe payments are not configured on this deployment.' } };
+  }
+
+  const form = new URLSearchParams();
+  form.set('mode', 'payment');
+  form.set('success_url', successUrl);
+  form.set('cancel_url', cancelUrl);
+  form.set('client_reference_id', orderId);
+  form.set('metadata[order_id]', orderId);
+  if (user?.email) form.set('customer_email', user.email);
+
+  resolvedItems.forEach((item, idx) => {
+    form.set(`line_items[${idx}][quantity]`, '1');
+    form.set(`line_items[${idx}][price_data][currency]`, item.currency);
+    form.set(`line_items[${idx}][price_data][unit_amount]`, String(item.priceCents));
+    form.set(`line_items[${idx}][price_data][product_data][name]`, item.title);
+  });
+
+  const stripeRes = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Idempotency-Key': orderId,
+    },
+    body: form.toString(),
+  });
+  const session = await stripeRes.json();
+  if (!stripeRes.ok || !session?.id) {
+    return {
+      status: 502,
+      body: { error: session?.error?.message || 'Failed to create Stripe Checkout session.' },
+    };
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO orders (
+      id, user_id, customer_email, status, total_cents, platform_fee_cents,
+      creator_net_cents, currency, stripe_session_id, items_json, created_at, updated_at
+    ) VALUES (?, ?, ?, 'pending', ?, ?, ?, 'usd', ?, ?, ?, ?)`
+  )
+    .bind(
+      orderId,
+      user?.id || null,
+      user?.email || '',
+      totalCents,
+      platformFeeCents,
+      creatorNetCents,
+      session.id,
+      JSON.stringify(resolvedItems),
+      now,
+      now
+    )
+    .run();
+
+  return {
+    status: 201,
+    body: {
+      orderId,
+      status: 'pending',
+      totalCents,
+      checkoutUrl: session.url,
+      stripeSessionId: session.id,
+    },
+  };
+}
+
+/**
+ * Issues expiring, capped download tokens in D1 for all R2-backed items in a fulfilled order.
+ * @param {any} db
+ * @param {string} orderId
+ * @param {Array<{ id: string, r2Key?: string }>} items
+ */
+async function issueDownloadTokens(db, orderId, items) {
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + DOWNLOAD_TOKEN_TTL_MS).toISOString();
+  const tokens = [];
+  for (const item of items) {
+    if (!item.r2Key) continue;
+    const token = `dl_${crypto.randomUUID().replace(/-/g, '')}`;
+    await db
+      .prepare(
+        `INSERT INTO download_tokens (token, order_id, item_id, r2_key, max_downloads, download_count, expires_at, created_at)
+         VALUES (?, ?, ?, ?, 5, 0, ?, ?)`
+      )
+      .bind(token, orderId, item.id, item.r2Key, expiresAt, now)
+      .run();
+    tokens.push({ itemId: item.id, token, expiresAt });
+  }
+  return tokens;
+}
+
+/**
+ * Processes Stripe webhooks with signature verification, replay protection, and D1 idempotency.
+ * @param {{ request: Request, env: any }} ctx
+ */
+export async function handleStripeWebhook({ request, env }) {
+  const rawBody = await request.text();
+  const sigHeader = request.headers.get('stripe-signature');
+  const check = await verifyStripeWebhook(rawBody, sigHeader, env.STRIPE_WEBHOOK_SECRET);
+  if (!check.valid) {
+    return { status: 400, body: { error: check.reason || 'Invalid webhook signature.' } };
+  }
+
+  let event;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return { status: 400, body: { error: 'Malformed JSON payload.' } };
+  }
+
+  if (!event?.id || !event?.type) {
+    return { status: 400, body: { error: 'Missing Stripe event id or type.' } };
+  }
+
+  // Idempotency guard via `stripe_events`
+  const seen = await env.DB.prepare('SELECT id FROM stripe_events WHERE id = ? LIMIT 1')
+    .bind(event.id)
+    .first();
+  if (seen) {
+    return { status: 200, body: { ok: true, duplicate: true } };
+  }
+
+  const now = new Date().toISOString();
+  await env.DB.prepare('INSERT INTO stripe_events (id, event_type, processed_at) VALUES (?, ?, ?)')
+    .bind(event.id, event.type, now)
+    .run();
+
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data?.object || {};
+    const orderId = session.metadata?.order_id || session.client_reference_id;
+    if (orderId) {
+      const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1')
+        .bind(orderId)
+        .first();
+      if (order && canTransition(ORDER_TRANSITIONS, order.status, 'paid')) {
+        const items = JSON.parse(order.items_json || '[]');
+        await env.DB.prepare(
+          `UPDATE orders SET status = 'fulfilled', stripe_payment_intent = ?, customer_email = COALESCE(NULLIF(?, ''), customer_email), updated_at = ?
+           WHERE id = ?`
+        )
+          .bind(session.payment_intent || null, session.customer_details?.email || '', now, orderId)
+          .run();
+
+        await issueDownloadTokens(env.DB, orderId, items);
+
+        // Record 90% creator payout ledger rows
+        const byCreator = new Map();
+        for (const item of items) {
+          if (!item.creatorId || !item.priceCents) continue;
+          const net = item.priceCents - Math.round(item.priceCents * PLATFORM_FEE_RATE);
+          byCreator.set(item.creatorId, (byCreator.get(item.creatorId) || 0) + net);
+        }
+        for (const [creatorId, amountCents] of byCreator.entries()) {
+          await env.DB.prepare(
+            `INSERT INTO creator_payouts (id, order_id, creator_id, amount_cents, currency, status, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 'usd', 'pending', ?, ?)`
+          )
+            .bind(`pay_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, orderId, creatorId, amountCents, now, now)
+            .run();
+        }
+      }
+    }
+  } else if (event.type === 'charge.refunded') {
+    const paymentIntent = event.data?.object?.payment_intent;
+    if (paymentIntent) {
+      const order = await env.DB.prepare('SELECT id, status FROM orders WHERE stripe_payment_intent = ? LIMIT 1')
+        .bind(paymentIntent)
+        .first();
+      if (order && canTransition(ORDER_TRANSITIONS, order.status, 'refunded')) {
+        await env.DB.prepare("UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ?")
+          .bind(now, order.id)
+          .run();
+      }
+    }
+  }
+
+  return { status: 200, body: { ok: true, eventId: event.id, type: event.type } };
+}
+
+/**
+ * Returns public, zero-PII order status for receipts and status pages.
+ * @param {any} db
+ * @param {string} orderId
+ */
+export async function getPublicOrderStatus(db, orderId) {
+  const row = await db
+    .prepare('SELECT id, status, total_cents, currency, items_json, created_at, updated_at FROM orders WHERE id = ? LIMIT 1')
+    .bind(orderId)
+    .first();
+  if (!row) return null;
+  const items = JSON.parse(row.items_json || '[]').map(i => ({ id: i.id, title: i.title, format: i.format }));
+  return {
+    id: row.id,
+    status: row.status,
+    label: ORDER_STATUS_LABELS[row.status] || row.status,
+    terminal: ORDER_TERMINAL.includes(row.status),
+    next: ORDER_TRANSITIONS[row.status] || [],
+    totalCents: Number(row.total_cents) || 0,
+    currency: row.currency || 'usd',
+    items,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/**
+ * Redeems a download token and streams the `.pxz`/`.pxpack` binary directly from R2.
+ * @param {{ env: any, token: string }} ctx
+ */
+export async function redeemDownloadToken({ env, token }) {
+  const row = await env.DB.prepare('SELECT * FROM download_tokens WHERE token = ? LIMIT 1')
+    .bind(token)
+    .first();
+  if (!row) {
+    return new Response(JSON.stringify({ error: 'Invalid download token.' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+  if (Date.parse(row.expires_at) <= Date.now()) {
+    return new Response(JSON.stringify({ error: 'Download token has expired.' }), {
+      status: 410,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+  if (Number(row.download_count) >= Number(row.max_downloads)) {
+    return new Response(JSON.stringify({ error: 'Download limit reached for this token.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+
+  const obj = await env.CARTRIDGES.get(row.r2_key);
+  if (!obj) {
+    return new Response(JSON.stringify({ error: 'Archive object missing in R2 storage.' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
+
+  await env.DB.prepare('UPDATE download_tokens SET download_count = download_count + 1 WHERE token = ?')
+    .bind(token)
+    .run();
+
+  const filename = row.r2_key.split('/').pop() || `${row.item_id}.pxz`;
+  return new Response(obj.body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}

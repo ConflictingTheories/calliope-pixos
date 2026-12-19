@@ -2232,3 +2232,79 @@ pre code {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* ---------- Four 2.5HD Formats Strip (Token-backed) ---------- */
+
+.formats-band {
+  padding-top: 32px;
+  padding-bottom: 56px;
+}
+
+.formats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.format-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--px-radius-lg, 12px);
+  background: var(--bg-surface, var(--px-bg-elevated));
+  border: 1px solid var(--px-border-default, rgba(255, 255, 255, 0.12));
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.format-card:hover {
+  border-color: var(--px-accent-primary, var(--accent-ember));
+  transform: translateY(-2px);
+}
+
+.format-card__eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--px-accent-secondary, var(--accent-teal));
+}
+
+.format-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.format-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--px-text-secondary, var(--text-muted));
+  flex: 1;
+}
+
+.format-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--px-border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.format-card__targets {
+  font-size: 0.76rem;
+  color: var(--px-text-muted, var(--text-muted));
+  font-family: var(--font-mono, monospace);
+}
+
+@media (max-width: 1024px) {
+  .formats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .formats-grid {
+    grid-template-columns: 1fr;
+  }
+}

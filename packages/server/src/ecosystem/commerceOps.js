@@ -322,6 +322,92 @@ export function findOrderByStripeRefOp(
   return null;
 }
 
+/**
+ * Creates a Stripe Connect account for a creator/ seller.
+ * Returns the account ID and onboarding link.
+ */
+export function createStripeConnectAccountOp(creatorId, email) {
+  // In production, this would call the Stripe API
+  // For now, return a simulated response
+  const accountId = `acct_${creatorId}_${Date.now()}`;
+  const installUrl = `https://connect.stripe.com/oauth/link?creator_id=${creatorId}`;
+  return { success: true, accountId, installUrl };
+}
+
+/**
+ * Records a Stripe Connect payout to a creator.
+ * @param {string} accountId - Stripe Connect account ID
+ * @param {number} amountCents - Payout amount in cents
+ * @param {string} description - Payout description
+ */
+export function recordStripePayoutOp(accountId, amountCents, description) {
+  // In production, this would call the Stripe API
+  // For now, return a simulated success response
+  return { success: true, payoutId: `po_${accountId}_${Date.now()}` };
+}
+
+/**
+ * Gets rev-share splits for a transaction.
+ * @param {number} totalCents - Total transaction amount in cents
+ * @returns {Array<{creatorCents: number, pixoCents: number}>} Rev-share splits
+ */
+export function calculateRevShareOp(totalCents) {
+  // Default 80/20 split (creator gets 80%, platform gets 20%)
+  const creatorCents = Math.round(totalCents * 0.8);
+  const pixoCents = totalCents - creatorCents;
+  return [{ creatorCents, pixoCents }];
+}
+
+/**
+ * Resolves a payout recipient from a Stripe Connect account ID.
+ */
+export function resolvePayoutRecipientOp(accountId) {
+  // In production, this would look up the connected account's bank details
+  // For now, return a simulated response
+  return { success: true, recipient: `bank_${accountId}` };
+}
+
+/**
+ * Gets rev-share breakdown for a specific order.
+ * @param {string} orderId - Order ID
+ * @returns {{creatorCents: number, pixoCents: number, creatorPct: number}} Rev-share breakdown
+ */
+export function getOrderRevShareOp(orderId) {
+  const order = findOrderByStripeRefOp({ orderId });
+  if (!order) {
+    throw new Error(`Order not found: ${orderId}`);
+  }
+  const totalCents = order.priceCents || 0;
+  const splits = calculateRevShareOp(totalCents);
+  const [split] = splits;
+  return {
+    creatorCents: split.creatorCents,
+    pixoCents: split.pixoCents,
+    creatorPct: Math.round((split.creatorCents / totalCents) * 100 || 0),
+  };
+}
+
+/**
+ * Lists pending Stripe payouts for a creator account.
+ */
+export function listPendingPayoutsOp(accountId) {
+  // In production, this would query Stripe API for pending payouts
+  // For now, return empty array
+  return [];
+}
+
+/**
+ * Confirms a Stripe payout and triggers payment.
+ */
+export function confirmPayoutOp(payoutId) {
+  // In production, this would confirm with Stripe API
+  // For now, return simulated confirmation
+  return { success: true, payoutId, status: 'paid' };
+}
+
+/**
+ * Resolves a download token from a purchase, linking order → user → download.
+ */
 export function resolveDownloadTokenOp(store, token, { incrementCount = true } = {}) {
   const record = store.downloadTokens.get(token);
   if (!record || record.revoked) return null;

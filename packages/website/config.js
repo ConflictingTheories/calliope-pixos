@@ -1,8 +1,19 @@
 // PixoSpritz Platform Configuration
 // Works identically when hosted locally via `npm start`, or published as a static bundle (`packages/website/dist`)
 
-const apiBaseDefault =
-  typeof window !== 'undefined' && window.PIXOS_API_BASE ? window.PIXOS_API_BASE : '/api';
+function resolveApiBase() {
+  if (typeof window !== 'undefined' && window.PIXOS_API_BASE) {
+    return String(window.PIXOS_API_BASE).replace(/\/+$/, '');
+  }
+  if (typeof document !== 'undefined') {
+    const meta = document.querySelector('meta[name="pixos-api-base"]');
+    const content = meta?.getAttribute('content')?.trim();
+    if (content) return content.replace(/\/+$/, '');
+  }
+  return '/api';
+}
+
+const apiBaseDefault = resolveApiBase();
 
 const sharedUrls = {
   home: 'index.html',

@@ -10,6 +10,16 @@
   # Node 22 LTS (required for server node:sqlite support and modern runtime parity)
   NODE_VERSION = "22"
 
+# Production API reverse proxy:
+# Point `/api/*` to your deployed `pixospritz-server` Docker host (Fly.io / Railway / Cloud Run)
+# so live calls from store.html, games.html, creator.html, Studio, and Console do not 404.
+# Uncomment and set your live backend origin when deploying:
+# [[redirects]]
+#   from = "/api/*"
+#   to = "<PIXOS_SERVER_ORIGIN>/api/:splat"
+#   status = 200
+#   force = true
+
 [[redirects]]
   from = "/docs"
   to = "/docs.html"
@@ -50,6 +60,11 @@
   to = "/console/index.html"
   status = 200
 
+[[redirects]]
+  from = "/api/*"
+  to = "https://<api-host>/api/:splat"
+  status = 200
+  force = true
 [[headers]]
   for = "/*"
   [headers.values]

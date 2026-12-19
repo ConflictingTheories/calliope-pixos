@@ -160,5 +160,78 @@ export async function handleAuthRoute({
     return true;
   }
 
-  return false;
+
+
+  if (req.method === 'POST' && pathname === '/api/auth/request-password-reset') {
+    if (!authLimiter(`auth:${clientIp}`)) {
+      sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const result = await (store.requestPasswordResetAsync
+      ? store.requestPasswordResetAsync(body.email)
+      : store.requestPasswordReset(body.email));
+    sendJson(req, res, 200, { success: result.success, message: result.message || 'Password reset email sent' });
+    return true;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/auth/verify-email') {
+    if (!authLimiter(`auth:${clientIp}`)) {
+      sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const user = extractAuthUser(req, authenticator, store);
+    if (!user) {
+      sendJson(req, res, 401, { error: 'Authentication required.' });
+      return true;
+    }
+    const result = await (store.verifyEmailAsync
+      ? store.verifyEmailAsync(user.id, body.code)
+      : store.verifyEmail(user.id, body.code));
+    sendJson(req, res, 200, { success: result.success, message: result.message || 'Email verified' });
+    return true;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/auth/login/google') {
+    const url = authenticator.getGoogleAuthUrl();
+    sendJson(req, res, 200, { authUrl: url });
+    return true;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/auth/login/discord') {
+    const url = authenticator.getDiscordAuthUrl();
+    sendJson(req, res, 200, { authUrl: url });
+    return true;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/auth/login/github') {
+    const url = authenticator.getGitHubAuthUrl();
+    sendJson(req, res, 200, { authUrl: url });
+    return true;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/auth/login/itch') {
+    const url = authenticator.getItchAuthUrl();
+    sendJson(req, res, 200, { authUrl: url });
+    return true;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/auth/callback') {
+    const body = await readJsonBody(req);
+    const result = await (store.handleOAuthCallbackAsync
+      ? store.handleOAuthCallbackAsync(body)
+      : store.handleOAuthCallback(body));
+    if (result.success) {
+      const token = authenticator.generateToken(result.user.id, {
+        email: result.user.email,
+        role: result.user.role,
+        username: result.user.username,
+      });
+      sendJson(req, res, 200, { user: result.user, token });
+    } else {
+      sendJson(req, res, 401, { error: result.error || 'OAuth callback failed' });
+    }
+    return true;
+  }  return false;
 }
