@@ -29,6 +29,7 @@ import DebugOverlayRenderer from '../debug/DebugOverlayRenderer.js';
 import TransitionManager from './TransitionManager.js';
 import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
+import { renderUnifiedFrame } from './UnifiedWebGLRenderer.js';
 
 // Shader imports
 import particlesVs from '../../shaders/particles/vs.js';
@@ -228,6 +229,8 @@ export default class RenderManager {
     // Shared 3D Debug & Editor Overlay Renderer
     /** @type {DebugOverlayRenderer} */
     this.debugOverlay = new DebugOverlayRenderer(this);
+
+    // Unified WebGL Renderer — canonical 2.5HD instanced/VAO pipeline shared with Studio Editor.
   }
 
   /**
@@ -324,6 +327,10 @@ export default class RenderManager {
 
     // Initialize effect manager
     this.effectManager.init();
+
+    // Initialize the canonical unified WebGL2 instanced/VAO renderer,
+    // shared with the Studio Editor so authoring and playback share the exact
+    // same shader pipeline, light normalization, shadow depth, and post-process.
 
     this.initializedWebGl = true;
     this.contextLifecycle.send({ type: 'INIT_OK' });

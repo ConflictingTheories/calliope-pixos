@@ -160,6 +160,8 @@ function CutsceneTool({
   }, []);
 
   const [textContent, setTextContent] = useState('');
+  const [exportAspect, setExportAspect] = useState('16:9');
+  const [exportFormat, setExportFormat] = useState('auto');
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(null);
   const [splitRatio, setSplitRatio] = useState(60);
@@ -202,7 +204,10 @@ function CutsceneTool({
     setExportProgress({ status: 'starting', progress: 0 });
 
     try {
-      const result = await cutscenePlayerRef.current.exportVideo();
+      const result = await cutscenePlayerRef.current.exportVideo({
+        aspect: exportAspect,
+        format: exportFormat,
+      });
       if (result?.success) {
         setExportProgress({ status: 'complete', progress: 100 });
         setTimeout(() => {
@@ -466,11 +471,36 @@ function CutsceneTool({
                 Auto
               </label>
 
+              <select
+                aria-label="Export aspect ratio"
+                value={exportAspect}
+                onChange={e => setExportAspect(e.target.value)}
+                disabled={isExporting}
+                className="ps-input"
+                title="Output aspect ratio (16:9 landscape, 9:16 vertical short, 1:1 square, 4:5 portrait)"
+              >
+                <option value="16:9">16:9</option>
+                <option value="9:16">9:16</option>
+                <option value="1:1">1:1</option>
+                <option value="4:5">4:5</option>
+              </select>
+              <select
+                aria-label="Export video format"
+                value={exportFormat}
+                onChange={e => setExportFormat(e.target.value)}
+                disabled={isExporting}
+                className="ps-input"
+                title="Output container format (auto falls back cleanly if codec unsupported)"
+              >
+                <option value="auto">Auto</option>
+                <option value="webm">WebM</option>
+                <option value="mp4">MP4</option>
+              </select>
               <button
                 onClick={handleExportVideo}
                 disabled={isExporting}
                 className={`cutscene-tool__export-btn ${isExporting ? 'cutscene-tool__export-btn--busy' : ''}`}
-                title="Export cutscene as WebM video"
+                title="Export cutscene video"
               >
                 {isExporting ? (
                   <>

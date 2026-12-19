@@ -282,21 +282,121 @@ export class EcosystemStore {
   }
 
   /**
+   * Direct indexed SQLite lookup for a user by ID.
+   * @param {string} userId
+   * @returns {Record<string, any>|null}
+   */
+  _getSqliteUserById(userId) {
+    if (!this._db || !userId) return null;
+    const row = this._db.prepare('SELECT data FROM users WHERE id = ?').get(userId);
+    if (!row?.data) return null;
+    try {
+      return JSON.parse(row.data);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Direct indexed SQLite lookup for a user by email or username.
+   * @param {string} cleanEmailOrUsername
+   * @returns {Record<string, any>|null}
+   */
+  _getSqliteUserByEmailOrUsername(cleanEmailOrUsername) {
+    if (!this._db || !cleanEmailOrUsername) return null;
+    const byEmail = this._db
+      .prepare('SELECT data FROM users WHERE email = ?')
+      .get(cleanEmailOrUsername);
+    if (byEmail?.data) {
+      try {
+        return JSON.parse(byEmail.data);
+      } catch {
+        return null;
+      }
+    }
+    const byUsername = this._db
+      .prepare("SELECT data FROM users WHERE json_extract(data, '$.username') = ?")
+      .get(cleanEmailOrUsername);
+    if (byUsername?.data) {
+      try {
+        return JSON.parse(byUsername.data);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Direct SQLite catalog query backed by json_extract filters.
+   * @param {{ type?: string, q?: string, category?: string, universe?: string, featured?: string }} filters
+   * @returns {Array<Record<string, any>>|null}
+   */
+  _searchSqliteCatalog({ type = '', q = '', category = '', universe = '', featured = '' } = {}) {
+    if (!this._db) return null;
+    const clauses = [];
+    const params = [];
+    if (type) {
+      clauses.push("json_extract(data, '$.type') = ?");
+      params.push(type);
+    }
+    if (featured === 'true') {
+      clauses.push("json_extract(data, '$.featured') = 1");
+    }
+    if (category && category.toLowerCase() !== 'all') {
+      clauses.push("LOWER(json_extract(data, '$.category')) = ?");
+      params.push(category.toLowerCase());
+    }
+    if (universe && universe.toLowerCase() !== 'all') {
+      clauses.push("LOWER(COALESCE(json_extract(data, '$.universeId'), '')) = ?");
+      params.push(universe.toLowerCase());
+    }
+    if (q) {
+      const like = `%${q.toLowerCase()}%`;
+      clauses.push(
+        "(LOWER(COALESCE(json_extract(data, '$.title'), '')) LIKE ? OR " +
+          "LOWER(COALESCE(json_extract(data, '$.description'), '')) LIKE ? OR " +
+          "LOWER(COALESCE(json_extract(data, '$.category'), '')) LIKE ? OR " +
+          "LOWER(COALESCE(json_extract(data, '$.creatorName'), '')) LIKE ? OR " +
+          "LOWER(COALESCE(json_extract(data, '$.tags'), '')) LIKE ?)"
+      );
+      params.push(like, like, like, like, like);
+    }
+    const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
+    const rows = this._db.prepare(`SELECT data FROM catalog${where}`).all(...params);
+    const out = [];
+    for (const row of rows) {
+      try {
+        out.push(JSON.parse(row.data));
+      } catch {
+        // skip corrupt row
+      }
+    }
+    return out;
+  }
+
+  /**
    * Lightweight, non-sensitive store statistics for the /metrics endpoint.
+   * Uses SQL COUNT(*) when backed by SQLite so metrics stay exact without full-table scans.
    * @returns {{ storage: string, sqliteOpen: boolean, users: number, catalog: number, orders: number, downloadTokens: number, universes: number, cloudSaves: number, memoryCards: number, challengeRuns: number }}
    */
   getStorageStats() {
+    const countTable = (table, fallback) => {
+      if (!this._db) return fallback;
+      const row = this._db.prepare(`SELECT COUNT(*) AS cnt FROM ${table}`).get();
+      return Number(row?.cnt ?? fallback);
+    };
     return {
       storage: this.storage,
       sqliteOpen: Boolean(this._db),
-      users: this.users.size,
-      catalog: this.catalog.size,
-      orders: this.orders.size,
-      downloadTokens: this.downloadTokens.size,
-      universes: this.universes.size,
-      cloudSaves: this.cloudSaves.size,
-      memoryCards: this.memoryCards.size,
-      challengeRuns: this.challengeRuns.size,
+      users: countTable('users', this.users.size),
+      catalog: countTable('catalog', this.catalog.size),
+      orders: countTable('orders', this.orders.size),
+      downloadTokens: countTable('download_tokens', this.downloadTokens.size),
+      universes: countTable('universes', this.universes.size),
+      cloudSaves: countTable('cloud_saves', this.cloudSaves.size),
+      memoryCards: countTable('memory_cards', this.memoryCards.size),
+      challengeRuns: countTable('challenge_runs', this.challengeRuns.size),
     };
   }
 
@@ -515,6 +615,10 @@ export class EcosystemStore {
     const cleanEmail = String(email || '')
       .trim()
       .toLowerCase();
+    if (this._db) {
+      const user = this._getSqliteUserByEmailOrUsername(cleanEmail);
+      return user && verifyPassword(password, user.passwordHash) ? this._sanitizeUser(user) : null;
+    }
     for (const user of this.users.values()) {
       if (user.email === cleanEmail || user.username === cleanEmail) {
         if (verifyPassword(password, user.passwordHash)) {
@@ -589,6 +693,12 @@ export class EcosystemStore {
     const cleanEmail = String(email || '')
       .trim()
       .toLowerCase();
+    if (this._db) {
+      const user = this._getSqliteUserByEmailOrUsername(cleanEmail);
+      return user && (await verifyPasswordAsync(password, user.passwordHash))
+        ? this._sanitizeUser(user)
+        : null;
+    }
     for (const user of this.users.values()) {
       if (user.email === cleanEmail || user.username === cleanEmail) {
         if (await verifyPasswordAsync(password, user.passwordHash)) {
@@ -605,6 +715,9 @@ export class EcosystemStore {
    * @param {string} userId - User ID.
    */
   getUserById(userId) {
+    if (this._db) {
+      return this._sanitizeUser(this._getSqliteUserById(userId));
+    }
     return this._sanitizeUser(this.users.get(userId) || null);
   }
 
@@ -639,6 +752,9 @@ export class EcosystemStore {
    * @returns {Array}
    */
   searchCatalog({ type = '', q = '', category = '', universe = '', featured = '' } = {}) {
+    if (this._db) {
+      return this._searchSqliteCatalog({ type, q, category, universe, featured });
+    }
     const query = String(q || '')
       .trim()
       .toLowerCase();

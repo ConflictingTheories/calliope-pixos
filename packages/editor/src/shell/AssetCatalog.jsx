@@ -11,7 +11,7 @@
  * and cross-asset linkage navigation.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import './AssetCatalog.css';
 import {
@@ -788,4 +788,7 @@ AssetCatalog.propTypes = {
   onDropFiles: PropTypes.func,
 };
 
-export default AssetCatalog;
+export const MemoAssetCatalog = memo(AssetCatalog);
+MemoAssetCatalog.displayName = 'AssetCatalog';
+
+export default MemoAssetCatalog;

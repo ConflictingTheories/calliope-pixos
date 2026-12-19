@@ -414,3 +414,78 @@ export function renderDialogue(player) {
     player.engine.hud.scrollText(player.displayedText, false, options);
   }
 }
+
+/**
+ * Handles `@emotion` directive by updating expression state and notifying listeners.
+ * @param {PxcPlayer} player - Player.
+ * @param {string|null} actor - Actor name or null for current speaker.
+ * @param {string} [expression='neutral'] - Expression key.
+ */
+export function handleEmotionCommand(player, actor, expression = 'neutral') {
+  const actorKey = actor || player.currentSpeaker;
+  const resolved = expression || 'neutral';
+  player.currentExpression = resolved;
+  if (actorKey && player.characters?.[actorKey]) {
+    player.characters[actorKey].expression = resolved;
+  }
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('pixos:dialogue-emotion', {
+        detail: { actor: actorKey || null, expression: resolved },
+      })
+    );
+  }
+}
+
+/**
+ * Handles `@subtitle` directive for captions/movie/podcast overlays.
+ * @param {PxcPlayer} player - Player.
+ * @param {string} [text=''] - Subtitle text (empty clears).
+ * @param {string|null} [speaker=null] - Speaker name.
+ * @param {number} [duration=0] - Optional auto-wait duration in ms.
+ * @returns {Promise<void>}
+ */
+export async function handleSubtitleCommand(player, text = '', speaker = null, duration = 0) {
+  player.currentSubtitle = text || '';
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('pixos:subtitle', {
+        detail: {
+          text: text || '',
+          speaker: speaker || player.currentSpeaker || null,
+          duration: duration || 0,
+        },
+      })
+    );
+  }
+  if (duration > 0) {
+    await player.wait(duration);
+  }
+}
+
+/**
+ * Handles `@voice` directive (blocking or non-blocking dialogue audio).
+ * @param {PxcPlayer} player - Player.
+ * @param {{ target?: string, blocking?: boolean, volume?: number }} event
+ * @returns {Promise<void>}
+ */
+export async function handleVoiceCommand(player, event = {}) {
+  if (!event.target) return;
+  if (event.blocking !== false) {
+    await player.playVoiceBlocking(event.target);
+  } else {
+    await player.playSfx(event.target, { volume: event.volume ?? 1.0, channel: 'dialogue' });
+  }
+}
+
+/**
+ * Handles `@branch` directive for conditional/unconditional narrative jumps.
+ * @param {PxcPlayer} player - Player.
+ * @param {{ target?: string, condition?: string|null }} event
+ */
+export function handleBranchCommand(player, event = {}) {
+  const shouldBranch = event.condition ? player.evaluateCondition(event.condition) : true;
+  if (shouldBranch && event.target) {
+    player._pendingBranchTarget = event.target;
+  }
+}

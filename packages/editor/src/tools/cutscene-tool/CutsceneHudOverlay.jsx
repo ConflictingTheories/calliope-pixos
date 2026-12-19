@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import PropTypes from 'prop-types';
 import { Clapperboard, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
@@ -19,7 +20,7 @@ const EXPRESSION_EMOJI = Object.freeze({
  * @param {Record<string, any>} props
  * @returns {JSX.Element}
  */
-export default function CutsceneHudOverlay({
+function CutsceneHudOverlay({
   portraitVisible,
   portraitSrc,
   currentExpression,
@@ -190,3 +191,8 @@ CutsceneHudOverlay.propTypes = {
   onStop: PropTypes.func.isRequired,
   onSkip: PropTypes.func.isRequired,
 };
+
+const MemoCutsceneHudOverlay = memo(CutsceneHudOverlay);
+MemoCutsceneHudOverlay.displayName = 'CutsceneHudOverlay';
+
+export default MemoCutsceneHudOverlay;

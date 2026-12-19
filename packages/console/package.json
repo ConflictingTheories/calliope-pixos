@@ -26,6 +26,7 @@
   "dependencies": {
     "@pixospritz/tokens": "*",
     "@pixospritz/ui": "*",
+    "dexie": "^3.2.0",
     "pixospritz-core": "*",
     "pixospritz-specs": "*",
     "prop-types": "^15.8.1",

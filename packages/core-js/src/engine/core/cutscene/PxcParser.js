@@ -510,6 +510,54 @@ export function parsePxcCommand(line) {
       };
     }
 
+    case 'voice': {
+      const vParts = remaining.split(/\s+/).filter(Boolean);
+      const target = vParts[0] || args.file || args.src || args.url || '';
+      return {
+        type: 'voice',
+        target,
+        blocking: args.blocking !== false,
+        volume: args.volume !== undefined ? Number(args.volume) : 1.0,
+        actor: args.actor || args.speaker || null,
+        args,
+      };
+    }
+
+    case 'emotion': {
+      const eParts = remaining.split(/\s+/).filter(Boolean);
+      const actor = eParts.length >= 2 ? eParts[0] : args.actor || null;
+      const expression = eParts.length >= 2 ? eParts[1] : eParts[0] || args.expression || 'neutral';
+      return {
+        type: 'emotion',
+        actor,
+        expression: String(expression || 'neutral').toLowerCase(),
+        args,
+      };
+    }
+
+    case 'subtitle': {
+      const rawText = remaining.replace(/^["']|["']$/g, '');
+      const clear = !rawText || rawText.toLowerCase() === 'clear' || rawText.toLowerCase() === 'off';
+      return {
+        type: 'subtitle',
+        text: clear ? '' : rawText,
+        duration: args.duration !== undefined ? Number(args.duration) : 0,
+        speaker: args.speaker || args.actor || null,
+        args,
+      };
+    }
+
+    case 'branch': {
+      const bParts = remaining.split(/\s+/).filter(Boolean);
+      const label = bParts[0] || args.label || args.target || '';
+      return {
+        type: 'branch',
+        target: label,
+        condition: args.when || args.if || null,
+        args,
+      };
+    }
+
     case 'if':
     case 'else':
     case 'endif':

@@ -6,58 +6,48 @@
  * and syncs the `.pxa` card with `/api/cards/:cardId` when signed in.
  */
 
+import Dexie from 'dexie';
+
 const VAULT_DB_NAME = 'pixospritz_console_vault';
-const VAULT_STORE = 'cards';
 const DEFAULT_CARD_KEY = 'active-card';
 
-function openVaultDb() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      resolve(null);
-      return;
-    }
-    const req = indexedDB.open(VAULT_DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(VAULT_STORE)) {
-        db.createObjectStore(VAULT_STORE, { keyPath: 'id' });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+let _vaultDb = null;
+
+/**
+ * Returns the shared Dexie instance for the Console Memory Card Vault,
+ * or null in non-browser/SSR environments without IndexedDB.
+ * @returns {Dexie|null}
+ */
+function getVaultDb() {
+  if (typeof indexedDB === 'undefined') return null;
+  if (!_vaultDb) {
+    _vaultDb = new Dexie(VAULT_DB_NAME);
+    _vaultDb.version(1).stores({
+      cards: 'id',
+    });
+  }
+  return _vaultDb;
 }
 
 /**
- * Loads the persisted `.pxa` Memory Card record from IndexedDB (if present).
+ * Loads the persisted `.pxa` Memory Card record from IndexedDB via Dexie.
  * @returns {Promise<{ cardId: string, name: string, activeAvatarName: string|null, bytes: Uint8Array, updatedAt: string }|null>}
  */
 export async function loadMountedCardFromVault() {
   try {
-    const db = await openVaultDb();
+    const db = getVaultDb();
     if (!db) return null;
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(VAULT_STORE, 'readonly');
-      const req = tx.objectStore(VAULT_STORE).get(DEFAULT_CARD_KEY);
-      req.onsuccess = () => {
-        const rec = req.result;
-        if (!rec?.bytes) {
-          resolve(null);
-          return;
-        }
-        const bytes = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
-        resolve(bytes.length > 0 ? { ...rec, bytes } : null);
-      };
-      req.onerror = () => reject(req.error);
-      tx.oncomplete = () => db.close();
-    });
+    const rec = await db.table('cards').get(DEFAULT_CARD_KEY);
+    if (!rec?.bytes) return null;
+    const bytes = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+    return bytes.length > 0 ? { ...rec, bytes } : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Persists the mounted `.pxa` Memory Card archive bytes into IndexedDB.
+ * Persists the mounted `.pxa` Memory Card archive bytes into IndexedDB via Dexie.
  * @param {Uint8Array} bytes
  * @param {{ cardId?: string, name?: string, activeAvatarName?: string|null }} [meta]
  * @returns {Promise<boolean>}
@@ -65,27 +55,17 @@ export async function loadMountedCardFromVault() {
 export async function saveMountedCardToVault(bytes, meta = {}) {
   if (!(bytes instanceof Uint8Array) || bytes.length === 0) return false;
   try {
-    const db = await openVaultDb();
+    const db = getVaultDb();
     if (!db) return false;
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(VAULT_STORE, 'readwrite');
-      tx.objectStore(VAULT_STORE).put({
-        id: DEFAULT_CARD_KEY,
-        cardId: meta.cardId || 'default-card',
-        name: meta.name || 'PixoSpritz Memory Card',
-        activeAvatarName: meta.activeAvatarName || null,
-        bytes,
-        updatedAt: new Date().toISOString(),
-      });
-      tx.oncomplete = () => {
-        db.close();
-        resolve(true);
-      };
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error);
-      };
+    await db.table('cards').put({
+      id: DEFAULT_CARD_KEY,
+      cardId: meta.cardId || 'default-card',
+      name: meta.name || 'PixoSpritz Memory Card',
+      activeAvatarName: meta.activeAvatarName || null,
+      bytes,
+      updatedAt: new Date().toISOString(),
     });
+    return true;
   } catch {
     return false;
   }
@@ -97,20 +77,10 @@ export async function saveMountedCardToVault(bytes, meta = {}) {
  */
 export async function clearMountedCardFromVault() {
   try {
-    const db = await openVaultDb();
+    const db = getVaultDb();
     if (!db) return false;
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(VAULT_STORE, 'readwrite');
-      tx.objectStore(VAULT_STORE).delete(DEFAULT_CARD_KEY);
-      tx.oncomplete = () => {
-        db.close();
-        resolve(true);
-      };
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error);
-      };
-    });
+    await db.table('cards').delete(DEFAULT_CARD_KEY);
+    return true;
   } catch {
     return false;
   }

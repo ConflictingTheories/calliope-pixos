@@ -42,7 +42,11 @@ import {
   Wand2,
 } from 'lucide-react';
 import { Tooltip } from '@pixospritz/ui';
-import { STUDIO_WORKSPACES, normalizeToolId } from './perspectives.js';
+import {
+  STUDIO_WORKSPACES,
+  getWorkspacesForFormatMode,
+  normalizeToolId,
+} from './perspectives.js';
 import './IconRail.css';
 
 const WORKSPACE_ICONS = {
@@ -132,6 +136,7 @@ export function IconRail({
   onSelectWorkspace = null,
   assetsOpen,
   onToggleAssets,
+  formatMode = 'game',
 }) {
   const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned, focusFirst }
   const openTimerRef = useRef(null);
@@ -139,6 +144,8 @@ export function IconRail({
   const railRef = useRef(null);
   const flyoutRef = useRef(null);
   const canonicalActive = normalizeToolId(activeTool);
+  const allowedWorkspaceIds = new Set(getWorkspacesForFormatMode(formatMode).map(ws => ws.id));
+  const visibleRailTools = RAIL_TOOLS.filter(ws => allowedWorkspaceIds.has(ws.workspaceId));
 
   const clearTimers = useCallback(() => {
     if (openTimerRef.current) {
@@ -279,7 +286,7 @@ export function IconRail({
   return (
     <div className="icon-rail" ref={railRef}>
       {onSelectTool &&
-        RAIL_TOOLS.map(ws => {
+        visibleRailTools.map(ws => {
           const isNewBand = ws.band !== lastBand;
           const showSeparator = Boolean(lastBand && isNewBand);
           lastBand = ws.band;
@@ -421,6 +428,10 @@ IconRail.propTypes = {
   onSelectWorkspace: PropTypes.func,
   assetsOpen: PropTypes.bool,
   onToggleAssets: PropTypes.func,
+  formatMode: PropTypes.string,
 };
 
-export default IconRail;
+export const MemoIconRail = React.memo(IconRail);
+MemoIconRail.displayName = 'IconRail';
+
+export default MemoIconRail;

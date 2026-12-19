@@ -14,6 +14,8 @@
  */
 
 const PREFERRED_MIME_TYPES = [
+  'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+  'video/mp4',
   'video/webm;codecs=vp9,opus',
   'video/webm;codecs=vp8,opus',
   'video/webm;codecs=vp9',
@@ -21,21 +23,75 @@ const PREFERRED_MIME_TYPES = [
   'video/webm',
 ];
 
+export const ASPECT_PRESETS = {
+  '16:9': { width: 1280, height: 720, label: 'Landscape (16:9)' },
+  '9:16': { width: 720, height: 1280, label: 'Vertical Short (9:16)' },
+  '1:1': { width: 1080, height: 1080, label: 'Square (1:1)' },
+  '4:5': { width: 1080, height: 1350, label: 'Portrait Feed (4:5)' },
+};
+
 /**
  * Returns the highest-quality supported MediaRecorder MIME type, or '' if none reported.
  * @param {typeof MediaRecorder|undefined} [mediaRecorderCtor]
+ * @param {'webm'|'mp4'|'auto'} [format='auto']
  * @returns {string}
  */
-export function pickSupportedMimeType(mediaRecorderCtor = globalThis.MediaRecorder) {
+export function pickSupportedMimeType(
+  mediaRecorderCtor = globalThis.MediaRecorder,
+  format = 'auto'
+) {
   if (!mediaRecorderCtor || typeof mediaRecorderCtor.isTypeSupported !== 'function') {
     return '';
   }
-  for (const candidate of PREFERRED_MIME_TYPES) {
+  const candidates =
+    format === 'mp4'
+      ? PREFERRED_MIME_TYPES.filter(m => m.startsWith('video/mp4'))
+      : format === 'webm'
+        ? PREFERRED_MIME_TYPES.filter(m => m.startsWith('video/webm'))
+        : PREFERRED_MIME_TYPES;
+  for (const candidate of candidates) {
     if (mediaRecorderCtor.isTypeSupported(candidate)) {
       return candidate;
     }
   }
   return '';
+}
+
+/**
+ * Draws `sourceCanvas` onto an aspect-ratio target canvas (`16:9`, `9:16`, `1:1`, `4:5`)
+ * using either `'cover'` (center-crop fill) or `'contain'` (letterbox/pillarbox).
+ * @param {HTMLCanvasElement} sourceCanvas
+ * @param {'16:9'|'9:16'|'1:1'|'4:5'} [preset='16:9']
+ * @param {{ fit?: 'cover'|'contain', background?: string, targetCanvas?: HTMLCanvasElement|null }} [options]
+ * @returns {HTMLCanvasElement}
+ */
+export function drawAspectFrame(sourceCanvas, preset = '16:9', options = {}) {
+  const spec = ASPECT_PRESETS[preset] || ASPECT_PRESETS['16:9'];
+  const fit = options.fit === 'contain' ? 'contain' : 'cover';
+  const target =
+    options.targetCanvas ||
+    (typeof document !== 'undefined' ? document.createElement('canvas') : null);
+  if (!target) return sourceCanvas;
+  if (target.width !== spec.width) target.width = spec.width;
+  if (target.height !== spec.height) target.height = spec.height;
+  const ctx = target.getContext('2d');
+  if (!ctx) return target;
+
+  ctx.fillStyle = options.background || '#0a0a12';
+  ctx.fillRect(0, 0, target.width, target.height);
+
+  const sw = Math.max(1, sourceCanvas.width || 1);
+  const sh = Math.max(1, sourceCanvas.height || 1);
+  const scale =
+    fit === 'contain'
+      ? Math.min(target.width / sw, target.height / sh)
+      : Math.max(target.width / sw, target.height / sh);
+  const dw = sw * scale;
+  const dh = sh * scale;
+  const dx = (target.width - dw) / 2;
+  const dy = (target.height - dh) / 2;
+  ctx.drawImage(sourceCanvas, 0, 0, sw, sh, dx, dy, dw, dh);
+  return target;
 }
 
 export class FrameCaptureController {

@@ -35,6 +35,10 @@ import {
 } from './handlers/audioHandlers.js';
 import {
   handleBubbleCommand,
+  handleEmotionCommand,
+  handleSubtitleCommand,
+  handleVoiceCommand,
+  handleBranchCommand,
   showBackdrop,
   resolveCharacterImagePath,
   showChoice,
@@ -365,6 +369,14 @@ export default class PxcPlayer {
         }
 
         await this.handleEvent(event);
+        if (this._pendingBranchTarget) {
+          const target = this._pendingBranchTarget;
+          this._pendingBranchTarget = null;
+          if (labelMap[target] !== undefined) {
+            ifStack.length = 0;
+            i = labelMap[target];
+          }
+        }
       }
     } finally {
       this.playbackMachine.send({ type: 'STOP' });
@@ -498,7 +510,18 @@ export default class PxcPlayer {
       case 'bubble':
         this.handleBubbleCommand(event.spriteId, event.text, event.duration, event.args);
         break;
-
+      case 'voice':
+        await handleVoiceCommand(this, event);
+        break;
+      case 'emotion':
+        handleEmotionCommand(this, event.actor, event.expression);
+        break;
+      case 'subtitle':
+        await handleSubtitleCommand(this, event.text, event.speaker, event.duration);
+        break;
+      case 'branch':
+        handleBranchCommand(this, event);
+        break;
       case 'effect':
         this.handleEffectCommand(event.subcmd, event.params, event.args);
         break;

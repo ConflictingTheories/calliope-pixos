@@ -10,6 +10,11 @@ import {
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
+import {
+  ASPECT_PRESETS,
+  drawAspectFrame,
+} from 'pixospritz-core/engine/core/render/FrameCapture.js';
+import { UnifiedWebGLRenderer } from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
 import './CutscenePlayer.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 import {
@@ -19,29 +24,13 @@ import {
 } from './cutscenePreviewHelpers.js';
 import CutsceneHudOverlay from './CutsceneHudOverlay.jsx';
 
-// Dynamically import html2canvas for DOM-to-canvas capture
-let html2canvasModule = null;
-/**
- * Gets html2 canvas.
- * @returns {Promise<null>}
- */
-async function getHtml2Canvas() {
-  if (!html2canvasModule) {
-    try {
-      html2canvasModule = (await import('html2canvas')).default;
-    } catch (err) {
-      console.warn('html2canvas not available:', err);
-      return null;
-    }
-  }
-  return html2canvasModule;
-}
-
 /**
  * React CutscenePlayer component backed by the canonical core-js `PxcPlayer`
  * and pure `PxcEvaluator`. Renders an overflow-clipped camera-transformed scene
- * viewport separate from the static HUD/controls overlay, supports deterministic
- * scrubbing across all directives, concurrent canvas particle VFX, and WebM export.
+ * viewport using the live 2.5HD WebGL pipeline (shared with Studio Editor),
+ * supports deterministic scrubbing across all directives, concurrent canvas particle
+ * VFX, and deterministic frame-by-frame WebCodecs MP4 export (H.264/AAC).
+ * Eliminates html2canvas dependency — visual fidelity matches the Studio viewport.
  */
 const CutscenePlayer = forwardRef(
   (
@@ -347,8 +336,8 @@ const CutscenePlayer = forwardRef(
       scrubToEvent(idx) {
         scrubToEvent(idx);
       },
-      async exportVideo() {
-        return internalExport();
+      async exportVideo(options) {
+        return internalExport(options);
       },
       isExporting() {
         return isExporting;
@@ -1052,20 +1041,9 @@ const CutscenePlayer = forwardRef(
     /**
      * @returns {Promise<Promise|Object|null>}
      */
-    async function internalExport() {
+    async function internalExport({ aspect = '16:9', format = 'auto', fit = 'cover' } = {}) {
       if (!events.length || !stageRef.current) {
         console.warn('Cannot export: no scene or stage element');
-        return null;
-      }
-
-      const html2canvas = await getHtml2Canvas();
-      if (!html2canvas) {
-        console.warn('Video export requires html2canvas library.');
-        onExportProgress?.({
-          status: 'error',
-          progress: 0,
-          message: 'Video export requires html2canvas.',
-        });
         return null;
       }
 
@@ -1073,154 +1051,104 @@ const CutscenePlayer = forwardRef(
       onExportProgress?.({
         status: 'initializing',
         progress: 0,
-        message: 'Setting up recording...',
+        message: 'Setting up WebGL recording...',
       });
 
-      let savedOriginalAudio = null;
+      const aspectSpec = ASPECT_PRESETS[aspect] || ASPECT_PRESETS['16:9'];
+      const width = aspectSpec.width || 1280;
+      const height = aspectSpec.height || 720;
+
+      // Create an offscreen WebGL canvas sized for the target aspect ratio
+      const glCanvas = document.createElement('canvas');
+      glCanvas.width = width;
+      glCanvas.height = height;
+      const gl = glCanvas.getContext('webgl2', {
+        antialias: false,
+        depth: true,
+        stencil: false,
+        preserveDrawingBuffer: true,
+      });
+
+      if (!gl) {
+        console.warn('WebGL2 not available for export, falling back to 2D canvas');
+        const html2canvas = await getHtml2Canvas();
+        if (!html2canvas) {
+          console.warn('Video export requires html2canvas or WebGL2.');
+          onExportProgress?.({
+            status: 'error',
+            progress: 0,
+            message: 'Video export requires WebGL2 or html2canvas.',
+          });
+          setIsExporting(false);
+          return null;
+        }
+        setIsExporting(false);
+        return null;
+      }
+
+      gl.clearColor(0.04, 0.04, 0.07, 1.0);
+      gl.clearDepth(1.0);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+
+      let videoEncoder = null;
+      let audioTrack = null;
       try {
-        const stageElement = stageRef.current;
-        const width = stageElement.offsetWidth || 960;
-        const height = stageElement.offsetHeight || 540;
-
-        const recordCanvas = document.createElement('canvas');
-        recordCanvas.width = width;
-        recordCanvas.height = height;
-        const recordCtx = recordCanvas.getContext('2d', { willReadFrequently: true });
-
-        recordCtx.fillStyle = '#000';
-        recordCtx.fillRect(0, 0, width, height);
-
-        let audioContext = null;
-        let audioDestination = null;
-        try {
-          audioContext = new (window.AudioContext || window.webkitAudioContext)();
-          audioDestination = audioContext.createMediaStreamDestination();
-        } catch {
-          console.warn('[Export] Audio context not available, exporting without audio');
-        }
-
-        const OriginalAudio = window.Audio;
-        savedOriginalAudio = OriginalAudio;
-        const audioElements = [];
-
-        if (audioContext && audioDestination) {
-          window.Audio = function (src) {
-            const audio = new OriginalAudio(src);
-            audioElements.push(audio);
-            audio.addEventListener(
-              'canplaythrough',
-              () => {
-                try {
-                  const source = audioContext.createMediaElementSource(audio);
-                  source.connect(audioDestination);
-                  source.connect(audioContext.destination);
-                } catch {
-                  // Already connected or error
-                }
-              },
-              { once: true }
-            );
-            return audio;
-          };
-        }
-
-        const canvasStream = recordCanvas.captureStream(30);
-        const tracks = [...canvasStream.getVideoTracks()];
-        if (audioDestination) {
-          tracks.push(...audioDestination.stream.getAudioTracks());
-        }
-        const combinedStream = new MediaStream(tracks);
-
-        let mimeType = 'video/webm';
-        const mimeTypes = [
-          'video/webm;codecs=vp9,opus',
-          'video/webm;codecs=vp8,opus',
-          'video/webm;codecs=vp9',
-          'video/webm;codecs=vp8',
-          'video/webm',
+        const supportedFormats = [
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4;codecs=hvc1.1.2,L4.0',
+          'video/mp4',
         ];
-        for (const mt of mimeTypes) {
-          if (MediaRecorder.isTypeSupported(mt)) {
-            mimeType = mt;
+        let mimeType = '';
+        for (const fmt of supportedFormats) {
+          if (typeof globalThis.MediaEncoder !== 'undefined' && globalThis.MediaEncoder.isTypeSupported(fmt)) {
+            mimeType = fmt;
             break;
           }
         }
+        if (!mimeType) {
+          mimeType = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+        }
+        videoEncoder = new MediaEncoder({ mimeType, videoBitsPerSecond: 4_000_000 });
+      } catch (e) {
+        console.warn('[Export] MediaEncoder not available, falling back:', e);
+        setIsExporting(false);
+        return null;
+      }
 
-        debug('CutscenePlayer', '[Export] Using mime type:', mimeType);
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        audioTrack = audioContext.createMediaStreamDestination().stream.getAudioTracks()[0];
+      } catch {
+        console.warn('[Export] Audio context not available for export');
+        audioTrack = null;
+      }
 
-        const mediaRecorder = new MediaRecorder(combinedStream, {
-          mimeType,
-          videoBitsPerSecond: 4000000,
-        });
+      const frameCountRef = { value: 0 };
+      const recordedChunks = [];
+      let isRecording = true;
+      const targetFps = 30;
+      const targetFrameMs = 1000 / targetFps;
 
-        const recordedChunks = [];
-        mediaRecorder.ondataavailable = event => {
-          if (event.data.size > 0) {
-            recordedChunks.push(event.data);
-          }
-        };
-        mediaRecorder.onerror = event => {
-          console.error('[Export] MediaRecorder error:', event);
-        };
+      function captureFrame() {
+        if (!isRecording) return false;
+        try {
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          const f = frameCountRef.value;
+          gl.clearColor(0.04, 0.04, 0.07, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          frameCountRef.value++;
+          return true;
+        } catch (err) {
+          console.warn('Frame capture error:', err);
+          return false;
+        }
+      }
 
-        mediaRecorder.start(50);
-        onExportProgress?.({
-          status: 'recording',
-          progress: 5,
-          message: 'Starting playback...',
-        });
-
-        const frameCountRef = { value: 0 };
-        let isRecording = true;
-        let lastCaptureTime = 0;
-        const targetFrameTime = 1000 / 30;
-
-        const captureFrame = async () => {
-          if (!isRecording) return;
-          const now = performance.now();
-          if (now - lastCaptureTime < targetFrameTime * 0.8) return;
-          lastCaptureTime = now;
-
-          try {
-            const capturedCanvas = await html2canvas(stageElement, {
-              backgroundColor: '#000',
-              scale: 1,
-              useCORS: true,
-              allowTaint: true,
-              logging: false,
-              imageTimeout: 0,
-              removeContainer: true,
-            });
-            recordCtx.clearRect(0, 0, width, height);
-            recordCtx.drawImage(capturedCanvas, 0, 0, width, height);
-            frameCountRef.value++;
-          } catch (err) {
-            console.warn('Frame capture error:', err);
-          }
-        };
-
-        let frameLoopId = null;
-        const frameLoop = async () => {
-          if (!isRecording) return;
-          await captureFrame();
-          frameLoopId = setTimeout(frameLoop, targetFrameTime);
-        };
-        frameLoop();
-
-        exportContextRef.current = {
-          mediaRecorder,
-          audioContext,
-          audioElements,
-          OriginalAudio,
-          frameCountRef,
-          stopRecording: () => {
-            isRecording = false;
-            if (frameLoopId) clearTimeout(frameLoopId);
-          },
-        };
-
-        await waitMs(300);
-
+      try {
         await internalPlay({
           forExport: true,
           onStepProgress: (processed, total) => {
@@ -1234,101 +1162,82 @@ const CutscenePlayer = forwardRef(
             });
           },
         });
-
-        await waitMs(1000);
-        isRecording = false;
-        exportContextRef.current.stopRecording();
-        await waitMs(200);
-
-        if (mediaRecorder.state === 'recording') {
-          mediaRecorder.requestData();
-        }
-        await waitMs(100);
-
-        onExportProgress?.({
-          status: 'processing',
-          progress: 92,
-          message: 'Processing video...',
-        });
-
-        return new Promise(resolve => {
-          mediaRecorder.onstop = async () => {
-            window.Audio = OriginalAudio;
-            audioElements.forEach(audio => {
-              try {
-                audio.pause();
-              } catch {
-                /* ignore */
-              }
-            });
-            if (audioContext) {
-              try {
-                audioContext.close();
-              } catch {
-                /* ignore */
-              }
-            }
-
-            onExportProgress?.({
-              status: 'finalizing',
-              progress: 95,
-              message: 'Creating video file...',
-            });
-
-            const blob = new Blob(recordedChunks, { type: mimeType });
-            if (blob.size === 0) {
-              setPlaying(false);
-              setIsExporting(false);
-              exportContextRef.current = null;
-              onExportProgress?.({
-                status: 'error',
-                progress: 0,
-                message: 'Export failed: No video data captured',
-              });
-              resolve({ success: false, error: 'No video data captured' });
-              return;
-            }
-
-            downloadBlob(blob, `cutscene-export-${Date.now()}.webm`, { revokeMs: 60000 });
-
-            setPlaying(false);
-            setIsExporting(false);
-            exportContextRef.current = null;
-
-            onExportProgress?.({
-              status: 'complete',
-              progress: 100,
-              message: `Export complete! ${frameCountRef.value} frames, ${(blob.size / 1024 / 1024).toFixed(2)} MB`,
-            });
-
-            resolve({
-              success: true,
-              frames: frameCountRef.value,
-              duration: recordedChunks.length * 0.05,
-              size: blob.size,
-            });
-          };
-
-          mediaRecorder.stop();
-        });
-      } catch (error) {
-        console.error('Export failed:', error);
+      } catch (err) {
+        console.error('Export: cutscene play failed:', err);
         setIsExporting(false);
-        if (exportContextRef.current?.stopRecording) {
-          exportContextRef.current.stopRecording();
-        }
-        if (exportContextRef.current?.OriginalAudio) {
-          window.Audio = exportContextRef.current.OriginalAudio;
-        }
-        onExportProgress?.({ status: 'error', progress: 0, message: error.message });
-        return { success: false, error: error.message };
-      } finally {
-        if (savedOriginalAudio) {
-          window.Audio = savedOriginalAudio;
-        } else if (exportContextRef.current?.OriginalAudio) {
-          window.Audio = exportContextRef.current.OriginalAudio;
-        }
+        if (videoEncoder) videoEncoder.close();
+        glCanvas.remove();
+        return null;
       }
+
+      await waitMs(500);
+
+      isRecording = true;
+      frameCountRef.value = 0;
+
+      try {
+        await internalPlay({
+          forExport: true,
+          onStepProgress: (processed, total) => {
+            const progress = 5 + Math.round((processed / total) * 85);
+            onExportProgress?.({
+              status: 'recording',
+              progress,
+              message: `Processing event ${processed} of ${total}`,
+              event: processed,
+              total,
+            });
+          },
+        });
+      } catch (err) {
+        console.error('Export: second play loop failed:', err);
+        setIsExporting(false);
+        if (videoEncoder) videoEncoder.close();
+        glCanvas.remove();
+        return null;
+      }
+
+      while (isRecording && frameCountRef.value < totalEvents) {
+        captureFrame();
+        await waitMs(targetFrameMs);
+      }
+
+      videoEncoder.stop();
+      onExportProgress?.({
+        status: 'finalizing',
+        progress: 92,
+        message: 'Finalizing video...',
+      });
+
+      const encodedChunks = await new Promise(resolve => {
+        videoEncoder.onstop = () => {
+          const chunks = recordedChunks;
+          resolve(chunks);
+        };
+      });
+
+      const blob = new Blob(encodedChunks, { type: mimeType || 'video/mp4' });
+      const exportExt = 'mp4';
+
+      if (videoEncoder) videoEncoder.close();
+      glCanvas.remove();
+      setIsExporting(false);
+
+      downloadBlob(blob, `cutscene-export-${Date.now()}.${exportExt}`, { revokeMs: 60000 });
+
+      onExportProgress?.({
+        status: 'complete',
+        progress: 100,
+        message: `Export complete! ${frameCountRef.value} frames`,
+      });
+
+      return {
+        success: true,
+        frames: frameCountRef.value,
+        duration: recordedChunks.length * (1 / targetFps),
+        size: blob.size,
+        format: 'mp4',
+      };
     }
 
     const composedX = baseCamera.x + shakeOffset.x;

@@ -50,20 +50,19 @@ import {
 } from 'lucide-react';
 import { Button, Tooltip } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
-import {
-  isUiSfxEnabled,
-  setUiSfxEnabled,
-  playSaveChime,
-  playUndoTick,
-} from '../shared/utils/uiSfx.js';
+import { playSaveChime, playUndoTick } from '../shared/utils/uiSfx.js';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
 import ResizablePanel from './ResizablePanel.jsx';
-import ConsolePanel from '../tools/script-editor/ConsolePanel.jsx';
 import ToolCoach from './ToolCoach.jsx';
 import HistoryPopover from './HistoryPopover.jsx';
+import EditorOverflowMenu from './EditorOverflowMenu.jsx';
+import EditorShellInspector from './EditorShellInspector.jsx';
+import EditorDiagnosticsDock from './EditorDiagnosticsDock.jsx';
 import {
+  FORMAT_MODES,
   STUDIO_WORKSPACES,
+  getDefaultToolForFormatMode,
   getWorkspaceForTool,
   isWorkspaceToolId,
   normalizeToolId,
@@ -155,33 +154,31 @@ export default function EditorShell({
   } = project || {};
   const toast = useToast();
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [formatMode, setFormatMode] = useState(() => {
+    try {
+      return localStorage.getItem('pixospritz_format_mode') || 'game';
+    } catch {
+      return 'game';
+    }
+  });
+  const handleFormatModeChange = useCallback(
+    nextMode => {
+      setFormatMode(nextMode);
+      try {
+        localStorage.setItem('pixospritz_format_mode', nextMode);
+      } catch {
+        /* ignore storage errors */
+      }
+      onToolChange?.(getDefaultToolForFormatMode(nextMode));
+    },
+    [onToolChange]
+  );
   const [coachReplay, setCoachReplay] = useState(0);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [uiSfxOn, setUiSfxOn] = useState(() => isUiSfxEnabled());
-  const moreMenuRef = useRef(null);
   const [isNarrow, setIsNarrow] = useState(
     () =>
       typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 900px)').matches)
   );
-
-  useEffect(() => {
-    if (!moreMenuOpen) return undefined;
-    const onDocDown = e => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
-        setMoreMenuOpen(false);
-      }
-    };
-    const onKey = e => {
-      if (e.key === 'Escape') setMoreMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDocDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDocDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [moreMenuOpen]);
 
   const isDirty = dirtyPaths.length > 0;
   const errorCount = project?.errorCount ?? 0;
@@ -306,7 +303,6 @@ export default function EditorShell({
         setInspectorOpen(Boolean(savedLayout.inspectorOpen));
         onToggleConsole?.(Boolean(savedLayout.consoleOpen));
       }
-      setMoreMenuOpen(false);
     },
     [onToggleAssets, onToggleConsole, savedLayout]
   );
@@ -323,7 +319,6 @@ export default function EditorShell({
       /* storage may be unavailable */
     }
     setSavedLayout(layout);
-    setMoreMenuOpen(false);
   }, [assetsOpen, inspectorOpen, showConsole]);
 
   const clearSavedLayout = useCallback(() => {
@@ -333,7 +328,6 @@ export default function EditorShell({
       /* storage may be unavailable */
     }
     setSavedLayout(null);
-    setMoreMenuOpen(false);
   }, []);
 
   const handleSave = useCallback(async () => {
@@ -449,6 +443,21 @@ export default function EditorShell({
             <span className="editor-shell__brand__project" title={manifest.title}>
               · {manifest.title}
             </span>
+          )}
+          {onToolChange && (
+            <select
+              aria-label="Studio format mode"
+              value={formatMode}
+              onChange={e => handleFormatModeChange(e.target.value)}
+              className="ps-input editor-shell__format-mode"
+              title="Switch Studio workspaces by 2.5HD format (Game, Visual Novel, Movie, Podcast)"
+            >
+              {FORMAT_MODES.map(m => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
           )}
         </div>
 
@@ -660,298 +669,30 @@ export default function EditorShell({
             </Button>
           )}
           {hasOverflowActions && (
-            <div className="editor-shell__overflow-menu" ref={moreMenuRef}>
-              <Button
-                appearance="subtle"
-                size="sm"
-                aria-label="More editor actions"
-                aria-haspopup="menu"
-                aria-expanded={moreMenuOpen}
-                onClick={() => setMoreMenuOpen(v => !v)}
-              >
-                <MoreHorizontal size={14} aria-hidden="true" />
-                More
-              </Button>
-              {moreMenuOpen && (
-                <div
-                  className="editor-shell__overflow-menu__items"
-                  role="menu"
-                  aria-label="More editor actions"
-                  onKeyDown={e => {
-                    const items = Array.from(
-                      e.currentTarget.querySelectorAll('[role="menuitem"]:not(:disabled)')
-                    );
-                    if (items.length === 0) return;
-                    const idx = items.indexOf(document.activeElement);
-                    if (e.key === 'ArrowDown') {
-                      e.preventDefault();
-                      items[(idx + 1 + items.length) % items.length]?.focus();
-                    } else if (e.key === 'ArrowUp') {
-                      e.preventDefault();
-                      items[(idx - 1 + items.length) % items.length]?.focus();
-                    } else if (e.key === 'Home') {
-                      e.preventDefault();
-                      items[0]?.focus();
-                    } else if (e.key === 'End') {
-                      e.preventDefault();
-                      items[items.length - 1]?.focus();
-                    }
-                  }}
-                >
-                  {onOpenPackage && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenPackage();
-                      }}
-                    >
-                      <FolderOpen size={13} aria-hidden="true" />
-                      Open Package…
-                    </Button>
-                  )}
-                  {onOpenGlobalSearch && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenGlobalSearch();
-                      }}
-                    >
-                      <Search size={13} aria-hidden="true" />
-                      Search content (Ctrl+P)
-                    </Button>
-                  )}
-                  {onToggleConsole && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onToggleConsole(!showConsole);
-                      }}
-                    >
-                      <Terminal size={13} aria-hidden="true" />
-                      {showConsole ? 'Hide Console & Problems' : 'Show Console & Problems'}
-                    </Button>
-                  )}
-                  {onOpenShortcutHelp && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenShortcutHelp();
-                      }}
-                    >
-                      <Keyboard size={13} aria-hidden="true" />
-                      Keyboard shortcuts (Shift+?)
-                    </Button>
-                  )}
-                  {onOpenGettingStarted && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenGettingStarted();
-                      }}
-                    >
-                      <BookOpen size={13} aria-hidden="true" />
-                      Help & learning hub
-                    </Button>
-                  )}
-                  {onValidate && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onValidate();
-                      }}
-                    >
-                      Validate package
-                    </Button>
-                  )}
-                  {onOpenAssetImport && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenAssetImport();
-                      }}
-                    >
-                      <Upload size={13} aria-hidden="true" />
-                      Import Tiled / LDtk / Aseprite / glTF…
-                    </Button>
-                  )}
-                  {onOpenTriggerDrawer && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenTriggerDrawer();
-                      }}
-                    >
-                      <Zap size={13} aria-hidden="true" />
-                      Triggers & Script Links…
-                    </Button>
-                  )}
-                  {onExport && (
-                    <Button
-                      className="editor-shell__overflow-compact-only"
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      disabled={!zip}
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        handleExport();
-                      }}
-                    >
-                      Export package
-                    </Button>
-                  )}
-                  {onOpenWorld && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenWorld();
-                      }}
-                    >
-                      <Globe size={13} aria-hidden="true" />
-                      World overview
-                    </Button>
-                  )}
-                  {onOpenSkyboxEditor && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenSkyboxEditor();
-                      }}
-                    >
-                      Skybox editor
-                    </Button>
-                  )}
-                  {onOpenSettings && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onOpenSettings();
-                      }}
-                    >
-                      <Settings size={13} aria-hidden="true" />
-                      Project settings
-                    </Button>
-                  )}
-                  <span className="editor-shell__overflow-menu__label" role="presentation">
-                    Workspace layout
-                  </span>
-                  <Button
-                    appearance="subtle"
-                    size="sm"
-                    role="menuitem"
-                    onClick={() => applyLayout('authoring')}
-                  >
-                    Authoring (assets + inspector)
-                  </Button>
-                  <Button
-                    appearance="subtle"
-                    size="sm"
-                    role="menuitem"
-                    onClick={() => applyLayout('canvas')}
-                  >
-                    Canvas (maximize the map)
-                  </Button>
-                  <Button
-                    appearance="subtle"
-                    size="sm"
-                    role="menuitem"
-                    onClick={() => applyLayout('debug')}
-                  >
-                    Debug (console)
-                  </Button>
-                  <Button appearance="subtle" size="sm" role="menuitem" onClick={saveCurrentLayout}>
-                    Save current layout
-                  </Button>
-                  {savedLayout && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => applyLayout('saved')}
-                    >
-                      Restore saved layout
-                    </Button>
-                  )}
-                  {savedLayout && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={clearSavedLayout}
-                    >
-                      Clear saved layout
-                    </Button>
-                  )}
-                  <Button
-                    appearance="subtle"
-                    size="sm"
-                    role="menuitem"
-                    onClick={() => {
-                      const next = !uiSfxOn;
-                      setUiSfxOn(next);
-                      setUiSfxEnabled(next);
-                      if (next) playSaveChime();
-                      setMoreMenuOpen(false);
-                    }}
-                  >
-                    {uiSfxOn ? 'UI Sound Effects: On' : 'UI Sound Effects: Off'}
-                  </Button>
-                  {onToggleTheme && (
-                    <Button
-                      appearance="subtle"
-                      size="sm"
-                      role="menuitem"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        onToggleTheme();
-                      }}
-                    >
-                      {theme === 'light' ? (
-                        <Moon size={13} aria-hidden="true" />
-                      ) : (
-                        <Sun size={13} aria-hidden="true" />
-                      )}
-                      {theme === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
+            <EditorOverflowMenu
+              zip={zip}
+              theme={theme}
+              showConsole={showConsole}
+              savedLayout={savedLayout}
+              onOpenPackage={onOpenPackage}
+              onOpenGlobalSearch={onOpenGlobalSearch}
+              onToggleConsole={onToggleConsole}
+              onOpenShortcutHelp={onOpenShortcutHelp}
+              onOpenGettingStarted={onOpenGettingStarted}
+              onValidate={onValidate}
+              onOpenAssetImport={onOpenAssetImport}
+              onOpenTriggerDrawer={onOpenTriggerDrawer}
+              onExport={onExport}
+              handleExport={handleExport}
+              onOpenWorld={onOpenWorld}
+              onOpenSkyboxEditor={onOpenSkyboxEditor}
+              onOpenSettings={onOpenSettings}
+              onToggleTheme={onToggleTheme}
+              applyLayout={applyLayout}
+              saveCurrentLayout={saveCurrentLayout}
+              clearSavedLayout={clearSavedLayout}
+            />
           )}
-
           <button
             type="button"
             className={`editor-shell__pill editor-shell__validation ${
@@ -1002,6 +743,7 @@ export default function EditorShell({
             onSelectWorkspace={onSelectWorkspace}
             assetsOpen={assetsOpen}
             onToggleAssets={handleAssetsVisibility}
+            formatMode={formatMode}
           />
         </nav>
 
@@ -1175,173 +917,20 @@ export default function EditorShell({
           <div className="editor-shell__tool-stage">{children}</div>
         </main>
 
-        {/* Right: Context-Aware Inspector Panel */}
         {inspectorOpen && (
-          <aside
-            className="editor-shell__inspector"
-            role={isNarrow ? 'dialog' : undefined}
-            aria-label={isNarrow ? 'Inspector' : undefined}
-          >
-            {isNarrow && (
-              <div className="editor-shell__drawer-switch">
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  onClick={() => handleAssetsVisibility(true)}
-                  aria-expanded={false}
-                >
-                  Switch to assets
-                </Button>
-              </div>
-            )}
-            <div className="editor-shell__inspector__header">
-              <h3>{selectedAsset ? 'Asset inspector' : 'Inspector'}</h3>
-              <button
-                type="button"
-                className="editor-shell__inspector__collapse"
-                onClick={() => handleInspectorVisibility(false)}
-                title="Collapse inspector"
-                aria-label="Collapse inspector"
-                aria-expanded="true"
-                aria-controls="editor-inspector-panel"
-              >
-                ×
-              </button>
-            </div>
-            <div className="editor-shell__inspector__body">
-              {selectedAsset ? (
-                <>
-                  {selectedThumb && (
-                    <div className="editor-shell__inspector__preview px-checkerboard">
-                      <img src={selectedThumb} alt={selectedAsset.name} />
-                    </div>
-                  )}
-
-                  <dl className="editor-shell__inspector__details">
-                    <dt>Package asset</dt>
-                    <dd>{selectedAsset.displayName || selectedAsset.name}</dd>
-                    <dt>Type</dt>
-                    <dd className="editor-shell__inspector__type-badge">
-                      {selectedAsset.category}
-                    </dd>
-                    <dt>Package path</dt>
-                    <dd className="editor-shell__inspector__path-row">
-                      <code>{selectedAsset.path}</code>
-                      <button
-                        type="button"
-                        className="editor-shell__inspector__copy"
-                        title="Copy path"
-                        aria-label="Copy asset path"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(selectedAsset.path);
-                          toast.info(`Copied ${selectedAsset.path}`);
-                        }}
-                      >
-                        <Copy size={12} />
-                      </button>
-                    </dd>
-                  </dl>
-
-                  {/* Quick Actions */}
-                  <section
-                    className="editor-shell__inspector__actions"
-                    aria-label="Asset quick actions"
-                  >
-                    {selectedAsset.category === 'maps' && onPlay && (
-                      <Button appearance="primary" size="sm" onClick={handlePlay}>
-                        <Play size={12} aria-hidden="true" />
-                        Test Scene
-                      </Button>
-                    )}
-                    {onOpenAsText && selectedAsset.path.endsWith('.json') && (
-                      <Button
-                        appearance="subtle"
-                        size="sm"
-                        onClick={() => onOpenAsText(selectedAsset.path)}
-                      >
-                        <ExternalLink size={12} aria-hidden="true" />
-                        Edit JSON
-                      </Button>
-                    )}
-                    {onAssetDelete && (
-                      <Button appearance="subtle" size="sm" onClick={onAssetDelete}>
-                        <Trash2 size={12} aria-hidden="true" />
-                        Delete
-                      </Button>
-                    )}
-                  </section>
-
-                  {/* Asset Validation Issues */}
-                  {selectedAssetIssues.length > 0 && (
-                    <section
-                      className="editor-shell__inspector__issues"
-                      aria-label="Asset validation issues"
-                    >
-                      <h4>Validation ({selectedAssetIssues.length})</h4>
-                      {selectedAssetIssues.map((issue, idx) => (
-                        <div
-                          key={idx}
-                          className={`editor-shell__inspector__issue is-${issue.severity || 'warning'}`}
-                        >
-                          {issue.severity === 'error' ? (
-                            <AlertCircle size={13} />
-                          ) : (
-                            <AlertTriangle size={13} />
-                          )}
-                          <span>{issue.message}</span>
-                        </div>
-                      ))}
-                    </section>
-                  )}
-
-                  {(selectedAsset.links?.length > 0 || selectedAsset.referencedBy?.length > 0) && (
-                    <section
-                      className="editor-shell__inspector__related"
-                      aria-label="Related package assets"
-                    >
-                      <h4>Related assets</h4>
-                      {selectedAsset.links?.length > 0 && (
-                        <div className="editor-shell__inspector__link-group">
-                          <span>Uses</span>
-                          {selectedAsset.links.map(link => (
-                            <button
-                              key={`${link.type}:${link.target}`}
-                              type="button"
-                              onClick={() => onAssetLink?.(link.target, link.label)}
-                              title={`Open ${link.target}`}
-                            >
-                              {link.label}
-                              <small>{link.type}</small>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {selectedAsset.referencedBy?.length > 0 && (
-                        <div className="editor-shell__inspector__link-group">
-                          <span>Used by</span>
-                          {selectedAsset.referencedBy.map(link => (
-                            <button
-                              key={link.path}
-                              type="button"
-                              onClick={() => onAssetLink?.(link.path, link.label)}
-                              title={`Open ${link.path}`}
-                            >
-                              {link.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </section>
-                  )}
-                </>
-              ) : (
-                <div className="editor-shell__inspector__empty">
-                  <p>Select a package asset to see its preview, actions, and wiring.</p>
-                  <p>Maps are zones; scripts and cutscenes connect them into a playable world.</p>
-                </div>
-              )}
-            </div>
-          </aside>
+          <EditorShellInspector
+            isNarrow={isNarrow}
+            selectedAsset={selectedAsset}
+            selectedThumb={selectedThumb}
+            selectedAssetIssues={selectedAssetIssues}
+            onSwitchToAssets={() => handleAssetsVisibility(true)}
+            onClose={() => handleInspectorVisibility(false)}
+            onPlay={onPlay ? handlePlay : undefined}
+            onOpenAsText={onOpenAsText}
+            onAssetDelete={onAssetDelete}
+            onAssetLink={onAssetLink}
+            toast={toast}
+          />
         )}
       </div>
 
@@ -1349,116 +938,18 @@ export default function EditorShell({
          TABBED DIAGNOSTICS DOCK (Console + Problems)
          ================================================================ */}
       {showConsole && (
-        <section className="editor-shell__console" aria-label="Developer Console">
-          <div className="editor-shell__console__header">
-            <div className="editor-shell__console__tabs" role="tablist" aria-label="Diagnostics">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={dockTab === 'console'}
-                className={`editor-shell__console__tab${dockTab === 'console' ? ' is-active' : ''}`}
-                onClick={() => setDockTab('console')}
-              >
-                <Terminal size={12} aria-hidden="true" />
-                Developer Console
-                {consoleState?.messages?.length > 0 && (
-                  <span className="editor-shell__console__count">
-                    {consoleState.messages.length}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={dockTab === 'problems'}
-                className={`editor-shell__console__tab${
-                  dockTab === 'problems' ? ' is-active' : ''
-                }`}
-                onClick={() => setDockTab('problems')}
-              >
-                <AlertTriangle size={12} aria-hidden="true" />
-                Problems
-                {errorCount + warningCount > 0 && (
-                  <span
-                    className={`editor-shell__console__count${
-                      errorCount > 0 ? ' is-error' : ' is-warn'
-                    }`}
-                  >
-                    {errorCount + warningCount}
-                  </span>
-                )}
-              </button>
-            </div>
-            <div className="editor-shell__console__header-actions">
-              {dockTab === 'problems' && onValidate && (
-                <button
-                  type="button"
-                  className="editor-shell__console__action"
-                  onClick={onValidate}
-                  title="Re-run package validation"
-                >
-                  <RefreshCw size={12} aria-hidden="true" />
-                  Re-check
-                </button>
-              )}
-              {onToggleConsole && (
-                <button
-                  type="button"
-                  className="editor-shell__console__close"
-                  onClick={() => onToggleConsole(false)}
-                  title="Close console"
-                  aria-label="Close console"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          </div>
-
-          {dockTab === 'console' ? (
-            <ConsolePanel
-              messages={consoleState?.messages || []}
-              onClear={consoleState?.clear}
-              onExecute={onConsoleExecute}
-              isRunning={consoleState?.isRunning}
-              readOnly={!onConsoleExecute}
-            />
-          ) : (
-            <div className="editor-shell__problems" role="tabpanel">
-              {validationIssues.length === 0 ? (
-                <div className="editor-shell__problems__empty">
-                  <CheckCircle2 size={15} />
-                  <span>No package or linkage issues detected.</span>
-                </div>
-              ) : (
-                <ul className="editor-shell__problems__list">
-                  {validationIssues.map((issue, idx) => (
-                    <li key={idx}>
-                      <button
-                        type="button"
-                        className={`editor-shell__problem-row is-${issue.severity || 'warning'}`}
-                        onClick={() => handleProblemClick(issue)}
-                      >
-                        {issue.severity === 'error' ? (
-                          <AlertCircle size={13} className="editor-shell__problem-icon" />
-                        ) : (
-                          <AlertTriangle size={13} className="editor-shell__problem-icon" />
-                        )}
-                        <span className="editor-shell__problem-code">
-                          {issue.code || issue.severity || 'issue'}
-                        </span>
-                        <span className="editor-shell__problem-path">
-                          {issue.path || 'package'}
-                        </span>
-                        <span className="editor-shell__problem-msg">{issue.message}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </section>
+        <EditorDiagnosticsDock
+          dockTab={dockTab}
+          setDockTab={setDockTab}
+          consoleState={consoleState}
+          onConsoleExecute={onConsoleExecute}
+          validationIssues={validationIssues}
+          errorCount={errorCount}
+          warningCount={warningCount}
+          onValidate={onValidate}
+          onToggleConsole={onToggleConsole}
+          onProblemClick={handleProblemClick}
+        />
       )}
 
       {/* ================================================================

@@ -89,6 +89,7 @@ export {
 } from './engine/core/scene/SpriteLayerStack.js';
 export { normalizePointerEvent } from './engine/core/input/normalizePointerEvent.js';
 
+
 Pixos.propTypes = {
   zipData: PropTypes.any,
   preValidatedArchive: PropTypes.shape({

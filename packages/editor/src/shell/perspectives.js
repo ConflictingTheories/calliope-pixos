@@ -351,3 +351,66 @@ export function getDefaultToolForPerspective(perspectiveId) {
   const fromWorkspace = STUDIO_WORKSPACES.find(ws => ws.id === perspectiveId);
   return fromWorkspace ? fromWorkspace.defaultTool : 'world-overview';
 }
+
+/**
+ * Format-first Studio Modes align the workspace chrome directly with the
+ * four 2.5HD creator formats: Games, Visual Novels, Cinema/Movies, and Podcasts.
+ */
+export const FORMAT_MODES = [
+  {
+    id: 'game',
+    label: 'Game',
+    description: 'Full 2.5HD RPG & interactive world studio (all 7 workspaces)',
+    workspaces: ['world', 'tilesets', 'characters', 'story', 'systems', 'ui', 'code'],
+    defaultTool: 'map-editor',
+  },
+  {
+    id: 'visual-novel',
+    label: 'Visual Novel',
+    description: 'Branching dialogue, character portraits, emotions, UI & voice lines',
+    workspaces: ['story', 'characters', 'ui', 'code'],
+    defaultTool: 'cutscene-tool',
+  },
+  {
+    id: 'cinema',
+    label: 'Movie',
+    description: 'Diorama staging, camera rails, atmosphere/DoF, SpritzCut & video export',
+    workspaces: ['world', 'story', 'characters', 'code'],
+    defaultTool: 'cutscene-tool',
+  },
+  {
+    id: 'podcast',
+    label: 'Podcast',
+    description: 'Voice-driven 2.5HD diorama backdrops, lip-sync portraits, captions & 9:16 clips',
+    workspaces: ['story', 'characters', 'world'],
+    defaultTool: 'cutscene-tool',
+  },
+];
+
+/**
+ * Look up a Format Mode by ID (defaults to `game`).
+ * @param {string} modeId
+ * @returns {typeof FORMAT_MODES[number]}
+ */
+export function getFormatModeById(modeId) {
+  return FORMAT_MODES.find(m => m.id === modeId) || FORMAT_MODES[0];
+}
+
+/**
+ * Returns the subset of `STUDIO_WORKSPACES` visible for the selected Format Mode.
+ * @param {string} modeId
+ * @returns {Array<typeof STUDIO_WORKSPACES[number]>}
+ */
+export function getWorkspacesForFormatMode(modeId) {
+  const mode = getFormatModeById(modeId);
+  return STUDIO_WORKSPACES.filter(ws => mode.workspaces.includes(ws.id));
+}
+
+/**
+ * Returns the default entry tool for a Format Mode.
+ * @param {string} modeId
+ * @returns {string}
+ */
+export function getDefaultToolForFormatMode(modeId) {
+  return getFormatModeById(modeId).defaultTool;
+}

@@ -6,6 +6,7 @@ import ErrorBoundary from './ErrorBoundary.jsx';
 import SaveAvatarDrawer from './SaveAvatarDrawer.jsx';
 import StartMenuOverlay from './StartMenuOverlay.jsx';
 import TrophiesDrawer from './TrophiesDrawer.jsx';
+import MediaTransportBar from './MediaTransportBar.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
 
 const DEFAULT_CONTROLS = [
@@ -125,6 +126,7 @@ export default function PlayingView({
 }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showTrophies, setShowTrophies] = useState(false);
+  const [showMediaBar, setShowMediaBar] = useState(false);
   const [startMenuDismissed, setStartMenuDismissed] = useState(false);
   const [trophyToast, setTrophyToast] = useState(null);
   const moreWrapRef = useRef(null);
@@ -533,6 +535,17 @@ export default function PlayingView({
                   >
                     Controls Help
                   </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="console-more-item"
+                    onClick={() => {
+                      setShowMediaBar(v => !v);
+                      setShowMoreMenu(false);
+                    }}
+                  >
+                    {showMediaBar ? 'Hide Media Controls' : 'Media Controls (VN / Movie)'}
+                  </button>
                   {remixUrl &&
                     (typeof window !== 'undefined' && window.pixosDesktop?.openStudioWindow ? (
                       <button
@@ -734,6 +747,12 @@ export default function PlayingView({
             }}
           />
         )}
+        <MediaTransportBar
+          engineRef={localEngineRef}
+          gameTitle={gameTitle || activeManifest?.title}
+          visible={showMediaBar}
+          onClose={() => setShowMediaBar(false)}
+        />
         {trophyToast && (
           <div className="trophy-toast" role="status" aria-live="polite">
             🏆 Trophy Unlocked: <strong>{trophyToast}</strong>
