@@ -188,7 +188,7 @@
     },
     {
       "id": "craft_snowman_e",
-      "type": "snowman-fancy",
+      "type": "snowman-hat",
       "pos": [15.2, 11.5, 0.0],
       "scale": [1.15, 1.15, 1.15],
       "blocking": false,

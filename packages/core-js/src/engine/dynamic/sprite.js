@@ -3,11 +3,15 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { Vector } from '@Engine/utils/math/vector.js';
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import Sprite from '@Engine/core/scene/Sprite.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import { debug } from '@Engine/utils/debugLogger.js';
+import {
+  resolveExtendsFromZip,
+  parseSpriteOffsets,
+  runZipTriggerScript,
+} from '@Engine/utils/extendsMerge.js';
 
 /**
  * DynamicSprite - A dynamic sprite with JSON loading, state machines, and Lua scripting support.
@@ -37,41 +41,7 @@ export default class DynamicSprite extends Sprite {
    * @returns {Promise<void>}
    */
   loadJson = async () => {
-    // extended properties (parent merged first so child fields override parent)
-    if (this.json.extends) {
-      const mergeChildOverParent = (target, src) => {
-        if (!src || typeof src !== 'object' || Array.isArray(src)) return target;
-        const out = { ...target };
-        for (const key of Object.keys(src)) {
-          const val = src[key];
-          if (
-            val &&
-            typeof val === 'object' &&
-            !Array.isArray(val) &&
-            out[key] &&
-            typeof out[key] === 'object' &&
-            !Array.isArray(out[key])
-          ) {
-            out[key] = mergeChildOverParent(out[key], val);
-          } else {
-            out[key] = val;
-          }
-        }
-        return out;
-      };
-      const parents = await Promise.all(
-        this.json.extends.map(async file => {
-          return JSON.parse(await this.zip.file('sprites/' + file + '.json').async('string'));
-        })
-      );
-      let base = {};
-      for (const p of parents) {
-        base = mergeChildOverParent(base, p);
-      }
-      debug('DynamicSprite', 'extending', { base, child: this.json });
-      this.json = mergeChildOverParent(base, this.json);
-      this.json.extends = null;
-    }
+    this.json = await resolveExtendsFromZip(this.json, this.zip, file => `sprites/${file}.json`);
     // core properties
     this.update(this.json);
     this.src = this.json.src;
@@ -84,21 +54,11 @@ export default class DynamicSprite extends Sprite {
     this.density = this.json.density;
     this.lightColor = this.json.lightColor;
     this.state = this.json.state ?? 'intro';
-    // Frames
+    // Frames & offsets
     this.frames = this.json.frames;
-    // Offsets (defensively default when omitted in v2/minimal sprite JSON)
-    this.drawOffset = {};
-    if (Array.isArray(this.json.drawOffset)) {
-      this.drawOffset = new Vector(...this.json.drawOffset);
-    } else if (this.json.drawOffset && typeof this.json.drawOffset === 'object') {
-      Object.keys(this.json.drawOffset).forEach(offset => {
-        const val = this.json.drawOffset[offset];
-        this.drawOffset[offset] = Array.isArray(val) ? new Vector(...val) : new Vector(0, 0, 0);
-      });
-    }
-    this.hotspotOffset = Array.isArray(this.json.hotspotOffset)
-      ? new Vector(...this.json.hotspotOffset)
-      : new Vector(0.5, 0.5, 0);
+    const { hotspotOffset, drawOffset } = parseSpriteOffsets(this.json);
+    this.drawOffset = drawOffset;
+    this.hotspotOffset = hotspotOffset;
     // Should the camera follow the avatar?
     this.bindCamera = this.json.bindCamera;
     this.enableSpeech = this.json.enableSpeech; // speech bubble
@@ -229,33 +189,17 @@ export default class DynamicSprite extends Sprite {
    * @returns {Promise<any>}
    */
   onSelect = async (_this, sprite) => {
-    if (!this.selectTrigger) {
-      return;
-    }
-
-    // pass-through interaction
+    if (!this.selectTrigger) return;
     if (this.selectTrigger === 'interact') {
       return await this.interact(sprite, () => {});
     }
-
-    // lua scripting
-    try {
-      debug('DynamicSprite', 'onSelect trigger', this.selectTrigger);
-      let file = this.zip.file(`triggers/${this.selectTrigger}.pxs`);
-      if (!file) file = this.zip.file(`scripts/${this.selectTrigger}.pxs`);
-      if (!file) throw new Error('No Lua Script Found');
-
-      let luaScript = await file.async('string');
-      debug('DynamicSprite', 'trigger lua statement', luaScript);
-
-      let interpreter = new PixoScriptInterpreter(this.engine);
-      interpreter.setScope({ _this: this, zone: sprite.zone, subject: sprite });
-      interpreter.initLibrary();
-
-      return await interpreter.run(luaScript);
-    } catch (e) {
-      debug('DynamicSprite', 'no lua script found', e.message);
-    }
+    return await runZipTriggerScript(
+      this.engine,
+      this.zip,
+      this.selectTrigger,
+      { _this: this, zone: sprite.zone, subject: sprite },
+      'DynamicSprite'
+    );
   };
 
   /**
@@ -265,27 +209,13 @@ export default class DynamicSprite extends Sprite {
    * @returns {Promise<any>}
    */
   onStep = async (_this, sprite) => {
-    if (!this.stepTrigger) {
-      return;
-    }
-
-    // lua scripting
-    try {
-      debug('DynamicSprite', 'onStep trigger', this.stepTrigger);
-      let file = this.zip.file(`triggers/${this.stepTrigger}.pxs`);
-      if (!file) file = this.zip.file(`scripts/${this.stepTrigger}.pxs`);
-      if (!file) throw new Error('No Lua Script Found');
-
-      let luaScript = await file.async('string');
-      debug('DynamicSprite', 'trigger lua statement', luaScript);
-
-      let interpreter = new PixoScriptInterpreter(this.engine);
-      interpreter.setScope({ _this: this, zone: sprite.zone, subject: sprite });
-      interpreter.initLibrary();
-
-      return await interpreter.run(luaScript);
-    } catch (e) {
-      debug('DynamicSprite', 'no lua script found', e.message);
-    }
+    if (!this.stepTrigger) return;
+    return await runZipTriggerScript(
+      this.engine,
+      this.zip,
+      this.stepTrigger,
+      { _this: this, zone: sprite.zone, subject: sprite },
+      'DynamicSprite'
+    );
   };
 }

@@ -35,6 +35,19 @@ async function verifyPxzArchive(archivePath) {
     `Manifest invalid in ${archivePath}: ${JSON.stringify(manifestRes.issues)}`
   ).toBe(true);
 
+  // §4 semantic rule 3: declared model & media paths must exist inside the archive
+  for (const key of ['models', 'textures', 'audio', 'cutscenes']) {
+    const entries = Array.isArray(manifest[key]) ? manifest[key] : [];
+    for (const item of entries) {
+      const rel = typeof item === 'string' ? item : item?.path || item?.src;
+      if (!rel) continue;
+      expect(
+        Boolean(zip.file(rel)),
+        `Missing declared ${key} asset "${rel}" in ${archivePath}`
+      ).toBe(true);
+    }
+  }
+
   const mapFiles = Object.keys(zip.files).filter(
     name => !zip.files[name].dir && /^maps\/[^/]+\/map\.json$/i.test(name)
   );
@@ -45,6 +58,18 @@ async function verifyPxzArchive(archivePath) {
       res.valid,
       `Map ${mapPath} invalid in ${archivePath}: ${JSON.stringify(res.issues)}`
     ).toBe(true);
+    for (const obj of mapData.objects || []) {
+      if (!obj?.type) continue;
+      const exists =
+        Boolean(zip.file(`models/${obj.type}.obj`)) ||
+        Boolean(zip.file(`models/${obj.type}.glb`)) ||
+        Boolean(zip.file(`models/${obj.type}.gltf`)) ||
+        Boolean(zip.file(obj.type));
+      expect(
+        exists,
+        `Missing 3D model for object.type "${obj.type}" in ${mapPath} (${archivePath})`
+      ).toBe(true);
+    }
   }
 
   const spriteFiles = Object.keys(zip.files).filter(
@@ -103,6 +128,18 @@ describe('All Demo Packages Integrity & Script Parse Check', () => {
   it('validates skyward-citadel.pxz scripts, manifest, and portals', async () => {
     await verifyPxzArchive(
       path.join(repoRoot, 'packages/demos/skyward-citadel/skyward-citadel.pxz')
+    );
+  });
+
+  it('validates yuletide-nocturne.pxz scripts, manifest, and portals', async () => {
+    await verifyPxzArchive(
+      path.join(repoRoot, 'packages/demos/yuletide-nocturne/yuletide-nocturne.pxz')
+    );
+  });
+
+  it('validates lantern-plaza-mp.pxz scripts, manifest, and portals', async () => {
+    await verifyPxzArchive(
+      path.join(repoRoot, 'packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz')
     );
   });
 

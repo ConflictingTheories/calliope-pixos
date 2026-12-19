@@ -1,19 +1,24 @@
-async _this => {
-  // Eth Account
-  const account = (await window.ethereum.request({ method: 'eth_requestAccounts' }))[0];
-  // Params
-  const msgParams = JSON.stringify({
+/**
+ * Example EIP-712 typed-data signing trigger using the standard EIP-1193 `window.ethereum` provider.
+ * @param {any} _this - Trigger host sprite/context.
+ * @returns {Promise<{ ok: boolean, account?: string, signature?: string, error?: string }>}
+ */
+export default async function signQuestItemTrigger(_this) {
+  if (typeof window === 'undefined' || !window.ethereum?.request) {
+    return { ok: false, error: 'No EIP-1193 wallet provider (window.ethereum) available.' };
+  }
+  const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+  const account = accounts?.[0];
+  if (!account) {
+    return { ok: false, error: 'No account authorized.' };
+  }
+  const typedData = {
     domain: {
-      // Defining the chain aka Rinkeby testnet or Ethereum Main Net
       chainId: 1,
-      // Give a user friendly name to the specific contract you are signing for.
-      name: 'Pixos',
-      // If name isn't enough add verifying contract to make sure you are establishing contracts with the proper entity
+      name: 'PixoSpritz',
       verifyingContract: '0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC',
-      // Just let's you know the latest version. Definitely make sure the field name is correct.
       version: '1',
     },
-    // Defining the message signing data content.
     message: {
       game: 'Example',
       contents: 'Quest Item',
@@ -26,7 +31,6 @@ async _this => {
         wallet: account,
       },
     },
-    // Refers to the keys of the *types* object below.
     primaryType: 'Item',
     types: {
       EIP712Domain: [
@@ -35,7 +39,6 @@ async _this => {
         { name: 'chainId', type: 'uint256' },
         { name: 'verifyingContract', type: 'address' },
       ],
-      // Refer to PrimaryType
       Item: [
         { name: 'game', type: 'string' },
         { name: 'contents', type: 'string' },
@@ -47,34 +50,15 @@ async _this => {
         { name: 'wallet', type: 'address' },
       ],
     },
-  });
-  // Setup
-  let from = account;
-  let params = [from, msgParams];
-  let method = 'eth_signTypedData_v4';
-  // Sign
-  window.web3.currentProvider.sendAsync(
-    {
-      method,
-      params,
-      from,
-    },
-    function (err, result) {
-      if (err) return console.error(err);
-      if (result.error) {
-        alert(result.error.message);
-      }
-      if (result.error) return console.error('ERROR', result);
-      const recovered = window.sigUtil.recoverTypedSignature_v4({
-        data: JSON.parse(msgParams),
-        sig: result.result,
-      });
+  };
 
-      if (window.ethUtil.toChecksumAddress(recovered) === window.ethUtil.toChecksumAddress(from)) {
-        alert('Successfully recovered signer as ' + from);
-      } else {
-        alert('Failed to verify signer when comparing ' + result + ' to ' + from);
-      }
-    }
-  );
-};
+  try {
+    const signature = await window.ethereum.request({
+      method: 'eth_signTypedData_v4',
+      params: [account, JSON.stringify(typedData)],
+    });
+    return { ok: true, account, signature };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Signature request rejected.' };
+  }
+}

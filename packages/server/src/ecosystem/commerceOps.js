@@ -347,14 +347,14 @@ export function recordStripePayoutOp(accountId, amountCents, description) {
 }
 
 /**
- * Gets rev-share splits for a transaction.
+ * Gets rev-share splits for a transaction (90% creator / 10% platform).
  * @param {number} totalCents - Total transaction amount in cents
  * @returns {Array<{creatorCents: number, pixoCents: number}>} Rev-share splits
  */
 export function calculateRevShareOp(totalCents) {
-  // Default 80/20 split (creator gets 80%, platform gets 20%)
-  const creatorCents = Math.round(totalCents * 0.8);
-  const pixoCents = totalCents - creatorCents;
+  // 90/10 split (creator keeps 90%, platform takes 10%)
+  const pixoCents = Math.round(totalCents * 0.1);
+  const creatorCents = totalCents - pixoCents;
   return [{ creatorCents, pixoCents }];
 }
 
@@ -369,21 +369,22 @@ export function resolvePayoutRecipientOp(accountId) {
 
 /**
  * Gets rev-share breakdown for a specific order.
+ * @param {any} store - EcosystemStore instance
  * @param {string} orderId - Order ID
  * @returns {{creatorCents: number, pixoCents: number, creatorPct: number}} Rev-share breakdown
  */
-export function getOrderRevShareOp(orderId) {
-  const order = findOrderByStripeRefOp({ orderId });
+export function getOrderRevShareOp(store, orderId) {
+  const order = findOrderByStripeRefOp(store, { orderId });
   if (!order) {
     throw new Error(`Order not found: ${orderId}`);
   }
-  const totalCents = order.priceCents || 0;
+  const totalCents = order.totalCents ?? order.priceCents ?? 0;
   const splits = calculateRevShareOp(totalCents);
   const [split] = splits;
   return {
     creatorCents: split.creatorCents,
     pixoCents: split.pixoCents,
-    creatorPct: Math.round((split.creatorCents / totalCents) * 100 || 0),
+    creatorPct: totalCents > 0 ? Math.round((split.creatorCents / totalCents) * 100) : 0,
   };
 }
 

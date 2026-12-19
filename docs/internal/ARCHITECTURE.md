@@ -21,10 +21,11 @@ packages/ui        (@pixospritz/ui shared design-system components)
 
 ## Single-Source Catalog & Ecosystem Data
 
-- `packages/demos/*` contains the 9 canonical playable showcase projects and their built `.pxz` archives.
+- `packages/demos/*` contains the 10 canonical playable showcase projects and their built `.pxz` archives.
 - `scripts/build-catalog.mjs` inspects `packages/demos/*/manifest.json` and writes `packages/website/catalog.json` (used by `packages/console` and `packages/website`).
 - `packages/website/data/ecosystem.json` is the canonical store for ecosystem listings, loaded directly by `packages/server/src/ecosystem/ecosystemStore.js`.
 - `scripts/build-templates.mjs` generates and schema-validates `packages/editor/src/data/templates.json`.
+- For full package-by-package responsibilities, see [`docs/PACKAGES.md`](../PACKAGES.md).
 
 ## Build Order
 

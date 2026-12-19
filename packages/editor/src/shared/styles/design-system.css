@@ -32,17 +32,17 @@
   --color-brand-primary: var(--px-brand-primary);
   --color-brand-primary-hover: var(--px-brand-primary-hover);
   --color-brand-primary-active: var(--px-brand-primary-active);
-  --color-brand-primary-muted: rgba(236, 236, 241, 0.12);
+  --color-brand-primary-muted: var(--px-brand-primary-muted);
   --color-on-brand-primary: var(--px-text-inverse);
 
   /* Chromatic accents — secondary use only (signal, delight) */
   --color-brand-secondary: var(--px-brand-secondary); /* teal */
   --color-brand-secondary-hover: var(--px-brand-secondary-hover);
-  --color-brand-secondary-muted: rgba(78, 205, 196, 0.12);
+  --color-brand-secondary-muted: var(--px-brand-secondary-muted);
   --color-brand-accent: var(--px-brand-accent); /* pink */
-  --color-brand-accent-muted: rgba(255, 107, 157, 0.12);
+  --color-brand-accent-muted: var(--px-brand-accent-muted);
   --color-brand-warm: var(--px-brand-warm); /* amber */
-  --color-brand-warm-muted: rgba(251, 191, 36, 0.12);
+  --color-brand-warm-muted: var(--px-brand-warm-muted);
 
   /* Legacy brand names (only active usages retained) */
   --brand-primary: var(--color-brand-primary);
@@ -108,16 +108,16 @@
    * SEMANTIC / SIGNAL COLORS
    * ============================================================ */
   --color-success: var(--px-success);
-  --color-success-quiet: rgba(34, 197, 94, 0.12);
+  --color-success-quiet: var(--px-success-quiet);
   --color-success-text: var(--px-success-text);
   --color-warning: var(--px-warning);
-  --color-warning-quiet: rgba(245, 158, 11, 0.12);
+  --color-warning-quiet: var(--px-warning-quiet);
   --color-warning-text: var(--px-warning-text);
   --color-error: var(--px-error);
-  --color-error-quiet: rgba(239, 68, 68, 0.12);
+  --color-error-quiet: var(--px-error-quiet);
   --color-error-text: var(--px-error-text);
   --color-info: var(--px-info);
-  --color-info-quiet: rgba(59, 130, 246, 0.12);
+  --color-info-quiet: var(--px-info-quiet);
   --color-info-text: var(--px-info-text);
   --color-purple: #c084fc;
   --color-purple-text: #d8b4fe;

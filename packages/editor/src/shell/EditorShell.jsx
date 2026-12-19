@@ -180,6 +180,9 @@ function EditorShellInner({
       } catch {
         /* ignore storage errors */
       }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pixospritz:format-mode', { detail: nextMode }));
+      }
       onToolChange?.(getDefaultToolForFormatMode(nextMode));
     },
     [onToolChange]

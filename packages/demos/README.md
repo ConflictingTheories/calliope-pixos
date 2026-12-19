@@ -1,6 +1,6 @@
 # PixoSpritz Showcase Demos (`packages/demos`)
 
-Nine cohesive, PS1/PS2-era-inspired `.pxz` (spritz) showcase packages demonstrating the full PixoSpritz engine—from 2.5HD diorama exploration and tactical grid combat to platforming, real-time WebSocket multiplayer, SpritzCut 2.0 branching cutscenes, portable BYOC `.pxa` rewards, and native pixel-art VFX.
+Ten cohesive, PS1/PS2-era-inspired `.pxz` (spritz) showcase packages demonstrating the full PixoSpritz engine—from 2.5HD diorama exploration and tactical grid combat to platforming, real-time WebSocket multiplayer, SpritzCut 2.0 branching cutscenes, portable BYOC `.pxa` rewards, and native pixel-art VFX.
 
 ## Showcase Packages (Intermediate -> Advanced)
 

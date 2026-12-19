@@ -1,3 +1,7 @@
+import { paintChecker } from '../../shared/utils/paintChecker.js';
+
+export { paintChecker };
+
 export const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
 /**
  * Gets anim frames.
@@ -36,22 +40,6 @@ export const clampInt = (value, min, max) => {
   if (!Number.isFinite(n)) return min;
   return Math.max(min, Math.min(max, Math.trunc(n)));
 };
-
-/**
- * Paints checker.
- * @param {CanvasRenderingContext2D} ctx - Ctx.
- * @param {number} w - W.
- * @param {number} h - H.
- * @param {number} [cell] - Cell.
- */
-export function paintChecker(ctx, w, h, cell = 8) {
-  for (let y = 0; y < h; y += cell) {
-    for (let x = 0; x < w; x += cell) {
-      ctx.fillStyle = (x / cell + y / cell) % 2 === 0 ? '#1b1f2a' : '#232a38';
-      ctx.fillRect(x, y, cell, cell);
-    }
-  }
-}
 
 /**
  * Draw a single cropped frame (and optional onion-skin previous frame) into a canvas.

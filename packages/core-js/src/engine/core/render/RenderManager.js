@@ -95,6 +95,10 @@ export default class RenderManager {
     this.normalMatrix = create3();
     /** @type {Array<[Float32Array, Float32Array]>} */
     this.modelViewMatrixStack = [];
+    /** @type {Array<[Float32Array, Float32Array]>} Recycled matrix pairs for zero-GC push/pop */
+    this._matrixPool = [];
+    /** @type {string|null} Cached projection parameter key */
+    this._lastProjKey = null;
 
     // Properties
     /** @type {Vector} */
@@ -600,15 +604,17 @@ export default class RenderManager {
     gl.enable(gl.BLEND);
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 
-    this.uProjMat = perspective(fieldOfView, aspect, zNear, zFar);
-    // Do not reinitialize camera.uViewMat here — the Camera instance manages its own view matrix.
-    // Overwriting it each frame would discard any runtime modifications (e.g., FreeCam).
     if (!this.camera.uViewMat) {
       this.camera.uViewMat = create();
     }
-    // PixoSpritz uses a Z-up world with top-down screen-Y orientation; inverting clip Y
-    // aligns tile/sprite projection with the 2D HUD and picker coordinates.
-    this.uProjMat[5] *= -1;
+    const projKey = `${viewW}:${viewH}:${this.camera.fov}:${zNear}:${zFar}`;
+    if (this._lastProjKey !== projKey || !this.uProjMat) {
+      this.uProjMat = perspective(fieldOfView, aspect, zNear, zFar);
+      // PixoSpritz uses a Z-up world with top-down screen-Y orientation; inverting clip Y
+      // aligns tile/sprite projection with the 2D HUD and picker coordinates.
+      this.uProjMat[5] *= -1;
+      this._lastProjKey = projKey;
+    }
   };
 
   /**
@@ -704,6 +710,7 @@ export default class RenderManager {
     gl.disable(gl.BLEND);
     gl.viewport(0, 0, 1, 1); // Set viewport to 1x1 pixel
 
+    this._lastProjKey = null;
     this.uProjMat = frustum(
       subLeft,
       subLeft + subWidth,
@@ -749,11 +756,10 @@ export default class RenderManager {
    * @returns {void}
    */
   mvPushMatrix = () => {
-    let copyModel = create();
-    set(this.uModelMat, copyModel);
-    let copyView = create();
-    set(this.camera.uViewMat, copyView);
-    this.modelViewMatrixStack.push([copyModel, copyView]);
+    const pair = this._matrixPool.pop() || [create(), create()];
+    set(this.uModelMat, pair[0]);
+    set(this.camera.uViewMat, pair[1]);
+    this.modelViewMatrixStack.push(pair);
   };
 
   /**
@@ -766,7 +772,12 @@ export default class RenderManager {
     if (this.modelViewMatrixStack.length === 0) {
       throw new Error('Invalid popMatrix! Matrix stack is empty.');
     }
-    [this.uModelMat, this.camera.uViewMat] = this.modelViewMatrixStack.pop();
+    const pair = this.modelViewMatrixStack.pop();
+    set(pair[0], this.uModelMat);
+    set(pair[1], this.camera.uViewMat);
+    if (this._matrixPool.length < 32) {
+      this._matrixPool.push(pair);
+    }
   };
 
   /**
@@ -977,6 +988,7 @@ export default class RenderManager {
     this.uProjMat = perspective(fieldOfView, aspect, zNear, zFar);
     // Maintain Y-flip for coordinate system compatibility
     this.uProjMat[5] *= -1;
+    this._lastProjKey = `${safeW}:${safeH}:${this.camera.fov}:${zNear}:${zFar}`;
 
     // Update effect manager
     this.effectManager.handleResize(safeW, safeH);

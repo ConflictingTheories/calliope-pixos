@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { getTool, resolveToolForFile, SCRIPT_EDITOR_EXTENSIONS } from './toolRegistry.js';
-import {
-  getPerspectiveForTool,
-  getDefaultToolForPerspective,
-  getWorkspaceById,
-  getWorkspaceForTool,
-} from './perspectives.js';
+import { getWorkspaceById, getWorkspaceForTool } from './perspectives.js';
 import { resolveMonacoLanguage } from '../shared/monacoLanguages.js';
 import { SIDECARS } from './useAssetCatalog.js';
 import { getZipEntries } from './zipHelpers.js';
@@ -130,7 +125,6 @@ export function useToolOpeners({
     previewUrlsRef,
     activeTool,
     setActiveTool,
-    setPerspective,
     recordRecentAsset,
     openTab,
     doCloseTab,
@@ -1190,18 +1184,6 @@ export function useToolOpeners({
     [handleRailToolSelect]
   );
 
-  const handleSelectPerspective = useCallback(
-    nextPerspective => {
-      setPerspective(nextPerspective);
-      if (getPerspectiveForTool(activeTool) !== nextPerspective) {
-        handleRailToolSelect(getDefaultToolForPerspective(nextPerspective), {
-          skipCreatePrompt: true,
-        });
-      }
-    },
-    [activeTool, handleRailToolSelect, setPerspective]
-  );
-
   const handleAssetDelete = useCallback(async () => {
     const targetId = activeTabId;
     if (!targetId) {
@@ -1257,7 +1239,6 @@ export function useToolOpeners({
     handleRailToolSelect,
     handleRailToolSelectRef,
     handleSelectWorkspace,
-    handleSelectPerspective,
     handleAssetSelect,
     handleAssetLink,
     handleAssetDelete,

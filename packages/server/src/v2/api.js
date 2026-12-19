@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import ClientManager from './clientManager.js';
@@ -117,16 +116,30 @@ export default class API {
         : null;
       const ip = forwardedIp || req.socket.remoteAddress || 'unknown';
 
+      // Security: Validate WebSocket Origin header when ALLOWED_ORIGINS is configured
+      const origin = req.headers?.origin;
+      const allowedOriginsEnv = process.env.ALLOWED_ORIGINS || '';
+      if (origin && allowedOriginsEnv) {
+        const allowed = allowedOriginsEnv
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (allowed.length > 0 && !allowed.includes(origin)) {
+          console.warn(`[API] WebSocket origin rejected from ${ip}: ${origin}`);
+          ws.close(4003, 'Origin not allowed');
+          return;
+        }
+      }
+
       // Security: JWT Authentication
       const authResult = this.authenticator.authenticate(req);
-      if (!authResult.authenticated) {
-        console.warn(`[API] Authentication failed from ${ip}: ${authResult.error}`);
+      if (!authResult.authenticated || !authResult.userId) {
+        console.warn(`[API] Authentication failed from ${ip}: ${authResult.error || 'No userId'}`);
         ws.close(4001, authResult.error || 'Unauthorized');
         return;
       }
 
-      // Use authenticated userId or generate a new one
-      const clientId = authResult.userId || randomUUID();
+      const clientId = authResult.userId;
 
       // Close a stale duplicate socket for the same authenticated user
       const existing = this.clientManager.getClient(clientId);

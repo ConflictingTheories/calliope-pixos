@@ -1,0 +1,119 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+import { Vector } from '@Engine/utils/math/vector.js';
+import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
+import { debug } from './debugLogger.js';
+
+/**
+ * Recursively merges `src` over `target` so child fields override parent fields
+ * while preserving nested plain-object keys.
+ * @param {Record<string, any>} target
+ * @param {Record<string, any>} src
+ * @returns {Record<string, any>}
+ */
+export function mergeChildOverParent(target, src) {
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return target;
+  const out = { ...target };
+  for (const key of Object.keys(src)) {
+    const val = src[key];
+    if (
+      val &&
+      typeof val === 'object' &&
+      !Array.isArray(val) &&
+      out[key] &&
+      typeof out[key] === 'object' &&
+      !Array.isArray(out[key])
+    ) {
+      out[key] = mergeChildOverParent(out[key], val);
+    } else {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+/**
+ * Resolves `json.extends` parent files from a ZIP archive and merges them
+ * in declaration order with child properties taking precedence.
+ * @param {Record<string, any>} json
+ * @param {any} zip
+ * @param {(name: string) => string} buildPath
+ * @returns {Promise<Record<string, any>>}
+ */
+export async function resolveExtendsFromZip(json, zip, buildPath) {
+  if (!json?.extends) return json;
+  const parents = await Promise.all(
+    json.extends.map(async file => JSON.parse(await zip.file(buildPath(file)).async('string')))
+  );
+  let base = {};
+  for (const parent of parents) {
+    base = mergeChildOverParent(base, parent);
+  }
+  const merged = mergeChildOverParent(base, json);
+  merged.extends = null;
+  return merged;
+}
+
+/**
+ * Parses sprite `hotspotOffset` and `drawOffset` fields into `Vector` instances
+ * with defensive defaults when omitted in minimal v2 sprite definitions.
+ * @param {Record<string, any>} json
+ * @returns {{ hotspotOffset: Vector, drawOffset: Vector | Record<string, Vector> }}
+ */
+export function parseSpriteOffsets(json) {
+  const hotspotOffset = Array.isArray(json.hotspotOffset)
+    ? new Vector(...json.hotspotOffset)
+    : new Vector(0.5, 0.5, 0);
+
+  let drawOffset = {};
+  if (Array.isArray(json.drawOffset)) {
+    drawOffset = new Vector(...json.drawOffset);
+  } else if (json.drawOffset && typeof json.drawOffset === 'object') {
+    for (const key of Object.keys(json.drawOffset)) {
+      const val = json.drawOffset[key];
+      drawOffset[key] = Array.isArray(val) ? new Vector(...val) : new Vector(0, 0, 0);
+    }
+  }
+
+  return { hotspotOffset, drawOffset };
+}
+
+/**
+ * Loads and runs a PixoScript trigger from `triggers/<name>.pxs` or `scripts/<name>.pxs`
+ * inside a cartridge ZIP archive.
+ * @param {any} engine
+ * @param {any} zip
+ * @param {string} triggerName
+ * @param {Record<string, any>} scope
+ * @param {string} [logTag='DynamicSprite']
+ * @returns {Promise<any>}
+ */
+export async function runZipTriggerScript(
+  engine,
+  zip,
+  triggerName,
+  scope,
+  logTag = 'DynamicSprite'
+) {
+  try {
+    debug(logTag, 'running trigger', triggerName);
+    let file = zip.file(`triggers/${triggerName}.pxs`);
+    if (!file) file = zip.file(`scripts/${triggerName}.pxs`);
+    if (!file) throw new Error('No Lua Script Found');
+
+    const luaScript = await file.async('string');
+    debug(logTag, 'trigger lua statement', luaScript);
+
+    const interpreter = new PixoScriptInterpreter(engine);
+    interpreter.setScope(scope);
+    interpreter.initLibrary();
+
+    return await interpreter.run(luaScript);
+  } catch (e) {
+    debug(logTag, 'no lua script found', e.message);
+    return undefined;
+  }
+}

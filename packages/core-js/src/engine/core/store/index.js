@@ -69,6 +69,18 @@ export default class Store {
     return this.store[key];
   };
 
+  _cloneValue = value => {
+    if (!value || typeof value !== 'object') return value;
+    try {
+      if (typeof globalThis.structuredClone === 'function') {
+        return globalThis.structuredClone(value);
+      }
+    } catch {
+      // Fall back to shallow copy for non-cloneable host objects (e.g. functions/DOM nodes)
+    }
+    return Array.isArray(value) ? [...value] : { ...value };
+  };
+
   /**
    * Adds key to store but only if not existing.
    * @param {string} key - The key to add.
@@ -80,9 +92,7 @@ export default class Store {
     if (this.has(key)) {
       throw new Error('key already exists');
     }
-    const stored =
-      value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : value;
-    return (this.store[key] = stored);
+    return (this.store[key] = this._cloneValue(value));
   };
 
   /**
@@ -92,9 +102,7 @@ export default class Store {
    * @returns {any} The stored value.
    */
   set = (key, changes) => {
-    const stored =
-      changes && typeof changes === 'object' && !Array.isArray(changes) ? { ...changes } : changes;
-    return (this.store[key] = stored);
+    return (this.store[key] = this._cloneValue(changes));
   };
 
   /**

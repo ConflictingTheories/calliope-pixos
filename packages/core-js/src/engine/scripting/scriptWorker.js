@@ -98,10 +98,10 @@ async function handleRun(msg) {
     return;
   }
 
-  // 3. Restricted env: no filesystem config, default-deny capabilities.
+  // 3. Restricted env: sandbox strips dynamic load/dofile/loadfile, no filesystem config, default-deny capabilities.
   let env;
   try {
-    env = createEnv({ PIXOSCRIPT_PATH: '', stdin: '' });
+    env = createEnv({ sandbox: true, PIXOSCRIPT_PATH: '', stdin: '' });
   } catch (e) {
     self.postMessage({ id, type: 'error', code: 'env', message: String(e?.message ?? e) });
     return;

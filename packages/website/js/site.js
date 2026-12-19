@@ -179,9 +179,6 @@
     const cfg = window.PixoSpritzConfig?.current;
     if (!cfg) return;
 
-    const demoLink = document.getElementById('demo-link');
-    if (demoLink) demoLink.href = cfg.demo;
-
     const editorLink = document.getElementById('editor-link');
     if (editorLink) editorLink.href = cfg.editorDemo;
 
@@ -204,25 +201,44 @@
   /**
    * Initializes code proof tabs.
    */
+  function wireTabKeyboard(tabs, activateFn) {
+    const tabList = Array.from(tabs);
+    tabList.forEach((tab, idx) => {
+      tab.addEventListener('keydown', e => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabList.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabList.length) % tabList.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabList.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          tabList[nextIdx].focus();
+          activateFn(tabList[nextIdx]);
+        }
+      });
+    });
+  }
+
   function initCodeProofTabs() {
     const container = document.querySelector('[data-code-tabs]');
     if (!container) return;
 
     const tabs = container.querySelectorAll('[data-tab-target]');
     const panels = container.querySelectorAll('[data-tab-panel]');
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        const target = tab.getAttribute('data-tab-target');
-        tabs.forEach(t => {
-          const active = t === tab;
-          t.classList.toggle('is-active', active);
-          t.setAttribute('aria-selected', String(active));
-        });
-        panels.forEach(p => {
-          p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target);
-        });
+    const activate = tab => {
+      const target = tab.getAttribute('data-tab-target');
+      tabs.forEach(t => {
+        const active = t === tab;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', String(active));
+        t.setAttribute('tabindex', active ? '0' : '-1');
       });
-    });
+      panels.forEach(p => {
+        p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target);
+      });
+    };
+    tabs.forEach(tab => tab.addEventListener('click', () => activate(tab)));
+    wireTabKeyboard(tabs, activate);
   }
 
   /**
@@ -232,48 +248,20 @@
     document.querySelectorAll('[data-showcase-tabs]').forEach(container => {
       const tabs = container.querySelectorAll('[data-showcase-target]');
       const panels = container.querySelectorAll('[data-showcase-panel]');
-      tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-          const target = tab.getAttribute('data-showcase-target');
-          tabs.forEach(t => {
-            const active = t === tab;
-            t.classList.toggle('is-active', active);
-            t.setAttribute('aria-selected', String(active));
-          });
-          panels.forEach(p => {
-            p.classList.toggle('is-active', p.getAttribute('data-showcase-panel') === target);
-          });
+      const activate = tab => {
+        const target = tab.getAttribute('data-showcase-target');
+        tabs.forEach(t => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+          t.setAttribute('tabindex', active ? '0' : '-1');
         });
-      });
-    });
-  }
-
-  /**
-   * Initializes the devlog email capture (stores locally until a hub endpoint exists).
-   */
-  function initDevlogSubscribe() {
-    const btn = document.getElementById('subscribeDevlogBtn');
-    const status = document.getElementById('subscribeStatus');
-    if (!btn || !status) return;
-
-    btn.addEventListener('click', () => {
-      const email = window.prompt('Where should the PixoSpritz devlog go?');
-      if (!email) return;
-      const trimmed = email.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-        status.textContent = 'That email address does not look right — try again.';
-        status.classList.remove('form-status--ok');
-        return;
-      }
-      try {
-        const key = 'pixospritz_devlog_subscriber';
-        window.localStorage.setItem(key, trimmed);
-        status.textContent = `Saved ${trimmed} on this device. The devlog feed lands here first when the hub goes live — thanks for joining the Pixoverse.`;
-        status.classList.add('form-status--ok');
-      } catch {
-        status.textContent = 'Thanks for joining the Pixoverse!';
-        status.classList.add('form-status--ok');
-      }
+        panels.forEach(p => {
+          p.classList.toggle('is-active', p.getAttribute('data-showcase-panel') === target);
+        });
+      };
+      tabs.forEach(tab => tab.addEventListener('click', () => activate(tab)));
+      wireTabKeyboard(tabs, activate);
     });
   }
 
@@ -311,6 +299,5 @@
     initCodeProofTabs();
     initShowcaseTabs();
     initBeforeAfterCompare();
-    initDevlogSubscribe();
   });
 })();

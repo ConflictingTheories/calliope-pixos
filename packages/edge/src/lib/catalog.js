@@ -144,9 +144,22 @@ export async function publishCatalogItem({
   const id = payload.id || `${itemType}-${slug}`;
   const now = new Date().toISOString();
 
-  let r2Key = payload.r2Key || null;
-  let sha256 = payload.sha256 || null;
-  let sizeBytes = Number(payload.sizeBytes) || 0;
+  // Enforce listing ownership before allowing an update to an existing ID (prevents IDOR)
+  const existing = await db
+    .prepare(
+      'SELECT id, creator_id, r2_key, sha256, size_bytes FROM catalog_items WHERE id = ? LIMIT 1'
+    )
+    .bind(id)
+    .first();
+  if (existing && existing.creator_id !== creator.id) {
+    const err = new Error('You do not own this listing.');
+    err.status = 403;
+    throw err;
+  }
+
+  let r2Key = existing?.r2_key || null;
+  let sha256 = existing?.sha256 || null;
+  let sizeBytes = Number(existing?.size_bytes) || 0;
 
   if (binary) {
     if (binary.byteLength === 0 || binary.byteLength > MAX_CARTRIDGE_BYTES) {

@@ -1472,15 +1472,15 @@
   transform: translateX(-50%);
   max-width: min(86%, 720px);
   padding: 6px 14px;
-  border-radius: 6px;
-  background: rgba(10, 10, 18, 0.86);
-  color: #f8fafc;
+  border-radius: var(--px-radius-sm);
+  background: var(--px-bg-overlay);
+  color: var(--px-text-primary);
   font-size: 14px;
   line-height: 1.4;
   text-align: center;
   z-index: 45;
   pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--px-border-default);
 }
 .media-subtitle-speaker {
   color: var(--color-brand-secondary);
@@ -1496,16 +1496,16 @@
   gap: 6px;
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(15, 15, 26, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: var(--px-bg-surface);
+  border: 1px solid var(--px-border-default);
+  box-shadow: var(--px-shadow-md);
   z-index: 46;
 }
 .media-transport-btn {
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-subtle);
   color: var(--color-text-primary);
   font: inherit;
   font-size: 11px;
@@ -1517,7 +1517,7 @@
   color: var(--color-brand-secondary);
 }
 .media-transport-btn[aria-pressed='true'] {
-  background: rgba(78, 205, 196, 0.18);
+  background: var(--px-brand-secondary-muted);
   border-color: var(--color-brand-secondary);
   color: var(--color-brand-secondary);
 }

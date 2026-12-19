@@ -7,6 +7,7 @@ import { debug } from '../debugLogger.js';
 import Tileset from '@Engine/core/resource/Tileset.js';
 import Resources from '../resources.js';
 import RemotePackage from '../RemotePackage.js';
+import { resolveExtendsFromZip } from '../extendsMerge.js';
 
 // Helps Loads New Tileset Instance
 /**
@@ -77,37 +78,11 @@ export class TilesetLoader {
     const tilesetName = tilesetJson.name || 'common';
 
     // extend tileset (child overrides parent)
-    if (tilesetJson.extends) {
-      const mergeChildOverParent = (target, src) => {
-        if (!src || typeof src !== 'object' || Array.isArray(src)) return target;
-        const out = { ...target };
-        for (const key of Object.keys(src)) {
-          const val = src[key];
-          if (
-            val &&
-            typeof val === 'object' &&
-            !Array.isArray(val) &&
-            out[key] &&
-            typeof out[key] === 'object' &&
-            !Array.isArray(out[key])
-          ) {
-            out[key] = mergeChildOverParent(out[key], val);
-          } else {
-            out[key] = val;
-          }
-        }
-        return out;
-      };
-      const parents = await Promise.all(
-        tilesetJson.extends.map(async file => {
-          return JSON.parse(await zip.file('tilesets/' + file + '/tileset.json').async('string'));
-        })
-      );
-      let base = {};
-      for (const p of parents) base = mergeChildOverParent(base, p);
-      tilesetJson = mergeChildOverParent(base, tilesetJson);
-      tilesetJson.extends = null;
-    }
+    tilesetJson = await resolveExtendsFromZip(
+      tilesetJson,
+      zip,
+      file => `tilesets/${file}/tileset.json`
+    );
 
     // Try to load separate tiles.json if tiles not in tileset.json
     if (!tilesetJson.tiles) {

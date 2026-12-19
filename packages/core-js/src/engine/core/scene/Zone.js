@@ -844,6 +844,15 @@ export default class Zone extends Loadable {
     if (gl) {
       if (Array.isArray(this.chunks)) {
         for (const chunk of this.chunks) {
+          if (chunk?.vao && typeof gl.deleteVertexArray === 'function') {
+            gl.deleteVertexArray(chunk.vao);
+          }
+          if (chunk?._vaoCache && typeof gl.deleteVertexArray === 'function') {
+            for (const vao of chunk._vaoCache.values()) {
+              if (vao) gl.deleteVertexArray(vao);
+            }
+            chunk._vaoCache.clear();
+          }
           if (chunk?.vPos) gl.deleteBuffer(chunk.vPos);
           if (chunk?.vTex) gl.deleteBuffer(chunk.vTex);
           if (chunk?.vNorm) gl.deleteBuffer(chunk.vNorm);

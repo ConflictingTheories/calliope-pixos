@@ -12,7 +12,15 @@
  *     console/  <- copied from packages/console/build (when built)
  *     demos/    <- copied from packages/demos
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateCatalogSeoPages, generateFormatLandingPages } from './generate-seo-pages.mjs';
@@ -74,30 +82,42 @@ const APP_BUNDLES = [
   { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
 ];
 
-const EXCLUDED_DEMO_DIRS = new Set(['__tests__', 'node_modules', 'portraits_raw']);
-const EXCLUDED_DEMO_FILE_RE =
-  /(?:build-archive\.mjs|art-renderer\.mjs|overlay-renderer\.mjs|README\.md|\.test\.js|\.py|\.DS_Store)$/;
+// Publish only built demo archives (.pxz/.pxpack) and their manifest.json metadata.
+// Raw unpacked demo sources live inside each .pxz archive and must not be duplicated into dist/.
+const DEMO_PUBLISHED_FILE_RE = /(?:^manifest\.json|\.(?:pxz|pxpack))$/i;
 
 for (const bundle of APP_BUNDLES) {
   if (!existsSync(bundle.src)) {
     console.warn(`[assemble-site] Skipping ${bundle.name} (not found at ${bundle.src})`);
     continue;
   }
+  if (bundle.name === 'demos') {
+    mkdirSync(bundle.dest, { recursive: true });
+    for (const entry of readdirSync(bundle.src, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === '__tests__') {
+        continue;
+      }
+      const entrySrc = resolve(bundle.src, entry.name);
+      if (entry.isDirectory()) {
+        const files = readdirSync(entrySrc, { withFileTypes: true }).filter(
+          child => child.isFile() && DEMO_PUBLISHED_FILE_RE.test(child.name)
+        );
+        if (files.length === 0) continue;
+        const entryDest = resolve(bundle.dest, entry.name);
+        mkdirSync(entryDest, { recursive: true });
+        for (const child of files) {
+          cpSync(resolve(entrySrc, child.name), resolve(entryDest, child.name));
+        }
+      } else if (entry.isFile() && DEMO_PUBLISHED_FILE_RE.test(entry.name)) {
+        cpSync(entrySrc, resolve(bundle.dest, entry.name));
+      }
+    }
+    continue;
+  }
   cpSync(bundle.src, bundle.dest, {
     recursive: true,
-    filter: src => {
-      if (src.includes(`${resolve(bundle.src, 'node_modules')}`) || src.endsWith('.DS_Store')) {
-        return false;
-      }
-      if (bundle.name === 'demos') {
-        const rel = src.slice(bundle.src.length).replace(/^[/\\]/, '');
-        if (!rel) return true;
-        const segments = rel.split(/[/\\]/);
-        if (segments.some(seg => EXCLUDED_DEMO_DIRS.has(seg))) return false;
-        if (EXCLUDED_DEMO_FILE_RE.test(rel)) return false;
-      }
-      return true;
-    },
+    filter: src =>
+      !src.includes(`${resolve(bundle.src, 'node_modules')}`) && !src.endsWith('.DS_Store'),
   });
 }
 

@@ -12,6 +12,7 @@ interface Config {
   stdout?: (data: string) => void;
   osExit?: (code: number) => void;
   sandbox?: boolean;
+  maxIterations?: number;
 }
 
 /** Pattern to identify a float string value that can validly be converted to a number in Lua */

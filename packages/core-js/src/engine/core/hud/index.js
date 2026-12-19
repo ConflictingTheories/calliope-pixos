@@ -536,7 +536,7 @@ export default class Hud {
         ? 'pxc:' + JSON.stringify({ ...options, text: undefined })
         : text + JSON.stringify(options);
     if (!this._cachedTextbox || this._cachedTextboxKey !== cacheKey) {
-      this._cachedTextbox = new textScrollBox(ctx);
+      this._cachedTextbox = new TextScrollBox(ctx);
       this._cachedTextbox.init(
         text,
         10,
@@ -616,11 +616,11 @@ export default class Hud {
 }
 
 /**
- * textScrollBox - A scrolling text box UI for dialogue.
+ * TextScrollBox - A scrolling text box UI for dialogue.
  * Features: typewriter effect, animated borders, gradient backgrounds, speaker names.
  * Courtesy of https://stackoverflow.com/questions/44488996/create-a-scrollable-text-inside-canvas
  */
-export class textScrollBox {
+export class TextScrollBox {
   /**
    * Creates an instance of textScrollBox.
    * @param {CanvasRenderingContext2D} ctx - The canvas context.
@@ -1014,3 +1014,6 @@ export class textScrollBox {
     ctx.restore(); // remove the clipping
   };
 }
+
+/** @deprecated Use PascalCase `TextScrollBox` instead. */
+export const textScrollBox = TextScrollBox;

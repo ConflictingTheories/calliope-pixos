@@ -161,7 +161,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
     case 'WhileStatement': {
       const condition = expression(node.condition);
       const body = parseBody(node);
-      return `while (__lua.bool(${condition})) {\n${body}\n}`;
+      return `while (__lua.bool(${condition})) {\n__lua.tick();\n${body}\n}`;
     }
 
     case 'DoStatement': {
@@ -172,7 +172,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
     case 'RepeatStatement': {
       const condition = expression(node.condition);
       const body = parseBody(node);
-      return `do {\n${body}\n} while (!__lua.bool(${condition}))`;
+      return `do {\n__lua.tick();\n${body}\n} while (!__lua.bool(${condition}))`;
     }
 
     case 'LocalStatement': {
@@ -232,7 +232,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
       const varInit = `$${nodeToScope.get(node.variable)}.setLocal('${varName}', __for_v);`;
       const body = parseBody(node, varInit);
 
-      return `for (${init}; ${cond}; ${after}) {\n${body}\n}`;
+      return `for (${init}; ${cond}; ${after}) {\n__lua.tick();\n${body}\n}`;
     }
 
     case 'ForGenericStatement': {
@@ -247,7 +247,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
       const body = parseBody(node, variables);
 
       const callExpr = asyncMode ? 'await __lua.call' : '__lua.call';
-      return `for (let [iterator, table, next] = ${iterators}, res = ${callExpr}(iterator, table, next); res[0] !== undefined; res = ${callExpr}(iterator, table, res[0])) {\n${body}\n}`;
+      return `for (let [iterator, table, next] = ${iterators}, res = ${callExpr}(iterator, table, next); res[0] !== undefined; res = ${callExpr}(iterator, table, res[0])) {\n__lua.tick();\n${body}\n}`;
     }
 
     case 'Chunk': {

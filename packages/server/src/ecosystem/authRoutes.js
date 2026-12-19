@@ -165,10 +165,15 @@ export async function handleAuthRoute({
       sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
       return true;
     }
+    const handler = store.requestPasswordResetAsync || store.requestPasswordReset;
+    if (typeof handler !== 'function') {
+      sendJson(req, res, 501, {
+        error: 'Password reset email delivery is not configured on this server.',
+      });
+      return true;
+    }
     const body = await readJsonBody(req);
-    const result = await (store.requestPasswordResetAsync
-      ? store.requestPasswordResetAsync(body.email)
-      : store.requestPasswordReset(body.email));
+    const result = await handler.call(store, body.email);
     sendJson(req, res, 200, {
       success: result.success,
       message: result.message || 'Password reset email sent',
@@ -181,15 +186,20 @@ export async function handleAuthRoute({
       sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
       return true;
     }
-    const body = await readJsonBody(req);
     const user = extractAuthUser(req, authenticator, store);
     if (!user) {
       sendJson(req, res, 401, { error: 'Authentication required.' });
       return true;
     }
-    const result = await (store.verifyEmailAsync
-      ? store.verifyEmailAsync(user.id, body.code)
-      : store.verifyEmail(user.id, body.code));
+    const handler = store.verifyEmailAsync || store.verifyEmail;
+    if (typeof handler !== 'function') {
+      sendJson(req, res, 501, {
+        error: 'Email verification is not configured on this server.',
+      });
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const result = await handler.call(store, user.id, body.code);
     sendJson(req, res, 200, {
       success: result.success,
       message: result.message || 'Email verified',
@@ -197,35 +207,30 @@ export async function handleAuthRoute({
     return true;
   }
 
-  if (req.method === 'GET' && pathname === '/api/auth/login/google') {
-    const url = authenticator.getGoogleAuthUrl();
-    sendJson(req, res, 200, { authUrl: url });
-    return true;
-  }
-
-  if (req.method === 'GET' && pathname === '/api/auth/login/discord') {
-    const url = authenticator.getDiscordAuthUrl();
-    sendJson(req, res, 200, { authUrl: url });
-    return true;
-  }
-
-  if (req.method === 'GET' && pathname === '/api/auth/login/github') {
-    const url = authenticator.getGitHubAuthUrl();
-    sendJson(req, res, 200, { authUrl: url });
-    return true;
-  }
-
-  if (req.method === 'GET' && pathname === '/api/auth/login/itch') {
-    const url = authenticator.getItchAuthUrl();
-    sendJson(req, res, 200, { authUrl: url });
+  const oauthMethodByPath = {
+    '/api/auth/login/google': 'getGoogleAuthUrl',
+    '/api/auth/login/discord': 'getDiscordAuthUrl',
+    '/api/auth/login/github': 'getGitHubAuthUrl',
+    '/api/auth/login/itch': 'getItchAuthUrl',
+  };
+  if (req.method === 'GET' && oauthMethodByPath[pathname]) {
+    const fn = authenticator?.[oauthMethodByPath[pathname]];
+    if (typeof fn !== 'function') {
+      sendJson(req, res, 501, { error: 'OAuth login is not configured on this server.' });
+      return true;
+    }
+    sendJson(req, res, 200, { authUrl: fn.call(authenticator) });
     return true;
   }
 
   if (req.method === 'GET' && pathname === '/api/auth/callback') {
+    const handler = store.handleOAuthCallbackAsync || store.handleOAuthCallback;
+    if (typeof handler !== 'function') {
+      sendJson(req, res, 501, { error: 'OAuth callback is not configured on this server.' });
+      return true;
+    }
     const body = await readJsonBody(req);
-    const result = await (store.handleOAuthCallbackAsync
-      ? store.handleOAuthCallbackAsync(body)
-      : store.handleOAuthCallback(body));
+    const result = await handler.call(store, body);
     if (result.success) {
       const token = authenticator.generateToken(result.user.id, {
         email: result.user.email,

@@ -1221,6 +1221,11 @@ export default class Sprite extends Loadable {
   dispose() {
     const gl = this.engine?.gl;
     if (gl) {
+      if (this._vaoCache && typeof gl.deleteVertexArray === 'function') {
+        for (const vao of this._vaoCache.values()) {
+          if (vao) gl.deleteVertexArray(vao);
+        }
+      }
       for (const buf of [
         this.vertexPosBuf,
         this.vertexTexBuf,
@@ -1232,6 +1237,8 @@ export default class Sprite extends Loadable {
       // Do NOT gl.deleteTexture() here: sprite textures and portraits are cached
       // and shared across instances by ResourceManager. Only clear local references.
     }
+    this._vaoCache?.clear?.();
+    this._vaoCache = null;
     this.texture = null;
     this.portrait = null;
     this.normalMap = null;

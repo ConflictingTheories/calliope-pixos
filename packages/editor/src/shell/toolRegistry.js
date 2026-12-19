@@ -7,7 +7,7 @@
  * PixoSpritz – Editor – ToolRegistry
  * Lazy tool capabilities.  Every tool panel loads via
  * React.lazy + dynamic import, so the initial shell bundle no
- * longer parses all 12 tool panels at boot.  Vite code-splits each
+ * longer parses all registered tool panels at boot. Vite code-splits each
  * dynamic import automatically; heavy extras (Monaco workers /
  * languages, WebCodecs MP4 export, audio analysis, 3D, AI generator)
  * land in their own chunks (see vite.config.js manualChunks).

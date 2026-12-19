@@ -64,15 +64,21 @@ export class Authenticator {
       return { authenticated: false, error: result.error };
     }
 
-    if (this.tokenStore.isUserTokenRevoked(result.payload.userId, result.payload.iat)) {
+    const resolvedUserId = result.payload.userId || result.payload.sub;
+    if (!resolvedUserId || typeof resolvedUserId !== 'string') {
+      return { authenticated: false, error: 'Token missing subject claim' };
+    }
+
+    if (this.tokenStore.isUserTokenRevoked(resolvedUserId, result.payload.iat)) {
       return { authenticated: false, error: 'Token has been revoked' };
     }
 
     return {
       authenticated: true,
       isGuest: false,
-      userId: result.payload.userId,
+      userId: resolvedUserId,
       sessionId: result.payload.sessionId,
+      role: result.payload.role,
       payload: result.payload,
     };
   }
@@ -85,6 +91,7 @@ export class Authenticator {
    */
   generateToken(userId, additionalClaims = {}) {
     return this.jwtManager.generate({
+      sub: userId,
       userId,
       sessionId: `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       ...additionalClaims,

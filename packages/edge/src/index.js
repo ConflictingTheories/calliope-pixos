@@ -72,6 +72,46 @@ const CSP_STUDIO =
 const CSP_CONSOLE =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self';";
 
+const RATE_WINDOW_MS = 60_000;
+const AUTH_RATE_LIMIT = 30;
+const API_WRITE_RATE_LIMIT = 120;
+const rateBuckets = new Map();
+
+function checkEdgeRateLimit(key, limit) {
+  const now = Date.now();
+  let bucket = rateBuckets.get(key);
+  if (!bucket || now - bucket.windowStart >= RATE_WINDOW_MS) {
+    bucket = { windowStart: now, count: 0 };
+    rateBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  if (rateBuckets.size > 5000) {
+    for (const [k, v] of rateBuckets) {
+      if (now - v.windowStart >= RATE_WINDOW_MS) rateBuckets.delete(k);
+    }
+  }
+  return bucket.count <= limit;
+}
+
+function buildCorsHeaders(request, env) {
+  const origin = request?.headers?.get?.('origin');
+  if (!origin) return {};
+  const allowedList = String(env?.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const allowOrigin =
+    allowedList.length === 0 || allowedList.includes(origin) ? origin : allowedList[0];
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers':
+      'Authorization, Content-Type, If-Match, X-Admin-Token, X-Pixos-Card-Label',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   return Response.json(data, {
     status,
@@ -102,7 +142,8 @@ async function authenticateRequest(request, env) {
   if (!authHeader.startsWith('Bearer ')) return null;
   const token = authHeader.slice(7).trim();
   const verified = await verifyJwt(token, env.JWT_SECRET);
-  if (!verified.valid || !verified.payload?.sub) return null;
+  const subject = verified.payload?.sub || verified.payload?.userId;
+  if (!verified.valid || !subject) return null;
 
   if (env.DB && verified.payload.jti) {
     const revoked = await env.DB.prepare('SELECT jti FROM revoked_tokens WHERE jti = ? LIMIT 1')
@@ -112,9 +153,9 @@ async function authenticateRequest(request, env) {
   }
 
   return {
-    id: String(verified.payload.sub),
+    id: String(subject),
     email: String(verified.payload.email || ''),
-    role: String(verified.payload.role || 'player'),
+    role: String(verified.payload.role || 'creator'),
     displayName: String(verified.payload.username || verified.payload.displayName || 'Creator'),
   };
 }
@@ -191,6 +232,31 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname, searchParams } = url;
+    const corsHeaders = buildCorsHeaders(request, env);
+
+    // 0. CORS Preflight & Edge Rate Limiting for /api/*
+    if (pathname.startsWith('/api/') && request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: { ...SECURITY_HEADERS, ...corsHeaders },
+      });
+    }
+    if (pathname.startsWith('/api/') && env.DISABLE_RATE_LIMIT !== '1') {
+      const clientIp = request.headers.get('cf-connecting-ip') || 'edge-local';
+      if (pathname.startsWith('/api/auth/') && request.method === 'POST') {
+        if (!checkEdgeRateLimit(`auth:${clientIp}`, AUTH_RATE_LIMIT)) {
+          return json(
+            { error: 'Too many authentication attempts. Try shortly.' },
+            429,
+            corsHeaders
+          );
+        }
+      } else if (request.method !== 'GET' && request.method !== 'HEAD') {
+        if (!checkEdgeRateLimit(`write:${clientIp}`, API_WRITE_RATE_LIMIT)) {
+          return json({ error: 'Rate limit exceeded. Try shortly.' }, 429, corsHeaders);
+        }
+      }
+    }
 
     // 1. Health & Readiness Endpoint
     if (pathname === '/api/health' && request.method === 'GET') {
@@ -344,7 +410,11 @@ export default {
           });
           return json({ item: created, listing: created }, 201);
         } catch (err) {
-          return json({ error: err?.message || 'Failed to publish catalog item.' }, 400);
+          return json(
+            { error: err?.message || 'Failed to publish catalog item.' },
+            err?.status || 400,
+            corsHeaders
+          );
         }
       }
       return json({ error: 'Method not allowed.' }, 405);
@@ -468,7 +538,11 @@ export default {
         });
         return json({ listing, item: listing }, 201);
       } catch (err) {
-        return json({ error: err?.message || 'Failed to publish listing.' }, 400);
+        return json(
+          { error: err?.message || 'Failed to publish listing.' },
+          err?.status || 400,
+          corsHeaders
+        );
       }
     }
 

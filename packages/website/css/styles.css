@@ -130,6 +130,23 @@ pre code {
   outline-offset: 2px;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--teal-bright);
+  border: 1px solid var(--teal);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -2326,8 +2343,7 @@ pre code {
 }
 
 .compare-25hd__img--before {
-  filter: grayscale(0.75) contrast(0.82) brightness(0.74) saturate(0.45);
-  image-rendering: pixelated;
+  object-position: center;
 }
 
 .compare-25hd__before-clip {

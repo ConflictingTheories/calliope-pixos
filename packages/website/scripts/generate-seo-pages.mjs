@@ -267,6 +267,8 @@ export const FORMAT_LANDING_SPECS = [
   {
     slug: 'games',
     formatMode: 'game',
+    defaultTemplate: 'hello-world',
+    templateLabel: 'Interactive Diorama & RPG Starters',
     title: '2.5HD Games & RPGs',
     eyebrow: 'Format 01 · Interactive Worlds',
     description:
@@ -282,6 +284,8 @@ export const FORMAT_LANDING_SPECS = [
   {
     slug: 'visual-novels',
     formatMode: 'visual-novel',
+    defaultTemplate: 'dialogue-sequence',
+    templateLabel: 'Dialogue & Branching Story Starter',
     title: '2.5HD Visual Novels',
     eyebrow: 'Format 02 · Branching Stories',
     description:
@@ -297,13 +301,15 @@ export const FORMAT_LANDING_SPECS = [
   {
     slug: 'movies',
     formatMode: 'cinema',
+    defaultTemplate: 'cinema-short',
+    templateLabel: '2.5HD Cinema Short Starter',
     title: '2.5HD Animated Films',
     eyebrow: 'Format 03 · Machinima & Shorts',
     description:
       'Choreograph camera rails, atmospheric fog, pixel VFX spells, and deterministic frame-by-frame WebCodecs MP4 exports in 16:9 widescreen or 9:16 vertical.',
     targets: ['16:9 Widescreen MP4', '9:16 Vertical Shorts', 'YouTube', '.pxz Master'],
     highlights: [
-      'Live 2.5HD WebGL2 stage inside SpritzCut 2.0 with deterministic scrubbing',
+      'Includes the lantern-lit 2.5HD Cinema Short template with live SpritzCut 2.0 camera rails',
       'Frame-accurate WebCodecs H.264/MP4 capture with 16:9, 9:16, 1:1, and 4:5 framing',
       'Custom .pxsl post-processing shaders including god-rays and planar water reflections',
     ],
@@ -312,14 +318,16 @@ export const FORMAT_LANDING_SPECS = [
   {
     slug: 'podcasts',
     formatMode: 'podcast',
+    defaultTemplate: 'animated-podcast',
+    templateLabel: '2.5HD Animated Podcast Starter',
     title: '2.5HD Animated Podcasts',
     eyebrow: 'Format 04 · Audio Dramas & Tabletop Shows',
     description:
       'Turn voice episodes, audio dramas, and tabletop RPG recaps into lit 2.5HD diorama shows with reactive portraits, crisp captions, and 9:16 social clips.',
     targets: ['YouTube Video Podcasts', 'TikTok / Reels / Shorts', 'Audio + Captions'],
     highlights: [
+      'Includes the two-host 2.5HD Animated Podcast booth template with @subtitle captions',
       'Minimal 3-workspace Podcast Studio (Story, Characters, World) with zero RPG clutter',
-      'Audio-driven portrait staging inside atmospheric 2.5HD tavern, starship, or forest sets',
       'Deterministic 16:9 and 9:16 clip export directly from the browser with no external renderer',
     ],
     ctaLabel: 'Launch Podcast Studio',

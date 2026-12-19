@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Button as UIButton, Modal } from '@pixospritz/ui';
+import ErrorBoundary from '../shared/components/ErrorBoundary.jsx';
 import CommandPalette from './commands/CommandPalette.jsx';
 import ShortcutHelp from './commands/ShortcutHelp.jsx';
 import GlobalSearchModal from './GlobalSearchModal.jsx';
@@ -220,6 +221,17 @@ export function EditorModals({
               >
                 Close without saving
               </UIButton>
+              <UIButton
+                variant="primary"
+                onClick={async () => {
+                  const target = pendingCloseTab;
+                  await flushDirtySaves();
+                  setPendingCloseTab(null);
+                  doCloseTab(target);
+                }}
+              >
+                Save &amp; close
+              </UIButton>
             </>
           }
         >
@@ -345,132 +357,151 @@ export function EditorModals({
         onOpenAsset={path => handleAssetSelect(path)}
       />
       {modals.projectSettingsOpen && (
-        <ProjectSettings
-          manifest={manifestData || DEFAULT_PROJECT_MANIFEST}
-          initialSection={modals.projectSettingsSection || 'general'}
-          onSave={handleSaveManifest}
-          onOpenHudStudio={() => handleRailToolSelect('hud-editor')}
-          onOpenAvatarViewer={() => modals.setAvatarViewerOpen(true)}
-          onClose={() => {
+        <ErrorBoundary
+          toolName="Project Settings"
+          onReset={() => {
             modals.setProjectSettingsOpen(false);
             modals.setProjectSettingsSection?.('general');
           }}
-        />
-      )}
-      {modals.avatarViewerOpen && (
-        <Suspense fallback={null}>
-          <AvatarArchiveViewer
-            projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
-            initialBytes={modals.avatarViewerData?.bytes || null}
-            initialFileName={modals.avatarViewerData?.fileName || ''}
-            onOpenSaveBindings={async () => {
-              modals.setAvatarViewerOpen(false);
-              if (zip) {
-                let entry = findEntryByPath('data/state-schema.json');
-                if (!entry) {
-                  await writeFile('data/state-schema.json', '[]');
-                  refreshPackageView();
-                  entry = findEntryByPath('data/state-schema.json');
-                }
-                if (entry) openFileRef.current?.(entry);
-              } else {
-                handleRailToolSelect('game-database-editor');
-              }
-            }}
-            onOpenByocSettings={() => {
-              modals.setAvatarViewerOpen(false);
-              modals.setProjectSettingsOpen(true);
-            }}
+        >
+          <ProjectSettings
+            manifest={manifestData || DEFAULT_PROJECT_MANIFEST}
+            initialSection={modals.projectSettingsSection || 'general'}
+            onSave={handleSaveManifest}
+            onOpenHudStudio={() => handleRailToolSelect('hud-editor')}
+            onOpenAvatarViewer={() => modals.setAvatarViewerOpen(true)}
             onClose={() => {
-              modals.setAvatarViewerOpen(false);
-              modals.setAvatarViewerData(null);
+              modals.setProjectSettingsOpen(false);
+              modals.setProjectSettingsSection?.('general');
             }}
           />
-        </Suspense>
+        </ErrorBoundary>
+      )}
+      {modals.avatarViewerOpen && (
+        <ErrorBoundary
+          toolName="Avatar Archive Viewer"
+          onReset={() => {
+            modals.setAvatarViewerOpen(false);
+            modals.setAvatarViewerData(null);
+          }}
+        >
+          <Suspense fallback={null}>
+            <AvatarArchiveViewer
+              projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
+              initialBytes={modals.avatarViewerData?.bytes || null}
+              initialFileName={modals.avatarViewerData?.fileName || ''}
+              onOpenSaveBindings={async () => {
+                modals.setAvatarViewerOpen(false);
+                if (zip) {
+                  let entry = findEntryByPath('data/state-schema.json');
+                  if (!entry) {
+                    await writeFile('data/state-schema.json', '[]');
+                    refreshPackageView();
+                    entry = findEntryByPath('data/state-schema.json');
+                  }
+                  if (entry) openFileRef.current?.(entry);
+                } else {
+                  handleRailToolSelect('game-database-editor');
+                }
+              }}
+              onOpenByocSettings={() => {
+                modals.setAvatarViewerOpen(false);
+                modals.setProjectSettingsOpen(true);
+              }}
+              onClose={() => {
+                modals.setAvatarViewerOpen(false);
+                modals.setAvatarViewerData(null);
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
       {modals.portalEditorOpen && (
-        <PortalEditor
-          portals={mapPortals}
-          availableMaps={manifestData?.maps || []}
-          portalsByMap={portalsByMap}
-          currentMapId={activeMapPath ? activeMapPath.split('/')[1] || null : null}
-          onAdd={portal => {
-            if (!zip || !activeMapPath) return;
-            const cleanMap = stripMapSidecars(activeMapData);
-            const targetUri = portal.targetUri || portal.url || null;
-            const next = {
-              ...cleanMap,
-              sprites: [
-                ...(cleanMap.sprites || []),
-                {
-                  id: portal.id,
-                  type: 'furniture/portal',
-                  pos: [portal.x, portal.y, portal.z],
-                  zones: !targetUri && portal.targetMap ? [portal.targetMap] : [],
-                  targetPortal: !targetUri ? portal.targetPortal || null : null,
-                  ...(targetUri ? { targetUri } : {}),
-                  facing: 'Down',
-                },
-              ],
-            };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              bumpQuest('changed');
-              bumpQuest('linkedPortal');
-              modals.setPortalEditorOpen(false);
-              toast('Portal added');
-            });
-          }}
-          onUpdate={(portalId, updates) => {
-            if (!zip || !activeMapPath) return;
-            const cleanMap = stripMapSidecars(activeMapData);
-            const { x, y, z, targetMap, targetPortal, targetUri, url, ...restUpdates } =
-              updates || {};
-            const next = {
-              ...cleanMap,
-              sprites: (cleanMap.sprites || []).map(s => {
-                if (s.id !== portalId) return s;
-                const prevPos = Array.isArray(s.pos) ? s.pos : [0, 0, 0];
-                const nextPos = [
-                  x !== undefined ? x : (prevPos[0] ?? 0),
-                  y !== undefined ? y : (prevPos[1] ?? 0),
-                  z !== undefined ? z : (prevPos[2] ?? 0),
-                ];
-                const resolvedUri = targetUri !== undefined ? targetUri : url;
-                const updated = {
-                  ...s,
-                  ...restUpdates,
-                  pos: nextPos,
-                  zones: targetMap !== undefined ? (targetMap ? [targetMap] : []) : s.zones,
-                  targetPortal: targetPortal !== undefined ? targetPortal : s.targetPortal || null,
-                };
-                if (resolvedUri !== undefined) {
-                  if (resolvedUri) updated.targetUri = resolvedUri;
-                  else delete updated.targetUri;
-                  delete updated.url;
-                }
-                return updated;
-              }),
-            };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              toast('Portal updated');
-            });
-          }}
-          onDelete={portalId => {
-            if (!zip || !activeMapPath) return;
-            const cleanMap = stripMapSidecars(activeMapData);
-            const next = {
-              ...cleanMap,
-              sprites: (cleanMap.sprites || []).filter(s => s.id !== portalId),
-            };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              toast('Portal deleted');
-            });
-          }}
-          onClose={() => modals.setPortalEditorOpen(false)}
-        />
+        <ErrorBoundary toolName="Portal Editor" onReset={() => modals.setPortalEditorOpen(false)}>
+          <PortalEditor
+            portals={mapPortals}
+            availableMaps={manifestData?.maps || []}
+            portalsByMap={portalsByMap}
+            currentMapId={activeMapPath ? activeMapPath.split('/')[1] || null : null}
+            onAdd={portal => {
+              if (!zip || !activeMapPath) return;
+              const cleanMap = stripMapSidecars(activeMapData);
+              const targetUri = portal.targetUri || portal.url || null;
+              const next = {
+                ...cleanMap,
+                sprites: [
+                  ...(cleanMap.sprites || []),
+                  {
+                    id: portal.id,
+                    type: 'furniture/portal',
+                    pos: [portal.x, portal.y, portal.z],
+                    zones: !targetUri && portal.targetMap ? [portal.targetMap] : [],
+                    targetPortal: !targetUri ? portal.targetPortal || null : null,
+                    ...(targetUri ? { targetUri } : {}),
+                    facing: 'Down',
+                  },
+                ],
+              };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                bumpQuest('changed');
+                bumpQuest('linkedPortal');
+                modals.setPortalEditorOpen(false);
+                toast('Portal added');
+              });
+            }}
+            onUpdate={(portalId, updates) => {
+              if (!zip || !activeMapPath) return;
+              const cleanMap = stripMapSidecars(activeMapData);
+              const { x, y, z, targetMap, targetPortal, targetUri, url, ...restUpdates } =
+                updates || {};
+              const next = {
+                ...cleanMap,
+                sprites: (cleanMap.sprites || []).map(s => {
+                  if (s.id !== portalId) return s;
+                  const prevPos = Array.isArray(s.pos) ? s.pos : [0, 0, 0];
+                  const nextPos = [
+                    x !== undefined ? x : (prevPos[0] ?? 0),
+                    y !== undefined ? y : (prevPos[1] ?? 0),
+                    z !== undefined ? z : (prevPos[2] ?? 0),
+                  ];
+                  const resolvedUri = targetUri !== undefined ? targetUri : url;
+                  const updated = {
+                    ...s,
+                    ...restUpdates,
+                    pos: nextPos,
+                    zones: targetMap !== undefined ? (targetMap ? [targetMap] : []) : s.zones,
+                    targetPortal:
+                      targetPortal !== undefined ? targetPortal : s.targetPortal || null,
+                  };
+                  if (resolvedUri !== undefined) {
+                    if (resolvedUri) updated.targetUri = resolvedUri;
+                    else delete updated.targetUri;
+                    delete updated.url;
+                  }
+                  return updated;
+                }),
+              };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                toast('Portal updated');
+              });
+            }}
+            onDelete={portalId => {
+              if (!zip || !activeMapPath) return;
+              const cleanMap = stripMapSidecars(activeMapData);
+              const next = {
+                ...cleanMap,
+                sprites: (cleanMap.sprites || []).filter(s => s.id !== portalId),
+              };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                toast('Portal deleted');
+              });
+            }}
+            onClose={() => modals.setPortalEditorOpen(false)}
+          />
+        </ErrorBoundary>
       )}
       {modals.behaviorEditorOpen &&
         (() => {
@@ -479,72 +510,79 @@ export function EditorModals({
             mapObjects[0] ||
             null;
           return (
-            <BehaviorEditor
-              object={activeBehaviorObj}
-              objects={mapObjects}
-              onSelectObject={modals.setSelectedBehaviorObjectId}
-              onSave={data => {
-                if (!zip || !activeMapPath || !activeBehaviorObj) return;
-                const cleanMap = stripMapSidecars(activeMapData);
-                const next = {
-                  ...cleanMap,
-                  objects: (cleanMap.objects || []).map(o =>
-                    o.id === activeBehaviorObj.id
-                      ? { ...o, behaviors: data.behaviors, scripts: data.scripts }
-                      : o
-                  ),
-                };
-                return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                  setActiveMapData(next);
-                  modals.setBehaviorEditorOpen(false);
-                  toast('Behavior saved');
-                });
-              }}
-              onClose={() => modals.setBehaviorEditorOpen(false)}
-            />
+            <ErrorBoundary
+              toolName="Behavior Editor"
+              onReset={() => modals.setBehaviorEditorOpen(false)}
+            >
+              <BehaviorEditor
+                object={activeBehaviorObj}
+                objects={mapObjects}
+                onSelectObject={modals.setSelectedBehaviorObjectId}
+                onSave={data => {
+                  if (!zip || !activeMapPath || !activeBehaviorObj) return;
+                  const cleanMap = stripMapSidecars(activeMapData);
+                  const next = {
+                    ...cleanMap,
+                    objects: (cleanMap.objects || []).map(o =>
+                      o.id === activeBehaviorObj.id
+                        ? { ...o, behaviors: data.behaviors, scripts: data.scripts }
+                        : o
+                    ),
+                  };
+                  return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                    setActiveMapData(next);
+                    modals.setBehaviorEditorOpen(false);
+                    toast('Behavior saved');
+                  });
+                }}
+                onClose={() => modals.setBehaviorEditorOpen(false)}
+              />
+            </ErrorBoundary>
           );
         })()}
       {modals.lightEditorOpen && (
-        <LightEditor
-          lights={mapLights.map(toLightEditor)}
-          onAdd={light => {
-            if (!zip || !activeMapPath) return;
-            const cleanMap = stripMapSidecars(activeMapData);
-            const next = { ...cleanMap, lights: [...(cleanMap.lights || []), toMapLight(light)] };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              modals.setLightEditorOpen(false);
-              toast('Light added');
-            });
-          }}
-          onUpdate={(lightId, updates) => {
-            if (!zip || !activeMapPath) return;
-            const cleanMap = stripMapSidecars(activeMapData);
-            const next = {
-              ...cleanMap,
-              lights: (cleanMap.lights || []).map(l =>
-                l.id === lightId ? toMapLight(updates, l) : l
-              ),
-            };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              toast('Light updated');
-            });
-          }}
-          onDelete={lightId => {
-            if (!zip || !activeMapPath) return;
-            const cleanMap = stripMapSidecars(activeMapData);
-            const next = {
-              ...cleanMap,
-              lights: (cleanMap.lights || []).filter(l => l.id !== lightId),
-            };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              toast('Light deleted');
-            });
-          }}
-          onClose={() => modals.setLightEditorOpen(false)}
-        />
+        <ErrorBoundary toolName="Light Editor" onReset={() => modals.setLightEditorOpen(false)}>
+          <LightEditor
+            lights={mapLights.map(toLightEditor)}
+            onAdd={light => {
+              if (!zip || !activeMapPath) return;
+              const cleanMap = stripMapSidecars(activeMapData);
+              const next = { ...cleanMap, lights: [...(cleanMap.lights || []), toMapLight(light)] };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                modals.setLightEditorOpen(false);
+                toast('Light added');
+              });
+            }}
+            onUpdate={(lightId, updates) => {
+              if (!zip || !activeMapPath) return;
+              const cleanMap = stripMapSidecars(activeMapData);
+              const next = {
+                ...cleanMap,
+                lights: (cleanMap.lights || []).map(l =>
+                  l.id === lightId ? toMapLight(updates, l) : l
+                ),
+              };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                toast('Light updated');
+              });
+            }}
+            onDelete={lightId => {
+              if (!zip || !activeMapPath) return;
+              const cleanMap = stripMapSidecars(activeMapData);
+              const next = {
+                ...cleanMap,
+                lights: (cleanMap.lights || []).filter(l => l.id !== lightId),
+              };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                toast('Light deleted');
+              });
+            }}
+            onClose={() => modals.setLightEditorOpen(false)}
+          />
+        </ErrorBoundary>
       )}
       {playtest.sceneTestOpen && (
         <SceneTest

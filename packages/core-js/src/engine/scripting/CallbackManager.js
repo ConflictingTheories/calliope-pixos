@@ -52,8 +52,11 @@ export default class CallbackManager {
     /** @type {Set<string>} IDs to remove after current emission */
     this.pendingRemovals = new Set();
 
-    /** @type {boolean} Currently emitting an event */
-    this.isEmitting = false;
+    /** @type {number} Nested emit depth counter */
+    this._emitDepth = 0;
+
+    /** @type {Map<string, RegExp>} Cached compiled wildcard regexes */
+    this._patternCache = new Map();
 
     /** @type {CallbackEvent[]} Event queue for deferred processing */
     this.eventQueue = [];
@@ -154,19 +157,52 @@ export default class CallbackManager {
     return this.on(event, handler, { ...options, once: true });
   }
 
+  /** @returns {boolean} Whether one or more emit calls are currently in flight */
+  get isEmitting() {
+    return this._emitDepth > 0;
+  }
+
+  /** @param {boolean} val */
+  set isEmitting(val) {
+    this._emitDepth = val ? Math.max(1, this._emitDepth) : 0;
+  }
+
   /**
-   * Unregister a callback by ID.
-   * @param {string} id - Registration ID.
-   * @returns {boolean} Whether the callback was found and removed.
+   * Unregister a callback by registration ID, or by `(event, handler)` pair.
+   * @param {string} idOrEvent - Registration ID or event name.
+   * @param {Function} [handler] - Handler function when unregistering by `(event, handler)`.
+   * @returns {boolean} Whether at least one callback was found and removed.
    */
-  off(id) {
-    if (this.isEmitting) {
-      // Defer removal until after emission
-      this.pendingRemovals.add(id);
+  off(idOrEvent, handler) {
+    if (typeof handler === 'function') {
+      const matchedIds = [];
+      const list = idOrEvent.includes('*')
+        ? this.wildcardCallbacks.get(idOrEvent)
+        : this.callbacks.get(idOrEvent);
+      if (list) {
+        for (const reg of list) {
+          if (reg.handler === handler) matchedIds.push(reg.id);
+        }
+      }
+      if (matchedIds.length === 0) return false;
+      if (this._emitDepth > 0) {
+        for (const id of matchedIds) this.pendingRemovals.add(id);
+        return true;
+      }
+      let removed = false;
+      for (const id of matchedIds) {
+        if (this.removeById(id)) removed = true;
+      }
+      return removed;
+    }
+
+    if (this._emitDepth > 0) {
+      // Defer removal until after outermost emission completes
+      this.pendingRemovals.add(idOrEvent);
       return true;
     }
 
-    return this.removeById(id);
+    return this.removeById(idOrEvent);
   }
 
   /**
@@ -245,45 +281,53 @@ export default class CallbackManager {
    * @param {CallbackEvent} event - Event to process.
    */
   processEvent(event) {
-    this.isEmitting = true;
+    this._emitDepth += 1;
     const toRemove = [];
 
-    // Get direct callbacks
-    const directCallbacks = this.callbacks.get(event.type) || [];
+    try {
+      // Get direct callbacks
+      const directCallbacks = this.callbacks.get(event.type) || [];
 
-    // Get wildcard callbacks
-    const wildcardMatches = this.getWildcardMatches(event.type);
+      // Get wildcard callbacks
+      const wildcardMatches = this.getWildcardMatches(event.type);
 
-    // Combine and sort by priority
-    const allCallbacks = [...directCallbacks, ...wildcardMatches];
-    this.sortByPriority(allCallbacks);
+      // Combine and sort by priority
+      const allCallbacks = [...directCallbacks, ...wildcardMatches];
+      this.sortByPriority(allCallbacks);
 
-    for (const registration of allCallbacks) {
-      if (event.propagationStopped) break;
+      for (const registration of allCallbacks) {
+        if (event.propagationStopped) break;
+        if (this.pendingRemovals.has(registration.id)) continue;
 
-      // Check filter
-      if (registration.filter && !this.matchesFilter(event.data, registration.filter)) {
-        continue;
-      }
-
-      try {
-        if (registration.context) {
-          registration.handler.call(registration.context, event);
-        } else {
-          registration.handler(event);
+        // Check filter
+        if (registration.filter && !this.matchesFilter(event.data, registration.filter)) {
+          continue;
         }
 
-        if (registration.once) {
-          toRemove.push(registration.id);
+        try {
+          if (registration.context) {
+            registration.handler.call(registration.context, event);
+          } else {
+            registration.handler(event);
+          }
+
+          if (registration.once) {
+            toRemove.push(registration.id);
+          }
+        } catch (error) {
+          console.error(`CallbackManager: Error in callback for ${event.type}:`, error);
         }
-      } catch (error) {
-        console.error(`CallbackManager: Error in callback for ${event.type}:`, error);
       }
+    } finally {
+      this._emitDepth = Math.max(0, this._emitDepth - 1);
     }
 
-    this.isEmitting = false;
+    // Defer removals until outermost emit unwinds so nested emits don't corrupt state
+    if (this._emitDepth > 0) {
+      for (const id of toRemove) this.pendingRemovals.add(id);
+      return;
+    }
 
-    // Clean up once callbacks and pending removals
     for (const id of toRemove) {
       this.removeById(id);
     }
@@ -312,22 +356,25 @@ export default class CallbackManager {
   }
 
   /**
-   * Check if an event matches a wildcard pattern.
+   * Check if an event matches a wildcard pattern (with compiled regex cache).
    * @param {string} event - Event name.
    * @param {string} pattern - Pattern with wildcards.
    * @returns {boolean} Whether it matches.
    */
   matchesPattern(event, pattern) {
-    // Convert pattern to regex
-    const regexStr =
-      '^' +
-      pattern
-        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*/g, '.*')
-        .replace(/\?/g, '.') +
-      '$';
-
-    return new RegExp(regexStr).test(event);
+    let re = this._patternCache.get(pattern);
+    if (!re) {
+      const regexStr =
+        '^' +
+        pattern
+          .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/\*/g, '.*')
+          .replace(/\?/g, '.') +
+        '$';
+      re = new RegExp(regexStr);
+      this._patternCache.set(pattern, re);
+    }
+    return re.test(event);
   }
 
   /**

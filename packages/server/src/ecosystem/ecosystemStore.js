@@ -811,6 +811,16 @@ export class EcosystemStore {
 
     const id = `${type}-${crypto.randomUUID().slice(0, 8)}`;
     const priceCents = type === 'game' ? 0 : requestedPrice;
+    const defaultDownloadPath = `/api/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`;
+    const rawDownloadPath = typeof input.downloadPath === 'string' ? input.downloadPath.trim() : '';
+    const isSafeDownloadPath =
+      rawDownloadPath &&
+      !rawDownloadPath.includes('..') &&
+      !rawDownloadPath.includes('\\') &&
+      (/^(?:\/api\/uploads\/|\/demos\/)/.test(rawDownloadPath) ||
+        /^https:\/\//i.test(rawDownloadPath));
+    const safeDownloadPath = isSafeDownloadPath ? rawDownloadPath : defaultDownloadPath;
+
     const listing = {
       id,
       type,
@@ -836,11 +846,10 @@ export class EcosystemStore {
         input.description || 'Published via the PixoSpritz Creator Dashboard.'
       ).trim(),
       pxzUrl:
-        input.pxzUrl || (type === 'game' ? input.downloadPath || input.manifestUrl || null : null),
+        input.pxzUrl || (type === 'game' ? safeDownloadPath || input.manifestUrl || null : null),
       manifestUrl: input.manifestUrl || null,
       remixedFromId: input.remixedFromId ? String(input.remixedFromId).trim().slice(0, 80) : null,
-      downloadPath:
-        input.downloadPath || `/api/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`,
+      downloadPath: safeDownloadPath,
       previewBadge: priceCents === 0 ? 'Free Community' : `$${(priceCents / 100).toFixed(2)}`,
       downloads: 0,
       createdAt: new Date().toISOString(),

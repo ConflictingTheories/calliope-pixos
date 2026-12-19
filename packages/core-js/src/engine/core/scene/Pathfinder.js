@@ -297,12 +297,12 @@ export default class Pathfinder {
     const sy = startGrid[1];
     const startKey = `${sx},${sy}`;
     const bestCost = new Map([[startKey, 0]]);
-    const queue = [{ x: sx, y: sy, cost: 0 }];
+    const queue = new BinaryHeap((a, b) => a.cost - b.cost);
+    queue.push({ x: sx, y: sy, cost: 0 });
     const reachable = [];
 
-    while (queue.length > 0) {
-      queue.sort((a, b) => a.cost - b.cost);
-      const cur = queue.shift();
+    while (!queue.isEmpty()) {
+      const cur = queue.pop();
       const curKey = `${cur.x},${cur.y}`;
       if (cur.cost > (bestCost.get(curKey) ?? Infinity)) continue;
 

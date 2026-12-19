@@ -93,14 +93,35 @@ const get = (t: Table | string, v: LuaType): LuaType => {
   throw new LuaError(`no table or metatable found for given type`);
 };
 
+const DEFAULT_MAX_ITERATIONS = 500_000;
+
+const makeTick = (maxIterations: number): (() => void) => {
+  if (!Number.isFinite(maxIterations) || maxIterations <= 0) {
+    return () => {};
+  }
+  let count = 0;
+  return () => {
+    count += 1;
+    if (count > maxIterations) {
+      throw new LuaError(`Script exceeded execution budget (${maxIterations} loop iterations)`);
+    }
+  };
+};
+
 /**
  * Execute a compiled script chunk inside the provided global table.
  * @param {Table} _G - Global execution table.
  * @param {string} chunk - JavaScript-compiled Lua chunk.
  * @param {string} [chunkName] - Optional chunk name for varargs.
+ * @param {number} [maxIterations] - Loop iteration budget (0 disables).
  * @returns {LuaType[]}
  */
-const execChunk = (_G: Table, chunk: string, chunkName?: string): LuaType[] => {
+const execChunk = (
+  _G: Table,
+  chunk: string,
+  chunkName?: string,
+  maxIterations: number = DEFAULT_MAX_ITERATIONS
+): LuaType[] => {
   const exec = new Function('__lua', chunk);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
@@ -110,6 +131,7 @@ const execChunk = (_G: Table, chunk: string, chunkName?: string): LuaType[] => {
     Table,
     call,
     get,
+    tick: makeTick(maxIterations),
   });
   return res === undefined ? [undefined] : res;
 };
@@ -118,9 +140,15 @@ const execChunk = (_G: Table, chunk: string, chunkName?: string): LuaType[] => {
  * @param {Table} _G - G.
  * @param {string} chunk - Chunk.
  * @param {string} chunkName - Chunk name.
+ * @param {number} [maxIterations] - Loop iteration budget (0 disables).
  * @returns {Promise<LuaType[]>}
  */
-const execChunkAsync = async (_G: Table, chunk: string, chunkName?: string): Promise<LuaType[]> => {
+const execChunkAsync = async (
+  _G: Table,
+  chunk: string,
+  chunkName?: string,
+  maxIterations: number = DEFAULT_MAX_ITERATIONS
+): Promise<LuaType[]> => {
   const exec = new AsyncFunction('__lua', chunk);
   const globalScope = new Scope(_G.strValues).extend();
   if (chunkName) globalScope.setVarargs([chunkName]);
@@ -131,6 +159,7 @@ const execChunkAsync = async (_G: Table, chunk: string, chunkName?: string): Pro
     call: callAsync,
     buildTable: buildTableAsync,
     get,
+    tick: makeTick(maxIterations),
   });
   return res === undefined ? [undefined] : res;
 };
@@ -153,14 +182,19 @@ function createEnv(config: Config = {}): {
     PIXOSCRIPT_PATH: './?.pxs',
     stdin: '',
     stdout: console.log,
+    maxIterations: DEFAULT_MAX_ITERATIONS,
     ...config,
   };
+  const maxIter =
+    typeof cfg.maxIterations === 'number' ? cfg.maxIterations : DEFAULT_MAX_ITERATIONS;
+  const boundExec = (g: Table, chunk: string, chunkName?: string) =>
+    execChunk(g, chunk, chunkName, maxIter);
 
-  const _G = createG(cfg, execChunk);
+  const _G = createG(cfg, boundExec);
   const builtinLibs = new Set<string>();
 
   const { libPackage, _require, invalidateModule, clearLoaded } = getLibPackage(
-    (content, moduleName) => execChunk(_G, parseScript(content), moduleName)[0],
+    (content, moduleName) => boundExec(_G, parseScript(content), moduleName)[0],
     cfg
   );
   const loaded = libPackage.get('loaded') as Table;
@@ -192,7 +226,7 @@ function createEnv(config: Config = {}): {
   const parse = (code: string): Script => {
     const script = parseScript(code);
     return {
-      exec: () => execChunk(_G, script)[0],
+      exec: () => boundExec(_G, script)[0],
     };
   };
 
@@ -204,7 +238,7 @@ function createEnv(config: Config = {}): {
   const parseAsync = (code: string): AsyncScript => {
     const script = parseScript(code, { async: true });
     return {
-      exec: async () => (await execChunkAsync(_G, script))[0],
+      exec: async () => (await execChunkAsync(_G, script, undefined, maxIter))[0],
     };
   };
 

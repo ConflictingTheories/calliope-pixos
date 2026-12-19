@@ -27,7 +27,21 @@ export default class SaveManager {
     this.autoSaveEnabled = false;
     this.autoSaveInterval = null;
     this.autoSaveSlotId = 0; // Slot 0 reserved for auto-save
+    /** @type {Promise<any>} Serializes concurrent save/delete writes to prevent IndexedDB races */
+    this._writeQueue = Promise.resolve();
     this.loadMetadata();
+  }
+
+  /**
+   * Runs a write operation sequentially on the save mutex queue.
+   * @template T
+   * @param {() => Promise<T>} fn
+   * @returns {Promise<T>}
+   */
+  _enqueueWrite(fn) {
+    const next = this._writeQueue.then(fn, fn);
+    this._writeQueue = next.catch(() => {});
+    return next;
   }
 
   /**
@@ -294,6 +308,10 @@ export default class SaveManager {
    * @returns {Promise<boolean>}
    */
   async saveGame(slotId, name = null, options = {}) {
+    return this._enqueueWrite(() => this._saveGameImpl(slotId, name, options));
+  }
+
+  async _saveGameImpl(slotId, name = null, options = {}) {
     if (this.saveEnabled === false) {
       return false;
     }
@@ -748,6 +766,10 @@ export default class SaveManager {
    * @returns {Promise<boolean>}
    */
   async deleteSave(slotId) {
+    return this._enqueueWrite(() => this._deleteSaveImpl(slotId));
+  }
+
+  async _deleteSaveImpl(slotId) {
     try {
       const gameId = this._getGameId();
       const universeId = this._getUniverseId();

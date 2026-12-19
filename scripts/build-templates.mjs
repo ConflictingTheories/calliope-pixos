@@ -17,6 +17,61 @@ const TEMPLATES_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates.
 const data = JSON.parse(fs.readFileSync(TEMPLATES_JSON, 'utf8'));
 const templates = Array.isArray(data.templates) ? data.templates : [];
 
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function pngCrc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * Applies a color-grade multiplier to an indexed-color (colorType 3) PNG data URI
+ * by adjusting its PLTE palette entries and updating the chunk CRC.
+ */
+function tintIndexedPngDataUri(dataUri, [rMul, gMul, bMul]) {
+  if (typeof dataUri !== 'string' || !dataUri.startsWith('data:image/png;base64,')) {
+    return dataUri;
+  }
+  const buf = Buffer.from(dataUri.slice('data:image/png;base64,'.length), 'base64');
+  let offset = 8; // skip PNG signature
+  while (offset + 12 <= buf.length) {
+    const length = buf.readUInt32BE(offset);
+    const type = buf.toString('ascii', offset + 4, offset + 8);
+    if (type === 'PLTE') {
+      const dataStart = offset + 8;
+      for (let i = 0; i + 2 < length; i += 3) {
+        buf[dataStart + i] = Math.min(255, Math.max(0, Math.round(buf[dataStart + i] * rMul)));
+        buf[dataStart + i + 1] = Math.min(
+          255,
+          Math.max(0, Math.round(buf[dataStart + i + 1] * gMul))
+        );
+        buf[dataStart + i + 2] = Math.min(
+          255,
+          Math.max(0, Math.round(buf[dataStart + i + 2] * bMul))
+        );
+      }
+      const crc = pngCrc32(buf.subarray(offset + 4, dataStart + length));
+      buf.writeUInt32BE(crc, dataStart + length);
+      break;
+    }
+    offset += 12 + length;
+  }
+  return `data:image/png;base64,${buf.toString('base64')}`;
+}
+
 const TEMPLATE_METADATA = {
   'hello-world': {
     genre: 'Interactive Diorama',
@@ -283,6 +338,338 @@ if (!templates.some(t => t.id === 'action-platformer')) {
   });
 }
 
+// Add 9th starter template: 2.5HD Cinema Short (Animated Film / Machinima)
+if (!templates.some(t => t.id === 'cinema-short')) {
+  const starter = templates.find(t => t.id === 'blank') || templates[0];
+  const basePng = Object.entries(starter.files || {}).find(([p]) => p.endsWith('.png'));
+  const tilesetPng = basePng ? basePng[1] : '';
+  const avatarPng =
+    Object.entries(starter.files || {}).find(
+      ([p]) => p.includes('avatar') && p.endsWith('.png')
+    )?.[1] || tilesetPng;
+
+  const cinemaFiles = {
+    'manifest.json': {
+      title: 'Lantern Reel — 2.5HD Cinema Short',
+      version: '1.0.0',
+      description:
+        'A lantern-lit 2.5HD diorama film starter with SpritzCut 2.0 live camera rails, atmospheric lighting, pixel VFX cues, and 16:9 / 9:16 capture framing.',
+      author: 'PixoSpritz Templates',
+      format: 'spritz',
+      formatVersion: '1.2.0',
+      genre: 'Animated Film / Machinima',
+      initialZones: ['lantern-stage'],
+      maps: ['lantern-stage'],
+      modes: ['cinema'],
+      tilesets: ['stage'],
+      sprites: ['lead_actor', 'lantern_guide'],
+      cutscenes: ['cutscenes/opening_reel.pxc'],
+      theme: { preset: 'obsidian-forge' },
+      controls: {
+        play: 'Space',
+        scrub: 'Left / Right',
+        menu: 'Esc',
+      },
+    },
+    'tilesets/stage/tileset.json': starter.files['tilesets/starter/tileset.json']
+      ? { ...starter.files['tilesets/starter/tileset.json'], name: 'stage' }
+      : {
+          name: 'stage',
+          src: 'textures/tileset.png',
+          tileSize: 16,
+          sheetSize: [64, 64],
+          textures: { FLOOR: [0, 0], STONE: [1, 0] },
+        },
+    'tilesets/stage/geometry.json': starter.files['tilesets/starter/geometry.json'] || {},
+    'tilesets/stage/tiles.json': starter.files['tilesets/starter/tiles.json'] || {},
+    'textures/tileset.png': tilesetPng,
+    'textures/sprites/avatar.png': avatarPng,
+    'sprites/lead_actor.json': {
+      type: 'sprite',
+      src: 'textures/sprites/avatar.png',
+      sheetSize: [128, 128],
+      tileSize: [32, 32],
+      hotspotOffset: [0, 0, 0],
+      defaultAnimation: 'idle',
+      frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+      animations: {
+        idle: {
+          frameTime: 260,
+          loop: true,
+          frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+        },
+      },
+    },
+    'sprites/lantern_guide.json': {
+      type: 'sprite',
+      src: 'textures/sprites/avatar.png',
+      sheetSize: [128, 128],
+      tileSize: [32, 32],
+      hotspotOffset: [0, 0, 0],
+      defaultAnimation: 'idle',
+      frames: { S: [[32, 0]], N: [[32, 32]], E: [[32, 64]], W: [[32, 96]] },
+      animations: {
+        idle: {
+          frameTime: 300,
+          loop: true,
+          frames: { S: [[32, 0]], N: [[32, 32]], E: [[32, 64]], W: [[32, 96]] },
+        },
+      },
+    },
+    'maps/lantern-stage/map.json': {
+      id: 'lantern-stage',
+      name: 'Lantern Overlook Stage',
+      bounds: [0, 0, 12, 8],
+      mode: 'cinema',
+      tileset: 'stage',
+      sprites: [
+        { id: 'lead_actor', type: 'lead_actor', pos: [4, 4, 0], bindCamera: true, facing: 'E' },
+        { id: 'lantern_guide', type: 'lantern_guide', pos: [8, 4, 1], facing: 'W' },
+      ],
+      portals: [],
+      lights: [
+        { id: 'lantern_key', pos: [6, 4, 3], color: [1.0, 0.72, 0.36], range: 12, intensity: 1.35 },
+        { id: 'moon_rim', pos: [10, 1, 7], color: [0.55, 0.72, 1.0], range: 18, intensity: 0.75 },
+      ],
+      objects: [],
+    },
+    'maps/lantern-stage/cells.json': Array.from({ length: 8 }, () => Array(12).fill('GRASS')),
+    'maps/lantern-stage/heights.json': Array.from({ length: 8 }, (_r, y) =>
+      Array.from({ length: 12 }, (_v, x) => (x >= 7 ? 1 : y === 0 ? 1 : 0))
+    ),
+    'modes/cinema/mode.json': {
+      name: 'cinema',
+      setup: 'setup.pxs',
+      update: 'update.pxs',
+    },
+    'modes/cinema/setup.pxs':
+      '-- Cinema mode setup: auto-roll the opening SpritzCut 2.0 reel\npixos.register_mode("cinema", {\n  setup = function()\n    pixos.play_cutscene("cutscenes/opening_reel.pxc")\n    return {}\n  end,\n  cleanup = function() end,\n})\n',
+    'modes/cinema/update.pxs':
+      '-- Cinema mode per-frame tick (camera rails driven by SpritzCut 2.0)\nreturn function(time, params)\n  if pixos.input_pressed("space") then\n    pixos.play_cutscene("cutscenes/opening_reel.pxc")\n  end\nend\n',
+    'cutscenes/opening_reel.pxc':
+      '# Lantern Reel — 2.5HD Cinema Short\n@mode live\n@transition fade_in [duration=700]\n@camera pan [x=4,y=4,duration=1200]\n@subtitle "Scene 01 · Lantern Overlook, Dusk"\n@wait 900\n@camera zoom 14 [duration=900]\n@vfx sparkle 6 4\nLYRA: "Every lantern on this ridge remembers a world that came before."\n@camera pan [x=8,y=4,duration=1400]\nKEEPER: "Then frame the shot tightly—tonight we record the next chapter."\n@wait 800\n@transition fade_out [duration=800]\n@end\n',
+  };
+
+  templates.push({
+    id: 'cinema-short',
+    name: '2.5HD Cinema Short',
+    icon: '🎬',
+    difficulty: 'beginner',
+    description:
+      'Lantern-lit 2.5HD film stage with SpritzCut 2.0 live camera rails, dual key/rim lights, pixel VFX cues, and 16:9 / 9:16 capture framing.',
+    files: cinemaFiles,
+  });
+}
+
+// Add 10th starter template: 2.5HD Animated Podcast (Audio Drama / Show)
+if (!templates.some(t => t.id === 'animated-podcast')) {
+  const starter = templates.find(t => t.id === 'blank') || templates[0];
+  const basePng = Object.entries(starter.files || {}).find(([p]) => p.endsWith('.png'));
+  const tilesetPng = basePng ? basePng[1] : '';
+  const avatarPng =
+    Object.entries(starter.files || {}).find(
+      ([p]) => p.includes('avatar') && p.endsWith('.png')
+    )?.[1] || tilesetPng;
+
+  const podcastFiles = {
+    'manifest.json': {
+      title: 'Fireside Dispatch — 2.5HD Podcast',
+      version: '1.0.0',
+      description:
+        'A warm two-host 2.5HD diorama podcast set with speaker turns, @subtitle captions, reactive camera focus cuts, and 9:16 / 16:9 clip framing.',
+      author: 'PixoSpritz Templates',
+      format: 'spritz',
+      formatVersion: '1.2.0',
+      genre: 'Animated Podcast / Audio Drama',
+      initialZones: ['studio-booth'],
+      maps: ['studio-booth'],
+      modes: ['podcast'],
+      tilesets: ['booth'],
+      sprites: ['host_a', 'host_b'],
+      cutscenes: ['cutscenes/episode_01.pxc'],
+      theme: { preset: 'storybook-walnut' },
+      controls: {
+        play: 'Space',
+        next: 'Enter',
+        menu: 'Esc',
+      },
+    },
+    'tilesets/booth/tileset.json': starter.files['tilesets/starter/tileset.json']
+      ? { ...starter.files['tilesets/starter/tileset.json'], name: 'booth' }
+      : {
+          name: 'booth',
+          src: 'textures/tileset.png',
+          tileSize: 16,
+          sheetSize: [64, 64],
+          textures: { FLOOR: [0, 0], STONE: [1, 0] },
+        },
+    'tilesets/booth/geometry.json': starter.files['tilesets/starter/geometry.json'] || {},
+    'tilesets/booth/tiles.json': starter.files['tilesets/starter/tiles.json'] || {},
+    'textures/tileset.png': tilesetPng,
+    'textures/sprites/avatar.png': avatarPng,
+    'sprites/host_a.json': {
+      type: 'sprite',
+      src: 'textures/sprites/avatar.png',
+      sheetSize: [128, 128],
+      tileSize: [32, 32],
+      hotspotOffset: [0, 0, 0],
+      defaultAnimation: 'idle',
+      frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+      animations: {
+        idle: {
+          frameTime: 240,
+          loop: true,
+          frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+        },
+      },
+    },
+    'sprites/host_b.json': {
+      type: 'sprite',
+      src: 'textures/sprites/avatar.png',
+      sheetSize: [128, 128],
+      tileSize: [32, 32],
+      hotspotOffset: [0, 0, 0],
+      defaultAnimation: 'idle',
+      frames: { S: [[32, 0]], N: [[32, 32]], E: [[32, 64]], W: [[32, 96]] },
+      animations: {
+        idle: {
+          frameTime: 240,
+          loop: true,
+          frames: { S: [[32, 0]], N: [[32, 32]], E: [[32, 64]], W: [[32, 96]] },
+        },
+      },
+    },
+    'maps/studio-booth/map.json': {
+      id: 'studio-booth',
+      name: 'Fireside Studio Booth',
+      bounds: [0, 0, 10, 8],
+      mode: 'podcast',
+      tileset: 'booth',
+      sprites: [
+        { id: 'host_a', type: 'host_a', pos: [3, 4, 0], bindCamera: true, facing: 'E' },
+        { id: 'host_b', type: 'host_b', pos: [6, 4, 0], facing: 'W' },
+      ],
+      portals: [],
+      lights: [
+        { id: 'hearth_warm', pos: [5, 3, 3], color: [1.0, 0.78, 0.45], range: 11, intensity: 1.3 },
+        { id: 'booth_fill', pos: [2, 6, 5], color: [0.48, 0.82, 0.92], range: 12, intensity: 0.6 },
+      ],
+      objects: [],
+    },
+    'maps/studio-booth/cells.json': Array.from({ length: 8 }, () => Array(10).fill('GRASS')),
+    'maps/studio-booth/heights.json': Array.from({ length: 8 }, (_r, y) =>
+      Array.from({ length: 10 }, () => (y <= 1 ? 1 : 0))
+    ),
+    'modes/podcast/mode.json': {
+      name: 'podcast',
+      setup: 'setup.pxs',
+      update: 'update.pxs',
+    },
+    'modes/podcast/setup.pxs':
+      '-- Podcast mode setup: launch Episode 01 on the live 2.5HD stage\npixos.register_mode("podcast", {\n  setup = function()\n    pixos.play_cutscene("cutscenes/episode_01.pxc")\n    return {}\n  end,\n  cleanup = function() end,\n})\n',
+    'modes/podcast/update.pxs':
+      '-- Podcast mode tick: press Space to replay the episode segment\nreturn function(time, params)\n  if pixos.input_pressed("space") then\n    pixos.play_cutscene("cutscenes/episode_01.pxc")\n  end\nend\n',
+    'cutscenes/episode_01.pxc':
+      '# Fireside Dispatch — Episode 01\n@mode live\n@transition fade_in [duration=500]\n@camera pan [x=5,y=4,duration=800]\n@subtitle "EPISODE 01 · Why Lit 2.5HD Dioramas Beat Static Podcast Waveforms"\n@camera pan [x=3,y=4,duration=600]\nHOST A: "Welcome back to Fireside Dispatch! Tonight we are recording live inside a lit 2.5HD booth."\n@camera pan [x=6,y=4,duration=600]\nHOST B: "Drop in your voice track, wire @subtitle captions, and export 16:9 YouTube or 9:16 vertical clips straight from Studio."\n@camera pan [x=5,y=4,duration=700]\nHOST A: "Hit Export Video in SpritzCut to render your first animated episode."\n@end\n',
+  };
+
+  templates.push({
+    id: 'animated-podcast',
+    name: '2.5HD Animated Podcast',
+    icon: '🎙️',
+    difficulty: 'beginner',
+    description:
+      'Warm two-host 2.5HD diorama booth with speaker camera cuts, @subtitle captions, and ready-to-export 9:16 / 16:9 podcast episode framing.',
+    files: podcastFiles,
+  });
+}
+
+// Re-run metadata normalization so newly added templates carry canonical genre, formatMode, tags & teaches
+const blankStarter = templates.find(t => t.id === 'blank');
+const blankTilesetPng =
+  blankStarter?.files?.['textures/starter_tiles.png'] ||
+  Object.entries(blankStarter?.files || {}).find(([p]) => p.endsWith('.png'))?.[1];
+const blankAvatarPng = Object.entries(blankStarter?.files || {}).find(
+  ([p]) => p.includes('avatar') && p.endsWith('.png')
+)?.[1];
+
+const TEMPLATE_PALETTE_GRADES = {
+  'cinema-short': {
+    tileset: [1.06, 0.96, 1.12],
+    avatar: [1.08, 0.94, 1.14],
+  },
+  'animated-podcast': {
+    tileset: [1.1, 1.02, 0.88],
+    avatar: [1.12, 1.0, 0.86],
+  },
+};
+
+for (const tmpl of templates) {
+  const meta = TEMPLATE_METADATA[tmpl.id];
+  if (meta) {
+    tmpl.genre = meta.genre;
+    tmpl.formatMode = meta.formatMode;
+    tmpl.difficulty = meta.difficulty;
+    tmpl.category = meta.difficulty;
+    tmpl.teaches = meta.teaches;
+    if (!Array.isArray(tmpl.tags) || tmpl.tags.length === 0) {
+      tmpl.tags = meta.tags;
+    }
+  }
+
+  const files = tmpl.files || {};
+  for (const [p, doc] of Object.entries(files)) {
+    if (p.startsWith('tilesets/') && p.endsWith('/tileset.json') && doc && typeof doc === 'object') {
+      const src = doc.src;
+      const texPath = src && !src.startsWith('textures/') ? `textures/${src}` : src;
+      if (src && !files[src] && !files[texPath] && files['textures/tileset.png']) {
+        doc.src = 'textures/tileset.png';
+      }
+    }
+    if (p.startsWith('maps/') && p.endsWith('/cells.json') && Array.isArray(doc)) {
+      const mapId = p.split('/')[1];
+      const mapDoc = files[`maps/${mapId}/map.json`];
+      const tilesDoc = mapDoc?.tileset ? files[`tilesets/${mapDoc.tileset}/tiles.json`] : null;
+      if (tilesDoc && typeof tilesDoc === 'object') {
+        const fallbackTile = tilesDoc.FLOOR
+          ? 'FLOOR'
+          : tilesDoc.COBBLE
+            ? 'COBBLE'
+            : Object.keys(tilesDoc)[0];
+        if (fallbackTile) {
+          for (const row of doc) {
+            if (!Array.isArray(row)) continue;
+            for (let i = 0; i < row.length; i++) {
+              if (row[i] && !tilesDoc[row[i]]) {
+                row[i] = fallbackTile;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const grade = TEMPLATE_PALETTE_GRADES[tmpl.id];
+  if (grade) {
+    if (files['textures/tileset.png'] && files['textures/tileset.png'] === blankTilesetPng) {
+      files['textures/tileset.png'] = tintIndexedPngDataUri(
+        files['textures/tileset.png'],
+        grade.tileset
+      );
+    }
+    if (
+      files['textures/sprites/avatar.png'] &&
+      files['textures/sprites/avatar.png'] === blankAvatarPng
+    ) {
+      files['textures/sprites/avatar.png'] = tintIndexedPngDataUri(
+        files['textures/sprites/avatar.png'],
+        grade.avatar
+      );
+    }
+  }
+}
+
 // Validate every template before writing
 for (const tmpl of templates) {
   const files = tmpl.files || {};
@@ -304,4 +691,25 @@ for (const tmpl of templates) {
 }
 
 fs.writeFileSync(TEMPLATES_JSON, `${JSON.stringify({ ...data, templates }, null, 2)}\n`, 'utf8');
-console.log(`Built and validated ${templates.length} templates in ${TEMPLATES_JSON}`);
+
+// Emit lightweight metadata-only index (~4 KB) + per-template lazy JSON chunks
+const TEMPLATES_INDEX_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates-index.json');
+const TEMPLATES_DIR = path.join(REPO_ROOT, 'packages/editor/src/data/templates');
+fs.mkdirSync(TEMPLATES_DIR, { recursive: true });
+const indexEntries = templates.map(tmpl => {
+  const meta = { ...tmpl };
+  delete meta.files;
+  return meta;
+});
+fs.writeFileSync(
+  TEMPLATES_INDEX_JSON,
+  `${JSON.stringify({ categories: data.categories || [], templates: indexEntries }, null, 2)}\n`,
+  'utf8'
+);
+for (const tmpl of templates) {
+  const target = path.join(TEMPLATES_DIR, `${tmpl.id}.json`);
+  fs.writeFileSync(target, `${JSON.stringify(tmpl, null, 2)}\n`, 'utf8');
+}
+console.log(
+  `Built and validated ${templates.length} templates (+ lazy index & ${templates.length} per-template chunks)`
+);

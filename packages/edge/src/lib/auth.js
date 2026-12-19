@@ -139,7 +139,7 @@ export async function registerEdgeUser(env, body) {
 
   await env.DB.prepare(
     `INSERT INTO users (id, email, username, display_name, password_hash, role, email_verified, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'player', 0, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, 'creator', 0, ?, ?)`
   )
     .bind(userId, email, username, displayName, passwordHash, now, now)
     .run();
@@ -165,11 +165,14 @@ export async function registerEdgeUser(env, body) {
     email,
     username,
     display_name: displayName,
-    role: 'player',
+    role: 'creator',
     email_verified: 0,
     created_at: now,
   });
-  const token = await signJwt({ sub: userId, email, username, role: 'player' }, env.JWT_SECRET);
+  const token = await signJwt(
+    { sub: userId, userId, email, username, role: 'creator' },
+    env.JWT_SECRET
+  );
 
   return {
     status: 201,
@@ -201,7 +204,7 @@ export async function loginEdgeUser(env, body) {
   }
 
   const token = await signJwt(
-    { sub: row.id, email: row.email, username: row.username, role: row.role },
+    { sub: row.id, userId: row.id, email: row.email, username: row.username, role: row.role },
     env.JWT_SECRET
   );
   return { status: 200, body: { user: sanitizeUser(row), token } };
@@ -375,7 +378,7 @@ export async function refreshEdgeToken(env, authHeader) {
   }
 
   const token = await signJwt(
-    { sub: row.id, email: row.email, username: row.username, role: row.role },
+    { sub: row.id, userId: row.id, email: row.email, username: row.username, role: row.role },
     env.JWT_SECRET
   );
   return { status: 200, body: { user: sanitizeUser(row), token } };
@@ -406,7 +409,7 @@ export async function changeEdgePassword(env, userId, body, authHeader) {
 
   await logoutEdgeUser(env, authHeader);
   const token = await signJwt(
-    { sub: row.id, email: row.email, username: row.username, role: row.role },
+    { sub: row.id, userId: row.id, email: row.email, username: row.username, role: row.role },
     env.JWT_SECRET
   );
   return { status: 200, body: { ok: true, token } };

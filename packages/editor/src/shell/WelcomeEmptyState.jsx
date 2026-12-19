@@ -1,7 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button as UIButton } from '@pixospritz/ui';
-import { loadTemplatesData } from '../data/loadTemplates.js';
+import { loadTemplatesIndex } from '../data/loadTemplates.js';
+import { FORMAT_MODES, getFormatModeById } from './perspectives.js';
+
+function readInitialFormatMode() {
+  try {
+    if (typeof window !== 'undefined') {
+      const requested = new URLSearchParams(window.location.search).get('format');
+      if (requested && FORMAT_MODES.some(m => m.id === requested)) {
+        return requested;
+      }
+    }
+    return localStorage.getItem('pixospritz_format_mode') || 'game';
+  } catch {
+    return 'game';
+  }
+}
 
 /**
  * Empty workbench start screen shown when no document tabs are open.
@@ -18,11 +33,30 @@ export function WelcomeEmptyState({
   handleLoadTemplate,
 }) {
   const [templatesList, setTemplatesList] = useState([]);
+  const [formatMode, setFormatMode] = useState(readInitialFormatMode);
+
+  // Sync with EditorShell format switcher & auto-open templates when landing on a non-game format URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const requested = new URLSearchParams(window.location.search).get('format');
+    if (requested && requested !== 'game' && FORMAT_MODES.some(m => m.id === requested)) {
+      modals.setStartIntent?.('make');
+    }
+    const handleFormatChange = e => {
+      const next = e?.detail;
+      if (next && FORMAT_MODES.some(m => m.id === next)) {
+        setFormatMode(next);
+        if (next !== 'game') modals.setStartIntent?.('make');
+      }
+    };
+    window.addEventListener('pixospritz:format-mode', handleFormatChange);
+    return () => window.removeEventListener('pixospritz:format-mode', handleFormatChange);
+  }, [modals]);
 
   useEffect(() => {
     if (modals.startIntent !== 'make' || templatesList.length > 0) return undefined;
     let alive = true;
-    loadTemplatesData()
+    loadTemplatesIndex()
       .then(data => {
         if (alive && Array.isArray(data?.templates)) setTemplatesList(data.templates);
       })
@@ -31,6 +65,16 @@ export function WelcomeEmptyState({
       alive = false;
     };
   }, [modals.startIntent, templatesList.length]);
+
+  const activeFormat = useMemo(() => getFormatModeById(formatMode), [formatMode]);
+  const orderedTemplates = useMemo(() => {
+    if (!templatesList.length) return templatesList;
+    return [...templatesList].sort((a, b) => {
+      const aMatch = (a.formatMode || 'game') === formatMode ? 0 : 1;
+      const bMatch = (b.formatMode || 'game') === formatMode ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }, [templatesList, formatMode]);
 
   return (
     <div className="editor-empty-state">
@@ -53,8 +97,8 @@ export function WelcomeEmptyState({
       </div>
       <h2 className="editor-empty-state__title">Start with a world.</h2>
       <p className="editor-empty-state__desc">
-        Play a finished Spritz, or make your own from a genre template. Everything is local-first:
-        your worlds stay on your machine until you choose to share them.
+        Play a finished Spritz, or make your own from a 2.5HD starter template. Everything is
+        local-first: your worlds stay on your machine until you choose to share them.
       </p>
       <div className="editor-start-hero">
         <button
@@ -75,7 +119,9 @@ export function WelcomeEmptyState({
         >
           <span className="editor-start-card__kicker">Make a world</span>
           <strong>Start from a template</strong>
-          <span>Pick a goal-shaped starter and make it yours. No setup, no install.</span>
+          <span>
+            Pick a 2.5HD starter for games, visual novels, films, or podcasts. No setup, no install.
+          </span>
         </button>
       </div>
       <div className="editor-empty-state__secondary">
@@ -193,37 +239,51 @@ export function WelcomeEmptyState({
       </div>
       {modals.startIntent === 'make' && (
         <div className="editor-empty-state__quickstart">
-          <h3 className="editor-empty-state__quickstart-title">Choose a starting point</h3>
+          <h3 className="editor-empty-state__quickstart-title">
+            {formatMode !== 'game'
+              ? `Choose a ${activeFormat.label} starting point`
+              : 'Choose a starting point'}
+          </h3>
           <div className="editor-quickstart-grid">
-            {templatesList.map(t => (
-              <button
-                type="button"
-                key={t.id}
-                className="editor-quickstart-card"
-                onClick={() => handleLoadTemplate(t)}
-              >
-                <div className="editor-quickstart-card__title">
-                  <span className="editor-quickstart-card__icon" aria-hidden="true">
-                    {t.icon || '📄'}
-                  </span>
-                  <span>{t.name}</span>
-                  {t.difficulty && (
-                    <span className="editor-quickstart-card__level">{t.difficulty}</span>
-                  )}
-                </div>
-                {t.genre && <div className="editor-quickstart-card__genre">{t.genre}</div>}
-                <p className="editor-quickstart-card__desc">{t.description}</p>
-                {Array.isArray(t.teaches) && t.teaches.length > 0 && (
-                  <div className="editor-quickstart-card__skills">
-                    {t.teaches.map(skill => (
-                      <span key={skill} className="editor-quickstart-card__skill">
-                        {skill}
+            {orderedTemplates.map(t => {
+              const isFormatMatch = formatMode !== 'game' && t.formatMode === formatMode;
+              return (
+                <button
+                  type="button"
+                  key={t.id}
+                  className={`editor-quickstart-card${isFormatMatch ? ' is-recommended' : ''}`}
+                  data-format-mode={t.formatMode || 'game'}
+                  onClick={() => handleLoadTemplate(t)}
+                >
+                  <div className="editor-quickstart-card__title">
+                    <span className="editor-quickstart-card__icon" aria-hidden="true">
+                      {t.icon || '📄'}
+                    </span>
+                    <span>{t.name}</span>
+                    {isFormatMatch ? (
+                      <span className="editor-quickstart-card__level">
+                        {activeFormat.label} Starter
                       </span>
-                    ))}
+                    ) : (
+                      t.difficulty && (
+                        <span className="editor-quickstart-card__level">{t.difficulty}</span>
+                      )
+                    )}
                   </div>
-                )}
-              </button>
-            ))}
+                  {t.genre && <div className="editor-quickstart-card__genre">{t.genre}</div>}
+                  <p className="editor-quickstart-card__desc">{t.description}</p>
+                  {Array.isArray(t.teaches) && t.teaches.length > 0 && (
+                    <div className="editor-quickstart-card__skills">
+                      {t.teaches.map(skill => (
+                        <span key={skill} className="editor-quickstart-card__skill">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

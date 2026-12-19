@@ -8,24 +8,9 @@ import {
   trianglesBounds,
 } from './tileGeometry.js';
 
-const CHECKER_DARK = '#1b1f2a';
-const CHECKER_LIGHT = '#232a38';
+import { paintChecker } from '../../shared/utils/paintChecker.js';
 
-/**
- * Draw the transparency checkerboard in device pixels.
- * @param {CanvasRenderingContext2D} ctx - Ctx.
- * @param {number} width - Width.
- * @param {number} height - Height.
- * @param {number} [cell] - Cell.
- */
-export function paintChecker(ctx, width, height, cell = 8) {
-  for (let y = 0; y < height; y += cell) {
-    for (let x = 0; x < width; x += cell) {
-      ctx.fillStyle = (x / cell + y / cell) % 2 === 0 ? CHECKER_DARK : CHECKER_LIGHT;
-      ctx.fillRect(x, y, cell, cell);
-    }
-  }
-}
+export { paintChecker };
 
 /**
  * A small atlas-cell swatch; renders nothing (checker) when the sheet is absent.

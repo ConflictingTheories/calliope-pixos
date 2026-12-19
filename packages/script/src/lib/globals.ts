@@ -37,7 +37,7 @@ function ipairsIterator(table: Table, index: number): LuaType[] {
   return [nextIndex, numValues[nextIndex]];
 }
 
-const _VERSION = 'Lua 5.3';
+const _VERSION = 'Lua 5.4';
 
 /**
  * @param {number} v - V.

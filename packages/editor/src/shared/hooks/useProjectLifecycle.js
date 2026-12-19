@@ -6,7 +6,7 @@ import { useProjectArchitecture } from '../../shell/useProjectArchitecture.js';
 import { useZipLoader } from '../../shell/useZipLoader.js';
 import { loadPack } from '../../core/packs/packLoader.js';
 import { zipService } from '../../core/project/zipFsAdapter.js';
-import { loadTemplatesData } from '../../data/loadTemplates.js';
+import { loadTemplateById, loadTemplatesIndex } from '../../data/loadTemplates.js';
 import { getZipEntries } from '../../shell/zipHelpers.js';
 
 /**
@@ -966,8 +966,12 @@ export function useProjectLifecycle({
         if (!ok) return;
       }
       try {
+        const resolvedTemplate =
+          template?.files || !template?.id
+            ? template
+            : (await loadTemplateById(template.id)) || template;
         const fs = zipService.createZipFileSystem();
-        const files = template.files || {};
+        const files = resolvedTemplate?.files || {};
         const ensureDir = (root, segments) => {
           let node = root;
           for (const seg of segments) {
@@ -1034,7 +1038,7 @@ export function useProjectLifecycle({
   const [templates, setTemplates] = useState([]);
   useEffect(() => {
     let alive = true;
-    loadTemplatesData()
+    loadTemplatesIndex()
       .then(data => {
         if (alive && Array.isArray(data?.templates)) setTemplates(data.templates);
       })
@@ -1045,16 +1049,12 @@ export function useProjectLifecycle({
   }, []);
 
   const handleCreateBlankProject = useCallback(async () => {
-    let list = templates;
-    if (!list.length) {
-      try {
-        const data = await loadTemplatesData();
-        list = data?.templates || [];
-      } catch {
-        list = [];
-      }
+    let starter = null;
+    try {
+      starter = await loadTemplateById('blank');
+    } catch {
+      starter = null;
     }
-    const starter = list.find(t => t.id === 'blank');
     const starterMapPath = starter
       ? Object.keys(starter.files || {}).find(p => p.startsWith('maps/') && p.endsWith('/map.json'))
       : null;

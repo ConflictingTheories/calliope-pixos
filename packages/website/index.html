@@ -30,6 +30,7 @@
 </head>
 
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="site-header">
     <div class="container site-header__inner">
       <a href="index.html" class="brand">
@@ -63,7 +64,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
     <!-- Hero -->
     <section class="hero">
       <div class="container hero__grid">
@@ -130,31 +131,32 @@
       </div>
     </section>
 
-    <!-- Four 2.5HD Formats & Export Targets -->
-    <section class="section formats-band" aria-label="Supported 2.5HD creative formats">
+    <!-- What is 2.5HD & Four Formats -->
+    <section class="section formats-band" id="what-is-25hd" aria-label="What is 2.5HD and supported creative formats">
       <div class="container">
         <div class="section-head">
           <div class="section-head__copy">
-            <div class="eyebrow eyebrow--gold">Built for Every 2.5HD Storyteller</div>
-            <h2 class="section-title">Skip 40 hours of shader setup. Ship in four formats.</h2>
+            <div class="eyebrow eyebrow--gold">What is 2.5HD?</div>
+            <h2 class="section-title">Crisp pixel art staged inside real-time lit 3D dioramas.</h2>
             <p class="section-lead">
-              Every project starts with real-time WebGL2 lighting, tilt-shift depth of field,
-              bloom, and normal-mapped pixel sprites turned on by default—exportable to playable
-              web, desktop, itch.io, YouTube, and vertical shorts.
+              <strong>2.5HD</strong> pairs nearest-neighbor 2D pixel sprites with elevated 3D tile
+              geometry, directional WebGL2 shadow maps, HDR bloom, volumetric fog, and tilt-shift
+              depth of field—configured out of the box so storytellers can ship games, visual
+              novels, animated films, and audio dramas without 40 hours of shader plumbing.
             </p>
           </div>
         </div>
 
-        <div class="compare-25hd" data-compare-stage style="--compare-pos: 56%">
+        <div class="compare-25hd" data-compare-stage style="--compare-pos: 50%">
           <div class="compare-25hd__viewport">
             <img
               src="assets/worlds/emberfall-haven.jpg"
-              alt="Lit 2.5HD diorama with dynamic WebGL2 lighting, bloom, and tilt-shift depth of field"
+              alt="Emberfall Haven lit 2.5HD diorama rendered in PixoSpritz Console with WebGL2 lighting, bloom, and tilt-shift depth of field"
               class="compare-25hd__img compare-25hd__img--after"
             />
             <div class="compare-25hd__before-clip" aria-hidden="true">
               <img
-                src="assets/worlds/emberfall-haven.jpg"
+                src="assets/showcase/real-studio-ide.jpg"
                 alt=""
                 class="compare-25hd__img compare-25hd__img--before"
               />
@@ -162,18 +164,18 @@
             <div class="compare-25hd__divider" aria-hidden="true">
               <span class="compare-25hd__handle">↔</span>
             </div>
-            <span class="compare-25hd__tag compare-25hd__tag--before">Flat 2D Pixels</span>
-            <span class="compare-25hd__tag compare-25hd__tag--after">Lit 2.5HD Diorama</span>
+            <span class="compare-25hd__tag compare-25hd__tag--before">PixoSpritz Studio</span>
+            <span class="compare-25hd__tag compare-25hd__tag--after">Lit 2.5HD Runtime</span>
           </div>
           <label class="compare-25hd__controls">
-            <span>Drag to compare flat 2D pixels vs. turnkey 2.5HD lighting</span>
+            <span>Drag to compare the Studio authoring workspace against the lit 2.5HD runtime</span>
             <input
               type="range"
               min="0"
               max="100"
-              value="56"
+              value="50"
               data-compare-slider
-              aria-label="Compare flat 2D pixels versus lit 2.5HD diorama"
+              aria-label="Compare PixoSpritz Studio authoring workspace versus lit 2.5HD runtime"
             />
           </label>
         </div>
@@ -373,7 +375,7 @@
             <span class="ecosystem-step__num">02 · Build</span>
             <h3>PixoSpritz Studio IDE</h3>
             <p>
-              Start from 8 validated genre templates, drop in free <code>.pxpack</code> kits, and
+              Start from 10 validated genre templates, drop in free <code>.pxpack</code> kits, and
               export one self-contained <code>.pxz</code> cartridge.
             </p>
             <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="text-link">Open Studio →</a>
@@ -618,9 +620,14 @@ emberfall-haven.pxz
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <a href="docs.html?topic=tutorials" class="btn btn-ghost btn-sm">All Creator Docs →</a>
-            <button type="button" class="btn btn-secondary btn-sm" id="subscribeDevlogBtn">
-              Get Devlog by Email
-            </button>
+            <a
+              href="https://github.com/ConflictingTheories/calliope-pixos/discussions"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary btn-sm"
+            >
+              Follow Devlog on GitHub →
+            </a>
           </div>
         </div>
 

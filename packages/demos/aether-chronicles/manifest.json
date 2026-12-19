@@ -22,7 +22,6 @@
     "tuxedo_cat"
   ],
   "models": [
-    "obelisk",
     "models/dungeon-column.obj",
     "models/dungeon-chest.obj",
     "models/dungeon-coin.obj",
@@ -54,7 +53,6 @@
     "models/machine_barrelLarge.obj",
     "models/machine_generator.obj",
     "models/monorail_trackSupport.obj",
-    "models/pipes.obj",
     "models/turret_single.obj"
   ],
   "textures": [

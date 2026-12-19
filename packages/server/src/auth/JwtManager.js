@@ -194,15 +194,21 @@ export class JwtManager {
    * @returns {string|null} Token or null
    */
   extractToken(request) {
-    // Check query params (for WebSocket)
-    const url = new URL(request.url, 'http://localhost');
-    const queryToken = url.searchParams.get('token');
-    if (queryToken) return queryToken;
-
-    // Check Authorization header
+    // Prefer Authorization header (never leak tokens in HTTP URLs)
     const authHeader = request.headers?.authorization;
     if (authHeader?.startsWith('Bearer ')) {
-      return authHeader.substring(7);
+      return authHeader.substring(7).trim();
+    }
+
+    // Allow query param only on WebSocket upgrade requests (browsers cannot set WS Authorization headers)
+    const isWsUpgrade =
+      String(request.headers?.upgrade || '').toLowerCase() === 'websocket' ||
+      !request.headers ||
+      Object.keys(request.headers).length === 0;
+    if (isWsUpgrade && request.url) {
+      const url = new URL(request.url, 'http://localhost');
+      const queryToken = url.searchParams.get('token');
+      if (queryToken) return queryToken;
     }
 
     return null;

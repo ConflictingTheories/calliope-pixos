@@ -15,6 +15,9 @@ import {
   stripThemePresetMeta,
 } from './hudThemes.js';
 import PanelOrnaments from './PanelOrnaments.jsx';
+import HudDialogueLayer from './HudDialogueLayer.jsx';
+import HudDeclarativeLayer from './HudDeclarativeLayer.jsx';
+import HudTouchControls from './HudTouchControls.jsx';
 import './TacticalHudOverlay.css';
 
 export {
@@ -907,347 +910,48 @@ export default function TacticalHudOverlay({
           <div className="pixos-hud-prompt">{activeHudState.interactionPrompt}</div>
         )}
 
-      {resolvedLayout.dialogue.enabled !== false && renderDialogue && activeMessage && (
-        <div
-          className="pixos-hud-dialogue pixos-themed-panel"
-          role="dialog"
-          aria-modal="true"
-          onMouseDown={e => e.stopPropagation()}
-          onPointerDown={e => e.stopPropagation()}
-          onClick={dismissMessage}
-        >
-          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
-          <div className="pixos-hud-dialogue-inner">
-            {resolvedLayout.dialogue.showPortrait !== false && portraitSrc && (
-              <div className="pixos-hud-dialogue-portrait-frame">
-                <img
-                  src={portraitSrc}
-                  alt={activeMessage.speaker || 'Portrait'}
-                  className="pixos-hud-dialogue-portrait"
-                />
-              </div>
-            )}
-            <div className="pixos-hud-dialogue-copy">
-              {activeMessage.speaker && (
-                <div className="pixos-hud-dialogue-speaker">{activeMessage.speaker}</div>
-              )}
-              <div className="pixos-hud-dialogue-text">{activeMessage.text}</div>
-              {resolvedLayout.dialogue.showContinueHint !== false && (
-                <div className="pixos-hud-dialogue-footer">
-                  {resolvedLayout.dialogue.continueText ||
-                    'Press Enter / Space or click to continue'}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <HudDialogueLayer
+        resolvedLayout={resolvedLayout}
+        cornerOrnament={resolvedTheme.cornerOrnament}
+        renderDialogue={renderDialogue}
+        activeMessage={activeMessage}
+        portraitSrc={portraitSrc}
+        dismissMessage={dismissMessage}
+        activeChoice={activeChoice}
+        choiceIndex={choiceIndex}
+        setChoiceIndex={setChoiceIndex}
+        selectChoice={selectChoice}
+        battleResults={battleResults}
+        dismissBattleResults={dismissBattleResults}
+        renderCursor={renderCursor}
+      />
 
-      {resolvedLayout.dialogue.enabled !== false && renderDialogue && activeChoice && (
-        <div
-          className="pixos-hud-dialogue pixos-themed-panel"
-          role="dialog"
-          aria-modal="true"
-          onMouseDown={e => e.stopPropagation()}
-          onPointerDown={e => e.stopPropagation()}
-        >
-          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
-          <div className="pixos-hud-dialogue-speaker">Choose an Action</div>
-          <div className="pixos-hud-dialogue-text">{activeChoice.prompt}</div>
-          <div className="pixos-hud-dialogue-choices">
-            {(activeChoice.options || []).map((opt, idx) => (
-              <button
-                key={`${opt}-${idx}`}
-                type="button"
-                className={`pixos-hud-dialogue-choice ${idx === choiceIndex ? 'selected' : ''}`}
-                onMouseEnter={() => setChoiceIndex(idx)}
-                onClick={() => selectChoice(idx)}
-              >
-                {idx === choiceIndex && (
-                  <span className="pixos-hud-action-cursor">{renderCursor()} </span>
-                )}
-                {opt}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {resolvedLayout.resultsCard.enabled !== false && battleResults && (
-        <div
-          className="pixos-hud-battle-results"
-          role="dialog"
-          aria-label="Summary"
-          onMouseDown={e => e.stopPropagation()}
-          onPointerDown={e => e.stopPropagation()}
-        >
-          <div
-            className={`pixos-hud-battle-card pixos-themed-panel ${
-              battleResults.victory === false ? 'is-defeat' : 'is-victory'
-            }`}
-          >
-            <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
-            <div className="pixos-hud-battle-badge">
-              {battleResults.badge || (battleResults.victory === false ? 'FAILED' : 'COMPLETE')}
-            </div>
-            <h3 className="pixos-hud-battle-title">
-              {battleResults.title || (battleResults.victory === false ? 'Failed' : 'Complete')}
-            </h3>
-            {battleResults.summary && (
-              <p className="pixos-hud-battle-summary">{battleResults.summary}</p>
-            )}
-            {Array.isArray(battleResults.rewards) && battleResults.rewards.length > 0 && (
-              <ul className="pixos-hud-battle-rewards">
-                {battleResults.rewards.map((r, i) => (
-                  <li key={i}>{r}</li>
-                ))}
-              </ul>
-            )}
-            <button type="button" className="pixos-hud-battle-btn" onClick={dismissBattleResults}>
-              Continue
-            </button>
-          </div>
-        </div>
-      )}
-
-      {declarativeUi.meters?.length > 0 && (
-        <div className="pixos-ui-meters">
-          {declarativeUi.meters.map(m => {
-            const pct = m.max > 0 ? Math.max(0, Math.min(100, (m.value / m.max) * 100)) : 0;
-            return (
-              <div key={m.id} className={`pixos-ui-meter pixos-themed-panel anchor-${m.anchor}`}>
-                <div className="pixos-ui-meter-header">
-                  <span>
-                    {m.icon ? `${m.icon} ` : ''}
-                    {m.label}
-                  </span>
-                  {m.showValue && (
-                    <span>
-                      {m.value}/{m.max}
-                    </span>
-                  )}
-                </div>
-                <div className="pixos-hud-bar-track">
-                  <div
-                    className="pixos-hud-bar-fill"
-                    style={{ width: `${pct}%`, background: m.color }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {declarativeUi.counters?.length > 0 && (
-        <div className="pixos-ui-counters">
-          {declarativeUi.counters.map(c => (
-            <div key={c.id} className={`pixos-ui-counter pixos-themed-panel anchor-${c.anchor}`}>
-              {c.icon && <span className="pixos-ui-counter-icon">{c.icon}</span>}
-              <span className="pixos-ui-counter-label">{c.label}</span>
-              <span
-                className="pixos-ui-counter-val"
-                style={c.color ? { color: c.color } : undefined}
-              >
-                {c.prefix}
-                {c.value}
-                {c.suffix}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {declarativeUi.panels?.length > 0 && (
-        <div className="pixos-ui-panels">
-          {declarativeUi.panels.map(p => (
-            <div
-              key={p.id}
-              className={`pixos-ui-panel pixos-themed-panel anchor-${p.anchor}`}
-              style={p.width ? { width: p.width } : undefined}
-            >
-              <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
-              {p.title && <div className="pixos-ui-panel-title">{p.title}</div>}
-              {p.body && <div className="pixos-ui-panel-body">{p.body}</div>}
-              {p.lines?.length > 0 && (
-                <ul className="pixos-ui-panel-lines">
-                  {p.lines.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {declarativeUi.menus?.map((menu, mIdx) => {
-        const isTopMenu = mIdx === declarativeUi.menus.length - 1;
-        return (
-          <div
-            key={menu.id}
-            className={`pixos-ui-menu pixos-ui-menu--${menu.layout} pixos-themed-panel`}
-            role="menu"
-            aria-label={menu.title || menu.id}
-            onMouseDown={e => e.stopPropagation()}
-            onPointerDown={e => e.stopPropagation()}
-            onClick={e => e.stopPropagation()}
-          >
-            <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
-            {menu.title && <div className="pixos-ui-menu-title">{menu.title}</div>}
-            <div
-              className="pixos-ui-menu-items"
-              style={
-                menu.layout === 'grid'
-                  ? { gridTemplateColumns: `repeat(${menu.columns || 2}, minmax(0, 1fr))` }
-                  : undefined
-              }
-            >
-              {menu.items.map((item, idx) => {
-                const isActive = isTopMenu && idx === declMenuIndex;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={item.disabled}
-                    className={`pixos-hud-action-btn ${isActive ? 'active' : ''}`}
-                    onMouseEnter={() => isTopMenu && setDeclMenuIndex(idx)}
-                    onClick={() => {
-                      getEngine()?.uiManager?.selectMenuItem(menu.id, idx);
-                    }}
-                  >
-                    <span>
-                      {item.icon ? `${item.icon} ` : ''}
-                      {item.label}
-                    </span>
-                    {isActive && <span className="pixos-hud-action-cursor">{renderCursor()}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-
-      {declarativeUi.toasts?.length > 0 && (
-        <div className="pixos-ui-toasts" role="status">
-          {declarativeUi.toasts.map(t => (
-            <div
-              key={t.id}
-              className={`pixos-ui-toast pixos-ui-toast--${t.kind} pixos-themed-panel`}
-            >
-              {t.title && <div className="pixos-ui-toast-title">{t.title}</div>}
-              <div className="pixos-ui-toast-msg">
-                {t.icon ? `${t.icon} ` : ''}
-                {t.message}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <HudDeclarativeLayer
+        declarativeUi={declarativeUi}
+        cornerOrnament={resolvedTheme.cornerOrnament}
+        declMenuIndex={declMenuIndex}
+        setDeclMenuIndex={setDeclMenuIndex}
+        getEngine={getEngine}
+        renderCursor={renderCursor}
+      />
 
       {(touchOverride ?? showTouchControls) && !isPreview && (
-        <div
-          className="pixos-hud-touch-controls"
-          role="group"
-          aria-label="Virtual gamepad controls"
-        >
-          <div className="pixos-touch-dpad" role="group" aria-label="Directional keypad">
-            {[
-              { action: 'move_up', label: '▲', aria: 'Move up', slot: 'up' },
-              { action: 'move_left', label: '◀', aria: 'Move left', slot: 'left' },
-              { action: 'move_right', label: '▶', aria: 'Move right', slot: 'right' },
-              { action: 'move_down', label: '▼', aria: 'Move down', slot: 'down' },
-            ].map(btn => {
-              const setPressed = pressed => {
-                setActiveVirtualKeys(prev =>
-                  prev[btn.action] === pressed ? prev : { ...prev, [btn.action]: pressed }
-                );
-                getEngine()?.inputManager?.setVirtualAction?.(btn.action, pressed);
-                if (pressed && renderDialogue && activeChoice) {
-                  const opts = activeChoice.options || [];
-                  if (btn.action === 'move_up') setChoiceIndex(i => Math.max(0, i - 1));
-                  if (btn.action === 'move_down')
-                    setChoiceIndex(i => Math.min(opts.length - 1, i + 1));
-                } else if (pressed && menuItems.length > 0) {
-                  if (btn.action === 'move_up')
-                    setMenuIndex(i => (i - 1 + menuItems.length) % menuItems.length);
-                  if (btn.action === 'move_down') setMenuIndex(i => (i + 1) % menuItems.length);
-                }
-              };
-              return (
-                <button
-                  key={btn.action}
-                  type="button"
-                  aria-label={btn.aria}
-                  aria-pressed={Boolean(activeVirtualKeys[btn.action])}
-                  className={`pixos-touch-btn pixos-touch-dpad-btn is-${btn.slot}${activeVirtualKeys[btn.action] ? ' is-pressed' : ''}`}
-                  onPointerDown={e => {
-                    e.preventDefault();
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    setPressed(true);
-                  }}
-                  onPointerUp={e => {
-                    e.preventDefault();
-                    setPressed(false);
-                  }}
-                  onPointerCancel={() => setPressed(false)}
-                  onLostPointerCapture={() => setPressed(false)}
-                >
-                  {btn.label}
-                </button>
-              );
-            })}
-            <div className="pixos-touch-dpad-center" aria-hidden="true" />
-          </div>
-
-          <div className="pixos-touch-actions" role="group" aria-label="Action buttons">
-            {[
-              { action: 'interact', label: 'A', aria: 'Interact or confirm', kind: 'primary' },
-              { action: 'clear_speech', label: 'B', aria: 'Back or cancel', kind: 'secondary' },
-              { action: 'menu', label: 'X', aria: 'Menu', kind: 'aux' },
-              { action: 'run', label: 'Y', aria: 'Run', kind: 'aux' },
-            ].map(btn => {
-              const setPressed = pressed => {
-                setActiveVirtualKeys(prev =>
-                  prev[btn.action] === pressed ? prev : { ...prev, [btn.action]: pressed }
-                );
-                getEngine()?.inputManager?.setVirtualAction?.(btn.action, pressed);
-                if (pressed && btn.action === 'interact') {
-                  if (renderDialogue && activeChoice) selectChoice(choiceIndex);
-                  else if (renderDialogue && activeMessage) dismissMessage();
-                  else if (menuItems.length > 0) selectMenuItem(menuItems[menuIndex]);
-                } else if (pressed && btn.action === 'clear_speech') {
-                  if (renderDialogue && activeChoice) selectChoice(0);
-                  else if (renderDialogue && activeMessage) dismissMessage();
-                  else if (menuItems.length > 0) selectMenuItem('__cancel__');
-                }
-              };
-              return (
-                <button
-                  key={btn.action}
-                  type="button"
-                  aria-label={btn.aria}
-                  aria-pressed={Boolean(activeVirtualKeys[btn.action])}
-                  className={`pixos-touch-btn pixos-touch-action-btn is-${btn.kind}${activeVirtualKeys[btn.action] ? ' is-pressed' : ''}`}
-                  onPointerDown={e => {
-                    e.preventDefault();
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    setPressed(true);
-                  }}
-                  onPointerUp={e => {
-                    e.preventDefault();
-                    setPressed(false);
-                  }}
-                  onPointerCancel={() => setPressed(false)}
-                  onLostPointerCapture={() => setPressed(false)}
-                >
-                  {btn.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <HudTouchControls
+          activeVirtualKeys={activeVirtualKeys}
+          setActiveVirtualKeys={setActiveVirtualKeys}
+          getEngine={getEngine}
+          renderDialogue={renderDialogue}
+          activeChoice={activeChoice}
+          activeMessage={activeMessage}
+          choiceIndex={choiceIndex}
+          setChoiceIndex={setChoiceIndex}
+          menuItems={menuItems}
+          menuIndex={menuIndex}
+          setMenuIndex={setMenuIndex}
+          selectChoice={selectChoice}
+          dismissMessage={dismissMessage}
+          selectMenuItem={selectMenuItem}
+        />
       )}
 
       {resolvedLayout.controlsHint.enabled !== false &&

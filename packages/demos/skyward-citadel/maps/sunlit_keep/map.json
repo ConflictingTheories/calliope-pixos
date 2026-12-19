@@ -113,7 +113,7 @@
     },
     {
       "id": "craft_tower_nw",
-      "type": "tower-square-build-a",
+      "type": "castle-tower-hexagon-roof",
       "pos": [1.6, 1.6, 1.0],
       "scale": [1.2, 1.2, 1.2],
       "blocking": false,

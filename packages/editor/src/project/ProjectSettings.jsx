@@ -127,6 +127,7 @@ export default function ProjectSettings({
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [section, setSection] = useState(initialSection || 'general');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   useEffect(() => {
     if (initialSection) setSection(initialSection);
@@ -134,7 +135,17 @@ export default function ProjectSettings({
 
   useEffect(() => {
     setValues({ ...(manifest || {}) });
+    setConfirmDiscard(false);
   }, [manifest]);
+
+  const isDirty = JSON.stringify(values) !== JSON.stringify(manifest || {});
+  const handleRequestClose = () => {
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose?.();
+  };
 
   const validateField = (key, value) => {
     const def = FIELD_DEFS.find(f => f.key === key);
@@ -312,7 +323,7 @@ export default function ProjectSettings({
   return (
     <Modal
       title="Project Settings"
-      onClose={onClose}
+      onClose={handleRequestClose}
       wide
       beforeBody={
         <div className="project-settings__tabs">
@@ -335,26 +346,49 @@ export default function ProjectSettings({
         </div>
       }
       footer={
-        <>
-          {onOpenHudStudio && (
-            <Button
-              variant="secondary"
-              className="project-settings__hud-btn"
-              onClick={() => {
-                onClose?.();
-                onOpenHudStudio();
+        confirmDiscard ? (
+          <>
+            <span
+              style={{
+                marginRight: 'auto',
+                fontSize: '13px',
+                color: 'var(--color-text-secondary)',
               }}
             >
-              Open HUD &amp; UI Theme Studio
+              Discard unsaved project settings?
+            </span>
+            <Button variant="secondary" onClick={() => setConfirmDiscard(false)}>
+              Keep editing
             </Button>
-          )}
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSave}>
-            Save
-          </Button>
-        </>
+            <Button variant="danger" onClick={onClose}>
+              Discard changes
+            </Button>
+            <Button variant="primary" onClick={handleSave}>
+              Save &amp; close
+            </Button>
+          </>
+        ) : (
+          <>
+            {onOpenHudStudio && (
+              <Button
+                variant="secondary"
+                className="project-settings__hud-btn"
+                onClick={() => {
+                  onClose?.();
+                  onOpenHudStudio();
+                }}
+              >
+                Open HUD &amp; UI Theme Studio
+              </Button>
+            )}
+            <Button variant="secondary" onClick={handleRequestClose}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleSave}>
+              Save
+            </Button>
+          </>
+        )
       }
     >
       {section === 'general' && (

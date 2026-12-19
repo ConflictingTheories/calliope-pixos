@@ -206,18 +206,35 @@ export async function handleStripeWebhook({ request, env }) {
   }
 
   const now = new Date().toISOString();
-  await env.DB.prepare('INSERT INTO stripe_events (id, event_type, processed_at) VALUES (?, ?, ?)')
-    .bind(event.id, event.type, now)
-    .run();
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data?.object || {};
+    if (
+      session.payment_status !== undefined &&
+      session.payment_status !== 'paid' &&
+      session.payment_status !== 'no_payment_required'
+    ) {
+      return {
+        status: 200,
+        body: { ok: true, ignored: true, reason: `payment_status=${session.payment_status}` },
+      };
+    }
     const orderId = session.metadata?.order_id || session.client_reference_id;
     if (orderId) {
       const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1')
         .bind(orderId)
         .first();
       if (order && canTransition(ORDER_TRANSITIONS, order.status, 'paid')) {
+        if (
+          typeof session.amount_total === 'number' &&
+          Number(order.total_cents) > 0 &&
+          session.amount_total !== Number(order.total_cents)
+        ) {
+          return {
+            status: 400,
+            body: { error: 'Stripe payment amount does not match order total.' },
+          };
+        }
         const items = JSON.parse(order.items_json || '[]');
         await env.DB.prepare(
           `UPDATE orders SET status = 'fulfilled', stripe_payment_intent = ?, customer_email = COALESCE(NULLIF(?, ''), customer_email), updated_at = ?
@@ -264,9 +281,25 @@ export async function handleStripeWebhook({ request, env }) {
         await env.DB.prepare("UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ?")
           .bind(now, order.id)
           .run();
+        // Reverse pending creator payouts and revoke download tokens for the refunded order
+        await env.DB.prepare(
+          "UPDATE creator_payouts SET status = 'reversed', updated_at = ? WHERE order_id = ? AND status != 'paid'"
+        )
+          .bind(now, order.id)
+          .run();
+        await env.DB.prepare('UPDATE download_tokens SET max_downloads = 0 WHERE order_id = ?')
+          .bind(order.id)
+          .run();
       }
     }
   }
+
+  // Record idempotency marker only after fulfillment/refund completes so failures remain retryable
+  await env.DB.prepare(
+    'INSERT INTO stripe_events (id, event_type, processed_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING'
+  )
+    .bind(event.id, event.type, now)
+    .run();
 
   return { status: 200, body: { ok: true, eventId: event.id, type: event.type } };
 }
@@ -338,11 +371,18 @@ export async function redeemDownloadToken({ env, token }) {
     });
   }
 
-  await env.DB.prepare(
-    'UPDATE download_tokens SET download_count = download_count + 1 WHERE token = ?'
+  // Atomically claim a download slot so concurrent requests cannot exceed max_downloads
+  const claim = await env.DB.prepare(
+    'UPDATE download_tokens SET download_count = download_count + 1 WHERE token = ? AND download_count < max_downloads'
   )
     .bind(token)
     .run();
+  if (claim?.meta && typeof claim.meta.changes === 'number' && claim.meta.changes === 0) {
+    return new Response(JSON.stringify({ error: 'Download limit reached for this token.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  }
 
   const filename = row.r2_key.split('/').pop() || `${row.item_id}.pxz`;
   return new Response(obj.body, {

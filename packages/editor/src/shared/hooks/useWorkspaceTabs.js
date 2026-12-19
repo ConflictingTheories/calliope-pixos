@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { revokePreviewUrl } from '../blobUrls.js';
 import { TOOLS, resolveToolForFile } from '../../shell/toolRegistry.js';
-import { ALL_WORKSPACE_TOOL_IDS, getPerspectiveForTool } from '../../shell/perspectives.js';
+import { ALL_WORKSPACE_TOOL_IDS } from '../../shell/perspectives.js';
 import { commands } from '../../shell/commands/commands.js';
 
 /**
@@ -21,9 +21,6 @@ export function useWorkspaceTabs({
   const [activeTabId, setActiveTabId] = useState(null);
   const [pendingCloseTab, setPendingCloseTab] = useState(null);
   const [activeTool, setActiveTool] = useState('map-editor');
-  const [perspective, setPerspective] = useState(
-    () => getPerspectiveForTool('map-editor') || 'world'
-  );
   const [assetsOpen, setAssetsOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth > 900
   );
@@ -47,11 +44,6 @@ export function useWorkspaceTabs({
   useEffect(() => {
     activeTabIdRef.current = activeTabId;
   }, [activeTabId]);
-
-  useEffect(() => {
-    const next = getPerspectiveForTool(activeTool);
-    if (next) setPerspective(next);
-  }, [activeTool]);
 
   useEffect(() => {
     const wide = typeof window === 'undefined' || window.innerWidth > 900;
@@ -191,8 +183,6 @@ export function useWorkspaceTabs({
     setPendingCloseTab,
     activeTool,
     setActiveTool,
-    perspective,
-    setPerspective,
     assetsOpen,
     setAssetsOpen,
     recentAssets,

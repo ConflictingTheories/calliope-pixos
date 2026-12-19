@@ -3,6 +3,8 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { createMenuPointerListeners } from '@Engine/core/hud/menuInput.js';
+
 export default {
   /**
    * Initialize Dialogue Object.
@@ -88,100 +90,7 @@ export default {
    * @returns {Record<string, any>}
    */
   hookListener: function () {
-    /**
-     * Normalize event to extract touches array.
-     * Works with mouse events, touch events, and pre-processed events from WebGLView.
-     */
-    const normalizeTouches = e => {
-      // Pre-computed canvas coordinates from WebGLView
-      if (e.canvasX !== undefined && e.canvasY !== undefined) {
-        return [{ x: e.canvasX, y: e.canvasY, identifier: 'normalized' }];
-      }
-
-      // Helper to convert clientX/Y to canvas coordinates
-      const convertToCanvasCoordinates = (clientX, clientY) => {
-        const canvas = this.engine.canvas;
-        if (!canvas) return { x: clientX, y: clientY };
-
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-
-        return {
-          x: (clientX - rect.left) * scaleX,
-          y: (clientY - rect.top) * scaleY,
-        };
-      };
-
-      // Touch events
-      if (e.touches && e.touches.length > 0) {
-        return Array.from(e.touches).map(t => {
-          const coords = convertToCanvasCoordinates(t.clientX, t.clientY);
-          return { x: coords.x, y: coords.y, identifier: t.identifier };
-        });
-      }
-      // Touch end uses changedTouches
-      if (e.changedTouches && e.changedTouches.length > 0) {
-        return Array.from(e.changedTouches).map(t => {
-          const coords = convertToCanvasCoordinates(t.clientX, t.clientY);
-          return { x: coords.x, y: coords.y, identifier: t.identifier };
-        });
-      }
-      // Mouse events
-      if (e.clientX !== undefined && e.clientY !== undefined) {
-        const coords = convertToCanvasCoordinates(e.clientX, e.clientY);
-        return [{ x: coords.x, y: coords.y, identifier: 'mouse' }];
-      }
-      // Already normalized (legacy format)
-      if (e.touches) {
-        return e.touches;
-      }
-      return [];
-    };
-
-    let touchstart = e => {
-      const touches = normalizeTouches(e);
-      this.isTouched = true;
-      this.touches = touches;
-      if (this.isTouched && this.touches.length > 0 && this.lastKey + 100 < performance.now()) {
-        let x = this.touches[0].x;
-        let y = this.touches[0].y;
-        let self = this;
-        self.activeMenus
-          .filter(key => {
-            let w = self.menuDict[key];
-            if (x < w.x + w.w && x > w.x && y < w.y + w.h && y > w.y) {
-              return true;
-            }
-            return false;
-          })
-          .map(key => {
-            let w = self.menuDict[key];
-            if (w.trigger) w.trigger(this);
-            if (w.children) {
-              self.activeMenus = w.children;
-            }
-          });
-      }
-    };
-    let touchmove = e => {
-      this.touches = normalizeTouches(e);
-    };
-    let touchend = e => {
-      this.isTouched = false;
-      this.touches = normalizeTouches(e);
-    };
-    let mousemove = touchmove;
-    let mousedown = touchstart;
-    let mouseup = touchend;
-    return {
-      touchstart,
-      touchmove,
-      touchend,
-      mousedown,
-      mousemove,
-      mouseup,
-    };
+    return createMenuPointerListeners(this);
   },
   /**
    * Handle Keyboard & Mouse & Touch.

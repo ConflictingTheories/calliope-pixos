@@ -1,0 +1,193 @@
+{
+  "categories": [
+    {
+      "id": "beginner",
+      "name": "Beginner",
+      "icon": "🌱",
+      "description": "Great starting points for learning PixoSpritz"
+    },
+    {
+      "id": "intermediate",
+      "name": "Intermediate",
+      "icon": "⚡",
+      "description": "Multi-system demos and arcade prototypes"
+    },
+    {
+      "id": "advanced",
+      "name": "Advanced",
+      "icon": "🔥",
+      "description": "Full tactical RPG & engine showcases"
+    }
+  ],
+  "templates": [
+    {
+      "id": "hello-world",
+      "name": "Hello, World!",
+      "description": "A cozy 16-bit village plaza to walk around, explore water tiles, and greet your guide.",
+      "difficulty": "beginner",
+      "icon": "👋",
+      "tags": ["beginner", "tutorial", "starter"],
+      "tierOrder": 1,
+      "learningGoals": [
+        "Navigate the World perspective",
+        "Edit a map and NPC trigger",
+        "Playtest live with Ctrl+T"
+      ],
+      "genre": "Interactive Diorama",
+      "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"],
+      "category": "beginner",
+      "formatMode": "game"
+    },
+    {
+      "id": "blank",
+      "name": "Starter Courtyard",
+      "description": "A ready-to-run 2.5D courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
+      "difficulty": "beginner",
+      "icon": "📄",
+      "tags": ["beginner", "blank", "starter"],
+      "tierOrder": 2,
+      "learningGoals": [
+        "Connect two zones with portals",
+        "Author an opening SpritzCut (.pxc) cutscene",
+        "Configure HUD & save slots"
+      ],
+      "genre": "Top-Down Adventure",
+      "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"],
+      "category": "beginner",
+      "formatMode": "game"
+    },
+    {
+      "id": "dialogue-sequence",
+      "name": "Dialog Sequence",
+      "description": "Branching NPC conversations with 16-bit portraits, warm lantern lighting, and SpritzCut cutscenes.",
+      "difficulty": "beginner",
+      "icon": "💬",
+      "tags": ["beginner", "dialogue", "cutscene"],
+      "tierOrder": 3,
+      "learningGoals": [
+        "Direct branching @choice dialogue",
+        "Stage portraits and @camera framing",
+        "Track story flags in StateRegistry"
+      ],
+      "genre": "Visual Novel / Narrative",
+      "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"],
+      "category": "beginner",
+      "formatMode": "visual-novel"
+    },
+    {
+      "id": "pixel-art-challenge",
+      "name": "Pixel Art Challenge",
+      "description": "Studio gallery showcasing 16-bit 4-directional sprite animations and custom marble tilesets.",
+      "difficulty": "intermediate",
+      "icon": "🎨",
+      "tags": ["intermediate", "pixel-art", "sprites"],
+      "tierOrder": 4,
+      "learningGoals": [
+        "Slice custom pixel tilesets & 3D blocks",
+        "Tune dynamic lighting, bloom & vignette",
+        "Layer ambient particle emitters"
+      ],
+      "genre": "Arcade Puzzle",
+      "teaches": ["Custom Pixel VFX", "Timer & Score HUD", "Tile Interactions"],
+      "category": "intermediate",
+      "formatMode": "game"
+    },
+    {
+      "id": "space-shooter",
+      "name": "Space Shooter",
+      "description": "Retro-futuristic orbital flight deck with 16-bit starfighter sprites and arcade scripts.",
+      "difficulty": "intermediate",
+      "icon": "🚀",
+      "tags": ["intermediate", "arcade", "action"],
+      "tierOrder": 5,
+      "learningGoals": [
+        "Build a custom Arcade game mode",
+        "Manage projectiles, waves & hit VFX",
+        "Drive live score counters via pixos.ui"
+      ],
+      "genre": "Sci-Fi Arcade",
+      "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],
+      "category": "intermediate",
+      "formatMode": "game"
+    },
+    {
+      "id": "action-platformer",
+      "name": "Action Platformer",
+      "icon": "🏃",
+      "difficulty": "intermediate",
+      "description": "2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
+      "tierOrder": 6,
+      "learningGoals": [
+        "Script 2.5D jump & gravity physics",
+        "Build multi-elevation terrain ledges",
+        "Wire collectible VFX & custom HUD"
+      ],
+      "genre": "2.5HD Action-Platformer",
+      "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"],
+      "category": "intermediate",
+      "formatMode": "game",
+      "tags": ["intermediate", "platformer", "action", "physics", "2.5hd"]
+    },
+    {
+      "id": "tactical-grid-rpg",
+      "name": "Tactical Grid RPG",
+      "description": "Isometric tactical RPG arena with 16-bit unit sprites, Geo Panels, elevation pillars, and battle scripts.",
+      "difficulty": "advanced",
+      "icon": "⚔️",
+      "tags": ["tactics", "rpg", "Tactical", "tile-effects"],
+      "tierOrder": 7,
+      "learningGoals": [
+        "Orchestrate turn-based tactical combat",
+        "Chain Geo Panel bonuses & skill VFX",
+        "Link RPG Database classes, skills & characters"
+      ],
+      "genre": "Tactical Strategy RPG",
+      "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
+      "category": "advanced",
+      "formatMode": "game"
+    },
+    {
+      "id": "multiplayer-plaza",
+      "name": "Multiplayer Social Plaza",
+      "description": "A shared-world multiplayer plaza configured with WebSocket relay sync, BYOC .pxa portable avatars, and unlockable trophies.",
+      "difficulty": "advanced",
+      "icon": "👋",
+      "tags": ["multiplayer", "byoc", "trophies", "social", "network"],
+      "tierOrder": 1,
+      "learningGoals": [
+        "Navigate the World perspective",
+        "Edit a map and NPC trigger",
+        "Playtest live with Ctrl+T"
+      ],
+      "title": "Multiplayer Social Plaza",
+      "category": "advanced",
+      "genre": "Multiplayer Social & Arena",
+      "teaches": ["WebSocket Zone Sync", "Shared Beacons & Emotes", "Co-op & Duel Modes"],
+      "formatMode": "game"
+    },
+    {
+      "id": "cinema-short",
+      "name": "2.5HD Cinema Short",
+      "icon": "🎬",
+      "difficulty": "beginner",
+      "description": "Lantern-lit 2.5HD film stage with SpritzCut 2.0 live camera rails, dual key/rim lights, pixel VFX cues, and 16:9 / 9:16 capture framing.",
+      "genre": "Animated Film / Machinima",
+      "formatMode": "cinema",
+      "category": "beginner",
+      "teaches": ["Live Camera Rails", "Atmospheric Fog & Bloom", "16:9 / 9:16 Video Export"],
+      "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"]
+    },
+    {
+      "id": "animated-podcast",
+      "name": "2.5HD Animated Podcast",
+      "icon": "🎙️",
+      "difficulty": "beginner",
+      "description": "Warm two-host 2.5HD diorama booth with speaker camera cuts, @subtitle captions, and ready-to-export 9:16 / 16:9 podcast episode framing.",
+      "genre": "Animated Podcast / Audio Drama",
+      "formatMode": "podcast",
+      "category": "beginner",
+      "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
+      "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"]
+    }
+  ]
+}
