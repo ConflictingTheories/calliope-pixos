@@ -71,18 +71,23 @@ export {
 };
 
 /**
- * Create a crisp pixel-art WebGL texture from an HTMLImageElement / ImageBitmap.
+ * Create a WebGL texture from an HTMLImageElement / ImageBitmap.
+ * Defaults to crisp pixel-art NEAREST filtering; callers can override filters or flipY.
  * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
  * @param {TexImageSource} image
+ * @param {{ minFilter?: number, magFilter?: number, wrapS?: number, wrapT?: number, flipY?: boolean }} [options]
  * @returns {WebGLTexture}
  */
-export function createViewportTextureFromImage(gl, image) {
+export function createViewportTextureFromImage(gl, image, options = {}) {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  if (typeof options.flipY === 'boolean') {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, options.flipY);
+  }
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, options.wrapS ?? gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, options.wrapT ?? gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, options.minFilter ?? gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, options.magFilter ?? gl.NEAREST);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   return texture;
 }

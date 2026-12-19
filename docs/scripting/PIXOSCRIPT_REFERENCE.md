@@ -165,6 +165,7 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 | `pixos.add_reverb_zone(id: string, cfg: table)`                                              | Registers a 3D spatial reverb zone (`{ pos, radius, preset, wet }`).    |
 | `pixos.clear_reverb_zones()`                                                                 | Clears all registered spatial reverb zones.                             |
 | `pixos.play_footstep(surface?: string, opts?: table)`                                        | Plays a randomized surface-aware footstep SFX with pitch variation.     |
+| `pixos.get_audio_amplitude(channel?: string)`                                                | Returns normalized RMS amplitude `[0..1]` for a mixer channel (`master`, `dialogue`, `music`, `sfx`, `ambient`). |
 | `pixos.play_spatial_sfx(src: string, pos: table, opts?: table)`                              | Plays a 3D positioned spatial sound effect at a world position.         |
 | `pixos.set_reverb(presetOrAmount: string                                                     | number, wet?: number)`                                                  | Applies a named reverb preset (`cavern`, `hall`, `room`, etc.) or mix. |
 | `pixos.set_volume(level: number)`                                                            | Sets the master volume.                                                 |

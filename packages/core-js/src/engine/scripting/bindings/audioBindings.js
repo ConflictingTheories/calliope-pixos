@@ -127,5 +127,10 @@ export function createAudioBindings({ engine, toPlainVal }) {
       if (!audio || typeof audio.playFootstep !== 'function') return null;
       return audio.playFootstep(String(surface || 'default'), toPlainVal(optsTbl) || {});
     },
+    get_audio_amplitude: (channel = 'master') => {
+      const audio = engine.audioSystem;
+      if (!audio || typeof audio.getChannelAmplitude !== 'function') return 0;
+      return audio.getChannelAmplitude(String(channel || 'master'));
+    },
   };
 }

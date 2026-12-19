@@ -7,18 +7,48 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEmailTransport } from './emailTransport.js';
+import {
+  openEcosystemSqlite,
+  runSqliteTransaction,
+  hydrateSqliteMap,
+  checkpointSqliteWal,
+  backupSqliteDatabase,
+} from './ecosystemSqlite.js';
+import {
+  buildCloudSaveKey,
+  putCloudSaveOp,
+  listCloudSavesOp,
+  getCloudSaveOp,
+  deleteCloudSaveOp,
+  buildMemoryCardKey,
+  putMemoryCardOp,
+  listMemoryCardsOp,
+  getMemoryCardOp,
+  deleteMemoryCardOp,
+  getDailyChallengeOp,
+  submitChallengeRunOp,
+} from './playerDataOps.js';
+import {
+  checkoutOp,
+  createPendingStripeOrderOp,
+  fulfillOrderOp,
+  revokeOrderOp,
+  expireOrderOp,
+  findOrderByStripeRefOp,
+  resolveDownloadTokenOp,
+  updateListingOp,
+  deleteListingOp,
+  refreshDownloadTokenOp,
+} from './commerceOps.js';
 import {
   hashPassword,
   verifyPassword,
   hashPasswordAsync,
   verifyPasswordAsync,
 } from './passwordHash.js';
-
-const require = createRequire(import.meta.url);
 
 /**
  * @param {number} statusCode - Status code.
@@ -108,101 +138,22 @@ export class EcosystemStore {
    * Initializes sqlite.
    */
   _initSqlite() {
-    const { DatabaseSync } = require('node:sqlite');
-    if (this.filePath !== ':memory:') {
-      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    }
-    this._db = new DatabaseSync(this.filePath);
-    if (this.filePath !== ':memory:') {
-      this._db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
-    }
-    this._db.exec(`
-      PRAGMA user_version = 1;
-      CREATE TABLE IF NOT EXISTS users (
-        id TEXT PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS catalog (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS orders (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS download_tokens (
-        token TEXT PRIMARY KEY,
-        order_id TEXT NOT NULL,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS universes (
-        id TEXT PRIMARY KEY,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS cloud_saves (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        game_id TEXT NOT NULL,
-        slot_id TEXT NOT NULL,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS memory_cards (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        card_id TEXT NOT NULL,
-        data TEXT NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS challenge_runs (
-        id TEXT PRIMARY KEY,
-        challenge_id TEXT NOT NULL,
-        user_id TEXT NOT NULL,
-        data TEXT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS idx_cloud_saves_user_game ON cloud_saves(user_id, game_id);
-      CREATE INDEX IF NOT EXISTS idx_memory_cards_user ON memory_cards(user_id);
-      CREATE INDEX IF NOT EXISTS idx_challenge_runs_challenge ON challenge_runs(challenge_id);
-      CREATE INDEX IF NOT EXISTS idx_download_tokens_order ON download_tokens(order_id);
-    `);
+    this._db = openEcosystemSqlite(this.filePath);
 
     const loadRows = table => this._db.prepare(`SELECT data FROM ${table}`).all();
-    const dbUsers = loadRows('users');
-    const dbCatalog = loadRows('catalog');
-    const dbOrders = loadRows('orders');
-    const dbTokens = loadRows('download_tokens');
-    const dbUniverses = loadRows('universes');
-    const dbCloudSaves = loadRows('cloud_saves');
-    const dbMemoryCards = loadRows('memory_cards');
-    const dbChallengeRuns = loadRows('challenge_runs');
-
-    const hydrateTable = (rows, targetMap, keyField, tableName, transform = null) => {
-      for (const row of rows) {
-        try {
-          const parsed = JSON.parse(row.data);
-          if (parsed && parsed[keyField]) {
-            targetMap.set(parsed[keyField], transform ? transform(parsed) : parsed);
-          }
-        } catch (err) {
-          console.warn(
-            `[EcosystemStore] Skipping corrupt SQLite row in ${tableName}:`,
-            err.message
-          );
-        }
-      }
-    };
-    hydrateTable(dbUsers, this.users, 'id', 'users');
-    hydrateTable(dbCatalog, this.catalog, 'id', 'catalog');
-    hydrateTable(dbOrders, this.orders, 'id', 'orders');
-    hydrateTable(dbTokens, this.downloadTokens, 'token', 'download_tokens');
-    hydrateTable(dbUniverses, this.universes, 'id', 'universes');
-    hydrateTable(dbCloudSaves, this.cloudSaves, 'id', 'cloud_saves');
+    hydrateSqliteMap(loadRows('users'), this.users, 'id', 'users');
+    hydrateSqliteMap(loadRows('catalog'), this.catalog, 'id', 'catalog');
+    hydrateSqliteMap(loadRows('orders'), this.orders, 'id', 'orders');
+    hydrateSqliteMap(loadRows('download_tokens'), this.downloadTokens, 'token', 'download_tokens');
+    hydrateSqliteMap(loadRows('universes'), this.universes, 'id', 'universes');
+    hydrateSqliteMap(loadRows('cloud_saves'), this.cloudSaves, 'id', 'cloud_saves');
     // Keep binary .pxa payloads on disk in SQLite; only hydrate lightweight metadata in RAM
-    hydrateTable(dbMemoryCards, this.memoryCards, 'id', 'memory_cards', rec => {
+    hydrateSqliteMap(loadRows('memory_cards'), this.memoryCards, 'id', 'memory_cards', rec => {
       const meta = { ...rec };
       delete meta.dataBase64;
       return meta;
     });
-    hydrateTable(dbChallengeRuns, this.challengeRuns, 'id', 'challenge_runs');
+    hydrateSqliteMap(loadRows('challenge_runs'), this.challengeRuns, 'id', 'challenge_runs');
 
     // Ensure seeded defaults are persisted on first boot
     this._runSqliteTransaction(() => {
@@ -228,20 +179,7 @@ export class EcosystemStore {
    * @param {Function} fn - Fn.
    */
   _runSqliteTransaction(fn) {
-    if (!this._db) return fn();
-    this._db.exec('BEGIN');
-    try {
-      const res = fn();
-      this._db.exec('COMMIT');
-      return res;
-    } catch (err) {
-      try {
-        this._db.exec('ROLLBACK');
-      } catch {
-        // ignore rollback error
-      }
-      throw err;
-    }
+    return runSqliteTransaction(this._db, fn);
   }
 
   /**
@@ -792,510 +730,44 @@ export class EcosystemStore {
     return listing;
   }
 
-  /**
-   * @param {{ itemIds?: Array, mode?: string, userId?: string, guestEmail?: string }} options - Options object.
-   * @returns {Record<string, any>}
-   */
-  checkout({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
-    const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
-    if (uniqueIds.length === 0) {
-      throw httpError(400, 'At least one store item is required for checkout.');
-    }
-    const items = uniqueIds.map(id => {
-      const item = this.catalog.get(id);
-      if (!item) throw httpError(404, `Catalog item not found: ${id}`);
-      return item;
-    });
-
-    const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
-    if (totalCents > 0) {
-      throw httpError(403, 'Paid items must be purchased via Stripe Checkout.');
-    }
-
-    const isAccount = mode === 'account' && userId && this.users.has(userId);
-    const cleanGuestEmail = String(guestEmail || '')
-      .trim()
-      .toLowerCase();
-    if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
-      throw httpError(
-        400,
-        'Guest checkout requires a valid email address for receipt & download links.'
-      );
-    }
-
-    const user = isAccount ? this.users.get(userId) : null;
-    const recipientEmail = isAccount ? user.email : cleanGuestEmail;
-    const orderId = `ord-${crypto.randomUUID().slice(0, 10)}`;
-    const now = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-
-    const mintedTokens = [];
-    const downloadLinks = items.map(item => {
-      const token = `dl_${crypto.randomBytes(12).toString('hex')}`;
-      const tokenRecord = {
-        token,
-        orderId,
-        itemId: item.id,
-        title: item.title,
-        format: item.format,
-        downloadPath: item.downloadPath,
-        ownerUserId: isAccount ? user.id : null,
-        recipientEmail,
-        downloadsUsed: 0,
-        revoked: false,
-        expiresAt,
-        createdAt: now,
-      };
-      this.downloadTokens.set(token, tokenRecord);
-      mintedTokens.push(tokenRecord);
-      return {
-        itemId: item.id,
-        title: item.title,
-        format: item.format,
-        token,
-        expiresAt,
-        url: `/api/downloads/${token}`,
-      };
-    });
-
-    if (isAccount) {
-      const owned = new Set(user.purchasedItemIds || []);
-      for (const item of items) owned.add(item.id);
-      user.purchasedItemIds = [...owned];
-    }
-
-    const receipt = {
-      receiptId: `rcpt-${orderId.slice(4)}`,
-      to: recipientEmail,
-      subject: `Your PixoSpritz Receipt & Download Links (${orderId})`,
-      sentAt: null,
-      deliveryStatus: 'dev-logged',
-      deliveryMode: isAccount ? 'account-and-email' : 'guest-email',
-      totalCents,
-      downloadLinks,
-      previewText: `Thank you for supporting PixoSpritz creators! Order ${orderId} includes ${items.map(i => i.title).join(', ')}.`,
-    };
-
-    const order = {
-      id: orderId,
-      status: 'paid',
-      mode: isAccount ? 'account' : 'guest',
-      userId: isAccount ? user.id : null,
-      email: recipientEmail,
-      items: items.map(i => ({
-        id: i.id,
-        type: i.type,
-        title: i.title,
-        priceCents: i.priceCents,
-        format: i.format,
-      })),
-      totalCents,
-      downloadLinks,
-      receipt,
-      createdAt: now,
-    };
-
-    this.orders.set(orderId, order);
-    this._dispatchReceiptEmail(receipt, order);
-    if (this._db) {
-      this._runSqliteTransaction(() => {
-        this._upsertSqliteOrder(order);
-        for (const tok of mintedTokens) this._upsertSqliteToken(tok);
-        if (user) this._upsertSqliteUser(user);
-      });
-    } else {
-      this._persist();
-    }
-    return order;
+  checkout(opts) {
+    return checkoutOp(this, opts);
   }
 
-  /**
-   * Creates a pending order for paid Stripe Checkout items. Entitlements and
-   * download tokens are ONLY minted once `fulfillOrder()` is called from a
-   * verified Stripe webhook.
-   * @param {{ itemIds?: Array, mode?: string, userId?: string, guestEmail?: string }} options - Options object.
-   * @returns {{ order: Record<string, any>, items: any }}
-   */
-  createPendingStripeOrder({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
-    const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
-    if (uniqueIds.length === 0) {
-      throw httpError(400, 'At least one store item is required for checkout.');
-    }
-    const items = uniqueIds.map(id => {
-      const item = this.catalog.get(id);
-      if (!item) throw httpError(404, `Catalog item not found: ${id}`);
-      return item;
-    });
-    const isAccount = mode === 'account' && userId && this.users.has(userId);
-    const user = isAccount ? this.users.get(userId) : null;
-    const cleanGuestEmail = String(guestEmail || '')
-      .trim()
-      .toLowerCase();
-    if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
-      throw httpError(
-        400,
-        'A valid email address is required for your receipt and download links.'
-      );
-    }
-    const recipientEmail = isAccount ? user.email : cleanGuestEmail;
-    const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
-    const orderId = `ord-${crypto.randomUUID().slice(0, 10)}`;
-    const now = new Date().toISOString();
-    const order = {
-      id: orderId,
-      status: totalCents > 0 ? 'pending_payment' : 'paid',
-      paymentProvider: totalCents > 0 ? 'stripe' : 'free',
-      stripeSessionId: null,
-      mode: isAccount ? 'account' : 'guest',
-      userId: isAccount ? user.id : null,
-      email: recipientEmail,
-      items: items.map(i => ({
-        id: i.id,
-        type: i.type,
-        title: i.title,
-        priceCents: i.priceCents,
-        format: i.format,
-      })),
-      totalCents,
-      downloadLinks: [],
-      receipt: null,
-      createdAt: now,
-    };
-    this.orders.set(orderId, order);
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteOrder(order));
-    } else {
-      this._persist();
-    }
-    return { order, items };
+  createPendingStripeOrder(opts) {
+    return createPendingStripeOrderOp(this, opts);
   }
 
-  /**
-   * Marks a pending Stripe order as paid (idempotent) and issues signed
-   * 24-hour download tokens + account entitlements.
-   * @param {string} orderId - Order ID.
-   * @param {Object} [stripeMeta] - Stripe meta.
-   * @returns {Record<string, any>|null}
-   */
   fulfillOrder(orderId, stripeMeta = {}) {
-    const order = this.orders.get(orderId);
-    if (!order) return null;
-    if (order.status === 'paid' && order.downloadLinks?.length > 0) {
-      return order;
-    }
-    const now = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const mintedTokens = [];
-    const downloadLinks = order.items.map(line => {
-      const catalogItem = this.catalog.get(line.id);
-      const token = `dl_${crypto.randomBytes(16).toString('hex')}`;
-      const tokenRecord = {
-        token,
-        orderId: order.id,
-        itemId: line.id,
-        title: line.title,
-        format: line.format,
-        downloadPath: catalogItem?.downloadPath || null,
-        ownerUserId: order.userId || null,
-        recipientEmail: order.email,
-        downloadsUsed: 0,
-        revoked: false,
-        expiresAt,
-        createdAt: now,
-      };
-      this.downloadTokens.set(token, tokenRecord);
-      mintedTokens.push(tokenRecord);
-      return {
-        itemId: line.id,
-        title: line.title,
-        format: line.format,
-        token,
-        expiresAt,
-        url: `/api/downloads/${token}`,
-      };
-    });
-    let updatedUser = null;
-    if (order.userId && this.users.has(order.userId)) {
-      updatedUser = this.users.get(order.userId);
-      const owned = new Set(updatedUser.purchasedItemIds || []);
-      for (const line of order.items) owned.add(line.id);
-      updatedUser.purchasedItemIds = [...owned];
-    }
-    order.status = 'paid';
-    order.paidAt = now;
-    if (stripeMeta.stripeSessionId) order.stripeSessionId = stripeMeta.stripeSessionId;
-    if (stripeMeta.paymentIntentId) order.stripePaymentIntentId = stripeMeta.paymentIntentId;
-    order.downloadLinks = downloadLinks;
-    order.receipt = {
-      receiptId: `rcpt-${order.id.slice(4)}`,
-      to: order.email,
-      subject: `Your PixoSpritz Receipt & Download Links (${order.id})`,
-      sentAt: null,
-      deliveryStatus: 'dev-logged',
-      deliveryMode: order.userId ? 'account-and-email' : 'guest-email',
-      totalCents: order.totalCents,
-      downloadLinks,
-      previewText: `Thank you for supporting PixoSpritz! Order ${order.id} includes ${order.items.map(i => i.title).join(', ')}.`,
-    };
-    this._dispatchReceiptEmail(order.receipt, order);
-
-    if (this._db) {
-      this._runSqliteTransaction(() => {
-        this._upsertSqliteOrder(order);
-        for (const tok of mintedTokens) this._upsertSqliteToken(tok);
-        if (updatedUser) this._upsertSqliteUser(updatedUser);
-      });
-    } else {
-      this._persist();
-    }
-    return order;
+    return fulfillOrderOp(this, orderId, stripeMeta);
   }
 
-  /**
-   * Revokes a refunded or disputed order: marks order status, invalidates all
-   * download tokens tied to the order, and removes entitlements unless granted
-   * by another active paid order.
-   * @param {string} orderId - Order ID.
-   * @param {string} [reason] - Reason.
-   * @returns {Record<string, any>|null}
-   */
   revokeOrder(orderId, reason = 'refunded') {
-    const order = this.orders.get(orderId);
-    if (!order) return null;
-    const now = new Date().toISOString();
-    order.status = reason;
-    order.revokedAt = now;
-
-    const updatedTokens = [];
-    for (const tok of this.downloadTokens.values()) {
-      if (tok.orderId === order.id) {
-        tok.revoked = true;
-        tok.revokedAt = now;
-        updatedTokens.push(tok);
-      }
-    }
-
-    let updatedUser = null;
-    if (order.userId && this.users.has(order.userId)) {
-      updatedUser = this.users.get(order.userId);
-      const stillOwnedByOtherOrders = new Set();
-      for (const other of this.orders.values()) {
-        if (other.id !== order.id && other.userId === order.userId && other.status === 'paid') {
-          for (const line of other.items || []) stillOwnedByOtherOrders.add(line.id);
-        }
-      }
-      const revokedIds = new Set((order.items || []).map(l => l.id));
-      updatedUser.purchasedItemIds = (updatedUser.purchasedItemIds || []).filter(
-        id => !revokedIds.has(id) || stillOwnedByOtherOrders.has(id)
-      );
-    }
-
-    if (this._db) {
-      this._runSqliteTransaction(() => {
-        this._upsertSqliteOrder(order);
-        for (const tok of updatedTokens) this._upsertSqliteToken(tok);
-        if (updatedUser) this._upsertSqliteUser(updatedUser);
-      });
-    } else {
-      this._persist();
-    }
-    return order;
+    return revokeOrderOp(this, orderId, reason);
   }
 
-  /**
-   * Marks an unpaid pending Stripe Checkout session as expired.
-   * @param {string} orderId - Order ID.
-   * @returns {Record<string, any>|null}
-   */
   expireOrder(orderId) {
-    const order = this.orders.get(orderId);
-    if (!order || order.status === 'paid') return order || null;
-    order.status = 'expired';
-    order.expiredAt = new Date().toISOString();
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteOrder(order));
-    } else {
-      this._persist();
-    }
-    return order;
+    return expireOrderOp(this, orderId);
   }
 
-  /**
-   * Finds an order by Stripe payment intent ID or session ID.
-   * @param {{ orderId?: string, paymentIntentId?: string, stripeSessionId?: string }} [options] - Options object.
-   * @returns {Record<string, any>|null}
-   */
-  findOrderByStripeRef({ orderId = null, paymentIntentId = null, stripeSessionId = null } = {}) {
-    if (orderId && this.orders.has(orderId)) return this.orders.get(orderId);
-    for (const order of this.orders.values()) {
-      if (paymentIntentId && order.stripePaymentIntentId === paymentIntentId) return order;
-      if (stripeSessionId && order.stripeSessionId === stripeSessionId) return order;
-    }
-    return null;
+  findOrderByStripeRef(refs = {}) {
+    return findOrderByStripeRefOp(this, refs);
   }
 
-  /**
-   * @param {string} token - Token.
-   * @param {{ incrementCount?: boolean }} [options] - Options object.
-   * @returns {Object|null}
-   */
-  resolveDownloadToken(token, { incrementCount = true } = {}) {
-    const record = this.downloadTokens.get(token);
-    if (!record || record.revoked) return null;
-    if (record.expiresAt && Date.parse(record.expiresAt) < Date.now()) {
-      return null;
-    }
-    const order = this.orders.get(record.orderId);
-    if (order && (order.status === 'refunded' || order.status === 'expired')) {
-      return null;
-    }
-    const item = this.catalog.get(record.itemId);
-    if (incrementCount) {
-      record.downloadsUsed += 1;
-      if (item) item.downloads = (item.downloads || 0) + 1;
-      if (this._db) {
-        this._runSqliteTransaction(() => {
-          this._upsertSqliteToken(record);
-          if (item) this._upsertSqliteCatalog(item);
-        });
-      } else {
-        this._persist();
-      }
-    }
-    return {
-      ...record,
-      item: item
-        ? {
-            id: item.id,
-            title: item.title,
-            format: item.format,
-            manifestUrl: item.manifestUrl || null,
-            downloadPath: item.downloadPath || null,
-          }
-        : null,
-    };
+  resolveDownloadToken(token, opts = {}) {
+    return resolveDownloadTokenOp(this, token, opts);
   }
 
-  /**
-   * Updates listing.
-   * @param {string} userId - User ID.
-   * @param {string} listingId - Listing ID.
-   * @param {Object} [patch] - Patch.
-   */
   updateListing(userId, listingId, patch = {}) {
-    const user = this.users.get(userId);
-    const listing = this.catalog.get(listingId);
-    if (!listing) {
-      const err = new Error('Listing not found.');
-      err.statusCode = 404;
-      throw err;
-    }
-    if (!user || (listing.creatorId !== user.id && user.role !== 'admin')) {
-      const err = new Error('You do not have permission to edit this listing.');
-      err.statusCode = 403;
-      throw err;
-    }
-    if (typeof patch.title === 'string' && patch.title.trim()) {
-      listing.title = patch.title.trim().slice(0, 100);
-    }
-    if (typeof patch.description === 'string') {
-      listing.description = patch.description.trim();
-    }
-    if (typeof patch.category === 'string' && patch.category.trim()) {
-      listing.category = patch.category.trim();
-    }
-    if (Array.isArray(patch.tags)) {
-      listing.tags = patch.tags
-        .map(t => String(t).trim())
-        .filter(Boolean)
-        .slice(0, 8);
-    }
-    listing.updatedAt = new Date().toISOString();
-    if (this._db) this._upsertSqliteCatalog(listing);
-    else this._persist();
-    return listing;
+    return updateListingOp(this, userId, listingId, patch);
   }
 
-  /**
-   * Deletes listing.
-   * @param {string} userId - User ID.
-   * @param {string} listingId - Listing ID.
-   * @returns {{ ok: boolean, deletedId: any }}
-   */
   deleteListing(userId, listingId) {
-    const user = this.users.get(userId);
-    const listing = this.catalog.get(listingId);
-    if (!listing) {
-      const err = new Error('Listing not found.');
-      err.statusCode = 404;
-      throw err;
-    }
-    if (!user || (listing.creatorId !== user.id && user.role !== 'admin')) {
-      const err = new Error('You do not have permission to delete this listing.');
-      err.statusCode = 403;
-      throw err;
-    }
-    this.catalog.delete(listingId);
-    let updatedUni = null;
-    if (listing.universeId && this.universes.has(listing.universeId)) {
-      updatedUni = this.universes.get(listing.universeId);
-      if (listing.type === 'game') {
-        updatedUni.spritzCount = Math.max(0, (updatedUni.spritzCount || 0) - 1);
-      } else {
-        updatedUni.assetPackCount = Math.max(0, (updatedUni.assetPackCount || 0) - 1);
-      }
-    }
-    if (this._db) {
-      this._runSqliteTransaction(() => {
-        this._db.prepare('DELETE FROM catalog WHERE id = ?').run(listingId);
-        if (updatedUni) this._upsertSqliteUniverse(updatedUni);
-      });
-    } else {
-      this._persist();
-    }
-    return { ok: true, deletedId: listingId };
+    return deleteListingOp(this, userId, listingId);
   }
 
-  /**
-   * Refreshes download token.
-   * @param {string} userId - User ID.
-   * @param {string} itemId - Item ID.
-   * @returns {{ url: string, fileUrl: string }}
-   */
   refreshDownloadToken(userId, itemId) {
-    const user = this.users.get(userId);
-    if (!user) {
-      const err = new Error('Account not found.');
-      err.statusCode = 404;
-      throw err;
-    }
-    const ownsItem = (user.purchasedItemIds || []).includes(itemId);
-    const item = this.catalog.get(itemId);
-    if (!item || !ownsItem) {
-      const err = new Error('Item not owned by this account.');
-      err.statusCode = 403;
-      throw err;
-    }
-    const token = crypto.randomBytes(20).toString('hex');
-    const record = {
-      token,
-      orderId: null,
-      ownerUserId: user.id,
-      itemId: item.id,
-      downloadPath: item.downloadPath || item.manifestUrl || null,
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      downloadsUsed: 0,
-      revoked: false,
-    };
-    this.downloadTokens.set(token, record);
-    if (this._db) this._upsertSqliteToken(record);
-    else this._persist();
-    return {
-      ...record,
-      url: `/api/downloads/${token}`,
-      fileUrl: `/api/downloads/${token}/file`,
-    };
+    return refreshDownloadTokenOp(this, userId, itemId);
   }
 
   /**
@@ -1578,350 +1050,52 @@ export class EcosystemStore {
     };
   }
 
-  /**
-   * Builds a stable composite key for a cloud save slot.
-   * @param {string} userId - User ID.
-   * @param {string} gameId - Game ID.
-   * @param {string} slotId - Slot ID.
-   * @returns {string}
-   */
   _cloudSaveKey(userId, gameId, slotId) {
-    const cleanGame = String(gameId || '')
-      .trim()
-      .slice(0, 80);
-    const cleanSlot = String(slotId || '')
-      .trim()
-      .slice(0, 64);
-    if (!cleanGame || !cleanSlot) {
-      throw httpError(400, 'Both gameId and slotId are required.');
-    }
-    return `${userId}:${cleanGame}:${cleanSlot}`;
+    return buildCloudSaveKey(userId, gameId, slotId);
   }
 
-  /**
-   * Stores or updates a cloud save slot for an authenticated user.
-   * @param {string} userId - User ID.
-   * @param {string} gameId - Game ID.
-   * @param {string} slotId - Slot ID.
-   * @param {any} data - Save payload.
-   * @returns {Record<string, any>}
-   */
   putCloudSave(userId, gameId, slotId, data) {
-    if (!this.users.has(userId)) throw httpError(404, 'Account not found.');
-    const id = this._cloudSaveKey(userId, gameId, slotId);
-    if (!this.cloudSaves.has(id)) {
-      let userSaveCount = 0;
-      for (const s of this.cloudSaves.values()) {
-        if (s.userId === userId) userSaveCount += 1;
-      }
-      if (userSaveCount >= 50) {
-        throw httpError(413, 'Cloud save quota exceeded (maximum 50 slots per account).');
-      }
-    }
-    const serialized = JSON.stringify(data ?? {});
-    if (serialized.length > 512 * 1024) {
-      throw httpError(413, 'Cloud save payload exceeds 512KB limit.');
-    }
-    const record = {
-      id,
-      userId,
-      gameId: String(gameId).trim().slice(0, 80),
-      slotId: String(slotId).trim().slice(0, 64),
-      data: data ?? {},
-      bytes: serialized.length,
-      updatedAt: new Date().toISOString(),
-    };
-    this.cloudSaves.set(id, record);
-    if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteCloudSave(record));
-    } else {
-      this._persist();
-    }
-    return record;
+    return putCloudSaveOp(this, userId, gameId, slotId, data);
   }
 
-  /**
-   * Lists cloud save metadata for a user and game.
-   * @param {string} userId - User ID.
-   * @param {string} gameId - Game ID.
-   * @returns {Array<Record<string, any>>}
-   */
   listCloudSaves(userId, gameId) {
-    const cleanGame = String(gameId || '').trim();
-    return [...this.cloudSaves.values()]
-      .filter(s => s.userId === userId && s.gameId === cleanGame)
-      .map(({ id, gameId: gid, slotId, bytes, updatedAt }) => ({
-        id,
-        gameId: gid,
-        slotId,
-        bytes,
-        updatedAt,
-      }));
+    return listCloudSavesOp(this, userId, gameId);
   }
 
-  /**
-   * Retrieves a single cloud save slot for a user.
-   * @param {string} userId - User ID.
-   * @param {string} gameId - Game ID.
-   * @param {string} slotId - Slot ID.
-   * @returns {Record<string, any>|null}
-   */
   getCloudSave(userId, gameId, slotId) {
-    const id = this._cloudSaveKey(userId, gameId, slotId);
-    return this.cloudSaves.get(id) || null;
+    return getCloudSaveOp(this, userId, gameId, slotId);
   }
 
-  /**
-   * Deletes a cloud save slot for a user.
-   * @param {string} userId - User ID.
-   * @param {string} gameId - Game ID.
-   * @param {string} slotId - Slot ID.
-   * @returns {{ ok: boolean, deleted: boolean }}
-   */
   deleteCloudSave(userId, gameId, slotId) {
-    const id = this._cloudSaveKey(userId, gameId, slotId);
-    const existed = this.cloudSaves.delete(id);
-    if (existed) {
-      if (this._db) {
-        this._runSqliteTransaction(() => {
-          this._db.prepare('DELETE FROM cloud_saves WHERE id = ?').run(id);
-        });
-      } else {
-        this._persist();
-      }
-    }
-    return { ok: true, deleted: existed };
+    return deleteCloudSaveOp(this, userId, gameId, slotId);
   }
 
-  /**
-   * Builds a stable composite key for a cloud `.pxa` Memory Card.
-   * @param {string} userId
-   * @param {string} cardId
-   * @returns {string}
-   */
   _memoryCardKey(userId, cardId) {
-    const clean = String(cardId || '')
-      .trim()
-      .replace(/[^a-zA-Z0-9._-]/g, '_')
-      .slice(0, 64);
-    if (!clean) throw httpError(400, 'cardId is required.');
-    return `${userId}:${clean}`;
+    return buildMemoryCardKey(userId, cardId);
   }
 
-  /**
-   * Stores or updates a `.pxa` Memory Card ZIP archive for an authenticated user.
-   * @param {string} userId
-   * @param {string} cardId
-   * @param {Buffer|Uint8Array} buffer
-   * @param {Record<string, any>} [meta]
-   * @returns {Record<string, any>}
-   */
   putMemoryCard(userId, cardId, buffer, meta = {}) {
-    if (!this.users.has(userId)) throw httpError(404, 'Account not found.');
-    const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
-    if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
-      throw httpError(400, 'Invalid .pxa Memory Card archive (expected ZIP payload).');
-    }
-    if (buf.length > 4 * 1024 * 1024) {
-      throw httpError(413, 'Memory Card exceeds 4MB cloud sync limit.');
-    }
-    const id = this._memoryCardKey(userId, cardId);
-    if (!this.memoryCards.has(id)) {
-      let userCardCount = 0;
-      for (const c of this.memoryCards.values()) {
-        if (c.userId === userId) userCardCount += 1;
-      }
-      if (userCardCount >= 10) {
-        throw httpError(413, 'Memory Card quota exceeded (maximum 10 cards per account).');
-      }
-    }
-    const cleanCardId = id.slice(userId.length + 1);
-    const summary = {
-      id,
-      userId,
-      cardId: cleanCardId,
-      name: String(meta.name || cleanCardId).slice(0, 64),
-      activeAvatarId: meta.activeAvatarId ? String(meta.activeAvatarId).slice(0, 64) : null,
-      avatarCount: Math.max(0, Number(meta.avatarCount) || 0),
-      saveCount: Math.max(0, Number(meta.saveCount) || 0),
-      bytes: buf.length,
-      updatedAt: new Date().toISOString(),
-    };
-    const fullRecord = { ...summary, dataBase64: buf.toString('base64') };
-    if (this._db) {
-      // Keep only lightweight metadata in RAM; binary blob stays on disk in SQLite
-      this.memoryCards.set(id, summary);
-      this._runSqliteTransaction(() => this._upsertSqliteMemoryCard(fullRecord));
-    } else {
-      this.memoryCards.set(id, fullRecord);
-      this._persist();
-    }
-    return summary;
+    return putMemoryCardOp(this, userId, cardId, buffer, meta);
   }
 
-  /**
-   * Lists `.pxa` Memory Card summaries for an authenticated user.
-   * @param {string} userId
-   * @returns {Array<Record<string, any>>}
-   */
   listMemoryCards(userId) {
-    return [...this.memoryCards.values()]
-      .filter(c => c.userId === userId)
-      .map(c => ({
-        id: c.id,
-        userId: c.userId,
-        cardId: c.cardId,
-        name: c.name,
-        activeAvatarId: c.activeAvatarId,
-        avatarCount: c.avatarCount,
-        saveCount: c.saveCount,
-        bytes: c.bytes,
-        updatedAt: c.updatedAt,
-      }));
+    return listMemoryCardsOp(this, userId);
   }
 
-  /**
-   * Retrieves a `.pxa` Memory Card including its binary ZIP buffer.
-   * @param {string} userId
-   * @param {string} cardId
-   * @returns {(Record<string, any> & { buffer: Buffer })|null}
-   */
   getMemoryCard(userId, cardId) {
-    const id = this._memoryCardKey(userId, cardId);
-    const record = this.memoryCards.get(id);
-    if (!record) return null;
-    let dataBase64 = record.dataBase64;
-    if (!dataBase64 && this._db) {
-      const row = this._db.prepare('SELECT data FROM memory_cards WHERE id = ?').get(id);
-      if (row?.data) {
-        try {
-          dataBase64 = JSON.parse(row.data).dataBase64 || '';
-        } catch {
-          dataBase64 = '';
-        }
-      }
-    }
-    const summary = { ...record };
-    delete summary.dataBase64;
-    return { ...summary, buffer: Buffer.from(dataBase64 || '', 'base64') };
+    return getMemoryCardOp(this, userId, cardId);
   }
 
-  /**
-   * Deletes a `.pxa` Memory Card for an authenticated user.
-   * @param {string} userId
-   * @param {string} cardId
-   * @returns {{ ok: boolean, deleted: boolean }}
-   */
   deleteMemoryCard(userId, cardId) {
-    const id = this._memoryCardKey(userId, cardId);
-    const existed = this.memoryCards.delete(id);
-    if (existed) {
-      if (this._db) {
-        this._runSqliteTransaction(() => {
-          this._db.prepare('DELETE FROM memory_cards WHERE id = ?').run(id);
-        });
-      } else {
-        this._persist();
-      }
-    }
-    return { ok: true, deleted: existed };
+    return deleteMemoryCardOp(this, userId, cardId);
   }
 
-  /**
-   * Derives the deterministic FNV-1a 32-bit Daily Challenge seed and returns the
-   * current top leaderboard for `(gameId, utcDate)`.
-   * @param {string} gameId
-   * @param {string} [utcDate]
-   * @returns {{ challengeId: string, gameId: string, date: string, seed: number, leaderboard: Array<Record<string, any>> }}
-   */
   getDailyChallenge(gameId, utcDate = new Date().toISOString().slice(0, 10)) {
-    const cleanGame = String(gameId || 'default')
-      .trim()
-      .slice(0, 80);
-    const cleanDate = String(utcDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
-    const challengeId = `daily:${cleanGame}:${cleanDate}`;
-    let h = 0x811c9dc5;
-    for (let i = 0; i < challengeId.length; i++) {
-      h ^= challengeId.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-    const seed = h >>> 0;
-    const leaderboard = [...this.challengeRuns.values()]
-      .filter(r => r.challengeId === challengeId)
-      .sort((a, b) => b.score - a.score || a.durationMs - b.durationMs)
-      .slice(0, 50)
-      .map((r, idx) => ({
-        rank: idx + 1,
-        userId: r.userId,
-        displayName: r.displayName,
-        score: r.score,
-        durationMs: r.durationMs,
-        hasReplay: Boolean(r.replay),
-        submittedAt: r.submittedAt,
-      }));
-    return { challengeId, gameId: cleanGame, date: cleanDate, seed, leaderboard };
+    return getDailyChallengeOp(this, gameId, utcDate);
   }
 
-  /**
-   * Submits a Daily Challenge run (keeping the player's highest score / fastest tiebreaker).
-   * @param {string} userId
-   * @param {{ gameId: string, date?: string, score: number, durationMs?: number, replay?: object|null }} input
-   * @returns {{ run: Record<string, any>, rank: number, leaderboard: Array<Record<string, any>> }}
-   */
   submitChallengeRun(userId, input = {}) {
-    const user = this.users.get(userId);
-    if (!user) throw httpError(404, 'Account not found.');
-    const gameId = String(input.gameId || '')
-      .trim()
-      .slice(0, 80);
-    if (!gameId) throw httpError(400, 'gameId is required.');
-    const score = Number(input.score);
-    if (!Number.isFinite(score) || score < 0) {
-      throw httpError(400, 'A valid non-negative numeric score is required.');
-    }
-    const durationMs = Math.max(0, Math.round(Number(input.durationMs) || 0));
-    const daily = this.getDailyChallenge(gameId, input.date);
-    const id = `${daily.challengeId}:${userId}`;
-    const existing = this.challengeRuns.get(id);
-    const isBetter =
-      !existing ||
-      score > existing.score ||
-      (score === existing.score && durationMs > 0 && durationMs < existing.durationMs);
-
-    let replay = null;
-    if (input.replay && typeof input.replay === 'object') {
-      const serialized = JSON.stringify(input.replay);
-      if (serialized.length > 256 * 1024) {
-        throw httpError(413, 'Replay payload exceeds 256KB limit.');
-      }
-      replay = input.replay;
-    }
-
-    const record = isBetter
-      ? {
-          id,
-          challengeId: daily.challengeId,
-          gameId,
-          userId,
-          displayName: user.displayName || user.username,
-          score,
-          durationMs,
-          replay,
-          submittedAt: new Date().toISOString(),
-        }
-      : existing;
-
-    if (isBetter) {
-      this.challengeRuns.set(id, record);
-      if (this._db) {
-        this._runSqliteTransaction(() => this._upsertSqliteChallengeRun(record));
-      } else {
-        this._persist();
-      }
-    }
-    const refreshed = this.getDailyChallenge(gameId, daily.date);
-    const rank = refreshed.leaderboard.findIndex(entry => entry.userId === userId) + 1;
-    return { run: record, rank, leaderboard: refreshed.leaderboard };
+    return submitChallengeRunOp(this, userId, input);
   }
 
   /**
@@ -1972,9 +1146,7 @@ export class EcosystemStore {
    * @returns {boolean}
    */
   checkpointWal() {
-    if (!this._db || this.filePath === ':memory:') return false;
-    this._db.exec('PRAGMA wal_checkpoint(PASSIVE);');
-    return true;
+    return checkpointSqliteWal(this._db, this.filePath);
   }
 
   /**
@@ -1983,15 +1155,7 @@ export class EcosystemStore {
    * @returns {string}
    */
   backupTo(destPath) {
-    if (!this._db || this.filePath === ':memory:') {
-      throw new Error('SQLite backup requires a file-backed database.');
-    }
-    const resolved = path.resolve(String(destPath || ''));
-    if (!resolved) throw new Error('A valid backup destination path is required.');
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    const escaped = resolved.replace(/'/g, "''");
-    this._db.exec(`VACUUM INTO '${escaped}';`);
-    return resolved;
+    return backupSqliteDatabase(this._db, this.filePath, destPath);
   }
 }
 

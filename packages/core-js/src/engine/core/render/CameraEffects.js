@@ -10,6 +10,14 @@
 
 import { Vector } from '../../utils/math/vector.js';
 
+function setVec3(v, x, y, z) {
+  v.x = x;
+  v.y = y;
+  v.z = z;
+  return v;
+}
+
+
 /**
  * Easing functions for smooth animations
  */
@@ -136,6 +144,10 @@ export default class CameraEffects {
       duration: 0,
       elapsed: 0,
     };
+
+    // Pooled scratch vectors to avoid per-frame allocations
+    this._punchOffset = new Vector(0, 0, 0);
+    this._totalOffset = new Vector(0, 0, 0);
   }
 
   /**
@@ -177,7 +189,7 @@ export default class CameraEffects {
    */
   stopShake() {
     this._shakeState.active = false;
-    this._shakeState.offset.set(0, 0, 0);
+    setVec3(this._shakeState.offset, 0, 0, 0);
   }
 
   /**
@@ -219,22 +231,18 @@ export default class CameraEffects {
 
     switch (this._shakeState.type) {
       case 'horizontal':
-        this._shakeState.offset = new Vector((Math.sin(time) * 2 - 1) * currentIntensity, 0, 0);
+        setVec3(this._shakeState.offset, (Math.sin(time) * 2 - 1) * currentIntensity, 0, 0);
         break;
       case 'vertical':
-        this._shakeState.offset = new Vector(0, (Math.sin(time) * 2 - 1) * currentIntensity, 0);
+        setVec3(this._shakeState.offset, 0, (Math.sin(time) * 2 - 1) * currentIntensity, 0);
         break;
       case 'rotational':
         // Apply rotation shake (stored as z offset for now)
-        this._shakeState.offset = new Vector(
-          0,
-          0,
-          (Math.sin(time) * 2 - 1) * currentIntensity * 0.1
-        );
+        setVec3(this._shakeState.offset, 0, 0, (Math.sin(time) * 2 - 1) * currentIntensity * 0.1);
         break;
       case 'random':
       default:
-        this._shakeState.offset = new Vector(
+        setVec3(this._shakeState.offset,
           (Math.random() * 2 - 1) * currentIntensity,
           (Math.random() * 2 - 1) * currentIntensity,
           0
@@ -533,13 +541,13 @@ export default class CameraEffects {
    * @returns {Vector}
    */
   getPunchOffset() {
-    if (!this._punchState.active) return new Vector(0, 0, 0);
+    if (!this._punchState.active) return setVec3(this._punchOffset, 0, 0, 0);
 
     const progress = this._punchState.elapsed / this._punchState.duration;
     const easedProgress = Easing.easeOutElastic(progress);
     const currentIntensity = this._punchState.intensity * (1 - easedProgress);
 
-    return new Vector(
+    return setVec3(this._punchOffset,
       this._punchState.direction.x * currentIntensity,
       this._punchState.direction.y * currentIntensity,
       this._punchState.direction.z * currentIntensity
@@ -569,7 +577,7 @@ export default class CameraEffects {
     const shake = this.getShakeOffset();
     const punch = this.getPunchOffset();
 
-    return new Vector(shake.x + punch.x, shake.y + punch.y, shake.z + punch.z);
+    return setVec3(this._totalOffset, shake.x + punch.x, shake.y + punch.y, shake.z + punch.z);
   }
 }
 

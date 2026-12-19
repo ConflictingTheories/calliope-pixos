@@ -624,6 +624,13 @@ export const PIXOS_API = {
     description: 'Plays a randomized surface-aware footstep SFX with subtle pitch jitter.',
     category: 'Audio',
   },
+  'pixos.get_audio_amplitude': {
+    signature: 'get_audio_amplitude(channel?: string)',
+    description:
+      'Returns normalized RMS amplitude [0..1] for a mixer channel (master, dialogue, music, sfx, ambient) to drive reactive sprites, lighting, camera cues, or shaders.',
+    returns: 'number',
+    category: 'Audio',
+  },
 
   // Extended Effects & VFX
   'pixos.play_transition': {

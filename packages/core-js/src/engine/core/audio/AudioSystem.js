@@ -161,6 +161,10 @@ export default class AudioSystem {
     this.reverbZones = new Map();
     /** @type {Map<string, string[]>} Surface name -> list of footstep audio URLs */
     this.footstepMap = new Map();
+    /** @type {Map<string, { analyser: AnalyserNode, buffer: Float32Array }>} Per-channel RMS analysers */
+    this._channelAnalysers = new Map();
+    /** @type {MediaStreamAudioDestinationNode|null} Lazy capture stream destination */
+    this._streamDestination = null;
   }
 
   /**
@@ -1117,12 +1121,69 @@ export default class AudioSystem {
   }
 
   /**
+   * Returns normalized RMS amplitude [0..1] for any mixer channel ('master', 'dialogue', 'music', 'sfx', 'ambient').
+   * Lazily attaches a pooled AnalyserNode + Float32Array per channel so per-frame reads allocate nothing.
+   * @param {string} [channelName='master']
+   * @returns {number}
+   */
+  getChannelAmplitude(channelName = 'master') {
+    if (!this.context || typeof this.context.createAnalyser !== 'function') return 0;
+    const channel = this.channels.get(channelName);
+    if (!channel?.gainNode) return 0;
+
+    let entry = this._channelAnalysers.get(channelName);
+    if (!entry) {
+      try {
+        const analyser = this.context.createAnalyser();
+        analyser.fftSize = 256;
+        channel.gainNode.connect(analyser);
+        entry = { analyser, buffer: new Float32Array(analyser.fftSize) };
+        this._channelAnalysers.set(channelName, entry);
+      } catch {
+        return 0;
+      }
+    }
+
+    const { analyser, buffer } = entry;
+    if (typeof analyser.getFloatTimeDomainData !== 'function') return 0;
+    analyser.getFloatTimeDomainData(buffer);
+    let sumSq = 0;
+    for (let i = 0; i < buffer.length; i++) {
+      const s = buffer[i];
+      sumSq += s * s;
+    }
+    const rms = Math.sqrt(sumSq / buffer.length);
+    return Math.max(0, Math.min(1, rms));
+  }
+
+  /**
+   * Lazily creates and returns a MediaStream tapping the post-compressor master mix
+   * (for muxing live voice-over/music/SFX into canvas video exports).
+   * Returns null in environments without MediaStreamDestination support.
+   * @returns {MediaStream|null}
+   */
+  getAudioStream() {
+    if (!this.context || !this.compressor) return null;
+    if (typeof this.context.createMediaStreamDestination !== 'function') return null;
+    if (!this._streamDestination) {
+      try {
+        this._streamDestination = this.context.createMediaStreamDestination();
+        this.compressor.connect(this._streamDestination);
+      } catch {
+        this._streamDestination = null;
+        return null;
+      }
+    }
+    return this._streamDestination.stream || null;
+  }
+
+  /**
    * Gets volume levels for visualization.
    * @returns {{ left: number, right: number }}
    */
   getVolumeLevels() {
-    // This would require an AnalyserNode to implement
-    return { left: 0, right: 0 };
+    const level = this.getChannelAmplitude('master');
+    return { left: level, right: level };
   }
 
   /**
@@ -1165,7 +1226,20 @@ export default class AudioSystem {
     this.channels.clear();
     this.trackMetadata.clear();
 
+    for (const entry of this._channelAnalysers.values()) {
+      try {
+        entry.analyser?.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }
+    this._channelAnalysers.clear();
+
     try {
+      if (this._streamDestination) {
+        this.compressor?.disconnect(this._streamDestination);
+        this._streamDestination = null;
+      }
       this.masterGain?.disconnect();
       this.reverbGain?.disconnect();
       this.reverb?.disconnect();
