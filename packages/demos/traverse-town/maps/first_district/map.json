@@ -2,59 +2,27 @@
   "name": "Traverse Town — First District",
   "mode": "explore",
   "tileset": "traverse_town",
-  "bounds": [
-    0,
-    0,
-    18,
-    18
-  ],
+  "bounds": [0, 0, 18, 18],
   "voidZ": -0.75,
   "skyboxTexture": "textures/skybox_twilight.png",
   "audioSrc": "audio/music/bgm_traverse_town.wav",
   "atmosphere": {
-    "sunDirection": [
-      -0.26,
-      0.56,
-      0.78
-    ],
-    "sunColor": [
-      0.38,
-      0.52,
-      0.88
-    ],
+    "sunDirection": [-0.26, 0.56, 0.78],
+    "sunColor": [0.38, 0.52, 0.88],
     "sunIntensity": 0.24,
-    "skyAmbient": [
-      0.18,
-      0.22,
-      0.36
-    ],
-    "groundAmbient": [
-      0.06,
-      0.07,
-      0.12
-    ],
-    "fogColor": [
-      0.08,
-      0.11,
-      0.21
-    ],
+    "skyAmbient": [0.18, 0.22, 0.36],
+    "groundAmbient": [0.06, 0.07, 0.12],
+    "fogColor": [0.08, 0.11, 0.21],
     "fogDensity": 0.0075,
     "fogNear": 44,
     "fogFar": 118,
     "fogHeightFalloff": 0.2,
-    "rimLightColor": [
-      0.52,
-      0.68,
-      1
-    ],
+    "rimLightColor": [0.52, 0.68, 1],
     "rimLightStrength": 0.38,
     "bounceStrength": 0.14,
     "wetness": 0,
     "windStrength": 0.24,
-    "windDirection": [
-      1,
-      0.35
-    ],
+    "windDirection": [1, 0.35],
     "shadows": {
       "enabled": true,
       "softness": 0.55,
@@ -93,386 +61,168 @@
     {
       "id": "d1_lantern_spire",
       "type": "diorama-lantern-tower",
-      "pos": [
-        2.4,
-        2.2,
-        2
-      ],
-      "scale": [
-        7.2,
-        7.2,
-        7.2
-      ],
+      "pos": [2.4, 2.2, 2],
+      "scale": [7.2, 7.2, 7.2],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.35,
-        0.35
-      ]
+      "contactFootprint": [0.35, 0.35]
     },
     {
       "id": "d1_north_arch",
       "type": "diorama-stone-arch",
-      "pos": [
-        8.8,
-        2.1,
-        2
-      ],
-      "scale": [
-        4,
-        4,
-        4
-      ],
+      "pos": [8.8, 2.1, 2],
+      "scale": [4, 4, 4],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d1_cottage_nw",
       "type": "diorama-cottage-mid",
-      "pos": [
-        5.4,
-        1.4,
-        2
-      ],
-      "scale": [
-        3.8,
-        3.8,
-        3.8
-      ],
+      "pos": [5.4, 1.4, 2],
+      "scale": [3.8, 3.8, 3.8],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.42,
-        0.24
-      ]
+      "contactFootprint": [0.42, 0.24]
     },
     {
       "id": "d1_cottage_ne",
       "type": "diorama-cottage-slate",
-      "pos": [
-        13.2,
-        1.6,
-        2
-      ],
-      "scale": [
-        4,
-        4,
-        4
-      ],
+      "pos": [13.2, 1.6, 2],
+      "scale": [4, 4, 4],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.42,
-        0.24
-      ]
+      "contactFootprint": [0.42, 0.24]
     },
     {
       "id": "d1_accessory_shop",
       "type": "diorama-cottage-thatch",
-      "pos": [
-        1.3,
-        8.6,
-        1.6
-      ],
-      "rotation": [
-        0,
-        90,
-        0
-      ],
-      "scale": [
-        3.7,
-        3.7,
-        3.7
-      ],
+      "pos": [1.3, 8.6, 1.6],
+      "rotation": [0, 90, 0],
+      "scale": [3.7, 3.7, 3.7],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.35,
-        0.42
-      ]
+      "contactFootprint": [0.35, 0.42]
     },
     {
       "id": "d1_accessory_stall",
       "type": "diorama-stall",
-      "pos": [
-        3.2,
-        8.6,
-        1.6
-      ],
-      "rotation": [
-        0,
-        90,
-        0
-      ],
-      "scale": [
-        1.3,
-        1.3,
-        1.3
-      ],
-      "contactFootprint": [
-        0.65,
-        0.55
-      ]
+      "pos": [3.2, 8.6, 1.6],
+      "rotation": [0, 90, 0],
+      "scale": [1.3, 1.3, 1.3],
+      "contactFootprint": [0.65, 0.55]
     },
     {
       "id": "d1_cafe_cottage",
       "type": "diorama-cottage-mid",
-      "pos": [
-        16.5,
-        3.8,
-        2
-      ],
-      "rotation": [
-        0,
-        -90,
-        0
-      ],
-      "scale": [
-        3.6,
-        3.6,
-        3.6
-      ],
+      "pos": [16.5, 3.8, 2],
+      "rotation": [0, -90, 0],
+      "scale": [3.6, 3.6, 3.6],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.35,
-        0.35
-      ]
+      "contactFootprint": [0.35, 0.35]
     },
     {
       "id": "d1_lamp_nw",
       "type": "diorama-streetlamp",
-      "pos": [
-        6.5,
-        7.6,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [6.5, 7.6, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d1_lamp_ne",
       "type": "diorama-streetlamp",
-      "pos": [
-        11.6,
-        7.6,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [11.6, 7.6, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d1_lamp_sw",
       "type": "diorama-streetlamp",
-      "pos": [
-        6.5,
-        13.8,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [6.5, 13.8, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d1_lamp_se",
       "type": "diorama-streetlamp",
-      "pos": [
-        11.6,
-        13.8,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [11.6, 13.8, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d1_bench_w",
       "type": "diorama-bench",
-      "pos": [
-        6.8,
-        10.6,
-        1
-      ],
-      "rotation": [
-        0,
-        90,
-        0
-      ],
-      "scale": [
-        1.85,
-        1.85,
-        1.85
-      ],
+      "pos": [6.8, 10.6, 1],
+      "rotation": [0, 90, 0],
+      "scale": [1.85, 1.85, 1.85],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d1_bench_e",
       "type": "diorama-bench",
-      "pos": [
-        11.4,
-        10.6,
-        1
-      ],
-      "rotation": [
-        0,
-        -90,
-        0
-      ],
-      "scale": [
-        1.85,
-        1.85,
-        1.85
-      ],
+      "pos": [11.4, 10.6, 1],
+      "rotation": [0, -90, 0],
+      "scale": [1.85, 1.85, 1.85],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d1_crate_1",
       "type": "diorama-crate",
-      "pos": [
-        6.3,
-        15.6,
-        1
-      ],
-      "scale": [
-        0.76,
-        0.76,
-        0.76
-      ],
+      "pos": [6.3, 15.6, 1],
+      "scale": [0.76, 0.76, 0.76],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d1_barrel_1",
       "type": "diorama-barrel",
-      "pos": [
-        7,
-        15.8,
-        1
-      ],
-      "scale": [
-        0.72,
-        0.72,
-        0.72
-      ],
+      "pos": [7, 15.8, 1],
+      "scale": [0.72, 0.72, 0.72],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d1_sacks_1",
       "type": "diorama-sacks",
-      "pos": [
-        4.2,
-        13.4,
-        1.6
-      ],
-      "scale": [
-        0.8,
-        0.8,
-        0.8
-      ],
+      "pos": [4.2, 13.4, 1.6],
+      "scale": [0.8, 0.8, 0.8],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d1_parapet_s1",
       "type": "diorama-parapet",
-      "pos": [
-        5,
-        16.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [5, 16.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d1_parapet_s2",
       "type": "diorama-parapet",
-      "pos": [
-        7,
-        16.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [7, 16.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d1_parapet_s3",
       "type": "diorama-parapet",
-      "pos": [
-        11,
-        16.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [11, 16.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d1_parapet_s4",
       "type": "diorama-parapet",
-      "pos": [
-        13,
-        16.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [13, 16.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d1_bush_w",
       "type": "diorama-bush",
-      "pos": [
-        4.5,
-        5.4,
-        1
-      ],
-      "scale": [
-        1.15,
-        1.15,
-        1.15
-      ],
+      "pos": [4.5, 5.4, 1],
+      "scale": [1.15, 1.15, 1.15],
       "swayWeight": 0.25,
       "blocking": false,
       "contactMode": "none",
@@ -481,16 +231,8 @@
     {
       "id": "d1_bush_e",
       "type": "diorama-bush",
-      "pos": [
-        12.8,
-        5.4,
-        1
-      ],
-      "scale": [
-        1.15,
-        1.15,
-        1.15
-      ],
+      "pos": [12.8, 5.4, 1],
+      "scale": [1.15, 1.15, 1.15],
       "swayWeight": 0.25,
       "blocking": false,
       "contactMode": "none",
@@ -501,43 +243,19 @@
   "lights": [
     {
       "id": "d1_spire_crown",
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
-      "pos": [
-        2.8,
-        2.5,
-        8.2
-      ],
-      "color": [
-        1,
-        0.62,
-        0.16
-      ],
+      "scatteringCoefficients": [0, 0, 0],
+      "pos": [2.8, 2.5, 8.2],
+      "color": [1, 0.62, 0.16],
       "range": 13,
       "intensity": 1.45
     },
     {
       "id": "d1_l_nw",
-      "pos": [
-        6.8,
-        7.8,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [6.8, 7.8, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -545,23 +263,11 @@
     },
     {
       "id": "d1_l_ne",
-      "pos": [
-        11.8,
-        7.8,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [11.8, 7.8, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -569,23 +275,11 @@
     },
     {
       "id": "d1_l_sw",
-      "pos": [
-        6.8,
-        14,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [6.8, 14, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -593,23 +287,11 @@
     },
     {
       "id": "d1_l_se",
-      "pos": [
-        11.8,
-        14,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [11.8, 14, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -617,81 +299,33 @@
     },
     {
       "id": "d1_w_nw",
-      "pos": [
-        5.4,
-        2.8,
-        3.8
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [5.4, 2.8, 3.8],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     },
     {
       "id": "d1_w_ne",
-      "pos": [
-        13.2,
-        2.8,
-        3.8
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [13.2, 2.8, 3.8],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     },
     {
       "id": "d1_w_shop",
-      "pos": [
-        2.8,
-        9.2,
-        3.4
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [2.8, 9.2, 3.4],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     },
     {
       "id": "d1_portal_star",
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
-      "pos": [
-        8.8,
-        2.5,
-        3.2
-      ],
-      "color": [
-        0.35,
-        0.78,
-        1
-      ],
+      "scatteringCoefficients": [0, 0, 0],
+      "pos": [8.8, 2.5, 3.2],
+      "color": [0.35, 0.78, 1],
       "range": 5.5,
       "intensity": 1.5
     }
@@ -699,55 +333,35 @@
   "emitters": [
     {
       "id": "d1_smoke_nw",
-      "pos": [
-        5.2,
-        1.6,
-        5.6
-      ],
+      "pos": [5.2, 1.6, 5.6],
       "preset": "smoke",
       "rate": 5.5,
       "relativeToZone": false
     },
     {
       "id": "d1_smoke_ne",
-      "pos": [
-        13,
-        1.8,
-        5.8
-      ],
+      "pos": [13, 1.8, 5.8],
       "preset": "smoke",
       "rate": 5.5,
       "relativeToZone": false
     },
     {
       "id": "d1_embers",
-      "pos": [
-        3.2,
-        2.6,
-        4.5
-      ],
+      "pos": [3.2, 2.6, 4.5],
       "preset": "embers",
       "rate": 5,
       "relativeToZone": false
     },
     {
       "id": "d1_fireflies",
-      "pos": [
-        9,
-        10.5,
-        2.2
-      ],
+      "pos": [9, 10.5, 2.2],
       "preset": "fireflies",
       "rate": 5.5,
       "relativeToZone": false
     },
     {
       "id": "d1_mist_front",
-      "pos": [
-        9,
-        17,
-        0.3
-      ],
+      "pos": [9, 17, 0.3],
       "preset": "mist",
       "rate": 10,
       "size": 1.8,
@@ -758,22 +372,14 @@
     {
       "id": "avatar",
       "type": "sora",
-      "pos": [
-        9,
-        15,
-        1
-      ],
+      "pos": [9, 15, 1],
       "facing": "N",
       "bindCamera": true
     },
     {
       "id": "donald",
       "type": "donald",
-      "pos": [
-        14,
-        10,
-        1
-      ],
+      "pos": [14, 10, 1],
       "facing": "W",
       "cutscene": "cutscenes/trio_reunion.pxc",
       "scripts": {
@@ -783,11 +389,7 @@
     {
       "id": "goofy",
       "type": "goofy",
-      "pos": [
-        15.5,
-        10,
-        1
-      ],
+      "pos": [15.5, 10, 1],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/trio_reunion"
@@ -796,11 +398,7 @@
     {
       "id": "cid",
       "type": "cid",
-      "pos": [
-        3.5,
-        10.2,
-        1.6
-      ],
+      "pos": [3.5, 10.2, 1.6],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/cid_shop"
@@ -809,11 +407,7 @@
     {
       "id": "leon",
       "type": "leon",
-      "pos": [
-        10.2,
-        4.2,
-        2
-      ],
+      "pos": [10.2, 4.2, 2],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/leon_talk"
@@ -822,11 +416,7 @@
     {
       "id": "postbox",
       "type": "prop_postbox",
-      "pos": [
-        6.2,
-        12.2,
-        1
-      ],
+      "pos": [6.2, 12.2, 1],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/postbox_mail"
@@ -835,11 +425,7 @@
     {
       "id": "trinity_blue",
       "type": "trinity_blue",
-      "pos": [
-        3.2,
-        7.2,
-        1.6
-      ],
+      "pos": [3.2, 7.2, 1.6],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/blue_trinity"
@@ -848,11 +434,7 @@
     {
       "id": "save_first",
       "type": "save_point",
-      "pos": [
-        3.2,
-        12.8,
-        1.6
-      ],
+      "pos": [3.2, 12.8, 1.6],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/save_point"
@@ -861,11 +443,7 @@
     {
       "id": "chest_postcard_1",
       "type": "treasure_chest",
-      "pos": [
-        15.5,
-        13.2,
-        1
-      ],
+      "pos": [15.5, 13.2, 1],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/chest_postcard_1"
@@ -874,35 +452,21 @@
     {
       "id": "cafe_table_1",
       "type": "prop_cafe_table",
-      "pos": [
-        14.8,
-        11.8,
-        1
-      ],
+      "pos": [14.8, 11.8, 1],
       "facing": "S"
     },
     {
       "id": "cafe_table_2",
       "type": "prop_cafe_table",
-      "pos": [
-        14.8,
-        8.2,
-        1
-      ],
+      "pos": [14.8, 8.2, 1],
       "facing": "S"
     },
     {
       "id": "portal_to_second",
       "type": "zone_portal",
-      "pos": [
-        8.8,
-        2.4,
-        2
-      ],
+      "pos": [8.8, 2.4, 2],
       "facing": "S",
-      "zones": [
-        "second_district"
-      ],
+      "zones": ["second_district"],
       "targetPortal": "portal_second_to_first",
       "targetFacing": "N",
       "transition": {
@@ -916,15 +480,9 @@
     {
       "id": "portal_to_third",
       "type": "zone_portal",
-      "pos": [
-        16,
-        6,
-        1
-      ],
+      "pos": [16, 6, 1],
       "facing": "W",
-      "zones": [
-        "third_district"
-      ],
+      "zones": ["third_district"],
       "targetPortal": "portal_third_to_first",
       "targetFacing": "E",
       "transition": {
@@ -938,15 +496,9 @@
     {
       "id": "portal_to_waterway",
       "type": "zone_portal",
-      "pos": [
-        15,
-        15,
-        1
-      ],
+      "pos": [15, 15, 1],
       "facing": "N",
-      "zones": [
-        "secret_waterway"
-      ],
+      "zones": ["secret_waterway"],
       "targetPortal": "portal_waterway_to_first",
       "targetFacing": "N",
       "transition": {

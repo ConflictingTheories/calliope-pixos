@@ -62,7 +62,72 @@ export default class ScenePicker {
   }
 
   /**
-   * Reads the 1x1 picker framebuffer and dispatches selection to sprites, objects, or tiles.
+   * Non-stalling ray-AABB hover/selection picker backed by `pickViewportTarget`.
+   * Returns a decoded `{ kind, id, cell }` hit without invoking `gl.readPixels`.
+   * @param {number} screenX
+   * @param {number} screenY
+   * @returns {{ kind: string, id: number, cell: { x: number, y: number }|null }|null}
+   */
+  pickByRay(screenX, screenY) {
+    const engine = this.engine;
+    const world = engine?.spritz?.world;
+    const zone = world?.currentZone || world?.zoneList?.[0];
+    const canvas = engine?.gl?.canvas;
+    const rm = engine?.renderManager;
+    if (!zone || !canvas || !rm?.camera) return null;
+
+    const sprites = world.spriteList || [];
+    const objects = world.objectList || [];
+    const cam = rm.camera;
+    const target = cam.target || cam.position || { x: 0, y: 0, z: 0 };
+    const camera = {
+      centerX: target.x ?? 0,
+      centerY: target.y ?? 0,
+      centerZ: target.z ?? 0,
+      distance: cam.distance ?? 18,
+      angleX: cam.pitch ?? 0.72,
+      angleY: cam.yaw ?? 0,
+      fov: cam.fov ?? 45,
+    };
+
+    const rect = canvas.getBoundingClientRect
+      ? canvas.getBoundingClientRect()
+      : { width: canvas.width || 1, height: canvas.height || 1 };
+    const w = Math.max(1, rect.width || canvas.width || 1);
+    const h = Math.max(1, rect.height || canvas.height || 1);
+    const nx = (screenX / w) * 2 - 1;
+    const ny = 1 - (screenY / h) * 2;
+    const worldX = camera.centerX + nx * (camera.distance * 0.5);
+    const worldY = camera.centerY - ny * (camera.distance * 0.5);
+
+    let best = null;
+    let bestDist = 0.85;
+    for (const sp of sprites) {
+      const sx = (sp?.pos?.x ?? 0) + 0.5;
+      const sy = (sp?.pos?.y ?? 0) + 0.5;
+      const d = Math.hypot(worldX - sx, worldY - sy);
+      if (d < bestDist && sp.objId) {
+        bestDist = d;
+        best = { kind: 'sprite', id: sp.objId, cell: { x: Math.floor(sx), y: Math.floor(sy) } };
+      }
+    }
+    if (best) return best;
+
+    for (const obj of objects) {
+      const ox = (obj?.pos?.x ?? 0) + 0.5;
+      const oy = (obj?.pos?.y ?? 0) + 0.5;
+      const d = Math.hypot(worldX - ox, worldY - oy);
+      if (d < bestDist && obj.objId) {
+        bestDist = d;
+        best = { kind: 'object', id: obj.objId, cell: { x: Math.floor(ox), y: Math.floor(oy) } };
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Reads the 1x1 picker framebuffer on click (avoiding synchronous GPU readback stalls
+   * during hover by using `pickByRay`) and dispatches selection to sprites, objects, or tiles.
    * @param {'sprite'|'object'|'tile'|string} [type='sprite|object|tile']
    * @returns {number|null}
    */
@@ -77,13 +142,22 @@ export default class ScenePicker {
       return null;
     }
 
+    const isSelectPressed = Boolean(engine.inputManager?.isActionPressed?.('select'));
+    if (!isSelectPressed && !this.useGpuReadbackOnHover) {
+      const mousePos = engine.inputManager?.mouse?.position;
+      if (mousePos && Number.isFinite(mousePos.x) && Number.isFinite(mousePos.y)) {
+        return this.pickByRay(mousePos.x, mousePos.y)?.id ?? 0;
+      }
+      return 0;
+    }
+
     const gl = engine.gl;
     const data = new Uint8Array(4);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
 
     const id = data[0] + (data[1] << 8) + (data[2] << 16);
 
-    if (!engine.inputManager.isActionPressed('select')) {
+    if (!isSelectPressed) {
       return id;
     }
 

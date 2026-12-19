@@ -5,7 +5,5 @@
   "outfitId": "traverse_jacket",
   "sprite": "sprites/leon.json",
   "portraitSrc": "textures/portraits/leon.png",
-  "skills": [
-    "keyblade_combo"
-  ]
+  "skills": ["keyblade_combo"]
 }

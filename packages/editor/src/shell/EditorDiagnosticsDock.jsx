@@ -11,13 +11,7 @@
 
 import { memo } from 'react';
 import PropTypes from 'prop-types';
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  RefreshCw,
-  Terminal,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, RefreshCw, Terminal } from 'lucide-react';
 import ConsolePanel from '../tools/script-editor/ConsolePanel.jsx';
 
 function EditorDiagnosticsDockImpl({
@@ -46,9 +40,7 @@ function EditorDiagnosticsDockImpl({
             <Terminal size={12} aria-hidden="true" />
             Developer Console
             {consoleState?.messages?.length > 0 && (
-              <span className="editor-shell__console__count">
-                {consoleState.messages.length}
-              </span>
+              <span className="editor-shell__console__count">{consoleState.messages.length}</span>
             )}
           </button>
           <button
@@ -129,9 +121,7 @@ function EditorDiagnosticsDockImpl({
                     <span className="editor-shell__problem-code">
                       {issue.code || issue.severity || 'issue'}
                     </span>
-                    <span className="editor-shell__problem-path">
-                      {issue.path || 'package'}
-                    </span>
+                    <span className="editor-shell__problem-path">{issue.path || 'package'}</span>
                     <span className="editor-shell__problem-msg">{issue.message}</span>
                   </button>
                 </li>

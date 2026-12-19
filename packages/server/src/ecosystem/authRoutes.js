@@ -160,8 +160,6 @@ export async function handleAuthRoute({
     return true;
   }
 
-
-
   if (req.method === 'POST' && pathname === '/api/auth/request-password-reset') {
     if (!authLimiter(`auth:${clientIp}`)) {
       sendJson(req, res, 429, { error: 'Too many authentication attempts. Try shortly.' });
@@ -171,7 +169,10 @@ export async function handleAuthRoute({
     const result = await (store.requestPasswordResetAsync
       ? store.requestPasswordResetAsync(body.email)
       : store.requestPasswordReset(body.email));
-    sendJson(req, res, 200, { success: result.success, message: result.message || 'Password reset email sent' });
+    sendJson(req, res, 200, {
+      success: result.success,
+      message: result.message || 'Password reset email sent',
+    });
     return true;
   }
 
@@ -189,7 +190,10 @@ export async function handleAuthRoute({
     const result = await (store.verifyEmailAsync
       ? store.verifyEmailAsync(user.id, body.code)
       : store.verifyEmail(user.id, body.code));
-    sendJson(req, res, 200, { success: result.success, message: result.message || 'Email verified' });
+    sendJson(req, res, 200, {
+      success: result.success,
+      message: result.message || 'Email verified',
+    });
     return true;
   }
 
@@ -233,5 +237,6 @@ export async function handleAuthRoute({
       sendJson(req, res, 401, { error: result.error || 'OAuth callback failed' });
     }
     return true;
-  }  return false;
+  }
+  return false;
 }

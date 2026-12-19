@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import PropTypes from 'prop-types';
 import { User } from 'lucide-react';
-import { debug } from '../../shared/debugLogger.js';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import {
   evaluateCutsceneStateAt,
@@ -12,9 +11,14 @@ import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import {
   ASPECT_PRESETS,
+  DeterministicFrameExporter,
   drawAspectFrame,
 } from 'pixospritz-core/engine/core/render/FrameCapture.js';
-import { UnifiedWebGLRenderer } from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
+import {
+  UnifiedWebGLRenderer,
+  buildViewportCameraMatrices,
+  createInstancedVAO,
+} from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
 import './CutscenePlayer.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 import {
@@ -80,6 +84,9 @@ const CutscenePlayer = forwardRef(
     const stopFlag = useRef(false);
     const resourceCache = useRef({});
     const stageRef = useRef(null);
+    const webglStageCanvasRef = useRef(null);
+    const webglRendererRef = useRef(null);
+    const renderWebGLStageRef = useRef(null);
     const vfxCanvasRef = useRef(null);
     const exportContextRef = useRef(null);
     const waitInputCleanupRef = useRef(null);
@@ -184,8 +191,113 @@ const CutscenePlayer = forwardRef(
           window.Audio = exportContextRef.current.OriginalAudio;
           exportContextRef.current = null;
         }
+        webglRendererRef.current?.dispose?.();
+        webglRendererRef.current = null;
       };
     }, []);
+
+    // Initialize live 2.5HD WebGL2 stage canvas via UnifiedWebGLRenderer in live map mode.
+    useEffect(() => {
+      const canvas = webglStageCanvasRef.current;
+      if (!canvas || sceneMode !== 'live' || backdropSrc || !(liveMapData?.cells?.length > 0)) {
+        renderWebGLStageRef.current = null;
+        return undefined;
+      }
+      const renderer = new UnifiedWebGLRenderer();
+      const ok = renderer.init(canvas, {
+        antialias: false,
+        depth: true,
+        preserveDrawingBuffer: true,
+      });
+      if (ok) {
+        const cells = liveMapData.cells || [];
+        const heights = liveMapData.heights || [];
+        const verts = [];
+        for (let r = 0; r < cells.length; r += 1) {
+          const row = cells[r] || [];
+          for (let c = 0; c < row.length; c += 1) {
+            const cell = row[c];
+            if (!cell || cell === 'EMPTY') continue;
+            const z = Number(heights?.[r]?.[c]) || 0;
+            verts.push(
+              c,
+              r,
+              z,
+              c + 1,
+              r,
+              z,
+              c + 1,
+              r + 1,
+              z,
+              c,
+              r,
+              z,
+              c + 1,
+              r + 1,
+              z,
+              c,
+              r + 1,
+              z
+            );
+          }
+        }
+        if (verts.length > 0 && renderer.gl && renderer.state.program) {
+          renderer.state.staticMesh = createInstancedVAO(
+            renderer.gl,
+            renderer.state.program,
+            new Float32Array(verts),
+            verts.length / 3
+          );
+        }
+        webglRendererRef.current = renderer;
+      } else {
+        renderer.dispose();
+      }
+      return () => {
+        renderWebGLStageRef.current = null;
+        renderer.dispose();
+        if (webglRendererRef.current === renderer) {
+          webglRendererRef.current = null;
+        }
+      };
+    }, [sceneMode, backdropSrc, liveMapData]);
+
+    // Render live 2.5HD WebGL2 frame whenever camera, shake, or map state updates.
+    useEffect(() => {
+      const renderStage = () => {
+        const renderer = webglRendererRef.current;
+        const canvas = webglStageCanvasRef.current;
+        if (!renderer?.gl || !canvas || !(liveMapData?.cells?.length > 0)) return;
+        const gl = renderer.gl;
+        const cam = {
+          centerX: mapWidth / 2 - (baseCamera.x + shakeOffset.x) * 0.04,
+          centerY: mapHeight / 2 - (baseCamera.y + shakeOffset.y) * 0.04,
+          centerZ: 0,
+          distance: Math.max(4, 18 / Math.max(0.25, baseCamera.scale || 1)),
+          angleX: 0.72,
+          angleY: ((baseCamera.rotate + shakeOffset.rotate) * Math.PI) / 180,
+          fov: 45,
+        };
+        const { projectionMatrix, viewMatrix, cameraPos } = buildViewportCameraMatrices(
+          cam,
+          '3D',
+          canvas.width || 640,
+          canvas.height || 360
+        );
+        gl.clearColor(0.05, 0.07, 0.14, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        renderer.renderFrame(projectionMatrix, viewMatrix, cam, {
+          cells: liveMapData.cells,
+          lights: liveMapData.lights || [],
+          objects: liveMapData.objects || [],
+          atmosphere: liveMapData.atmosphere || null,
+          viewMode: '3D',
+          cameraPos,
+        });
+      };
+      renderWebGLStageRef.current = renderStage;
+      renderStage();
+    }, [sceneMode, backdropSrc, liveMapData, mapWidth, mapHeight, baseCamera, shakeOffset]);
 
     // Canvas particle renderer for concurrent preview VFX instances.
     // Backed by the shared `PixelVfxLibrary`, so what a cutscene previews is
@@ -1043,7 +1155,6 @@ const CutscenePlayer = forwardRef(
      */
     async function internalExport({ aspect = '16:9', format = 'auto', fit = 'cover' } = {}) {
       if (!events.length || !stageRef.current) {
-        console.warn('Cannot export: no scene or stage element');
         return null;
       }
 
@@ -1051,192 +1162,136 @@ const CutscenePlayer = forwardRef(
       onExportProgress?.({
         status: 'initializing',
         progress: 0,
-        message: 'Setting up WebGL recording...',
+        message: 'Initializing 2.5HD cutscene capture...',
       });
 
       const aspectSpec = ASPECT_PRESETS[aspect] || ASPECT_PRESETS['16:9'];
       const width = aspectSpec.width || 1280;
       const height = aspectSpec.height || 720;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = width;
+      outCanvas.height = height;
+      const outCtx = outCanvas.getContext('2d');
+      if (!outCtx) {
+        setIsExporting(false);
+        return null;
+      }
 
-      // Create an offscreen WebGL canvas sized for the target aspect ratio
-      const glCanvas = document.createElement('canvas');
-      glCanvas.width = width;
-      glCanvas.height = height;
-      const gl = glCanvas.getContext('webgl2', {
-        antialias: false,
-        depth: true,
-        stencil: false,
-        preserveDrawingBuffer: true,
+      const targetFps = 30;
+      const exporter = new DeterministicFrameExporter(outCanvas, {
+        width,
+        height,
+        fps: targetFps,
+        bitrate: 4_500_000,
+        format,
       });
 
-      if (!gl) {
-        console.warn('WebGL2 not available for export, falling back to 2D canvas');
-        const html2canvas = await getHtml2Canvas();
-        if (!html2canvas) {
-          console.warn('Video export requires html2canvas or WebGL2.');
-          onExportProgress?.({
-            status: 'error',
-            progress: 0,
-            message: 'Video export requires WebGL2 or html2canvas.',
-          });
-          setIsExporting(false);
-          return null;
+      let rafId = null;
+      let frameCount = 0;
+      const drawCompositeFrame = () => {
+        renderWebGLStageRef.current?.();
+        outCtx.fillStyle = '#0a0a12';
+        outCtx.fillRect(0, 0, width, height);
+
+        const stageEl = stageRef.current;
+        const sourceCanvas =
+          webglStageCanvasRef.current ||
+          stageEl?.querySelector('canvas[data-webgl-stage]') ||
+          vfxCanvasRef.current;
+        if (sourceCanvas && sourceCanvas.width > 0 && sourceCanvas.height > 0) {
+          const framed = drawAspectFrame(sourceCanvas, aspect, { fit });
+          if (framed) outCtx.drawImage(framed, 0, 0, width, height);
         }
-        setIsExporting(false);
-        return null;
-      }
 
-      gl.clearColor(0.04, 0.04, 0.07, 1.0);
-      gl.clearDepth(1.0);
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LEQUAL);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-
-      let videoEncoder = null;
-      let audioTrack = null;
-      try {
-        const supportedFormats = [
-          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-          'video/mp4;codecs=hvc1.1.2,L4.0',
-          'video/mp4',
-        ];
-        let mimeType = '';
-        for (const fmt of supportedFormats) {
-          if (typeof globalThis.MediaEncoder !== 'undefined' && globalThis.MediaEncoder.isTypeSupported(fmt)) {
-            mimeType = fmt;
-            break;
+        const currentDialogue =
+          stageEl?.querySelector('.cutscene-hud__dialogue-text')?.textContent || '';
+        const currentSpeaker = stageEl?.querySelector('.cutscene-hud__speaker')?.textContent || '';
+        if (currentDialogue && currentDialogue !== '(press Play)') {
+          const barH = Math.round(height * 0.22);
+          const barY = height - barH - 24;
+          outCtx.fillStyle = 'rgba(10, 12, 22, 0.86)';
+          outCtx.fillRect(32, barY, width - 64, barH);
+          outCtx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+          outCtx.lineWidth = 2;
+          outCtx.strokeRect(32, barY, width - 64, barH);
+          if (currentSpeaker && currentSpeaker !== '—') {
+            outCtx.fillStyle = '#f5b841';
+            outCtx.font = `bold ${Math.round(height * 0.032)}px system-ui, sans-serif`;
+            outCtx.fillText(currentSpeaker, 52, barY + Math.round(barH * 0.34));
           }
+          outCtx.fillStyle = '#f0f0f5';
+          outCtx.font = `${Math.round(height * 0.03)}px system-ui, sans-serif`;
+          outCtx.fillText(currentDialogue.slice(0, 110), 52, barY + Math.round(barH * 0.72));
         }
-        if (!mimeType) {
-          mimeType = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
-        }
-        videoEncoder = new MediaEncoder({ mimeType, videoBitsPerSecond: 4_000_000 });
-      } catch (e) {
-        console.warn('[Export] MediaEncoder not available, falling back:', e);
-        setIsExporting(false);
-        return null;
-      }
+        exporter.captureFrame();
+        frameCount += 1;
+        rafId = requestAnimationFrame(drawCompositeFrame);
+      };
 
       try {
-        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        audioTrack = audioContext.createMediaStreamDestination().stream.getAudioTracks()[0];
-      } catch {
-        console.warn('[Export] Audio context not available for export');
-        audioTrack = null;
-      }
+        exporter.start();
+        exportContextRef.current = {
+          stopRecording: () => {
+            if (rafId) cancelAnimationFrame(rafId);
+            exporter.cancel();
+          },
+        };
+        drawCompositeFrame();
 
-      const frameCountRef = { value: 0 };
-      const recordedChunks = [];
-      let isRecording = true;
-      const targetFps = 30;
-      const targetFrameMs = 1000 / targetFps;
-
-      function captureFrame() {
-        if (!isRecording) return false;
-        try {
-          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          const f = frameCountRef.value;
-          gl.clearColor(0.04, 0.04, 0.07, 1.0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          frameCountRef.value++;
-          return true;
-        } catch (err) {
-          console.warn('Frame capture error:', err);
-          return false;
-        }
-      }
-
-      try {
         await internalPlay({
           forExport: true,
           onStepProgress: (processed, total) => {
-            const progress = 5 + Math.round((processed / total) * 85);
+            const progress = 5 + Math.round((processed / Math.max(1, total)) * 85);
             onExportProgress?.({
               status: 'recording',
               progress,
-              message: `Processing event ${processed} of ${total}`,
+              message: `Recording event ${processed} of ${total}`,
               event: processed,
               total,
             });
           },
         });
+        await waitMs(350);
       } catch (err) {
-        console.error('Export: cutscene play failed:', err);
+        if (rafId) cancelAnimationFrame(rafId);
+        exporter.cancel();
         setIsExporting(false);
-        if (videoEncoder) videoEncoder.close();
-        glCanvas.remove();
-        return null;
-      }
-
-      await waitMs(500);
-
-      isRecording = true;
-      frameCountRef.value = 0;
-
-      try {
-        await internalPlay({
-          forExport: true,
-          onStepProgress: (processed, total) => {
-            const progress = 5 + Math.round((processed / total) * 85);
-            onExportProgress?.({
-              status: 'recording',
-              progress,
-              message: `Processing event ${processed} of ${total}`,
-              event: processed,
-              total,
-            });
-          },
+        onExportProgress?.({
+          status: 'error',
+          progress: 0,
+          message: err?.message || 'Export failed.',
         });
-      } catch (err) {
-        console.error('Export: second play loop failed:', err);
-        setIsExporting(false);
-        if (videoEncoder) videoEncoder.close();
-        glCanvas.remove();
         return null;
       }
 
-      while (isRecording && frameCountRef.value < totalEvents) {
-        captureFrame();
-        await waitMs(targetFrameMs);
-      }
-
-      videoEncoder.stop();
+      if (rafId) cancelAnimationFrame(rafId);
       onExportProgress?.({
         status: 'finalizing',
-        progress: 92,
+        progress: 94,
         message: 'Finalizing video...',
       });
-
-      const encodedChunks = await new Promise(resolve => {
-        videoEncoder.onstop = () => {
-          const chunks = recordedChunks;
-          resolve(chunks);
-        };
-      });
-
-      const blob = new Blob(encodedChunks, { type: mimeType || 'video/mp4' });
-      const exportExt = 'mp4';
-
-      if (videoEncoder) videoEncoder.close();
-      glCanvas.remove();
+      const result = await exporter.finish();
+      exportContextRef.current = null;
       setIsExporting(false);
 
-      downloadBlob(blob, `cutscene-export-${Date.now()}.${exportExt}`, { revokeMs: 60000 });
-
+      const blob = result?.blob;
+      const exportExt = result?.format || 'mp4';
+      if (blob) {
+        downloadBlob(blob, `cutscene-export-${Date.now()}.${exportExt}`, { revokeMs: 60000 });
+      }
       onExportProgress?.({
         status: 'complete',
         progress: 100,
-        message: `Export complete! ${frameCountRef.value} frames`,
+        message: `Export complete! ${frameCount} frames (${result?.mode || 'webcodecs'})`,
       });
 
       return {
-        success: true,
-        frames: frameCountRef.value,
-        duration: recordedChunks.length * (1 / targetFps),
-        size: blob.size,
-        format: 'mp4',
+        success: Boolean(blob),
+        frames: frameCount,
+        duration: frameCount / targetFps,
+        size: blob?.size || 0,
+        format: exportExt,
+        mode: result?.mode || 'webcodecs',
       };
     }
 
@@ -1268,6 +1323,14 @@ const CutscenePlayer = forwardRef(
           )}
           {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
             <div aria-label="In-context 3D map backdrop" className="cutscene-player__map-backdrop">
+              <canvas
+                ref={webglStageCanvasRef}
+                data-webgl-stage="true"
+                width={640}
+                height={360}
+                aria-label="2.5HD WebGL cutscene stage"
+                className="cutscene-player__webgl-stage"
+              />
               <div
                 className="cutscene-player__map-grid"
                 style={{

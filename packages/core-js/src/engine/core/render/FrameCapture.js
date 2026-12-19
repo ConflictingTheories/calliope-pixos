@@ -214,4 +214,113 @@ export class FrameCaptureController {
   }
 }
 
+/**
+ * DeterministicFrameExporter — Frame-accurate exporter preferring WebCodecs `VideoEncoder`
+ * (H.264 / MP4) when available and falling back to stepped `FrameCaptureController` (`fps: 0`).
+ */
+export class DeterministicFrameExporter {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {{ width?: number, height?: number, fps?: number, bitrate?: number, format?: 'mp4'|'webm'|'auto' }} [options]
+   */
+  constructor(canvas, options = {}) {
+    this.canvas = canvas;
+    this.width = options.width || canvas?.width || 1280;
+    this.height = options.height || canvas?.height || 720;
+    this.fps = options.fps || 30;
+    this.bitrate = options.bitrate || 4_500_000;
+    this.format = options.format || 'auto';
+    this.mode =
+      typeof globalThis.VideoEncoder === 'function' && typeof globalThis.VideoFrame === 'function'
+        ? 'webcodecs'
+        : 'mediarecorder';
+    this._encoder = null;
+    this._controller = null;
+    this._encodedChunks = [];
+    this._frameIndex = 0;
+  }
+
+  start() {
+    this._frameIndex = 0;
+    this._encodedChunks = [];
+    if (this.mode === 'webcodecs') {
+      try {
+        this._encoder = new globalThis.VideoEncoder({
+          output: chunk => {
+            const bytes = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(bytes);
+            this._encodedChunks.push(bytes);
+          },
+          error: () => {},
+        });
+        this._encoder.configure({
+          codec: 'avc1.42E01E',
+          width: this.width,
+          height: this.height,
+          bitrate: this.bitrate,
+          framerate: this.fps,
+        });
+        return true;
+      } catch {
+        this.mode = 'mediarecorder';
+        this._encoder = null;
+      }
+    }
+    const mimeType = pickSupportedMimeType(globalThis.MediaRecorder, this.format);
+    this._controller = new FrameCaptureController(this.canvas, {
+      fps: 0,
+      mimeType,
+      videoBitsPerSecond: this.bitrate,
+    });
+    return this._controller.start();
+  }
+
+  captureFrame() {
+    const timestampUs = Math.round((this._frameIndex / this.fps) * 1_000_000);
+    this._frameIndex += 1;
+    if (this.mode === 'webcodecs' && this._encoder) {
+      const frame = new globalThis.VideoFrame(this.canvas, { timestamp: timestampUs });
+      this._encoder.encode(frame, { keyFrame: this._frameIndex % this.fps === 1 });
+      frame.close();
+      return true;
+    }
+    return Boolean(this._controller?.step());
+  }
+
+  async finish() {
+    if (this.mode === 'webcodecs' && this._encoder) {
+      await this._encoder.flush();
+      this._encoder.close();
+      this._encoder = null;
+      return {
+        blob: new Blob(this._encodedChunks, { type: 'video/mp4' }),
+        format: 'mp4',
+        frames: this._frameIndex,
+        mode: 'webcodecs',
+      };
+    }
+    const blob = await this._controller?.stop();
+    const isMp4 = String(this._controller?.mimeType || '').includes('mp4');
+    return {
+      blob,
+      format: isMp4 ? 'mp4' : 'webm',
+      frames: this._frameIndex,
+      mode: 'mediarecorder',
+    };
+  }
+
+  cancel() {
+    if (this._encoder) {
+      try {
+        this._encoder.close();
+      } catch {
+        // ignore
+      }
+      this._encoder = null;
+    }
+    this._controller?.dispose?.();
+    this._controller = null;
+  }
+}
+
 export default FrameCaptureController;

@@ -8,12 +8,7 @@ const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
  * Provides Play/Pause, Auto-Advance, Playback Speed, live `@subtitle` Captions toggle,
  * and Media Session API metadata registration for lock-screen / headset controls.
  */
-export default function MediaTransportBar({
-  engineRef,
-  gameTitle,
-  visible,
-  onClose,
-}) {
+export default function MediaTransportBar({ engineRef, gameTitle, visible, onClose }) {
   const [paused, setPaused] = useState(false);
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1); // 1x default

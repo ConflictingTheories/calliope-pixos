@@ -16,37 +16,20 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import {
-  AlertCircle,
   AlertTriangle,
-  BookOpen,
   Check,
   CheckCircle2,
   Command,
-  Copy,
   Download,
-  ExternalLink,
-  FolderOpen,
   Gamepad2,
-  Globe,
-  Keyboard,
   Lightbulb,
-  Moon,
-  MoreHorizontal,
   PanelLeft,
   PanelRight,
   Play,
-  RefreshCw,
   Save,
-  Search,
-  Settings,
-  Sun,
-  Terminal,
-  Trash2,
   Undo,
   Redo,
-  Upload,
   Wrench,
-  Zap,
 } from 'lucide-react';
 import { Button, Tooltip } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
@@ -156,11 +139,27 @@ export default function EditorShell({
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [formatMode, setFormatMode] = useState(() => {
     try {
+      const params =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const requested = params?.get('format');
+      if (requested && FORMAT_MODES.some(m => m.id === requested)) {
+        localStorage.setItem('pixospritz_format_mode', requested);
+        return requested;
+      }
       return localStorage.getItem('pixospritz_format_mode') || 'game';
     } catch {
       return 'game';
     }
   });
+  const appliedUrlFormatRef = useRef(false);
+  useEffect(() => {
+    if (appliedUrlFormatRef.current || !onToolChange || typeof window === 'undefined') return;
+    const requested = new URLSearchParams(window.location.search).get('format');
+    if (requested && FORMAT_MODES.some(m => m.id === requested)) {
+      appliedUrlFormatRef.current = true;
+      onToolChange(getDefaultToolForFormatMode(requested));
+    }
+  }, [onToolChange]);
   const handleFormatModeChange = useCallback(
     nextMode => {
       setFormatMode(nextMode);
@@ -487,7 +486,8 @@ export default function EditorShell({
                   const active = canonicalActiveTool === mode.id;
                   const isOpen = openToolIds.has(mode.id);
                   const tabIndex =
-                    active || (!activeWorkspace.tools.some(t => t.id === canonicalActiveTool) && idx === 0)
+                    active ||
+                    (!activeWorkspace.tools.some(t => t.id === canonicalActiveTool) && idx === 0)
                       ? 0
                       : -1;
                   return (

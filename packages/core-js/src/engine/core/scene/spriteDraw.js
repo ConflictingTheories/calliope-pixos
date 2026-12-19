@@ -28,6 +28,22 @@ export const SPEECH_BUBBLE_VERTICES = Object.freeze([
 ]);
 
 /**
+ * Snaps a 3D world coordinate to virtual pixel-art texel increments to prevent
+ * sub-pixel sprite shimmer during smooth 60fps camera pans.
+ * @param {number[]} pos - `[x, y, z]` world anchor.
+ * @param {number} [pixelsPerTile=16] - Virtual texels per tile unit.
+ * @returns {[number, number, number]}
+ */
+export function snapWorldToTexelGrid(pos, pixelsPerTile = 16) {
+  const step = Math.max(1, Number(pixelsPerTile) || 16);
+  return [
+    Math.round((Number(pos?.[0]) || 0) * step) / step,
+    Math.round((Number(pos?.[1]) || 0) * step) / step,
+    Math.round((Number(pos?.[2]) || 0) * step) / step,
+  ];
+}
+
+/**
  * Draws a sprite instance for the active pass (main, shadow, or picker),
  * including optional overlay layers, occluded silhouette pass, and speech bubble.
  * @param {import('./Sprite.js').default} sprite
@@ -53,7 +69,12 @@ export function drawSpriteFrame(sprite) {
     rm.debug.spritesDrawn++;
   }
 
-  const groundAnchor = sprite.getGroundAnchorWorldPos();
+  const rawAnchor = sprite.getGroundAnchorWorldPos();
+  const snapPpu = rm.pixelArtScaling?.texelSnapPixelsPerTile;
+  const groundAnchor =
+    rm.pixelArtScaling?.texelSnap === true || snapPpu > 0
+      ? snapWorldToTexelGrid(rawAnchor, snapPpu || 16)
+      : rawAnchor;
 
   // Update light position at sprite ground anchor (skip redundant update during shadow pass)
   if (!isShadowPass && sprite.isLit) {
@@ -128,9 +149,26 @@ export function drawSpriteFrame(sprite) {
       : pickerProg && pickerProg.aTextureCoord >= 0
         ? pickerProg.aTextureCoord
         : rm.shaderProgram.aTextureCoord;
-  rm.bindBuffer(sprite.vertexPosBuf, posAttr);
-  if (texAttr >= 0) {
-    rm.bindBuffer(sprite.vertexTexBuf, texAttr);
+  let boundVao = false;
+  if (typeof gl.createVertexArray === 'function' && typeof gl.bindVertexArray === 'function') {
+    const vaoKey = `${posAttr}:${texAttr}`;
+    if (!sprite._vaoCache) sprite._vaoCache = new Map();
+    let vao = sprite._vaoCache.get(vaoKey);
+    if (!vao) {
+      vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      rm.bindBuffer(sprite.vertexPosBuf, posAttr);
+      if (texAttr >= 0) rm.bindBuffer(sprite.vertexTexBuf, texAttr);
+      sprite._vaoCache.set(vaoKey, vao);
+    } else {
+      gl.bindVertexArray(vao);
+    }
+    boundVao = true;
+  } else {
+    rm.bindBuffer(sprite.vertexPosBuf, posAttr);
+    if (texAttr >= 0) {
+      rm.bindBuffer(sprite.vertexTexBuf, texAttr);
+    }
   }
 
   const hasLayers =
@@ -296,6 +334,10 @@ export function drawSpriteFrame(sprite) {
       gl.depthMask(true);
       gl.depthFunc(gl.LEQUAL);
     }
+  }
+
+  if (boundVao && typeof gl.bindVertexArray === 'function') {
+    gl.bindVertexArray(null);
   }
 
   // Restore default upward normal so subsequent legacy draws never inherit sprite normal

@@ -154,24 +154,24 @@ The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary
 
 ### Audio
 
-| Function                                                                                     | Description                                                             |
-| :------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `pixos.crossfade_music(src: string, opts?: table)`                                           | Crossfades smoothly to a new BGM track via AudioSystem.                 |
-| `pixos.play_bgm(src: string, opts?: table)`                                                  | Starts background music with optional `{ loop, fadeIn, volume }` table. |
-| `pixos.play_sfx(src: string, loop?: boolean)`                                                | Plays a one-shot or looping sound effect.                               |
-| `pixos.play_stems(groupId: string, stems: table, opts?: table)`                              | Starts synchronized multi-stem adaptive music playback.                 |
-| `pixos.register_track_meta(url: string, meta: table)`                                        | Registers BPM, loop points, or display metadata for an audio track URL. |
-| `pixos.set_stem_weight(groupId: string, stemName: string, weight: number, fadeSec?: number)` | Adjusts the mix weight (0.0-1.0) of an adaptive music stem.             |
-| `pixos.add_reverb_zone(id: string, cfg: table)`                                              | Registers a 3D spatial reverb zone (`{ pos, radius, preset, wet }`).    |
-| `pixos.clear_reverb_zones()`                                                                 | Clears all registered spatial reverb zones.                             |
-| `pixos.play_footstep(surface?: string, opts?: table)`                                        | Plays a randomized surface-aware footstep SFX with pitch variation.     |
+| Function                                                                                     | Description                                                                                                      |
+| :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `pixos.crossfade_music(src: string, opts?: table)`                                           | Crossfades smoothly to a new BGM track via AudioSystem.                                                          |
+| `pixos.play_bgm(src: string, opts?: table)`                                                  | Starts background music with optional `{ loop, fadeIn, volume }` table.                                          |
+| `pixos.play_sfx(src: string, loop?: boolean)`                                                | Plays a one-shot or looping sound effect.                                                                        |
+| `pixos.play_stems(groupId: string, stems: table, opts?: table)`                              | Starts synchronized multi-stem adaptive music playback.                                                          |
+| `pixos.register_track_meta(url: string, meta: table)`                                        | Registers BPM, loop points, or display metadata for an audio track URL.                                          |
+| `pixos.set_stem_weight(groupId: string, stemName: string, weight: number, fadeSec?: number)` | Adjusts the mix weight (0.0-1.0) of an adaptive music stem.                                                      |
+| `pixos.add_reverb_zone(id: string, cfg: table)`                                              | Registers a 3D spatial reverb zone (`{ pos, radius, preset, wet }`).                                             |
+| `pixos.clear_reverb_zones()`                                                                 | Clears all registered spatial reverb zones.                                                                      |
+| `pixos.play_footstep(surface?: string, opts?: table)`                                        | Plays a randomized surface-aware footstep SFX with pitch variation.                                              |
 | `pixos.get_audio_amplitude(channel?: string)`                                                | Returns normalized RMS amplitude `[0..1]` for a mixer channel (`master`, `dialogue`, `music`, `sfx`, `ambient`). |
-| `pixos.play_spatial_sfx(src: string, pos: table, opts?: table)`                              | Plays a 3D positioned spatial sound effect at a world position.         |
-| `pixos.set_reverb(presetOrAmount: string                                                     | number, wet?: number)`                                                  | Applies a named reverb preset (`cavern`, `hall`, `room`, etc.) or mix. |
-| `pixos.set_volume(level: number)`                                                            | Sets the master volume.                                                 |
-| `pixos.stop_audio(name?: string)`                                                            | Stops a specific audio track or all SFX if name omitted.                |
-| `pixos.stop_bgm(fadeOut?: number)`                                                           | Stops the currently playing background music track.                     |
-| `pixos.stop_stems(groupId: string, fadeOut?: number)`                                        | Stops all active adaptive music stems for a group.                      |
+| `pixos.play_spatial_sfx(src: string, pos: table, opts?: table)`                              | Plays a 3D positioned spatial sound effect at a world position.                                                  |
+| `pixos.set_reverb(presetOrAmount: string                                                     | number, wet?: number)`                                                                                           | Applies a named reverb preset (`cavern`, `hall`, `room`, etc.) or mix. |
+| `pixos.set_volume(level: number)`                                                            | Sets the master volume.                                                                                          |
+| `pixos.stop_audio(name?: string)`                                                            | Stops a specific audio track or all SFX if name omitted.                                                         |
+| `pixos.stop_bgm(fadeOut?: number)`                                                           | Stops the currently playing background music track.                                                              |
+| `pixos.stop_stems(groupId: string, fadeOut?: number)`                                        | Stops all active adaptive music stems for a group.                                                               |
 
 ### BYOC
 

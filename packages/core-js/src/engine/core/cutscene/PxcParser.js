@@ -537,7 +537,8 @@ export function parsePxcCommand(line) {
 
     case 'subtitle': {
       const rawText = remaining.replace(/^["']|["']$/g, '');
-      const clear = !rawText || rawText.toLowerCase() === 'clear' || rawText.toLowerCase() === 'off';
+      const clear =
+        !rawText || rawText.toLowerCase() === 'clear' || rawText.toLowerCase() === 'off';
       return {
         type: 'subtitle',
         text: clear ? '' : rawText,

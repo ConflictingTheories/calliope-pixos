@@ -7,6 +7,7 @@
   "module": "dist/bundle.js",
   "exports": {
     ".": "./dist/bundle.js",
+    "./headless": "./src/headless.js",
     "./engine/*": "./src/engine/*",
     "./components/*": "./src/components/*",
     "./spritz/*": "./src/spritz/*"

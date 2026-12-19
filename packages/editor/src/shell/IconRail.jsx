@@ -42,11 +42,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { Tooltip } from '@pixospritz/ui';
-import {
-  STUDIO_WORKSPACES,
-  getWorkspacesForFormatMode,
-  normalizeToolId,
-} from './perspectives.js';
+import { STUDIO_WORKSPACES, getWorkspacesForFormatMode, normalizeToolId } from './perspectives.js';
 import './IconRail.css';
 
 const WORKSPACE_ICONS = {

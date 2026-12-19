@@ -8,9 +8,7 @@
   "author": "PixoSpritz",
   "genre": "Action-JRPG Homage",
   "aestheticLineage": "Classic PS2 Action-JRPG twilight plazas (fan tribute)",
-  "initialZones": [
-    "first_district"
-  ],
+  "initialZones": ["first_district"],
   "maps": [
     "first_district",
     "second_district",
@@ -18,13 +16,8 @@
     "secret_waterway",
     "battle_arena"
   ],
-  "modes": [
-    "explore",
-    "battle"
-  ],
-  "tilesets": [
-    "traverse_town"
-  ],
+  "modes": ["explore", "battle"],
+  "tilesets": ["traverse_town"],
   "sprites": [
     "sora",
     "donald",
@@ -162,11 +155,7 @@
     "outfits": "data/outfits.json",
     "stages": "data/stages.json"
   },
-  "vfx": [
-    "vfx/sonic_blade.vfx.json",
-    "vfx/trinity_limit.vfx.json",
-    "vfx/keyhole_seal.vfx.json"
-  ],
+  "vfx": ["vfx/sonic_blade.vfx.json", "vfx/trinity_limit.vfx.json", "vfx/keyhole_seal.vfx.json"],
   "theme": {
     "preset": "royal-velvet",
     "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
@@ -207,10 +196,7 @@
     "portraitShape": "rounded"
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.9,
@@ -261,11 +247,7 @@
     },
     "pause": {
       "title": "JIMINY'S JOURNAL",
-      "items": [
-        "Resume",
-        "Party & Quest Status",
-        "Controls"
-      ]
+      "items": ["Resume", "Party & Quest Status", "Controls"]
     }
   },
   "trophies": [
@@ -313,9 +295,7 @@
     "allowCrossWorldSkills": false,
     "allowCrossWorldStats": false,
     "resetToLevel1": true,
-    "allowedRigProfiles": [
-      "hd2d_96x128_8dir"
-    ]
+    "allowedRigProfiles": ["hd2d_96x128_8dir"]
   },
   "modding": {
     "allowMods": true

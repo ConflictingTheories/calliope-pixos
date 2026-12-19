@@ -18,11 +18,7 @@ import {
   handleStripeWebhook,
   redeemDownloadToken,
 } from './lib/commerce.js';
-import {
-  getUserMemoryCard,
-  listUserMemoryCards,
-  putUserMemoryCard,
-} from './lib/memoryCards.js';
+import { getUserMemoryCard, listUserMemoryCards, putUserMemoryCard } from './lib/memoryCards.js';
 import {
   createStripeConnectOnboarding,
   disbursePendingPayouts,
@@ -306,7 +302,8 @@ export default {
 
     if (pathname === '/api/admin/payouts/disburse' && request.method === 'POST') {
       if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
-      if (!isAuthorizedAdmin(request, env)) return json({ error: 'Admin authorization required.' }, 403);
+      if (!isAuthorizedAdmin(request, env))
+        return json({ error: 'Admin authorization required.' }, 403);
       const res = await disbursePendingPayouts({ env });
       return json(res.body, res.status);
     }

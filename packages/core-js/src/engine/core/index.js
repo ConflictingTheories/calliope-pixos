@@ -34,6 +34,7 @@ import AvatarBundleManager from './character/AvatarBundleManager.js';
 import IdentityContext from './identity/IdentityContext.js';
 import WorldMerger from './scene/WorldMerger.js';
 import EngineContext from './EngineContext.js';
+import { createScopedEventTarget } from './utils/eventTarget.js';
 import { createMachine } from './stateMachine.js';
 import {
   attachFlagDebugInfo,
@@ -89,6 +90,10 @@ export default class GLEngine {
 
     /** @type {EngineContext} Explicit service container initialized first for subsystem DI */
     this.context = new EngineContext(this);
+    /** @type {EventTarget} Scoped EventTarget isolating multi-viewport engine events */
+    this.events = createScopedEventTarget(this);
+    /** @type {boolean} Set false in multi-viewport embeds to prevent window event collisions */
+    this.mirrorEventsToWindow = true;
 
     /** @type {NetworkManager} */
     this.networkManager = this.context.registerService('network', new NetworkManager(this));

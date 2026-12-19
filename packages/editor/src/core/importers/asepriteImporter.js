@@ -15,7 +15,8 @@
 
 import { slugify as sharedSlugify } from '../../shared/utils/slugify.js';
 
-const slugify = (name, fallback = 'aseprite_sprite') => sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
+const slugify = (name, fallback = 'aseprite_sprite') =>
+  sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
 
 /**
  * Imports an Aseprite JSON metadata file into a PixoSpritz `sprites/<id>.json` definition.

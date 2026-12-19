@@ -8,6 +8,8 @@
  * @returns {{ id: string, label: any, action: Action, enabled: boolean }|{ id: string, label: string, action: string, enabled: boolean }|{ id: string, label: string, enabled: boolean }}
  */
 
+import { dispatchEngineEvent } from '../utils/eventTarget.js';
+
 function normalizeMenuItem(item, index) {
   if (typeof item === 'string') {
     const label = item;
@@ -222,16 +224,12 @@ export class MenuManager {
         }
       }
       this.hide();
-    } else if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-      window.dispatchEvent(
-        new CustomEvent('pixos:menu-action', {
-          detail: {
-            menuId,
-            item,
-            action: action || null,
-          },
-        })
-      );
+    } else {
+      dispatchEngineEvent(this.engine, 'pixos:menu-action', {
+        menuId,
+        item,
+        action: action || null,
+      });
       if (
         action === 'open_controls' ||
         action === 'open_settings' ||

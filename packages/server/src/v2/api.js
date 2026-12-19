@@ -19,11 +19,14 @@ import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
  */
 export default class API {
   /**
-   * @param {{ port?: any, ecosystemStorePath?: string }} [options] - Options.
+   * @param {{ port?: any, ecosystemStorePath?: string, mode?: 'all'|'http'|'ws' }} [options] - Options.
    */
   constructor(options = {}) {
     const port = options.port ?? process.env.PORT ?? 8080;
     this.port = port;
+    this.mode = options.mode || process.env.PIXOS_SERVER_MODE || 'all';
+    const enableHttp = this.mode !== 'ws';
+    const enableWs = this.mode !== 'http';
 
     // Security: JWT Authentication (optional in dev, required in production)
     this.authenticator = new Authenticator({
@@ -31,33 +34,49 @@ export default class API {
       tokenExpiry: parseInt(process.env.JWT_EXPIRY) || 3600,
     });
 
-    // PixoSpritz Ecosystem Store & REST Router (Accounts, Storefront, Creator Dashboard, Universes)
-    this.ecosystemStore = new EcosystemStore({
-      filePath: options.ecosystemStorePath || process.env.PIXOS_ECOSYSTEM_STORE_PATH || null,
-    });
-    this.httpHandler = createEcosystemRouter({
-      store: this.ecosystemStore,
-      authenticator: this.authenticator,
-      getRuntimeMetrics: () => this.getRuntimeMetrics(),
-    });
+    if (enableHttp) {
+      this.ecosystemStore = new EcosystemStore({
+        filePath: options.ecosystemStorePath || process.env.PIXOS_ECOSYSTEM_STORE_PATH || null,
+      });
+      this.httpHandler = createEcosystemRouter({
+        store: this.ecosystemStore,
+        authenticator: this.authenticator,
+        getRuntimeMetrics: () => this.getRuntimeMetrics(),
+      });
+    } else {
+      // Relay-only mode: lightweight /api/health endpoint without ecosystem SQLite/commerce overhead
+      this.ecosystemStore = null;
+      this.httpHandler = (req, res) => {
+        if (req.url === '/api/health') {
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ ok: true, mode: 'ws-relay', ...this.getRuntimeMetrics() }));
+          return;
+        }
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Relay node serves WebSocket multiplayer only.' }));
+      };
+    }
     this.httpServer = http.createServer(this.httpHandler);
 
-    // Attach WebSocketServer to the shared HTTP server (maxPayload caps frame size)
-    // Actual port binding happens in listen() after connection handlers are attached.
-    this.wss = new WebSocketServer({ server: this.httpServer, maxPayload: 256 * 1024 });
+    // Attach WebSocketServer unless running in HTTP-only mode
+    this.wss = enableWs
+      ? new WebSocketServer({ server: this.httpServer, maxPayload: 256 * 1024 })
+      : null;
     this._listening = false;
 
     // Heartbeat: drop clients that stop answering pings (half-open sockets)
-    this.heartbeat = setInterval(() => {
-      for (const ws of this.wss.clients) {
-        if (ws.isAlive === false) {
-          ws.terminate();
-          continue;
-        }
-        ws.isAlive = false;
-        ws.ping();
-      }
-    }, 30000);
+    this.heartbeat = this.wss
+      ? setInterval(() => {
+          for (const ws of this.wss.clients) {
+            if (ws.isAlive === false) {
+              ws.terminate();
+              continue;
+            }
+            ws.isAlive = false;
+            ws.ping();
+          }
+        }, 30000)
+      : null;
     this.clientManager = new ClientManager();
     this.stateStore = new StateStore();
     this.zoneHandler = new ZoneHandler(this.clientManager, { stateStore: this.stateStore });
@@ -86,6 +105,12 @@ export default class API {
     if (this._listening) return;
     this._listening = true;
     const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
+    if (!this.wss) {
+      if (!this.httpServer.listening) {
+        this.httpServer.listen(this.port);
+      }
+      return;
+    }
     this.wss.on('connection', (ws, req) => {
       const forwardedIp = trustProxy
         ? req.headers?.['x-forwarded-for']?.split(',')[0]?.trim()

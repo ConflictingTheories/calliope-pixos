@@ -88,13 +88,7 @@
     "zones": 3,
     "uncompressedMB": 11.14,
     "armReady": true,
-    "tags": [
-      "Mythic Lantern Action-RPG",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "example-spritz",
@@ -159,13 +153,7 @@
     "zones": 2,
     "uncompressedMB": 6.59,
     "armReady": true,
-    "tags": [
-      "2.5HD Action-Platformer",
-      "platformer",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "traverse-town",
@@ -182,14 +170,7 @@
     "zones": 5,
     "uncompressedMB": 13.89,
     "armReady": true,
-    "tags": [
-      "Action-JRPG Homage",
-      "explore",
-      "battle",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Action-JRPG Homage", "explore", "battle", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "verdant-sanctum",
@@ -206,14 +187,7 @@
     "zones": 3,
     "uncompressedMB": 7.99,
     "armReady": true,
-    "tags": [
-      "Botanical Tactical RPG",
-      "explore",
-      "tactics",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "yuletide-nocturne",
@@ -230,12 +204,6 @@
     "zones": 4,
     "uncompressedMB": 9.1,
     "armReady": true,
-    "tags": [
-      "Festive JRPG Mystery",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   }
 ]

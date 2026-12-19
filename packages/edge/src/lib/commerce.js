@@ -4,7 +4,12 @@
  * 90/10 creator revenue split ledger, and capped R2 download tokens.
  */
 import { verifyStripeWebhook } from './crypto.js';
-import { canTransition, ORDER_STATUS_LABELS, ORDER_TERMINAL, ORDER_TRANSITIONS } from './stateMachines.js';
+import {
+  canTransition,
+  ORDER_STATUS_LABELS,
+  ORDER_TERMINAL,
+  ORDER_TRANSITIONS,
+} from './stateMachines.js';
 
 const PLATFORM_FEE_RATE = 0.1; // Creators keep 90% of hub sales
 const DOWNLOAD_TOKEN_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours
@@ -74,7 +79,10 @@ export async function createCheckoutOrder({
   }
 
   if (!env.STRIPE_SECRET_KEY) {
-    return { status: 503, body: { error: 'Stripe payments are not configured on this deployment.' } };
+    return {
+      status: 503,
+      body: { error: 'Stripe payments are not configured on this deployment.' },
+    };
   }
 
   const form = new URLSearchParams();
@@ -232,7 +240,14 @@ export async function handleStripeWebhook({ request, env }) {
             `INSERT INTO creator_payouts (id, order_id, creator_id, amount_cents, currency, status, created_at, updated_at)
              VALUES (?, ?, ?, ?, 'usd', 'pending', ?, ?)`
           )
-            .bind(`pay_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, orderId, creatorId, amountCents, now, now)
+            .bind(
+              `pay_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
+              orderId,
+              creatorId,
+              amountCents,
+              now,
+              now
+            )
             .run();
         }
       }
@@ -240,7 +255,9 @@ export async function handleStripeWebhook({ request, env }) {
   } else if (event.type === 'charge.refunded') {
     const paymentIntent = event.data?.object?.payment_intent;
     if (paymentIntent) {
-      const order = await env.DB.prepare('SELECT id, status FROM orders WHERE stripe_payment_intent = ? LIMIT 1')
+      const order = await env.DB.prepare(
+        'SELECT id, status FROM orders WHERE stripe_payment_intent = ? LIMIT 1'
+      )
         .bind(paymentIntent)
         .first();
       if (order && canTransition(ORDER_TRANSITIONS, order.status, 'refunded')) {
@@ -261,11 +278,17 @@ export async function handleStripeWebhook({ request, env }) {
  */
 export async function getPublicOrderStatus(db, orderId) {
   const row = await db
-    .prepare('SELECT id, status, total_cents, currency, items_json, created_at, updated_at FROM orders WHERE id = ? LIMIT 1')
+    .prepare(
+      'SELECT id, status, total_cents, currency, items_json, created_at, updated_at FROM orders WHERE id = ? LIMIT 1'
+    )
     .bind(orderId)
     .first();
   if (!row) return null;
-  const items = JSON.parse(row.items_json || '[]').map(i => ({ id: i.id, title: i.title, format: i.format }));
+  const items = JSON.parse(row.items_json || '[]').map(i => ({
+    id: i.id,
+    title: i.title,
+    format: i.format,
+  }));
   return {
     id: row.id,
     status: row.status,
@@ -315,7 +338,9 @@ export async function redeemDownloadToken({ env, token }) {
     });
   }
 
-  await env.DB.prepare('UPDATE download_tokens SET download_count = download_count + 1 WHERE token = ?')
+  await env.DB.prepare(
+    'UPDATE download_tokens SET download_count = download_count + 1 WHERE token = ?'
+  )
     .bind(token)
     .run();
 

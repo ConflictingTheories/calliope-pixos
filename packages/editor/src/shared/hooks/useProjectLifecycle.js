@@ -103,6 +103,9 @@ export function useProjectLifecycle({
     markProjectSaved,
     recordDirectWrite,
     recordBatchWrite,
+    writeDocumentViaBus,
+    deleteDocumentViaBus,
+    renameDocumentViaBus,
   } = useProjectArchitecture({
     sessionRef,
     manifestData,
@@ -328,7 +331,7 @@ export function useProjectLifecycle({
     [zip, rawWriteFile, recordBatchWrite, refreshPackageView]
   );
 
-  // Public editor writeFile routes every direct write through SaveCoordinator.
+  // Public editor writeFile routes every direct write through SaveCoordinator + CommandBus.
   const writeFile = useCallback(
     async (filePath, content) => {
       if (!zip) {
@@ -340,11 +343,19 @@ export function useProjectLifecycle({
         if (!result.ok) {
           throw result.error || new Error(`Failed to write ${filePath}`);
         }
-        return;
+      } else {
+        await rawWriteFile(filePath, content);
       }
-      await rawWriteFile(filePath, content);
+      if (typeof content === 'string' && toolCore.bus) {
+        try {
+          writeDocumentViaBus(filePath, content, `Write ${filePath}`);
+          toolCore.store?.markSaved?.(filePath);
+        } catch {
+          /* non-fatal: archive write already succeeded */
+        }
+      }
     },
-    [zip, toolCore, rawWriteFile]
+    [zip, toolCore, rawWriteFile, writeDocumentViaBus]
   );
 
   const getEntryFullPath = useCallback(entry => {
@@ -631,8 +642,12 @@ export function useProjectLifecycle({
     async mode => {
       if (!zip || !manifestData) return;
       for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
-        const entry = findEntryByPath(`modes/${mode.name}/${file}`);
-        if (entry) await zip.remove(entry);
+        const path = `modes/${mode.name}/${file}`;
+        const entry = findEntryByPath(path);
+        if (entry) {
+          await zip.remove(entry);
+          deleteDocumentViaBus(path, `Delete ${path}`);
+        }
       }
       const nextManifest = {
         ...manifestData,
@@ -646,7 +661,16 @@ export function useProjectLifecycle({
       modals?.setSelectedMode?.(null);
       toast?.(`Deleted ${mode.name} mode`);
     },
-    [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
+    [
+      deleteDocumentViaBus,
+      findEntryByPath,
+      manifestData,
+      modals,
+      refreshPackageView,
+      toast,
+      writeFile,
+      zip,
+    ]
   );
 
   const handleSaveShader = useCallback(
@@ -682,7 +706,10 @@ export function useProjectLifecycle({
       const path = shaderItem.path;
       if (path) {
         const entry = findEntryByPath(path);
-        if (entry) await zip.remove(entry);
+        if (entry) {
+          await zip.remove(entry);
+          deleteDocumentViaBus(path, `Delete ${path}`);
+        }
       }
       const nextManifest = {
         ...manifestData,
@@ -696,7 +723,16 @@ export function useProjectLifecycle({
       modals?.setSelectedShader?.(null);
       toast?.(path ? `Deleted ${path}` : 'Deleted shader');
     },
-    [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
+    [
+      deleteDocumentViaBus,
+      findEntryByPath,
+      manifestData,
+      modals,
+      refreshPackageView,
+      toast,
+      writeFile,
+      zip,
+    ]
   );
 
   const readMapSkybox = useCallback(
@@ -1327,6 +1363,9 @@ export function useProjectLifecycle({
     writeFile,
     writeFilesBatch,
     writeFileRef,
+    writeDocumentViaBus,
+    deleteDocumentViaBus,
+    renameDocumentViaBus,
     getEntryFullPath,
     findEntryByPath,
     readPackageText,

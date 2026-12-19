@@ -32,7 +32,8 @@ const FLIP_MASK = 0x1fffffff; // Strip Tiled flip flags (bits 29-31)
  * @param {string} [fallback] - Fallback.
  * @returns {string}
  */
-const slugify = (name, fallback = 'tiled_map') => sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
+const slugify = (name, fallback = 'tiled_map') =>
+  sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
 
 /**
  * Parses a Tiled .tsx XML string into a lightweight tileset descriptor.

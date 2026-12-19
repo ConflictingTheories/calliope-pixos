@@ -106,7 +106,7 @@ async function bootDemo(demoPath, demoId, engines) {
 
 describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
   const engines = [];
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
     while (engines.length > 0) {
       try {
@@ -115,6 +115,7 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
         // ignore
       }
     }
+    await new Promise(r => setTimeout(r, 25));
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

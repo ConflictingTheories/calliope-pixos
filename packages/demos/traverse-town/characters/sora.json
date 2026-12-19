@@ -5,12 +5,5 @@
   "outfitId": "destiny_hoodie",
   "sprite": "sprites/sora.json",
   "portraitSrc": "textures/portraits/sora.png",
-  "skills": [
-    "keyblade_combo",
-    "sonic_blade",
-    "fire",
-    "blizzard",
-    "cure",
-    "trinity_limit"
-  ]
+  "skills": ["keyblade_combo", "sonic_blade", "fire", "blizzard", "cure", "trinity_limit"]
 }

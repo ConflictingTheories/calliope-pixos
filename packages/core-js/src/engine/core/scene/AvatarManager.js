@@ -14,6 +14,7 @@
  */
 
 import { debug } from '@Engine/utils/debugLogger.js';
+import { dispatchEngineEvent } from '../utils/eventTarget.js';
 
 export default class AvatarManager {
   /**
@@ -407,9 +408,7 @@ export default class AvatarManager {
         avatarBytes,
       };
       this.world?.engine?._callbackManager?.emit?.('portal:federated', payload);
-      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('pixos:federated-portal', { detail: payload }));
-      }
+      dispatchEngineEvent(this.world?.engine, 'pixos:federated-portal', payload);
       return payload;
     }
 

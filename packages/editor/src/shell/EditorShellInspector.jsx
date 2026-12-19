@@ -11,14 +11,7 @@
 
 import { memo } from 'react';
 import PropTypes from 'prop-types';
-import {
-  AlertCircle,
-  AlertTriangle,
-  Copy,
-  ExternalLink,
-  Play,
-  Trash2,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, Copy, ExternalLink, Play, Trash2 } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 
 function EditorShellInspectorImpl({
@@ -42,12 +35,7 @@ function EditorShellInspectorImpl({
     >
       {isNarrow && (
         <div className="editor-shell__drawer-switch">
-          <Button
-            appearance="subtle"
-            size="sm"
-            onClick={onSwitchToAssets}
-            aria-expanded={false}
-          >
+          <Button appearance="subtle" size="sm" onClick={onSwitchToAssets} aria-expanded={false}>
             Switch to assets
           </Button>
         </div>
@@ -79,9 +67,7 @@ function EditorShellInspectorImpl({
               <dt>Package asset</dt>
               <dd>{selectedAsset.displayName || selectedAsset.name}</dd>
               <dt>Type</dt>
-              <dd className="editor-shell__inspector__type-badge">
-                {selectedAsset.category}
-              </dd>
+              <dd className="editor-shell__inspector__type-badge">{selectedAsset.category}</dd>
               <dt>Package path</dt>
               <dd className="editor-shell__inspector__path-row">
                 <code>{selectedAsset.path}</code>
@@ -100,10 +86,7 @@ function EditorShellInspectorImpl({
               </dd>
             </dl>
 
-            <section
-              className="editor-shell__inspector__actions"
-              aria-label="Asset quick actions"
-            >
+            <section className="editor-shell__inspector__actions" aria-label="Asset quick actions">
               {selectedAsset.category === 'maps' && onPlay && (
                 <Button appearance="primary" size="sm" onClick={onPlay}>
                   <Play size={12} aria-hidden="true" />

@@ -2,59 +2,27 @@
   "name": "Traverse Town — Second District (Gizmo Plaza)",
   "mode": "explore",
   "tileset": "traverse_town",
-  "bounds": [
-    0,
-    0,
-    18,
-    18
-  ],
+  "bounds": [0, 0, 18, 18],
   "voidZ": -0.75,
   "skyboxTexture": "textures/skybox_twilight.png",
   "audioSrc": "audio/music/bgm_traverse_town.wav",
   "atmosphere": {
-    "sunDirection": [
-      -0.26,
-      0.56,
-      0.78
-    ],
-    "sunColor": [
-      0.38,
-      0.52,
-      0.88
-    ],
+    "sunDirection": [-0.26, 0.56, 0.78],
+    "sunColor": [0.38, 0.52, 0.88],
     "sunIntensity": 0.24,
-    "skyAmbient": [
-      0.18,
-      0.22,
-      0.36
-    ],
-    "groundAmbient": [
-      0.06,
-      0.07,
-      0.12
-    ],
-    "fogColor": [
-      0.08,
-      0.11,
-      0.21
-    ],
+    "skyAmbient": [0.18, 0.22, 0.36],
+    "groundAmbient": [0.06, 0.07, 0.12],
+    "fogColor": [0.08, 0.11, 0.21],
     "fogDensity": 0.0075,
     "fogNear": 44,
     "fogFar": 118,
     "fogHeightFalloff": 0.2,
-    "rimLightColor": [
-      0.52,
-      0.68,
-      1
-    ],
+    "rimLightColor": [0.52, 0.68, 1],
     "rimLightStrength": 0.38,
     "bounceStrength": 0.14,
     "wetness": 0,
     "windStrength": 0.24,
-    "windDirection": [
-      1,
-      0.35
-    ],
+    "windDirection": [1, 0.35],
     "shadows": {
       "enabled": true,
       "softness": 0.55,
@@ -93,214 +61,94 @@
     {
       "id": "d2_fountain_3d",
       "type": "diorama-fountain",
-      "pos": [
-        8.8,
-        9.8,
-        1
-      ],
-      "scale": [
-        2.35,
-        2.35,
-        2.35
-      ],
-      "contactFootprint": [
-        0.68,
-        0.68
-      ]
+      "pos": [8.8, 9.8, 1],
+      "scale": [2.35, 2.35, 2.35],
+      "contactFootprint": [0.68, 0.68]
     },
     {
       "id": "d2_gizmo_spire",
       "type": "diorama-lantern-tower",
-      "pos": [
-        8.8,
-        1.4,
-        2
-      ],
-      "scale": [
-        7.4,
-        7.4,
-        7.4
-      ],
+      "pos": [8.8, 1.4, 2],
+      "scale": [7.4, 7.4, 7.4],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.35,
-        0.35
-      ]
+      "contactFootprint": [0.35, 0.35]
     },
     {
       "id": "d2_hotel_nw",
       "type": "diorama-cottage-mid",
-      "pos": [
-        2.2,
-        2.4,
-        1.8
-      ],
-      "scale": [
-        3.9,
-        3.9,
-        3.9
-      ],
+      "pos": [2.2, 2.4, 1.8],
+      "scale": [3.9, 3.9, 3.9],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.42,
-        0.28
-      ]
+      "contactFootprint": [0.42, 0.28]
     },
     {
       "id": "d2_gizmo_ne",
       "type": "diorama-cottage-slate",
-      "pos": [
-        14.8,
-        2.4,
-        1.8
-      ],
-      "scale": [
-        3.9,
-        3.9,
-        3.9
-      ],
+      "pos": [14.8, 2.4, 1.8],
+      "scale": [3.9, 3.9, 3.9],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.42,
-        0.28
-      ]
+      "contactFootprint": [0.42, 0.28]
     },
     {
       "id": "d2_lamp_nw",
       "type": "diorama-streetlamp",
-      "pos": [
-        6,
-        7.4,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [6, 7.4, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d2_lamp_ne",
       "type": "diorama-streetlamp",
-      "pos": [
-        11.8,
-        7.4,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [11.8, 7.4, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d2_lamp_sw",
       "type": "diorama-streetlamp",
-      "pos": [
-        6,
-        12.8,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [6, 12.8, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d2_lamp_se",
       "type": "diorama-streetlamp",
-      "pos": [
-        11.8,
-        12.8,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [11.8, 12.8, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d2_south_arch",
       "type": "diorama-stone-arch",
-      "pos": [
-        8.8,
-        16.5,
-        1
-      ],
-      "scale": [
-        3.8,
-        3.8,
-        3.8
-      ],
+      "pos": [8.8, 16.5, 1],
+      "scale": [3.8, 3.8, 3.8],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d2_bench_n",
       "type": "diorama-bench",
-      "pos": [
-        8.8,
-        7,
-        1
-      ],
-      "scale": [
-        1.85,
-        1.85,
-        1.85
-      ],
+      "pos": [8.8, 7, 1],
+      "scale": [1.85, 1.85, 1.85],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d2_parapet_s1",
       "type": "diorama-parapet",
-      "pos": [
-        4.5,
-        16.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [4.5, 16.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d2_parapet_s2",
       "type": "diorama-parapet",
-      "pos": [
-        13.2,
-        16.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [13.2, 16.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     }
   ],
@@ -308,63 +156,27 @@
   "lights": [
     {
       "id": "d2_spire_gold",
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
-      "pos": [
-        8.8,
-        2.2,
-        8
-      ],
-      "color": [
-        1,
-        0.72,
-        0.2
-      ],
+      "scatteringCoefficients": [0, 0, 0],
+      "pos": [8.8, 2.2, 8],
+      "color": [1, 0.72, 0.2],
       "range": 13.5,
       "intensity": 1.5
     },
     {
       "id": "d2_fountain_blue",
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
-      "pos": [
-        8.8,
-        9.8,
-        2.6
-      ],
-      "color": [
-        0.45,
-        0.82,
-        1
-      ],
+      "scatteringCoefficients": [0, 0, 0],
+      "pos": [8.8, 9.8, 2.6],
+      "color": [0.45, 0.82, 1],
       "range": 6,
       "intensity": 1
     },
     {
       "id": "d2_l_nw",
-      "pos": [
-        6.2,
-        7.6,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [6.2, 7.6, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -372,23 +184,11 @@
     },
     {
       "id": "d2_l_ne",
-      "pos": [
-        12,
-        7.6,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [12, 7.6, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -396,23 +196,11 @@
     },
     {
       "id": "d2_l_sw",
-      "pos": [
-        6.2,
-        13,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [6.2, 13, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -420,23 +208,11 @@
     },
     {
       "id": "d2_l_se",
-      "pos": [
-        12,
-        13,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [12, 13, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -444,86 +220,46 @@
     },
     {
       "id": "d2_w_hotel",
-      "pos": [
-        2.6,
-        3.8,
-        3.8
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [2.6, 3.8, 3.8],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     },
     {
       "id": "d2_w_gizmo",
-      "pos": [
-        14.8,
-        3.8,
-        3.8
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [14.8, 3.8, 3.8],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     }
   ],
   "emitters": [
     {
       "id": "d2_fountain_spray",
-      "pos": [
-        8.8,
-        9.8,
-        2.3
-      ],
+      "pos": [8.8, 9.8, 2.3],
       "preset": "fountain",
       "rate": 14,
       "relativeToZone": false
     },
     {
       "id": "d2_fireflies",
-      "pos": [
-        8.8,
-        9.8,
-        2.6
-      ],
+      "pos": [8.8, 9.8, 2.6],
       "preset": "fireflies",
       "rate": 6,
       "relativeToZone": false
     },
     {
       "id": "d2_smoke_w",
-      "pos": [
-        2.2,
-        2.4,
-        5.8
-      ],
+      "pos": [2.2, 2.4, 5.8],
       "preset": "smoke",
       "rate": 5,
       "relativeToZone": false
     },
     {
       "id": "d2_smoke_e",
-      "pos": [
-        14.8,
-        2.4,
-        5.8
-      ],
+      "pos": [14.8, 2.4, 5.8],
       "preset": "smoke",
       "rate": 5,
       "relativeToZone": false
@@ -533,22 +269,14 @@
     {
       "id": "avatar",
       "type": "sora",
-      "pos": [
-        8.8,
-        14.8,
-        1
-      ],
+      "pos": [8.8, 14.8, 1],
       "facing": "N",
       "bindCamera": true
     },
     {
       "id": "gizmo_bell",
       "type": "gizmo_bell",
-      "pos": [
-        8.8,
-        3.2,
-        2
-      ],
+      "pos": [8.8, 3.2, 2],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/gizmo_bell"
@@ -557,11 +285,7 @@
     {
       "id": "guard_armor",
       "type": "guard_armor",
-      "pos": [
-        8.8,
-        12.6,
-        1
-      ],
+      "pos": [8.8, 12.6, 1],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/guard_armor_boss"
@@ -570,11 +294,7 @@
     {
       "id": "riku",
       "type": "riku",
-      "pos": [
-        15.6,
-        7.2,
-        1.8
-      ],
+      "pos": [15.6, 7.2, 1.8],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/riku_cameo"
@@ -583,11 +303,7 @@
     {
       "id": "soldier_second_w",
       "type": "soldier",
-      "pos": [
-        2.2,
-        11.4,
-        1.8
-      ],
+      "pos": [2.2, 11.4, 1.8],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/soldier_battle"
@@ -596,11 +312,7 @@
     {
       "id": "nocturne_second_e",
       "type": "red_nocturne",
-      "pos": [
-        15.4,
-        10.6,
-        1.8
-      ],
+      "pos": [15.4, 10.6, 1.8],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/nocturne_battle"
@@ -609,11 +321,7 @@
     {
       "id": "chest_postcard_2",
       "type": "treasure_chest",
-      "pos": [
-        1.8,
-        6.2,
-        1.8
-      ],
+      "pos": [1.8, 6.2, 1.8],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/chest_postcard_2"
@@ -622,15 +330,9 @@
     {
       "id": "portal_second_to_first",
       "type": "zone_portal",
-      "pos": [
-        8.8,
-        16.2,
-        1
-      ],
+      "pos": [8.8, 16.2, 1],
       "facing": "N",
-      "zones": [
-        "first_district"
-      ],
+      "zones": ["first_district"],
       "targetPortal": "portal_to_second",
       "targetFacing": "S",
       "transition": {
@@ -644,15 +346,9 @@
     {
       "id": "portal_second_to_third",
       "type": "zone_portal",
-      "pos": [
-        16,
-        12.5,
-        1.8
-      ],
+      "pos": [16, 12.5, 1.8],
       "facing": "W",
-      "zones": [
-        "third_district"
-      ],
+      "zones": ["third_district"],
       "targetPortal": "portal_third_to_second",
       "targetFacing": "E",
       "transition": {

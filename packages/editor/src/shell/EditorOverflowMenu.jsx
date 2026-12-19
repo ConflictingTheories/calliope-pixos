@@ -26,11 +26,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
-import {
-  isUiSfxEnabled,
-  setUiSfxEnabled,
-  playSaveChime,
-} from '../shared/utils/uiSfx.js';
+import { isUiSfxEnabled, setUiSfxEnabled, playSaveChime } from '../shared/utils/uiSfx.js';
 
 function EditorOverflowMenuImpl({
   zip,
@@ -122,13 +118,23 @@ function EditorOverflowMenuImpl({
           }}
         >
           {onOpenPackage && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenPackage)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenPackage)}
+            >
               <FolderOpen size={13} aria-hidden="true" />
               Open Package…
             </Button>
           )}
           {onOpenGlobalSearch && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenGlobalSearch)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenGlobalSearch)}
+            >
               <Search size={13} aria-hidden="true" />
               Search content (Ctrl+P)
             </Button>
@@ -145,13 +151,23 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           {onOpenShortcutHelp && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenShortcutHelp)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenShortcutHelp)}
+            >
               <Keyboard size={13} aria-hidden="true" />
               Keyboard shortcuts (Shift+?)
             </Button>
           )}
           {onOpenGettingStarted && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenGettingStarted)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenGettingStarted)}
+            >
               <BookOpen size={13} aria-hidden="true" />
               Help & learning hub
             </Button>
@@ -162,13 +178,23 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           {onOpenAssetImport && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenAssetImport)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenAssetImport)}
+            >
               <Upload size={13} aria-hidden="true" />
               Import Tiled / LDtk / Aseprite / glTF…
             </Button>
           )}
           {onOpenTriggerDrawer && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenTriggerDrawer)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenTriggerDrawer)}
+            >
               <Zap size={13} aria-hidden="true" />
               Triggers & Script Links…
             </Button>
@@ -186,18 +212,33 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           {onOpenWorld && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenWorld)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenWorld)}
+            >
               <Globe size={13} aria-hidden="true" />
               World overview
             </Button>
           )}
           {onOpenSkyboxEditor && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenSkyboxEditor)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenSkyboxEditor)}
+            >
               Skybox editor
             </Button>
           )}
           {onOpenSettings && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onOpenSettings)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onOpenSettings)}
+            >
               <Settings size={13} aria-hidden="true" />
               Project settings
             </Button>
@@ -205,25 +246,55 @@ function EditorOverflowMenuImpl({
           <span className="editor-shell__overflow-menu__label" role="presentation">
             Workspace layout
           </span>
-          <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(() => applyLayout('authoring'))}>
+          <Button
+            appearance="subtle"
+            size="sm"
+            role="menuitem"
+            onClick={runAndClose(() => applyLayout('authoring'))}
+          >
             Authoring (assets + inspector)
           </Button>
-          <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(() => applyLayout('canvas'))}>
+          <Button
+            appearance="subtle"
+            size="sm"
+            role="menuitem"
+            onClick={runAndClose(() => applyLayout('canvas'))}
+          >
             Canvas (maximize the map)
           </Button>
-          <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(() => applyLayout('debug'))}>
+          <Button
+            appearance="subtle"
+            size="sm"
+            role="menuitem"
+            onClick={runAndClose(() => applyLayout('debug'))}
+          >
             Debug (console)
           </Button>
-          <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(saveCurrentLayout)}>
+          <Button
+            appearance="subtle"
+            size="sm"
+            role="menuitem"
+            onClick={runAndClose(saveCurrentLayout)}
+          >
             Save current layout
           </Button>
           {savedLayout && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(() => applyLayout('saved'))}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(() => applyLayout('saved'))}
+            >
               Restore saved layout
             </Button>
           )}
           {savedLayout && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(clearSavedLayout)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(clearSavedLayout)}
+            >
               Clear saved layout
             </Button>
           )}
@@ -242,7 +313,12 @@ function EditorOverflowMenuImpl({
             {uiSfxOn ? 'UI Sound Effects: On' : 'UI Sound Effects: Off'}
           </Button>
           {onToggleTheme && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onToggleTheme)}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              role="menuitem"
+              onClick={runAndClose(onToggleTheme)}
+            >
               {theme === 'light' ? (
                 <Moon size={13} aria-hidden="true" />
               ) : (

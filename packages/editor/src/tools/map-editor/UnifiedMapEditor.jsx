@@ -701,183 +701,185 @@ function UnifiedMapEditor({
 
   return (
     <MapEditorProvider value={mapEditorContextValue}>
-    <div className="map-editor" ref={rootRef}>
-      <ConfirmDialog />
-      <datalist id="map-editor-scripts-list">
-        {pkg.availableScripts.map(p => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
+      <div className="map-editor" ref={rootRef}>
+        <ConfirmDialog />
+        <datalist id="map-editor-scripts-list">
+          {pkg.availableScripts.map(p => (
+            <option key={p} value={p} />
+          ))}
+        </datalist>
 
-      <MapTopBar
-        map={map}
-        entryName={entryName}
-        cells={cells}
-        heights={heights}
-        attributes={attributes}
-        tileset={tileset}
-        tiles={tiles}
-        editorMode={editorMode}
-        onSelectMode={mode => setEditorMode(editorModeMachine, mode)}
-        sprites={sprites}
-        objects={objects}
-        animatedTiles={animatedTiles}
-        lights={lights}
-        portalEntries={portalEntries}
-        scriptCount={triggers.scripts.length}
-        selectedCell={selectedCell}
-        onTestScene={onTestScene}
-      />
+        <MapTopBar
+          map={map}
+          entryName={entryName}
+          cells={cells}
+          heights={heights}
+          attributes={attributes}
+          tileset={tileset}
+          tiles={tiles}
+          editorMode={editorMode}
+          onSelectMode={mode => setEditorMode(editorModeMachine, mode)}
+          sprites={sprites}
+          objects={objects}
+          animatedTiles={animatedTiles}
+          lights={lights}
+          portalEntries={portalEntries}
+          scriptCount={triggers.scripts.length}
+          selectedCell={selectedCell}
+          onTestScene={onTestScene}
+        />
 
-      <div className="map-editor__workspace">
-        {leftPanelOpen && (
-          <ResizablePanel
-            id="map-editor-sidebar"
-            initialWidth={268}
-            minWidth={220}
-            maxWidth={440}
-            handleSide="right"
+        <div className="map-editor__workspace">
+          {leftPanelOpen && (
+            <ResizablePanel
+              id="map-editor-sidebar"
+              initialWidth={268}
+              minWidth={220}
+              maxWidth={440}
+              handleSide="right"
+            >
+              <div className="map-editor__sidebar">
+                <MapToolbar
+                  editorMode={editorMode}
+                  currentTool={currentTool}
+                  onSelectTool={tool => {
+                    setTool(toolMachine, tool);
+                    paintToolChange(paintingMachine);
+                  }}
+                  selectedTile={selectedTile}
+                  onSelectTile={setSelectedTile}
+                  tileOptions={tileOptions}
+                  tiles={tiles}
+                  tileset={tileset}
+                  atlasImage={atlasImage}
+                  currentHeight={currentHeight}
+                  onHeightChange={setCurrentHeight}
+                  onInspectTile={name => setSelectedTile(name)}
+                  autotileEnabled={autotileEnabled}
+                  onToggleAutotile={setAutotileEnabled}
+                  preserveHeight={preserveHeight}
+                  onTogglePreserveHeight={setPreserveHeight}
+                  heightBrushOp={heightBrushOp}
+                  onHeightBrushOpChange={setHeightBrushOp}
+                  structureBrush={structureBrush}
+                  onStructureBrushChange={setStructureBrush}
+                  heightHeatmap={heightHeatmap}
+                  onToggleHeightHeatmap={setHeightHeatmap}
+                />
+
+                <MapLayerInspector />
+              </div>
+            </ResizablePanel>
+          )}
+
+          <div
+            className="map-editor__main"
+            data-cursor={
+              editorMode === 'tiles' &&
+              ['paint', 'erase', 'height', 'fill', 'rect', 'line'].includes(currentTool)
+                ? 'paint'
+                : 'orbit'
+            }
           >
-            <div className="map-editor__sidebar">
-              <MapToolbar
-                editorMode={editorMode}
-                currentTool={currentTool}
-                onSelectTool={tool => {
-                  setTool(toolMachine, tool);
-                  paintToolChange(paintingMachine);
-                }}
-                selectedTile={selectedTile}
-                onSelectTile={setSelectedTile}
-                tileOptions={tileOptions}
-                tiles={tiles}
-                tileset={tileset}
-                atlasImage={atlasImage}
-                currentHeight={currentHeight}
-                onHeightChange={setCurrentHeight}
-                onInspectTile={name => setSelectedTile(name)}
-                autotileEnabled={autotileEnabled}
-                onToggleAutotile={setAutotileEnabled}
-                preserveHeight={preserveHeight}
-                onTogglePreserveHeight={setPreserveHeight}
-                heightBrushOp={heightBrushOp}
-                onHeightBrushOpChange={setHeightBrushOp}
-                structureBrush={structureBrush}
-                onStructureBrushChange={setStructureBrush}
-                heightHeatmap={heightHeatmap}
-                onToggleHeightHeatmap={setHeightHeatmap}
-              />
+            <MapViewportBar
+              editorMode={editorMode}
+              currentTool={currentTool}
+              leftPanelOpen={leftPanelOpen}
+              onToggleLeftPanel={() => setLeftPanelOpen(v => !v)}
+              rightPanelOpen={rightPanelOpen}
+              onToggleRightPanel={() => setRightPanelOpen(v => !v)}
+              hasActiveInspector={hasActiveInspector}
+              viewMode={viewMode}
+              onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
+              onSwitch3D={() => {
+                setViewMode('3D');
+                setCameraPreset({
+                  nonce: Date.now(),
+                  angleX: ((90 - 42) * Math.PI) / 180,
+                  angleY: 0,
+                  distance: 25,
+                });
+              }}
+              onSwitch2D={() => setViewMode('2D')}
+              showGrid={showGrid}
+              onToggleGrid={() => setShowGrid(v => !v)}
+              skyboxEnabled={skyboxEnabled}
+              onToggleSkybox={() => setSkyboxEnabled(v => !v)}
+              lightsEnabled={lightsEnabled}
+              onToggleLights={() => setLightsEnabled(v => !v)}
+              heightHeatmap={heightHeatmap}
+              onToggleHeightHeatmap={() => setHeightHeatmap(v => !v)}
+              viewFlags={viewFlags}
+              onToggleViewFlag={toggleViewFlag}
+            />
 
-              <MapLayerInspector />
-            </div>
-          </ResizablePanel>
-        )}
+            <MapCanvas
+              onRender={handleRender}
+              onInit={handleWebGLInit}
+              onCellClick={handleCellClick}
+              onCellHover={handleCellHover}
+              viewMode={viewMode}
+              error={error}
+              cells={cells}
+              heights={heights}
+              cameraSeed={cameraSeed}
+              cameraPreset={cameraPreset}
+              paintDragEnabled={
+                editorMode === 'tiles' && ['paint', 'erase', 'height'].includes(currentTool)
+              }
+              showGrid={showGrid}
+              onShowGridChange={setShowGrid}
+              skyboxBackground={
+                skyboxEnabled
+                  ? SKYBOX_PRESETS.find(
+                      p => p.id === (map?.skyboxShader || map?.skybox || 'cosmic')
+                    )?.bg || SKYBOX_PRESETS[0].bg
+                  : null
+              }
+            />
 
-        <div
-          className="map-editor__main"
-          data-cursor={
-            editorMode === 'tiles' &&
-            ['paint', 'erase', 'height', 'fill', 'rect', 'line'].includes(currentTool)
-              ? 'paint'
-              : 'orbit'
-          }
-        >
-          <MapViewportBar
-            editorMode={editorMode}
-            currentTool={currentTool}
-            leftPanelOpen={leftPanelOpen}
-            onToggleLeftPanel={() => setLeftPanelOpen(v => !v)}
-            rightPanelOpen={rightPanelOpen}
-            onToggleRightPanel={() => setRightPanelOpen(v => !v)}
-            hasActiveInspector={hasActiveInspector}
-            viewMode={viewMode}
-            onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
-            onSwitch3D={() => {
-              setViewMode('3D');
-              setCameraPreset({
-                nonce: Date.now(),
-                angleX: ((90 - 42) * Math.PI) / 180,
-                angleY: 0,
-                distance: 25,
-              });
-            }}
-            onSwitch2D={() => setViewMode('2D')}
-            showGrid={showGrid}
-            onToggleGrid={() => setShowGrid(v => !v)}
-            skyboxEnabled={skyboxEnabled}
-            onToggleSkybox={() => setSkyboxEnabled(v => !v)}
-            lightsEnabled={lightsEnabled}
-            onToggleLights={() => setLightsEnabled(v => !v)}
-            heightHeatmap={heightHeatmap}
-            onToggleHeightHeatmap={() => setHeightHeatmap(v => !v)}
-            viewFlags={viewFlags}
-            onToggleViewFlag={toggleViewFlag}
-          />
-
-          <MapCanvas
-            onRender={handleRender}
-            onInit={handleWebGLInit}
-            onCellClick={handleCellClick}
-            onCellHover={handleCellHover}
-            viewMode={viewMode}
-            error={error}
-            cells={cells}
-            heights={heights}
-            cameraSeed={cameraSeed}
-            cameraPreset={cameraPreset}
-            paintDragEnabled={
-              editorMode === 'tiles' && ['paint', 'erase', 'height'].includes(currentTool)
-            }
-            showGrid={showGrid}
-            onShowGridChange={setShowGrid}
-            skyboxBackground={
-              skyboxEnabled
-                ? SKYBOX_PRESETS.find(p => p.id === (map?.skyboxShader || map?.skybox || 'cosmic'))
-                    ?.bg || SKYBOX_PRESETS[0].bg
-                : null
-            }
-          />
-
-          <div className="map-editor__statusbar">
-            <div className="map-editor__toolbar-group">
-              <span>
-                Hover:{' '}
-                <strong>
-                  {hoveredEntity
-                    ? `${hoveredEntity.kind}: ${hoveredEntity.id || hoveredEntity.index} (${hoveredEntity.x}, ${hoveredEntity.y})`
-                    : hoveredCell
-                      ? `${hoveredCell.x}, ${hoveredCell.y}`
-                      : '—'}
-                </strong>
-              </span>
-              <span className="map-editor__statusbar-sep" />
-              <span>
-                Tool: <strong>{currentTool}</strong>
-              </span>
-              <span className="map-editor__statusbar-sep" />
-              <span>
-                Brush: <strong>{editorMode === 'tiles' ? selectedTile || '—' : editorMode}</strong>
-              </span>
-              <span className="map-editor__statusbar-sep" />
-              <span>Z {currentHeight}</span>
-            </div>
-            <div className="map-editor__toolbar-group">
-              {isPainting && <span>Painting…</span>}
-              {dirty ? (
-                <span className="map-editor__dirty">Unsaved changes</span>
-              ) : (
-                <span>Saved</span>
-              )}
+            <div className="map-editor__statusbar">
+              <div className="map-editor__toolbar-group">
+                <span>
+                  Hover:{' '}
+                  <strong>
+                    {hoveredEntity
+                      ? `${hoveredEntity.kind}: ${hoveredEntity.id || hoveredEntity.index} (${hoveredEntity.x}, ${hoveredEntity.y})`
+                      : hoveredCell
+                        ? `${hoveredCell.x}, ${hoveredCell.y}`
+                        : '—'}
+                  </strong>
+                </span>
+                <span className="map-editor__statusbar-sep" />
+                <span>
+                  Tool: <strong>{currentTool}</strong>
+                </span>
+                <span className="map-editor__statusbar-sep" />
+                <span>
+                  Brush:{' '}
+                  <strong>{editorMode === 'tiles' ? selectedTile || '—' : editorMode}</strong>
+                </span>
+                <span className="map-editor__statusbar-sep" />
+                <span>Z {currentHeight}</span>
+              </div>
+              <div className="map-editor__toolbar-group">
+                {isPainting && <span>Painting…</span>}
+                {dirty ? (
+                  <span className="map-editor__dirty">Unsaved changes</span>
+                ) : (
+                  <span>Saved</span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {hasActiveInspector && rightPanelOpen && (
-          <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
-            <MapEntityInspector />
-          </aside>
-        )}
+          {hasActiveInspector && rightPanelOpen && (
+            <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
+              <MapEntityInspector />
+            </aside>
+          )}
+        </div>
       </div>
-    </div>
     </MapEditorProvider>
   );
 }

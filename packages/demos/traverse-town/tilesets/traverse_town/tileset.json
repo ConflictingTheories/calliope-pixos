@@ -1,105 +1,32 @@
 {
   "name": "traverse_town",
   "src": "traverse_town_tiles.png",
-  "sheetSize": [
-    512,
-    512
-  ],
+  "sheetSize": [512, 512],
   "tileSize": 64,
-  "bgColor": [
-    14,
-    18,
-    34
-  ],
+  "bgColor": [14, 18, 34],
   "textures": {
-    "COBBLE": [
-      0,
-      0
-    ],
-    "COBBLE_LANTERN": [
-      1,
-      0
-    ],
-    "PLAZA_STAR": [
-      2,
-      0
-    ],
-    "CAFE_TILE": [
-      3,
-      0
-    ],
-    "BRICK_WALL": [
-      4,
-      0
-    ],
-    "SHOP_WALL": [
-      5,
-      0
-    ],
-    "ARCH_WALL": [
-      6,
-      0
-    ],
-    "IRON_CURB": [
-      7,
-      0
-    ],
-    "FLOWERBED": [
-      0,
-      1
-    ],
-    "KEYHOLE_SEAL": [
-      1,
-      1
-    ],
-    "WOOD_DECK": [
-      2,
-      1
-    ],
-    "STAIR_N": [
-      3,
-      1
-    ],
-    "STAIR_S": [
-      4,
-      1
-    ],
-    "STAIR_E": [
-      5,
-      1
-    ],
-    "STAIR_W": [
-      6,
-      1
-    ],
-    "GIZMO_PLAZA": [
-      7,
-      1
-    ],
-    "WATER_1": [
-      0,
-      2
-    ],
-    "WATER_2": [
-      1,
-      2
-    ],
-    "WATER_3": [
-      2,
-      2
-    ],
-    "WATER_4": [
-      3,
-      2
-    ],
-    "DARK_COBBLE": [
-      4,
-      2
-    ],
-    "GLOW_PAD": [
-      5,
-      2
-    ]
+    "COBBLE": [0, 0],
+    "COBBLE_LANTERN": [1, 0],
+    "PLAZA_STAR": [2, 0],
+    "CAFE_TILE": [3, 0],
+    "BRICK_WALL": [4, 0],
+    "SHOP_WALL": [5, 0],
+    "ARCH_WALL": [6, 0],
+    "IRON_CURB": [7, 0],
+    "FLOWERBED": [0, 1],
+    "KEYHOLE_SEAL": [1, 1],
+    "WOOD_DECK": [2, 1],
+    "STAIR_N": [3, 1],
+    "STAIR_S": [4, 1],
+    "STAIR_E": [5, 1],
+    "STAIR_W": [6, 1],
+    "GIZMO_PLAZA": [7, 1],
+    "WATER_1": [0, 2],
+    "WATER_2": [1, 2],
+    "WATER_3": [2, 2],
+    "WATER_4": [3, 2],
+    "DARK_COBBLE": [4, 2],
+    "GLOW_PAD": [5, 2]
   },
   "sideTextures": {
     "COBBLE": "BRICK_WALL",
@@ -119,12 +46,7 @@
   },
   "animations": {
     "WATER_1": {
-      "frames": [
-        "WATER_1",
-        "WATER_2",
-        "WATER_3",
-        "WATER_4"
-      ],
+      "frames": ["WATER_1", "WATER_2", "WATER_3", "WATER_4"],
       "fps": 5
     }
   },

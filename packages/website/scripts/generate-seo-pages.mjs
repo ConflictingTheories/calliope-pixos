@@ -262,3 +262,186 @@ export function generateCatalogSeoPages(distDir, catalog = [], { siteOrigin = ''
   }
   return routes;
 }
+
+export const FORMAT_LANDING_SPECS = [
+  {
+    slug: 'games',
+    formatMode: 'game',
+    title: '2.5HD Games & RPGs',
+    eyebrow: 'Format 01 · Interactive Worlds',
+    description:
+      'Build lit 2.5HD RPGs, tactics worlds, and co-op zones in PixoSpritz Studio with multi-elevation terrain, portable .pxa heroes, and single-file .pxz cartridges.',
+    targets: ['Web Browser', 'Desktop Offline', 'itch.io', '.pxz Cartridge'],
+    highlights: [
+      'Turnkey WebGL2 lighting, PCF shadows, ACES tonemapping, tilt-shift DoF, and bloom',
+      'Unified World Graph, 2.5D/3D tilemap editor, and 48×64 modular character rig studio',
+      'Zero engine royalties and 100% creator ownership of original .pxz worlds',
+    ],
+    ctaLabel: 'Launch Game Studio',
+  },
+  {
+    slug: 'visual-novels',
+    formatMode: 'visual-novel',
+    title: '2.5HD Visual Novels',
+    eyebrow: 'Format 02 · Branching Stories',
+    description:
+      'Direct branching visual novels staged inside living, lit 2.5HD backdrops with SpritzCut 2.0 dialogue, expressive portraits, voice lines, and auto-advance.',
+    targets: ['Web Console', 'Desktop App', 'Embeddable Player', '.pxz Archive'],
+    highlights: [
+      'Streamlined Visual Novel Studio mode focusing on Story, Characters, UI, and Scripts',
+      'Live WebGL2 diorama backdrops with reactive lighting, weather, and camera pans',
+      'Built-in Console MediaTransportBar for auto-advance, speed control, and voice replay',
+    ],
+    ctaLabel: 'Launch Visual Novel Studio',
+  },
+  {
+    slug: 'movies',
+    formatMode: 'cinema',
+    title: '2.5HD Animated Films',
+    eyebrow: 'Format 03 · Machinima & Shorts',
+    description:
+      'Choreograph camera rails, atmospheric fog, pixel VFX spells, and deterministic frame-by-frame WebCodecs MP4 exports in 16:9 widescreen or 9:16 vertical.',
+    targets: ['16:9 Widescreen MP4', '9:16 Vertical Shorts', 'YouTube', '.pxz Master'],
+    highlights: [
+      'Live 2.5HD WebGL2 stage inside SpritzCut 2.0 with deterministic scrubbing',
+      'Frame-accurate WebCodecs H.264/MP4 capture with 16:9, 9:16, 1:1, and 4:5 framing',
+      'Custom .pxsl post-processing shaders including god-rays and planar water reflections',
+    ],
+    ctaLabel: 'Launch Film Studio',
+  },
+  {
+    slug: 'podcasts',
+    formatMode: 'podcast',
+    title: '2.5HD Animated Podcasts',
+    eyebrow: 'Format 04 · Audio Dramas & Tabletop Shows',
+    description:
+      'Turn voice episodes, audio dramas, and tabletop RPG recaps into lit 2.5HD diorama shows with reactive portraits, crisp captions, and 9:16 social clips.',
+    targets: ['YouTube Video Podcasts', 'TikTok / Reels / Shorts', 'Audio + Captions'],
+    highlights: [
+      'Minimal 3-workspace Podcast Studio (Story, Characters, World) with zero RPG clutter',
+      'Audio-driven portrait staging inside atmospheric 2.5HD tavern, starship, or forest sets',
+      'Deterministic 16:9 and 9:16 clip export directly from the browser with no external renderer',
+    ],
+    ctaLabel: 'Launch Podcast Studio',
+  },
+];
+
+/**
+ * Generates static SEO format landing pages under `dist/formats/<slug>/index.html`.
+ * @param {string} distDir
+ * @param {{ siteOrigin?: string }} [options]
+ * @returns {Array<{ path: string, freq: string, prio: string }>}
+ */
+export function generateFormatLandingPages(distDir, { siteOrigin = '' } = {}) {
+  const routes = [];
+  for (const spec of FORMAT_LANDING_SPECS) {
+    const routePath = `/formats/${spec.slug}/`;
+    const canonicalUrl = siteOrigin ? `${siteOrigin}${routePath}` : routePath;
+    const ogImage = siteOrigin ? `${siteOrigin}/assets/og-card.png` : '../../assets/og-card.png';
+    const pageTitle = `${spec.title} — PixoSpritz 2.5HD Platform`;
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: `PixoSpritz Studio — ${spec.title}`,
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Web, macOS, Windows, Linux',
+      url: canonicalUrl,
+      image: ogImage,
+      description: spec.description,
+    };
+
+    const html = `<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="${escapeHtml(spec.description)}" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PixoSpritz" />
+  <meta property="og:title" content="${escapeHtml(pageTitle)}" />
+  <meta property="og:description" content="${escapeHtml(spec.description)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:image" content="${escapeHtml(ogImage)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(pageTitle)}" />
+  <meta name="twitter:description" content="${escapeHtml(spec.description)}" />
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
+  <title>${escapeHtml(pageTitle)}</title>
+  <link rel="stylesheet" href="../../css/styles.css" />
+  <link rel="icon" type="image/png" sizes="64x64" href="../../assets/favicon.png" />
+  <script type="application/ld+json">
+${serializeJsonLd(jsonLd)}
+  </script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="../../index.html" class="brand">
+        <span class="brand__mark" aria-hidden="true"><img src="../../assets/apple-touch-icon.png" alt="" class="brand__icon" /></span>
+        <span>PixoSpritz</span>
+        <span class="brand__tag">.pxz</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="../../index.html">Home</a></li>
+          <li><a href="../../games.html">Game Gallery</a></li>
+          <li><a href="../../store.html">Asset Library</a></li>
+          <li><a href="../../docs.html">Docs</a></li>
+          <li><a href="../../creator.html">Creator Portal</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <p><a href="../../index.html" class="text-link">← Back to PixoSpritz Overview</a></p>
+      <div class="hero__grid">
+        <div>
+          <div class="eyebrow">${escapeHtml(spec.eyebrow)}</div>
+          <h1 class="hero__title">${escapeHtml(spec.title)}</h1>
+          <p class="hero__lead">${escapeHtml(spec.description)}</p>
+          <div class="hero__proof">
+            <span><strong>Targets:</strong> ${escapeHtml(spec.targets.join(' · '))}</span>
+          </div>
+          <div class="hero__actions">
+            <a href="../../editor/index.html?mode=demo&amp;format=${escapeHtml(spec.formatMode)}" target="_blank" rel="noopener" class="btn btn-primary">${escapeHtml(spec.ctaLabel)}</a>
+            <a href="../../console/index.html" target="_blank" rel="noopener" class="btn btn-secondary">Open Console</a>
+          </div>
+        </div>
+        <aside class="cartridge-stage">
+          <div class="cartridge-stage__cover">
+            <img src="../../assets/worlds/emberfall-haven.jpg" alt="${escapeHtml(spec.title)} 2.5HD showcase" />
+          </div>
+          <div class="cartridge-stage__body">
+            <ul class="ethos-list">
+              ${spec.highlights.map(h => `<li>${escapeHtml(h)}</li>`).join('\n              ')}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__bottom">
+        <span>© 2026 PixoSpritz. Creators own their worlds and keep 90% of hub sales.</span>
+        <span>2.5HD Creative Platform · Open <code>.pxz</code> Spec</span>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>
+`;
+    const outDir = resolve(distDir, 'formats', spec.slug);
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(resolve(outDir, 'index.html'), html);
+    routes.push({ path: routePath, freq: 'monthly', prio: '0.85' });
+  }
+  return routes;
+}

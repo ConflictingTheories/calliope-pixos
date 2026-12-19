@@ -142,6 +142,42 @@ export class ProjectStore {
   }
 
   /**
+   * Opens or updates a document in the store (used by atomic CommandBus commands).
+   * @param {string} path - Path.
+   * @param {*} data - Document payload.
+   * @returns {OpenDocument}
+   */
+  setDocument(path, data) {
+    const existing = this.documents.get(path);
+    if (!existing) {
+      const doc = this.openDocument(path, 'file', data);
+      doc.editCount += 1;
+      doc.dirty = true;
+      this.emit('change', { path, editCount: doc.editCount });
+      this.emit('dirty-change', { path, dirty: true });
+      return doc;
+    }
+    this.touchDocument(path, data);
+    return existing;
+  }
+
+  /**
+   * Removes a document from the store (used by atomic CommandBus delete/rename commands).
+   * @param {string} path - Path.
+   * @returns {boolean}
+   */
+  deleteDocument(path) {
+    this.clearExternalDirty(path);
+    const doc = this.documents.get(path);
+    if (!doc) return false;
+    const wasDirty = doc.dirty;
+    this.documents.delete(path);
+    this.emit('close', { path, wasDirty });
+    if (wasDirty) this.emit('dirty-change', { path, dirty: false });
+    return true;
+  }
+
+  /**
    * Record an edit; marks the document dirty. Returns the new editCount.
    * @param {string} path - Path.
    * @param {Object} data - Data.

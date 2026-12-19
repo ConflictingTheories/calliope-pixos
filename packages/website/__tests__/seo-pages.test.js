@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
   escapeHtml,
+  FORMAT_LANDING_SPECS,
   generateCatalogSeoPages,
+  generateFormatLandingPages,
   renderCatalogDetailHtml,
   toSafeSlug,
 } from '../scripts/generate-seo-pages.mjs';
@@ -81,6 +83,24 @@ describe('Static catalog SEO detail page generator', () => {
       expect(packHtml).toContain('"@type": "Product"');
       expect(packHtml).toContain('$4.99 USD');
       expect(packHtml).toContain('Download .pxpack');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('generates dedicated SEO format landing pages for all four 2.5HD formats', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pixos-formats-'));
+    try {
+      const routes = generateFormatLandingPages(tmpDir, { siteOrigin: SITE_ORIGIN });
+      expect(routes).toHaveLength(FORMAT_LANDING_SPECS.length);
+      for (const spec of FORMAT_LANDING_SPECS) {
+        const pagePath = path.join(tmpDir, 'formats', spec.slug, 'index.html');
+        expect(fs.existsSync(pagePath)).toBe(true);
+        const html = fs.readFileSync(pagePath, 'utf8');
+        expect(html).toContain('"@type": "SoftwareApplication"');
+        expect(html).toContain(`format=${spec.formatMode}`);
+        expect(html).not.toContain('HD-2D');
+      }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

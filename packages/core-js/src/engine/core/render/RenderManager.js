@@ -29,7 +29,11 @@ import DebugOverlayRenderer from '../debug/DebugOverlayRenderer.js';
 import TransitionManager from './TransitionManager.js';
 import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
-import { renderUnifiedFrame } from './UnifiedWebGLRenderer.js';
+import {
+  UnifiedWebGLRenderer,
+  buildInstancedSpriteBuffer,
+  drawInstancedSprites,
+} from './UnifiedWebGLRenderer.js';
 
 // Shader imports
 import particlesVs from '../../shaders/particles/vs.js';
@@ -231,6 +235,7 @@ export default class RenderManager {
     this.debugOverlay = new DebugOverlayRenderer(this);
 
     // Unified WebGL Renderer — canonical 2.5HD instanced/VAO pipeline shared with Studio Editor.
+    this.unifiedRenderer = new UnifiedWebGLRenderer();
   }
 
   /**
@@ -328,9 +333,13 @@ export default class RenderManager {
     // Initialize effect manager
     this.effectManager.init();
 
-    // Initialize the canonical unified WebGL2 instanced/VAO renderer,
-    // shared with the Studio Editor so authoring and playback share the exact
-    // same shader pipeline, light normalization, shadow depth, and post-process.
+    // Attach the canonical unified WebGL2 instanced/VAO renderer to this live GL context
+    // and shader program so RenderManager, ZoneRenderer, and Studio share one VAO pipeline.
+    if (this.unifiedRenderer) {
+      this.unifiedRenderer.gl = gl;
+      this.unifiedRenderer.canvas = gl.canvas || null;
+      this.unifiedRenderer.state.program = this.shaderProgram;
+    }
 
     this.initializedWebGl = true;
     this.contextLifecycle.send({ type: 'INIT_OK' });
@@ -816,6 +825,79 @@ export default class RenderManager {
   };
 
   /**
+   * Binds a static terrain chunk's buffers via a cached WebGL2 VAO (or falls back to
+   * direct buffer binding for animated/WebGL1 chunks). Returns true if a VAO was bound.
+   * @param {Record<string, any>} chunk
+   * @param {Record<string, any>} shaderProgram
+   * @param {{ hasNorm?: boolean, hasAO?: boolean, hasEm?: boolean }} [flags]
+   * @returns {boolean}
+   */
+  bindChunkVao = (chunk, shaderProgram, { hasNorm = false, hasAO = false, hasEm = false } = {}) => {
+    const gl = this.engine?.gl;
+    if (!gl || !chunk) return false;
+    const canUseVao =
+      typeof gl.createVertexArray === 'function' &&
+      typeof gl.bindVertexArray === 'function' &&
+      !chunk.animated;
+    const bindAttrs = () => {
+      this.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
+      this.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
+      if (chunk.vNorm && hasNorm) this.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
+      if (chunk.vAO && hasAO) this.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
+      if (chunk.vEmissive && hasEm) this.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
+    };
+    if (!canUseVao) {
+      bindAttrs();
+      return false;
+    }
+    const key = `${shaderProgram.aVertexPosition}:${shaderProgram.aTextureCoord}:${hasNorm ? shaderProgram.aVertexNormal : -1}:${hasAO ? shaderProgram.aVertexAO : -1}:${hasEm ? shaderProgram.aVertexEmissive : -1}`;
+    if (!chunk._vaoCache) chunk._vaoCache = new Map();
+    let vao = chunk._vaoCache.get(key);
+    if (!vao) {
+      vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      bindAttrs();
+      chunk._vaoCache.set(key, vao);
+    } else {
+      gl.bindVertexArray(vao);
+    }
+    return true;
+  };
+
+  /**
+   * Builds a WebGL2 instanced sprite batch using the unified VAO pipeline.
+   * @param {Array<{ x?: number, y?: number, z?: number, scale?: number, rotate?: number }>} instances
+   */
+  createSpriteBatch = instances => {
+    const gl = this.engine?.gl;
+    if (!gl || !this.shaderProgram || typeof gl.createVertexArray !== 'function') return null;
+    return buildInstancedSpriteBuffer(gl, this.shaderProgram, instances);
+  };
+
+  /**
+   * Draws a WebGL2 instanced sprite batch using `gl.drawArraysInstanced`.
+   * @param {{ vao: WebGLVertexArrayObject, vertexCount: number, instanceCount: number }} batch
+   * @param {Record<string, any>} [uniforms]
+   */
+  drawSpriteBatch = (batch, uniforms = {}) => {
+    const gl = this.engine?.gl;
+    if (!gl || !this.shaderProgram || !batch) return;
+    drawInstancedSprites(
+      gl,
+      this.shaderProgram,
+      batch.vao,
+      batch.vertexCount,
+      batch.instanceCount,
+      {
+        uProjectionMatrix: this.uProjMat,
+        uViewMatrix: this.camera?.uViewMat,
+        uModelMatrix: this.uModelMat,
+        ...uniforms,
+      }
+    );
+  };
+
+  /**
    * Begins a custom screen transition. Delegates to TransitionManager.
    * @param {{effect?: string, direction?: 'out'|'in', duration?: number}} params - Transition parameters.
    * @returns {Promise<void>} Resolves when the transition has completed.
@@ -1132,6 +1214,11 @@ export default class RenderManager {
     this.cameraManager?.dispose?.();
     this.shaderManager?.cleanup?.();
     this.transitionManager?.dispose?.();
+    if (this.unifiedRenderer) {
+      this.unifiedRenderer.state.program = null;
+      this.unifiedRenderer.gl = null;
+      this.unifiedRenderer.canvas = null;
+    }
     this.lightManager?.dispose?.();
     this.shadowManager?.dispose?.();
     if (gl) {

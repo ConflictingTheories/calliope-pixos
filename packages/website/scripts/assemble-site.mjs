@@ -15,7 +15,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateCatalogSeoPages } from './generate-seo-pages.mjs';
+import { generateCatalogSeoPages, generateFormatLandingPages } from './generate-seo-pages.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const websiteRoot = resolve(__dirname, '..');
@@ -205,6 +205,7 @@ if (existsSync(ecoPathForSeo)) {
   const ecoData = JSON.parse(readFileSync(ecoPathForSeo, 'utf8'));
   catalogSeoRoutes = generateCatalogSeoPages(distDir, ecoData.catalog || [], { siteOrigin });
 }
+const formatLandingRoutes = generateFormatLandingPages(distDir, { siteOrigin });
 
 // Generate robots.txt, sitemap.xml, and absolute OG image URLs from root package.json homepage
 if (siteOrigin) {
@@ -220,6 +221,7 @@ if (siteOrigin) {
     { path: '/store', freq: 'weekly', prio: '0.9' },
     { path: '/docs', freq: 'weekly', prio: '0.8' },
     { path: '/creator', freq: 'monthly', prio: '0.7' },
+    ...formatLandingRoutes,
     ...catalogSeoRoutes,
   ];
   const xml = [

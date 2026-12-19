@@ -62,7 +62,6 @@ function hashSeed(seed) {
  * @returns {Function}
  */
 
-
 /**
  * @param {*} tileKeys - Tile keys.
  * @param {*} patterns - Patterns.

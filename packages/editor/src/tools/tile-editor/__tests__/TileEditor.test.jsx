@@ -20,8 +20,22 @@ describe('TileEditor helpers', () => {
     const redoA = vi.fn();
     const undoB = vi.fn();
     const redoB = vi.fn();
-    const prev = { label: 'Edit 1', coalesceKey: 'k', coalesce: coalesceTileEdit, undo: undoA, redo: redoA, bytes: 10 };
-    const next = { label: 'Edit 2', coalesceKey: 'k', coalesce: coalesceTileEdit, undo: undoB, redo: redoB, bytes: 15 };
+    const prev = {
+      label: 'Edit 1',
+      coalesceKey: 'k',
+      coalesce: coalesceTileEdit,
+      undo: undoA,
+      redo: redoA,
+      bytes: 10,
+    };
+    const next = {
+      label: 'Edit 2',
+      coalesceKey: 'k',
+      coalesce: coalesceTileEdit,
+      undo: undoB,
+      redo: redoB,
+      bytes: 15,
+    };
     const merged = coalesceTileEdit(prev, next);
     expect(merged.label).toBe('Edit 2');
     expect(merged.undo).toBe(undoA);

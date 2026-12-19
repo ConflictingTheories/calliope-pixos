@@ -506,7 +506,6 @@ function AtmospherePostFxSectionImpl({ pp, patchPostEffect }) {
           )}
         </div>
       </details>
-
     </>
   );
 }

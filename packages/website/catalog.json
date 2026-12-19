@@ -128,13 +128,7 @@
       "description": "Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
       "genre": "Mythic Lantern Action-RPG",
-      "tags": [
-        "Mythic Lantern Action-RPG",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -241,13 +235,7 @@
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
       "genre": "2.5HD Action-Platformer",
-      "tags": [
-        "2.5HD Action-Platformer",
-        "platformer",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -278,14 +266,7 @@
       "description": "A 2.5HD painterly twilight diorama homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, Third District's Mystic Courtyard, and the Alleyway & Secret Waterway with 12 8-directional chibi sprites (Sora, Donald, Goofy, Riku, Kairi, Leon, Aerith, Cid, Shadow, Soldier, Red Nocturne & Guard Armor), full-scale European lantern architecture, reflective rain puddles, and 3-hero Active Turn Battle.",
       "author": "PixoSpritz",
       "genre": "Action-JRPG Homage",
-      "tags": [
-        "Action-JRPG Homage",
-        "explore",
-        "battle",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Action-JRPG Homage", "explore", "battle", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,
@@ -354,13 +335,7 @@
       "description": "A festive JRPG winter mystery in the spirit of classic holiday adventures. Investigate clues across North Pole Square and Santa's Workshop, fly Santa's Sleigh to Frostfang Glacier, rescue Santa from Bramblefrost Sasquatch's Lair, and earn the portable .pxa \"Christmas Wish\" item and wearable \"Elf\" costume!",
       "author": "PixoSpritz",
       "genre": "Festive JRPG Mystery",
-      "tags": [
-        "Festive JRPG Mystery",
-        "adventure",
-        "Cutscenes",
-        "Pixel VFX",
-        "Characters"
-      ],
+      "tags": ["Festive JRPG Mystery", "adventure", "Cutscenes", "Pixel VFX", "Characters"],
       "capabilities": {
         "hasCutscenes": true,
         "hasVfx": true,

@@ -289,11 +289,28 @@
     packArtworkUrl,
   };
 
+  /**
+   * Initializes interactive 2.5HD before/after comparison sliders.
+   */
+  function initBeforeAfterCompare() {
+    document.querySelectorAll('[data-compare-stage]').forEach(stage => {
+      const slider = stage.querySelector('[data-compare-slider]');
+      if (!slider) return;
+      const sync = () => {
+        const val = Math.max(0, Math.min(100, Number(slider.value) || 50));
+        stage.style.setProperty('--compare-pos', `${val}%`);
+      };
+      slider.addEventListener('input', sync);
+      sync();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initHeaderNav();
     initConfigLinks();
     initCodeProofTabs();
     initShowcaseTabs();
+    initBeforeAfterCompare();
     initDevlogSubscribe();
   });
 })();

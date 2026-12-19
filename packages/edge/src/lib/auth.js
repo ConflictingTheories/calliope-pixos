@@ -33,9 +33,13 @@ function fromHex(hex) {
  */
 export async function hashPasswordWebCrypto(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey('raw', encoder.encode(String(password)), 'PBKDF2', false, [
-    'deriveBits',
-  ]);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(String(password)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
   const derived = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
     key,
@@ -57,9 +61,13 @@ export async function verifyPasswordWebCrypto(password, stored) {
   if (!Number.isFinite(iterations) || iterations < 10_000) return false;
   const salt = fromHex(parts[2]);
   const expectedHex = parts[3];
-  const key = await crypto.subtle.importKey('raw', encoder.encode(String(password)), 'PBKDF2', false, [
-    'deriveBits',
-  ]);
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(String(password)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
   const derived = await crypto.subtle.deriveBits(
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     key,
@@ -88,14 +96,18 @@ function randomTokenHex(byteLen = 24) {
  * Registers a new user in D1, creates an email verification token, and returns a signed JWT.
  */
 export async function registerEdgeUser(env, body) {
-  const email = String(body?.email || '').trim().toLowerCase();
+  const email = String(body?.email || '')
+    .trim()
+    .toLowerCase();
   const password = String(body?.password || '');
   const username = String(body?.username || email.split('@')[0] || '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, '')
     .slice(0, 32);
-  const displayName = String(body?.displayName || username || 'Creator').trim().slice(0, 64);
+  const displayName = String(body?.displayName || username || 'Creator')
+    .trim()
+    .slice(0, 64);
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { status: 400, body: { error: 'Valid email address is required.' } };
@@ -107,11 +119,16 @@ export async function registerEdgeUser(env, body) {
     return { status: 400, body: { error: 'A valid username is required.' } };
   }
 
-  const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ? OR username = ? LIMIT 1')
+  const existing = await env.DB.prepare(
+    'SELECT id FROM users WHERE email = ? OR username = ? LIMIT 1'
+  )
     .bind(email, username)
     .first();
   if (existing) {
-    return { status: 409, body: { error: 'An account with that email or username already exists.' } };
+    return {
+      status: 409,
+      body: { error: 'An account with that email or username already exists.' },
+    };
   }
 
   const userId = `usr_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -132,7 +149,13 @@ export async function registerEdgeUser(env, body) {
     `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
      VALUES (?, ?, 'email_verify', ?, ?, ?)`
   )
-    .bind(`tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, userId, verifyHash, verifyExpires, now)
+    .bind(
+      `tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
+      userId,
+      verifyHash,
+      verifyExpires,
+      now
+    )
     .run();
 
   const user = sanitizeUser({
@@ -160,7 +183,9 @@ export async function registerEdgeUser(env, body) {
  * Authenticates a user by email or username and returns a fresh HS256 JWT.
  */
 export async function loginEdgeUser(env, body) {
-  const identifier = String(body?.email || body?.username || '').trim().toLowerCase();
+  const identifier = String(body?.email || body?.username || '')
+    .trim()
+    .toLowerCase();
   const password = String(body?.password || '');
   if (!identifier || !password) {
     return { status: 400, body: { error: 'Email/username and password are required.' } };
@@ -190,7 +215,9 @@ export async function logoutEdgeUser(env, authHeader) {
   const token = authHeader.slice(7).trim();
   const verified = await verifyJwt(token, env.JWT_SECRET);
   if (verified.valid && verified.payload?.jti) {
-    const expiresAt = new Date((verified.payload.exp || Math.floor(Date.now() / 1000) + 3600) * 1000).toISOString();
+    const expiresAt = new Date(
+      (verified.payload.exp || Math.floor(Date.now() / 1000) + 3600) * 1000
+    ).toISOString();
     const now = new Date().toISOString();
     await env.DB.prepare(
       `INSERT INTO revoked_tokens (jti, user_id, expires_at, revoked_at)
@@ -206,10 +233,14 @@ export async function logoutEdgeUser(env, authHeader) {
  * Issues a single-use hashed password reset token in D1 without leaking account existence.
  */
 export async function requestEdgePasswordReset(env, body) {
-  const email = String(body?.email || '').trim().toLowerCase();
+  const email = String(body?.email || '')
+    .trim()
+    .toLowerCase();
   if (!email) return { status: 400, body: { error: 'Email is required.' } };
 
-  const row = await env.DB.prepare('SELECT id FROM users WHERE email = ? LIMIT 1').bind(email).first();
+  const row = await env.DB.prepare('SELECT id FROM users WHERE email = ? LIMIT 1')
+    .bind(email)
+    .first();
   let resetRaw = null;
   if (row) {
     resetRaw = randomTokenHex(24);
@@ -220,7 +251,13 @@ export async function requestEdgePasswordReset(env, body) {
       `INSERT INTO auth_tokens (id, user_id, token_type, token_hash, expires_at, created_at)
        VALUES (?, ?, 'password_reset', ?, ?, ?)`
     )
-      .bind(`tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`, row.id, resetHash, expiresAt, now)
+      .bind(
+        `tok_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
+        row.id,
+        resetHash,
+        expiresAt,
+        now
+      )
       .run();
   }
 
@@ -241,7 +278,10 @@ export async function completeEdgePasswordReset(env, body) {
   const rawToken = String(body?.token || '').trim();
   const newPassword = String(body?.newPassword || '');
   if (!rawToken || newPassword.length < 8) {
-    return { status: 400, body: { error: 'Valid reset token and newPassword (min 8 chars) are required.' } };
+    return {
+      status: 400,
+      body: { error: 'Valid reset token and newPassword (min 8 chars) are required.' },
+    };
   }
 
   const tokenHash = await sha256Hex(rawToken);
@@ -260,7 +300,9 @@ export async function completeEdgePasswordReset(env, body) {
   await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
     .bind(nextHash, now, tokenRow.user_id)
     .run();
-  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id).run();
+  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?')
+    .bind(now, tokenRow.id)
+    .run();
 
   return { status: 200, body: { ok: true, message: 'Password updated successfully.' } };
 }
@@ -287,7 +329,9 @@ export async function verifyEdgeEmail(env, body) {
   await env.DB.prepare('UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?')
     .bind(now, tokenRow.user_id)
     .run();
-  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?').bind(now, tokenRow.id).run();
+  await env.DB.prepare('UPDATE auth_tokens SET used_at = ? WHERE id = ?')
+    .bind(now, tokenRow.id)
+    .run();
 
   return { status: 200, body: { ok: true, emailVerified: true } };
 }

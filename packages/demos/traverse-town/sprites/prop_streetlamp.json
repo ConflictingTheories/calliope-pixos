@@ -1,107 +1,33 @@
 {
   "type": "object",
   "src": "sprites/prop_streetlamp.png",
-  "sheetSize": [
-    96,
-    128
-  ],
-  "tileSize": [
-    96,
-    128
-  ],
-  "worldSize": [
-    1.15,
-    2.05
-  ],
+  "sheetSize": [96, 128],
+  "tileSize": [96, 128],
+  "worldSize": [1.15, 2.05],
   "defaultAnimation": "idle",
   "billboard": true,
   "blocking": true,
-  "anchor": [
-    0.5,
-    0.92
-  ],
-  "hotspotOffset": [
-    0.5,
-    0.5,
-    0
-  ],
+  "anchor": [0.5, 0.92],
+  "hotspotOffset": [0.5, 0.5, 0],
   "drawOffset": {
-    "S": [
-      0,
-      0,
-      0
-    ],
-    "W": [
-      0,
-      0,
-      0
-    ],
-    "E": [
-      0,
-      0,
-      0
-    ],
-    "N": [
-      0,
-      0,
-      0
-    ]
+    "S": [0, 0, 0],
+    "W": [0, 0, 0],
+    "E": [0, 0, 0],
+    "N": [0, 0, 0]
   },
   "frames": {
-    "S": [
-      [
-        0,
-        0
-      ]
-    ],
-    "SW": [
-      [
-        0,
-        0
-      ]
-    ],
-    "W": [
-      [
-        0,
-        0
-      ]
-    ],
-    "NW": [
-      [
-        0,
-        0
-      ]
-    ],
-    "N": [
-      [
-        0,
-        0
-      ]
-    ],
-    "NE": [
-      [
-        0,
-        0
-      ]
-    ],
-    "E": [
-      [
-        0,
-        0
-      ]
-    ],
-    "SE": [
-      [
-        0,
-        0
-      ]
-    ]
+    "S": [[0, 0]],
+    "SW": [[0, 0]],
+    "W": [[0, 0]],
+    "NW": [[0, 0]],
+    "N": [[0, 0]],
+    "NE": [[0, 0]],
+    "E": [[0, 0]],
+    "SE": [[0, 0]]
   },
   "animations": {
     "idle": {
-      "frames": [
-        0
-      ],
+      "frames": [0],
       "speed": 2,
       "loop": true
     }

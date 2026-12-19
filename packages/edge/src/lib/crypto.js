@@ -76,7 +76,10 @@ export function base64UrlEncode(input) {
  * @returns {string}
  */
 export function base64UrlDecode(str) {
-  const padded = str.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(str.length / 4) * 4, '=');
+  const padded = str
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(Math.ceil(str.length / 4) * 4, '=');
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
@@ -143,7 +146,11 @@ export async function verifyJwt(token, secret) {
  * @param {number} [timestampSec]
  * @returns {Promise<string>}
  */
-export async function signStripeWebhook(rawBody, webhookSecret, timestampSec = Math.floor(Date.now() / 1000)) {
+export async function signStripeWebhook(
+  rawBody,
+  webhookSecret,
+  timestampSec = Math.floor(Date.now() / 1000)
+) {
   const sigBytes = await hmacSha256(webhookSecret, `${timestampSec}.${rawBody}`);
   const hex = Array.from(sigBytes)
     .map(b => b.toString(16).padStart(2, '0'))

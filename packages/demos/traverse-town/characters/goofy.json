@@ -5,9 +5,5 @@
   "outfitId": "knight_captain_vest",
   "sprite": "sprites/goofy.json",
   "portraitSrc": "textures/portraits/goofy.png",
-  "skills": [
-    "goofy_tornado",
-    "mp_gift",
-    "shield_wall"
-  ]
+  "skills": ["goofy_tornado", "mp_gift", "shield_wall"]
 }

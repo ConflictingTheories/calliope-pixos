@@ -16,7 +16,13 @@
  */
 export function slugify(
   raw,
-  { separator = '_', fallback = 'item', stripExtension = false, preserveHyphens = false, maxLength = 64 } = {}
+  {
+    separator = '_',
+    fallback = 'item',
+    stripExtension = false,
+    preserveHyphens = false,
+    maxLength = 64,
+  } = {}
 ) {
   let s = String(raw || '')
     .trim()

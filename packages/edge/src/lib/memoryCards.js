@@ -43,14 +43,21 @@ export async function putUserMemoryCard({
   bytes,
   ifMatch = null,
 }) {
-  const safeCardId = String(cardId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  const safeCardId = String(cardId || '')
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 64);
   if (!safeCardId) return { status: 400, body: { error: 'Invalid cardId.' } };
   if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_CARD_BYTES) {
-    return { status: 400, body: { error: `Memory card must be between 1 byte and ${MAX_CARD_BYTES} bytes.` } };
+    return {
+      status: 400,
+      body: { error: `Memory card must be between 1 byte and ${MAX_CARD_BYTES} bytes.` },
+    };
   }
 
   const existing = await db
-    .prepare('SELECT id, revision, etag FROM memory_cards WHERE user_id = ? AND card_id = ? LIMIT 1')
+    .prepare(
+      'SELECT id, revision, etag FROM memory_cards WHERE user_id = ? AND card_id = ? LIMIT 1'
+    )
     .bind(userId, safeCardId)
     .first();
 
@@ -116,7 +123,9 @@ export async function putUserMemoryCard({
  */
 export async function getUserMemoryCard({ db, bucket, userId, cardId }) {
   const row = await db
-    .prepare('SELECT card_id, revision, etag, r2_key, sha256 FROM memory_cards WHERE user_id = ? AND card_id = ? LIMIT 1')
+    .prepare(
+      'SELECT card_id, revision, etag, r2_key, sha256 FROM memory_cards WHERE user_id = ? AND card_id = ? LIMIT 1'
+    )
     .bind(userId, cardId)
     .first();
   if (!row) {

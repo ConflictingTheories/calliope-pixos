@@ -2,59 +2,27 @@
   "name": "Traverse Town — Third District",
   "mode": "explore",
   "tileset": "traverse_town",
-  "bounds": [
-    0,
-    0,
-    16,
-    16
-  ],
+  "bounds": [0, 0, 16, 16],
   "voidZ": -0.75,
   "skyboxTexture": "textures/skybox_twilight.png",
   "audioSrc": "audio/music/bgm_traverse_town.wav",
   "atmosphere": {
-    "sunDirection": [
-      -0.26,
-      0.56,
-      0.78
-    ],
-    "sunColor": [
-      0.38,
-      0.52,
-      0.88
-    ],
+    "sunDirection": [-0.26, 0.56, 0.78],
+    "sunColor": [0.38, 0.52, 0.88],
     "sunIntensity": 0.24,
-    "skyAmbient": [
-      0.18,
-      0.22,
-      0.36
-    ],
-    "groundAmbient": [
-      0.06,
-      0.07,
-      0.12
-    ],
-    "fogColor": [
-      0.08,
-      0.11,
-      0.21
-    ],
+    "skyAmbient": [0.18, 0.22, 0.36],
+    "groundAmbient": [0.06, 0.07, 0.12],
+    "fogColor": [0.08, 0.11, 0.21],
     "fogDensity": 0.0075,
     "fogNear": 44,
     "fogFar": 118,
     "fogHeightFalloff": 0.2,
-    "rimLightColor": [
-      0.52,
-      0.68,
-      1
-    ],
+    "rimLightColor": [0.52, 0.68, 1],
     "rimLightStrength": 0.38,
     "bounceStrength": 0.14,
     "wetness": 0,
     "windStrength": 0.24,
-    "windDirection": [
-      1,
-      0.35
-    ],
+    "windDirection": [1, 0.35],
     "shadows": {
       "enabled": true,
       "softness": 0.55,
@@ -93,159 +61,71 @@
     {
       "id": "d3_mystic_arch",
       "type": "diorama-stone-arch",
-      "pos": [
-        7.8,
-        1.8,
-        1.8
-      ],
-      "scale": [
-        3.9,
-        3.9,
-        3.9
-      ],
+      "pos": [7.8, 1.8, 1.8],
+      "scale": [3.9, 3.9, 3.9],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d3_cottage_nw",
       "type": "diorama-cottage-slate",
-      "pos": [
-        3.2,
-        1.4,
-        1.8
-      ],
-      "scale": [
-        3.8,
-        3.8,
-        3.8
-      ],
+      "pos": [3.2, 1.4, 1.8],
+      "scale": [3.8, 3.8, 3.8],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.4,
-        0.25
-      ]
+      "contactFootprint": [0.4, 0.25]
     },
     {
       "id": "d3_cottage_ne",
       "type": "diorama-cottage-thatch",
-      "pos": [
-        12.8,
-        1.6,
-        1.8
-      ],
-      "scale": [
-        3.7,
-        3.7,
-        3.7
-      ],
+      "pos": [12.8, 1.6, 1.8],
+      "scale": [3.7, 3.7, 3.7],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.4,
-        0.25
-      ]
+      "contactFootprint": [0.4, 0.25]
     },
     {
       "id": "d3_lamp_w",
       "type": "diorama-streetlamp",
-      "pos": [
-        4.5,
-        8.8,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [4.5, 8.8, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d3_lamp_e",
       "type": "diorama-streetlamp",
-      "pos": [
-        11.5,
-        8.8,
-        1
-      ],
-      "scale": [
-        2.45,
-        2.45,
-        2.45
-      ],
+      "pos": [11.5, 8.8, 1],
+      "scale": [2.45, 2.45, 2.45],
       "emissiveStrength": 0.75,
-      "contactFootprint": [
-        0.16,
-        0.16
-      ]
+      "contactFootprint": [0.16, 0.16]
     },
     {
       "id": "d3_bench_se",
       "type": "diorama-bench",
-      "pos": [
-        12.2,
-        12.6,
-        1
-      ],
-      "rotation": [
-        0,
-        -90,
-        0
-      ],
-      "scale": [
-        1.85,
-        1.85,
-        1.85
-      ],
+      "pos": [12.2, 12.6, 1],
+      "rotation": [0, -90, 0],
+      "scale": [1.85, 1.85, 1.85],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "d3_parapet_s1",
       "type": "diorama-parapet",
-      "pos": [
-        4,
-        14.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [4, 14.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d3_parapet_s2",
       "type": "diorama-parapet",
-      "pos": [
-        8,
-        14.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [8, 14.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "d3_parapet_s3",
       "type": "diorama-parapet",
-      "pos": [
-        12,
-        14.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [12, 14.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     }
   ],
@@ -253,43 +133,19 @@
   "lights": [
     {
       "id": "d3_mystic_violet",
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
-      "pos": [
-        7.8,
-        3,
-        3.4
-      ],
-      "color": [
-        0.68,
-        0.56,
-        1
-      ],
+      "scatteringCoefficients": [0, 0, 0],
+      "pos": [7.8, 3, 3.4],
+      "color": [0.68, 0.56, 1],
       "range": 7.5,
       "intensity": 1.15
     },
     {
       "id": "d3_l_w",
-      "pos": [
-        4.8,
-        9,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [4.8, 9, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -297,23 +153,11 @@
     },
     {
       "id": "d3_l_e",
-      "pos": [
-        11.8,
-        9,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [11.8, 9, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -321,64 +165,32 @@
     },
     {
       "id": "d3_w_nw",
-      "pos": [
-        3.4,
-        2.6,
-        3.6
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [3.4, 2.6, 3.6],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     },
     {
       "id": "d3_w_ne",
-      "pos": [
-        12.6,
-        2.8,
-        3.6
-      ],
-      "color": [
-        1,
-        0.58,
-        0.12
-      ],
+      "pos": [12.6, 2.8, 3.6],
+      "color": [1, 0.58, 0.12],
       "range": 6.2,
       "intensity": 1.15,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ]
+      "scatteringCoefficients": [0, 0, 0]
     }
   ],
   "emitters": [
     {
       "id": "d3_fireflies",
-      "pos": [
-        7.8,
-        7.8,
-        2.4
-      ],
+      "pos": [7.8, 7.8, 2.4],
       "preset": "fireflies",
       "rate": 6,
       "relativeToZone": false
     },
     {
       "id": "d3_smoke_nw",
-      "pos": [
-        3.2,
-        1.5,
-        5.6
-      ],
+      "pos": [3.2, 1.5, 5.6],
       "preset": "smoke",
       "rate": 5,
       "relativeToZone": false
@@ -388,22 +200,14 @@
     {
       "id": "avatar",
       "type": "sora",
-      "pos": [
-        3.2,
-        10,
-        1
-      ],
+      "pos": [3.2, 10, 1],
       "facing": "E",
       "bindCamera": true
     },
     {
       "id": "aerith",
       "type": "aerith",
-      "pos": [
-        7.8,
-        3.2,
-        1.8
-      ],
+      "pos": [7.8, 3.2, 1.8],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/aerith_talk"
@@ -412,11 +216,7 @@
     {
       "id": "shadow_third",
       "type": "shadow",
-      "pos": [
-        8.2,
-        10.2,
-        1
-      ],
+      "pos": [8.2, 10.2, 1],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/shadow_battle"
@@ -425,11 +225,7 @@
     {
       "id": "soldier_third",
       "type": "soldier",
-      "pos": [
-        11.2,
-        11.2,
-        1
-      ],
+      "pos": [11.2, 11.2, 1],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/soldier_battle"
@@ -438,11 +234,7 @@
     {
       "id": "save_third",
       "type": "save_point",
-      "pos": [
-        4.2,
-        12.8,
-        1
-      ],
+      "pos": [4.2, 12.8, 1],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/save_point"
@@ -451,11 +243,7 @@
     {
       "id": "chest_postcard_3",
       "type": "treasure_chest",
-      "pos": [
-        13.2,
-        3.4,
-        1.8
-      ],
+      "pos": [13.2, 3.4, 1.8],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/chest_postcard_3"
@@ -464,15 +252,9 @@
     {
       "id": "portal_third_to_first",
       "type": "zone_portal",
-      "pos": [
-        1.4,
-        10,
-        1
-      ],
+      "pos": [1.4, 10, 1],
       "facing": "E",
-      "zones": [
-        "first_district"
-      ],
+      "zones": ["first_district"],
       "targetPortal": "portal_to_third",
       "targetFacing": "W",
       "transition": {
@@ -486,15 +268,9 @@
     {
       "id": "portal_third_to_second",
       "type": "zone_portal",
-      "pos": [
-        1.4,
-        3.2,
-        1.8
-      ],
+      "pos": [1.4, 3.2, 1.8],
       "facing": "E",
-      "zones": [
-        "second_district"
-      ],
+      "zones": ["second_district"],
       "targetPortal": "portal_second_to_third",
       "targetFacing": "W",
       "transition": {

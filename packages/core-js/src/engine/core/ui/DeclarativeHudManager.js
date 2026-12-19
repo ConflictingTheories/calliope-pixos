@@ -8,6 +8,8 @@
  * Supports meters, counters, radial/grid/list menus, toast banners, and custom panels
  * driven directly from `.pxs` scripts inside `.pxz` packages rather than engine React code.
  */
+import { dispatchEngineEvent } from '../utils/eventTarget.js';
+
 export default class DeclarativeHudManager {
   /**
    * @param {import('../index.js').default|null} [engine=null]
@@ -56,9 +58,7 @@ export default class DeclarativeHudManager {
         console.warn('[DeclarativeHudManager] subscriber error:', e);
       }
     }
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:ui-update', { detail: snapshot }));
-    }
+    dispatchEngineEvent(this.engine, 'pixos:ui-update', snapshot);
   }
 
   /**

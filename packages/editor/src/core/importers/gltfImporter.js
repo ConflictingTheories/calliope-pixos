@@ -20,7 +20,8 @@ const GLB_JSON_CHUNK = 0x4e4f534a; // "JSON"
  * @param {string} [fallback] - Fallback.
  * @returns {string}
  */
-const slugify = (name, fallback = 'model') => sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
+const slugify = (name, fallback = 'model') =>
+  sharedSlugify(name, { fallback, stripExtension: true, preserveHyphens: true });
 
 /**
  * Extracts the JSON header from either a .gltf JSON string/object or a binary .glb Uint8Array.

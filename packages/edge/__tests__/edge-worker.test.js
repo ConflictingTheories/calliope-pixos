@@ -151,7 +151,16 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
        VALUES ('ord_test1', 'pending', 1000, 100, 900, 'usd', ?, ?, ?)`
     )
       .bind(
-        JSON.stringify([{ id: item.id, title: item.title, priceCents: 1000, creatorId: 'creator-1', r2Key: item.r2Key, format: '.pxz' }]),
+        JSON.stringify([
+          {
+            id: item.id,
+            title: item.title,
+            priceCents: 1000,
+            creatorId: 'creator-1',
+            r2Key: item.r2Key,
+            format: '.pxz',
+          },
+        ]),
         now,
         now
       )
@@ -192,10 +201,15 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
     expect((await replayRes.json()).duplicate).toBe(true);
 
     // Verify public order status & 90% creator payout ledger row
-    const statusRes = await worker.fetch(new Request('http://localhost/api/orders/ord_test1/status'), env);
+    const statusRes = await worker.fetch(
+      new Request('http://localhost/api/orders/ord_test1/status'),
+      env
+    );
     expect((await statusRes.json()).status).toBe('fulfilled');
 
-    const payout = await env.DB.prepare('SELECT amount_cents, status FROM creator_payouts WHERE order_id = ?')
+    const payout = await env.DB.prepare(
+      'SELECT amount_cents, status FROM creator_payouts WHERE order_id = ?'
+    )
       .bind('ord_test1')
       .first();
     expect(payout).toEqual({ amount_cents: 900, status: 'pending' });
@@ -204,7 +218,10 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
     const dlRow = await env.DB.prepare('SELECT token FROM download_tokens WHERE order_id = ?')
       .bind('ord_test1')
       .first();
-    const dlRes = await worker.fetch(new Request(`http://localhost/api/downloads/${dlRow.token}`), env);
+    const dlRes = await worker.fetch(
+      new Request(`http://localhost/api/downloads/${dlRow.token}`),
+      env
+    );
     expect(dlRes.status).toBe(200);
     expect(new Uint8Array(await dlRes.arrayBuffer())).toEqual(zipBytes);
   });
@@ -262,7 +279,9 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
   it('prunes expired revoked tokens and download tokens during scheduled cleanup', async () => {
     const expired = new Date(Date.now() - 60_000).toISOString();
     const now = new Date().toISOString();
-    await env.DB.prepare('INSERT INTO revoked_tokens (jti, user_id, expires_at, revoked_at) VALUES (?, ?, ?, ?)')
+    await env.DB.prepare(
+      'INSERT INTO revoked_tokens (jti, user_id, expires_at, revoked_at) VALUES (?, ?, ?, ?)'
+    )
       .bind('jti-old', 'u1', expired, now)
       .run();
 
@@ -377,7 +396,10 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
   });
 
   it('tracks 90% creator payouts and rejects unauthorized admin payout disbursement', async () => {
-    const token = await signJwt({ sub: 'creator-1', role: 'creator', email: 'c@example.com' }, env.JWT_SECRET);
+    const token = await signJwt(
+      { sub: 'creator-1', role: 'creator', email: 'c@example.com' },
+      env.JWT_SECRET
+    );
     const now = new Date().toISOString();
     await env.DB.prepare(
       `INSERT INTO users (id, email, username, display_name, password_hash, role, email_verified, stripe_connect_id, created_at, updated_at)

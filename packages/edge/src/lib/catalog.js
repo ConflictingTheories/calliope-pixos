@@ -120,7 +120,13 @@ export async function getCatalogItem(db, idOrSlug) {
  * @param {{ db: any, cartridgesBucket: any, creator: { id: string, displayName: string }, payload: Record<string, any>, binary?: Uint8Array|null }} opts
  * @returns {Promise<Record<string, any>>}
  */
-export async function publishCatalogItem({ db, cartridgesBucket, creator, payload, binary = null }) {
+export async function publishCatalogItem({
+  db,
+  cartridgesBucket,
+  creator,
+  payload,
+  binary = null,
+}) {
   const title = String(payload.title || '').trim();
   if (!title || title.length > 120) {
     throw new Error('Title is required and must be 120 characters or fewer.');
@@ -163,9 +169,12 @@ export async function publishCatalogItem({ db, cartridgesBucket, creator, payloa
     });
   }
 
-  const status = payload.status === 'draft' || payload.status === 'unlisted' ? payload.status : 'published';
+  const status =
+    payload.status === 'draft' || payload.status === 'unlisted' ? payload.status : 'published';
   const tagsJson = JSON.stringify(Array.isArray(payload.tags) ? payload.tags.slice(0, 12) : []);
-  const metadataJson = JSON.stringify(payload.metadata && typeof payload.metadata === 'object' ? payload.metadata : {});
+  const metadataJson = JSON.stringify(
+    payload.metadata && typeof payload.metadata === 'object' ? payload.metadata : {}
+  );
 
   await db
     .prepare(

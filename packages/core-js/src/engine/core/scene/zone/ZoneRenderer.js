@@ -508,11 +508,16 @@ export function drawZone(zone) {
         }
       }
       rm.stats?.trackChunk?.(false);
-      rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
-      rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
-      if (chunk.vNorm && hasNorm) rm.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
-      if (chunk.vAO && hasAO) rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
-      if (chunk.vEmissive && hasEm) rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
+      const usedVao = rm.bindChunkVao
+        ? rm.bindChunkVao(chunk, shaderProgram, { hasNorm, hasAO, hasEm })
+        : false;
+      if (!rm.bindChunkVao) {
+        rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
+        rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
+        if (chunk.vNorm && hasNorm) rm.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
+        if (chunk.vAO && hasAO) rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
+        if (chunk.vEmissive && hasEm) rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
+      }
       shaderProgram.setMatrixUniforms({
         id: [0, 0, 0, 1],
         isSelected: false,
@@ -523,6 +528,7 @@ export function drawZone(zone) {
         gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
       }
       gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
+      if (usedVao) gl.bindVertexArray(null);
       rm.stats?.trackDrawCall?.(1);
       if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
     }

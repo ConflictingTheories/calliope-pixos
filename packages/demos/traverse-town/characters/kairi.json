@@ -5,7 +5,5 @@
   "outfitId": "island_dress",
   "sprite": "sprites/kairi.json",
   "portraitSrc": "textures/portraits/kairi.png",
-  "skills": [
-    "cure"
-  ]
+  "skills": ["cure"]
 }

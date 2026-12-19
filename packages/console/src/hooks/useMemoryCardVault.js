@@ -196,7 +196,12 @@ export function useMemoryCardVault({
     }
     const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
     refreshSaveSlots(engine);
-    if (ok) await syncCardStateFromEngine(engine);
+    if (ok) {
+      await syncCardStateFromEngine(engine);
+      if (accountSession?.token) {
+        handlePushCloudCard({ silent: true }).catch(() => {});
+      }
+    }
     setSaveNotice(ok ? `Saved to Slot ${slotId} (.pxa Memory Card)` : 'Save failed');
   };
 
@@ -251,7 +256,7 @@ export function useMemoryCardVault({
     setSaveNotice(`Exported updated ${fileId}.pxa`);
   };
 
-  const handlePushCloudCard = async () => {
+  const handlePushCloudCard = async ({ silent = false } = {}) => {
     const token = accountSession?.token;
     const mgr = engineRef.current?.avatarBundleManager;
     if (!token || !mgr?.exportToBytes) return;
@@ -273,9 +278,11 @@ export function useMemoryCardVault({
         setSaveNotice('Cloud conflict: newer .pxa found in Cloud Locker. Pull before pushing.');
         return;
       }
-      setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
+      if (!silent) {
+        setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
+      }
     } catch (err) {
-      setSaveNotice(err?.message || 'Cloud sync failed');
+      if (!silent) setSaveNotice(err?.message || 'Cloud sync failed');
     }
   };
 

@@ -5,6 +5,7 @@
 
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import { debug } from '@Engine/utils/debugLogger.js';
+import { dispatchEngineEvent } from '../utils/eventTarget.js';
 
 /**
  * NetworkManager - Handles WebSocket connections for multiplayer functionality.
@@ -111,9 +112,7 @@ export default class NetworkManager {
       this.ws.onopen = () => {
         debug('NetworkManager', 'WebSocket connection established');
         this.engine?.eventSystem?.emit?.('net:connected', { url });
-        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('pixos:net-connected', { detail: { url } }));
-        }
+        dispatchEngineEvent(this.engine, 'pixos:net-connected', { url });
         finish();
       };
 
@@ -127,9 +126,7 @@ export default class NetworkManager {
         this.players.clear();
         this.engine?.spritz?.world?.networkAvatarManager?.clear?.();
         this.engine?.eventSystem?.emit?.('net:disconnected', { url });
-        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('pixos:net-disconnected', { detail: { url } }));
-        }
+        dispatchEngineEvent(this.engine, 'pixos:net-disconnected', { url });
         finish();
       };
 
@@ -1065,9 +1062,7 @@ export default class NetworkManager {
   handleTurnCommit(payload) {
     this.lastTurnBatch = payload;
     this.engine?.eventSystem?.emit?.('net:turn-commit', payload);
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:turn-commit', { detail: payload }));
-    }
+    dispatchEngineEvent(this.engine, 'pixos:turn-commit', payload);
     return payload;
   }
 
@@ -1098,9 +1093,7 @@ export default class NetworkManager {
    */
   handleVote(payload) {
     this.engine?.eventSystem?.emit?.('net:vote', payload);
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:vote', { detail: payload }));
-    }
+    dispatchEngineEvent(this.engine, 'pixos:vote', payload);
     return payload;
   }
 
@@ -1153,9 +1146,7 @@ export default class NetworkManager {
    */
   handleSharedDataUpload(payload) {
     this.engine?.eventSystem?.emit?.('net:shared-data-upload', payload);
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:shared-data-upload', { detail: payload }));
-    }
+    dispatchEngineEvent(this.engine, 'pixos:shared-data-upload', payload);
     return payload;
   }
 
@@ -1189,11 +1180,10 @@ export default class NetworkManager {
       // Ignore storage quota or private-mode errors
     }
     this.engine?.eventSystem?.emit?.('net:shared-data-list', { collection: safeCollection, items });
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('pixos:shared-data-list', { detail: { collection: safeCollection, items } })
-      );
-    }
+    dispatchEngineEvent(this.engine, 'pixos:shared-data-list', {
+      collection: safeCollection,
+      items,
+    });
     return items;
   }
 
@@ -1241,9 +1231,7 @@ export default class NetworkManager {
     if (payload?.eventType) {
       this.engine?.eventSystem?.emit?.(`net:custom:${payload.eventType}`, payload);
     }
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:custom-event', { detail: payload }));
-    }
+    dispatchEngineEvent(this.engine, 'pixos:custom-event', payload);
     return payload;
   }
 }

@@ -432,7 +432,7 @@ function App() {
   };
 
   const returnToLauncher = useCallback(async () => {
-    // Await .pxa export before tearing down the engine so avatar state carries across worlds
+    // Await .pxa export and background cloud sync before tearing down the engine
     const mgr = engineRef.current?.avatarBundleManager;
     if (mgr?.avatarDoc && typeof mgr.exportToBytes === 'function') {
       try {
@@ -440,8 +440,11 @@ function App() {
         if (bytes instanceof Uint8Array && bytes.length > 0) {
           persistentAvatarBytesRef.current = bytes;
         }
+        if (accountSession?.token) {
+          await handlePushCloudCard({ silent: true });
+        }
       } catch {
-        // Proceed back to launcher even if avatar export fails
+        // Proceed back to launcher even if avatar export or cloud sync fails
       }
     }
     resetCartridge();
@@ -449,7 +452,14 @@ function App() {
     setShowSaveDrawer(false);
     setSaveSlots([]);
     setSaveNotice('');
-  }, [persistentAvatarBytesRef, resetCartridge, setSaveNotice, setSaveSlots]);
+  }, [
+    accountSession?.token,
+    handlePushCloudCard,
+    persistentAvatarBytesRef,
+    resetCartridge,
+    setSaveNotice,
+    setSaveSlots,
+  ]);
 
   const handlePickLocalFile = file => {
     if (!file) return;

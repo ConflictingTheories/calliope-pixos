@@ -15,15 +15,7 @@
  *  - Transparent alpha rendering for crisp 2.5HD sprite baking
  */
 
-import {
-  quatFromEulerDeg,
-  mat4Identity,
-  mat4Multiply,
-  mat4FromTRS,
-  mat4Perspective,
-  mat4LookAt,
-  quatSlerp,
-} from './gltfMath.js';
+import { mat4Identity, mat4Multiply, mat4FromTRS, quatSlerp } from './gltfMath.js';
 
 const COMPONENT_TYPED_ARRAY = {
   5120: Int8Array,
@@ -1096,4 +1088,3 @@ export function findBoneByHint(asset, hint = 'weapon') {
   if (byPattern >= 0) return byPattern;
   return nodes.findIndex(n => /root|armature|hips|body|torso/i.test(n.name || ''));
 }
-

@@ -14,7 +14,8 @@
 
 import { slugify as sharedSlugify } from '../../shared/utils/slugify.js';
 
-const slugify = (name, fallback = 'ldtk_map') => sharedSlugify(name, { fallback, preserveHyphens: true });
+const slugify = (name, fallback = 'ldtk_map') =>
+  sharedSlugify(name, { fallback, preserveHyphens: true });
 
 /**
  * Extracts fields.

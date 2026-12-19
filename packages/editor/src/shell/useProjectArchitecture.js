@@ -10,6 +10,12 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createDefaultRegistry } from '../core/documents/registry.js';
 import { CommandBus } from '../core/commands/commandBus.js';
+import {
+  createDeleteDocumentCommand,
+  createRenameDocumentCommand,
+  createWriteDocumentCommand,
+  executeAtomicRenameWithReferences,
+} from '../core/commands/projectCommands.js';
 import { ProjectStore } from '../core/project/projectStore.js';
 import { BridgedProjectRepository } from '../core/project/repository.js';
 import { listArchivePaths } from '../core/project/archiveIndex.js';
@@ -313,6 +319,25 @@ export function useProjectArchitecture({
     [toolCore]
   );
 
+  const writeDocumentViaBus = useCallback(
+    (path, content, label) =>
+      toolCore.bus.execute(createWriteDocumentCommand({ path, content, label })),
+    [toolCore]
+  );
+
+  const deleteDocumentViaBus = useCallback(
+    (path, label) => toolCore.bus.execute(createDeleteDocumentCommand({ path, label })),
+    [toolCore]
+  );
+
+  const renameDocumentViaBus = useCallback(
+    (fromPath, toPath, referenceUpdates = []) =>
+      referenceUpdates.length > 0
+        ? executeAtomicRenameWithReferences(toolCore.bus, { fromPath, toPath, referenceUpdates })
+        : toolCore.bus.execute(createRenameDocumentCommand({ fromPath, toPath })),
+    [toolCore]
+  );
+
   return {
     toolCore,
     projectId,
@@ -321,5 +346,8 @@ export function useProjectArchitecture({
     markProjectSaved,
     recordDirectWrite,
     recordBatchWrite,
+    writeDocumentViaBus,
+    deleteDocumentViaBus,
+    renameDocumentViaBus,
   };
 }

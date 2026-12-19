@@ -2,59 +2,27 @@
   "name": "Traverse Town — Twilight Plaza (Battle)",
   "mode": "battle",
   "tileset": "traverse_town",
-  "bounds": [
-    0,
-    0,
-    14,
-    12
-  ],
+  "bounds": [0, 0, 14, 12],
   "voidZ": -0.75,
   "skyboxTexture": "textures/skybox_twilight.png",
   "audioSrc": "audio/music/bgm_battle.wav",
   "atmosphere": {
-    "sunDirection": [
-      -0.26,
-      0.56,
-      0.78
-    ],
-    "sunColor": [
-      0.38,
-      0.52,
-      0.88
-    ],
+    "sunDirection": [-0.26, 0.56, 0.78],
+    "sunColor": [0.38, 0.52, 0.88],
     "sunIntensity": 0.24,
-    "skyAmbient": [
-      0.18,
-      0.22,
-      0.36
-    ],
-    "groundAmbient": [
-      0.06,
-      0.07,
-      0.12
-    ],
-    "fogColor": [
-      0.08,
-      0.11,
-      0.21
-    ],
+    "skyAmbient": [0.18, 0.22, 0.36],
+    "groundAmbient": [0.06, 0.07, 0.12],
+    "fogColor": [0.08, 0.11, 0.21],
     "fogDensity": 0.0075,
     "fogNear": 44,
     "fogFar": 118,
     "fogHeightFalloff": 0.2,
-    "rimLightColor": [
-      0.52,
-      0.68,
-      1
-    ],
+    "rimLightColor": [0.52, 0.68, 1],
     "rimLightStrength": 0.38,
     "bounceStrength": 0.14,
     "wetness": 0,
     "windStrength": 0.24,
-    "windDirection": [
-      1,
-      0.35
-    ],
+    "windDirection": [1, 0.35],
     "shadows": {
       "enabled": true,
       "softness": 0.55,
@@ -93,107 +61,51 @@
     {
       "id": "ba_arch_n",
       "type": "diorama-stone-arch",
-      "pos": [
-        6.8,
-        1.4,
-        1
-      ],
-      "scale": [
-        3.8,
-        3.8,
-        3.8
-      ],
+      "pos": [6.8, 1.4, 1],
+      "scale": [3.8, 3.8, 3.8],
       "blocking": false,
       "contactMode": "none"
     },
     {
       "id": "ba_lamp_nw",
       "type": "diorama-streetlamp",
-      "pos": [
-        2.8,
-        2.8,
-        1
-      ],
-      "scale": [
-        2.4,
-        2.4,
-        2.4
-      ],
+      "pos": [2.8, 2.8, 1],
+      "scale": [2.4, 2.4, 2.4],
       "emissiveStrength": 0.75
     },
     {
       "id": "ba_lamp_ne",
       "type": "diorama-streetlamp",
-      "pos": [
-        10.8,
-        2.8,
-        1
-      ],
-      "scale": [
-        2.4,
-        2.4,
-        2.4
-      ],
+      "pos": [10.8, 2.8, 1],
+      "scale": [2.4, 2.4, 2.4],
       "emissiveStrength": 0.75
     },
     {
       "id": "ba_lamp_sw",
       "type": "diorama-streetlamp",
-      "pos": [
-        2.8,
-        9.2,
-        1
-      ],
-      "scale": [
-        2.4,
-        2.4,
-        2.4
-      ],
+      "pos": [2.8, 9.2, 1],
+      "scale": [2.4, 2.4, 2.4],
       "emissiveStrength": 0.75
     },
     {
       "id": "ba_lamp_se",
       "type": "diorama-streetlamp",
-      "pos": [
-        10.8,
-        9.2,
-        1
-      ],
-      "scale": [
-        2.4,
-        2.4,
-        2.4
-      ],
+      "pos": [10.8, 9.2, 1],
+      "scale": [2.4, 2.4, 2.4],
       "emissiveStrength": 0.75
     },
     {
       "id": "ba_parapet_1",
       "type": "diorama-parapet",
-      "pos": [
-        4.5,
-        10.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [4.5, 10.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     },
     {
       "id": "ba_parapet_2",
       "type": "diorama-parapet",
-      "pos": [
-        9,
-        10.8,
-        1
-      ],
-      "scale": [
-        1.95,
-        1.95,
-        1.95
-      ],
+      "pos": [9, 10.8, 1],
+      "scale": [1.95, 1.95, 1.95],
       "castShadow": false
     }
   ],
@@ -201,23 +113,11 @@
   "lights": [
     {
       "id": "ba_l_nw",
-      "pos": [
-        3,
-        3,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [3, 3, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -225,23 +125,11 @@
     },
     {
       "id": "ba_l_ne",
-      "pos": [
-        11,
-        3,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [11, 3, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -249,23 +137,11 @@
     },
     {
       "id": "ba_l_sw",
-      "pos": [
-        3,
-        9.4,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [3, 9.4, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -273,23 +149,11 @@
     },
     {
       "id": "ba_l_se",
-      "pos": [
-        11,
-        9.4,
-        2.9
-      ],
-      "color": [
-        1,
-        0.56,
-        0.1
-      ],
+      "pos": [11, 9.4, 2.9],
+      "color": [1, 0.56, 0.1],
       "range": 5.8,
       "intensity": 1.25,
-      "scatteringCoefficients": [
-        0,
-        0,
-        0
-      ],
+      "scatteringCoefficients": [0, 0, 0],
       "flicker": {
         "speed": 0.12,
         "amount": 0.06
@@ -299,11 +163,7 @@
   "emitters": [
     {
       "id": "ba_sparks",
-      "pos": [
-        6.8,
-        5.8,
-        2.4
-      ],
+      "pos": [6.8, 5.8, 2.4],
       "preset": "fireflies",
       "rate": 6,
       "relativeToZone": false
@@ -313,42 +173,26 @@
     {
       "id": "avatar",
       "type": "sora",
-      "pos": [
-        4.2,
-        6,
-        1
-      ],
+      "pos": [4.2, 6, 1],
       "facing": "E",
       "bindCamera": true
     },
     {
       "id": "ally_donald",
       "type": "donald",
-      "pos": [
-        3.2,
-        4.2,
-        1
-      ],
+      "pos": [3.2, 4.2, 1],
       "facing": "E"
     },
     {
       "id": "ally_goofy",
       "type": "goofy",
-      "pos": [
-        3.2,
-        7.8,
-        1
-      ],
+      "pos": [3.2, 7.8, 1],
       "facing": "E"
     },
     {
       "id": "battle_enemy",
       "type": "guard_armor",
-      "pos": [
-        9.8,
-        6,
-        1
-      ],
+      "pos": [9.8, 6, 1],
       "facing": "W"
     }
   ],

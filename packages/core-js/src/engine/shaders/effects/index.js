@@ -450,6 +450,8 @@ export const focalShift = {
     uBlurAmount: 1.6,
     uBokehBoost: 0.55,
     uTiltAngle: 0.0,
+    uCameraPitch: 0.72,
+    uPitchCoupling: 0.35,
     uUseDepth: 0.0,
     uFocusDistance: 18.0,
     uFocusDepthRange: 6.0,
@@ -468,6 +470,8 @@ export const focalShift = {
     uniform float uBlurAmount;      // Blur radius multiplier (0-4)
     uniform float uBokehBoost;      // Highlights boost in blurred regions (0-1)
     uniform float uTiltAngle;       // Slight focal plane tilt in radians
+    uniform float uCameraPitch;     // Camera elevation pitch in radians (couples miniature band)
+    uniform float uPitchCoupling;   // Strength of camera-pitch miniature tilt-shift coupling (0-1)
     uniform float uUseDepth;        // 1.0 = depth-buffer DoF when depth texture is available
     uniform float uFocusDistance;   // World-space focus distance for depth DoF
     uniform float uFocusDepthRange; // Sharp depth range around uFocusDistance
@@ -490,11 +494,15 @@ export const focalShift = {
             float sharpRange = max(0.25, uFocusDepthRange);
             coc = smoothstep(sharpRange * 0.75, sharpRange * 2.2, distFromFocus);
         } else {
-            vec2 centered = vUV - vec2(0.5, uFocusY);
+            // Couple miniature tilt-shift focus band to camera pitch: steeper pitch narrows the sharp band
+            float pitchFactor = clamp((uCameraPitch - 0.35) / 1.1, 0.0, 1.0) * clamp(uPitchCoupling, 0.0, 1.0);
+            float effectiveFocusY = clamp(uFocusY - pitchFactor * 0.06, 0.15, 0.85);
+            float effectiveRange = max(0.06, uFocusRange * (1.0 - pitchFactor * 0.35));
+            vec2 centered = vUV - vec2(0.5, effectiveFocusY);
             float c = cos(uTiltAngle);
             float s = sin(uTiltAngle);
             float planeDist = abs(centered.x * s + centered.y * c);
-            coc = smoothstep(uFocusRange * 0.85, uFocusRange + 0.24, planeDist);
+            coc = smoothstep(effectiveRange * 0.85, effectiveRange + 0.24, planeDist);
         }
 
         vec4 base = texture2D(uTexture, vUV);
@@ -994,6 +1002,50 @@ export const bloomComposite = {
 /**
  * Get all available effects
  */
+/**
+ * Planar Water Reflection Effect (2.5HD Optical Signature)
+ * Reflects upper-scene pixels across a configurable horizon/waterline with
+ * animated ripple distortion and Fresnel tinting.
+ */
+export const waterReflection = {
+  vs: commonVS,
+  defaults: {
+    uWaterLevelY: 0.32,
+    uReflectivity: 0.55,
+    uRippleAmplitude: 0.006,
+    uRippleFrequency: 38.0,
+    uRippleSpeed: 2.2,
+    uWaterTint: [0.68, 0.84, 0.96],
+  },
+  fs: `
+    precision mediump float;
+    varying vec2 vUV;
+    uniform sampler2D uTexture;
+    uniform float uTime;
+    uniform float uWaterLevelY;
+    uniform float uReflectivity;
+    uniform float uRippleAmplitude;
+    uniform float uRippleFrequency;
+    uniform float uRippleSpeed;
+    uniform vec3 uWaterTint;
+
+    void main() {
+        vec4 base = texture2D(uTexture, vUV);
+        if (vUV.y > uWaterLevelY || uReflectivity <= 0.001) {
+            gl_FragColor = base;
+            return;
+        }
+        float depthBelow = max(0.0, uWaterLevelY - vUV.y);
+        float ripple = sin(depthBelow * uRippleFrequency + uTime * uRippleSpeed) * uRippleAmplitude;
+        float reflectedY = clamp(uWaterLevelY + depthBelow, 0.0, 1.0);
+        vec2 reflectUV = vec2(clamp(vUV.x + ripple * (0.4 + depthBelow * 2.5), 0.0, 1.0), reflectedY);
+        vec3 refl = texture2D(uTexture, reflectUV).rgb * uWaterTint;
+        float fresnel = clamp(uReflectivity * smoothstep(0.0, 0.08, depthBelow), 0.0, 0.9);
+        gl_FragColor = vec4(mix(base.rgb, refl, fresnel), base.a);
+    }
+  `,
+};
+
 export const effects = {
   crt,
   bloom,
@@ -1014,6 +1066,7 @@ export const effects = {
   fxaa,
   lightShafts,
   ssao,
+  waterReflection,
 };
 
 /** Canonical list of built-in post-processing effect names. */

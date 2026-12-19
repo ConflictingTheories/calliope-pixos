@@ -200,11 +200,17 @@ export async function disbursePendingPayouts({ env, fetchImpl = globalThis.fetch
       transferred += 1;
       results.push({ payoutId: row.id, status: 'transferred', transferId: json.id });
     } else {
-      await env.DB.prepare("UPDATE creator_payouts SET status = 'failed', updated_at = ? WHERE id = ?")
+      await env.DB.prepare(
+        "UPDATE creator_payouts SET status = 'failed', updated_at = ? WHERE id = ?"
+      )
         .bind(now, row.id)
         .run();
       failed += 1;
-      results.push({ payoutId: row.id, status: 'failed', error: json?.error?.message || `HTTP ${res.status}` });
+      results.push({
+        payoutId: row.id,
+        status: 'failed',
+        error: json?.error?.message || `HTTP ${res.status}`,
+      });
     }
   }
 

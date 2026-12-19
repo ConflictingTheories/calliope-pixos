@@ -496,4 +496,3 @@ export function hexToNormRgb(hex) {
     parseInt(clean.slice(4, 6), 16) / 255,
   ];
 }
-

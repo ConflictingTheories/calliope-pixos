@@ -23,6 +23,7 @@ import { Vector } from '@Engine/utils/math/vector.js';
 import Pathfinder from './Pathfinder.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import { CharacterManager } from '../character/index.js';
+import { dispatchEngineEvent } from '../utils/eventTarget.js';
 /**
  * @typedef {object} MenuConfig
  * @property {object} start - Start menu configuration.
@@ -75,11 +76,7 @@ export default class World {
     /** @type {boolean} */
     this.isPaused = true;
     this._dialogUIActive = Boolean(this.engine?.getContext?.()?.dialogUIMounted);
-    if (typeof window !== 'undefined') {
-      if (typeof CustomEvent !== 'undefined' && typeof window.dispatchEvent === 'function') {
-        window.dispatchEvent(new CustomEvent('pixos:world-ready', { detail: { world: this } }));
-      }
-    }
+    dispatchEngineEvent(this.engine, 'pixos:world-ready', { world: this });
     /** @type {PortalManager} */
     this.portalManager = new PortalManager(this);
     /** @type {AvatarManager} */
@@ -305,9 +302,7 @@ export default class World {
       : {};
     this._tacticalHudState = this._tacticalHudState || {};
     this._tacticalHudState[type] = payload;
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:tactical-hud', { detail: { type, payload } }));
-    }
+    dispatchEngineEvent(this.engine, 'pixos:tactical-hud', { type, payload });
   };
 
   /**
@@ -330,13 +325,10 @@ export default class World {
     engine?.hud?.damagePopups?.clear?.();
     if (this._tacticalHudState) {
       this._tacticalHudState.interactionPrompt = null;
-      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('pixos:tactical-hud', {
-            detail: { type: 'interactionPrompt', payload: { text: '' } },
-          })
-        );
-      }
+      dispatchEngineEvent(this.engine, 'pixos:tactical-hud', {
+        type: 'interactionPrompt',
+        payload: { text: '' },
+      });
     }
     rm?.camera?.resetForZoneTransition?.();
   };
@@ -797,16 +789,10 @@ export default class World {
    * without waiting for a polling interval.
    */
   _emitDialogUpdate = () => {
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(
-        new CustomEvent('pixos:dialog-update', {
-          detail: {
-            message: this._pendingMessage || null,
-            choice: this._pendingChoice || null,
-          },
-        })
-      );
-    }
+    dispatchEngineEvent(this.engine, 'pixos:dialog-update', {
+      message: this._pendingMessage || null,
+      choice: this._pendingChoice || null,
+    });
   };
 
   /**

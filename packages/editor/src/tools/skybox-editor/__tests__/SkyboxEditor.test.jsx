@@ -13,11 +13,7 @@ describe('SkyboxEditor', () => {
     const onSave = vi.fn().mockResolvedValue(true);
     const { container } = render(
       <ToastProvider>
-        <SkyboxEditor
-          embedded
-          initialConfig={{ preset: 'cosmic' }}
-          onSave={onSave}
-        />
+        <SkyboxEditor embedded initialConfig={{ preset: 'cosmic' }} onSave={onSave} />
       </ToastProvider>
     );
     expect(container.querySelector('canvas')).not.toBeNull();

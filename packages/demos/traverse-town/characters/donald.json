@@ -5,10 +5,5 @@
   "outfitId": "court_mage_coat",
   "sprite": "sprites/donald.json",
   "portraitSrc": "textures/portraits/donald.png",
-  "skills": [
-    "firaga",
-    "blizzara",
-    "thundara",
-    "curaga"
-  ]
+  "skills": ["firaga", "blizzara", "thundara", "curaga"]
 }
