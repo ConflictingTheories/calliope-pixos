@@ -46,6 +46,13 @@ const FORMATS = [
   },
 ];
 
+const DESKTOP_EXECUTABLE_FORMAT = {
+  value: 'desktop-executable',
+  label: 'Standalone Desktop Executable (.app / binary)',
+  description:
+    'Desktop Studio only — packages your game into a double-clickable native standalone app powered by PixoSpritz.',
+};
+
 /**
  * @param {{ open: boolean, onClose: Function, zip: Record<string, any>, repository: Record<string, any>, [key: string]: any }} props - Component props.
  * @returns {JSX.Element|null}
@@ -65,6 +72,14 @@ export function ExportDialog({
   onNavigateFile,
 }) {
   const toast = useToast();
+  const canExportExecutable =
+    typeof window !== 'undefined' &&
+    Boolean(
+      window.pixosDesktop?.isDesktop && typeof window.pixosDesktop?.exportExecutable === 'function'
+    );
+  const availableFormats = canExportExecutable
+    ? [FORMATS[0], DESKTOP_EXECUTABLE_FORMAT, ...FORMATS.slice(1)]
+    : FORMATS;
   const [format, setFormat] = useState('pxz');
   const [fileName, setFileName] = useState(defaultFileName);
   const [standalonePreflight, setStandalonePreflight] = useState(null);
@@ -183,6 +198,44 @@ export function ExportDialog({
         throw new Error('No package loaded to export.');
       }
       const rawArchiveBlob = blob;
+      if (format === 'desktop-executable') {
+        if (!canExportExecutable) {
+          throw new Error(
+            'Standalone executable export is only available in the PixoSpritz Desktop Studio app.'
+          );
+        }
+        setProgress({ percent: 85, label: 'Packaging standalone desktop executable…' });
+        const pxzBytes = new Uint8Array(await rawArchiveBlob.arrayBuffer());
+        const manifestEntry = await JSZip.loadAsync(pxzBytes).then(z =>
+          z.file('manifest.json')?.async('string')
+        );
+        let meta = { title: name, id: name, version: '1.0.0' };
+        try {
+          if (manifestEntry) meta = { ...meta, ...JSON.parse(manifestEntry) };
+        } catch {
+          /* ignore */
+        }
+        const savedPath = await window.pixosDesktop.exportExecutable({
+          name: meta.title || name,
+          id: meta.id || name,
+          version: meta.version || '1.0.0',
+          bytes: pxzBytes,
+        });
+        if (!savedPath) {
+          toast.info?.('Executable export canceled.', { title: 'Export canceled' });
+          return;
+        }
+        toast.success(`Standalone desktop app created at ${savedPath}`, {
+          title: 'Executable ready',
+        });
+        window.dispatchEvent(
+          new CustomEvent('px:release-exported', {
+            detail: { file: savedPath, bytes: pxzBytes.byteLength, format: 'desktop-executable' },
+          })
+        );
+        onClose();
+        return;
+      }
       if (format === 'itch-web' || format === 'steam-desktop') {
         setProgress({ percent: 85, label: `Packaging ${format} release bundle…` });
         const pxzBytes = new Uint8Array(await rawArchiveBlob.arrayBuffer());
@@ -336,7 +389,7 @@ export function ExportDialog({
         <div className="export-dialog__field">
           <span className="export-dialog__label">Format</span>
           <RadioGroup value={format} onChange={setFormat}>
-            {FORMATS.map(f => (
+            {availableFormats.map(f => (
               <Radio key={f.value} value={f.value} disabled={busy}>
                 <span className="export-dialog__format-label">{f.label}</span>
                 <span className="export-dialog__format-desc">{f.description}</span>

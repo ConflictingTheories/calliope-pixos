@@ -118,15 +118,24 @@ describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
     expect(fs.existsSync(path.join(pkgRoot, 'src-tauri', 'icons', 'icon.png'))).toBe(true);
     expect(tauriConf.bundle.fileAssociations.map(f => f.ext[0])).toEqual(['pxz', 'pxpack', 'pxa']);
 
+    const tauriStudioConf = JSON.parse(
+      fs.readFileSync(path.join(pkgRoot, 'src-tauri', 'tauri.studio.conf.json'), 'utf8')
+    );
+    expect(tauriStudioConf.productName).toBe('PixoSpritz Studio');
+    expect(tauriStudioConf.identifier).toBe('com.pixospritz.studio');
+    expect(tauriStudioConf.app.windows[0].url).toBe('editor/index.html');
+
     const libRs = fs.readFileSync(path.join(pkgRoot, 'src-tauri', 'src', 'lib.rs'), 'utf8');
     expect(libRs).toContain('async fn open_project_dialog');
     expect(libRs).toContain('async fn open_avatar_dialog');
     expect(libRs).toContain('async fn save_project_file');
+    expect(libRs).toContain('async fn export_executable');
     for (const cmd of [
       'get_app_mode',
       'switch_mode',
       'open_project_dialog',
       'save_project_file',
+      'export_executable',
       'read_local_file',
       'list_saves',
       'write_save',

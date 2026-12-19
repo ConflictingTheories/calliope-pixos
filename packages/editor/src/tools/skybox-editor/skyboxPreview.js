@@ -88,9 +88,13 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
   if (!canvas) return null;
   let gl = null;
   try {
-    gl =
-      canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: false }) ||
-      canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+    const attrs = {
+      alpha: false,
+      antialias: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    };
+    gl = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
   } catch {
     return null;
   }
@@ -150,7 +154,9 @@ export function createBuiltinSkyboxPreview(canvas, presetId, optionsRef = null) 
 
   const syncSize = () => {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const isTauriWebView =
+      typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
+    const dpr = Math.min(isTauriWebView ? 1.5 : 2, globalThis.devicePixelRatio || 1);
     const w = Math.max(1, Math.round((rect.width || 480) * dpr));
     const h = Math.max(1, Math.round((rect.height || 260) * dpr));
     cachedW = w;

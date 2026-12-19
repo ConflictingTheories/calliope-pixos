@@ -69,12 +69,25 @@ export default defineConfig(() => {
       },
       extensions: ['.js', '.jsx', '.json'],
     },
+    server: {
+      port: 3001,
+      strictPort: Boolean(process.env.TAURI_ENV_PLATFORM),
+      open: false,
+    },
     plugins: [
       react(),
       {
         name: 'serve-editor-demos',
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
+            if (req.url) {
+              const parsedUrl = new URL(req.url, 'http://localhost');
+              if (parsedUrl.pathname === '/editor' || parsedUrl.pathname === '/editor/') {
+                req.url = `/index.html${parsedUrl.search}`;
+              } else if (parsedUrl.pathname.startsWith('/editor/')) {
+                req.url = `${parsedUrl.pathname.slice('/editor'.length)}${parsedUrl.search}`;
+              }
+            }
             const reqPath = new URL(req.url, 'http://localhost').pathname;
             const demosRoot = path.resolve(__dirname, '../demos');
             let rel = null;

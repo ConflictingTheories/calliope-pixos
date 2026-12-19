@@ -64,6 +64,84 @@ struct OpenStudioOptions {
     demo: Option<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExportExecutableOptions {
+    name: String,
+    id: Option<String>,
+    version: Option<String>,
+    bytes_base64: String,
+}
+
+fn sanitize_app_name(raw: &str) -> String {
+    let clean: String = raw
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == ' ' || *c == '_' || *c == '-')
+        .take(64)
+        .collect();
+    let trimmed = clean.trim();
+    if trimmed.is_empty() {
+        "PixoSpritz Game".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
+    fs::create_dir_all(dst).map_err(|e| format!("Failed to create directory {}: {e}", dst.display()))?;
+    for entry in fs::read_dir(src).map_err(|e| format!("Failed to read directory {}: {e}", src.display()))? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let ty = entry.file_type().map_err(|e| e.to_string())?;
+        let src_path = entry.path();
+        let dst_path = dst.join(entry.file_name());
+        if ty.is_dir() {
+            copy_dir_recursive(&src_path, &dst_path)?;
+        } else if ty.is_symlink() {
+            #[cfg(unix)]
+            {
+                let target = fs::read_link(&src_path).map_err(|e| e.to_string())?;
+                let _ = fs::remove_file(&dst_path);
+                std::os::unix::fs::symlink(target, &dst_path).map_err(|e| e.to_string())?;
+            }
+            #[cfg(not(unix))]
+            {
+                fs::copy(&src_path, &dst_path).map_err(|e| e.to_string())?;
+            }
+        } else {
+            fs::copy(&src_path, &dst_path)
+                .map_err(|e| format!("Failed to copy {}: {e}", src_path.display()))?;
+            if let Ok(meta) = fs::metadata(&src_path) {
+                let _ = fs::set_permissions(&dst_path, meta.permissions());
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn patch_plist_key(plist: &str, key: &str, new_val: &str) -> String {
+    let key_tag = format!("<key>{key}</key>");
+    if let Some(key_idx) = plist.find(&key_tag) {
+        let after_key = &plist[key_idx + key_tag.len()..];
+        if let Some(str_start_rel) = after_key.find("<string>") {
+            let val_start = key_idx + key_tag.len() + str_start_rel + "<string>".len();
+            if let Some(str_end_rel) = plist[val_start..].find("</string>") {
+                let val_end = val_start + str_end_rel;
+                let escaped = new_val
+                    .replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;");
+                let mut out = String::with_capacity(plist.len() + escaped.len());
+                out.push_str(&plist[..val_start]);
+                out.push_str(&escaped);
+                out.push_str(&plist[val_end..]);
+                return out;
+            }
+        }
+    }
+    plist.to_string()
+}
+
 fn sanitize_id(raw: &str) -> Result<String, String> {
     let clean: String = raw
         .chars()
@@ -246,6 +324,144 @@ async fn save_project_file(
         return Ok(Some(fp.to_string_lossy().to_string()));
     }
     Ok(None)
+}
+
+#[tauri::command]
+async fn export_executable(
+    app: AppHandle,
+    options: ExportExecutableOptions,
+) -> Result<Option<String>, String> {
+    let pxz_bytes = BASE64
+        .decode(&options.bytes_base64)
+        .map_err(|e| format!("Invalid base64 cartridge payload: {e}"))?;
+    let safe_name = sanitize_app_name(&options.name);
+    let safe_slug = sanitize_id(options.id.as_deref().unwrap_or(&safe_name))
+        .unwrap_or_else(|_| "game".to_string())
+        .to_lowercase();
+    let version = options
+        .version
+        .as_deref()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or("1.0.0")
+        .to_string();
+    let standalone_meta = serde_json::json!({
+        "title": safe_name,
+        "id": safe_slug,
+        "version": version,
+        "mode": "console",
+        "bundledGame": "game.pxz"
+    });
+    let standalone_json = serde_json::to_string_pretty(&standalone_meta)
+        .map_err(|e| format!("Failed to serialize standalone metadata: {e}"))?;
+
+    #[cfg(target_os = "macos")]
+    {
+        let current_exe = std::env::current_exe()
+            .map_err(|e| format!("Unable to resolve current executable: {e}"))?;
+        let src_bundle = current_exe
+            .parent()
+            .and_then(|p| p.parent())
+            .and_then(|p| p.parent())
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("app"))
+            .ok_or_else(|| {
+                "Executable export requires running from the bundled PixoSpritz Studio .app."
+                    .to_string()
+            })?
+            .to_path_buf();
+
+        let app_clone = app.clone();
+        let suggested = format!("{safe_name}.app");
+        let picked = tauri::async_runtime::spawn_blocking(move || {
+            app_clone
+                .dialog()
+                .file()
+                .set_file_name(&suggested)
+                .add_filter("macOS Application", &["app"])
+                .blocking_save_file()
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+
+        let Some(mut dest_bundle) = picked.and_then(|p| p.into_path().ok()) else {
+            return Ok(None);
+        };
+        if dest_bundle.extension().and_then(|e| e.to_str()) != Some("app") {
+            dest_bundle.set_extension("app");
+        }
+        if dest_bundle.starts_with(&src_bundle) || src_bundle.starts_with(&dest_bundle) {
+            return Err("Destination cannot overlap the running PixoSpritz Studio bundle.".into());
+        }
+
+        let dest_clone = dest_bundle.clone();
+        tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+            if dest_clone.exists() {
+                fs::remove_dir_all(&dest_clone)
+                    .map_err(|e| format!("Failed to replace existing app bundle: {e}"))?;
+            }
+            copy_dir_recursive(&src_bundle, &dest_clone)?;
+            let res_dir = dest_clone.join("Contents").join("Resources");
+            fs::create_dir_all(&res_dir).map_err(|e| e.to_string())?;
+            fs::write(res_dir.join("game.pxz"), &pxz_bytes)
+                .map_err(|e| format!("Failed to embed game.pxz: {e}"))?;
+            fs::write(res_dir.join("standalone.json"), &standalone_json)
+                .map_err(|e| format!("Failed to write standalone.json: {e}"))?;
+
+            let plist_path = dest_clone.join("Contents").join("Info.plist");
+            if let Ok(plist_raw) = fs::read_to_string(&plist_path) {
+                let bundle_id = format!("com.pixospritz.game.{safe_slug}");
+                let patched = patch_plist_key(&plist_raw, "CFBundleName", &safe_name);
+                let patched = patch_plist_key(&patched, "CFBundleDisplayName", &safe_name);
+                let patched = patch_plist_key(&patched, "CFBundleIdentifier", &bundle_id);
+                let patched = patch_plist_key(&patched, "CFBundleShortVersionString", &version);
+                let _ = fs::write(&plist_path, patched);
+            }
+
+            let _ = std::process::Command::new("codesign")
+                .args(["--force", "--deep", "--sign", "-"])
+                .arg(&dest_clone)
+                .status();
+            Ok(())
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+
+        return Ok(Some(dest_bundle.to_string_lossy().to_string()));
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let current_exe = std::env::current_exe()
+            .map_err(|e| format!("Unable to resolve current executable: {e}"))?;
+        let app_clone = app.clone();
+        let picked = tauri::async_runtime::spawn_blocking(move || {
+            app_clone.dialog().file().blocking_pick_folder()
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+        let Some(parent_dir) = picked.and_then(|p| p.into_path().ok()) else {
+            return Ok(None);
+        };
+        let out_dir = parent_dir.join(&safe_name);
+        let out_clone = out_dir.clone();
+        tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+            fs::create_dir_all(&out_clone).map_err(|e| e.to_string())?;
+            let ext = current_exe.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let bin_name = if ext.is_empty() {
+                safe_name.clone()
+            } else {
+                format!("{safe_name}.{ext}")
+            };
+            let dest_bin = out_clone.join(bin_name);
+            fs::copy(&current_exe, &dest_bin).map_err(|e| e.to_string())?;
+            fs::write(out_clone.join("game.pxz"), &pxz_bytes).map_err(|e| e.to_string())?;
+            fs::write(out_clone.join("standalone.json"), &standalone_json)
+                .map_err(|e| e.to_string())?;
+            Ok(())
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        Ok(Some(out_dir.to_string_lossy().to_string()))
+    }
 }
 
 #[tauri::command]
@@ -452,8 +668,37 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .manage(state)
         .setup(move |app| {
-            if start_in_studio {
-                if let Some(win) = app.get_webview_window("main") {
+            let mut bundled_standalone = false;
+            let mut standalone_title: Option<String> = None;
+            if let Ok(res_dir) = app.path().resource_dir() {
+                let candidate = res_dir.join("game.pxz");
+                if candidate.exists() {
+                    bundled_standalone = true;
+                    let st = app.state::<DesktopState>();
+                    *st.mode.lock().unwrap() = "console".to_string();
+                    st.authorized_paths.lock().unwrap().insert(candidate.clone());
+                    *st.pending_game.lock().unwrap() =
+                        Some(candidate.to_string_lossy().to_string());
+                    if let Ok(raw) = fs::read_to_string(res_dir.join("standalone.json")) {
+                        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                            standalone_title = v
+                                .get("title")
+                                .and_then(|t| t.as_str())
+                                .map(|s| s.to_string());
+                        }
+                    }
+                }
+            }
+            if let Some(win) = app.get_webview_window("main") {
+                if bundled_standalone {
+                    if let Some(title) = standalone_title {
+                        let _ = win.set_title(&title);
+                    }
+                    // Ensure exported executables cloned from Studio always boot straight into Console Player.
+                    let _ = win.eval(
+                        "if (!window.location.pathname.includes('/console/')) { window.location.assign('/console/index.html'); }",
+                    );
+                } else if start_in_studio {
                     let _ = win.eval("window.location.assign('/editor/index.html');");
                 }
             }
@@ -467,6 +712,7 @@ pub fn run() {
             open_project_dialog,
             open_avatar_dialog,
             save_project_file,
+            export_executable,
             read_local_file,
             get_bundled_game,
             get_pending_files,

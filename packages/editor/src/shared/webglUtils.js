@@ -17,9 +17,13 @@
  * @returns {WebGL2RenderingContext|null}
  */
 export function initWebGL2(canvas) {
+  const isTauriWebView =
+    typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
   const gl = canvas.getContext('webgl2', {
-    antialias: true,
-    alpha: true,
+    antialias: !isTauriWebView,
+    alpha: !isTauriWebView,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false,
     premultipliedAlpha: false,
   });
 
@@ -36,8 +40,8 @@ export function initWebGL2(canvas) {
 }
 
 /**
- * Resize the canvas backing store to match its CSS layout box (capped at 2x DPR)
- * and update the WebGL viewport accordingly.
+ * Resize the canvas backing store to match its CSS layout box (capped at 2x DPR,
+ * or 1.5x in Tauri WKWebView for smooth Metal fillrate) and update the WebGL viewport.
  * @param {HTMLCanvasElement} canvas - Target canvas element.
  * @param {WebGL2RenderingContext} gl - Active WebGL2 rendering context.
  * @returns {boolean} True when the backing store dimensions changed.
@@ -47,7 +51,9 @@ export function resizeCanvas(canvas, gl) {
   const displayHeight = canvas.clientHeight;
   if (displayWidth <= 0 || displayHeight <= 0) return false;
 
-  const ratio = Math.min(globalThis.devicePixelRatio || 1, 2);
+  const isTauriWebView =
+    typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
+  const ratio = Math.min(globalThis.devicePixelRatio || 1, isTauriWebView ? 1.5 : 2);
   const backingWidth = Math.max(1, Math.round(displayWidth * ratio));
   const backingHeight = Math.max(1, Math.round(displayHeight * ratio));
 

@@ -102,6 +102,16 @@ export function createTauriDesktopBridge(tauriApi) {
         bytesBase64: toBase64(bytes),
       }),
 
+    exportExecutable: ({ name, id, version, bytes }) =>
+      invoke('export_executable', {
+        options: {
+          name: String(name || 'PixoSpritz Game'),
+          id: id ? String(id) : null,
+          version: version ? String(version) : '1.0.0',
+          bytesBase64: toBase64(bytes),
+        },
+      }),
+
     onLoadGame: callback => subscribeEvent('load-game', callback),
     onLoadAvatar: callback => subscribeEvent('load-avatar', callback),
 

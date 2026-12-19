@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PixoSpritz Studio",
+  "version": "1.1.0",
+  "identifier": "com.pixospritz.studio",
+  "build": {
+    "beforeDevCommand": "npm --prefix ../.. run dev:editor",
+    "beforeBuildCommand": "npm --prefix ../.. run build:site-bundle",
+    "devUrl": "http://localhost:3001",
+    "frontendDist": "../../website/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "PixoSpritz Studio",
+        "url": "editor/index.html",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  }
+}
