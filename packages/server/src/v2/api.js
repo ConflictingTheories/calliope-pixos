@@ -84,8 +84,12 @@ export default class API {
   listen() {
     if (this._listening) return;
     this._listening = true;
+    const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
     this.wss.on('connection', (ws, req) => {
-      const ip = req.socket.remoteAddress || 'unknown';
+      const forwardedIp = trustProxy
+        ? req.headers?.['x-forwarded-for']?.split(',')[0]?.trim()
+        : null;
+      const ip = forwardedIp || req.socket.remoteAddress || 'unknown';
 
       // Security: JWT Authentication
       const authResult = this.authenticator.authenticate(req);
@@ -306,6 +310,19 @@ export default class API {
           this.actionQueue.push({ clientId, action: data.payload });
           break;
         case 'shared-data-upload': {
+          const serializedSize = JSON.stringify(data.payload || {}).length;
+          if (serializedSize > 32 * 1024) {
+            const client = this.clientManager.getClient(clientId);
+            if (client?.ws?.readyState === 1) {
+              client.ws.send(
+                JSON.stringify({
+                  type: 'error',
+                  payload: { code: 'PAYLOAD_TOO_LARGE', message: 'Shared data exceeds 32KB limit' },
+                })
+              );
+            }
+            break;
+          }
           const record = this.sharedStore.put(data.payload?.collection || 'default', {
             clientId,
             ...(data.payload || {}),
@@ -369,8 +386,11 @@ export default class API {
    * Processes the action queue, broadcasting actions to the appropriate zones.
    */
   processActionQueue() {
-    while (this.actionQueue?.length > 0) {
-      const { clientId, action } = this.actionQueue.shift();
+    if (!this.actionQueue?.length) return;
+    const batch = this.actionQueue;
+    this.actionQueue = [];
+    for (let i = 0; i < batch.length; i++) {
+      const { clientId, action } = batch[i];
       const client = this.clientManager.getClient(clientId);
       if (client && client.getZoneId()) {
         this.zoneHandler.broadcastToZone(client.getZoneId(), {

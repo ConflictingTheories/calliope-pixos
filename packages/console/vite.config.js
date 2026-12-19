@@ -33,6 +33,10 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@', replacement: path.resolve(__dirname, 'src') },
+      {
+        find: '@pixospritz/tokens/tokens.css',
+        replacement: path.resolve(__dirname, '../tokens/tokens.css'),
+      },
       { find: '@Components', replacement: path.resolve(__dirname, '../core-js/src/components') },
       { find: '@Engine', replacement: path.resolve(__dirname, '../core-js/src/engine') },
       { find: '@Spritz', replacement: path.resolve(__dirname, '../core-js/src/spritz') },

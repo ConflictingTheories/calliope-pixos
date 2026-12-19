@@ -28,6 +28,7 @@ export class RateLimiter {
 
     // Clean up old entries periodically
     this.cleanupInterval = setInterval(() => this.cleanup(), 60000);
+    this.cleanupInterval.unref?.();
   }
 
   /**
@@ -314,7 +315,16 @@ export class MessageValidator {
     function cleanValue(value, depth = 0) {
       if (depth > 16 || value === null || value === undefined) return value;
       if (typeof value === 'string') {
-        return value.replace(/<\/?script\b[^>]*>/gi, '').slice(0, 10000);
+        let cleaned = value.slice(0, 10000);
+        let prev;
+        do {
+          prev = cleaned;
+          cleaned = cleaned
+            .replace(/<\/?(?:script|iframe|object|embed|svg|math)\b[^>]*>/gi, '')
+            .replace(/\b(?:javascript|vbscript):/gi, '')
+            .replace(/\bon[a-z]+\s*=/gi, '');
+        } while (cleaned !== prev);
+        return cleaned;
       }
       if (typeof value !== 'object') return value;
       if (Array.isArray(value)) {

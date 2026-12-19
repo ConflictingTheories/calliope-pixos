@@ -10,8 +10,8 @@
  *
  * Rules:
  *  - No other `:root` token block may define competing values.
- *    `src/ui/theme.css` is a thin alias layer onto these tokens.
- *    `src/styles/design-system.css` keeps component/base styles only.
+ *    `packages/tokens/tokens.css` is the canonical token source; this file
+ *    maps legacy editor aliases onto `--px-*` tokens and holds base styles.
  *  - No hardcoded colors in new code. If a value isn't a token here,
  *    it doesn't ship.
  *
@@ -21,7 +21,7 @@
  * minimal and secondary — signal and delight, never chrome.
  */
 
-@import '../../../../tokens/tokens.css';
+@import '@pixospritz/tokens/tokens.css';
 
 /* ============================================================
  * BRAND
@@ -109,16 +109,16 @@
    * ============================================================ */
   --color-success: var(--px-success);
   --color-success-quiet: rgba(34, 197, 94, 0.12);
-  --color-success-text: #4ade80;
+  --color-success-text: var(--px-success-text);
   --color-warning: var(--px-warning);
   --color-warning-quiet: rgba(245, 158, 11, 0.12);
-  --color-warning-text: #fcd34d;
+  --color-warning-text: var(--px-warning-text);
   --color-error: var(--px-error);
   --color-error-quiet: rgba(239, 68, 68, 0.12);
-  --color-error-text: #fca5a5;
+  --color-error-text: var(--px-error-text);
   --color-info: var(--px-info);
   --color-info-quiet: rgba(59, 130, 246, 0.12);
-  --color-info-text: #7dd3fc;
+  --color-info-text: var(--px-info-text);
   --color-purple: #c084fc;
   --color-purple-text: #d8b4fe;
   --color-bg-selected: var(--color-brand-secondary-muted);

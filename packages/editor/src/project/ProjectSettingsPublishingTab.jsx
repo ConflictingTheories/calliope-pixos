@@ -195,6 +195,38 @@ export default function ProjectSettingsPublishingTab({
           </Button>
         </div>
       </div>
+
+      <div className="ps-stack-md">
+        <h3 className="ps-section-heading">Daily Challenges &amp; Replays</h3>
+        <div className="ps-grid-2-md">
+          <Field>
+            <label className="ps-row-sm">
+              <input
+                type="checkbox"
+                checked={Boolean(values.dailyChallenge?.enabled)}
+                onChange={e => onNestedChange('dailyChallenge', 'enabled', e.target.checked)}
+              />
+              Enable Daily Challenge Seed &amp; Leaderboards
+            </label>
+          </Field>
+          <Field label="Leaderboard Cap" hint="Top runs retained per UTC day">
+            <Input
+              type="number"
+              min={10}
+              max={500}
+              aria-label="Daily Challenge Leaderboard Cap"
+              value={values.dailyChallenge?.leaderboardLimit ?? 50}
+              onChange={e =>
+                onNestedChange(
+                  'dailyChallenge',
+                  'leaderboardLimit',
+                  Math.max(10, Math.min(500, Number(e.target.value) || 50))
+                )
+              }
+            />
+          </Field>
+        </div>
+      </div>
     </div>
   );
 }

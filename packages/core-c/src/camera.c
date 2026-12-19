@@ -18,10 +18,18 @@ Camera camera_create(vec3 position, vec3 target, vec3 up) {
     cam.position = position;
     cam.target = target;
     cam.up = up;
-    cam.distance = vec3_length(vec3_sub(target, position));
-    // TODO: Calculate yaw and pitch from position and target
-    cam.yaw = 0.0f;
-    cam.pitch = 0.0f;
+    vec3 offset = vec3_sub(position, target);
+    cam.distance = vec3_length(offset);
+    if (cam.distance > 1e-6f) {
+        float sin_pitch = offset.z / cam.distance;
+        if (sin_pitch > 1.0f) sin_pitch = 1.0f;
+        if (sin_pitch < -1.0f) sin_pitch = -1.0f;
+        cam.pitch = asinf(sin_pitch);
+        cam.yaw = atan2f(offset.y, offset.x);
+    } else {
+        cam.yaw = 0.0f;
+        cam.pitch = 0.0f;
+    }
     cam.shake_intensity = 0.0f;
     cam.shake_duration = 0.0f;
     cam.shake_timer = 0.0f;

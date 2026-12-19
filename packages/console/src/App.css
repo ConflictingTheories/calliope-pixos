@@ -1,4 +1,4 @@
-@import '../../tokens/tokens.css';
+@import '@pixospritz/tokens/tokens.css';
 
 :root {
   --color-bg-base: var(--px-bg-base);
@@ -212,8 +212,6 @@
     opacity: 1;
   }
 }
-
-
 
 .loading-bar {
   width: 280px;

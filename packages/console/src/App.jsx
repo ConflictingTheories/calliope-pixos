@@ -1,6 +1,7 @@
 import './App.css';
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@pixospritz/ui';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import LauncherView from './components/LauncherView.jsx';
 import PlayingView from './components/PlayingView.jsx';
 import {
@@ -9,69 +10,17 @@ import {
   isPlayableCartridgeUrl,
   isPixoPackFile,
   resolveViewportDimensions,
-  basenameOf,
 } from './hooks/useCartridgeLoader.js';
-import {
-  resolveManifestUrl,
-  resolvePxzUrl,
-  resolveEmbedMode,
-  resolvePackageAssetUrl,
-} from './manifestUrl.js';
+import { useDemoCatalog, DEMO_CATALOG_URLS, normalizeCatalogUrl } from './hooks/useDemoCatalog.js';
+import { useAccountSession } from './hooks/useAccountSession.js';
+import { useMemoryCardVault } from './hooks/useMemoryCardVault.js';
+import { resolveManifestUrl, resolvePxzUrl, resolveEmbedMode } from './manifestUrl.js';
 import pkg from '../package.json';
-import {
-  loadMountedCardFromVault,
-  saveMountedCardToVault,
-  clearMountedCardFromVault,
-  pushCardToCloud,
-  pullCardFromCloud,
-} from './memoryCardVault.js';
+import { loadMountedCardFromVault } from './memoryCardVault.js';
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
 
-// Prefer the console's own demo catalog (assembled at dist/demos/catalog.json).
-// Website catalog URLs (/packages/demos/...) are deliberately excluded as fallback
-// candidates so the console never silently loads the wrong catalog.
-const DEMO_CATALOG_URLS = [
-  '/demos/catalog.json', // Console's own catalog (absolute root path)
-  '../demos/catalog.json', // Relative fallback from /console/
-  './demos/catalog.json', // Relative fallback from dev server root
-];
-
 export { DEMO_CATALOG_URLS };
-
-/**
- * Normalizes a catalog entry URL so `/packages/demos/` paths resolve relative to the console.
- * @param {string} raw - Raw catalog URL string.
- * @returns {string|null}
- */
-function normalizeCatalogUrl(raw) {
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith('/packages/demos/')) {
-    return `../demos/${trimmed.slice('/packages/demos/'.length)}`;
-  }
-  return trimmed;
-}
-
-/**
- * Normalizes catalog entries.
- * @param {Object} payload - Payload.
- * @returns {Array}
- */
-function normalizeCatalogEntries(payload) {
-  const raw = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.cartridges)
-      ? payload.cartridges
-      : [];
-  return raw.map(entry => ({
-    ...entry,
-    pxzUrl: normalizeCatalogUrl(entry.pxzUrl || entry.archiveUrl || null),
-    manifest: normalizeCatalogUrl(entry.manifest || entry.manifestUrl || null),
-    genre: entry.genre || entry.category || 'Game',
-  }));
-}
 
 /**
  * Gets studio URL.
@@ -88,6 +37,15 @@ function getStudioUrl() {
 }
 
 /**
+ * Resolves the canonical Ecosystem API base URL across Website and Console.
+ * @returns {string}
+ */
+function getApiBase() {
+  if (typeof window === 'undefined') return '/api';
+  return window.PixoSpritzConfig?.current?.apiBase || window.PIXOS_API_BASE || '/api';
+}
+
+/**
  * @returns {JSX.Element}
  */
 function App() {
@@ -101,32 +59,62 @@ function App() {
   const [touchPadMode, setTouchPadMode] = useState('auto');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [demoCatalog, setDemoCatalog] = useState([]);
-  const [catalogStatus, setCatalogStatus] = useState('loading');
-  const [selectedGenre, setSelectedGenre] = useState('All');
+  const {
+    accountSession,
+    setAccountSession,
+    showAccountModal,
+    setShowAccountModal,
+    signInAccount,
+  } = useAccountSession();
+  const {
+    demoCatalog,
+    catalogStatus,
+    selectedGenre,
+    setSelectedGenre,
+    genres,
+    filteredCatalog,
+    ownedSpritzIds,
+    loadDemoCatalog,
+    mergeCatalogEntries,
+  } = useDemoCatalog({ accountSession });
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(null);
-  const [activeAvatarName, setActiveAvatarName] = useState(null);
-  const [cardAvatars, setCardAvatars] = useState([]);
-  const [activeAvatarId, setActiveAvatarId] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
-  const [saveSlots, setSaveSlots] = useState([]);
-  const [saveNotice, setSaveNotice] = useState('');
   const [launcherNotice, setLauncherNotice] = useState(null);
-  const [accountSession, setAccountSession] = useState(() => {
-    try {
-      const raw = localStorage.getItem('pixospritz_account_session');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [showAccountModal, setShowAccountModal] = useState(false);
   const [hubAvailable, setHubAvailable] = useState(false);
-  const avatarInputRef = useRef(null);
-  const persistentAvatarBytesRef = useRef(null);
-  const persistentAvatarNameRef = useRef(null);
   const engineRef = useRef(null);
+  const {
+    activeAvatarName,
+    setActiveAvatarName,
+    cardAvatars,
+    activeAvatarId,
+    saveSlots,
+    setSaveSlots,
+    saveNotice,
+    setSaveNotice,
+    avatarInputRef,
+    persistentAvatarBytesRef,
+    persistentAvatarNameRef,
+    refreshSaveSlots,
+    applyAvatarToEngine,
+    ejectAvatar,
+    loadLocalAvatarPath,
+    handleLoadAvatarFile,
+    handleSelectAvatarSlot,
+    handleQuickSaveSlot,
+    handleLoadSaveSlot,
+    handleDeleteSaveSlot,
+    handleExportUpdatedPxa,
+    handlePushCloudCard,
+    handlePullCloudCard,
+  } = useMemoryCardVault({
+    engineRef,
+    accountSession,
+    getApiBase,
+    setLauncherNotice,
+    setShowSaveDrawer,
+  });
+  const saveCompletedUnsubRef = useRef(null);
   const mutedRef = useRef(muted);
   const dragDepthRef = useRef(0);
   const frameRef = useRef(null);
@@ -154,113 +142,12 @@ function App() {
     resetCartridge,
   } = useCartridgeLoader({ engineRef });
 
-  const refreshSaveSlots = useCallback(engineOverride => {
-    const engine = engineOverride || engineRef.current;
-    if (!engine?.saveManager) {
-      setSaveSlots([]);
-      return;
-    }
-    try {
-      engine.saveManager.loadMetadata?.();
-      setSaveSlots(engine.saveManager.getSlots?.() || []);
-    } catch {
-      setSaveSlots([]);
-    }
-  }, []);
-
-  const syncCardStateFromEngine = useCallback(async engine => {
-    const mgr = engine?.avatarBundleManager;
-    if (!mgr) return;
-    const list = typeof mgr.listAvatars === 'function' ? mgr.listAvatars() : [];
-    setCardAvatars(list);
-    setActiveAvatarId(mgr.activeAvatarId || mgr.avatarDoc?.id || null);
-    const activeName = mgr.avatarDoc?.name || persistentAvatarNameRef.current || null;
-    if (activeName) {
-      persistentAvatarNameRef.current = activeName;
-      setActiveAvatarName(activeName);
-    }
-    if (typeof mgr.exportToBytes === 'function') {
-      try {
-        const bytes = await mgr.exportToBytes();
-        if (bytes instanceof Uint8Array && bytes.length > 0) {
-          persistentAvatarBytesRef.current = bytes;
-          await saveMountedCardToVault(bytes, {
-            cardId: mgr.cardDoc?.cardId || 'default-card',
-            name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
-            activeAvatarName: activeName,
-          });
-        }
-      } catch {
-        // Non-blocking vault persistence
-      }
-    }
-  }, []);
-
-  const applyAvatarToEngine = useCallback(
-    async (engine, bytes, fallbackName = 'Portable Avatar') => {
-      if (!engine?.loadByocAvatar || !(bytes instanceof Uint8Array) || bytes.length === 0) return;
-      try {
-        const res = await engine.loadByocAvatar(bytes);
-        const mgr = engine.avatarBundleManager;
-        const list = typeof mgr?.listAvatars === 'function' ? mgr.listAvatars() : [];
-        setCardAvatars(list);
-        setActiveAvatarId(mgr?.activeAvatarId || res.loaded?.avatarDoc?.id || null);
-        if (res?.projection?.compatible) {
-          const name = res.loaded?.avatarDoc?.name || fallbackName;
-          persistentAvatarNameRef.current = name;
-          setActiveAvatarName(name);
-          setSaveNotice(`Loaded BYOC avatar: ${name}`);
-        } else if (res.loaded?.saveCount > 0 && !res.loaded?.avatarDoc) {
-          setSaveNotice(`Loaded Memory Card (${res.loaded.saveCount} save slots)`);
-        } else {
-          setSaveNotice(res?.projection?.reasons?.[0] || 'Avatar incompatible with this spritz.');
-        }
-        refreshSaveSlots(engine);
-      } catch (err) {
-        setSaveNotice(`Avatar load failed: ${err?.message || err}`);
-      }
-    },
-    [refreshSaveSlots]
-  );
-
-  const loadAvatarBytes = useCallback(
-    async (bytes, fallbackName = 'Portable Avatar') => {
-      if (!(bytes instanceof Uint8Array) || bytes.length === 0) return;
-      const cleanName = String(fallbackName || 'Portable Avatar').replace(/\.pxa$/i, '');
-      persistentAvatarBytesRef.current = bytes;
-      persistentAvatarNameRef.current = cleanName;
-      setActiveAvatarName(cleanName);
-      saveMountedCardToVault(bytes, { activeAvatarName: cleanName }).catch(() => {});
-
-      const engine = engineRef.current;
-      if (!engine?.loadByocAvatar) {
-        setLauncherNotice({
-          kind: 'info',
-          message: `Avatar Memory Card "${cleanName}" (.pxa) inserted — it will carry into your next .pxz cartridge.`,
-        });
-        setSaveNotice(`Queued ${cleanName} (.pxa) — launch a spritz to apply.`);
-        return;
-      }
-      await applyAvatarToEngine(engine, bytes, cleanName);
-    },
-    [applyAvatarToEngine]
-  );
-
-  const ejectAvatar = useCallback(() => {
-    persistentAvatarBytesRef.current = null;
-    persistentAvatarNameRef.current = null;
-    setActiveAvatarName(null);
-    setCardAvatars([]);
-    setActiveAvatarId(null);
-    clearMountedCardFromVault().catch(() => {});
-    setLauncherNotice({
-      kind: 'info',
-      message: 'Ejected .pxa Avatar Memory Card.',
-    });
-  }, []);
-
   const handleEngineReady = useCallback(
     engine => {
+      if (typeof saveCompletedUnsubRef.current === 'function') {
+        saveCompletedUnsubRef.current();
+        saveCompletedUnsubRef.current = null;
+      }
       engineRef.current = engine;
       if (!engine) return;
       const sys = engine.audioSystem;
@@ -271,9 +158,12 @@ function App() {
       }
       refreshSaveSlots(engine);
       engine.saveManager?.reconcileMetadataFromDb?.().then(() => refreshSaveSlots(engine));
-      // Keep the Save Drawer in sync with engine-managed autosaves without a duplicate timer.
+      // Keep the Save Drawer in sync with engine-managed autosaves without leaking listeners.
       if (typeof engine.on === 'function') {
-        engine.on('save:completed', () => refreshSaveSlots(engine));
+        const onSave = () => refreshSaveSlots(engine);
+        const unsub = engine.on('save:completed', onSave);
+        saveCompletedUnsubRef.current =
+          typeof unsub === 'function' ? unsub : () => engine.off?.('save:completed', onSave);
       }
       if (persistentAvatarBytesRef.current) {
         applyAvatarToEngine(
@@ -286,54 +176,12 @@ function App() {
     [applyAvatarToEngine, refreshSaveSlots]
   );
 
-  const loadLocalAvatarPath = useCallback(
-    async filePath => {
-      const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
-      if (!desktop?.readLocalFile || !filePath) return;
-      try {
-        const raw = await desktop.readLocalFile(filePath);
-        const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
-        await loadAvatarBytes(bytes, basenameOf(filePath));
-      } catch (error) {
-        setSaveNotice(`Desktop avatar read failed: ${error?.message || error}`);
-      }
-    },
-    [loadAvatarBytes]
-  );
-
   const handlePixoPackDetected = useCallback(fileName => {
     setLauncherNotice({
       kind: 'warning',
       message: `"${fileName}" is a PixoPack (.pxpack) for game designers in PixoSpritz Studio. Drop a .pxz Spritz cartridge to play or a .pxa Avatar memory card to load your character.`,
       studioUrl: getStudioUrl(),
     });
-  }, []);
-
-  const loadDemoCatalog = useCallback(async (isActive = () => true) => {
-    setCatalogStatus('loading');
-    for (const candidate of DEMO_CATALOG_URLS) {
-      try {
-        const res = await fetch(resolvePackageAssetUrl(candidate));
-        const ct = (res.headers.get('content-type') || '').toLowerCase();
-        if (!res.ok || ct.includes('text/html')) continue;
-        const payload = await res.json();
-        const list = normalizeCatalogEntries(payload);
-        if (isActive() && list.length > 0) {
-          setDemoCatalog(prev => {
-            const seen = new Set(list.map(d => d.id));
-            const extras = prev.filter(d => d.id && !seen.has(d.id));
-            return [...list, ...extras];
-          });
-          setCatalogStatus('ready');
-          return;
-        }
-      } catch {
-        // try next catalog path
-      }
-    }
-    if (isActive()) {
-      setCatalogStatus('error');
-    }
   }, []);
 
   useEffect(() => {
@@ -395,7 +243,7 @@ function App() {
     loadDemoCatalog(() => active);
 
     (async () => {
-      const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+      const apiBase = getApiBase();
       try {
         const res = await fetch(`${apiBase}/store/catalog?type=game`);
         const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -431,12 +279,7 @@ function App() {
               community: true,
             }));
           if (normalizedRemote.length > 0) {
-            setDemoCatalog(prev => {
-              const seen = new Set(prev.map(d => d.id));
-              const additions = normalizedRemote.filter(d => d.id && !seen.has(d.id));
-              return additions.length > 0 ? [...prev, ...additions] : prev;
-            });
-            setCatalogStatus('ready');
+            mergeCatalogEntries(normalizedRemote);
           }
         }
       } catch {
@@ -481,7 +324,10 @@ function App() {
     loadLocalPath,
     loadManifest,
     loadRemotePackage,
+    mergeCatalogEntries,
     requestId,
+    setAccountSession,
+    setActiveAvatarName,
     setPhase,
   ]);
 
@@ -540,44 +386,14 @@ function App() {
     };
     window.addEventListener('pixos:federated-portal', onFederatedPortal);
     return () => window.removeEventListener('pixos:federated-portal', onFederatedPortal);
-  }, [demoCatalog, loadRemotePackage]);
-
-  const ownedSpritzIds = useMemo(() => {
-    const set = new Set();
-    for (const id of accountSession?.user?.purchasedItemIds || []) {
-      set.add(id);
-      set.add(String(id).replace(/^game-/, ''));
-    }
-    return set;
-  }, [accountSession]);
-
-  const genres = useMemo(() => {
-    const set = new Set(demoCatalog.map(d => d.genre).filter(Boolean));
-    return accountSession?.user
-      ? ['All', 'My Library', ...Array.from(set)]
-      : ['All', ...Array.from(set)];
-  }, [demoCatalog, accountSession]);
-
-  const filteredCatalog = useMemo(() => {
-    if (selectedGenre === 'All') return demoCatalog;
-    if (selectedGenre === 'My Library') {
-      return demoCatalog.filter(
-        d => ownedSpritzIds.has(d.id) || ownedSpritzIds.has(`game-${d.id}`)
-      );
-    }
-    return demoCatalog.filter(d => d.genre === selectedGenre);
-  }, [demoCatalog, selectedGenre, ownedSpritzIds]);
-
-  const signInAccount = useCallback((user, token = null) => {
-    const next = user && token ? { user, token } : null;
-    setAccountSession(next);
-    try {
-      if (next) localStorage.setItem('pixospritz_account_session', JSON.stringify(next));
-      else localStorage.removeItem('pixospritz_account_session');
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  }, [
+    demoCatalog,
+    loadRemotePackage,
+    persistentAvatarBytesRef,
+    persistentAvatarNameRef,
+    setActiveAvatarName,
+    setSaveNotice,
+  ]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -615,137 +431,6 @@ function App() {
     }
   };
 
-  const handleLoadAvatarFile = async file => {
-    if (!file) return;
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      await loadAvatarBytes(bytes, file.name);
-    } catch (err) {
-      setSaveNotice(`Avatar load failed: ${err?.message || err}`);
-    }
-  };
-
-  const handleSelectAvatarSlot = async avatarId => {
-    const engine = engineRef.current;
-    const mgr = engine?.avatarBundleManager;
-    if (!mgr?.selectAvatar?.(avatarId)) return;
-    const projection =
-      typeof engine.applyActiveByocToWorld === 'function'
-        ? await engine.applyActiveByocToWorld()
-        : mgr.projectForGame(
-            engine.spritz?.manifest || { byoc: { enabled: true, policy: 'base-only' } }
-          );
-    if (projection?.compatible && projection.character) {
-      setSaveNotice(`Switched active BYOC avatar to ${projection.character.name}`);
-    } else {
-      setSaveNotice(projection?.reasons?.[0] || `Selected ${avatarId} on Memory Card`);
-    }
-    await syncCardStateFromEngine(engine);
-  };
-
-  const handleQuickSaveSlot = async (slotId, isOverwrite = false, opts = {}) => {
-    const engine = engineRef.current;
-    if (!engine?.saveManager) return;
-    if (isOverwrite && !opts.confirmed) {
-      setShowSaveDrawer(true);
-      setSaveNotice(`Confirm overwrite in the Saves drawer to replace Slot ${slotId}.`);
-      return;
-    }
-    const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
-    refreshSaveSlots(engine);
-    if (ok) await syncCardStateFromEngine(engine);
-    setSaveNotice(ok ? `Saved to Slot ${slotId} (.pxa Memory Card)` : 'Save failed');
-  };
-
-  const handleLoadSaveSlot = async slotId => {
-    const engine = engineRef.current;
-    if (!engine?.saveManager) return;
-    const ok = await engine.saveManager.loadGame(slotId);
-    const label = slotId === 0 ? 'Autosave (Slot 0)' : `Slot ${slotId}`;
-    setSaveNotice(ok ? `Loaded ${label}` : `No valid save in ${label}`);
-  };
-
-  const handleDeleteSaveSlot = async slotId => {
-    const engine = engineRef.current;
-    if (!engine?.saveManager) return;
-    const ok = await engine.saveManager.deleteSave(slotId);
-    refreshSaveSlots(engine);
-    if (ok) await syncCardStateFromEngine(engine);
-    const label = slotId === 0 ? 'Autosave (Slot 0)' : `Slot ${slotId}`;
-    setSaveNotice(ok ? `Deleted ${label}` : `Failed to delete ${label}`);
-  };
-
-  const handleExportUpdatedPxa = async () => {
-    const mgr = engineRef.current?.avatarBundleManager;
-    if (!mgr?.exportToBytes) return;
-    const bytes = await mgr.exportToBytes();
-    persistentAvatarBytesRef.current = bytes;
-    await saveMountedCardToVault(bytes, {
-      cardId: mgr.cardDoc?.cardId || 'default-card',
-      name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
-      activeAvatarName: mgr.avatarDoc?.name || activeAvatarName,
-    });
-    const fileId = mgr.avatarDoc?.id || mgr.cardDoc?.cardId || 'memory-card';
-    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
-    if (desktop?.writeAvatar) {
-      try {
-        await desktop.writeAvatar(fileId, bytes, 'pxa');
-        setSaveNotice(`Saved updated ${fileId}.pxa to Desktop Library`);
-        return;
-      } catch {
-        // Fall back to browser download
-      }
-    }
-    const blob = new Blob([bytes], { type: 'application/zip' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${fileId}.pxa`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    setSaveNotice(`Exported updated ${fileId}.pxa`);
-  };
-
-  const handlePushCloudCard = async () => {
-    const token = accountSession?.token;
-    const mgr = engineRef.current?.avatarBundleManager;
-    if (!token || !mgr?.exportToBytes) return;
-    const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
-    try {
-      const bytes = await mgr.exportToBytes();
-      const cardId = mgr.cardDoc?.cardId || 'default-card';
-      const res = await pushCardToCloud(apiBase, token, cardId, bytes, {
-        name: mgr.cardDoc?.name || 'PixoSpritz Memory Card',
-        activeAvatarId: mgr.activeAvatarId,
-        avatarCount: mgr.avatars?.size || 0,
-        saveCount: mgr.saves?.size || 0,
-      });
-      setSaveNotice(res.ok ? `Synced ${cardId}.pxa to Cloud` : res.error || 'Cloud sync failed');
-    } catch (err) {
-      setSaveNotice(err?.message || 'Cloud sync failed');
-    }
-  };
-
-  const handlePullCloudCard = async () => {
-    const token = accountSession?.token;
-    if (!token) return;
-    const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
-    const cardId = engineRef.current?.avatarBundleManager?.cardDoc?.cardId || 'default-card';
-    try {
-      const res = await pullCardFromCloud(apiBase, token, cardId);
-      if (!res.ok || !res.bytes) {
-        setSaveNotice(res.error || 'No cloud Memory Card found');
-        return;
-      }
-      await loadAvatarBytes(res.bytes, `${cardId}.pxa`);
-      setSaveNotice(`Pulled ${cardId}.pxa from Cloud`);
-    } catch (err) {
-      setSaveNotice(err?.message || 'Cloud pull failed');
-    }
-  };
-
   const returnToLauncher = useCallback(async () => {
     // Await .pxa export before tearing down the engine so avatar state carries across worlds
     const mgr = engineRef.current?.avatarBundleManager;
@@ -764,7 +449,7 @@ function App() {
     setShowSaveDrawer(false);
     setSaveSlots([]);
     setSaveNotice('');
-  }, [resetCartridge]);
+  }, [persistentAvatarBytesRef, resetCartridge, setSaveNotice, setSaveSlots]);
 
   const handlePickLocalFile = file => {
     if (!file) return;
@@ -933,7 +618,7 @@ function App() {
           onSignOutAccount={() => {
             const token = accountSession?.token;
             if (token && token !== 'local-demo-token') {
-              const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+              const apiBase = getApiBase();
               fetch(`${apiBase}/auth/logout`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${token}` },
@@ -948,63 +633,65 @@ function App() {
       )}
 
       {phase === PHASE.READY && manifestOk && (
-        <PlayingView
-          frameRef={frameRef}
-          version={pkg.version}
-          gameTitle={gameTitle}
-          activeManifest={activeManifest}
-          viewport={viewport}
-          manifestUrl={manifestUrl}
-          activePxzUrl={activePxzUrl}
-          gameFile={gameFile}
-          preValidatedArchive={preValidatedArchive}
-          isChromeless={isChromeless}
-          embedMode={embedMode}
-          standaloneMode={standaloneMode}
-          muted={muted}
-          onToggleMute={toggleMute}
-          touchPadMode={touchPadMode}
-          onToggleTouchPad={() =>
-            setTouchPadMode(v => (v === 'auto' ? true : v === true ? false : 'auto'))
-          }
-          isFullscreen={isFullscreen}
-          onToggleFullscreen={toggleFullscreen}
-          showSaveDrawer={showSaveDrawer}
-          onToggleSaveDrawer={() => {
-            setShowControls(false);
-            setShowSaveDrawer(v => {
-              const next = !v;
-              if (next) refreshSaveSlots();
-              return next;
-            });
-          }}
-          showControls={showControls}
-          onToggleControls={() => {
-            setShowSaveDrawer(false);
-            setShowControls(v => !v);
-          }}
-          saveSlots={saveSlots}
-          maxSaveSlots={maxSaveSlots}
-          activeAvatarName={activeAvatarName}
-          cardAvatars={cardAvatars}
-          activeAvatarId={activeAvatarId}
-          accountSignedIn={Boolean(
-            accountSession?.token && accountSession.token !== 'local-demo-token'
-          )}
-          saveNotice={saveNotice}
-          onSaveSlot={handleQuickSaveSlot}
-          onLoadSlot={handleLoadSaveSlot}
-          onDeleteSlot={handleDeleteSaveSlot}
-          onSelectAvatar={handleSelectAvatarSlot}
-          onTriggerAvatarPicker={() => avatarInputRef.current?.click()}
-          onExportPxa={handleExportUpdatedPxa}
-          onPushCloudCard={handlePushCloudCard}
-          onPullCloudCard={handlePullCloudCard}
-          onCloseSaveDrawer={() => setShowSaveDrawer(false)}
-          onCloseControls={() => setShowControls(false)}
-          onReturnToLauncher={returnToLauncher}
-          onEngineReady={handleEngineReady}
-        />
+        <ErrorBoundary onReset={returnToLauncher} isChromeless={isChromeless}>
+          <PlayingView
+            frameRef={frameRef}
+            version={pkg.version}
+            gameTitle={gameTitle}
+            activeManifest={activeManifest}
+            viewport={viewport}
+            manifestUrl={manifestUrl}
+            activePxzUrl={activePxzUrl}
+            gameFile={gameFile}
+            preValidatedArchive={preValidatedArchive}
+            isChromeless={isChromeless}
+            embedMode={embedMode}
+            standaloneMode={standaloneMode}
+            muted={muted}
+            onToggleMute={toggleMute}
+            touchPadMode={touchPadMode}
+            onToggleTouchPad={() =>
+              setTouchPadMode(v => (v === 'auto' ? true : v === true ? false : 'auto'))
+            }
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
+            showSaveDrawer={showSaveDrawer}
+            onToggleSaveDrawer={() => {
+              setShowControls(false);
+              setShowSaveDrawer(v => {
+                const next = !v;
+                if (next) refreshSaveSlots();
+                return next;
+              });
+            }}
+            showControls={showControls}
+            onToggleControls={() => {
+              setShowSaveDrawer(false);
+              setShowControls(v => !v);
+            }}
+            saveSlots={saveSlots}
+            maxSaveSlots={maxSaveSlots}
+            activeAvatarName={activeAvatarName}
+            cardAvatars={cardAvatars}
+            activeAvatarId={activeAvatarId}
+            accountSignedIn={Boolean(
+              accountSession?.token && accountSession.token !== 'local-demo-token'
+            )}
+            saveNotice={saveNotice}
+            onSaveSlot={handleQuickSaveSlot}
+            onLoadSlot={handleLoadSaveSlot}
+            onDeleteSlot={handleDeleteSaveSlot}
+            onSelectAvatar={handleSelectAvatarSlot}
+            onTriggerAvatarPicker={() => avatarInputRef.current?.click()}
+            onExportPxa={handleExportUpdatedPxa}
+            onPushCloudCard={handlePushCloudCard}
+            onPullCloudCard={handlePullCloudCard}
+            onCloseSaveDrawer={() => setShowSaveDrawer(false)}
+            onCloseControls={() => setShowControls(false)}
+            onReturnToLauncher={returnToLauncher}
+            onEngineReady={handleEngineReady}
+          />
+        </ErrorBoundary>
       )}
     </div>
   );

@@ -160,14 +160,14 @@ function UnifiedMapEditor({
   /** Pushes history. @param {*} newCells - New cells. @param {*} newHeights - New heights. @param {*} newAttributes - New attributes. @param {Object} [extras] - Extras. @param {Object} [options] - Options. */
   function pushHistory(newCells, newHeights, newAttributes, extras = {}, options = {}) {
     const snapshot = {
-      cells: JSON.parse(JSON.stringify(newCells)),
-      heights: JSON.parse(JSON.stringify(newHeights)),
-      attributes: JSON.parse(JSON.stringify(newAttributes)),
-      sprites: JSON.parse(JSON.stringify(extras.sprites ?? sprites)),
-      objects: JSON.parse(JSON.stringify(extras.objects ?? objects)),
-      animatedTiles: JSON.parse(JSON.stringify(extras.animatedTiles ?? animatedTiles)),
-      triggers: JSON.parse(JSON.stringify(extras.triggers ?? triggers)),
-      lights: JSON.parse(JSON.stringify(extras.lights ?? lights)),
+      cells: structuredClone(newCells),
+      heights: structuredClone(newHeights),
+      attributes: structuredClone(newAttributes),
+      sprites: structuredClone(extras.sprites ?? sprites),
+      objects: structuredClone(extras.objects ?? objects),
+      animatedTiles: structuredClone(extras.animatedTiles ?? animatedTiles),
+      triggers: structuredClone(extras.triggers ?? triggers),
+      lights: structuredClone(extras.lights ?? lights),
     };
     mapHistory.push(snapshot, options);
     setDirty(true);

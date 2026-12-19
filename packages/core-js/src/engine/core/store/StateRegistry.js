@@ -59,7 +59,7 @@ export default class StateRegistry {
       this.objects.set(def.id, def);
       const initial =
         def.defaultState && typeof def.defaultState === 'object'
-          ? JSON.parse(JSON.stringify(def.defaultState))
+          ? structuredClone(def.defaultState)
           : { active: true };
       this.objectStates.set(def.id, initial);
     }
@@ -169,7 +169,7 @@ export default class StateRegistry {
     for (const [id, state] of this.objectStates.entries()) {
       const def = this.objects.get(id);
       if (def && def.persistInSave === false) continue;
-      persistedObjects[id] = JSON.parse(JSON.stringify(state));
+      persistedObjects[id] = structuredClone(state);
     }
 
     const persistedFlags = {};
@@ -195,7 +195,7 @@ export default class StateRegistry {
     if (!snapshot || typeof snapshot !== 'object') return;
     if (snapshot.objects && typeof snapshot.objects === 'object') {
       for (const [id, state] of Object.entries(snapshot.objects)) {
-        this.objectStates.set(id, JSON.parse(JSON.stringify(state)));
+        this.objectStates.set(id, structuredClone(state));
       }
     }
     if (snapshot.flags && typeof snapshot.flags === 'object' && this.engine?.store?.set) {

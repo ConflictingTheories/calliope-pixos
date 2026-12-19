@@ -30,7 +30,12 @@
   --teal-dim: rgba(78, 205, 196, 0.15);
 
   /* Prism gradient signature */
-  --brand-gradient: linear-gradient(120deg, var(--teal-bright) 0%, var(--gold-bright) 52%, var(--ember-bright) 100%);
+  --brand-gradient: linear-gradient(
+    120deg,
+    var(--teal-bright) 0%,
+    var(--gold-bright) 52%,
+    var(--ember-bright) 100%
+  );
   --cta-gradient: linear-gradient(135deg, #ff7a45 0%, #f95738 100%);
   --cta-gradient-hover: linear-gradient(135deg, #ff8f5e 0%, #ff6b4a 100%);
 
@@ -170,9 +175,10 @@ pre code {
   align-items: center;
   gap: 10px;
   color: var(--text-primary);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.12rem;
+  letter-spacing: -0.025em;
   flex-shrink: 0;
 }
 
@@ -181,14 +187,26 @@ pre code {
 }
 
 .brand__mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, var(--teal), #38b2ac);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  background: transparent;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 10px rgba(78, 205, 196, 0.3);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 16px rgba(78, 205, 196, 0.28),
+    0 2px 12px rgba(255, 107, 61, 0.22);
+}
+
+.brand__icon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand__mark svg {
@@ -204,9 +222,9 @@ pre code {
   text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  color: var(--text-secondary);
+  background: linear-gradient(135deg, rgba(78, 205, 196, 0.16), rgba(255, 107, 61, 0.14));
+  border: 1px solid rgba(78, 205, 196, 0.34);
+  color: var(--teal-bright);
 }
 
 .nav-links {
@@ -293,30 +311,36 @@ pre code {
 }
 
 .btn-primary {
-  background: var(--teal);
-  color: #0b0d13;
-  border-color: var(--teal);
-  box-shadow: 0 4px 16px rgba(78, 205, 196, 0.22);
+  background: var(--cta-gradient);
+  color: #fffaf5;
+  border-color: rgba(255, 152, 112, 0.45);
+  box-shadow:
+    0 6px 22px rgba(255, 107, 61, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .btn-primary:hover {
-  background: var(--teal-bright);
-  border-color: var(--teal-bright);
-  color: #0b0d13;
+  background: var(--cta-gradient-hover);
+  border-color: rgba(255, 180, 145, 0.65);
+  color: #ffffff;
   transform: translateY(-1px);
+  box-shadow:
+    0 10px 28px rgba(255, 107, 61, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .btn-teal {
-  background: var(--teal);
-  color: #0b0d13;
-  border-color: var(--teal);
+  background: linear-gradient(135deg, #4ecdc4 0%, #2eb5ac 100%);
+  color: #061013;
+  border-color: rgba(110, 243, 234, 0.45);
+  box-shadow: 0 4px 16px rgba(78, 205, 196, 0.26);
 }
 
 .btn-teal:hover {
-  background: var(--teal-bright);
-  border-color: var(--teal-bright);
-  color: #0b0d13;
+  background: linear-gradient(135deg, #6ef3ea 0%, #4ecdc4 100%);
+  color: #061013;
   transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(78, 205, 196, 0.38);
 }
 
 .btn-secondary {
@@ -387,16 +411,16 @@ pre code {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--teal);
+  color: var(--ember-bright);
   margin-bottom: 10px;
 }
 
 .eyebrow--teal {
-  color: var(--teal);
+  color: var(--teal-bright);
 }
 
 .eyebrow--gold {
-  color: var(--teal);
+  color: var(--gold-bright);
 }
 
 .section-title {
@@ -676,21 +700,21 @@ pre code {
 }
 
 .badge--ember {
-  background: var(--teal-dim);
-  border-color: rgba(78, 205, 196, 0.32);
-  color: var(--teal-bright);
+  background: rgba(255, 107, 61, 0.18);
+  border-color: rgba(255, 138, 99, 0.42);
+  color: #ffb094;
 }
 
 .badge--teal {
-  background: var(--teal-dim);
-  border-color: rgba(78, 205, 196, 0.32);
+  background: rgba(78, 205, 196, 0.16);
+  border-color: rgba(78, 205, 196, 0.38);
   color: var(--teal-bright);
 }
 
 .badge--gold {
-  background: var(--teal-dim);
-  border-color: rgba(78, 205, 196, 0.32);
-  color: var(--teal-bright);
+  background: rgba(245, 185, 66, 0.16);
+  border-color: rgba(245, 185, 66, 0.38);
+  color: var(--gold-bright);
 }
 
 .tag-row {
@@ -2049,77 +2073,8 @@ pre code {
   }
 }
 
+/* ---------- Brand Pop Extras (Display & Glows) ---------- */
 
-
-/* ---------- Brand Pop Signature (Ember × Teal × Gold) ---------- */
-
-.brand {
-  font-family: var(--font-display);
-  font-size: 1.12rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-
-.brand__mark {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 9px;
-  background: transparent;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 4px 16px rgba(78, 205, 196, 0.28),
-    0 2px 12px rgba(255, 107, 61, 0.22);
-}
-
-.brand__icon {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.brand__tag {
-  background: linear-gradient(135deg, rgba(78, 205, 196, 0.16), rgba(255, 107, 61, 0.14));
-  border-color: rgba(78, 205, 196, 0.34);
-  color: var(--teal-bright);
-}
-
-/* Luminous Ember Primary CTAs (distinct from cool Teal tools & links) */
-.btn-primary {
-  background: var(--cta-gradient);
-  color: #fffaf5;
-  border-color: rgba(255, 152, 112, 0.45);
-  box-shadow:
-    0 6px 22px rgba(255, 107, 61, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-.btn-primary:hover {
-  background: var(--cta-gradient-hover);
-  border-color: rgba(255, 180, 145, 0.65);
-  color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow:
-    0 10px 28px rgba(255, 107, 61, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-
-.btn-teal {
-  background: linear-gradient(135deg, #4ecdc4 0%, #2eb5ac 100%);
-  color: #061013;
-  border-color: rgba(110, 243, 234, 0.45);
-  box-shadow: 0 4px 16px rgba(78, 205, 196, 0.26);
-}
-
-.btn-teal:hover {
-  background: linear-gradient(135deg, #6ef3ea 0%, #4ecdc4 100%);
-  color: #061013;
-  box-shadow: 0 8px 22px rgba(78, 205, 196, 0.38);
-}
-
-/* Signature Display Headlines & Prism Accent */
 .hero {
   position: relative;
   padding: 64px 0 72px;
@@ -2145,38 +2100,6 @@ pre code {
   letter-spacing: -0.03em;
 }
 
-/* Authentic Tri-Color Eyebrows & Badges */
-.eyebrow {
-  color: var(--ember-bright);
-}
-
-.eyebrow--teal {
-  color: var(--teal-bright);
-}
-
-.eyebrow--gold {
-  color: var(--gold-bright);
-}
-
-.badge--ember {
-  background: rgba(255, 107, 61, 0.18);
-  border-color: rgba(255, 138, 99, 0.42);
-  color: #ffb094;
-}
-
-.badge--gold {
-  background: rgba(245, 185, 66, 0.16);
-  border-color: rgba(245, 185, 66, 0.38);
-  color: var(--gold-bright);
-}
-
-.badge--teal {
-  background: rgba(78, 205, 196, 0.16);
-  border-color: rgba(78, 205, 196, 0.38);
-  color: var(--teal-bright);
-}
-
-/* Cartridge Stage & Showcase Luminous Prism Trim */
 .cartridge-stage,
 .showcase-frame {
   position: relative;
@@ -2228,7 +2151,6 @@ pre code {
   box-shadow: 0 4px 18px rgba(78, 205, 196, 0.18);
 }
 
-/* Tactile Card Elevation & Featured Glow */
 .catalog-card--featured {
   border-color: rgba(255, 107, 61, 0.32);
 }
@@ -2263,4 +2185,50 @@ pre code {
     radial-gradient(ellipse 55% 85% at 12% 0%, rgba(78, 205, 196, 0.12), transparent 65%),
     radial-gradient(ellipse 50% 80% at 88% 0%, rgba(255, 107, 61, 0.1), transparent 65%),
     linear-gradient(180deg, rgba(18, 23, 38, 0.78), transparent);
+}
+
+/* ---------- Portal Modal Dialog (Unified with @pixospritz/tokens) ---------- */
+
+.portal-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--px-bg-overlay, rgba(6, 6, 12, 0.78));
+  backdrop-filter: blur(3px);
+}
+
+.portal-dialog-card {
+  width: min(100%, 440px);
+  padding: 20px;
+  border-radius: var(--px-radius-lg, 12px);
+  background: var(--px-bg-elevated, #151520);
+  border: 1px solid var(--px-border-default, rgba(255, 255, 255, 0.14));
+  color: var(--px-text-primary, #f0f0f5);
+  box-shadow: var(--px-shadow-lg, 0 20px 56px rgba(0, 0, 0, 0.6));
+}
+
+.portal-dialog-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.portal-dialog-message {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--px-text-secondary, #a0a0b0);
+}
+
+.portal-dialog-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+}
+
+.portal-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

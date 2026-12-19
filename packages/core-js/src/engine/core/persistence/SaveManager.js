@@ -830,8 +830,12 @@ export default class SaveManager {
         return null;
       }
       const newId = String(this.generateSaveId());
+      const clonedParent =
+        typeof globalThis.structuredClone === 'function'
+          ? globalThis.structuredClone(parentData)
+          : JSON.parse(JSON.stringify(parentData));
       const forkedData = {
-        ...JSON.parse(JSON.stringify(parentData)),
+        ...clonedParent,
         slotId: newId,
         slotName: name || `${parentData.slotName} (${branchName})`,
         timestamp: new Date().toISOString(),
@@ -1046,7 +1050,10 @@ export default class SaveManager {
         sourceSave.party.unitDatabase &&
         typeof this.engine?.unitDatabase?.deserialize === 'function'
       ) {
-        const cloned = JSON.parse(JSON.stringify(sourceSave.party.unitDatabase));
+        const cloned =
+          typeof globalThis.structuredClone === 'function'
+            ? globalThis.structuredClone(sourceSave.party.unitDatabase)
+            : JSON.parse(JSON.stringify(sourceSave.party.unitDatabase));
         if (typeof options.levelCap === 'number' && Array.isArray(cloned.party)) {
           for (const u of cloned.party) {
             if (u.level > options.levelCap) u.level = options.levelCap;
@@ -1077,6 +1084,72 @@ export default class SaveManager {
     });
 
     return { ok: true, importedFlags, importedParty, sourceGameId, slotId: slotKey };
+  }
+
+  /**
+   * Uploads a local save slot to the PixoSpritz Ecosystem Cloud Save API.
+   * @param {number|string} slotId
+   * @param {{ apiBase?: string, token: string, fetchImpl?: Function }} options
+   * @returns {Promise<{ ok: boolean, save?: object, error?: string }>}
+   */
+  async syncSlotToCloud(slotId, { apiBase = '/api', token, fetchImpl = globalThis.fetch } = {}) {
+    if (!token) return { ok: false, error: 'Authentication token required.' };
+    const gameId = this._getGameId();
+    const slotKey = String(slotId);
+    const db = this.engine.database || this.engine.db;
+    let saveData =
+      this.engine.avatarBundleManager?.getSave?.(this._getUniverseId(), gameId, slotKey) || null;
+    if (!saveData && db?.db?.saves) {
+      const entries = await db.db.saves.where('slotId').anyOf(slotId, slotKey).sortBy('timestamp');
+      const scoped = entries.filter(e => (e.gameId || 'default') === gameId);
+      if (scoped.length > 0) saveData = scoped[scoped.length - 1].data;
+    }
+    if (!saveData) return { ok: false, error: `No local save found in slot ${slotKey}.` };
+    const res = await fetchImpl(
+      `${apiBase.replace(/\/+$/, '')}/saves/${encodeURIComponent(gameId)}/${encodeURIComponent(slotKey)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ data: saveData }),
+      }
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok)
+      return { ok: false, error: json.error || `Cloud save sync failed (${res.status})` };
+    return { ok: true, save: json.save };
+  }
+
+  /**
+   * Pulls a cloud save slot from the PixoSpritz Ecosystem API into local IndexedDB.
+   * @param {number|string} slotId
+   * @param {{ apiBase?: string, token: string, fetchImpl?: Function }} options
+   * @returns {Promise<{ ok: boolean, save?: object, error?: string }>}
+   */
+  async pullSlotFromCloud(slotId, { apiBase = '/api', token, fetchImpl = globalThis.fetch } = {}) {
+    if (!token) return { ok: false, error: 'Authentication token required.' };
+    const gameId = this._getGameId();
+    const slotKey = String(slotId);
+    const res = await fetchImpl(
+      `${apiBase.replace(/\/+$/, '')}/saves/${encodeURIComponent(gameId)}/${encodeURIComponent(slotKey)}`,
+      { method: 'GET', headers: { Authorization: `Bearer ${token}` } }
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.save?.data) {
+      return { ok: false, error: json.error || `Cloud save pull failed (${res.status})` };
+    }
+    const saveData = json.save.data;
+    const db = this.engine.database || this.engine.db;
+    if (db?.db?.saves) {
+      await db.dbAdd('saves', {
+        cardId: this.engine.avatarBundleManager?.cardDoc?.cardId || 'default-card',
+        slotId: slotKey,
+        gameId,
+        timestamp: Date.now(),
+        data: saveData,
+      });
+    }
+    await this.reconcileMetadataFromDb();
+    return { ok: true, save: saveData };
   }
 
   /**

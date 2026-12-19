@@ -155,7 +155,7 @@ export class StateStore {
   }
 
   /**
-   * Stores a player's latest position within a zone.
+   * Stores a player's latest position within a zone without full-zone deep cloning.
    * @param {string} zoneId
    * @param {string} playerId
    * @param {object} position
@@ -163,9 +163,14 @@ export class StateStore {
    */
   async savePlayerPosition(zoneId, playerId, position) {
     const k = this.key('zone-players', zoneId);
-    const players = this._readJson(k) || {};
-    players[playerId] = position;
-    this._writeJson(k, players, this.zoneTtl);
+    const expiresAt = this.memoryTtls.get(k);
+    let players = this.memoryStore.get(k);
+    if (!players || (expiresAt && Date.now() > expiresAt)) {
+      players = {};
+      this.memoryStore.set(k, players);
+    }
+    players[playerId] = { ...position };
+    this.memoryTtls.set(k, Date.now() + this.zoneTtl * 1000);
     return true;
   }
 
@@ -186,10 +191,10 @@ export class StateStore {
    */
   async removePlayerFromZone(zoneId, playerId) {
     const k = this.key('zone-players', zoneId);
-    const players = this._readJson(k);
+    const players = this.memoryStore.get(k);
     if (players && players[playerId]) {
       delete players[playerId];
-      this._writeJson(k, players, this.zoneTtl);
+      this.memoryTtls.set(k, Date.now() + this.zoneTtl * 1000);
     }
     return true;
   }

@@ -270,4 +270,54 @@ describe('Server Audit Hardening — Auth Lifecycle, Cloud Saves, Validation & T
       true
     );
   });
+
+  it('EcosystemStore pruneExpiredRecords evicts expired tokens and old expired orders only', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pixos-prune-'));
+    tempDirs.push(tmpDir);
+    const dbPath = path.join(tmpDir, 'eco.sqlite');
+    const store = new EcosystemStore({ filePath: dbPath });
+    try {
+      const user = await store.registerUserAsync({
+        email: 'prune@example.com',
+        password: 'password123',
+        displayName: 'Prune User',
+      });
+      expect(
+        await store.authenticateUserAsync({ email: 'prune@example.com', password: 'password123' })
+      ).toMatchObject({ id: user.id });
+
+      const now = Date.now();
+      store.downloadTokens.set('tok-expired', {
+        token: 'tok-expired',
+        orderId: 'o1',
+        revoked: false,
+        expiresAt: new Date(now - 5000).toISOString(),
+      });
+      store.downloadTokens.set('tok-active', {
+        token: 'tok-active',
+        orderId: 'o2',
+        revoked: false,
+        expiresAt: new Date(now + 60_000).toISOString(),
+      });
+      store.orders.set('ord-old-expired', {
+        id: 'ord-old-expired',
+        status: 'expired',
+        expiredAt: new Date(now - 45 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      store.orders.set('ord-recent-expired', {
+        id: 'ord-recent-expired',
+        status: 'expired',
+        expiredAt: new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+
+      const res = store.pruneExpiredRecords({ nowMs: now, orderRetentionDays: 30 });
+      expect(res).toEqual({ prunedTokens: 1, prunedOrders: 1 });
+      expect(store.downloadTokens.has('tok-expired')).toBe(false);
+      expect(store.downloadTokens.has('tok-active')).toBe(true);
+      expect(store.orders.has('ord-old-expired')).toBe(false);
+      expect(store.orders.has('ord-recent-expired')).toBe(true);
+    } finally {
+      store.close();
+    }
+  });
 });

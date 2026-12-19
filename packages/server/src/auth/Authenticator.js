@@ -64,6 +64,10 @@ export class Authenticator {
       return { authenticated: false, error: result.error };
     }
 
+    if (this.tokenStore.isUserTokenRevoked(result.payload.userId, result.payload.iat)) {
+      return { authenticated: false, error: 'Token has been revoked' };
+    }
+
     return {
       authenticated: true,
       isGuest: false,
@@ -93,6 +97,14 @@ export class Authenticator {
    */
   revokeToken(token) {
     this.tokenStore.revoke(token);
+  }
+
+  /**
+   * Revoke all previously issued tokens for a user (e.g. after password change).
+   * @param {string} userId
+   */
+  revokeUserTokens(userId) {
+    this.tokenStore.revokeAllForUser(userId);
   }
 
   /**

@@ -26,134 +26,23 @@ import {
   Play,
   Settings,
 } from 'lucide-react';
-import { Button, Input, InputNumber, SelectPicker, Tabs } from '@pixospritz/ui';
+import { Button, InputNumber, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
 import './sprite-editor.css';
 
-const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
-/**
- * Gets anim frames.
- * @param {*} anim - Anim.
- * @param {string} dir - Dir.
- * @returns {Array<any>}
- */
-const getAnimFrames = (anim, dir) => {
-  if (!anim || !anim.frames) return [];
-  if (Array.isArray(anim.frames)) return anim.frames;
-  if (dir && Array.isArray(anim.frames[dir])) return anim.frames[dir];
-  const firstArr = Object.values(anim.frames).find(Array.isArray);
-  return firstArr || [];
-};
-
-const DIRECTION_LABEL = {
-  S: 'South',
-  SW: 'South-West',
-  W: 'West',
-  NW: 'North-West',
-  N: 'North',
-  NE: 'North-East',
-  E: 'East',
-  SE: 'South-East',
-};
-
-/**
- * Clamps int.
- * @param {*} value - Value.
- * @param {number} min - Min.
- * @param {number} max - Max.
- * @returns {number}
- */
-const clampInt = (value, min, max) => {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return min;
-  return Math.max(min, Math.min(max, Math.trunc(n)));
-};
-
-/**
- * Paints checker.
- * @param {CanvasRenderingContext2D} ctx - Ctx.
- * @param {number} w - W.
- * @param {number} h - H.
- * @param {number} [cell] - Cell.
- */
-function paintChecker(ctx, w, h, cell = 8) {
-  for (let y = 0; y < h; y += cell) {
-    for (let x = 0; x < w; x += cell) {
-      ctx.fillStyle = (x / cell + y / cell) % 2 === 0 ? '#1b1f2a' : '#232a38';
-      ctx.fillRect(x, y, cell, cell);
-    }
-  }
-}
-
-/**
- * Draw a single cropped frame (and optional onion-skin previous frame) into a canvas.
- * @param {HTMLCanvasElement} canvas - Canvas.
- * @param {*} image - Image.
- * @param {number} frame - Frame.
- * @param {*} tile - Tile.
- * @param {number} boxScale - Box scale.
- * @param {*} anchor - Anchor.
- * @param {*} [onionFrame] - Onion frame.
- */
-function drawFramePreview(canvas, image, frame, tile, boxScale, anchor, onionFrame = null) {
-  if (!canvas) return;
-  const size = canvas.width;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, size, size);
-  paintChecker(ctx, size, size, 10);
-  if (!image || !frame || !tile) return;
-  const [tw, th] = tile;
-
-  const available = size * 0.82 * (boxScale || 1);
-  const fit = Math.min(available / tw, available / th);
-  const dw = tw * fit;
-  const dh = th * fit;
-  const maxShiftX = (size - dw) / 2;
-  const maxShiftY = (size - dh) / 2;
-  const shiftX = Math.max(-maxShiftX, Math.min(maxShiftX, (anchor?.[0] || 0) * fit));
-  const shiftY = Math.max(-maxShiftY, Math.min(maxShiftY, (anchor?.[1] || 0) * fit));
-  const ox = (size - dw) / 2 + shiftX;
-  const oy = (size - dh) / 2 + shiftY;
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.beginPath();
-  ctx.moveTo(size * 0.12, size * 0.86);
-  ctx.lineTo(size * 0.88, size * 0.86);
-  ctx.stroke();
-
-  const paintOne = (f, alpha) => {
-    const fx = Array.isArray(f) ? f[0] : f?.x;
-    const fy = Array.isArray(f) ? f[1] : f?.y;
-    if (!Number.isFinite(fx) || !Number.isFinite(fy)) return;
-    const srcX = Math.max(0, Math.min(image.naturalWidth - 1, Math.floor(fx)));
-    const srcY = Math.max(0, Math.min(image.naturalHeight - 1, Math.floor(fy)));
-    const srcW = Math.max(1, Math.min(tw, image.naturalWidth - srcX));
-    const srcH = Math.max(1, Math.min(th, image.naturalHeight - srcY));
-    const aspect = srcW / srcH;
-    const drawW = aspect >= dw / dh ? dw : dh * aspect;
-    const drawH = aspect >= dw / dh ? dw / aspect : dh;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(
-      image,
-      srcX,
-      srcY,
-      srcW,
-      srcH,
-      ox + (dw - drawW) / 2,
-      oy + (dh - drawH) / 2,
-      drawW,
-      drawH
-    );
-    ctx.restore();
-  };
-
-  if (onionFrame) paintOne(onionFrame, 0.28);
-  paintOne(frame, 1);
-}
+import {
+  DIRECTIONS,
+  DIRECTION_LABEL,
+  clampInt,
+  drawFramePreview,
+  getAnimFrames,
+} from './spritePreviewUtils.js';
+import { FrameThumb } from './FrameThumb.jsx';
+import { SpriteAnimationsTab } from './SpriteAnimationsTab.jsx';
+import { SpriteStatesTab } from './SpriteStatesTab.jsx';
+import { SpriteSettingsTab } from './SpriteSettingsTab.jsx';
 
 /**
  * @param {{ content: string, onSave: Function, resolveSpriteImage: Function, listPackageImages: Function, [key: string]: any }} props - Component props.
@@ -272,7 +161,7 @@ export default function SpriteEditor({
       });
       spriteDataRef.current = data;
       setSpriteData(data);
-      historyRef.current = [JSON.parse(JSON.stringify(data))];
+      historyRef.current = [structuredClone(data)];
       historyIndexRef.current = 0;
       setHistoryIndex(0);
       setHistoryLength(1);
@@ -322,7 +211,7 @@ export default function SpriteEditor({
     const next = updater(current);
     if (!next) return;
     const trimmed = historyRef.current.slice(0, historyIndexRef.current + 1);
-    trimmed.push(JSON.parse(JSON.stringify(next)));
+    trimmed.push(structuredClone(next));
     if (trimmed.length > 100) trimmed.shift();
     historyRef.current = trimmed;
     historyIndexRef.current = trimmed.length - 1;
@@ -336,7 +225,7 @@ export default function SpriteEditor({
   const undo = useCallback(() => {
     if (historyIndexRef.current <= 0) return false;
     historyIndexRef.current -= 1;
-    const snap = JSON.parse(JSON.stringify(historyRef.current[historyIndexRef.current]));
+    const snap = structuredClone(historyRef.current[historyIndexRef.current]);
     spriteDataRef.current = snap;
     setSpriteData(snap);
     setHistoryIndex(historyIndexRef.current);
@@ -347,7 +236,7 @@ export default function SpriteEditor({
   const redo = useCallback(() => {
     if (historyIndexRef.current >= historyRef.current.length - 1) return false;
     historyIndexRef.current += 1;
-    const snap = JSON.parse(JSON.stringify(historyRef.current[historyIndexRef.current]));
+    const snap = structuredClone(historyRef.current[historyIndexRef.current]);
     spriteDataRef.current = snap;
     setSpriteData(snap);
     setHistoryIndex(historyIndexRef.current);
@@ -1123,631 +1012,39 @@ export default function SpriteEditor({
             )}
 
             {tab === 'animations' && (
-              <section aria-label="Animations">
-                <div className="sprite-editor__row">
-                  <SelectPicker
-                    data={[
-                      { label: 'Directional frames (default)', value: '' },
-                      ...Object.keys(spriteData.animations || {}).map(name => ({
-                        label: name,
-                        value: name,
-                      })),
-                    ]}
-                    value={selectedAnimation}
-                    cleanable={false}
-                    onChange={value => {
-                      setSelectedAnimation(value ?? '');
-                      setSelectedFrame(0);
-                      setIsPlaying(false);
-                    }}
-                    block
-                  />
-                  <Button size="sm" onClick={addAnimation}>
-                    New animation
-                  </Button>
-                </div>
-                {selectedAnimation && spriteData.animations?.[selectedAnimation] ? (
-                  <div className="sprite-editor__anim-fields">
-                    <label>
-                      <span>Frame order</span>
-                      <Input
-                        value={getAnimFrames(
-                          spriteData.animations[selectedAnimation],
-                          selectedDirection
-                        ).join(', ')}
-                        onChange={e => {
-                          const frames = e.target.value
-                            .split(',')
-                            .map(item => Number(item.trim()))
-                            .filter(Number.isInteger);
-                          updateAnimationFrames(selectedAnimation, frames);
-                          setSelectedFrame(0);
-                        }}
-                        placeholder="0, 1, 2"
-                      />
-                    </label>
-                    <label>
-                      <span>Speed (fps)</span>
-                      <InputNumber
-                        min={0}
-                        step={1}
-                        value={spriteData.animations[selectedAnimation].speed || 5}
-                        onChange={speed => updateAnimation(selectedAnimation, { speed })}
-                      />
-                    </label>
-                    <label className="sprite-editor__inline-check">
-                      <input
-                        type="checkbox"
-                        checked={spriteData.animations[selectedAnimation].loop !== false}
-                        onChange={event =>
-                          updateAnimation(selectedAnimation, { loop: event.target.checked })
-                        }
-                      />
-                      Loop
-                    </label>
-                    <div className="sprite-editor__frame-actions">
-                      {frameList.map((_, fIdx) => (
-                        <Button
-                          key={fIdx}
-                          size="sm"
-                          appearance="ghost"
-                          onClick={() => {
-                            const cur = getAnimFrames(
-                              spriteData.animations[selectedAnimation],
-                              selectedDirection
-                            );
-                            updateAnimationFrames(selectedAnimation, [...cur, fIdx]);
-                          }}
-                        >
-                          + #{fIdx + 1}
-                        </Button>
-                      ))}
-                      <Button size="sm" appearance="primary" color="red" onClick={removeAnimation}>
-                        Remove animation
-                      </Button>
-                    </div>
-                    {getAnimFrames(spriteData.animations[selectedAnimation], selectedDirection)
-                      .length > 0 && (
-                      <div
-                        className="ps-sprite-editor__chip-list"
-                        aria-label="Animation sequence reorder"
-                      >
-                        {getAnimFrames(
-                          spriteData.animations[selectedAnimation],
-                          selectedDirection
-                        ).map((fIdx, seqIdx, arr) => (
-                          <span key={`${seqIdx}-${fIdx}`} className="ps-sprite-editor__chip">
-                            <span>#{fIdx + 1}</span>
-                            <button
-                              type="button"
-                              aria-label={`Move step ${seqIdx + 1} left`}
-                              disabled={seqIdx === 0}
-                              onClick={() => {
-                                const next = [...arr];
-                                [next[seqIdx - 1], next[seqIdx]] = [next[seqIdx], next[seqIdx - 1]];
-                                updateAnimationFrames(selectedAnimation, next);
-                              }}
-                              className="ps-sprite-editor__chip-btn"
-                            >
-                              ◀
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Move step ${seqIdx + 1} right`}
-                              disabled={seqIdx === arr.length - 1}
-                              onClick={() => {
-                                const next = [...arr];
-                                [next[seqIdx], next[seqIdx + 1]] = [next[seqIdx + 1], next[seqIdx]];
-                                updateAnimationFrames(selectedAnimation, next);
-                              }}
-                              className="ps-sprite-editor__chip-btn"
-                            >
-                              ▶
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Remove step ${seqIdx + 1}`}
-                              onClick={() => {
-                                const next = arr.filter((_, i) => i !== seqIdx);
-                                updateAnimationFrames(selectedAnimation, next);
-                              }}
-                              className="ps-sprite-editor__chip-btn"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="sprite-editor__empty">
-                    Pick an animation or create one from the current direction&apos;s frames.
-                  </p>
-                )}
-              </section>
+              <SpriteAnimationsTab
+                spriteData={spriteData}
+                selectedAnimation={selectedAnimation}
+                setSelectedAnimation={setSelectedAnimation}
+                selectedDirection={selectedDirection}
+                frameList={frameList}
+                addAnimation={addAnimation}
+                removeAnimation={removeAnimation}
+                updateAnimation={updateAnimation}
+                updateAnimationFrames={updateAnimationFrames}
+                setSelectedFrame={setSelectedFrame}
+                setIsPlaying={setIsPlaying}
+              />
             )}
 
             {tab === 'states' && (
-              <section aria-label="Interaction states">
-                {(spriteData.states || []).length === 0 ? (
-                  <p className="sprite-editor__empty">This sprite has no interaction states.</p>
-                ) : (
-                  <>
-                    <SelectPicker
-                      aria-label="Choose interaction state"
-                      data={(spriteData.states || []).map((state, index) => ({
-                        label: state.name || `State ${index + 1}`,
-                        value: index,
-                      }))}
-                      value={selectedStateIndex}
-                      cleanable={false}
-                      onChange={setSelectedStateIndex}
-                      block
-                    />
-                    {spriteData.states[selectedStateIndex] && (
-                      <div className="sprite-editor__state-fields">
-                        <label>
-                          <span>Name</span>
-                          <Input
-                            value={spriteData.states[selectedStateIndex].name || ''}
-                            onChange={e => {
-                              const states = [...spriteData.states];
-                              states[selectedStateIndex] = {
-                                ...states[selectedStateIndex],
-                                name: e.target.value,
-                              };
-                              mut(current => ({ ...current, states }));
-                            }}
-                          />
-                        </label>
-                        <label>
-                          <span>Next state</span>
-                          <Input
-                            value={spriteData.states[selectedStateIndex].next || ''}
-                            onChange={e => {
-                              const states = [...spriteData.states];
-                              states[selectedStateIndex] = {
-                                ...states[selectedStateIndex],
-                                next: e.target.value,
-                              };
-                              mut(current => ({ ...current, states }));
-                            }}
-                          />
-                        </label>
-                        <div className="sprite-editor__row">
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              const states = [...spriteData.states];
-                              states[selectedStateIndex] = {
-                                ...states[selectedStateIndex],
-                                actions: [
-                                  ...(states[selectedStateIndex].actions || []),
-                                  { type: 'dialogue', dialogue: '' },
-                                ],
-                              };
-                              mut(current => ({ ...current, states }));
-                            }}
-                          >
-                            + Dialogue
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              const states = [...spriteData.states];
-                              states[selectedStateIndex] = {
-                                ...states[selectedStateIndex],
-                                actions: [
-                                  ...(states[selectedStateIndex].actions || []),
-                                  { type: 'animate', animate: [] },
-                                ],
-                              };
-                              mut(current => ({ ...current, states }));
-                            }}
-                          >
-                            + Animation
-                          </Button>
-                          <Button
-                            size="sm"
-                            appearance="primary"
-                            color="red"
-                            onClick={() => {
-                              const states = spriteData.states.filter(
-                                (_, i) => i !== selectedStateIndex
-                              );
-                              mut(current => ({ ...current, states }));
-                              setSelectedStateIndex(Math.max(0, selectedStateIndex - 1));
-                            }}
-                          >
-                            Remove state
-                          </Button>
-                        </div>
-                        {(spriteData.states[selectedStateIndex].actions || []).map(
-                          (action, actionIndex) => (
-                            <div className="sprite-editor__action" key={actionIndex}>
-                              <SelectPicker
-                                data={[
-                                  { label: 'Dialogue', value: 'dialogue' },
-                                  { label: 'Animation', value: 'animate' },
-                                  ...(action.type && !['dialogue', 'animate'].includes(action.type)
-                                    ? [{ label: `${action.type} (custom)`, value: action.type }]
-                                    : []),
-                                ]}
-                                value={action.type || ''}
-                                cleanable={false}
-                                onChange={value => {
-                                  const states = [...spriteData.states];
-                                  const actions = [...(states[selectedStateIndex].actions || [])];
-                                  actions[actionIndex] = { ...actions[actionIndex], type: value };
-                                  states[selectedStateIndex] = {
-                                    ...states[selectedStateIndex],
-                                    actions,
-                                  };
-                                  mut(current => ({ ...current, states }));
-                                }}
-                                block
-                              />
-                              {Object.entries(action)
-                                .filter(([key]) => key !== 'type')
-                                .map(([key, value]) => (
-                                  <label key={key}>
-                                    <span>{key}</span>
-                                    <Input
-                                      value={
-                                        typeof value === 'string' ? value : JSON.stringify(value)
-                                      }
-                                      onChange={e => {
-                                        const next = e.target.value;
-                                        let parsed = next;
-                                        if (typeof value !== 'string') {
-                                          try {
-                                            parsed = JSON.parse(next);
-                                          } catch {
-                                            parsed = next;
-                                          }
-                                        }
-                                        const states = [...spriteData.states];
-                                        const actions = [
-                                          ...(states[selectedStateIndex].actions || []),
-                                        ];
-                                        actions[actionIndex] = {
-                                          ...actions[actionIndex],
-                                          [key]: parsed,
-                                        };
-                                        states[selectedStateIndex] = {
-                                          ...states[selectedStateIndex],
-                                          actions,
-                                        };
-                                        mut(current => ({ ...current, states }));
-                                      }}
-                                    />
-                                  </label>
-                                ))}
-                              <Button
-                                size="sm"
-                                appearance="ghost"
-                                onClick={() => {
-                                  const states = [...spriteData.states];
-                                  states[selectedStateIndex] = {
-                                    ...states[selectedStateIndex],
-                                    actions: states[selectedStateIndex].actions.filter(
-                                      (_, i) => i !== actionIndex
-                                    ),
-                                  };
-                                  mut(current => ({ ...current, states }));
-                                }}
-                              >
-                                Remove action
-                              </Button>
-                            </div>
-                          )
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const states = [
-                      ...(spriteData.states || []),
-                      { name: 'new-state', next: '', actions: [] },
-                    ];
-                    mut(current => ({ ...current, states }));
-                    setSelectedStateIndex(states.length - 1);
-                  }}
-                >
-                  Add state
-                </Button>
-              </section>
+              <SpriteStatesTab
+                spriteData={spriteData}
+                selectedStateIndex={selectedStateIndex}
+                setSelectedStateIndex={setSelectedStateIndex}
+                mut={mut}
+              />
             )}
 
             {tab === 'sprite' && (
-              <section aria-label="Sprite properties" className="sprite-editor__props">
-                <div className="sprite-editor__props-grid">
-                  <label>
-                    <span>Type</span>
-                    <Input
-                      value={spriteData.type || ''}
-                      onChange={e => updateSpriteProperty('type', e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>Source sheet</span>
-                    <Input
-                      value={spriteData.src || ''}
-                      onChange={e => updateSpriteProperty('src', e.target.value)}
-                    />
-                  </label>
-                  {packageImages.length > 0 && (
-                    <label>
-                      <span>Pick sheet image</span>
-                      <select
-                        className="ps-input"
-                        value={spriteData.src || ''}
-                        onChange={e => updateSpriteProperty('src', e.target.value)}
-                      >
-                        <option value="">— Choose image —</option>
-                        {packageImages.map(imgPath => (
-                          <option key={imgPath} value={imgPath}>
-                            {imgPath}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <label>
-                    <span>State</span>
-                    <Input
-                      value={spriteData.state || ''}
-                      onChange={e => updateSpriteProperty('state', e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>Gender</span>
-                    <Input
-                      value={spriteData.gender || ''}
-                      onChange={e => updateSpriteProperty('gender', e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>Sheet width (px)</span>
-                    <InputNumber
-                      value={sheet[0]}
-                      onChange={value =>
-                        updateSpriteProperty('sheetSize', [
-                          value,
-                          spriteData.sheetSize?.[1] || sheet[1],
-                        ])
-                      }
-                    />
-                  </label>
-                  <label>
-                    <span>Sheet height (px)</span>
-                    <InputNumber
-                      value={sheet[1]}
-                      onChange={value =>
-                        updateSpriteProperty('sheetSize', [
-                          spriteData.sheetSize?.[0] || sheet[0],
-                          value,
-                        ])
-                      }
-                    />
-                  </label>
-                  <label>
-                    <span>Cell width (px)</span>
-                    <InputNumber
-                      min={1}
-                      value={tile[0]}
-                      onChange={value =>
-                        updateSpriteProperty('tileSize', [
-                          value,
-                          spriteData.tileSize?.[1] || tile[1],
-                        ])
-                      }
-                    />
-                  </label>
-                  <label>
-                    <span>Cell height (px)</span>
-                    <InputNumber
-                      min={1}
-                      value={tile[1]}
-                      onChange={value =>
-                        updateSpriteProperty('tileSize', [
-                          spriteData.tileSize?.[0] || tile[0],
-                          value,
-                        ])
-                      }
-                    />
-                  </label>
-                </div>
-
-                <div
-                  className="sprite-editor__row ps-sprite-editor__wrap-sm"
-                  aria-label="2.5HD Sprite Size Presets"
-                >
-                  <span className="ps-sprite-editor__sublabel">2.5HD Presets:</span>
-                  {[
-                    [48, 64, '48×64 Compact'],
-                    [64, 96, '64×96 Compact 2.5HD'],
-                    [96, 128, '96×128 2.5HD'],
-                    [128, 160, '128×160 Boss HD'],
-                  ].map(([pw, ph, label]) => (
-                    <Button
-                      key={label}
-                      size="xs"
-                      appearance={tile[0] === pw && tile[1] === ph ? 'primary' : 'ghost'}
-                      onClick={() => updateSpriteProperty('tileSize', [pw, ph])}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                  <label className="ps-sprite-editor__check-inline">
-                    <span>World scale</span>
-                    <InputNumber
-                      min={0.1}
-                      max={4}
-                      step={0.1}
-                      value={spriteData.worldScale ?? 1}
-                      onChange={value => updateSpriteProperty('worldScale', Number(value) || 1)}
-                    />
-                  </label>
-                </div>
-
-                <h4 className="sprite-editor__section-title">
-                  Draw offset · {selectedDirection} (X, Y, Z-up)
-                </h4>
-                <div className="sprite-editor__offsets">
-                  {['X', 'Y', 'Z'].map((axis, index) => (
-                    <label key={`draw-${axis}`}>
-                      <span>{axis}</span>
-                      <InputNumber
-                        step={0.05}
-                        value={spriteData.drawOffset?.[selectedDirection]?.[index] || 0}
-                        onChange={value => {
-                          const offsets = { ...(spriteData.drawOffset || {}) };
-                          const current = [...(offsets[selectedDirection] || [0, 0, 0])];
-                          current[index] = value;
-                          offsets[selectedDirection] = current;
-                          updateSpriteProperty('drawOffset', offsets);
-                        }}
-                      />
-                    </label>
-                  ))}
-                </div>
-
-                <h4 className="sprite-editor__section-title">Hotspot offset (X, Y, Z-up)</h4>
-                <div className="sprite-editor__offsets">
-                  {['X', 'Y', 'Z'].map((axis, index) => (
-                    <label key={`hot-${axis}`}>
-                      <span>{axis}</span>
-                      <InputNumber
-                        step={0.05}
-                        value={spriteData.hotspotOffset?.[index] || 0}
-                        onChange={value => {
-                          const offset = [...(spriteData.hotspotOffset || [0, 0, 0])];
-                          offset[index] = value;
-                          updateSpriteProperty('hotspotOffset', offset);
-                        }}
-                      />
-                    </label>
-                  ))}
-                </div>
-
-                <h4 className="sprite-editor__section-title">Rendering &amp; Interaction</h4>
-                <div className="sprite-editor__props-grid">
-                  <label>
-                    <span>Portrait source</span>
-                    <Input
-                      value={spriteData.portraitSrc || ''}
-                      onChange={e =>
-                        updateSpriteProperty('portraitSrc', e.target.value || undefined)
-                      }
-                      placeholder="e.g. portraits/hero.png"
-                    />
-                  </label>
-                  {packageImages.length > 0 && (
-                    <label>
-                      <span>Pick portrait image</span>
-                      <select
-                        className="ps-input"
-                        value={spriteData.portraitSrc || ''}
-                        onChange={e =>
-                          updateSpriteProperty('portraitSrc', e.target.value || undefined)
-                        }
-                      >
-                        <option value="">— None —</option>
-                        {packageImages.map(imgPath => (
-                          <option key={imgPath} value={imgPath}>
-                            {imgPath}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <label>
-                    <span>Layer order</span>
-                    <InputNumber
-                      step={1}
-                      value={spriteData.layerOrder ?? 0}
-                      onChange={value => updateSpriteProperty('layerOrder', Number(value) || 0)}
-                    />
-                  </label>
-                  <label>
-                    <span>Normal map (2.5D HD)</span>
-                    <Input
-                      value={spriteData.normalMapSrc || ''}
-                      onChange={e =>
-                        updateSpriteProperty('normalMapSrc', e.target.value || undefined)
-                      }
-                      placeholder="e.g. sprites/hero_n.png"
-                    />
-                  </label>
-                  <label>
-                    <span>Normal strength</span>
-                    <InputNumber
-                      min={0}
-                      max={2}
-                      step={0.1}
-                      value={spriteData.normalStrength ?? 1}
-                      onChange={value => updateSpriteProperty('normalStrength', Number(value) || 0)}
-                    />
-                  </label>
-                  <label>
-                    <span>Emissive map (glow)</span>
-                    <Input
-                      value={spriteData.emissiveMapSrc || ''}
-                      onChange={e =>
-                        updateSpriteProperty('emissiveMapSrc', e.target.value || undefined)
-                      }
-                      placeholder="e.g. sprites/hero_e.png"
-                    />
-                  </label>
-                  <label>
-                    <span>Emissive strength</span>
-                    <InputNumber
-                      min={0}
-                      max={4}
-                      step={0.1}
-                      value={spriteData.emissiveStrength ?? 1}
-                      onChange={value =>
-                        updateSpriteProperty('emissiveStrength', Number(value) || 0)
-                      }
-                    />
-                  </label>
-                  <label>
-                    <span>GPU wind sway weight</span>
-                    <InputNumber
-                      min={0}
-                      max={2}
-                      step={0.05}
-                      value={spriteData.swayWeight ?? 0}
-                      onChange={value => updateSpriteProperty('swayWeight', Number(value) || 0)}
-                    />
-                  </label>
-                </div>
-                <div className="sprite-editor__row ps-sprite-editor__wrap-md">
-                  {[
-                    ['castShadow', 'Cast shadow', true],
-                    ['receiveShadow', 'Receive shadow', true],
-                    ['billboard', 'Billboard', true],
-                    ['blocking', 'Blocking', false],
-                    ['walkable', 'Walkable', false],
-                    ['interactable', 'Interactable', true],
-                    ['enableSpeech', 'Speech bubble', false],
-                  ].map(([key, label, def]) => (
-                    <label key={key} className="sprite-editor__inline-check">
-                      <input
-                        type="checkbox"
-                        checked={spriteData[key] !== undefined ? Boolean(spriteData[key]) : def}
-                        onChange={e => updateSpriteProperty(key, e.target.checked)}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </section>
+              <SpriteSettingsTab
+                spriteData={spriteData}
+                packageImages={packageImages}
+                sheet={sheet}
+                selectedDirection={selectedDirection}
+                tile={tile}
+                updateSpriteProperty={updateSpriteProperty}
+              />
             )}
           </div>
         </div>
@@ -1933,38 +1230,6 @@ export default function SpriteEditor({
   );
 }
 
-/**
- * A tiny cropped thumbnail of a frame for the frame strip.
- * @param {{ image: Record<string, any>, frame: any, tile: any }} props - Component props.
- * @returns {JSX.Element}
- */
-function FrameThumb({ image, frame, tile }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const size = 40;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, size, size);
-    paintChecker(ctx, size, size, 6);
-    if (!image || !frame || !tile) return;
-    const [tw, th] = tile;
-    const rawX = Array.isArray(frame) ? frame[0] : frame?.x;
-    const rawY = Array.isArray(frame) ? frame[1] : frame?.y;
-    if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return;
-    const fit = Math.min(size / tw, size / th);
-    const dw = tw * fit;
-    const dh = th * fit;
-    const srcX = Math.max(0, Math.min(image.naturalWidth - 1, Math.floor(rawX)));
-    const srcY = Math.max(0, Math.min(image.naturalHeight - 1, Math.floor(rawY)));
-    const srcW = Math.max(1, Math.min(tw, image.naturalWidth - srcX));
-    const srcH = Math.max(1, Math.min(th, image.naturalHeight - srcY));
-    ctx.drawImage(image, srcX, srcY, srcW, srcH, (size - dw) / 2, (size - dh) / 2, dw, dh);
-  }, [image, frame, tile]);
-  return <canvas ref={ref} width={40} height={40} aria-hidden="true" />;
-}
-
 SpriteEditor.propTypes = {
   content: PropTypes.string,
   onSave: PropTypes.func,
@@ -1973,19 +1238,4 @@ SpriteEditor.propTypes = {
   tabId: PropTypes.string,
   documentPath: PropTypes.string,
   onRegisterUndoHandler: PropTypes.func,
-};
-
-FrameThumb.propTypes = {
-  image: PropTypes.shape({
-    naturalWidth: PropTypes.number,
-    naturalHeight: PropTypes.number,
-  }),
-  frame: PropTypes.oneOfType([
-    PropTypes.arrayOf(PropTypes.number),
-    PropTypes.shape({
-      x: PropTypes.number,
-      y: PropTypes.number,
-    }),
-  ]),
-  tile: PropTypes.oneOfType([PropTypes.number, PropTypes.arrayOf(PropTypes.number)]),
 };

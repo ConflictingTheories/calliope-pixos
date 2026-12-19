@@ -68,7 +68,7 @@ import {
   isWorkspaceToolId,
   normalizeToolId,
 } from './perspectives.js';
-import { resolveToolForFile } from './toolRegistry.js';
+import { getTool, resolveToolForFile } from './toolRegistry.js';
 import { ARM_MAX_PACKAGE_BYTES } from '../core/validation/preflightValidator.js';
 
 /**
@@ -444,52 +444,66 @@ export default function EditorShell({
       <header className="editor-shell__header">
         <div className="editor-shell__brand">
           <span className="editor-shell__brand__mark">Pixo</span>
-          <span className="editor-shell__brand__name">{manifest?.title || 'Spritz Studio'}</span>
+          <span className="editor-shell__brand__name">Spritz Studio</span>
+          {manifest?.title && (
+            <span className="editor-shell__brand__project" title={manifest.title}>
+              · {manifest.title}
+            </span>
+          )}
         </div>
 
         <div className="editor-shell__header__center">
           {onToolChange && activeWorkspace ? (
-            <div
-              className="editor-shell__workspace-bar"
-              role="tablist"
-              aria-label={`${activeWorkspace.label} workspace tools`}
-              onKeyDown={e => {
-                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-                const tools = activeWorkspace.tools || [];
-                if (tools.length === 0) return;
-                const idx = tools.findIndex(t => t.id === canonicalActiveTool);
-                const nextIdx =
-                  e.key === 'ArrowRight'
-                    ? (idx + 1) % tools.length
-                    : (idx - 1 + tools.length) % tools.length;
-                e.preventDefault();
-                onToolChange(tools[nextIdx].id);
-              }}
-            >
+            <div className="editor-shell__workspace-bar">
               <span className="editor-shell__workspace-badge">{activeWorkspace.label}</span>
-              {activeWorkspace.tools.map(mode => {
-                const active = canonicalActiveTool === mode.id;
-                const isOpen = openToolIds.has(mode.id);
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={`editor-shell__workspace-pill${active ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
-                    title={`${mode.title}${mode.hint ? ` — ${mode.hint}` : ''} · ${
-                      isOpen ? 'Focuses the open tab' : 'Opens in a new tab'
-                    }`}
-                    aria-label={mode.title}
-                    onClick={() => onToolChange(mode.id)}
-                  >
-                    {mode.label}
-                    {isOpen && (
-                      <span className="editor-shell__workspace-pill__dot" aria-hidden="true" />
-                    )}
-                  </button>
-                );
-              })}
+              <div
+                className="editor-shell__workspace-tabs"
+                role="tablist"
+                aria-label={`${activeWorkspace.label} workspace tools`}
+                style={{ display: 'contents' }}
+                onKeyDown={e => {
+                  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                  const tools = activeWorkspace.tools || [];
+                  if (tools.length === 0) return;
+                  const idx = tools.findIndex(t => t.id === canonicalActiveTool);
+                  const nextIdx =
+                    e.key === 'ArrowRight'
+                      ? (idx + 1) % tools.length
+                      : (idx - 1 + tools.length) % tools.length;
+                  e.preventDefault();
+                  onToolChange(tools[nextIdx].id);
+                }}
+              >
+                {activeWorkspace.tools.map((mode, idx) => {
+                  const active = canonicalActiveTool === mode.id;
+                  const isOpen = openToolIds.has(mode.id);
+                  const tabIndex =
+                    active || (!activeWorkspace.tools.some(t => t.id === canonicalActiveTool) && idx === 0)
+                      ? 0
+                      : -1;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      aria-controls="editor-main-stage"
+                      tabIndex={tabIndex}
+                      className={`editor-shell__workspace-pill${active ? ' is-active' : ''}${isOpen ? ' is-open' : ''}`}
+                      title={`${mode.title}${mode.hint ? ` — ${mode.hint}` : ''} · ${
+                        isOpen ? 'Focuses the open tab' : 'Opens in a new tab'
+                      }`}
+                      aria-label={mode.title}
+                      onClick={() => onToolChange(mode.id)}
+                    >
+                      {mode.label}
+                      {isOpen && (
+                        <span className="editor-shell__workspace-pill__dot" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <span className="editor-shell__header__label" title={activeTabId || activeTabLabel}>
@@ -1183,11 +1197,13 @@ export default function EditorShell({
             <div className="editor-shell__inspector__header">
               <h3>{selectedAsset ? 'Asset inspector' : 'Inspector'}</h3>
               <button
+                type="button"
                 className="editor-shell__inspector__collapse"
                 onClick={() => handleInspectorVisibility(false)}
                 title="Collapse inspector"
                 aria-label="Collapse inspector"
                 aria-expanded="true"
+                aria-controls="editor-inspector-panel"
               >
                 ×
               </button>
@@ -1451,7 +1467,9 @@ export default function EditorShell({
       <footer className="editor-shell__statusbar">
         <div className="editor-shell__statusbar__group">
           <span className="editor-shell__statusbar__item">
-            {zip ? `${manifest?.title || 'Package'} · ${activeTool}` : 'Ready'}
+            {zip
+              ? `${manifest?.title || 'Package'} · ${getTool(activeTool)?.title || activeTool}`
+              : 'Ready'}
           </span>
           {zip && cartridgeBytes ? (
             <span

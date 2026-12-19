@@ -27,7 +27,9 @@
     <header class="site-header">
       <div class="container site-header__inner">
         <a href="index.html" class="brand">
-          <span class="brand__mark" aria-hidden="true"><img src="assets/apple-touch-icon.png" alt="" class="brand__icon" /></span>
+          <span class="brand__mark" aria-hidden="true"
+            ><img src="assets/apple-touch-icon.png" alt="" class="brand__icon"
+          /></span>
           <span>PixoSpritz</span>
           <span class="brand__tag">.pxz</span>
         </a>
@@ -276,6 +278,61 @@
             <div class="panel" style="margin-top: 20px">
               <h3>Saved Library</h3>
               <div id="creatorPurchasesList" class="list-stack"></div>
+            </div>
+
+            <div class="dash-grid" style="margin-top: 20px">
+              <div class="panel">
+                <h3>Cloud Memory Cards (.pxa)</h3>
+                <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 12px">
+                  Portable avatars and cross-world saves synced from PixoSpritz Console.
+                </p>
+                <div id="creatorCloudCardsList" class="list-stack"></div>
+              </div>
+
+              <div class="panel">
+                <h3>Account Security &amp; Data</h3>
+                <form id="creatorChangePasswordForm" class="form-stack" style="margin-bottom: 16px">
+                  <input
+                    type="password"
+                    id="currentPasswordInput"
+                    class="input"
+                    placeholder="Current password"
+                    required
+                  />
+                  <input
+                    type="password"
+                    id="newPasswordInput"
+                    class="input"
+                    placeholder="New password (min 6 chars)"
+                    required
+                  />
+                  <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                    <button type="submit" class="btn btn-secondary btn-sm">Update Password</button>
+                    <span id="passwordChangeStatus" class="form-status"></span>
+                  </div>
+                </form>
+                <div
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    flex-wrap: wrap;
+                    padding-top: 12px;
+                    border-top: 1px solid var(--border-subtle);
+                  "
+                >
+                  <button type="button" id="creatorExportDataBtn" class="btn btn-ghost btn-sm">
+                    Export Account Data (.json)
+                  </button>
+                  <button
+                    type="button"
+                    id="creatorDeleteAccountBtn"
+                    class="btn btn-ghost btn-sm"
+                    style="color: var(--px-error-text)"
+                  >
+                    Delete Account
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

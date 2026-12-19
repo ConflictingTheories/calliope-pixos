@@ -233,6 +233,7 @@ export default [
         HTMLTextAreaElement: 'readonly',
         Node: 'readonly',
         CSS: 'readonly',
+        structuredClone: 'readonly',
       },
     },
     rules: {

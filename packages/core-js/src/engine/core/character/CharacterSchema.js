@@ -15,7 +15,7 @@ export function resolveCharacterSchema(schemaOrPreset = 'classic-rpg') {
   if (typeof schemaOrPreset === 'string') {
     const preset =
       CHARACTER_SCHEMA_PRESETS[schemaOrPreset] || CHARACTER_SCHEMA_PRESETS['classic-rpg'];
-    return JSON.parse(JSON.stringify(preset));
+    return structuredClone(preset);
   }
   const base =
     CHARACTER_SCHEMA_PRESETS[schemaOrPreset?.preset] || CHARACTER_SCHEMA_PRESETS['classic-rpg'];

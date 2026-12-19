@@ -27,7 +27,12 @@ const config = {
       hostname.includes('local')
     ) {
       return 'local';
-    } else if (hostname.includes('staging') || hostname.includes('netlify.app')) {
+    } else if (
+      hostname.includes('staging') ||
+      hostname.includes('pages.dev') ||
+      hostname.includes('github.io') ||
+      hostname.includes('netlify.app')
+    ) {
       return 'staging';
     }
     return 'production';

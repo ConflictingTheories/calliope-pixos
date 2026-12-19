@@ -123,6 +123,55 @@ if (existsSync(sharedFontSrc)) {
 // Disable Jekyll processing on GitHub Pages so all static assets serve directly
 writeFileSync(resolve(distDir, '.nojekyll'), '');
 
+// Emit Cloudflare Pages _redirects and _headers so the assembled dist/ is
+// ready to drop straight onto Cloudflare Pages without extra dashboard config.
+const cfRedirects = [
+  '/docs /docs.html 200',
+  '/store /store.html 200',
+  '/games /games.html 200',
+  '/creator /creator.html 200',
+  '/editor /editor/index.html 301',
+  '/editor/* /editor/index.html 200',
+  '/console /console/index.html 301',
+  '/console/* /console/index.html 200',
+].join('\n');
+writeFileSync(resolve(distDir, '_redirects'), `${cfRedirects}\n`);
+
+const cfHeaders = [
+  '/*',
+  '  X-Content-Type-Options: nosniff',
+  '  X-Frame-Options: SAMEORIGIN',
+  '  Referrer-Policy: strict-origin-when-cross-origin',
+  '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
+  "  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:*; worker-src 'self' blob:; frame-ancestors 'self';",
+  '',
+  '/console/*',
+  '  ! X-Frame-Options',
+  '  Content-Security-Policy: frame-ancestors *',
+  '',
+  '/*.html',
+  '  Cache-Control: public, max-age=0, must-revalidate',
+  '',
+  '/editor/assets/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+  '/console/assets/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+  '/*.pxz',
+  '  Content-Type: application/octet-stream',
+  '  Cache-Control: public, max-age=3600',
+  '',
+  '/*.pxpack',
+  '  Content-Type: application/octet-stream',
+  '  Cache-Control: public, max-age=3600',
+  '',
+  '/*.pxa',
+  '  Content-Type: application/octet-stream',
+  '  Cache-Control: private, max-age=300, must-revalidate',
+].join('\n');
+writeFileSync(resolve(distDir, '_headers'), `${cfHeaders}\n`);
+
 // Generate robots.txt, sitemap.xml, and absolute OG image URLs from root package.json homepage
 const rootPkg = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8'));
 const siteOrigin = String(rootPkg.homepage || '').replace(/\/+$/, '');

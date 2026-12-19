@@ -21,15 +21,20 @@ export class JwtManager {
    * @param {number} expiresIn - Token expiration in seconds (default: 1 hour)
    */
   constructor(secret = null, expiresIn = 3600) {
-    this.secret = secret || process.env.JWT_SECRET || this._generateDefaultSecret();
-    this.expiresIn = expiresIn;
-    this.algorithm = 'HS256';
-
-    if (!process.env.JWT_SECRET && !secret) {
+    const resolvedSecret = secret || process.env.JWT_SECRET;
+    if (!resolvedSecret) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+          '[JwtManager] FATAL: JWT_SECRET environment variable is required in production.'
+        );
+      }
       console.warn(
         '[JwtManager] WARNING: Using auto-generated secret. Set JWT_SECRET environment variable in production.'
       );
     }
+    this.secret = resolvedSecret || this._generateDefaultSecret();
+    this.expiresIn = expiresIn;
+    this.algorithm = 'HS256';
   }
 
   /**
@@ -211,6 +216,8 @@ export class TokenStore {
   constructor() {
     /** @type {Map<string, number>} token -> expiresAtMs */
     this.revokedTokens = new Map();
+    /** @type {Map<string, number>} userId -> minValidIatSec */
+    this.userRevokedBeforeSec = new Map();
 
     // Cleanup expired revoked tokens periodically
     this.cleanupInterval = setInterval(() => this.cleanup(), 3600000); // Every hour
@@ -268,6 +275,29 @@ export class TokenStore {
       return false;
     }
     return true;
+  }
+
+  /**
+   * Revokes all tokens issued for a user before `atSec` (defaults to now).
+   * @param {string} userId
+   * @param {number} [atSec]
+   */
+  revokeAllForUser(userId, atSec = Math.floor(Date.now() / 1000)) {
+    if (!userId) return;
+    this.userRevokedBeforeSec.set(String(userId), atSec);
+  }
+
+  /**
+   * Checks whether a user's token issued at `iatSec` was invalidated by a user-wide revocation.
+   * @param {string} userId
+   * @param {number} iatSec
+   * @returns {boolean}
+   */
+  isUserTokenRevoked(userId, iatSec) {
+    if (!userId) return false;
+    const cutoff = this.userRevokedBeforeSec.get(String(userId));
+    if (cutoff === undefined) return false;
+    return typeof iatSec !== 'number' || iatSec < cutoff;
   }
 
   /**

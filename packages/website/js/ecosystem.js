@@ -17,9 +17,10 @@
 
   const state = {
     apiAvailable: false,
-    apiBase: window.PixoSpritzConfig?.current?.apiBase || '/api',
+    apiBase: window.PixoSpritzConfig?.current?.apiBase || window.PIXOS_API_BASE || '/api',
     session: loadSession(),
     dashboardStats: null,
+    cloudCards: [],
     announcements: [],
     tutorials: [],
     universes: [],
@@ -456,6 +457,12 @@
   /**
    * Renders tutorials.
    */
+  function safeLinkHref(rawHref) {
+    const href = String(rawHref || '').trim();
+    if (!href || /^(?:javascript|data|vbscript):/i.test(href)) return '#';
+    return href;
+  }
+
   function renderTutorials() {
     const el = document.getElementById('tutorialsGrid');
     if (!el) return;
@@ -470,7 +477,7 @@
         </div>
         <h3>${esc(t.title)}</h3>
         <p>${esc(t.summary)}</p>
-        <a href="${esc(t.href)}" class="text-link">Read walkthrough →</a>
+        <a href="${esc(safeLinkHref(t.href))}" class="text-link">Read walkthrough →</a>
       </article>`
       )
       .join('');
@@ -758,6 +765,30 @@
               )
               .join('');
     }
+
+    const cardsEl = document.getElementById('creatorCloudCardsList');
+    if (cardsEl) {
+      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+        cardsEl.innerHTML =
+          '<p class="section-lead" style="font-size:0.86rem;">Connect to a live PixoSpritz server to manage cloud-synced .pxa Memory Cards.</p>';
+      } else if (!state.cloudCards.length) {
+        cardsEl.innerHTML =
+          '<p class="section-lead" style="font-size:0.86rem;">No cloud Memory Cards synced yet. Push your .pxa card from PixoSpritz Console.</p>';
+      } else {
+        cardsEl.innerHTML = state.cloudCards
+          .map(
+            c => `
+            <div class="list-row" data-cloud-card-id="${esc(c.cardId)}">
+              <div>
+                <strong>${esc(c.name || c.cardId)}</strong>
+                <span style="color:var(--text-muted);"> · ${c.avatarCount || 0} avatars · ${c.saveCount || 0} saves · ${Math.max(1, Math.round((c.bytes || 0) / 1024))} KB</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs" data-delete-cloud-card="${esc(c.cardId)}">Delete</button>
+            </div>`
+          )
+          .join('');
+      }
+    }
   }
 
   /**
@@ -1021,16 +1052,15 @@
       return new Promise(resolve => {
         const { esc } = site();
         const overlay = document.createElement('div');
+        overlay.className = 'portal-dialog-overlay';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.style.cssText =
-          'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(6,6,12,0.78);backdrop-filter:blur(3px);';
         overlay.innerHTML = `
-          <div style="width:min(100%,440px);padding:20px;border-radius:12px;background:var(--px-bg-elevated,#151520);border:1px solid var(--px-border-default,rgba(255,255,255,0.14));color:var(--px-text-primary,#f0f0f5);box-shadow:0 20px 56px rgba(0,0,0,0.6);">
-            <h3 style="margin:0 0 8px;font-size:1.05rem;">${esc(title)}</h3>
-            ${message ? `<p style="margin:0 0 12px;font-size:0.9rem;color:var(--px-text-secondary,#a0a0b0);">${esc(message)}</p>` : ''}
-            ${mode === 'prompt' ? `<input type="text" data-dialog-input value="${esc(initialValue)}" style="width:100%;box-sizing:border-box;margin-bottom:14px;padding:9px 11px;border-radius:7px;border:1px solid var(--px-border-default,rgba(255,255,255,0.16));background:var(--px-bg-base,#0a0a12);color:var(--px-text-primary,#f0f0f5);font:inherit;" />` : ''}
-            <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <div class="portal-dialog-card">
+            <h3 class="portal-dialog-title">${esc(title)}</h3>
+            ${message ? `<p class="portal-dialog-message">${esc(message)}</p>` : ''}
+            ${mode === 'prompt' ? `<input type="text" data-dialog-input value="${esc(initialValue)}" class="input portal-dialog-input" />` : ''}
+            <div class="portal-dialog-actions">
               ${mode !== 'alert' ? '<button type="button" class="btn btn-ghost btn-sm" data-dialog-cancel>Cancel</button>' : ''}
               <button type="button" class="btn btn-primary btn-sm" data-dialog-ok>${esc(mode === 'alert' ? 'OK' : confirmLabel)}</button>
             </div>
@@ -1164,6 +1194,116 @@
         btn.disabled = false;
       }
     });
+
+    document.getElementById('creatorCloudCardsList')?.addEventListener('click', async e => {
+      const delBtn = e.target.closest('[data-delete-cloud-card]');
+      if (!delBtn || !state.apiAvailable || !state.session?.token) return;
+      const cardId = delBtn.getAttribute('data-delete-cloud-card');
+      const confirmed = await showPortalDialog({
+        title: 'Delete Cloud Memory Card',
+        message: `Permanently delete "${cardId}" from your cloud locker?`,
+        mode: 'confirm',
+        confirmLabel: 'Delete Card',
+      });
+      if (!confirmed) return;
+      try {
+        await apiFetch(`/cards/${encodeURIComponent(cardId)}`, { method: 'DELETE' });
+        state.cloudCards = state.cloudCards.filter(c => c.cardId !== cardId);
+        renderCreatorDashboard();
+      } catch (err) {
+        await showPortalDialog({
+          title: 'Delete Failed',
+          message: err.message || 'Unable to delete cloud Memory Card.',
+        });
+      }
+    });
+
+    document.getElementById('creatorChangePasswordForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const statusEl = document.getElementById('passwordChangeStatus');
+      if (statusEl) statusEl.textContent = '';
+      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+        if (statusEl) statusEl.textContent = 'Live server connection required.';
+        return;
+      }
+      const currentPassword = document.getElementById('currentPasswordInput')?.value || '';
+      const newPassword = document.getElementById('newPasswordInput')?.value || '';
+      try {
+        const res = await apiFetch('/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        if (res?.token) {
+          saveSession({ ...state.session, token: res.token });
+        }
+        e.target.reset();
+        if (statusEl) {
+          statusEl.className = 'form-status form-status--ok';
+          statusEl.textContent = 'Password updated and prior sessions revoked.';
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'form-status';
+          statusEl.textContent = err.message || 'Password update failed.';
+        }
+      }
+    });
+
+    document.getElementById('creatorExportDataBtn')?.addEventListener('click', async () => {
+      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+        await showPortalDialog({
+          title: 'Live Server Required',
+          message: 'Account data export requires a connected PixoSpritz server.',
+        });
+        return;
+      }
+      try {
+        const data = await apiFetch('/auth/export');
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pixospritz-account-${state.session.user?.username || 'export'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (err) {
+        await showPortalDialog({
+          title: 'Export Failed',
+          message: err.message || 'Unable to export account data.',
+        });
+      }
+    });
+
+    document.getElementById('creatorDeleteAccountBtn')?.addEventListener('click', async () => {
+      if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
+        await showPortalDialog({
+          title: 'Live Server Required',
+          message: 'Account deletion requires a connected PixoSpritz server.',
+        });
+        return;
+      }
+      const confirmed = await showPortalDialog({
+        title: 'Delete Account Permanently',
+        message:
+          'This permanently deletes your profile, cloud saves, Memory Cards, and published listings. This cannot be undone.',
+        mode: 'confirm',
+        confirmLabel: 'Delete Forever',
+      });
+      if (!confirmed) return;
+      try {
+        await apiFetch('/auth/me', { method: 'DELETE' });
+        saveSession(null);
+        state.cloudCards = [];
+        renderAll();
+      } catch (err) {
+        await showPortalDialog({
+          title: 'Deletion Failed',
+          message: err.message || 'Unable to delete account.',
+        });
+      }
+    });
   }
 
   /**
@@ -1173,10 +1313,14 @@
   async function refreshDashboardFromApi() {
     if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
       state.dashboardStats = null;
+      state.cloudCards = [];
       return;
     }
     try {
-      const dash = await apiFetch('/creator/dashboard');
+      const [dash, cardsRes] = await Promise.all([
+        apiFetch('/creator/dashboard'),
+        apiFetch('/cards').catch(() => ({ cards: [] })),
+      ]);
       if (dash?.profile) {
         state.session.user = dash.profile;
         saveSession(state.session);
@@ -1190,6 +1334,7 @@
           if (item?.id && !seen.has(item.id)) state.catalog.push(item);
         }
       }
+      state.cloudCards = Array.isArray(cardsRes?.cards) ? cardsRes.cards : [];
     } catch {
       // ignore if dashboard unavailable
     }

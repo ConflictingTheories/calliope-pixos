@@ -177,7 +177,7 @@ export default class CameraEffects {
    */
   stopShake() {
     this._shakeState.active = false;
-    this._shakeState.offset = new Vector(0, 0, 0);
+    this._shakeState.offset.set(0, 0, 0);
   }
 
   /**

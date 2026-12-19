@@ -12,7 +12,11 @@ COPY packages/specs/package.json ./packages/specs/package.json
 
 RUN npm ci --workspace=pixospritz-server --omit=dev
 
-# Copy server runtime and shared seed data
+# Copy server runtime, workspace specs library, and shared seed data
+COPY packages/specs/index.js ./packages/specs/index.js
+COPY packages/specs/src ./packages/specs/src
+COPY packages/specs/formats ./packages/specs/formats
+COPY packages/specs/constants ./packages/specs/constants
 COPY packages/server/src ./packages/server/src
 COPY packages/website/data/ecosystem.json ./packages/website/data/ecosystem.json
 
@@ -24,8 +28,10 @@ USER node
 
 ENV NODE_ENV=production
 ENV PORT=8080
+ENV TRUST_PROXY=1
 ENV PIXOS_ECOSYSTEM_STORE_PATH=/data/ecosystem.sqlite
 ENV PIXOS_UPLOAD_DIR=/data/uploads
+# Required in production: set JWT_SECRET and PIXOS_CORS_ORIGINS at runtime
 
 EXPOSE 8080
 

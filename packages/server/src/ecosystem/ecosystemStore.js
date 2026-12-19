@@ -11,6 +11,12 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createEmailTransport } from './emailTransport.js';
+import {
+  hashPassword,
+  verifyPassword,
+  hashPasswordAsync,
+  verifyPasswordAsync,
+} from './passwordHash.js';
 
 const require = createRequire(import.meta.url);
 
@@ -23,31 +29,6 @@ function httpError(statusCode, message) {
   const err = new Error(message);
   err.statusCode = statusCode;
   return err;
-}
-
-/**
- * @param {*} password - Password.
- * @param {string} [salt] - Salt.
- * @returns {string}
- */
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const derived = crypto.scryptSync(String(password), salt, 32).toString('hex');
-  return `${salt}:${derived}`;
-}
-
-/**
- * Verifies password.
- * @param {*} password - Password.
- * @param {*} stored - Stored.
- * @returns {boolean}
- */
-function verifyPassword(password, stored) {
-  if (!stored || !stored.includes(':')) return false;
-  const [salt, expectedHex] = stored.split(':');
-  const derived = crypto.scryptSync(String(password), salt, 32);
-  const expected = Buffer.from(expectedHex, 'hex');
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -132,7 +113,11 @@ export class EcosystemStore {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
     }
     this._db = new DatabaseSync(this.filePath);
+    if (this.filePath !== ':memory:') {
+      this._db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+    }
     this._db.exec(`
+      PRAGMA user_version = 1;
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
         email TEXT UNIQUE NOT NULL,
@@ -174,6 +159,10 @@ export class EcosystemStore {
         user_id TEXT NOT NULL,
         data TEXT NOT NULL
       );
+      CREATE INDEX IF NOT EXISTS idx_cloud_saves_user_game ON cloud_saves(user_id, game_id);
+      CREATE INDEX IF NOT EXISTS idx_memory_cards_user ON memory_cards(user_id);
+      CREATE INDEX IF NOT EXISTS idx_challenge_runs_challenge ON challenge_runs(challenge_id);
+      CREATE INDEX IF NOT EXISTS idx_download_tokens_order ON download_tokens(order_id);
     `);
 
     const loadRows = table => this._db.prepare(`SELECT data FROM ${table}`).all();
@@ -186,12 +175,12 @@ export class EcosystemStore {
     const dbMemoryCards = loadRows('memory_cards');
     const dbChallengeRuns = loadRows('challenge_runs');
 
-    const hydrateTable = (rows, targetMap, keyField, tableName) => {
+    const hydrateTable = (rows, targetMap, keyField, tableName, transform = null) => {
       for (const row of rows) {
         try {
           const parsed = JSON.parse(row.data);
           if (parsed && parsed[keyField]) {
-            targetMap.set(parsed[keyField], parsed);
+            targetMap.set(parsed[keyField], transform ? transform(parsed) : parsed);
           }
         } catch (err) {
           console.warn(
@@ -207,7 +196,12 @@ export class EcosystemStore {
     hydrateTable(dbTokens, this.downloadTokens, 'token', 'download_tokens');
     hydrateTable(dbUniverses, this.universes, 'id', 'universes');
     hydrateTable(dbCloudSaves, this.cloudSaves, 'id', 'cloud_saves');
-    hydrateTable(dbMemoryCards, this.memoryCards, 'id', 'memory_cards');
+    // Keep binary .pxa payloads on disk in SQLite; only hydrate lightweight metadata in RAM
+    hydrateTable(dbMemoryCards, this.memoryCards, 'id', 'memory_cards', rec => {
+      const meta = { ...rec };
+      delete meta.dataBase64;
+      return meta;
+    });
     hydrateTable(dbChallengeRuns, this.challengeRuns, 'id', 'challenge_runs');
 
     // Ensure seeded defaults are persisted on first boot
@@ -278,6 +272,19 @@ export class EcosystemStore {
     this._db
       .prepare('INSERT OR REPLACE INTO orders (id, data) VALUES (?, ?)')
       .run(order.id, JSON.stringify(order));
+  }
+
+  /**
+   * Persists a single order update without rewriting unrelated tables.
+   * @param {Record<string, any>} order
+   */
+  saveOrder(order) {
+    if (!order) return;
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteOrder(order));
+    } else {
+      this._persist();
+    }
   }
 
   /**
@@ -554,6 +561,80 @@ export class EcosystemStore {
     for (const user of this.users.values()) {
       if (user.email === cleanEmail || user.username === cleanEmail) {
         if (verifyPassword(password, user.passwordHash)) {
+          return this._sanitizeUser(user);
+        }
+        break;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Non-blocking registration using thread-pool async scrypt.
+   * @param {{ email: any, password: any, username: any, displayName: string, studioName?: string }} options - Options object.
+   * @returns {Promise<Record<string, any>|null>}
+   */
+  async registerUserAsync({ email, password, username, displayName, studioName = '' }) {
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
+    const cleanUser = String(username || cleanEmail.split('@')[0] || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '');
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw httpError(400, 'A valid email address is required.');
+    }
+    if (!password || String(password).length < 6) {
+      throw httpError(400, 'Password must be at least 6 characters.');
+    }
+    if (String(password).length > 128) {
+      throw httpError(400, 'Password must be 128 characters or fewer.');
+    }
+    const passwordHash = await hashPasswordAsync(password);
+    for (const existing of this.users.values()) {
+      if (existing.email === cleanEmail) {
+        throw httpError(400, 'An account with this email already exists.');
+      }
+      if (cleanUser && existing.username === cleanUser) {
+        throw httpError(400, 'This username is already taken.');
+      }
+    }
+    const id = `user-${crypto.randomUUID().slice(0, 8)}`;
+    const record = {
+      id,
+      email: cleanEmail,
+      username: cleanUser || id,
+      displayName: String(displayName || cleanUser || 'PixoSpritz Creator').trim(),
+      studioName: String(studioName || '').trim(),
+      bio: '',
+      role: 'creator',
+      verifiedCreator: false,
+      passwordHash,
+      purchasedItemIds: ['asset-hero-rig-pack', 'game-emberfall-haven'],
+      createdAt: new Date().toISOString(),
+    };
+    this.users.set(id, record);
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteUser(record));
+    } else {
+      this._persist();
+    }
+    return this._sanitizeUser(record);
+  }
+
+  /**
+   * Non-blocking authentication using thread-pool async scrypt.
+   * @param {{ email: any, password: any }} options - Options object.
+   * @returns {Promise<Record<string, any>|null>}
+   */
+  async authenticateUserAsync({ email, password }) {
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
+    for (const user of this.users.values()) {
+      if (user.email === cleanEmail || user.username === cleanEmail) {
+        if (await verifyPasswordAsync(password, user.passwordHash)) {
           return this._sanitizeUser(user);
         }
         break;
@@ -1362,6 +1443,35 @@ export class EcosystemStore {
   }
 
   /**
+   * Non-blocking password change using thread-pool async scrypt.
+   * @param {string} userId - User ID.
+   * @param {{ currentPassword?: string, newPassword?: string }} [input] - Password payload.
+   * @returns {Promise<{ ok: boolean }>}
+   */
+  async changePasswordAsync(userId, { currentPassword, newPassword } = {}) {
+    const user = this.users.get(userId);
+    if (!user) throw httpError(404, 'Account not found.');
+    if (!(await verifyPasswordAsync(currentPassword, user.passwordHash))) {
+      throw httpError(403, 'Current password is incorrect.');
+    }
+    const next = String(newPassword || '');
+    if (next.length < 6) {
+      throw httpError(400, 'New password must be at least 6 characters.');
+    }
+    if (next.length > 128) {
+      throw httpError(400, 'New password must be 128 characters or fewer.');
+    }
+    user.passwordHash = await hashPasswordAsync(next);
+    user.passwordUpdatedAt = new Date().toISOString();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteUser(user));
+    } else {
+      this._persist();
+    }
+    return { ok: true };
+  }
+
+  /**
    * Exports all stored data belonging to a user (GDPR-style portability).
    * @param {string} userId - User ID.
    * @returns {Record<string, any>}
@@ -1405,6 +1515,33 @@ export class EcosystemStore {
       }
     }
 
+    const removedListingIds = [];
+    for (const [id, item] of this.catalog) {
+      if (item.creatorId === userId) {
+        this.catalog.delete(id);
+        removedListingIds.push(id);
+      }
+    }
+
+    const removedRunIds = [];
+    for (const [id, run] of this.challengeRuns) {
+      if (run.userId === userId) {
+        this.challengeRuns.delete(id);
+        removedRunIds.push(id);
+      }
+    }
+
+    // Anonymize historical order PII while preserving financial audit records
+    const anonymizedOrders = [];
+    for (const order of this.orders.values()) {
+      if (order.userId === userId) {
+        order.userId = null;
+        order.email = '[deleted]';
+        if (order.receipt) order.receipt.to = '[deleted]';
+        anonymizedOrders.push(order);
+      }
+    }
+
     const updatedTokens = [];
     const now = new Date().toISOString();
     for (const tok of this.downloadTokens.values()) {
@@ -1420,6 +1557,11 @@ export class EcosystemStore {
         this._db.prepare('DELETE FROM users WHERE id = ?').run(userId);
         this._db.prepare('DELETE FROM cloud_saves WHERE user_id = ?').run(userId);
         this._db.prepare('DELETE FROM memory_cards WHERE user_id = ?').run(userId);
+        this._db.prepare('DELETE FROM challenge_runs WHERE user_id = ?').run(userId);
+        for (const lid of removedListingIds) {
+          this._db.prepare('DELETE FROM catalog WHERE id = ?').run(lid);
+        }
+        for (const ord of anonymizedOrders) this._upsertSqliteOrder(ord);
         for (const tok of updatedTokens) this._upsertSqliteToken(tok);
       });
     } else {
@@ -1430,6 +1572,9 @@ export class EcosystemStore {
       deletedUserId: userId,
       deletedCloudSaves: removedSaveIds.length,
       deletedMemoryCards: removedCardIds.length,
+      deletedListings: removedListingIds.length,
+      deletedChallengeRuns: removedRunIds.length,
+      anonymizedOrders: anonymizedOrders.length,
     };
   }
 
@@ -1464,6 +1609,15 @@ export class EcosystemStore {
   putCloudSave(userId, gameId, slotId, data) {
     if (!this.users.has(userId)) throw httpError(404, 'Account not found.');
     const id = this._cloudSaveKey(userId, gameId, slotId);
+    if (!this.cloudSaves.has(id)) {
+      let userSaveCount = 0;
+      for (const s of this.cloudSaves.values()) {
+        if (s.userId === userId) userSaveCount += 1;
+      }
+      if (userSaveCount >= 50) {
+        throw httpError(413, 'Cloud save quota exceeded (maximum 50 slots per account).');
+      }
+    }
     const serialized = JSON.stringify(data ?? {});
     if (serialized.length > 512 * 1024) {
       throw httpError(413, 'Cloud save payload exceeds 512KB limit.');
@@ -1572,8 +1726,17 @@ export class EcosystemStore {
       throw httpError(413, 'Memory Card exceeds 4MB cloud sync limit.');
     }
     const id = this._memoryCardKey(userId, cardId);
+    if (!this.memoryCards.has(id)) {
+      let userCardCount = 0;
+      for (const c of this.memoryCards.values()) {
+        if (c.userId === userId) userCardCount += 1;
+      }
+      if (userCardCount >= 10) {
+        throw httpError(413, 'Memory Card quota exceeded (maximum 10 cards per account).');
+      }
+    }
     const cleanCardId = id.slice(userId.length + 1);
-    const record = {
+    const summary = {
       id,
       userId,
       cardId: cleanCardId,
@@ -1583,25 +1746,17 @@ export class EcosystemStore {
       saveCount: Math.max(0, Number(meta.saveCount) || 0),
       bytes: buf.length,
       updatedAt: new Date().toISOString(),
-      dataBase64: buf.toString('base64'),
     };
-    this.memoryCards.set(id, record);
+    const fullRecord = { ...summary, dataBase64: buf.toString('base64') };
     if (this._db) {
-      this._runSqliteTransaction(() => this._upsertSqliteMemoryCard(record));
+      // Keep only lightweight metadata in RAM; binary blob stays on disk in SQLite
+      this.memoryCards.set(id, summary);
+      this._runSqliteTransaction(() => this._upsertSqliteMemoryCard(fullRecord));
     } else {
+      this.memoryCards.set(id, fullRecord);
       this._persist();
     }
-    return {
-      id: record.id,
-      userId: record.userId,
-      cardId: record.cardId,
-      name: record.name,
-      activeAvatarId: record.activeAvatarId,
-      avatarCount: record.avatarCount,
-      saveCount: record.saveCount,
-      bytes: record.bytes,
-      updatedAt: record.updatedAt,
-    };
+    return summary;
   }
 
   /**
@@ -1635,7 +1790,19 @@ export class EcosystemStore {
     const id = this._memoryCardKey(userId, cardId);
     const record = this.memoryCards.get(id);
     if (!record) return null;
-    const { dataBase64, ...summary } = record;
+    let dataBase64 = record.dataBase64;
+    if (!dataBase64 && this._db) {
+      const row = this._db.prepare('SELECT data FROM memory_cards WHERE id = ?').get(id);
+      if (row?.data) {
+        try {
+          dataBase64 = JSON.parse(row.data).dataBase64 || '';
+        } catch {
+          dataBase64 = '';
+        }
+      }
+    }
+    const summary = { ...record };
+    delete summary.dataBase64;
     return { ...summary, buffer: Buffer.from(dataBase64 || '', 'base64') };
   }
 
@@ -1755,6 +1922,76 @@ export class EcosystemStore {
     const refreshed = this.getDailyChallenge(gameId, daily.date);
     const rank = refreshed.leaderboard.findIndex(entry => entry.userId === userId) + 1;
     return { run: record, rank, leaderboard: refreshed.leaderboard };
+  }
+
+  /**
+   * Purges expired download tokens and stale expired orders from memory and SQLite.
+   * @param {{ nowMs?: number, orderRetentionDays?: number }} [options]
+   * @returns {{ prunedTokens: number, prunedOrders: number }}
+   */
+  pruneExpiredRecords({ nowMs = Date.now(), orderRetentionDays = 30 } = {}) {
+    const expiredTokens = [];
+    for (const [token, rec] of this.downloadTokens) {
+      const expMs = rec.expiresAt ? Date.parse(rec.expiresAt) : NaN;
+      if (rec.revoked || (Number.isFinite(expMs) && expMs < nowMs)) {
+        expiredTokens.push(token);
+      }
+    }
+    for (const token of expiredTokens) this.downloadTokens.delete(token);
+
+    const orderCutoffMs = nowMs - orderRetentionDays * 24 * 60 * 60 * 1000;
+    const expiredOrders = [];
+    for (const [id, ord] of this.orders) {
+      if (ord.status === 'expired') {
+        const ts = Date.parse(ord.expiredAt || ord.createdAt || '');
+        if (Number.isFinite(ts) && ts < orderCutoffMs) {
+          expiredOrders.push(id);
+        }
+      }
+    }
+    for (const id of expiredOrders) this.orders.delete(id);
+
+    if (expiredTokens.length > 0 || expiredOrders.length > 0) {
+      if (this._db) {
+        this._runSqliteTransaction(() => {
+          const delTok = this._db.prepare('DELETE FROM download_tokens WHERE token = ?');
+          for (const t of expiredTokens) delTok.run(t);
+          const delOrd = this._db.prepare('DELETE FROM orders WHERE id = ?');
+          for (const o of expiredOrders) delOrd.run(o);
+        });
+      } else {
+        this._persist();
+      }
+    }
+    return { prunedTokens: expiredTokens.length, prunedOrders: expiredOrders.length };
+  }
+
+  /**
+   * Runs a passive SQLite WAL checkpoint to keep the WAL file bounded on disk.
+   * No-op for JSON or in-memory SQLite stores.
+   * @returns {boolean}
+   */
+  checkpointWal() {
+    if (!this._db || this.filePath === ':memory:') return false;
+    this._db.exec('PRAGMA wal_checkpoint(PASSIVE);');
+    return true;
+  }
+
+  /**
+   * Writes a consistent point-in-time SQLite snapshot to `destPath` using VACUUM INTO.
+   * @param {string} destPath
+   * @returns {string}
+   */
+  backupTo(destPath) {
+    if (!this._db || this.filePath === ':memory:') {
+      throw new Error('SQLite backup requires a file-backed database.');
+    }
+    const resolved = path.resolve(String(destPath || ''));
+    if (!resolved) throw new Error('A valid backup destination path is required.');
+    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    const escaped = resolved.replace(/'/g, "''");
+    this._db.exec(`VACUUM INTO '${escaped}';`);
+    return resolved;
   }
 }
 

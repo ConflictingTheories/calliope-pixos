@@ -311,7 +311,9 @@ export function createEcosystemRouter({
           });
         }
         const body = await readJsonBody(req);
-        const user = store.registerUser(body);
+        const user = await (store.registerUserAsync
+          ? store.registerUserAsync(body)
+          : store.registerUser(body));
         const token = authenticator.generateToken(user.id, {
           email: user.email,
           role: user.role,
@@ -327,7 +329,9 @@ export function createEcosystemRouter({
           });
         }
         const body = await readJsonBody(req);
-        const user = store.authenticateUser(body);
+        const user = await (store.authenticateUserAsync
+          ? store.authenticateUserAsync(body)
+          : store.authenticateUser(body));
         if (!user) {
           return sendJson(req, res, 401, { error: 'Invalid email/username or password.' });
         }
@@ -378,8 +382,20 @@ export function createEcosystemRouter({
         const user = extractAuthUser(req, authenticator, store);
         if (!user) return sendJson(req, res, 401, { error: 'Authentication required.' });
         const body = await readJsonBody(req);
-        const result = store.changePassword(user.id, body);
-        return sendJson(req, res, 200, result);
+        const result = await (store.changePasswordAsync
+          ? store.changePasswordAsync(user.id, body)
+          : store.changePassword(user.id, body));
+        const header = req.headers?.authorization || '';
+        if (header.startsWith('Bearer ')) {
+          authenticator.revokeToken(header.slice(7));
+        }
+        authenticator.revokeUserTokens?.(user.id);
+        const token = authenticator.generateToken(user.id, {
+          email: user.email,
+          role: user.role,
+          username: user.username,
+        });
+        return sendJson(req, res, 200, { ...result, token });
       }
 
       if (req.method === 'GET' && pathname === '/api/auth/export') {
@@ -750,7 +766,8 @@ export function createEcosystemRouter({
           fetchImpl,
         });
         order.stripeSessionId = session.sessionId;
-        store._persist();
+        if (typeof store.saveOrder === 'function') store.saveOrder(order);
+        else store._persist();
         return sendJson(req, res, 201, {
           free: false,
           orderId: order.id,

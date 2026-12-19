@@ -3,7 +3,7 @@
 
 [build]
   # Build full monorepo static bundle (website + docs + editor + console + demos)
-  command = "npm ci && npm run build:script && npm run build:core-js && npm run build:demos && npm run build:console && npm run build:editor && npm run build:website"
+  command = "npm ci && npm run build:site-bundle"
   publish = "packages/website/dist"
 
 [build.environment]
@@ -36,21 +36,64 @@
   status = 301
 
 [[redirects]]
+  from = "/editor/*"
+  to = "/editor/index.html"
+  status = 200
+
+[[redirects]]
   from = "/console"
   to = "/console/index.html"
   status = 301
+
+[[redirects]]
+  from = "/console/*"
+  to = "/console/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* ws://localhost:*; worker-src 'self' blob:; frame-ancestors 'self';"
+
+[[headers]]
+  for = "/console/*"
+  [headers.values]
+    X-Frame-Options = ""
+    Content-Security-Policy = "frame-ancestors *"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/editor/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/console/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/*.pxz"
   [headers.values]
     Content-Type = "application/octet-stream"
+    Cache-Control = "public, max-age=3600"
 
 [[headers]]
   for = "/*.pxpack"
   [headers.values]
     Content-Type = "application/octet-stream"
+    Cache-Control = "public, max-age=3600"
 
 [[headers]]
   for = "/*.pxa"
   [headers.values]
     Content-Type = "application/octet-stream"
+    Cache-Control = "private, max-age=300, must-revalidate"

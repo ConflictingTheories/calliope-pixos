@@ -173,9 +173,31 @@ export async function pullCardFromCloud(apiBase, token, cardId = 'default-card')
       const json = await res.json().catch(() => ({}));
       return { ok: false, error: json.error || `Cloud pull failed (${res.status})` };
     }
+    const updatedAt = res.headers?.get?.('x-card-updated-at') || null;
     const buf = await res.arrayBuffer();
-    return { ok: true, bytes: new Uint8Array(buf) };
+    return { ok: true, bytes: new Uint8Array(buf), updatedAt };
   } catch (err) {
     return { ok: false, error: err?.message || 'Network error pulling Memory Card from cloud.' };
+  }
+}
+
+/**
+ * Lists cloud-synced `.pxa` Memory Cards for the signed-in user.
+ * @param {string} apiBase
+ * @param {string} token
+ * @returns {Promise<{ ok: boolean, cards?: Array<object>, error?: string }>}
+ */
+export async function listCloudCards(apiBase, token) {
+  if (!token) return { ok: false, error: 'Sign in to list Cloud Memory Cards.' };
+  try {
+    const res = await fetch(`${apiBase}/cards`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: json.error || `Failed to list cards (${res.status})` };
+    return { ok: true, cards: Array.isArray(json.cards) ? json.cards : [] };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Network error listing Cloud Memory Cards.' };
   }
 }

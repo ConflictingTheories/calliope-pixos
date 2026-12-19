@@ -13,6 +13,7 @@
     "build:editor": "npm run build -w pixospritz-editor",
     "build:console": "npm run build -w pixospritz-console",
     "build:website": "npm run build -w pixospritz-website",
+    "build:site-bundle": "npm run build:script && npm run build:core-js && npm run build:demos && npm run build:console && npm run build:editor && npm run build:website",
     "build:demos": "node scripts/build-demos.mjs",
     "build:catalog": "node scripts/build-catalog.mjs",
     "build:templates": "node scripts/build-templates.mjs",

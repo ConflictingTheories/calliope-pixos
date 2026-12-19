@@ -13,6 +13,7 @@ import API from './v2/api.js';
 
 const DEFAULT_PORT = 8080;
 const ACTION_QUEUE_INTERVAL_MS = 100;
+const RETENTION_PRUNE_INTERVAL_MS = 60 * 60 * 1000; // Hourly
 
 const api = new API();
 
@@ -31,6 +32,15 @@ console.info(`  • PixoSpritz Studio:  ${baseUrl}/editor/`);
 console.info(`  • PixoSpritz Console: ${baseUrl}/console/`);
 
 const queueInterval = setInterval(() => api.processActionQueue(), ACTION_QUEUE_INTERVAL_MS);
+const pruneInterval = setInterval(() => {
+  try {
+    api.ecosystemStore?.pruneExpiredRecords?.();
+    api.ecosystemStore?.checkpointWal?.();
+  } catch (err) {
+    console.warn('[PixoSpritz Server] Retention prune error:', err?.message || err);
+  }
+}, RETENTION_PRUNE_INTERVAL_MS);
+pruneInterval.unref?.();
 
 /**
  * Perform a graceful server shutdown on process termination signals.
@@ -39,6 +49,7 @@ const queueInterval = setInterval(() => api.processActionQueue(), ACTION_QUEUE_I
 function handleShutdown(signal) {
   console.info(`[PixoSpritz Server] ${signal} received, shutting down...`);
   clearInterval(queueInterval);
+  clearInterval(pruneInterval);
   api.shutdown();
   process.exit(0);
 }

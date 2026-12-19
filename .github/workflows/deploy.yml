@@ -31,23 +31,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build PixoScript compiler
-        run: npm run build:script
-
-      - name: Build PixoSpritz Core JS engine
-        run: npm run build:core-js
-
-      - name: Build Demo .pxz Archives
-        run: npm run build:demos
-
-      - name: Build Online Console
-        run: npm run build:console
-
-      - name: Build Online Studio Editor
-        run: npm run build:editor
-
-      - name: Sync Creator Docs & Assemble Website Bundle
-        run: npm run build:website
+      - name: Build Full Static Site Bundle (Script, Core, Demos, Console, Studio, Website)
+        run: npm run build:site-bundle
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

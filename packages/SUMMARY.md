@@ -6,7 +6,7 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/core-js` (`pixospritz-core`)
 
-- WebGL2 engine, 2.5HD tactical camera, Geo Chain system, lighting, particles, audio (`AudioSystem`), SpritzCut 2.0 player, procedural zone builder, `WebGLView`, and `SpritzPlayer` bundle mounter.
+- WebGL2 engine, 2.5HD tactical camera, shadows & HDR post-processing, particles, audio (`AudioSystem`), SpritzCut 2.0 player, procedural zone builder, BYOC `.pxa` memory cards, `WebGLView`, and `SpritzPlayer` bundle mounter.
 - Delegates math primitives to `pixospritz-math`, language execution to `pixoscript`, and package inspection/validation to `pixospritz-specs`.
 
 ### `packages/core-c`
@@ -44,7 +44,7 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/server` (`pixospritz-server`)
 
-- WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`main.cjs`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
+- WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`src/main.js`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
 
 ### `packages/website` (`pixospritz-website`)
 

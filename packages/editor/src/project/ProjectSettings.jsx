@@ -483,6 +483,42 @@ export default function ProjectSettings({
               />
             </Field>
           </div>
+          <div className="ps-grid-2-md">
+            <Field>
+              <label className="ps-row-sm">
+                <input
+                  type="checkbox"
+                  checked={settings.audio?.reverbEnabled !== false}
+                  onChange={e =>
+                    handleNestedChange('settings', 'audio', {
+                      ...(settings.audio || {}),
+                      reverbEnabled: e.target.checked,
+                    })
+                  }
+                />
+                Enable Spatial Audio Reverb Zones
+              </label>
+            </Field>
+            <Field label="Default Reverb Preset">
+              <select
+                className="ps-input"
+                aria-label="Default Reverb Preset"
+                value={settings.audio?.defaultReverbPreset || 'none'}
+                onChange={e =>
+                  handleNestedChange('settings', 'audio', {
+                    ...(settings.audio || {}),
+                    defaultReverbPreset: e.target.value,
+                  })
+                }
+              >
+                <option value="none">None (Dry)</option>
+                <option value="room">Small Room</option>
+                <option value="hall">Hall</option>
+                <option value="cavern">Cavern</option>
+                <option value="cathedral">Cathedral</option>
+              </select>
+            </Field>
+          </div>
 
           <hr className="project-settings__divider" />
           <h3 className="project-settings__heading">Avatar Movement &amp; Direction Basis</h3>

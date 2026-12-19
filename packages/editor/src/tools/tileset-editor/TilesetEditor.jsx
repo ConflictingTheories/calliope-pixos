@@ -29,137 +29,22 @@ import {
   Settings,
   Sparkles,
 } from 'lucide-react';
-import { clamp as clampNum } from 'pixospritz-math';
 import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
-import { listPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
-import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
-import { TilesetImportSection } from './TilesetImportSection.jsx';
-import { TilesetAnimationPanel } from './TilesetAnimationPanel.jsx';
-import { TilesetLightingVfxPanel } from './TilesetLightingVfxPanel.jsx';
-import { CellSwatch, paintChecker, Tile3DPreview } from './TilesetPreviews.jsx';
+import { TilesetTextureInspector } from './TilesetTextureInspector.jsx';
+import { TilesetSetupTab } from './TilesetSetupTab.jsx';
+import { TilesetIssuesTab } from './TilesetIssuesTab.jsx';
+import { CellSwatch, paintChecker } from './TilesetPreviews.jsx';
 import './tileset-editor.css';
 import './tileset-editor-extras.css';
 
-/**
- * Clamps the value.
- * @param {*} value - Value.
- * @param {number} min - Min.
- * @param {number} max - Max.
- * @returns {number}
- */
-const clamp = (value, min, max) => {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return min;
-  return clampNum(Math.trunc(n), min, max);
-};
+import { clamp, renameTextureInTileset } from './tilesetModel.js';
 
-/**
- * "3 layers · FLOOR, WALL" — a compact summary of a tile's geometry stack.
- * @param {*} tileDef - Tile def.
- * @returns {string}
- */
-function tileLayersLabel(tileDef) {
-  if (!Array.isArray(tileDef)) return '';
-  const names = [];
-  for (let i = 0; i < tileDef.length; i += 3) if (tileDef[i]) names.push(tileDef[i]);
-  const n = names.length;
-  return `${n} layer${n === 1 ? '' : 's'} \u00b7 ${names.join(', ')}`;
-}
-
-const TERRAIN_FLAGS = ['solid', 'water', 'hazard', 'stairs', 'noEntry', 'preserveHeightOnWalk'];
-const BASE_EMITTER_PRESETS = [
-  'fountain',
-  'fireflies',
-  'embers',
-  'petals',
-  'pollen',
-  'sparks',
-  'water',
-];
-const EMITTER_PRESETS = Array.from(
-  new Set([
-    ...BASE_EMITTER_PRESETS,
-    ...(typeof listPixelVfx === 'function' ? listPixelVfx().map(v => v.id) : []),
-  ])
-);
-
-/**
- * Atomically rename a texture key across all dependent tileset maps
- * (textures, animations, sideTextures, tileMetadata, emissive, tileLights, tileEmitters).
- * @param {*} current - Current.
- * @param {*} from - From.
- * @param {*} clean - Clean.
- * @returns {{ textures: Record<string, any> }}
- */
-export function renameTextureInTileset(current, from, clean) {
-  if (!current?.textures?.[from] || !clean || clean === from || clean in current.textures) {
-    return current;
-  }
-
-  const nextTextures = {};
-  for (const [k, v] of Object.entries(current.textures)) {
-    nextTextures[k === from ? clean : k] = v;
-  }
-
-  const migrateKeyedMap = map => {
-    if (!map || typeof map !== 'object') return map;
-    if (!(from in map)) return map;
-    const out = {};
-    for (const [k, v] of Object.entries(map)) {
-      out[k === from ? clean : k] = v;
-    }
-    return out;
-  };
-
-  let nextAnimations = current.animations;
-  if (current.animations && typeof current.animations === 'object') {
-    nextAnimations = {};
-    for (const [animKey, animVal] of Object.entries(current.animations)) {
-      const targetKey = animKey === from ? clean : animKey;
-      if (Array.isArray(animVal)) {
-        nextAnimations[targetKey] = animVal.map(t => (t === from ? clean : t));
-      } else if (animVal && typeof animVal === 'object') {
-        nextAnimations[targetKey] = {
-          ...animVal,
-          ...(Array.isArray(animVal.frames)
-            ? { frames: animVal.frames.map(t => (t === from ? clean : t)) }
-            : {}),
-        };
-      } else {
-        nextAnimations[targetKey] = animVal;
-      }
-    }
-  }
-
-  let nextSideTextures = current.sideTextures;
-  if (current.sideTextures && typeof current.sideTextures === 'object') {
-    nextSideTextures = {};
-    for (const [k, v] of Object.entries(current.sideTextures)) {
-      nextSideTextures[k === from ? clean : k] = v === from ? clean : v;
-    }
-  }
-
-  const nextTileMetadata = migrateKeyedMap(current.tileMetadata);
-  const nextEmissive = migrateKeyedMap(current.emissive);
-  const nextTileLights = migrateKeyedMap(current.tileLights);
-  const nextTileEmitters = migrateKeyedMap(current.tileEmitters);
-
-  return {
-    ...current,
-    textures: nextTextures,
-    ...(nextAnimations !== undefined ? { animations: nextAnimations } : {}),
-    ...(nextSideTextures !== undefined ? { sideTextures: nextSideTextures } : {}),
-    ...(nextTileMetadata !== undefined ? { tileMetadata: nextTileMetadata } : {}),
-    ...(nextEmissive !== undefined ? { emissive: nextEmissive } : {}),
-    ...(nextTileLights !== undefined ? { tileLights: nextTileLights } : {}),
-    ...(nextTileEmitters !== undefined ? { tileEmitters: nextTileEmitters } : {}),
-  };
-}
+export { renameTextureInTileset };
 
 /**
  * @param {{ content: string, documentPath?: string, images?: Array<any>, onSave: Function, [key: string]: any }} props - Component props.
@@ -1338,707 +1223,85 @@ export default function TilesetEditor({
                   </div>
                 </div>
 
-                {/* Right Inspector: Bulk Inspector OR Single Texture Tabbed Inspector */}
-                {isMultiSelect ? (
-                  <aside
-                    className="ps-tileset-editor__sheet-inspector"
-                    aria-label="Bulk tile inspector"
-                  >
-                    <div className="ps-row-between">
-                      <strong>{selectedTextures.length} textures selected</strong>
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        onClick={() =>
-                          setSelectedTextures(selectedTexture ? [selectedTexture] : [])
-                        }
-                      >
-                        Clear multi
-                      </Button>
-                    </div>
-                    <p className="ps-tileset-editor__hint ps-tileset-editor__multi-summary">
-                      {selectedTextures.slice(0, 8).join(', ')}
-                      {selectedTextures.length > 8 ? ` +${selectedTextures.length - 8} more` : ''}
-                    </p>
-
-                    <div className="ps-tileset-editor__inspector-stack">
-                      <div>
-                        <div className="ps-tileset-editor__subheading">Bulk Terrain Flags</div>
-                        <div className="ps-row-wrap-sm">
-                          {TERRAIN_FLAGS.map(flag => {
-                            const allOn = selectedTextures.every(
-                              n => data.tileMetadata?.[n]?.flags?.[flag]
-                            );
-                            return (
-                              <label key={flag} className="ps-tileset-editor__flag-label">
-                                <input
-                                  type="checkbox"
-                                  checked={allOn}
-                                  onChange={e => bulkSetFlag(flag, e.target.checked)}
-                                />
-                                {flag}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <label className="ps-row-sm">
-                        <input
-                          type="checkbox"
-                          checked={selectedTextures.every(n => Boolean(data.emissive?.[n]))}
-                          onChange={e => bulkSetEmissive(e.target.checked)}
-                        />
-                        <span>Bulk Self-Illuminated (Emissive)</span>
-                      </label>
-
-                      <label className="ps-flex-col-xs">
-                        <span>Bulk Particle Emitter</span>
-                        <select
-                          className="ps-input"
-                          defaultValue=""
-                          onChange={e => bulkSetEmitter(e.target.value)}
-                        >
-                          <option value="">(None / Clear emitter)</option>
-                          {EMITTER_PRESETS.map(p => (
-                            <option key={p} value={p}>
-                              {p}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  </aside>
-                ) : selectedTexture ? (
-                  <aside
-                    className="ps-tileset-editor__sheet-inspector"
-                    aria-label="Selected texture inspector"
-                  >
-                    <Tile3DPreview
-                      image={imageRef.current}
-                      tileset={data}
-                      geometry={geometry}
-                      tileDef={activeTileDef}
-                      layer={activeLayer}
-                      size={156}
-                    />
-                    <div className="ps-tileset-editor__3d-meta">
-                      {activeTileDef ? (
-                        <>
-                          <div className="ps-tileset-editor__tile-row">
-                            {tilesUsingTexture.length > 1 ? (
-                              <select
-                                className="ps-tileset-editor__select ps-flex-1"
-                                value={previewTileName || ''}
-                                aria-label="Tile to preview"
-                                onChange={event => setTileSelection(event.target.value)}
-                              >
-                                {tilesUsingTexture.map(name => (
-                                  <option key={name} value={name}>
-                                    {name}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <strong className="ps-flex-1">{activeTileName}</strong>
-                            )}
-                            {onOpenSibling && siblingLinks?.find(l => l.id === 'tiles')?.path && (
-                              <Button
-                                size="small"
-                                variant="ghost"
-                                onClick={() =>
-                                  onOpenSibling(siblingLinks.find(l => l.id === 'tiles').path)
-                                }
-                                title={`Edit ${activeTileName} in Tiles editor`}
-                              >
-                                ↗ Tile
-                              </Button>
-                            )}
-                          </div>
-                          <span className="ps-tileset-editor__hint">
-                            {tileLayersLabel(activeTileDef)}
-                          </span>
-                        </>
-                      ) : (
-                        <div className="ps-tileset-editor__tile-empty">
-                          <span className="ps-tileset-editor__hint">
-                            {localTiles
-                              ? 'No tile uses this texture yet.'
-                              : 'Load tiles.json for 3D preview.'}
-                          </span>
-                          {localTiles && onCreateTileForTexture && selectedTexture && (
-                            <Button
-                              size="small"
-                              variant="primary"
-                              onClick={async () => {
-                                const defaultGeom =
-                                  Object.keys(geometry || {}).find(g => /flat/i.test(g)) ||
-                                  Object.keys(geometry || {})[0] ||
-                                  'FLAT_ALL';
-                                const updated = await onCreateTileForTexture(
-                                  selectedTexture,
-                                  defaultGeom
-                                );
-                                if (updated) setLocalTiles(updated);
-                              }}
-                            >
-                              + Create Tile in tiles.json
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <Tabs
-                      items={inspectorTabItems}
-                      activeKey={inspectorTab}
-                      onChange={setInspectorTab}
-                      ariaLabel="Inspector sections"
-                    />
-
-                    {inspectorTab === 'mapping' && (
-                      <div className="ps-tileset-editor__inspector-stack--compact">
-                        <div className="ps-tileset-editor__coordinate-fields">
-                          <label className="ps-tileset-editor__field-full">
-                            <span>Name</span>
-                            <div className="ps-row-tight">
-                              <Input
-                                value={renameDraft}
-                                onChange={e => setRenameDraft(e.target.value)}
-                                onBlur={() => commitRename(selectedTexture, renameDraft)}
-                                onKeyDown={e => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    commitRename(selectedTexture, renameDraft);
-                                  } else if (e.key === 'Escape') {
-                                    setRenameDraft(selectedTexture);
-                                  }
-                                }}
-                                aria-label="Texture name"
-                              />
-                              <Button
-                                size="small"
-                                variant="secondary"
-                                disabled={
-                                  !renameDraft.trim() || renameDraft.trim() === selectedTexture
-                                }
-                                onClick={() => commitRename(selectedTexture, renameDraft)}
-                              >
-                                Rename
-                              </Button>
-                            </div>
-                          </label>
-                          <label>
-                            <span>Col</span>
-                            <input
-                              type="number"
-                              className="ps-input"
-                              min={0}
-                              max={cols - 1}
-                              value={coordinate[0]}
-                              onChange={e =>
-                                setTextureCoordinate(selectedTexture, 0, e.target.value)
-                              }
-                            />
-                          </label>
-                          <label>
-                            <span>Row</span>
-                            <input
-                              type="number"
-                              className="ps-input"
-                              min={0}
-                              max={rows - 1}
-                              value={coordinate[1]}
-                              onChange={e =>
-                                setTextureCoordinate(selectedTexture, 1, e.target.value)
-                              }
-                            />
-                          </label>
-                        </div>
-
-                        {activeTileDef && tileLayerNames.length > 1 && (
-                          <label className="ps-tileset-editor__field-col">
-                            <span>3D Preview Layer</span>
-                            <select
-                              className="ps-tileset-editor__select"
-                              value={layerSelection}
-                              aria-label="Geometry layer to preview"
-                              onChange={event => setLayerSelection(event.target.value)}
-                            >
-                              <option value="">Whole tile (all layers)</option>
-                              {tileLayerNames.map((name, index) => (
-                                <option key={`${name}-${index}`} value={index}>
-                                  {index + 1}. {name}
-                                  {index === matchingLayerIndex ? ' — this texture' : ''}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
-
-                        <div className="ps-row-gap-sm">
-                          <Button
-                            size="small"
-                            variant="secondary"
-                            className="ps-flex-1"
-                            onClick={() => setAtlasMode('assign')}
-                          >
-                            Pick Cell
-                          </Button>
-                          <Button
-                            size="small"
-                            variant="secondary"
-                            className="ps-flex-1"
-                            onClick={() => duplicateTexture(selectedTexture)}
-                          >
-                            Duplicate
-                          </Button>
-                        </div>
-                        <Button
-                          size="small"
-                          variant="danger"
-                          onClick={() => removeTexture(selectedTexture)}
-                        >
-                          Remove mapping
-                        </Button>
-                      </div>
-                    )}
-
-                    {inspectorTab === 'faces' && (
-                      <div className="ps-tileset-editor__inspector-stack ps-tileset-editor__inspector-stack--mt">
-                        <label className="ps-tileset-editor__field-col">
-                          <span>Cliff / Side Texture</span>
-                          <select
-                            className="ps-input"
-                            value={data.sideTextures?.[selectedTexture] || ''}
-                            onChange={e => {
-                              const val = e.target.value;
-                              commitData(cur => {
-                                const sideTextures = { ...(cur.sideTextures || {}) };
-                                if (val) sideTextures[selectedTexture] = val;
-                                else delete sideTextures[selectedTexture];
-                                return { ...cur, sideTextures };
-                              });
-                            }}
-                          >
-                            <option value="">Same as top texture</option>
-                            {textureNames.map(t => (
-                              <option key={t} value={t}>
-                                {t}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-
-                        <div className="ps-flex-col-xs">
-                          <span>Collision &amp; Terrain Flags</span>
-                          <div className="ps-tileset-editor__flag-grid">
-                            {TERRAIN_FLAGS.map(flag => {
-                              const flags = data.tileMetadata?.[selectedTexture]?.flags || {};
-                              return (
-                                <label key={flag} className="ps-tileset-editor__flag-label">
-                                  <input
-                                    type="checkbox"
-                                    checked={Boolean(flags[flag])}
-                                    onChange={e => {
-                                      const checked = e.target.checked;
-                                      commitData(cur => {
-                                        const tileMetadata = { ...(cur.tileMetadata || {}) };
-                                        const entry = { ...(tileMetadata[selectedTexture] || {}) };
-                                        entry.flags = { ...(entry.flags || {}), [flag]: checked };
-                                        tileMetadata[selectedTexture] = entry;
-                                        return { ...cur, tileMetadata };
-                                      });
-                                    }}
-                                  />
-                                  {flag}
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <TileUvMaterialPanel
-                          image={imageRef.current}
-                          tileSize={tileSize}
-                          cellPos={textures[selectedTexture]}
-                          cols={cols}
-                          rows={rows}
-                          metadata={data.tileMetadata?.[selectedTexture]}
-                          onChangeMetadata={nextMeta =>
-                            commitData(cur => ({
-                              ...cur,
-                              tileMetadata: {
-                                ...(cur.tileMetadata || {}),
-                                [selectedTexture]: nextMeta,
-                              },
-                            }))
-                          }
-                        />
-                      </div>
-                    )}
-
-                    {inspectorTab === 'lighting' && (
-                      <TilesetLightingVfxPanel
-                        selectedTexture={selectedTexture}
-                        data={data}
-                        emitterPresets={EMITTER_PRESETS}
-                        commitData={commitData}
-                      />
-                    )}
-
-                    {inspectorTab === 'animation' && (
-                      <TilesetAnimationPanel
-                        selectedTexture={selectedTexture}
-                        animation={data.animations?.[selectedTexture] || null}
-                        textures={textures}
-                        textureNames={textureNames}
-                        image={imageRef.current}
-                        tileSize={tileSize}
-                        cols={cols}
-                        rows={rows}
-                        onToggleAnimation={(checked, texName) =>
-                          commitData(cur => {
-                            const animations = { ...(cur.animations || {}) };
-                            if (checked) {
-                              animations[texName] = { frames: [texName], fps: 4, scroll: [0, 0] };
-                            } else {
-                              delete animations[texName];
-                            }
-                            return { ...cur, animations };
-                          })
-                        }
-                        onChangeAnimation={nextAnim =>
-                          commitData(cur => ({
-                            ...cur,
-                            animations: {
-                              ...(cur.animations || {}),
-                              [selectedTexture]: nextAnim,
-                            },
-                          }))
-                        }
-                      />
-                    )}
-                  </aside>
-                ) : (
-                  <aside className="ps-tileset-editor__sheet-inspector">
-                    <p className="ps-tileset-editor__empty">
-                      Select a cell on the atlas or pick a texture from the list to inspect it.
-                    </p>
-                  </aside>
-                )}
-              </section>
-            )}
-
-            {tab === 'setup' && (
-              <section className="ps-tileset-editor__setup" aria-label="Tileset setup">
-                <div className="ps-tileset-editor__setup-group">
-                  <h3>Identity &amp; Inheritance</h3>
-                  <div className="ps-tileset-editor__setup-grid">
-                    <label>
-                      <span>Name</span>
-                      <Input
-                        value={data.name || ''}
-                        onChange={e => patch({ name: e.target.value })}
-                        placeholder="tileset"
-                      />
-                    </label>
-                    <label>
-                      <span>Extends (parent tileset)</span>
-                      <Input
-                        value={data.extends || ''}
-                        onChange={e => {
-                          const val = e.target.value.trim();
-                          commitData(cur => {
-                            const next = { ...cur };
-                            if (val) next.extends = val;
-                            else delete next.extends;
-                            return next;
-                          });
-                        }}
-                        placeholder="e.g. common"
-                        aria-label="Parent tileset to extend"
-                      />
-                    </label>
-                    <label>
-                      <span>Sheet Background Color (bgColor)</span>
-                      <div className="ps-row-sm">
-                        <input
-                          type="color"
-                          aria-label="Tileset background color"
-                          value={(() => {
-                            const c = Array.isArray(data.bgColor) ? data.bgColor : [0, 0, 0];
-                            const norm = c.map(v => (v <= 1 ? Math.round(v * 255) : Math.round(v)));
-                            return `#${norm.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
-                          })()}
-                          onChange={e => {
-                            const hex = e.target.value.replace('#', '');
-                            patch({
-                              bgColor: [
-                                parseInt(hex.slice(0, 2), 16),
-                                parseInt(hex.slice(2, 4), 16),
-                                parseInt(hex.slice(4, 6), 16),
-                              ],
-                            });
-                          }}
-                        />
-                        {Array.isArray(data.bgColor) && (
-                          <Button
-                            size="small"
-                            variant="ghost"
-                            onClick={() =>
-                              commitData(cur => {
-                                const next = { ...cur };
-                                delete next.bgColor;
-                                return next;
-                              })
-                            }
-                          >
-                            Clear
-                          </Button>
-                        )}
-                      </div>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="ps-tileset-editor__setup-group">
-                  <h3>Atlas source</h3>
-                  <label>
-                    <span>Atlas image path</span>
-                    <Input
-                      value={data.src || ''}
-                      onChange={e => patch({ src: e.target.value })}
-                      placeholder="tilesets/x.png"
-                    />
-                  </label>
-                  {images.length > 0 && (
-                    <label>
-                      <span>Pick image from package</span>
-                      <select
-                        className="ps-tileset-editor__select"
-                        value={imageAsset?.path || ''}
-                        onChange={event => {
-                          const asset = images.find(a => a.path === event.target.value);
-                          if (asset) patch({ src: asset.path });
-                        }}
-                      >
-                        <option value="">— choose an image —</option>
-                        {images.map(asset => (
-                          <option key={asset.path} value={asset.path}>
-                            {asset.path}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <div
-                    className={`ps-tileset-editor__notice${imageAsset ? ' is-ok' : ''}`}
-                    role="status"
-                  >
-                    {imageAsset ? (
-                      <>
-                        ✓ Loaded <code>{imageAsset.path || data.src}</code>
-                        {naturalSize ? ` — ${naturalSize[0]}×${naturalSize[1]}px` : ''}
-                      </>
-                    ) : (
-                      <>
-                        Atlas not found. The grid works without it, but swatches and the sheet
-                        preview need a valid image.
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="ps-tileset-editor__setup-group">
-                  <h3>Cell metrics</h3>
-                  <div className="ps-tileset-editor__setup-grid">
-                    <label>
-                      <span>Tile size (px)</span>
-                      <input
-                        type="number"
-                        className="ps-input"
-                        min={1}
-                        value={tileSize}
-                        onChange={e =>
-                          patch({ tileSize: Math.max(1, Math.trunc(Number(e.target.value) || 1)) })
-                        }
-                        aria-label="Tile size in pixels"
-                      />
-                    </label>
-                    <label>
-                      <span>Sheet width (px)</span>
-                      <input
-                        type="number"
-                        className="ps-input"
-                        min={1}
-                        value={sheetW}
-                        onChange={e =>
-                          patch({ sheetSize: [Math.max(1, Number(e.target.value) || 1), sheetH] })
-                        }
-                        aria-label="Sheet width in pixels"
-                      />
-                    </label>
-                    <label>
-                      <span>Sheet height (px)</span>
-                      <input
-                        type="number"
-                        className="ps-input"
-                        min={1}
-                        value={sheetH}
-                        onChange={e =>
-                          patch({ sheetSize: [sheetW, Math.max(1, Number(e.target.value) || 1)] })
-                        }
-                        aria-label="Sheet height in pixels"
-                      />
-                    </label>
-                    <label>
-                      <span>Sheet Offset X (px)</span>
-                      <input
-                        type="number"
-                        className="ps-input"
-                        min={0}
-                        value={data.sheetOffsetX ?? 0}
-                        onChange={e => {
-                          const val = Math.max(0, Math.trunc(Number(e.target.value) || 0));
-                          commitData(cur => {
-                            const next = { ...cur };
-                            if (val > 0) next.sheetOffsetX = val;
-                            else delete next.sheetOffsetX;
-                            return next;
-                          });
-                        }}
-                        aria-label="Sheet offset X in pixels"
-                      />
-                    </label>
-                    <label>
-                      <span>Sheet Offset Y (px)</span>
-                      <input
-                        type="number"
-                        className="ps-input"
-                        min={0}
-                        value={data.sheetOffsetY ?? 0}
-                        onChange={e => {
-                          const val = Math.max(0, Math.trunc(Number(e.target.value) || 0));
-                          commitData(cur => {
-                            const next = { ...cur };
-                            if (val > 0) next.sheetOffsetY = val;
-                            else delete next.sheetOffsetY;
-                            return next;
-                          });
-                        }}
-                        aria-label="Sheet offset Y in pixels"
-                      />
-                    </label>
-                  </div>
-                  <p className="ps-tileset-editor__hint">
-                    {cols} columns × {rows} rows. Sheet size defaults to the image&apos;s natural
-                    pixels — override only when the atlas is padded.
-                  </p>
-                  {naturalSize && (naturalSize[0] !== sheetW || naturalSize[1] !== sheetH) && (
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      onClick={() => patch({ sheetSize: [naturalSize[0], naturalSize[1]] })}
-                    >
-                      Match image ({naturalSize[0]}×{naturalSize[1]})
-                    </Button>
-                  )}
-                </div>
-
-                <TilesetImportSection
-                  sheetW={sheetW}
-                  sheetH={sheetH}
+                <TilesetTextureInspector
+                  data={data}
+                  isMultiSelect={isMultiSelect}
+                  selectedTexture={selectedTexture}
+                  selectedTextures={selectedTextures}
+                  setSelectedTextures={setSelectedTextures}
+                  textureNames={textureNames}
+                  inspectorTab={inspectorTab}
+                  setInspectorTab={setInspectorTab}
+                  inspectorTabItems={inspectorTabItems}
+                  renameDraft={renameDraft}
+                  setRenameDraft={setRenameDraft}
+                  commitRename={commitRename}
+                  duplicateTexture={duplicateTexture}
+                  removeTexture={removeTexture}
+                  setTextureCoordinate={setTextureCoordinate}
+                  setAtlasMode={setAtlasMode}
+                  bulkSetFlag={bulkSetFlag}
+                  bulkSetEmissive={bulkSetEmissive}
+                  bulkSetEmitter={bulkSetEmitter}
+                  tilesUsingTexture={tilesUsingTexture}
+                  activeTileName={activeTileName}
+                  activeTileDef={activeTileDef}
+                  tileLayerNames={tileLayerNames}
+                  activeLayer={activeLayer}
+                  layerSelection={layerSelection}
+                  setLayerSelection={setLayerSelection}
+                  matchingLayerIndex={matchingLayerIndex}
+                  previewTileName={previewTileName}
+                  localTiles={localTiles}
+                  setLocalTiles={setLocalTiles}
+                  setTileSelection={setTileSelection}
+                  onCreateTileForTexture={onCreateTileForTexture}
+                  commitData={commitData}
+                  imageRef={imageRef}
                   tileSize={tileSize}
+                  geometry={geometry}
+                  onOpenSibling={onOpenSibling}
+                  siblingLinks={siblingLinks}
                   cols={cols}
                   rows={rows}
+                  coordinate={coordinate}
                   textures={textures}
-                  onApplyAutoSlice={nextTextures => patch({ textures: nextTextures })}
-                  onApplyImport={imported => {
-                    commitData(cur => ({
-                      ...cur,
-                      ...(imported.name ? { name: imported.name } : {}),
-                      ...(imported.tileSize ? { tileSize: imported.tileSize } : {}),
-                      ...(imported.sheetSize ? { sheetSize: imported.sheetSize } : {}),
-                      textures: { ...(cur.textures || {}), ...imported.textures },
-                      ...(imported.tileMetadata
-                        ? {
-                            tileMetadata: { ...(cur.tileMetadata || {}), ...imported.tileMetadata },
-                          }
-                        : {}),
-                      ...(imported.animations
-                        ? { animations: { ...(cur.animations || {}), ...imported.animations } }
-                        : {}),
-                    }));
-                    setTab('atlas');
-                  }}
                 />
               </section>
             )}
 
+            {tab === 'setup' && (
+              <TilesetSetupTab
+                data={data}
+                images={images}
+                patch={patch}
+                commitData={commitData}
+                setTab={setTab}
+                tileSize={tileSize}
+                naturalSize={naturalSize}
+                sheetW={sheetW}
+                sheetH={sheetH}
+                imageAsset={imageAsset}
+                cols={cols}
+                rows={rows}
+                textures={textures}
+              />
+            )}
+
             {tab === 'issues' && (
-              <section className="ps-tileset-editor__issues" aria-label="Tileset issues">
-                {issueCount === 0 ? (
-                  <p className="ps-tileset-editor__empty">
-                    No issues — every texture maps to a unique, in-range cell.
-                  </p>
-                ) : (
-                  <ul>
-                    {textureNames.map(name => {
-                      const problems = [];
-                      if (diagnostics.duplicate.has(name))
-                        problems.push('shares its cell with another texture');
-                      if (diagnostics.invalid.has(name))
-                        problems.push('position is outside the sheet');
-                      if (diagnostics.malformed.has(name))
-                        problems.push('coordinates are not integers');
-                      if (problems.length === 0) return null;
-                      return (
-                        <li key={name} className="ps-tileset-editor__issue">
-                          <button
-                            type="button"
-                            className="ps-link"
-                            onClick={() => {
-                              setSelectedTexture(name);
-                              setSelectedTextures([name]);
-                              setTab('atlas');
-                            }}
-                          >
-                            {name}
-                          </button>
-                          <span>{problems.join(' · ')}</span>
-                          <Button
-                            size="small"
-                            variant="ghost"
-                            onClick={() => {
-                              const used = new Set(
-                                Object.entries(textures)
-                                  .filter(([key]) => key !== name)
-                                  .map(([, pos]) => (Array.isArray(pos) ? pos.join(',') : ''))
-                              );
-                              let target = [0, 0];
-                              outer: for (let r = 0; r < rows; r++) {
-                                for (let c = 0; c < cols; c++) {
-                                  if (!used.has(`${c},${r}`)) {
-                                    target = [c, r];
-                                    break outer;
-                                  }
-                                }
-                              }
-                              commitData(current => ({
-                                ...current,
-                                textures: { ...current.textures, [name]: target },
-                              }));
-                            }}
-                          >
-                            Place on free cell
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
+              <TilesetIssuesTab
+                data={data}
+                diagnostics={diagnostics}
+                issueCount={issueCount}
+                commitData={commitData}
+                setSelectedTexture={setSelectedTexture}
+                setSelectedTextures={setSelectedTextures}
+                setTab={setTab}
+                textureNames={textureNames}
+                textures={textures}
+                rows={rows}
+                cols={cols}
+              />
             )}
 
             {contextMenu && (

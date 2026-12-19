@@ -1,5 +1,5 @@
 import zlib from 'node:zlib';
-import { validateManifest } from '../../../specs/src/validator.js';
+import { validateManifest } from 'pixospritz-specs/validator';
 
 const EOCD_SIG = 0x06054b50;
 const CD_SIG = 0x02014b50;

@@ -666,7 +666,7 @@ export default class CharacterSheet {
       sprite: this.sprite,
       portraitSrc: this.portraitSrc,
       rigProfile: this.rigProfile,
-      appearance: JSON.parse(JSON.stringify(this.appearance)),
+      appearance: structuredClone(this.appearance),
       stats: { ...this.baseStats },
       resources: { ...this.resources },
       equipment: serializedEquip,
