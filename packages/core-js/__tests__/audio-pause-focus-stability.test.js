@@ -9,7 +9,7 @@ import { act, render, cleanup } from '@testing-library/react';
 import AudioSystem from '../src/engine/core/audio/AudioSystem.js';
 import UiFocusManager from '../src/engine/core/ui/UiFocusManager.js';
 import InputManager from '../src/engine/core/input/InputManager.js';
-import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay from '@pixospritz/ui/runtime';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

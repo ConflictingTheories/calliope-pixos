@@ -1,4 +1,5 @@
 import { debug } from '../../../utils/debugLogger.js';
+import { dispatchEngineEvent } from '../../utils/eventTarget.js';
 
 /**
  * @param {PxcPlayer} player - Player.
@@ -35,13 +36,12 @@ export function handleBubbleCommand(player, spriteId, text, duration = 2200, arg
     }
   }
 
-  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent('pixos:speech-bubble', {
-        detail: { spriteId, text: resolvedText || null, duration, args },
-      })
-    );
-  }
+  dispatchEngineEvent(player.engine, 'pixos:speech-bubble', {
+    spriteId,
+    text: resolvedText || null,
+    duration,
+    args,
+  });
 }
 
 /**
@@ -428,13 +428,10 @@ export function handleEmotionCommand(player, actor, expression = 'neutral') {
   if (actorKey && player.characters?.[actorKey]) {
     player.characters[actorKey].expression = resolved;
   }
-  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent('pixos:dialogue-emotion', {
-        detail: { actor: actorKey || null, expression: resolved },
-      })
-    );
-  }
+  dispatchEngineEvent(player.engine, 'pixos:dialogue-emotion', {
+    actor: actorKey || null,
+    expression: resolved,
+  });
 }
 
 /**
@@ -447,17 +444,11 @@ export function handleEmotionCommand(player, actor, expression = 'neutral') {
  */
 export async function handleSubtitleCommand(player, text = '', speaker = null, duration = 0) {
   player.currentSubtitle = text || '';
-  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-    window.dispatchEvent(
-      new CustomEvent('pixos:subtitle', {
-        detail: {
-          text: text || '',
-          speaker: speaker || player.currentSpeaker || null,
-          duration: duration || 0,
-        },
-      })
-    );
-  }
+  dispatchEngineEvent(player.engine, 'pixos:subtitle', {
+    text: text || '',
+    speaker: speaker || player.currentSpeaker || null,
+    duration: duration || 0,
+  });
   if (duration > 0) {
     await player.wait(duration);
   }

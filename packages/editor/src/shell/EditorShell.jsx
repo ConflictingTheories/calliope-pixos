@@ -31,7 +31,7 @@ import {
   Redo,
   Wrench,
 } from 'lucide-react';
-import { Button, Tooltip } from '@pixospritz/ui';
+import { Button, ShellInspectorProvider, Tooltip, useShellInspector } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { playSaveChime, playUndoTick } from '../shared/utils/uiSfx.js';
 import IconRail from './IconRail.jsx';
@@ -69,7 +69,15 @@ function formatBytes(bytes) {
  * @param {{ children: React.ReactNode, className?: string, project: Record<string, any>, onSave: Function, [key: string]: any }} props - Component props.
  * @returns {JSX.Element}
  */
-export default function EditorShell({
+export default function EditorShell(props) {
+  return (
+    <ShellInspectorProvider>
+      <EditorShellInner {...props} />
+    </ShellInspectorProvider>
+  );
+}
+
+function EditorShellInner({
   children,
   className = '',
   project,
@@ -136,6 +144,10 @@ export default function EditorShell({
     cartridgeBytes = null,
   } = project || {};
   const toast = useToast();
+  const shellInspector = useShellInspector();
+  const hasToolInspector = Boolean(shellInspector?.hasToolInspector);
+  const toolInspectorTitle = shellInspector?.toolInspectorTitle || null;
+  const setInspectorSlotEl = shellInspector?.setSlotEl || null;
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [formatMode, setFormatMode] = useState(() => {
     try {
@@ -215,6 +227,15 @@ export default function EditorShell({
     if (!toolOwnsInspector) return;
     setInspectorOpen(false);
   }, [toolOwnsInspector]);
+
+  const prevHasToolInspectorRef = useRef(false);
+  useEffect(() => {
+    const prev = prevHasToolInspectorRef.current;
+    prevHasToolInspectorRef.current = hasToolInspector;
+    if (!prev && hasToolInspector && !toolOwnsInspector && !isNarrow) {
+      setInspectorOpen(true);
+    }
+  }, [hasToolInspector, toolOwnsInspector, isNarrow]);
 
   const lastSelectedRef = useRef(undefined);
   useEffect(() => {
@@ -917,9 +938,12 @@ export default function EditorShell({
           <div className="editor-shell__tool-stage">{children}</div>
         </main>
 
-        {inspectorOpen && (
+        {inspectorOpen && isNarrow && (
           <EditorShellInspector
-            isNarrow={isNarrow}
+            isNarrow
+            hasToolInspector={hasToolInspector}
+            toolInspectorTitle={toolInspectorTitle}
+            onSlotMount={setInspectorSlotEl}
             selectedAsset={selectedAsset}
             selectedThumb={selectedThumb}
             selectedAssetIssues={selectedAssetIssues}
@@ -931,6 +955,33 @@ export default function EditorShell({
             onAssetLink={onAssetLink}
             toast={toast}
           />
+        )}
+        {inspectorOpen && !isNarrow && (
+          <ResizablePanel
+            id="shell-inspector"
+            initialWidth={320}
+            minWidth={240}
+            maxWidth={540}
+            handleSide="left"
+          >
+            <EditorShellInspector
+              isNarrow={false}
+              isResizable
+              hasToolInspector={hasToolInspector}
+              toolInspectorTitle={toolInspectorTitle}
+              onSlotMount={setInspectorSlotEl}
+              selectedAsset={selectedAsset}
+              selectedThumb={selectedThumb}
+              selectedAssetIssues={selectedAssetIssues}
+              onSwitchToAssets={() => handleAssetsVisibility(true)}
+              onClose={() => handleInspectorVisibility(false)}
+              onPlay={onPlay ? handlePlay : undefined}
+              onOpenAsText={onOpenAsText}
+              onAssetDelete={onAssetDelete}
+              onAssetLink={onAssetLink}
+              toast={toast}
+            />
+          </ResizablePanel>
         )}
       </div>
 
@@ -1084,3 +1135,5 @@ EditorShell.propTypes = {
   showConsole: PropTypes.bool,
   onToggleConsole: PropTypes.func,
 };
+
+EditorShellInner.propTypes = EditorShell.propTypes;

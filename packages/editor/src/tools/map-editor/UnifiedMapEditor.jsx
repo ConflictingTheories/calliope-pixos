@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { ShellInspectorPortal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useMachine } from '../../shared/hooks/useMachine.js';
@@ -874,9 +875,11 @@ function UnifiedMapEditor({
           </div>
 
           {hasActiveInspector && rightPanelOpen && (
-            <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
-              <MapEntityInspector />
-            </aside>
+            <ShellInspectorPortal title="Map Inspector">
+              <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
+                <MapEntityInspector />
+              </aside>
+            </ShellInspectorPortal>
           )}
         </div>
       </div>

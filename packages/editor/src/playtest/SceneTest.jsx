@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debugLogger.js';
 import { minecraftia } from 'pixospritz-core/engine/core/hud/index.js';
-import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay from '@pixospritz/ui/runtime';
 import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normalizePointerEvent.js';
 import PlaytestDevTools from './PlaytestDevTools.jsx';
 import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { ShellInspectorPortal } from '@pixospritz/ui';
 import EditorShell from '../EditorShell.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
 
@@ -72,7 +73,7 @@ function renderShell(overrides = {}) {
         }}
         {...overrides}
       >
-        <div>Map canvas</div>
+        {overrides.children ?? <div>Map canvas</div>}
       </EditorShell>
     );
   }
@@ -260,5 +261,31 @@ describe('EditorShell interactions', () => {
     } finally {
       localStorage.clear();
     }
+  });
+
+  it('docks tool inspectors via ShellInspectorPortal into the unified Right Inspector with Tool/Asset tabs', () => {
+    renderShell({
+      activeTool: 'hud-editor',
+      children: (
+        <div>
+          <div>HUD Stage</div>
+          <ShellInspectorPortal title="HUD & Theme">
+            <div data-testid="portaled-tool-inspector">Theme Controls</div>
+          </ShellInspectorPortal>
+        </div>
+      ),
+    });
+
+    expect(screen.getByText('HUD & Theme')).toBeInTheDocument();
+    expect(screen.getByTestId('portaled-tool-inspector')).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Tool' })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Asset' }));
+    expect(screen.getByRole('tab', { name: 'Asset' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Asset inspector')).toBeInTheDocument();
+    expect(screen.getByText('maps/battle/map.json')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tool' }));
+    expect(screen.getByTestId('portaled-tool-inspector')).toBeVisible();
   });
 });

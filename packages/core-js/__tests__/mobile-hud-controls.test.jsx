@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay from '@pixospritz/ui/runtime';
 import InputManager from '../src/engine/core/input/InputManager.js';
 
 describe('Mobile HUD touch controls & InputManager virtual actions', () => {

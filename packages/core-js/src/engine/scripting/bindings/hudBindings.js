@@ -1,4 +1,5 @@
 import DeclarativeHudManager from '@Engine/core/ui/DeclarativeHudManager.js';
+import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
  * PixoScript bindings for HUD overlays, tactical HUD events,
@@ -13,9 +14,7 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
       world._tacticalHudState = world._tacticalHudState || {};
       world._tacticalHudState[type] = payload;
     }
-    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:tactical-hud', { detail: { type, payload } }));
-    }
+    dispatchEngineEvent(engine, 'pixos:tactical-hud', { type, payload });
   };
 
   const getUiMgr = () => {
@@ -44,11 +43,7 @@ export function createHudBindings({ engine, pixoscript, toPlainVal }) {
       if (ctx) ctx.selectedMenuAction = null;
       engine.uiFocus?.pop?.('hud:battle-results');
       engine.uiFocus?.pop?.('hud:action-menu');
-      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('pixos:tactical-hud', { detail: { type: 'reset', payload: {} } })
-        );
-      }
+      dispatchEngineEvent(engine, 'pixos:tactical-hud', { type: 'reset', payload: {} });
     },
     set_hud_theme: themeOrPreset => {
       if (typeof themeOrPreset === 'string') {

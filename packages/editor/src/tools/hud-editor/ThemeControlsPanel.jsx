@@ -14,7 +14,7 @@ import {
   HUD_THEME_OPTIONS,
   HUD_THEME_PRESETS,
   stripThemePresetMeta,
-} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+} from '@pixospritz/ui/runtime';
 import { Input } from '@pixospritz/ui';
 import './hud-editor.css';
 

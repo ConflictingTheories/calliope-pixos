@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { Button, Input, Tabs } from '@pixospritz/ui';
+import { Button, Input, ShellInspectorPortal, Tabs } from '@pixospritz/ui';
 import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
 import { TilesetAnimationPanel } from './TilesetAnimationPanel.jsx';
 import { TilesetLightingVfxPanel } from './TilesetLightingVfxPanel.jsx';
@@ -51,7 +51,7 @@ export function TilesetTextureInspector({
   textures,
 }) {
   return (
-    <>
+    <ShellInspectorPortal title="Tile Inspector">
       {isMultiSelect ? (
         <aside className="ps-tileset-editor__sheet-inspector" aria-label="Bulk tile inspector">
           <div className="ps-row-between">
@@ -416,7 +416,7 @@ export function TilesetTextureInspector({
           </p>
         </aside>
       )}
-    </>
+    </ShellInspectorPortal>
   );
 }
 

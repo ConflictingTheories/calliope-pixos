@@ -24,6 +24,15 @@ import Pathfinder from './Pathfinder.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import { CharacterManager } from '../character/index.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
+import {
+  clearWorldPendingChoice,
+  clearWorldPendingMessage,
+  emitWorldDialogUpdate,
+  popWorldZone,
+  pushWorldZone,
+  setWorldPendingChoice,
+  setWorldPendingMessage,
+} from './worldZoneStack.js';
 /**
  * @typedef {object} MenuConfig
  * @property {object} start - Start menu configuration.
@@ -452,66 +461,7 @@ export default class World {
    * @param {object} [opts={}] - Optional `{ mode, transition, zip, payload }`.
    * @returns {Promise<Zone|null>}
    */
-  pushZone = (zoneId, opts = {}) => {
-    const run = async () => {
-      if (!zoneId || typeof zoneId !== 'string') return null;
-      const parentZone = this.currentZone;
-      const parentZoneId = this.currentZoneId;
-      const avatar =
-        parentZone?.getSpriteById?.('avatar') ||
-        this.spriteDict?.avatar ||
-        this.avatarManager?.avatar ||
-        null;
-      const rawPos = avatar?.pos;
-      const avatarPos = rawPos
-        ? Array.isArray(rawPos)
-          ? [Number(rawPos[0]) || 0, Number(rawPos[1]) || 0, Number(rawPos[2]) || 0]
-          : [Number(rawPos.x) || 0, Number(rawPos.y) || 0, Number(rawPos.z) || 0]
-        : null;
-      const activeModeName =
-        typeof this.modeManager?.getMode === 'function'
-          ? this.modeManager.getMode()
-          : typeof this.modeManager?.currentMode === 'string'
-            ? this.modeManager.currentMode
-            : this.modeManager?.currentMode?.name || parentZone?.mode || null;
-      const snapshot = {
-        zoneId: parentZoneId,
-        mode: activeModeName,
-        avatarPos,
-        avatarFacing: avatar?.facing || null,
-        cameraTarget:
-          this._cameraTarget || this.engine?.renderManager?.camera?.boundTargetId || null,
-        payload: opts.payload ?? null,
-      };
-      if (!Array.isArray(this._zoneStack)) this._zoneStack = [];
-      this._zoneStack.push(snapshot);
-
-      const transition =
-        opts.transition !== undefined ? opts.transition : { effect: 'fade', duration: 360 };
-      const zip =
-        opts.zip || this.spritz?.zip || this.engine?.spritz?.zip || this.spritz?.bundleZip;
-      let subZone = null;
-      if (zip && typeof this.loadZoneFromZip === 'function') {
-        subZone = await this.loadZoneFromZip(zoneId, zip, true, transition);
-      } else if (typeof this.loadZone === 'function') {
-        subZone = await this.loadZone(zoneId, false, true, transition);
-      }
-
-      if (typeof opts.mode === 'string' && opts.mode && this.modeManager?.set) {
-        await this.modeManager.set(opts.mode, opts.modeParams);
-      }
-      this.engine?.inputManager?.flushTransientInput?.();
-      this.engine?._callbackManager?.emit?.('zone:push', {
-        zoneId,
-        parentZoneId,
-        depth: this._zoneStack.length,
-      });
-      return subZone;
-    };
-    const next = (this._zoneTransitionQueue || Promise.resolve()).then(run);
-    this._zoneTransitionQueue = next.catch(() => {});
-    return next;
-  };
+  pushZone = (zoneId, opts = {}) => pushWorldZone(this, zoneId, opts);
 
   /**
    * Pops the current sub-zone, restores the parent zone and exact avatar state
@@ -520,92 +470,7 @@ export default class World {
    * @param {object} [opts={}] - Optional `{ mode, transition, removeSpriteIds, disposeSubZone }`.
    * @returns {Promise<Zone|null>}
    */
-  popZone = (opts = {}) => {
-    const run = async () => {
-      if (!Array.isArray(this._zoneStack) || this._zoneStack.length === 0) return null;
-      const snapshot = this._zoneStack.pop();
-      const subZoneId = this.currentZoneId;
-      this.engine?.uiFocus?.pop?.('hud:battle-results');
-      this.engine?.uiFocus?.pop?.('hud:action-menu');
-      this.engine?.inputManager?.flushTransientInput?.();
-      const transition =
-        opts.transition !== undefined ? opts.transition : { effect: 'fade', duration: 360 };
-      const zip =
-        opts.zip || this.spritz?.zip || this.engine?.spritz?.zip || this.spritz?.bundleZip;
-
-      let parentZone = null;
-      if (snapshot.zoneId) {
-        if (zip && typeof this.loadZoneFromZip === 'function') {
-          parentZone = await this.loadZoneFromZip(snapshot.zoneId, zip, false, transition);
-        } else if (typeof this.loadZone === 'function') {
-          parentZone = await this.loadZone(snapshot.zoneId, false, false, transition);
-        } else if (this.zoneDict[snapshot.zoneId]) {
-          parentZone = this.zoneDict[snapshot.zoneId];
-          this.currentZoneId = snapshot.zoneId;
-          parentZone.activate?.();
-          this._syncActiveZoneEntities(parentZone);
-        }
-      }
-
-      if (parentZone) {
-        if (Array.isArray(opts.removeSpriteIds)) {
-          for (const sid of opts.removeSpriteIds) {
-            if (sid && typeof parentZone.removeSprite === 'function') {
-              parentZone.removeSprite(sid);
-            }
-          }
-          this._syncActiveZoneEntities(parentZone);
-        }
-        const avatar =
-          parentZone.getSpriteById?.('avatar') ||
-          this.spriteDict?.avatar ||
-          this.avatarManager?.avatar ||
-          null;
-        if (avatar && Array.isArray(snapshot.avatarPos)) {
-          const [ax, ay, az] = snapshot.avatarPos;
-          if (Array.isArray(avatar.pos)) {
-            avatar.pos[0] = ax;
-            avatar.pos[1] = ay;
-            avatar.pos[2] = az;
-          } else if (avatar.pos && typeof avatar.pos === 'object') {
-            avatar.pos.x = ax;
-            avatar.pos.y = ay;
-            avatar.pos.z = az;
-          }
-          if (snapshot.avatarFacing) {
-            if (typeof avatar.setFacing === 'function') avatar.setFacing(snapshot.avatarFacing);
-            else avatar.facing = snapshot.avatarFacing;
-          }
-        }
-        if (snapshot.cameraTarget) {
-          this._cameraTarget = snapshot.cameraTarget;
-        }
-        this._bindCameraForZone(parentZone);
-      }
-
-      if (subZoneId && subZoneId !== snapshot.zoneId && opts.disposeSubZone !== false) {
-        this.removeZone(subZoneId);
-      }
-
-      const rawRestoreMode = opts.mode !== undefined ? opts.mode : snapshot.mode;
-      const restoreMode =
-        typeof rawRestoreMode === 'string' ? rawRestoreMode : rawRestoreMode?.name || null;
-      if (restoreMode && this.modeManager?.set) {
-        await this.modeManager.set(restoreMode, opts.modeParams);
-      }
-      this.engine?.inputManager?.flushTransientInput?.();
-
-      this.engine?._callbackManager?.emit?.('zone:pop', {
-        zoneId: snapshot.zoneId,
-        disposedZoneId: subZoneId,
-        depth: this._zoneStack.length,
-      });
-      return parentZone;
-    };
-    const next = (this._zoneTransitionQueue || Promise.resolve()).then(run);
-    this._zoneTransitionQueue = next.catch(() => {});
-    return next;
-  };
+  popZone = (opts = {}) => popWorldZone(this, opts);
 
   /**
    * Loads a zone.
@@ -788,114 +653,15 @@ export default class World {
    * Emits an immediate dialog/choice state event so UI overlays update in 0ms
    * without waiting for a polling interval.
    */
-  _emitDialogUpdate = () => {
-    dispatchEngineEvent(this.engine, 'pixos:dialog-update', {
-      message: this._pendingMessage || null,
-      choice: this._pendingChoice || null,
-    });
-  };
+  _emitDialogUpdate = () => emitWorldDialogUpdate(this);
 
-  /**
-   * Sets a pending modal message safely: resolves any previously active message
-   * so no awaiting script coroutine can ever hang, pushes the 'dialogue' focus lock,
-   * and emits an immediate UI update.
-   */
-  setPendingMessage = entry => {
-    const prev = this._pendingMessage;
-    if (prev && prev !== entry && typeof prev.resolve === 'function') {
-      this._pendingMessage = null;
-      try {
-        prev.resolve();
-      } catch {
-        // best-effort resolution of superseded message
-      }
-    }
-    if (!entry) {
-      this._pendingMessage = null;
-      this.engine?.uiFocus?.pop?.('dialogue');
-      this._emitDialogUpdate();
-      return;
-    }
-    let resolved = false;
-    const rawResolve = entry.resolve;
-    const wrapped = {
-      ...entry,
-      resolve: () => {
-        if (resolved) return;
-        resolved = true;
-        if (this._pendingMessage === wrapped) {
-          this._pendingMessage = null;
-          this.engine?.uiFocus?.pop?.('dialogue');
-          this._emitDialogUpdate();
-        }
-        if (typeof rawResolve === 'function') rawResolve();
-      },
-    };
-    this._pendingMessage = wrapped;
-    this.engine?.uiFocus?.push?.('dialogue');
-    this._emitDialogUpdate();
-  };
+  setPendingMessage = entry => setWorldPendingMessage(this, entry);
 
-  clearPendingMessage = () => {
-    if (this._pendingMessage?.resolve) {
-      this._pendingMessage.resolve();
-    } else {
-      this._pendingMessage = null;
-      this.engine?.uiFocus?.pop?.('dialogue');
-      this._emitDialogUpdate();
-    }
-  };
+  clearPendingMessage = () => clearWorldPendingMessage(this);
 
-  /**
-   * Sets a pending modal choice safely: resolves any previously active choice
-   * with 0 so no awaiting script coroutine can ever hang, pushes the 'choice'
-   * focus lock, and emits an immediate UI update.
-   */
-  setPendingChoice = entry => {
-    const prev = this._pendingChoice;
-    if (prev && prev !== entry && typeof prev.resolve === 'function') {
-      this._pendingChoice = null;
-      try {
-        prev.resolve(0);
-      } catch {
-        // best-effort resolution of superseded choice
-      }
-    }
-    if (!entry) {
-      this._pendingChoice = null;
-      this.engine?.uiFocus?.pop?.('choice');
-      this._emitDialogUpdate();
-      return;
-    }
-    let resolved = false;
-    const rawResolve = entry.resolve;
-    const wrapped = {
-      ...entry,
-      resolve: idx => {
-        if (resolved) return;
-        resolved = true;
-        if (this._pendingChoice === wrapped) {
-          this._pendingChoice = null;
-          this.engine?.uiFocus?.pop?.('choice');
-          this._emitDialogUpdate();
-        }
-        if (typeof rawResolve === 'function') rawResolve(idx);
-      },
-    };
-    this._pendingChoice = wrapped;
-    this.engine?.uiFocus?.push?.('choice');
-    this._emitDialogUpdate();
-  };
+  setPendingChoice = entry => setWorldPendingChoice(this, entry);
 
-  clearPendingChoice = (index = 0) => {
-    if (this._pendingChoice?.resolve) {
-      this._pendingChoice.resolve(index);
-    } else {
-      this._pendingChoice = null;
-      this.engine?.uiFocus?.pop?.('choice');
-      this._emitDialogUpdate();
-    }
-  };
+  clearPendingChoice = (index = 0) => clearWorldPendingChoice(this, index);
 
   /**
    * Process behavior hooks for all objects in active zones.

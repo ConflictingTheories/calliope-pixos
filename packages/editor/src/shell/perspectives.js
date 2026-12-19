@@ -274,27 +274,12 @@ export function isWorkspaceToolId(toolId) {
   return Boolean(toolId) && ALL_WORKSPACE_TOOL_IDS.includes(toolId);
 }
 
-/** Tools that render their own built-in inspector/sidebars and suppress Shell's auto-inspector. */
-export const TOOLS_WITH_OWN_INSPECTOR = new Set([
-  'world-overview',
-  'map-editor',
-  'skybox-editor',
-  'hud-editor',
-  'sprite-editor',
-  'sprite-baker',
-  'avatar-viewer',
-  'tileset-editor',
-  'tile-editor',
-  'geometry-editor',
-  'cutscene-tool',
-  'character-builder',
-  'game-database-editor',
-  'vfx-skill-editor',
-  'menu-editor',
-  'mode-editor',
-  'shader-editor',
-  'network-editor',
-]);
+/**
+ * Tools that explicitly opt out of the Shell's unified Right Inspector.
+ * Empty by default: all Studio tools dock into EditorShellInspector via
+ * ShellInspectorPortal or ToolInspectorLayout.
+ */
+export const TOOLS_WITH_OWN_INSPECTOR = new Set();
 
 /**
  * Canonical tool ID resolution.

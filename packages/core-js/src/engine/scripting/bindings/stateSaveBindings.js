@@ -1,4 +1,5 @@
 import { debug } from '@Engine/utils/debugLogger.js';
+import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
  * PixoScript bindings for flags, state store, inventory shortcuts, and Save/Load slots.
@@ -224,9 +225,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
             points: res.trophy?.def?.points || 0,
           };
           engine._callbackManager?.emit?.('trophy:unlocked', payload);
-          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('pixos:trophy-unlocked', { detail: payload }));
-          }
+          dispatchEngineEvent(engine, 'pixos:trophy-unlocked', payload);
         }
         return Boolean(res?.ok);
       }
@@ -243,9 +242,7 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
       if (!already) {
         const payload = { id, title: resolvedTitle, points: found?.points || 0 };
         engine._callbackManager?.emit?.('trophy:unlocked', payload);
-        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('pixos:trophy-unlocked', { detail: payload }));
-        }
+        dispatchEngineEvent(engine, 'pixos:trophy-unlocked', payload);
       }
       return true;
     },

@@ -23,7 +23,7 @@ import {
   resolveCharacterSchema,
 } from 'pixospritz-core/engine/core/character/index.js';
 import { compositeLayersToCanvas } from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
-import { Button } from '@pixospritz/ui';
+import { Button, ShellInspectorPortal } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -1038,117 +1038,119 @@ export default function CharacterBuilderTool({
 
       <div className="char-builder__body">
         {/* Left Preview Stage + Grouped Cast Roster */}
-        <aside className="char-builder__preview-pane">
-          <div className="char-builder__stage px-checkerboard">
-            <canvas
-              ref={previewCanvasRef}
-              style={{
-                width: (baseSpriteDef?.tileSize?.[0] || 96) * previewZoom,
-                height: (baseSpriteDef?.tileSize?.[1] || 128) * previewZoom,
-                imageRendering: 'pixelated',
-              }}
-              aria-label="Layered character preview"
-            />
-          </div>
-
-          <div className="char-builder__preview-controls">
-            <div className="char-builder__row">
-              <Button
-                size="small"
-                variant="ghost"
-                onClick={() => setPreviewPlaying(p => !p)}
-                title={previewPlaying ? 'Pause animation' : 'Play animation'}
-              >
-                {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
-              </Button>
-              <select
-                className="ps-input"
-                aria-label="Preview animation"
-                value={previewAnim}
-                onChange={e => setPreviewAnim(e.target.value)}
-              >
-                {availableAnimKeys.map(a => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="ps-input"
-                aria-label="Preview direction"
-                value={previewDir}
-                onChange={e => setPreviewDir(e.target.value)}
-              >
-                {DIRECTIONS.map(d => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="ps-input"
-                aria-label="Preview zoom"
-                value={previewZoom}
-                onChange={e => setPreviewZoom(Number(e.target.value))}
-              >
-                <option value={1}>1×</option>
-                <option value={2}>2×</option>
-                <option value={3}>3×</option>
-              </select>
+        <ShellInspectorPortal title="Character Preview">
+          <aside className="char-builder__preview-pane">
+            <div className="char-builder__stage px-checkerboard">
+              <canvas
+                ref={previewCanvasRef}
+                style={{
+                  width: (baseSpriteDef?.tileSize?.[0] || 96) * previewZoom,
+                  height: (baseSpriteDef?.tileSize?.[1] || 128) * previewZoom,
+                  imageRendering: 'pixelated',
+                }}
+                aria-label="Layered character preview"
+              />
             </div>
-            <div className="char-builder__row char-builder__row--wrap">
-              {customizationMode !== 'fixed' && (
-                <Button size="small" variant="secondary" onClick={handleRandomizeLook}>
-                  <RefreshCw size={12} /> Randomize
-                </Button>
-              )}
-              <Button size="small" variant="ghost" onClick={handleExportFlattened}>
-                <Download size={12} /> PNG
-              </Button>
-              <Button size="small" variant="primary" onClick={() => handleExportPxa()}>
-                <Download size={12} /> Export .pxa
-              </Button>
-              {onOpenAvatarHub && (
+
+            <div className="char-builder__preview-controls">
+              <div className="char-builder__row">
                 <Button
                   size="small"
                   variant="ghost"
-                  onClick={() => handleExportPxa({ openInHub: true })}
-                  title="Test this character in the Avatar & BYOC Hub"
+                  onClick={() => setPreviewPlaying(p => !p)}
+                  title={previewPlaying ? 'Pause animation' : 'Play animation'}
                 >
-                  BYOC Hub
+                  {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
                 </Button>
-              )}
+                <select
+                  className="ps-input"
+                  aria-label="Preview animation"
+                  value={previewAnim}
+                  onChange={e => setPreviewAnim(e.target.value)}
+                >
+                  {availableAnimKeys.map(a => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="ps-input"
+                  aria-label="Preview direction"
+                  value={previewDir}
+                  onChange={e => setPreviewDir(e.target.value)}
+                >
+                  {DIRECTIONS.map(d => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="ps-input"
+                  aria-label="Preview zoom"
+                  value={previewZoom}
+                  onChange={e => setPreviewZoom(Number(e.target.value))}
+                >
+                  <option value={1}>1×</option>
+                  <option value={2}>2×</option>
+                  <option value={3}>3×</option>
+                </select>
+              </div>
+              <div className="char-builder__row char-builder__row--wrap">
+                {customizationMode !== 'fixed' && (
+                  <Button size="small" variant="secondary" onClick={handleRandomizeLook}>
+                    <RefreshCw size={12} /> Randomize
+                  </Button>
+                )}
+                <Button size="small" variant="ghost" onClick={handleExportFlattened}>
+                  <Download size={12} /> PNG
+                </Button>
+                <Button size="small" variant="primary" onClick={() => handleExportPxa()}>
+                  <Download size={12} /> Export .pxa
+                </Button>
+                {onOpenAvatarHub && (
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    onClick={() => handleExportPxa({ openInHub: true })}
+                    title="Test this character in the Avatar & BYOC Hub"
+                  >
+                    BYOC Hub
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="char-builder__stats-summary">
-            <h4>
-              {charData.name} · Lv.{charData.level}
-            </h4>
-            <div className="char-builder__stat-grid">
-              {Object.entries(derivedStats).map(([k, v]) => (
-                <div key={k} className="char-builder__stat-chip">
-                  <span>{k.toUpperCase()}</span>
-                  <strong>{v}</strong>
-                </div>
-              ))}
+            <div className="char-builder__stats-summary">
+              <h4>
+                {charData.name} · Lv.{charData.level}
+              </h4>
+              <div className="char-builder__stat-grid">
+                {Object.entries(derivedStats).map(([k, v]) => (
+                  <div key={k} className="char-builder__stat-chip">
+                    <span>{k.toUpperCase()}</span>
+                    <strong>{v}</strong>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <CastRosterSidebar
-            rosterEntries={rosterEntries}
-            playerConfig={playerConfig}
-            currentPath={filePath || documentPath}
-            currentCharId={charData.id}
-            onSelectEntry={targetPath => {
-              setViewMode('character');
-              if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
-              else onOpenAsset?.(targetPath);
-            }}
-            onOpenProjectRules={() => setViewMode('schema')}
-            onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
-          />
-        </aside>
+            <CastRosterSidebar
+              rosterEntries={rosterEntries}
+              playerConfig={playerConfig}
+              currentPath={filePath || documentPath}
+              currentCharId={charData.id}
+              onSelectEntry={targetPath => {
+                setViewMode('character');
+                if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
+                else onOpenAsset?.(targetPath);
+              }}
+              onOpenProjectRules={() => setViewMode('schema')}
+              onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
+            />
+          </aside>
+        </ShellInspectorPortal>
 
         {/* Right Editor Pane */}
         <main className="char-builder__editor-pane">

@@ -1,5 +1,6 @@
 import { debug } from '@Engine/utils/debugLogger.js';
 import Pathfinder from '@Engine/core/scene/Pathfinder.js';
+import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
  * PixoScript bindings for zones, portals, tile overlays, pathfinding,
@@ -115,9 +116,7 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
           avatarBytes,
         };
         engine._callbackManager?.emit?.('portal:federated', payload);
-        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('pixos:federated-portal', { detail: payload }));
-        }
+        dispatchEngineEvent(engine, 'pixos:federated-portal', payload);
         return payload;
       }
       if (dest.targetMap) {

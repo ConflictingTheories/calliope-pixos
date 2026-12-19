@@ -37,6 +37,14 @@ export default defineConfig({
         find: '@pixospritz/tokens/tokens.css',
         replacement: path.resolve(__dirname, '../tokens/tokens.css'),
       },
+      {
+        find: '@pixospritz/ui/runtime/TacticalHudOverlay.css',
+        replacement: path.resolve(__dirname, '../ui/src/runtime/TacticalHudOverlay.css'),
+      },
+      {
+        find: '@pixospritz/ui/runtime',
+        replacement: path.resolve(__dirname, '../ui/src/runtime/index.js'),
+      },
       { find: '@Components', replacement: path.resolve(__dirname, '../core-js/src/components') },
       { find: '@Engine', replacement: path.resolve(__dirname, '../core-js/src/engine') },
       { find: '@Spritz', replacement: path.resolve(__dirname, '../core-js/src/spritz') },

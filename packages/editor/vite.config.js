@@ -57,6 +57,11 @@ export default defineConfig(() => {
         'pixospritz-math': path.resolve(__dirname, '../math/src/index.js'),
         '@pixospritz/tokens/tokens.css': path.resolve(__dirname, '../tokens/tokens.css'),
         '@pixospritz/ui/styles.css': path.resolve(__dirname, '../ui/src/styles.css'),
+        '@pixospritz/ui/runtime/TacticalHudOverlay.css': path.resolve(
+          __dirname,
+          '../ui/src/runtime/TacticalHudOverlay.css'
+        ),
+        '@pixospritz/ui/runtime': path.resolve(__dirname, '../ui/src/runtime/index.js'),
         '@pixospritz/ui/studio': path.resolve(__dirname, '../ui/src/studio/index.js'),
         '@pixospritz/ui': path.resolve(__dirname, '../ui/src/index.jsx'),
         '@Components': path.resolve(__dirname, '../core-js/src/components'),

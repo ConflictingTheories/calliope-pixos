@@ -9,6 +9,11 @@ const ALIASES = {
   '@Math': path.resolve(__dirname, 'packages/math/src'),
   '@Components': path.resolve(__dirname, 'packages/core-js/src/components'),
   '@Spritz': path.resolve(__dirname, 'packages/core-js/src/spritz'),
+  '@pixospritz/ui/runtime/TacticalHudOverlay.css': path.resolve(
+    __dirname,
+    'packages/ui/src/runtime/TacticalHudOverlay.css'
+  ),
+  '@pixospritz/ui/runtime': path.resolve(__dirname, 'packages/ui/src/runtime/index.js'),
   '@pixospritz/ui/studio': path.resolve(__dirname, 'packages/ui/src/studio/index.js'),
   '@pixospritz/ui': path.resolve(__dirname, 'packages/ui/src/index.jsx'),
 };

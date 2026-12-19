@@ -5,7 +5,7 @@ import { act, render, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import GLEngine from '../src/engine/core/index.js';
 import SpritzPlayer from '../src/spritz/player.js';
-import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay from '@pixospritz/ui/runtime';
 
 function createMockWebGL2Context(canvas) {
   const noop = () => {};
@@ -115,7 +115,7 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
         // ignore
       }
     }
-    await new Promise(r => setTimeout(r, 25));
+    await new Promise(r => setTimeout(r, 120));
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

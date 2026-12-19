@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { ShellInspectorPortal } from './ShellInspectorContext.jsx';
 
 /** CSS selector matching interactive focusable elements inside modal dialogs. */
 const FOCUSABLE_SELECTOR =
@@ -881,6 +882,7 @@ export function ToolInspectorLayout({
   toolbar,
   stage,
   inspector,
+  inspectorTitle = null,
   footer,
   className = '',
   stageClassName = '',
@@ -893,11 +895,13 @@ export function ToolInspectorLayout({
       <div className="ps-tool-body">
         <div className={`ps-tool-stage${stageClassName ? ` ${stageClassName}` : ''}`}>{stage}</div>
         {inspector && (
-          <aside
-            className={`ps-tool-inspector${inspectorClassName ? ` ${inspectorClassName}` : ''}`}
-          >
-            {inspector}
-          </aside>
+          <ShellInspectorPortal title={inspectorTitle}>
+            <aside
+              className={`ps-tool-inspector${inspectorClassName ? ` ${inspectorClassName}` : ''}`}
+            >
+              {inspector}
+            </aside>
+          </ShellInspectorPortal>
         )}
       </div>
       {footer && <div className="ps-tool-footer">{footer}</div>}
@@ -906,6 +910,11 @@ export function ToolInspectorLayout({
 }
 
 // Re-export Studio composite widgets so `@pixospritz/ui` is the single canonical entrypoint.
+export {
+  ShellInspectorProvider,
+  ShellInspectorPortal,
+  useShellInspector,
+} from './ShellInspectorContext.jsx';
 export { ButtonGroup } from './studio/buttons/ButtonGroup';
 export { ButtonToolbar } from './studio/buttons/ButtonToolbar';
 export { InputNumber } from './studio/inputs/InputNumber';

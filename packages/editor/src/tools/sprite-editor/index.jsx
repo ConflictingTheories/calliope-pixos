@@ -26,7 +26,7 @@ import {
   Play,
   Settings,
 } from 'lucide-react';
-import { Button, InputNumber, Tabs } from '@pixospritz/ui';
+import { Button, InputNumber, ShellInspectorPortal, Tabs } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
@@ -1050,181 +1050,183 @@ export default function SpriteEditor({
         </div>
 
         {/* ---------- Right: sticky preview ---------- */}
-        <aside className="sprite-editor__preview" aria-label="Preview">
-          <div className="sprite-editor__preview-stage">
-            <canvas
-              ref={previewCanvasRef}
-              width={192}
-              height={192}
-              className="sprite-editor__preview-canvas"
-              aria-label="Frame preview"
-            />
-          </div>
-          {/* 4-Direction Turntable (N / S / E / W) */}
-          <div
-            className="sprite-editor__turntable ps-sprite-editor__dir-grid"
-            aria-label="4-direction turntable"
-          >
-            {['N', 'E', 'S', 'W'].map(dirKey => {
-              const dirFrames = spriteData?.directions?.[dirKey] || spriteData?.frames?.[dirKey];
-              const anim = selectedAnimation ? spriteData?.animations?.[selectedAnimation] : null;
-              const dirOrder = getAnimFrames(anim, dirKey);
-              const activeSeqIdx =
-                dirOrder.length > 0 ? dirOrder[selectedFrame % dirOrder.length] : selectedFrame;
-              const mapped =
-                Array.isArray(dirFrames) && dirFrames.length > 0
-                  ? dirFrames[activeSeqIdx % dirFrames.length]
-                  : null;
-              const isCurrent = selectedDirection === dirKey;
-              return (
-                <button
-                  key={dirKey}
-                  type="button"
-                  onClick={() => setSelectedDirection(dirKey)}
-                  className={`ps-sprite-editor__dir-btn${isCurrent ? ' is-current' : ''}`}
-                  title={`Inspect ${DIRECTION_LABEL[dirKey] || dirKey} direction`}
-                >
-                  <div className="ps-sprite-editor__dir-name">{dirKey}</div>
-                  {spriteImage && mapped && imageRef.current ? (
-                    <div
-                      style={{
-                        width: 28,
-                        height: 28,
-                        imageRendering: 'pixelated',
-                        backgroundImage: `url(${spriteImage})`,
-                        backgroundRepeat: 'no-repeat',
-                        backgroundSize: `${
-                          ((imageRef.current.naturalWidth || 1) / Math.max(1, tile[0])) * 28
-                        }px ${
-                          ((imageRef.current.naturalHeight || 1) / Math.max(1, tile[1])) * 28
-                        }px`,
-                        backgroundPosition: `-${(mapped[0] / Math.max(1, tile[0])) * 28}px -${
-                          (mapped[1] / Math.max(1, tile[1])) * 28
-                        }px`,
-                      }}
-                    />
-                  ) : (
-                    <div className="ps-sprite-editor__dir-meta">
-                      {mapped ? `[${mapped[0]},${mapped[1]}]` : '—'}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div className="sprite-editor__preview-meta">
-            <span>
-              <strong>{DIRECTION_LABEL[selectedDirection]}</strong> frame{' '}
-              {selectedAnimation ? `${selectedAnimation} · ` : ''}
-              {(selectedFrame % Math.max(1, animOrder.length)) + 1}/{animOrder.length || 1}
-            </span>
-            <span>
-              [{currentFrame[0]}, {currentFrame[1]}] · {tile[0]}×{tile[1]}
-            </span>
-          </div>
-          <div className="sprite-editor__transport">
-            <Button
-              size="sm"
-              appearance="ghost"
-              onClick={() => {
-                setIsPlaying(false);
-                setSelectedFrame(
-                  f => (f - 1 + Math.max(1, animOrder.length)) % Math.max(1, animOrder.length)
+        <ShellInspectorPortal title="Sprite Preview">
+          <aside className="sprite-editor__preview" aria-label="Preview">
+            <div className="sprite-editor__preview-stage">
+              <canvas
+                ref={previewCanvasRef}
+                width={192}
+                height={192}
+                className="sprite-editor__preview-canvas"
+                aria-label="Frame preview"
+              />
+            </div>
+            {/* 4-Direction Turntable (N / S / E / W) */}
+            <div
+              className="sprite-editor__turntable ps-sprite-editor__dir-grid"
+              aria-label="4-direction turntable"
+            >
+              {['N', 'E', 'S', 'W'].map(dirKey => {
+                const dirFrames = spriteData?.directions?.[dirKey] || spriteData?.frames?.[dirKey];
+                const anim = selectedAnimation ? spriteData?.animations?.[selectedAnimation] : null;
+                const dirOrder = getAnimFrames(anim, dirKey);
+                const activeSeqIdx =
+                  dirOrder.length > 0 ? dirOrder[selectedFrame % dirOrder.length] : selectedFrame;
+                const mapped =
+                  Array.isArray(dirFrames) && dirFrames.length > 0
+                    ? dirFrames[activeSeqIdx % dirFrames.length]
+                    : null;
+                const isCurrent = selectedDirection === dirKey;
+                return (
+                  <button
+                    key={dirKey}
+                    type="button"
+                    onClick={() => setSelectedDirection(dirKey)}
+                    className={`ps-sprite-editor__dir-btn${isCurrent ? ' is-current' : ''}`}
+                    title={`Inspect ${DIRECTION_LABEL[dirKey] || dirKey} direction`}
+                  >
+                    <div className="ps-sprite-editor__dir-name">{dirKey}</div>
+                    {spriteImage && mapped && imageRef.current ? (
+                      <div
+                        style={{
+                          width: 28,
+                          height: 28,
+                          imageRendering: 'pixelated',
+                          backgroundImage: `url(${spriteImage})`,
+                          backgroundRepeat: 'no-repeat',
+                          backgroundSize: `${
+                            ((imageRef.current.naturalWidth || 1) / Math.max(1, tile[0])) * 28
+                          }px ${
+                            ((imageRef.current.naturalHeight || 1) / Math.max(1, tile[1])) * 28
+                          }px`,
+                          backgroundPosition: `-${(mapped[0] / Math.max(1, tile[0])) * 28}px -${
+                            (mapped[1] / Math.max(1, tile[1])) * 28
+                          }px`,
+                        }}
+                      />
+                    ) : (
+                      <div className="ps-sprite-editor__dir-meta">
+                        {mapped ? `[${mapped[0]},${mapped[1]}]` : '—'}
+                      </div>
+                    )}
+                  </button>
                 );
-              }}
-              aria-label="Previous frame"
-            >
-              <ChevronLeft size={13} aria-hidden="true" />
-            </Button>
-            <Button size="sm" appearance={isPlaying ? 'primary' : 'default'} onClick={togglePlay}>
-              {isPlaying ? (
-                <>
-                  <Pause size={12} aria-hidden="true" /> Pause
-                </>
-              ) : (
-                <>
-                  <Play size={12} aria-hidden="true" /> Play
-                </>
-              )}
-            </Button>
-            <Button
-              size="sm"
-              appearance="ghost"
-              onClick={() => {
-                setIsPlaying(false);
-                setSelectedFrame(f => (f + 1) % Math.max(1, animOrder.length));
-              }}
-              aria-label="Next frame"
-            >
-              <ChevronRight size={13} aria-hidden="true" />
-            </Button>
-          </div>
-          <div className="sprite-editor__transport">
-            <label className="sprite-editor__inline-check">
+              })}
+            </div>
+            <div className="sprite-editor__preview-meta">
+              <span>
+                <strong>{DIRECTION_LABEL[selectedDirection]}</strong> frame{' '}
+                {selectedAnimation ? `${selectedAnimation} · ` : ''}
+                {(selectedFrame % Math.max(1, animOrder.length)) + 1}/{animOrder.length || 1}
+              </span>
+              <span>
+                [{currentFrame[0]}, {currentFrame[1]}] · {tile[0]}×{tile[1]}
+              </span>
+            </div>
+            <div className="sprite-editor__transport">
+              <Button
+                size="sm"
+                appearance="ghost"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setSelectedFrame(
+                    f => (f - 1 + Math.max(1, animOrder.length)) % Math.max(1, animOrder.length)
+                  );
+                }}
+                aria-label="Previous frame"
+              >
+                <ChevronLeft size={13} aria-hidden="true" />
+              </Button>
+              <Button size="sm" appearance={isPlaying ? 'primary' : 'default'} onClick={togglePlay}>
+                {isPlaying ? (
+                  <>
+                    <Pause size={12} aria-hidden="true" /> Pause
+                  </>
+                ) : (
+                  <>
+                    <Play size={12} aria-hidden="true" /> Play
+                  </>
+                )}
+              </Button>
+              <Button
+                size="sm"
+                appearance="ghost"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setSelectedFrame(f => (f + 1) % Math.max(1, animOrder.length));
+                }}
+                aria-label="Next frame"
+              >
+                <ChevronRight size={13} aria-hidden="true" />
+              </Button>
+            </div>
+            <div className="sprite-editor__transport">
+              <label className="sprite-editor__inline-check">
+                <input
+                  type="checkbox"
+                  checked={
+                    selectedAnimation &&
+                    spriteData?.animations?.[selectedAnimation]?.loop !== undefined
+                      ? spriteData.animations[selectedAnimation].loop !== false
+                      : loop
+                  }
+                  onChange={e => {
+                    const nextLoop = e.target.checked;
+                    setLoop(nextLoop);
+                    if (selectedAnimation) {
+                      updateAnimation(selectedAnimation, { loop: nextLoop });
+                    }
+                  }}
+                />
+                Loop
+              </label>
+              <label className="sprite-editor__inline-check">
+                <input
+                  type="checkbox"
+                  checked={onionSkin}
+                  onChange={e => setOnionSkin(e.target.checked)}
+                />
+                Onion skin
+              </label>
+            </div>
+            <label className="sprite-editor__speed">
+              <span>
+                Speed · {animationSpeed}ms ({Math.max(1, Math.round(1000 / animationSpeed))} fps)
+              </span>
               <input
-                type="checkbox"
-                checked={
-                  selectedAnimation &&
-                  spriteData?.animations?.[selectedAnimation]?.loop !== undefined
-                    ? spriteData.animations[selectedAnimation].loop !== false
-                    : loop
-                }
+                type="range"
+                min={50}
+                max={1000}
+                step={50}
+                value={animationSpeed}
                 onChange={e => {
-                  const nextLoop = e.target.checked;
-                  setLoop(nextLoop);
+                  const ms = Number(e.target.value);
+                  setAnimationSpeed(ms);
                   if (selectedAnimation) {
-                    updateAnimation(selectedAnimation, { loop: nextLoop });
+                    updateAnimation(selectedAnimation, {
+                      speed: Math.max(1, Math.round(1000 / ms)),
+                    });
                   }
                 }}
               />
-              Loop
             </label>
-            <label className="sprite-editor__inline-check">
-              <input
-                type="checkbox"
-                checked={onionSkin}
-                onChange={e => setOnionSkin(e.target.checked)}
-              />
-              Onion skin
-            </label>
-          </div>
-          <label className="sprite-editor__speed">
-            <span>
-              Speed · {animationSpeed}ms ({Math.max(1, Math.round(1000 / animationSpeed))} fps)
-            </span>
-            <input
-              type="range"
-              min={50}
-              max={1000}
-              step={50}
-              value={animationSpeed}
-              onChange={e => {
-                const ms = Number(e.target.value);
-                setAnimationSpeed(ms);
-                if (selectedAnimation) {
-                  updateAnimation(selectedAnimation, {
-                    speed: Math.max(1, Math.round(1000 / ms)),
-                  });
-                }
-              }}
-            />
-          </label>
-          <div className="sprite-editor__scrub">
-            {animOrder.map((frameIdx, index) => (
-              <button
-                key={index}
-                type="button"
-                className={`sprite-editor__scrub-dot${index === selectedFrame ? ' is-active' : ''}`}
-                onClick={() => {
-                  setIsPlaying(false);
-                  setSelectedFrame(index);
-                }}
-                title={`Go to frame ${index + 1} (sheet frame ${frameIdx + 1})`}
-                aria-label={`Frame ${index + 1}`}
-              />
-            ))}
-          </div>
-        </aside>
+            <div className="sprite-editor__scrub">
+              {animOrder.map((frameIdx, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  className={`sprite-editor__scrub-dot${index === selectedFrame ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setSelectedFrame(index);
+                  }}
+                  title={`Go to frame ${index + 1} (sheet frame ${frameIdx + 1})`}
+                  aria-label={`Frame ${index + 1}`}
+                />
+              ))}
+            </div>
+          </aside>
+        </ShellInspectorPortal>
       </div>
     </div>
   );

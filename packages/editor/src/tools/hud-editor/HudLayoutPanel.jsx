@@ -8,11 +8,7 @@
 
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import {
-  HUD_LAYOUT_OPTIONS,
-  HUD_THEME_PRESETS,
-  resolveHudLayout,
-} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import { HUD_LAYOUT_OPTIONS, HUD_THEME_PRESETS, resolveHudLayout } from '@pixospritz/ui/runtime';
 import { Button, Input } from '@pixospritz/ui';
 
 /**

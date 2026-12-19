@@ -6,6 +6,7 @@
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import { debug } from '@Engine/utils/debugLogger.js';
 import { dispatchEngineEvent } from '../utils/eventTarget.js';
+import * as sessionProtocol from './networkSessionProtocol.js';
 
 /**
  * NetworkManager - Handles WebSocket connections for multiplayer functionality.
@@ -413,8 +414,7 @@ export default class NetworkManager {
    * @param {Function} cb - Callback(payload).
    */
   onSessionEvent(event, cb) {
-    this._sessionListeners = this._sessionListeners || {};
-    (this._sessionListeners[event] = this._sessionListeners[event] || []).push(cb);
+    sessionProtocol.onSessionEvent(this, event, cb);
   }
 
   /**
@@ -423,14 +423,7 @@ export default class NetworkManager {
    * @param {Object} payload - Payload.
    */
   emitSessionEvent(event, payload) {
-    const listeners = (this._sessionListeners || {})[event] || [];
-    for (const cb of listeners) {
-      try {
-        cb(payload);
-      } catch (e) {
-        console.warn('Session listener error:', e);
-      }
-    }
+    sessionProtocol.emitSessionEvent(this, event, payload);
   }
 
   /**
@@ -1022,216 +1015,54 @@ export default class NetworkManager {
    * @returns {Record<string, any>}
    */
   sendTurnCommandBatch(batch) {
-    const payload = {
-      type: 'turn-command-batch',
-      turn: batch?.turn ?? 1,
-      playerId: batch?.playerId || this.clientId || 'local',
-      seed: batch?.seed ?? Date.now(),
-      commands: Array.isArray(batch?.commands) ? batch.commands : [],
-      timestamp: Date.now(),
-    };
-    if (this.send) {
-      this.send('turn-command-batch', payload);
-    }
-    return payload;
+    return sessionProtocol.sendTurnCommandBatch(this, batch);
   }
 
-  /**
-   * Commits a turn batch for deterministic lockstep multiplayer sync.
-   * @param {object} batch
-   * @returns {Record<string, any>}
-   */
   sendTurnCommit(batch) {
-    const payload = {
-      type: 'turn-commit',
-      turn: batch?.turn ?? 1,
-      playerId: batch?.playerId || this.clientId || 'local',
-      seed: batch?.seed ?? Date.now(),
-      commands: Array.isArray(batch?.commands) ? batch.commands : [],
-      timestamp: Date.now(),
-    };
-    if (this.send) {
-      this.send('turn-commit', payload);
-    }
-    return payload;
+    return sessionProtocol.sendTurnCommit(this, batch);
   }
 
-  /**
-   * @param {object} payload
-   */
   handleTurnCommit(payload) {
-    this.lastTurnBatch = payload;
-    this.engine?.eventSystem?.emit?.('net:turn-commit', payload);
-    dispatchEngineEvent(this.engine, 'pixos:turn-commit', payload);
-    return payload;
+    return sessionProtocol.handleTurnCommit(this, payload);
   }
 
-  /**
-   * Sends a session or zone vote for any game-defined ballot or poll.
-   * @param {string} topicId - Game-defined ballot/poll identifier.
-   * @param {string} choice - Voter choice (e.g., 'yes', 'no', or option ID).
-   * @param {object} [meta] - Optional game-specific metadata.
-   * @returns {Record<string, any>}
-   */
   sendVote(topicId, choice, meta = {}) {
-    const payload = {
-      type: 'session-vote',
-      topicId: String(topicId || ''),
-      voterId: this.clientId || 'local',
-      choice: String(choice ?? ''),
-      meta: meta && typeof meta === 'object' ? meta : {},
-      timestamp: Date.now(),
-    };
-    if (this.send) {
-      this.send('session-vote', payload);
-    }
-    return payload;
+    return sessionProtocol.sendVote(this, topicId, choice, meta);
   }
 
-  /**
-   * @param {object} payload
-   */
   handleVote(payload) {
-    this.engine?.eventSystem?.emit?.('net:vote', payload);
-    dispatchEngineEvent(this.engine, 'pixos:vote', payload);
-    return payload;
+    return sessionProtocol.handleVote(this, payload);
   }
 
-  /**
-   * Uploads a game-defined asynchronous payload (e.g., ghost data, custom squad, map seed)
-   * to a named collection and caches it locally.
-   * @param {string} collection - Game-defined collection key.
-   * @param {object} record - Serializable payload object.
-   * @returns {{ id: string, collection: string, data: Record<string, any>, uploadedAt: any }}
-   */
   uploadSharedData(collection, record) {
-    const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const entry = {
-      id: record?.id || `${safeCollection}_${Date.now()}`,
-      collection: safeCollection,
-      data: record && typeof record === 'object' ? { ...record } : {},
-      uploadedAt: Date.now(),
-    };
-    if (this.send) {
-      this.send('shared-data-upload', entry);
-    }
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const key = this._getSharedStorageKey(safeCollection);
-        const existing = JSON.parse(localStorage.getItem(key) || '[]');
-        existing.push(entry);
-        localStorage.setItem(key, JSON.stringify(existing.slice(-20)));
-      }
-    } catch (_) {
-      /* ignore */
-    }
-    return entry;
+    return sessionProtocol.uploadSharedData(this, collection, record);
   }
 
-  /**
-   * Gets shared storage key.
-   * @param {*} safeCollection - Safe collection.
-   * @returns {string}
-   */
   _getSharedStorageKey(safeCollection) {
-    const gameId = String(this.engine?.spritz?.manifest?.id || 'default').replace(
-      /[^a-zA-Z0-9_-]/g,
-      '_'
-    );
-    return `pixos_shared_${gameId}_${safeCollection}`;
+    return sessionProtocol.getSharedStorageKey(this, safeCollection);
   }
 
-  /**
-   * @param {object} payload
-   */
   handleSharedDataUpload(payload) {
-    this.engine?.eventSystem?.emit?.('net:shared-data-upload', payload);
-    dispatchEngineEvent(this.engine, 'pixos:shared-data-upload', payload);
-    return payload;
+    return sessionProtocol.handleSharedDataUpload(this, payload);
   }
 
-  /**
-   * Requests persisted shared data records for a collection from the server.
-   * @param {string} [collection='default']
-   * @param {number} [limit=20]
-   */
   requestSharedData(collection = 'default', limit = 20) {
-    const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
-    if (this.send) {
-      this.send('shared-data-list', { collection: safeCollection, limit });
-    }
+    return sessionProtocol.requestSharedData(this, collection, limit);
   }
 
-  /**
-   * @param {object} payload
-   * @returns {Array<any>}
-   */
   handleSharedDataList(payload) {
-    const safeCollection = String(payload?.collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const items = Array.isArray(payload?.items) ? payload.items : [];
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(
-          this._getSharedStorageKey(safeCollection),
-          JSON.stringify(items.slice(-20))
-        );
-      }
-    } catch {
-      // Ignore storage quota or private-mode errors
-    }
-    this.engine?.eventSystem?.emit?.('net:shared-data-list', { collection: safeCollection, items });
-    dispatchEngineEvent(this.engine, 'pixos:shared-data-list', {
-      collection: safeCollection,
-      items,
-    });
-    return items;
+    return sessionProtocol.handleSharedDataList(this, payload);
   }
 
-  /**
-   * Returns locally cached shared data records for a given game-defined collection.
-   * @param {string} [collection='default']
-   * @returns {Array<object>}
-   */
   getSharedData(collection = 'default') {
-    const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
-    try {
-      if (typeof localStorage !== 'undefined') {
-        return JSON.parse(localStorage.getItem(this._getSharedStorageKey(safeCollection)) || '[]');
-      }
-    } catch (_) {
-      /* ignore */
-    }
-    return [];
+    return sessionProtocol.getSharedData(this, collection);
   }
 
-  /**
-   * Sends a game-defined custom event to peers in the current zone.
-   * @param {string} eventType - Game-defined event name.
-   * @param {object} [data={}] - Serializable payload.
-   * @returns {{ eventType: string, senderId: string, data: Record<string, any>, timestamp: any }}
-   */
   sendCustomEvent(eventType, data = {}) {
-    const payload = {
-      eventType: String(eventType || ''),
-      senderId: this.clientId || 'local',
-      data: data && typeof data === 'object' ? data : {},
-      timestamp: Date.now(),
-    };
-    if (this.send) {
-      this.send('custom-event', payload);
-    }
-    return payload;
+    return sessionProtocol.sendCustomEvent(this, eventType, data);
   }
 
-  /**
-   * @param {object} payload
-   */
   handleCustomEvent(payload) {
-    this.engine?.eventSystem?.emit?.('net:custom-event', payload);
-    if (payload?.eventType) {
-      this.engine?.eventSystem?.emit?.(`net:custom:${payload.eventType}`, payload);
-    }
-    dispatchEngineEvent(this.engine, 'pixos:custom-event', payload);
-    return payload;
+    return sessionProtocol.handleCustomEvent(this, payload);
   }
 }

@@ -3,6 +3,8 @@
   "exports": {
     ".": "./src/index.jsx",
     "./studio": "./src/studio/index.js",
+    "./runtime": "./src/runtime/index.js",
+    "./runtime/*": "./src/runtime/*",
     "./styles.css": "./src/styles.css"
   },
   "main": "src/index.jsx",

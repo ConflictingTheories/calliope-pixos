@@ -15,8 +15,8 @@ import {
   HUD_THEME_PRESETS,
   resolveHudLayout,
   stripThemePresetMeta,
-} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Button } from '@pixospritz/ui';
+} from '@pixospritz/ui/runtime';
+import { Button, ShellInspectorPortal } from '@pixospritz/ui';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -248,60 +248,62 @@ export default function HudEditorTool({
       </header>
 
       <div className="ps-hud-studio-body">
-        <aside className="ps-hud-studio-sidebar">
-          <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={inspectorTab === 'theme'}
-              className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
-              onClick={() => setInspectorTab('theme')}
-            >
-              Theme &amp; Ornaments
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={inspectorTab === 'layout'}
-              className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
-              onClick={() => setInspectorTab('layout')}
-            >
-              HUD Layout &amp; Zones
-            </button>
-          </div>
+        <ShellInspectorPortal title="HUD & Theme">
+          <aside className="ps-hud-studio-sidebar">
+            <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inspectorTab === 'theme'}
+                className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
+                onClick={() => setInspectorTab('theme')}
+              >
+                Theme &amp; Ornaments
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inspectorTab === 'layout'}
+                className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
+                onClick={() => setInspectorTab('layout')}
+              >
+                HUD Layout &amp; Zones
+              </button>
+            </div>
 
-          <div className="ps-hud-studio-scroll">
-            {inspectorTab === 'theme' ? (
-              <ThemeControlsPanel
-                value={themeDraft}
-                onChange={next => {
-                  setThemeDraft(next);
-                  setPreviewOverride(null);
-                  setPreviewZoneName(null);
-                  setDirty(true);
-                }}
-              />
-            ) : (
-              <HudLayoutPanel
-                layout={hudDraft}
-                availableMaps={liveManifest?.maps || []}
-                onChange={next => {
-                  setHudDraft(next);
-                  setDirty(true);
-                }}
-                onPreviewZoneTheme={(presetId, zoneId) => {
-                  if (!presetId) {
+            <div className="ps-hud-studio-scroll">
+              {inspectorTab === 'theme' ? (
+                <ThemeControlsPanel
+                  value={themeDraft}
+                  onChange={next => {
+                    setThemeDraft(next);
                     setPreviewOverride(null);
                     setPreviewZoneName(null);
-                  } else {
-                    setPreviewOverride(stripThemePresetMeta(presetId));
-                    setPreviewZoneName(zoneId);
-                  }
-                }}
-              />
-            )}
-          </div>
-        </aside>
+                    setDirty(true);
+                  }}
+                />
+              ) : (
+                <HudLayoutPanel
+                  layout={hudDraft}
+                  availableMaps={liveManifest?.maps || []}
+                  onChange={next => {
+                    setHudDraft(next);
+                    setDirty(true);
+                  }}
+                  onPreviewZoneTheme={(presetId, zoneId) => {
+                    if (!presetId) {
+                      setPreviewOverride(null);
+                      setPreviewZoneName(null);
+                    } else {
+                      setPreviewOverride(stripThemePresetMeta(presetId));
+                      setPreviewZoneName(zoneId);
+                    }
+                  }}
+                />
+              )}
+            </div>
+          </aside>
+        </ShellInspectorPortal>
 
         <main className="ps-hud-studio-main" aria-label="HUD live stage preview">
           <HudStagePreview

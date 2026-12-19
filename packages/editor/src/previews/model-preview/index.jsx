@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, EmptyState } from '@pixospritz/ui';
+import { Button, EmptyState, ShellInspectorPortal } from '@pixospritz/ui';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import './model-preview.css';
 
@@ -501,73 +501,78 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
         )}
 
         {inspectorOpen && (
-          <aside aria-label="GLTF Rigging and Scene Inspector" className="model-preview__inspector">
-            <div>
-              <div className="model-preview__section-title">Scene Overview</div>
-              {meta ? (
-                <div className="model-preview__overview">
-                  {meta.meshes.length} mesh(es) · {meta.materials.length} material(s) ·{' '}
-                  {meta.nodeCount} node(s)
-                </div>
-              ) : (
-                <div className="model-preview__muted">Metadata unavailable</div>
-              )}
-            </div>
-
-            <div>
-              <div className="model-preview__section-title">
-                Animations ({meta?.animations?.length || clips.length})
-              </div>
-              {meta?.animations?.length ? (
-                <div className="model-preview__clip-list">
-                  {meta.animations.map(a => (
-                    <button
-                      key={a.name}
-                      type="button"
-                      onClick={() => {
-                        setActiveClip(a.name);
-                        setPlaying(true);
-                      }}
-                      className={`model-preview__clip-btn${activeClip === a.name ? ' is-active' : ''}`}
-                    >
-                      {a.name} <span className="model-preview__clip-meta">({a.channels} ch)</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="model-preview__muted">No animation clips embedded</div>
-              )}
-            </div>
-
-            <div>
-              <div className="model-preview__section-title">
-                Rigging & Skeleton ({meta?.skins?.length || 0})
-              </div>
-              {meta?.skins?.length ? (
-                meta.skins.map(skin => (
-                  <div key={skin.name} className="ps-mb-sm">
-                    <div className="model-preview__skin-title">
-                      {skin.name} ({skin.jointCount} joints)
-                    </div>
-                    <div className="model-preview__joint-tree">
-                      {skin.tree.map(j => (
-                        <div
-                          key={j.index}
-                          className={`model-preview__joint${j.depth === 0 ? ' is-root' : ''}`}
-                          style={{ paddingLeft: `${Math.min(6, j.depth) * 10}px` }}
-                        >
-                          {j.depth > 0 ? '└ ' : '🦴 '}
-                          {j.name}
-                        </div>
-                      ))}
-                    </div>
+          <ShellInspectorPortal title="Model Inspector">
+            <aside
+              aria-label="GLTF Rigging and Scene Inspector"
+              className="model-preview__inspector"
+            >
+              <div>
+                <div className="model-preview__section-title">Scene Overview</div>
+                {meta ? (
+                  <div className="model-preview__overview">
+                    {meta.meshes.length} mesh(es) · {meta.materials.length} material(s) ·{' '}
+                    {meta.nodeCount} node(s)
                   </div>
-                ))
-              ) : (
-                <div className="model-preview__muted">No skin/skeleton joints found</div>
-              )}
-            </div>
-          </aside>
+                ) : (
+                  <div className="model-preview__muted">Metadata unavailable</div>
+                )}
+              </div>
+
+              <div>
+                <div className="model-preview__section-title">
+                  Animations ({meta?.animations?.length || clips.length})
+                </div>
+                {meta?.animations?.length ? (
+                  <div className="model-preview__clip-list">
+                    {meta.animations.map(a => (
+                      <button
+                        key={a.name}
+                        type="button"
+                        onClick={() => {
+                          setActiveClip(a.name);
+                          setPlaying(true);
+                        }}
+                        className={`model-preview__clip-btn${activeClip === a.name ? ' is-active' : ''}`}
+                      >
+                        {a.name} <span className="model-preview__clip-meta">({a.channels} ch)</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="model-preview__muted">No animation clips embedded</div>
+                )}
+              </div>
+
+              <div>
+                <div className="model-preview__section-title">
+                  Rigging & Skeleton ({meta?.skins?.length || 0})
+                </div>
+                {meta?.skins?.length ? (
+                  meta.skins.map(skin => (
+                    <div key={skin.name} className="ps-mb-sm">
+                      <div className="model-preview__skin-title">
+                        {skin.name} ({skin.jointCount} joints)
+                      </div>
+                      <div className="model-preview__joint-tree">
+                        {skin.tree.map(j => (
+                          <div
+                            key={j.index}
+                            className={`model-preview__joint${j.depth === 0 ? ' is-root' : ''}`}
+                            style={{ paddingLeft: `${Math.min(6, j.depth) * 10}px` }}
+                          >
+                            {j.depth > 0 ? '└ ' : '🦴 '}
+                            {j.name}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="model-preview__muted">No skin/skeleton joints found</div>
+                )}
+              </div>
+            </aside>
+          </ShellInspectorPortal>
         )}
       </div>
     </div>

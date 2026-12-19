@@ -9,9 +9,7 @@
 
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import TacticalHudOverlay, {
-  resolveHudLayout,
-} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay, { resolveHudLayout } from '@pixospritz/ui/runtime';
 
 const SAMPLE_PORTRAIT_URI =
   'data:image/svg+xml;utf8,' +

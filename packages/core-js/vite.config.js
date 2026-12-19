@@ -34,6 +34,12 @@ export default defineConfig({
       '@Components': path.resolve(__dirname, 'src/components'),
       '@Engine': path.resolve(__dirname, 'src/engine'),
       '@Spritz': path.resolve(__dirname, 'src/spritz'),
+      '@pixospritz/ui/runtime/TacticalHudOverlay.css': path.resolve(
+        __dirname,
+        '../ui/src/runtime/TacticalHudOverlay.css'
+      ),
+      '@pixospritz/ui/runtime': path.resolve(__dirname, '../ui/src/runtime/index.js'),
+      '@pixospritz/ui': path.resolve(__dirname, '../ui/src/index.jsx'),
     },
   },
 

@@ -26,7 +26,7 @@ export function GameEmbed({ manifestUrl }) {
 
 ```text
 src/
-├── components/     # WebGLView, TacticalHudOverlay, PanelOrnaments, hudThemes
+├── components/     # WebGLView (HUD overlay & themes live in @pixospritz/ui/runtime)
 ├── engine/
 │   ├── actions/    # Action system (prompt, delay, move, etc.)
 │   ├── core/       # Core systems (render, HUD, audio, cutscene, persistence, input)

@@ -1,4 +1,5 @@
 import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
+import { dispatchEngineEvent } from '@Engine/core/utils/eventTarget.js';
 
 /**
  * PixoScript bindings for cutscenes, SpritzCut (.pxc), pixel VFX, and screen transitions.
@@ -41,13 +42,10 @@ export function createCutsceneBindings({ engine, envScope, toPlainVal, loadPacka
         if (typeof engine.playPixelVfx === 'function') {
           return engine.playPixelVfx(String(kind || 'fire'), o);
         }
-        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('pixos:pixel-vfx', {
-              detail: { kind: String(kind || 'fire'), options: o },
-            })
-          );
-        }
+        dispatchEngineEvent(engine, 'pixos:pixel-vfx', {
+          kind: String(kind || 'fire'),
+          options: o,
+        });
         return true;
       } catch (e) {
         console.warn('[play_pixel_vfx] failed:', e);

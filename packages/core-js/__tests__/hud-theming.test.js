@@ -25,7 +25,7 @@ const [
   },
   { default: PixoScriptInterpreter },
 ] = await Promise.all([
-  import('../src/components/hudThemes.js'),
+  import('@pixospritz/ui/runtime'),
   import('../src/engine/scripting/PixoScriptInterpreter.js'),
 ]);
 

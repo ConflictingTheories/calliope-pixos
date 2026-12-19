@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
-import {
-  HUD_THEME_PRESETS,
-  resolveHudTheme,
-  themeToCssVars,
-} from 'pixospritz-core/components/hudThemes.js';
+import { HUD_THEME_PRESETS, resolveHudTheme, themeToCssVars } from '@pixospritz/ui/runtime';
 
 /**
  * @param {Record<string, any>} manifest - Manifest.

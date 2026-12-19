@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, InputNumber } from '@pixospritz/ui';
+import { Button, Input, InputNumber, ShellInspectorPortal } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -800,96 +800,98 @@ export default function GeometryEditor3D({
               </div>
             </div>
 
-            <section className="geo-editor__triangles-panel" aria-label="Geometry vertices">
-              <div className="geo-editor__triangles-head">
-                <strong>Triangles ({shape.vertices?.length || 0})</strong>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const nextVerts = [
-                      ...(shape.vertices || []),
-                      DEFAULT_TRIANGLE.map(point => [...point]),
-                    ];
-                    updateShape({ ...shape, vertices: nextVerts });
-                    setSelectedTriangle(nextVerts.length - 1);
-                  }}
-                >
-                  + Add triangle
-                </Button>
-              </div>
-              {(shape.vertices || []).map((triangle, triangleIndex) => {
-                const isOpen = selectedTriangle === triangleIndex;
-                return (
-                  <div
-                    key={triangleIndex}
-                    className={`geo-editor__tri-card${isOpen ? ' is-selected' : ''}`}
+            <ShellInspectorPortal title="Vertices & Triangles">
+              <section className="geo-editor__triangles-panel" aria-label="Geometry vertices">
+                <div className="geo-editor__triangles-head">
+                  <strong>Triangles ({shape.vertices?.length || 0})</strong>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const nextVerts = [
+                        ...(shape.vertices || []),
+                        DEFAULT_TRIANGLE.map(point => [...point]),
+                      ];
+                      updateShape({ ...shape, vertices: nextVerts });
+                      setSelectedTriangle(nextVerts.length - 1);
+                    }}
                   >
-                    <button
-                      type="button"
-                      className="geo-editor__tri-summary"
-                      aria-expanded={isOpen}
-                      onClick={() => setSelectedTriangle(isOpen ? -1 : triangleIndex)}
+                    + Add triangle
+                  </Button>
+                </div>
+                {(shape.vertices || []).map((triangle, triangleIndex) => {
+                  const isOpen = selectedTriangle === triangleIndex;
+                  return (
+                    <div
+                      key={triangleIndex}
+                      className={`geo-editor__tri-card${isOpen ? ' is-selected' : ''}`}
                     >
-                      <span className="geo-editor__tri-title">
-                        {isOpen ? '▾' : '▸'} Triangle {triangleIndex + 1}
-                      </span>
-                      <span className="geo-editor__tri-coords">{formatTriSummary(triangle)}</span>
-                    </button>
-                    {isOpen && (
-                      <div className="geo-editor__tri-body">
-                        {triangle.map((point, vertexIndex) => (
-                          <div key={vertexIndex} className="geo-editor__vertex-row">
-                            <span className="geo-editor__vertex-label">
-                              Vertex {vertexIndex + 1}
-                            </span>
-                            {['X', 'Y', 'Z'].map((axis, axisIndex) => (
-                              <label key={axis} className="geo-editor__axis-field">
-                                {axis}
-                                <InputNumber
-                                  step={0.05}
-                                  value={point[axisIndex] ?? 0}
-                                  onChange={value =>
-                                    updateVertex(triangleIndex, vertexIndex, axisIndex, value)
-                                  }
-                                />
-                              </label>
-                            ))}
+                      <button
+                        type="button"
+                        className="geo-editor__tri-summary"
+                        aria-expanded={isOpen}
+                        onClick={() => setSelectedTriangle(isOpen ? -1 : triangleIndex)}
+                      >
+                        <span className="geo-editor__tri-title">
+                          {isOpen ? '▾' : '▸'} Triangle {triangleIndex + 1}
+                        </span>
+                        <span className="geo-editor__tri-coords">{formatTriSummary(triangle)}</span>
+                      </button>
+                      {isOpen && (
+                        <div className="geo-editor__tri-body">
+                          {triangle.map((point, vertexIndex) => (
+                            <div key={vertexIndex} className="geo-editor__vertex-row">
+                              <span className="geo-editor__vertex-label">
+                                Vertex {vertexIndex + 1}
+                              </span>
+                              {['X', 'Y', 'Z'].map((axis, axisIndex) => (
+                                <label key={axis} className="geo-editor__axis-field">
+                                  {axis}
+                                  <InputNumber
+                                    step={0.05}
+                                    value={point[axisIndex] ?? 0}
+                                    onChange={value =>
+                                      updateVertex(triangleIndex, vertexIndex, axisIndex, value)
+                                    }
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                          ))}
+                          <div className="geo-editor__tri-actions">
+                            <Button
+                              appearance="subtle"
+                              size="xs"
+                              onClick={() => {
+                                const copy = structuredClone(triangle);
+                                const nextVerts = [...shape.vertices];
+                                nextVerts.splice(triangleIndex + 1, 0, copy);
+                                updateShape({ ...shape, vertices: nextVerts });
+                                setSelectedTriangle(triangleIndex + 1);
+                              }}
+                            >
+                              Duplicate triangle
+                            </Button>
+                            <Button
+                              appearance="danger"
+                              size="xs"
+                              onClick={() => {
+                                const nextVerts = shape.vertices.filter(
+                                  (_, index) => index !== triangleIndex
+                                );
+                                updateShape({ ...shape, vertices: nextVerts });
+                                setSelectedTriangle(Math.max(0, triangleIndex - 1));
+                              }}
+                            >
+                              Remove triangle
+                            </Button>
                           </div>
-                        ))}
-                        <div className="geo-editor__tri-actions">
-                          <Button
-                            appearance="subtle"
-                            size="xs"
-                            onClick={() => {
-                              const copy = structuredClone(triangle);
-                              const nextVerts = [...shape.vertices];
-                              nextVerts.splice(triangleIndex + 1, 0, copy);
-                              updateShape({ ...shape, vertices: nextVerts });
-                              setSelectedTriangle(triangleIndex + 1);
-                            }}
-                          >
-                            Duplicate triangle
-                          </Button>
-                          <Button
-                            appearance="danger"
-                            size="xs"
-                            onClick={() => {
-                              const nextVerts = shape.vertices.filter(
-                                (_, index) => index !== triangleIndex
-                              );
-                              updateShape({ ...shape, vertices: nextVerts });
-                              setSelectedTriangle(Math.max(0, triangleIndex - 1));
-                            }}
-                          >
-                            Remove triangle
-                          </Button>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </section>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            </ShellInspectorPortal>
           </div>
         ) : (
           <div className="geo-editor__empty">Select or create a geometry shape to begin.</div>
