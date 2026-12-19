@@ -121,7 +121,12 @@ export function createTauriDesktopBridge(tauriApi) {
       return fromBase64(res.bytesBase64);
     },
 
-    getBundledGame: () => invoke('get_bundled_game'),
+    getBundledGame: async () => {
+      const res = await invoke('get_bundled_game');
+      if (!res) return null;
+      if (typeof res === 'string') return { path: res };
+      return res;
+    },
     getSaveDir: () => invoke('get_save_dir'),
     listSaves: () => invoke('list_saves'),
     getPendingFiles: () => invoke('get_pending_files'),

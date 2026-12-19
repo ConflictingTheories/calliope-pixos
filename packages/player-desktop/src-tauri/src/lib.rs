@@ -34,6 +34,12 @@ struct PendingFiles {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct BundledGameInfo {
+    path: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct FileReadResult {
     path: String,
     name: String,
@@ -484,15 +490,31 @@ fn read_local_file(state: State<'_, DesktopState>, file_path: String) -> Result<
     })
 }
 
-#[tauri::command]
-fn get_bundled_game(app: AppHandle, state: State<'_, DesktopState>) -> Option<String> {
-    let res_dir = app.path().resource_dir().ok()?;
-    let candidate = res_dir.join("game.pxz");
-    if candidate.exists() {
-        state.authorized_paths.lock().unwrap().insert(candidate.clone());
-        return Some(candidate.to_string_lossy().to_string());
+fn resolve_bundled_game_path(app: &AppHandle) -> Option<PathBuf> {
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let candidate = res_dir.join("game.pxz");
+        if candidate.exists() {
+            return Some(candidate);
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let candidate = dir.join("game.pxz");
+            if candidate.exists() {
+                return Some(candidate);
+            }
+        }
     }
     None
+}
+
+#[tauri::command]
+fn get_bundled_game(app: AppHandle, state: State<'_, DesktopState>) -> Option<BundledGameInfo> {
+    let candidate = resolve_bundled_game_path(&app)?;
+    state.authorized_paths.lock().unwrap().insert(candidate.clone());
+    Some(BundledGameInfo {
+        path: candidate.to_string_lossy().to_string(),
+    })
 }
 
 #[tauri::command]
@@ -670,16 +692,14 @@ pub fn run() {
         .setup(move |app| {
             let mut bundled_standalone = false;
             let mut standalone_title: Option<String> = None;
-            if let Ok(res_dir) = app.path().resource_dir() {
-                let candidate = res_dir.join("game.pxz");
-                if candidate.exists() {
-                    bundled_standalone = true;
-                    let st = app.state::<DesktopState>();
-                    *st.mode.lock().unwrap() = "console".to_string();
-                    st.authorized_paths.lock().unwrap().insert(candidate.clone());
-                    *st.pending_game.lock().unwrap() =
-                        Some(candidate.to_string_lossy().to_string());
-                    if let Ok(raw) = fs::read_to_string(res_dir.join("standalone.json")) {
+            if let Some(candidate) = resolve_bundled_game_path(app.handle()) {
+                bundled_standalone = true;
+                let st = app.state::<DesktopState>();
+                *st.mode.lock().unwrap() = "console".to_string();
+                st.authorized_paths.lock().unwrap().insert(candidate.clone());
+                *st.pending_game.lock().unwrap() = Some(candidate.to_string_lossy().to_string());
+                if let Some(parent) = candidate.parent() {
+                    if let Ok(raw) = fs::read_to_string(parent.join("standalone.json")) {
                         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
                             standalone_title = v
                                 .get("title")

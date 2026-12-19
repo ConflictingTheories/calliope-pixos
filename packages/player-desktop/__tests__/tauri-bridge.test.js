@@ -61,6 +61,9 @@ describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
       if (cmd === 'read_local_file') {
         return { path: args.filePath, name: 'haven.pxz', bytesBase64: toBase64(new Uint8Array([80, 75, 3, 4])) };
       }
+      if (cmd === 'get_bundled_game') {
+        return { path: '/Applications/MyGame.app/Contents/Resources/game.pxz' };
+      }
       return true;
     });
     const listeners = new Map();
@@ -70,6 +73,9 @@ describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
     });
 
     const bridge = createTauriDesktopBridge({ invoke, listen });
+
+    const bundled = await bridge.getBundledGame();
+    expect(bundled).toEqual({ path: '/Applications/MyGame.app/Contents/Resources/game.pxz' });
 
     await bridge.saveProjectFile('game.pxz', new Uint8Array([1, 2, 3, 4]));
     expect(invoke).toHaveBeenCalledWith('save_project_file', {

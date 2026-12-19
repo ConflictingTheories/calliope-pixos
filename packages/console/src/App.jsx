@@ -212,9 +212,24 @@ function App() {
       if (desktop?.getBundledGame) {
         try {
           const bundled = await desktop.getBundledGame();
-          if (active && bundled?.path) {
+          const bundledPath = typeof bundled === 'string' ? bundled : bundled?.path;
+          if (active && bundledPath) {
             setStandaloneMode(true);
-            await loadLocalPath(bundled.path);
+            await loadLocalPath(bundledPath);
+            return;
+          }
+        } catch {
+          // Fall through to normal launcher boot
+        }
+      }
+      if (desktop?.getPendingFiles) {
+        try {
+          const pending = await desktop.getPendingFiles();
+          if (active && pending?.avatar) {
+            await loadLocalAvatarPath(pending.avatar);
+          }
+          if (active && pending?.game) {
+            await loadLocalPath(pending.game);
             return;
           }
         } catch {
