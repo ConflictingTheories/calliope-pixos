@@ -582,7 +582,7 @@ export default function TilesetEditor({
             ? {
                 tileMetadata: {
                   ...current.tileMetadata,
-                  [nextName]: JSON.parse(JSON.stringify(current.tileMetadata[name])),
+                  [nextName]: structuredClone(current.tileMetadata[name]),
                 },
               }
             : {}),
@@ -593,7 +593,7 @@ export default function TilesetEditor({
             ? {
                 tileLights: {
                   ...current.tileLights,
-                  [nextName]: JSON.parse(JSON.stringify(current.tileLights[name])),
+                  [nextName]: structuredClone(current.tileLights[name]),
                 },
               }
             : {}),
@@ -601,7 +601,7 @@ export default function TilesetEditor({
             ? {
                 tileEmitters: {
                   ...current.tileEmitters,
-                  [nextName]: JSON.parse(JSON.stringify(current.tileEmitters[name])),
+                  [nextName]: structuredClone(current.tileEmitters[name]),
                 },
               }
             : {}),

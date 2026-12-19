@@ -316,6 +316,18 @@ describe('Server Audit Hardening — Auth Lifecycle, Cloud Saves, Validation & T
       expect(store.downloadTokens.has('tok-active')).toBe(true);
       expect(store.orders.has('ord-old-expired')).toBe(false);
       expect(store.orders.has('ord-recent-expired')).toBe(true);
+
+      // Verify WAL checkpoint and VACUUM INTO backup snapshot
+      expect(store.checkpointWal()).toBe(true);
+      const backupPath = path.join(tmpDir, 'backup.sqlite');
+      expect(store.backupTo(backupPath)).toBe(backupPath);
+      expect(fs.existsSync(backupPath)).toBe(true);
+      const restored = new EcosystemStore({ filePath: backupPath });
+      try {
+        expect(restored.getUserById(user.id)).toMatchObject({ email: 'prune@example.com' });
+      } finally {
+        restored.close();
+      }
     } finally {
       store.close();
     }

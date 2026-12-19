@@ -428,7 +428,7 @@ export function useMapEntities({
    */
   function duplicateEntity(item, kind) {
     const pos = Array.isArray(item.pos) ? item.pos : [0, 0, 0];
-    const cloned = JSON.parse(JSON.stringify(item));
+    const cloned = structuredClone(item);
     cloned.id = `${item.id || kind}_copy`;
     cloned.pos = [
       Math.min((cells[0]?.length || 1) - 1, (pos[0] ?? 0) + 1),

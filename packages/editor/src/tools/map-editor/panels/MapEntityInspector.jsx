@@ -107,7 +107,7 @@ export function MapEntityInspector(propOverrides = {}) {
     const availableMaps = manifest?.maps || Object.keys(portalsByMap);
 
     const duplicateEntity = () => {
-      const copy = JSON.parse(JSON.stringify(item));
+      const copy = structuredClone(item);
       copy.id = `${item.id || kind}_copy`;
       copy.pos = [
         Math.min((cells[0]?.length || 1) - 1, (pos[0] ?? 0) + 1),

@@ -16,7 +16,7 @@ function cloneValue(value) {
       // Fallback for non-cloneable values
     }
   }
-  return JSON.parse(JSON.stringify(value));
+  return structuredClone(value);
 }
 
 /**

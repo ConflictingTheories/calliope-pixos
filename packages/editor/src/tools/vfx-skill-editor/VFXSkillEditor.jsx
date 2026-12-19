@@ -957,7 +957,7 @@ export default function VFXSkillEditor({
     const nextName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
     resetVfxHistory({
       skillName: nextName,
-      tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
+      tracks: structuredClone(initialTracksResolved),
     });
     setSelectedTrackId(null);
     setDirty(false);
@@ -987,7 +987,7 @@ export default function VFXSkillEditor({
       commitVfxHistory(
         {
           skillName: nextName,
-          tracks: JSON.parse(JSON.stringify(nextTracks)),
+          tracks: structuredClone(nextTracks),
         },
         { debounced }
       );

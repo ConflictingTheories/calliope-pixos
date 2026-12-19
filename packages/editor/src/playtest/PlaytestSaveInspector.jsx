@@ -92,14 +92,14 @@ export default function PlaytestSaveInspector({
       label: `Slot ${slots.length + 1}`,
       zone: liveState.zone || 'main',
       timestamp: Date.now(),
-      payload: JSON.parse(JSON.stringify(liveState)),
+      payload: structuredClone(liveState),
     };
     persistSlots([entry, ...slots]);
     setNotice(`Saved snapshot "${entry.label}"`);
   };
 
   const handleLoadSlot = slot => {
-    const nextPayload = JSON.parse(JSON.stringify(slot.payload || {}));
+    const nextPayload = structuredClone(slot.payload || {});
     setLiveState(nextPayload);
     onApplyRuntimeState?.(nextPayload);
     setNotice(`Loaded "${slot.label}"`);
@@ -107,7 +107,7 @@ export default function PlaytestSaveInspector({
 
   const handleForkSlot = slot => {
     const fork = {
-      ...JSON.parse(JSON.stringify(slot)),
+      ...structuredClone(slot),
       id: `slot_${Date.now()}`,
       label: `${slot.label} (Fork)`,
       timestamp: Date.now(),

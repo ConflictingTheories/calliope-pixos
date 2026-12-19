@@ -1032,14 +1032,14 @@ export function useProjectLifecycle({
         }
       }
       if (files['manifest.json'] && typeof files['manifest.json'] === 'object') {
-        const mf = JSON.parse(JSON.stringify(files['manifest.json']));
+        const mf = structuredClone(files['manifest.json']);
         mf.title = 'Empty Zone';
         mf.formatVersion = mf.formatVersion || '1.2.0';
         mf.initialZones = [starterZoneId];
         mf.maps = [starterZoneId];
         files['manifest.json'] = mf;
       }
-      const map = JSON.parse(JSON.stringify(files[starterMapPath]));
+      const map = structuredClone(files[starterMapPath]);
       map.sprites = (map.sprites || []).filter(s => s.bindCamera);
       map.portals = [];
       map.lights = [];

@@ -377,7 +377,7 @@ export default function MenuEditor({
     let n = 2;
     while (menus[id]) id = `${baseId.replace(/-\d+$/, '')}-${++n}`;
     const nextMenu = preset
-      ? { title: preset.title, items: JSON.parse(JSON.stringify(preset.items)) }
+      ? { title: preset.title, items: structuredClone(preset.items) }
       : { title: 'New Menu', items: [] };
     mut(current => ({ ...current, [id]: nextMenu }));
     setSelectedMenuId(id);
@@ -393,7 +393,7 @@ export default function MenuEditor({
     mut(current => ({
       ...current,
       [id]: {
-        ...JSON.parse(JSON.stringify(menu)),
+        ...structuredClone(menu),
         title: `${menu.title || selectedMenuId} (Copy)`,
       },
     }));

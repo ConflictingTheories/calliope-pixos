@@ -804,7 +804,7 @@ export default function GameDatabaseEditor({
 
   const handleDuplicateRow = () => {
     if (!selected) return;
-    const copy = JSON.parse(JSON.stringify(selected));
+    const copy = structuredClone(selected);
     const existingIds = new Set(safeRows.map(r => r?.id).filter(Boolean));
     const base = `${copy.id || 'entry'}_copy`;
     let candidate = base;

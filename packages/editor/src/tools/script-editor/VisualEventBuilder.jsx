@@ -432,7 +432,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
   };
 
   const addTemplateRule = template => {
-    const cloned = JSON.parse(JSON.stringify(template.rule));
+    const cloned = structuredClone(template.rule);
     cloned.id = `${template.id}-${rules.length + 1}`;
     commitRules([...rules, cloned]);
   };
@@ -479,7 +479,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
     const rule = rules[ruleIdx];
     const list = Array.isArray(rule[branch]) ? [...rule[branch]] : [];
     if (!list[actIdx]) return;
-    list.splice(actIdx + 1, 0, JSON.parse(JSON.stringify(list[actIdx])));
+    list.splice(actIdx + 1, 0, structuredClone(list[actIdx]));
     updateRule(ruleIdx, { [branch]: list });
   };
 

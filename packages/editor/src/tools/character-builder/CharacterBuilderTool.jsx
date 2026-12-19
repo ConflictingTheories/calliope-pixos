@@ -775,7 +775,7 @@ export default function CharacterBuilderTool({
     let n = 2;
     while (existingIds.has(id)) id = `${base}_${n++}`;
     const clone = {
-      ...JSON.parse(JSON.stringify(charData)),
+      ...structuredClone(charData),
       id,
       name: `${charData.name || 'Character'} (Copy)`,
     };
