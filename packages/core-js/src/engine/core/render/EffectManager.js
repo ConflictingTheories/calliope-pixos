@@ -53,18 +53,20 @@ export default class EffectManager {
     /** @type {boolean} */
     this._skippedBeginScene = false;
 
+    const isTauriWebView =
+      typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
     /**
      * Configurable post-processing pipeline options.
      * @type {{ hdr: boolean, msaaSamples: number, autoToneMap: boolean, toneMapMode: number, toneMapExposure: number, dualKawaseBloom: boolean, bloomMipLevels: number }}
      */
     this.pipelineConfig = {
       hdr: true,
-      msaaSamples: 4,
+      msaaSamples: isTauriWebView ? 0 : 4,
       autoToneMap: true,
       toneMapMode: 0, // 0 = ACES Filmic, 1 = AgX, 2 = Reinhard
       toneMapExposure: 1.0,
       dualKawaseBloom: true,
-      bloomMipLevels: 4,
+      bloomMipLevels: isTauriWebView ? 3 : 4,
     };
 
     // Runtime capability flags populated during _setupFramebuffers()
@@ -658,7 +660,8 @@ export default class EffectManager {
       label: `effect:${id}`,
     });
 
-    // Cache generic uniform locations
+    // Cache attribute and generic uniform locations
+    program.aPosition = gl.getAttribLocation(program, 'aPosition');
     program.uTexture = gl.getUniformLocation(program, 'uTexture');
     program.uResolution = gl.getUniformLocation(program, 'uResolution');
     program.uTime = gl.getUniformLocation(program, 'uTime');
@@ -910,7 +913,7 @@ export default class EffectManager {
       gl.COLOR_BUFFER_BIT,
       gl.NEAREST || gl.LINEAR
     );
-    if (this.hasDepthTexture) {
+    if (this.hasDepthTexture && this._activeEffectsNeedDepth()) {
       gl.blitFramebuffer(
         0,
         0,
@@ -929,6 +932,21 @@ export default class EffectManager {
   }
 
   /**
+   * Returns true if any currently active post-processing shader samples `uDepthTexture`.
+   * @private
+   * @returns {boolean}
+   */
+  _activeEffectsNeedDepth() {
+    for (let i = 0; i < this.activeEffects.length; i++) {
+      const prog = this.programs[this.activeEffects[i]];
+      if (prog?.uniforms?.uDepthTexture !== undefined && prog.uniforms.uDepthTexture !== null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Draws the full-screen quad using the currently bound program.
    * @private
    * @param {WebGLProgram} program
@@ -936,7 +954,10 @@ export default class EffectManager {
   _drawFullscreenQuad(program) {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
-    const aPosition = gl.getAttribLocation(program, 'aPosition');
+    const aPosition =
+      typeof program.aPosition === 'number'
+        ? program.aPosition
+        : gl.getAttribLocation(program, 'aPosition');
     for (let i = 0; i < 6; i++) {
       if (i !== aPosition) gl.disableVertexAttribArray?.(i);
     }

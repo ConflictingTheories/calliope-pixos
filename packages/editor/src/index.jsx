@@ -14,6 +14,9 @@ import './index.css';
 import './shared/editor-styles.css';
 import App from './app.jsx';
 import { ToastProvider } from './shared/components/Toast.jsx';
+import { installTauriDesktopBridge } from '../../player-desktop/src/tauriBridge.js';
+
+installTauriDesktopBridge();
 
 // Create root container if it doesn't exist
 let rootElement = document.getElementById('root');
@@ -32,8 +35,13 @@ root.render(
   </React.StrictMode>
 );
 
-// Best-effort offline service worker registration (ignores disallowed/incognito contexts).
-if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+// Best-effort offline service worker registration (ignores disallowed/incognito/desktop contexts).
+if (
+  import.meta.env.PROD &&
+  !window.pixosDesktop?.isDesktop &&
+  'serviceWorker' in navigator &&
+  window.isSecureContext
+) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
       // Service workers may be disabled by browser policy or embedded contexts; ignore.

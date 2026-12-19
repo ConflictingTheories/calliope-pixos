@@ -670,12 +670,17 @@ export default class GLEngine {
     try {
       /** @type {CanvasRenderingContext2D|null} */
       const ctx = this.hudCanvas.getContext('2d');
+      const isTauriWebView =
+        typeof window !== 'undefined' && window.pixosDesktop?.runtime === 'tauri-v2';
       /** @type {WebGL2RenderingContext|null} */
       const gl = this.canvas.getContext('webgl2', {
-        antialias: true,
+        alpha: false,
+        antialias: !isTauriWebView,
         depth: true,
+        powerPreference: 'high-performance',
         preserveDrawingBuffer: false,
       });
+      this._hudDirty = true;
 
       if (!gl) {
         throw new Error('WebGL: unable to initialize');
@@ -771,10 +776,32 @@ export default class GLEngine {
       this.renderManager.resetFrameStats();
     }
 
-    // Clear canvases
-    this.hud.clearHud();
+    // Skip redundant full-screen clearRect() on empty 2D overlay canvases so macOS
+    // WKWebView CoreAnimation does not re-composite an empty 2D IOSurface every frame.
+    const cePre = this.renderManager?.cameraEffects;
+    const fadeAlphaPre = cePre?.getFadeColor?.()?.[3] ?? 0;
+    const flashAlphaPre = cePre?.getFlashColor?.()?.[3] ?? 0;
+    const hudHas2DContent = Boolean(
+      this.debug ||
+        this.debugHeightOverlay ||
+        this.debugHitboxes ||
+        this.hud.activeElements?.size > 0 ||
+        this.hud.damagePopups?.popups?.length > 0 ||
+        this.hud.inventoryUI?.visible ||
+        this.hud.backdropImage ||
+        this.hud.cutoutImages?.length > 0 ||
+        this.hud._cachedTextbox ||
+        this.menuManager?.getActive?.() ||
+        this.pixelVfxRenderer?.activeEffects?.length > 0 ||
+        fadeAlphaPre > 0.001 ||
+        flashAlphaPre > 0.001
+    );
+    if (hudHas2DContent || this._hudDirty) {
+      this.hud.clearHud();
+      this._hudDirty = hudHas2DContent;
+    }
     // Draw active mode label (if any)
-    if (this.hud.drawModeLabel) this.hud.drawModeLabel();
+    if (this.debug && this.hud.drawModeLabel) this.hud.drawModeLabel();
     // Single clear per frame: the old second clearScreen() below
     // cleared the still-bound 1x1 picker FBO, not the screen.
     this.renderManager.clearScreen();

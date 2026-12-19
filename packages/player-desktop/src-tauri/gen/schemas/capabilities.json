@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Default capability for PixoSpritz Console and Studio windows","local":true,"windows":["main","studio","console"],"permissions":["core:default","core:window:allow-set-fullscreen","core:window:allow-is-fullscreen","core:window:allow-set-focus","dialog:default","fs:default"]}}

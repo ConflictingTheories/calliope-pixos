@@ -61,7 +61,8 @@ export default defineConfig({
 
   server: {
     port: 3000,
-    open: true,
+    strictPort: Boolean(process.env.TAURI_ENV_PLATFORM),
+    open: !process.env.TAURI_ENV_PLATFORM,
     fs: {
       allow: ['..'],
     },
@@ -73,6 +74,14 @@ export default defineConfig({
       name: 'serve-spritz-assets',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
+          if (req.url) {
+            const parsedUrl = new URL(req.url, 'http://localhost');
+            if (parsedUrl.pathname === '/console' || parsedUrl.pathname === '/console/') {
+              req.url = `/index.html${parsedUrl.search}`;
+            } else if (parsedUrl.pathname.startsWith('/console/')) {
+              req.url = `${parsedUrl.pathname.slice('/console'.length)}${parsedUrl.search}`;
+            }
+          }
           const requestPath = new URL(req.url, 'http://localhost').pathname;
           if (
             requestPath === '/demos/catalog.json' ||

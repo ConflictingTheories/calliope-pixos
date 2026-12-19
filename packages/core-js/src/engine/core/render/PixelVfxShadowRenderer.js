@@ -44,6 +44,8 @@ export default class PixelVfxShadowRenderer {
     this._uploadBytes = null;
     /** @type {WebGLTexture|null} */
     this.texture = null;
+    /** @type {Map<string, WebGLTexture>} Cached shadow textures keyed by quantized stateKey */
+    this._textureCache = new Map();
     /** @type {WebGLBuffer|null} */
     this.quadPosBuf = null;
     /** @type {WebGLBuffer|null} */
@@ -304,7 +306,8 @@ export default class PixelVfxShadowRenderer {
       pvfx.dither === false ? 0 : 1,
     ].join(':');
 
-    if (stateKey !== this._lastStateKey) {
+    let cachedTex = this._textureCache.get(stateKey);
+    if (!cachedTex) {
       this._lastStateKey = stateKey;
       this.rasterizeShadowFrame({
         sunDir,
@@ -316,8 +319,19 @@ export default class PixelVfxShadowRenderer {
         maxStretch: pvfx.maxStretch ?? 1.65,
       });
       compositePixelFrame(this.frame, this._compositeU32, { bloomIntensity: 0 });
+      if (this._textureCache.size >= 24) {
+        const oldestKey = this._textureCache.keys().next().value;
+        const oldestTex = this._textureCache.get(oldestKey);
+        this._textureCache.delete(oldestKey);
+        if (oldestTex && oldestTex !== this.texture) gl.deleteTexture?.(oldestTex);
+      }
+      cachedTex = typeof gl.createTexture === 'function' ? gl.createTexture() : this.texture;
       gl.activeTexture(gl.TEXTURE0 ?? 33984);
-      gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      gl.bindTexture(gl.TEXTURE_2D, cachedTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
@@ -329,9 +343,10 @@ export default class PixelVfxShadowRenderer {
         gl.UNSIGNED_BYTE,
         this._uploadBytes
       );
+      this._textureCache.set(stateKey, cachedTex);
     } else {
       gl.activeTexture(gl.TEXTURE0 ?? 33984);
-      gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      gl.bindTexture(gl.TEXTURE_2D, cachedTex);
     }
 
     if (shader.samplerUniform) {
@@ -383,10 +398,14 @@ export default class PixelVfxShadowRenderer {
   dispose() {
     const gl = this.engine?.gl;
     if (gl) {
+      for (const tex of this._textureCache.values()) {
+        if (tex && tex !== this.texture) gl.deleteTexture(tex);
+      }
       if (this.texture) gl.deleteTexture(this.texture);
       if (this.quadPosBuf) gl.deleteBuffer(this.quadPosBuf);
       if (this.quadTexBuf) gl.deleteBuffer(this.quadTexBuf);
     }
+    this._textureCache.clear();
     this.texture = null;
     this.quadPosBuf = null;
     this.quadTexBuf = null;

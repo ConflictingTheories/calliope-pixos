@@ -1,37 +1,29 @@
-# Desktop Suite & Offline Mode Guide
+# Desktop & Offline Play (Tauri v2 + PWA)
 
-The **PixoSpritz Desktop Suite** bundles both **PixoSpritz Studio** (the full creator IDE) and the **PixoSpritz Console Player** in a single standalone desktop app for macOS, Windows, and Linux.
+PixoSpritz is built **local-first**: both **PixoSpritz Studio** and **PixoSpritz Console** work offline in modern browsers and as a lightweight native desktop application powered by **Tauri v2** (`packages/player-desktop`).
 
-## 1. 100% Offline, No Account Required
+## 1. Tauri v2 Native Desktop App (`packages/player-desktop`)
 
-You do **not** need a PixoSpritz account or an internet connection to build, edit, mod, playtest, or export `.pxz` games on Desktop.
+Compared to bundling Chromium in Electron (~150 MB+), Tauri v2 uses the OS native WebView (WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux) with a compiled Rust backend (`src-tauri/src/lib.rs`):
 
-| Feature                                         | Offline Desktop       | Online Account |
-| ----------------------------------------------- | --------------------- | -------------- |
-| Full PixoSpritz Studio (7 Workspaces)           | Included              | Included       |
-| Open & save local `.pxz` / project folders      | Included              | Included       |
-| Playtest & standalone Console Player            | Included              | Included       |
-| Import local `.pxpack` asset packs & custom art | Included              | Included       |
-| Publish to Game Gallery / Asset Store           | Disabled offline      | Enabled        |
-| Cloud Avatar (`.pxa`) & Trophy Sync             | Disabled offline      | Enabled        |
-| Remote Multiplayer Server Sessions              | Requires LAN/Internet | Enabled        |
+- **Drop-in `window.pixosDesktop` Bridge (`src/tauriBridge.js`)**: Exposes identical file-dialog, save-slot, `.pxa` avatar locker, multi-window, and fullscreen APIs across Tauri v2 and legacy Electron.
+- **OS File Associations**: Double-click `.pxz` cartridges, `.pxpack` asset kits, or `.pxa` avatars to open them directly in PixoSpritz Console or Studio.
+- **Authorized Local File Security**: Local file reads are strictly gated to paths selected via native dialogs or passed on launch; save slots and avatar IDs are sanitized against path traversal.
 
-Account-only features display a clear offline badge in Desktop Studio so they never block your workflow or throw unexpected network errors.
+### Building Native Desktop Installers
 
-## 2. Switching Between Studio and Console Player
+1. Install Rust (`rustup`) and build the frontend bundle (`npm run build:site-bundle`).
+2. Run `npm run tauri:dev -w pixospritz-player-desktop` for local development or `npm run tauri:build -w pixospritz-player-desktop` to generate `.dmg`, `.msi`/`.exe`, or `.AppImage`/`.deb` packages.
 
-- **Menu Bar**: Use **Mode → Open PixoSpritz Studio** or **Mode → Open Console Player** to switch or run both windows side by side.
-- **Command Line Flags**:
-  - Launch directly into Studio: `pixospritz --studio`
-  - Launch directly into Console Player: `pixospritz --console`
-  - Open a specific cartridge: `pixospritz /path/to/my-world.pxz`
+## 2. Offline Saves & Portable `.pxa` Memory Cards
 
-## 3. Building the Desktop App from Source
+- **Local Saves**: Stored as JSON slots in the OS app-data `saves/` directory (`readSave`, `writeSave`, `listSaves`, `deleteSave`).
+- **Portable Avatars (`.pxa`)**: Stored in the OS app-data `avatars/` directory and optionally synced to Cloudflare R2 via the Edge Memory Card Locker (`/api/cards`) when online.
 
-```bash
-npm run build --workspace=pixospritz-console
-npm run build --workspace=pixospritz-editor
-npm run dist --workspace=pixospritz-player-desktop
-```
+## 3. Standalone Cartridge Exports
 
-The Electron packager bundles `packages/console/build` and `packages/editor/build` into a single native installer (DMG/ZIP on macOS, NSIS/Portable on Windows, AppImage/DEB on Linux).
+From PixoSpritz Studio (**Export**), creators can package any `.pxz` cartridge as:
+
+- A portable `.pxz` archive playable in any web or desktop Console.
+- A self-contained HTML5 / itch.io web bundle.
+- A standalone desktop release by bundling `game.pxz` into the Tauri v2 resource directory.

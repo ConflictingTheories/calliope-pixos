@@ -1,7 +1,14 @@
 {
-  "description": "Offline Desktop PixoSpritz Studio + PixoSpritz Player (Electron)",
+  "description": "Offline Desktop PixoSpritz Studio + PixoSpritz Player (Tauri v2 + legacy Electron)",
   "license": "SEE LICENSE IN ../../LICENSE",
-  "devDependencies": { "electron": "^28.0.0", "electron-builder": "^24.0.0" },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0",
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "exports": {
+    "./tauri-bridge": "./src/tauriBridge.js"
+  },
   "main": "main.cjs",
   "name": "pixospritz-player-desktop",
   "scripts": {
@@ -11,7 +18,15 @@
     "dist:win": "electron-builder --win",
     "start": "electron .",
     "start:console": "electron . --console",
-    "start:studio": "electron . --studio"
+    "start:studio": "electron . --studio",
+    "dev:console": "npm --prefix ../.. run dev:console",
+    "build:site-bundle": "npm --prefix ../.. run build:site-bundle",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "tauri:build:mac": "tauri build --target universal-apple-darwin",
+    "tauri:build:win": "tauri build --bundles nsis,msi",
+    "tauri:build:linux": "tauri build --bundles appimage,deb"
   },
   "version": "1.1.0"
 }

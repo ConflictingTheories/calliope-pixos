@@ -8,6 +8,7 @@ html/
 coverage/
 sbom/
 .andromity/
+**/target/
 packages/website/docs/
 
 **/cpp/CMakeFiles/

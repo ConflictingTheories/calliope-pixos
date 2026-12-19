@@ -1,30 +1,34 @@
-# pixospritz-player-desktop
+# PixoSpritz Desktop (`packages/player-desktop`)
 
-Electron desktop player and standalone distribution wrapper for PixoSpritz `.pxz` games on macOS, Windows, and Linux.
+Offline desktop shell for **PixoSpritz Studio** and **PixoSpritz Console** — migrated to **Tauri v2** (`src-tauri/` + `src/tauriBridge.js`) with full `window.pixosDesktop` IPC parity alongside the legacy Electron wrapper (`main.cjs` / `preload.cjs`).
 
-## How It Works
+## Tauri v2 Architecture
 
-`packages/player-desktop` embeds the built web runtime from `packages/console/build` inside a sandboxed Electron `BrowserWindow` (`contextIsolation: true`, `nodeIntegration: false`) with IPC save-slot persistence under Electron's `app.getPath('userData')/saves`.
+- **Rust Backend (`src-tauri/src/lib.rs`)**: Implements all 20 native desktop commands (`.pxz`/`.pxpack`/`.pxa` file dialogs with authorized-path tracking, local save slot CRUD, universal `.pxa` avatar locker, multi-window Studio/Console launching, CLI `--studio`/`--console`/file-open handling, and fullscreen toggle).
+- **Frontend Bridge (`src/tauriBridge.js`)**: Automatically exposes `window.pixosDesktop` when running inside a Tauri v2 WebView, matching Electron's `preload.cjs` API surface 1-to-1.
+- **Native File Associations (`src-tauri/tauri.conf.json`)**: Registers `.pxz`, `.pxpack`, and `.pxa` extensions on macOS, Windows, and Linux.
 
-### Standalone Bundled Game Mode
+## Prerequisites (Tauri v2)
 
-Place a `.pxz` package at `assets/game.pxz` (inside `packages/player-desktop/`, supplied at bundle time) before running `electron-builder`. At startup, `main.cjs` detects `assets/game.pxz`, automatically infers standalone mode to hide the package chooser chrome, and boots straight into the bundled game — suitable for itch.io, Steam, and direct desktop builds.
-
-### Interactive Player Mode
-
-When no `assets/game.pxz` is bundled, users can open `.pxz` / `.zip` packages from disk or launch `.pxz` files directly via OS file associations.
-
-## Scripts
+Install the Rust toolchain via [rustup](https://rustup.rs/):
 
 ```bash
-# Build the web console runtime first
-npm run build:console
-
-# Launch Electron locally
-npm run start -w pixospritz-player-desktop
-
-# Package platform distributables
-npm run dist:mac -w pixospritz-player-desktop
-npm run dist:win -w pixospritz-player-desktop
-npm run dist:linux -w pixospritz-player-desktop
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
+
+## Run & Build
+
+```bash
+# Build the bundled Studio + Console frontend first
+npm run build:site-bundle
+
+# Launch Tauri v2 in development mode
+npm run tauri:dev -w pixospritz-player-desktop
+
+# Build native installers (.dmg / .msi / .AppImage)
+npm run tauri:build -w pixospritz-player-desktop
+```
+
+## Legacy Electron Scripts
+
+Existing Electron scripts (`npm run start`, `npm run dist`) remain available during transition.
