@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Modal } from '@pixospritz/ui';
 import { buildEmbedSnippet } from '../manifestUrl.js';
 
@@ -59,10 +58,3 @@ export default function EmbedModal({ item, copied, onCopy, onClose }) {
     </Modal>
   );
 }
-
-EmbedModal.propTypes = {
-  item: PropTypes.object,
-  copied: PropTypes.oneOf(['iframe', 'link', null]),
-  onCopy: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-};

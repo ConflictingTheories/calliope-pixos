@@ -19,15 +19,19 @@ import {
 import {
   deleteCatalogItem,
   getCatalogItem,
+  getCreatorAnalytics,
   getCreatorDashboard,
   listCatalogItems,
+  listCatalogReleases,
   publishCatalogItem,
+  publishCatalogRelease,
   updateCatalogItem,
 } from './lib/catalog.js';
 import {
   createCheckoutOrder,
   getPublicOrderStatus,
   handleStripeWebhook,
+  listUserEntitlements,
   redeemDownloadToken,
   refreshDownloadToken,
 } from './lib/commerce.js';
@@ -452,11 +456,15 @@ async function handleEdgeRequest(request, env, corsHeaders) {
           creator: user,
           payload,
           binary,
+          requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
         });
         return json({ item: created, listing: created }, 201);
       } catch (err) {
         return json(
-          { error: err?.message || 'Failed to publish catalog item.' },
+          {
+            error: err?.message || 'Failed to publish catalog item.',
+            ...(err?.code ? { code: err.code } : {}),
+          },
           err?.status || 400,
           corsHeaders
         );
@@ -501,6 +509,25 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     return json({ remixes });
   }
 
+  const catalogReleasesMatch = pathname.match(/^\/api\/catalog\/([a-zA-Z0-9_-]+)\/releases$/);
+  if (catalogReleasesMatch && request.method === 'GET') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const releases = await listCatalogReleases(env.DB, catalogReleasesMatch[1]);
+    return releases ? json({ releases }) : json({ error: 'Catalog item not found.' }, 404);
+  }
+
+  // 3b. Permanent User Library / Entitlements
+  if (
+    (pathname === '/api/library' || pathname === '/api/entitlements') &&
+    request.method === 'GET'
+  ) {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const user = await authenticateRequest(request, env);
+    if (!user) return json({ error: 'Authentication required.' }, 401);
+    const entitlements = await listUserEntitlements(env.DB, user.id);
+    return json({ entitlements, count: entitlements.length });
+  }
+
   // 4. Commerce, Orders, Stripe Webhook & R2 Downloads
   if (
     (pathname === '/api/orders' ||
@@ -520,6 +547,8 @@ async function handleEdgeRequest(request, env, corsHeaders) {
       env,
       user,
       itemIds: body.itemIds || (body.itemId ? [body.itemId] : []),
+      customAmounts:
+        body.customAmounts && typeof body.customAmounts === 'object' ? body.customAmounts : {},
       successUrl: body.successUrl || `${url.origin}/store.html?checkout=success`,
       cancelUrl: body.cancelUrl || `${url.origin}/store.html?checkout=cancelled`,
     });
@@ -552,7 +581,12 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     } catch {
       return json({ error: 'Invalid JSON body.' }, 400);
     }
-    const res = await refreshDownloadToken({ env, user, itemId: body.itemId });
+    const res = await refreshDownloadToken({
+      env,
+      user,
+      itemId: body.itemId,
+      version: body.version || null,
+    });
     return json(res.body, res.status);
   }
 
@@ -562,13 +596,21 @@ async function handleEdgeRequest(request, env, corsHeaders) {
     return redeemDownloadToken({ env, token: downloadMatch[1] });
   }
 
-  // 4b. Creator Portal, Listings, Uploads & Stripe Connect Payouts
+  // 4b. Creator Portal, Listings, Releases, Analytics, Uploads & Stripe Connect Payouts
   if (pathname === '/api/creator/dashboard' && request.method === 'GET') {
     if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
     const user = await authenticateRequest(request, env);
     if (!user) return json({ error: 'Authentication required.' }, 401);
     const dashboard = await getCreatorDashboard(env.DB, user);
     return json(dashboard);
+  }
+
+  if (pathname === '/api/creator/analytics' && request.method === 'GET') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const user = await authenticateRequest(request, env);
+    if (!user) return json({ error: 'Authentication required.' }, 401);
+    const analytics = await getCreatorAnalytics(env.DB, user);
+    return json(analytics);
   }
 
   if (pathname === '/api/creator/profile' && request.method === 'PUT') {
@@ -609,14 +651,53 @@ async function handleEdgeRequest(request, env, corsHeaders) {
         cartridgesBucket: env.CARTRIDGES,
         creator: user,
         payload: { ...body, tags },
+        requireVerifiedEmail: env.REQUIRE_VERIFIED_EMAIL === '1',
       });
       return json({ listing, item: listing }, 201);
     } catch (err) {
       return json(
-        { error: err?.message || 'Failed to publish listing.' },
+        {
+          error: err?.message || 'Failed to publish listing.',
+          ...(err?.code ? { code: err.code } : {}),
+        },
         err?.status || 400,
         corsHeaders
       );
+    }
+  }
+
+  const creatorReleaseMatch = pathname.match(
+    /^\/api\/creator\/listings\/([a-zA-Z0-9_-]+)\/releases$/
+  );
+  if (creatorReleaseMatch && request.method === 'POST') {
+    if (!env.DB) return json({ error: 'Database binding unavailable.' }, 503);
+    const user = await authenticateRequest(request, env);
+    if (!user) return json({ error: 'Authentication required.' }, 401);
+    try {
+      const contentType = request.headers.get('content-type') || '';
+      let payload = {};
+      let binary = null;
+      if (contentType.includes('multipart/form-data')) {
+        const form = await request.formData();
+        payload = JSON.parse(String(form.get('metadata') || '{}'));
+        const file = form.get('archive');
+        if (file && typeof file.arrayBuffer === 'function') {
+          binary = new Uint8Array(await file.arrayBuffer());
+        }
+      } else {
+        payload = await request.json();
+      }
+      const res = await publishCatalogRelease({
+        db: env.DB,
+        cartridgesBucket: env.CARTRIDGES,
+        creator: user,
+        itemId: creatorReleaseMatch[1],
+        payload,
+        binary,
+      });
+      return json(res.body, res.status);
+    } catch (err) {
+      return json({ error: err?.message || 'Failed to publish release.' }, 400, corsHeaders);
     }
   }
 

@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import PropTypes from 'prop-types';
 import {
   DEFAULT_HUD_THEME,
   HUD_THEME_PRESETS,
@@ -1061,15 +1060,3 @@ export default function TacticalHudOverlay({
     </div>
   );
 }
-
-TacticalHudOverlay.propTypes = {
-  renderDialogue: PropTypes.bool,
-  controlsHint: PropTypes.string,
-  theme: PropTypes.oneOfType([PropTypes.object, PropTypes.string]),
-  hudLayout: PropTypes.object,
-  previewState: PropTypes.object,
-  onPreviewAction: PropTypes.func,
-  showTouchControls: PropTypes.bool,
-  engine: PropTypes.object,
-  containerRef: PropTypes.shape({ current: PropTypes.any }),
-};

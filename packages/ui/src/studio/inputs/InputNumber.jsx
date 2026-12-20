@@ -2,7 +2,6 @@
  * InputNumber Component
  */
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import './InputNumber.css';
 
 /**
@@ -100,17 +99,3 @@ export function InputNumber({
     </div>
   );
 }
-
-InputNumber.propTypes = {
-  value: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  defaultValue: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  min: PropTypes.number,
-  max: PropTypes.number,
-  step: PropTypes.number,
-  size: PropTypes.string,
-  disabled: PropTypes.bool,
-  scrollable: PropTypes.bool,
-  className: PropTypes.string,
-  onChange: PropTypes.func,
-  style: PropTypes.object,
-};

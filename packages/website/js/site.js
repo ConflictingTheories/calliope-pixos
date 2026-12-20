@@ -293,11 +293,28 @@
     });
   }
 
+  function initCarousels() {
+    document.querySelectorAll('[data-carousel-prev], [data-carousel-next]').forEach(btn => {
+      const prevId = btn.getAttribute('data-carousel-prev');
+      const nextId = btn.getAttribute('data-carousel-next');
+      const trackId = prevId || nextId;
+      const dir = prevId ? -1 : 1;
+      btn.addEventListener('click', () => {
+        const track = document.getElementById(trackId);
+        if (!track) return;
+        const card = track.querySelector('.catalog-card');
+        const step = card ? card.getBoundingClientRect().width + 20 : 340;
+        track.scrollBy({ left: dir * step, behavior: 'smooth' });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initHeaderNav();
     initConfigLinks();
     initCodeProofTabs();
     initShowcaseTabs();
     initBeforeAfterCompare();
+    initCarousels();
   });
 })();

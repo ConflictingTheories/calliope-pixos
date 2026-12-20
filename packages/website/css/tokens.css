@@ -1,39 +1,98 @@
 /* ==========================================================================
  * @pixospritz/tokens — Unified PixoSpritz Ecosystem Design Tokens
- * Single source of truth across Studio (editor), Console (player),
- * Website, and @pixospritz/ui.
+ * Single source of truth across Website (Sunlit Sky), Console (Twilight Deck),
+ * Studio (Workshop), and @pixospritz/ui.
+ *
+ * Brand Leitmotif: "Sky-Prism Diorama"
+ * Airy sunlit sky & cloud-expansion + tactile modular elemental blocks
+ * (cobblestone, foliage, water-glass) + deep chiaroscuro shadows +
+ * luminescent cyan / solar-gold / arcane-magenta prism energy.
  * ========================================================================== */
 
 :root {
-  /* Core Neutral Surfaces (Achromatic Obsidian Palette) */
-  --px-bg-base: #0a0a12;
-  --px-bg-surface: #0f0f1a;
-  --px-bg-elevated: #151520;
-  --px-bg-hover: #1a1a28;
-  --px-bg-active: #202030;
-  --px-bg-inverse: #f0f0f5;
-  --px-bg-overlay: rgba(6, 6, 12, 0.76);
+  /* Core Neutral Surfaces (Twilight Workshop / Studio Default) */
+  --px-bg-base: #0c101c;
+  --px-bg-surface: #121728;
+  --px-bg-elevated: #181f34;
+  --px-bg-hover: #1f2842;
+  --px-bg-active: #273252;
+  --px-bg-inverse: #f4f7fc;
+  --px-bg-overlay: rgba(11, 16, 30, 0.78);
   --px-bg-subtle: rgba(255, 255, 255, 0.05);
-  --px-bg-muted: rgba(255, 255, 255, 0.08);
+  --px-bg-muted: rgba(255, 255, 255, 0.09);
 
   /* Text Hierarchy */
-  --px-text-primary: #f0f0f5;
-  --px-text-secondary: #a0a0b0;
-  --px-text-tertiary: #8489a1;
-  --px-text-inverse: #0a0a12;
+  --px-text-primary: #f2f5fc;
+  --px-text-secondary: #a5b0c8;
+  --px-text-tertiary: #7e8aa6;
+  --px-text-inverse: #11182c;
 
-  /* Brand & Accents (Studio keeps primary achromatic; Teal/Warm Gold/Ember/Pink for signals) */
-  --px-brand-primary: #ececf1;
+  /* Sky-Prism Diorama Leitmotif — Atmospheric Sky & Cloud Expansion */
+  --px-sky-zenith: #2e93f5;
+  --px-sky-mid: #7cc6ff;
+  --px-sky-mist: #dff2ff;
+  --px-sky-cloud: #f8fbff;
+  --px-sky-paper: #fbf9f4;
+  --px-sky-horizon: linear-gradient(
+    180deg,
+    #3598f7 0%,
+    #7ec8ff 36%,
+    #d8f0ff 72%,
+    #f8fbff 100%
+  );
+  --px-cloud-glass: rgba(255, 255, 255, 0.86);
+  --px-cloud-glass-strong: rgba(255, 255, 255, 0.95);
+
+  /* Sky-Prism Diorama Leitmotif — Elemental Materials */
+  --px-stone-light: #9da6ba;
+  --px-stone-mid: #6b748a;
+  --px-stone-shadow: #283047;
+  --px-foliage: #2fb36d;
+  --px-foliage-bright: #52d68d;
+  --px-foliage-muted: rgba(47, 179, 109, 0.14);
+  --px-water-glass: #36cef0;
+  --px-water-glass-muted: rgba(54, 206, 240, 0.16);
+  --px-shadow-ink: #11182c;
+  --px-shadow-deep: #182340;
+
+  /* Sky-Prism Diorama Leitmotif — Luminescent Prism Triad */
+  --px-prism-cyan: #00c8f0;
+  --px-prism-gold: #ffb82e;
+  --px-prism-magenta: #d946ef;
+  --px-prism-beam: linear-gradient(
+    90deg,
+    #00c8f0 0%,
+    #38d9a9 32%,
+    #ffb82e 68%,
+    #e056fd 100%
+  );
+
+  /* Tactile Modular Block Bevels & Cast Chiaroscuro Shadows */
+  --px-block-bevel-light:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 rgba(17, 24, 44, 0.07);
+  --px-block-bevel-dark:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  --px-block-shadow:
+    0 14px 32px rgba(17, 24, 44, 0.13),
+    0 3px 8px rgba(17, 24, 44, 0.07);
+  --px-block-shadow-lift:
+    0 22px 44px rgba(17, 24, 44, 0.19),
+    0 4px 12px rgba(0, 200, 240, 0.16);
+
+  /* Brand & Accents (Studio keeps primary crisp; Sky-Prism accents for signals) */
+  --px-brand-primary: #eef2fa;
   --px-brand-primary-hover: #ffffff;
-  --px-brand-primary-active: #d2d2dc;
-  --px-brand-primary-muted: rgba(236, 236, 241, 0.12);
-  --px-brand-secondary: #4ecdc4;
-  --px-brand-secondary-hover: #5fe4db;
-  --px-brand-secondary-muted: rgba(78, 205, 196, 0.14);
-  --px-brand-accent: #ff6b9d;
-  --px-brand-accent-muted: rgba(255, 107, 157, 0.14);
-  --px-brand-warm: #fbbf24;
-  --px-brand-warm-muted: rgba(251, 191, 36, 0.14);
+  --px-brand-primary-active: #d5deef;
+  --px-brand-primary-muted: rgba(238, 242, 250, 0.12);
+  --px-brand-secondary: #36cef0;
+  --px-brand-secondary-hover: #5ce0ff;
+  --px-brand-secondary-muted: rgba(54, 206, 240, 0.15);
+  --px-brand-accent: #e056fd;
+  --px-brand-accent-muted: rgba(224, 86, 253, 0.15);
+  --px-brand-warm: #ffb82e;
+  --px-brand-warm-muted: rgba(255, 184, 46, 0.16);
   --px-ember: #ff6b3d;
   --px-ember-bright: #ff8a63;
   --px-ember-muted: rgba(255, 107, 61, 0.15);
@@ -42,78 +101,81 @@
   --px-gold-muted: rgba(245, 185, 66, 0.15);
   --px-purple: #c084fc;
   --px-purple-text: #d8b4fe;
-  --px-cta-gradient: linear-gradient(135deg, #ff7a45 0%, #f95738 100%);
-  --px-cta-gradient-hover: linear-gradient(135deg, #ff8f5e 0%, #ff6b4a 100%);
+  --px-cta-gradient: linear-gradient(135deg, #1d8cf8 0%, #00b8e6 100%);
+  --px-cta-gradient-hover: linear-gradient(135deg, #2e9aff 0%, #19ccf5 100%);
 
   /* Borders */
-  --px-border-subtle: rgba(255, 255, 255, 0.07);
-  --px-border-default: rgba(255, 255, 255, 0.13);
-  --px-border-strong: rgba(255, 255, 255, 0.22);
+  --px-border-subtle: rgba(255, 255, 255, 0.08);
+  --px-border-default: rgba(255, 255, 255, 0.14);
+  --px-border-strong: rgba(255, 255, 255, 0.24);
 
   /* Semantic Signal Colors */
-  --px-success: #22c55e;
-  --px-success-quiet: rgba(34, 197, 94, 0.14);
-  --px-success-text: #4ade80;
+  --px-success: #2fb36d;
+  --px-success-quiet: rgba(47, 179, 109, 0.15);
+  --px-success-text: #52d68d;
   --px-warning: #f59e0b;
-  --px-warning-quiet: rgba(245, 158, 11, 0.14);
+  --px-warning-quiet: rgba(245, 158, 11, 0.15);
   --px-warning-text: #fcd34d;
   --px-error: #ef4444;
   --px-error-dark: #dc2626;
-  --px-error-quiet: rgba(239, 68, 68, 0.14);
+  --px-error-quiet: rgba(239, 68, 68, 0.15);
   --px-error-text: #fca5a5;
-  --px-info: #3b82f6;
-  --px-info-quiet: rgba(59, 130, 246, 0.14);
-  --px-info-text: #7dd3fc;
+  --px-info: #2e93f5;
+  --px-info-quiet: rgba(46, 147, 245, 0.15);
+  --px-info-text: #7cc6ff;
 
   /* Typography */
+  --px-font-display:
+    'Plus Jakarta Sans', 'Avenir Next', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
   --px-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --px-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Radii & Shadows */
   --px-radius-xs: 4px;
-  --px-radius-sm: 6px;
-  --px-radius-md: 10px;
-  --px-radius-lg: 14px;
-  --px-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.24);
-  --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
-  --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.48);
-  --px-focus-ring: 0 0 0 2px rgba(78, 205, 196, 0.28);
+  --px-radius-sm: 7px;
+  --px-radius-md: 11px;
+  --px-radius-lg: 16px;
+  --px-shadow-sm: 0 2px 8px rgba(10, 15, 30, 0.22);
+  --px-shadow-md: 0 10px 28px rgba(10, 15, 30, 0.36);
+  --px-shadow-lg: 0 20px 48px rgba(10, 15, 30, 0.5);
+  --px-focus-ring: 0 0 0 2px rgba(0, 200, 240, 0.35);
 
   /* Motion */
   --px-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --px-duration-fast: 110ms;
-  --px-duration-base: 160ms;
-  --px-duration-slow: 240ms;
+  --px-duration-base: 170ms;
+  --px-duration-slow: 260ms;
 }
 
 [data-theme='light'] {
-  /* Core Neutral Surfaces (Clean Paper Light Palette) */
-  --px-bg-base: #f4f4f7;
+  /* Core Neutral Surfaces (Sunlit Cloud & Paper Palette) */
+  --px-bg-base: #f2f7fc;
   --px-bg-surface: #ffffff;
-  --px-bg-elevated: #ebebf0;
-  --px-bg-hover: #e2e2ea;
-  --px-bg-active: #d6d6e2;
-  --px-bg-inverse: #14141c;
-  --px-bg-overlay: rgba(16, 16, 26, 0.46);
-  --px-bg-subtle: rgba(20, 20, 28, 0.04);
-  --px-bg-muted: rgba(20, 20, 28, 0.07);
+  --px-bg-elevated: #e8f1fa;
+  --px-bg-hover: #dde9f6;
+  --px-bg-active: #cfe0f2;
+  --px-bg-inverse: #11182c;
+  --px-bg-overlay: rgba(17, 24, 44, 0.48);
+  --px-bg-subtle: rgba(17, 24, 44, 0.04);
+  --px-bg-muted: rgba(17, 24, 44, 0.07);
 
-  /* Text Hierarchy */
-  --px-text-primary: #14141c;
-  --px-text-secondary: #4a4a5a;
-  --px-text-tertiary: #66667a;
+  /* Text Hierarchy (Chiaroscuro Deep Indigo Ink) */
+  --px-text-primary: #11182c;
+  --px-text-secondary: #3e4b66;
+  --px-text-tertiary: #61708f;
   --px-text-inverse: #ffffff;
 
   /* Brand & Accents */
-  --px-brand-primary: #18181f;
+  --px-brand-primary: #11182c;
   --px-brand-primary-hover: #000000;
-  --px-brand-primary-active: #2e2e3c;
-  --px-brand-primary-muted: rgba(24, 24, 31, 0.1);
-  --px-brand-secondary: #0d9488;
-  --px-brand-secondary-hover: #0f766e;
-  --px-brand-secondary-muted: rgba(13, 148, 136, 0.12);
-  --px-brand-accent: #db2777;
-  --px-brand-accent-muted: rgba(219, 39, 119, 0.12);
+  --px-brand-primary-active: #253252;
+  --px-brand-primary-muted: rgba(17, 24, 44, 0.09);
+  --px-brand-secondary: #0284c7;
+  --px-brand-secondary-hover: #0369a1;
+  --px-brand-secondary-muted: rgba(2, 132, 199, 0.11);
+  --px-brand-accent: #c026d3;
+  --px-brand-accent-muted: rgba(192, 38, 211, 0.11);
   --px-brand-warm: #d97706;
   --px-brand-warm-muted: rgba(217, 119, 6, 0.12);
   --px-ember: #ea580c;
@@ -122,15 +184,15 @@
   --px-gold: #b45309;
   --px-gold-bright: #d97706;
   --px-gold-muted: rgba(180, 83, 9, 0.12);
-  --px-purple: #7e22ce;
-  --px-purple-text: #6b21a8;
-  --px-cta-gradient: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
-  --px-cta-gradient-hover: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  --px-purple: #9333ea;
+  --px-purple-text: #7e22ce;
+  --px-cta-gradient: linear-gradient(135deg, #1d8cf8 0%, #00b4d8 100%);
+  --px-cta-gradient-hover: linear-gradient(135deg, #0b7ae8 0%, #009ec2 100%);
 
   /* Borders */
-  --px-border-subtle: rgba(20, 20, 28, 0.08);
-  --px-border-default: rgba(20, 20, 28, 0.14);
-  --px-border-strong: rgba(20, 20, 28, 0.24);
+  --px-border-subtle: rgba(17, 24, 44, 0.09);
+  --px-border-default: rgba(17, 24, 44, 0.15);
+  --px-border-strong: rgba(17, 24, 44, 0.26);
 
   /* Semantic Signal Colors */
   --px-success: #16a34a;
@@ -148,10 +210,10 @@
   --px-info-text: #0369a1;
 
   /* Shadows */
-  --px-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.08);
-  --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.16);
-  --px-focus-ring: 0 0 0 2px rgba(13, 148, 136, 0.24);
+  --px-shadow-sm: 0 3px 8px rgba(17, 24, 44, 0.08);
+  --px-shadow-md: 0 12px 28px rgba(17, 24, 44, 0.13);
+  --px-shadow-lg: 0 22px 44px rgba(17, 24, 44, 0.18);
+  --px-focus-ring: 0 0 0 2px rgba(2, 132, 199, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {

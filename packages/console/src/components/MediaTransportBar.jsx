@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -144,10 +143,3 @@ export default function MediaTransportBar({ engineRef, gameTitle, visible, onClo
     </>
   );
 }
-
-MediaTransportBar.propTypes = {
-  engineRef: PropTypes.object,
-  gameTitle: PropTypes.string,
-  visible: PropTypes.bool,
-  onClose: PropTypes.func,
-};

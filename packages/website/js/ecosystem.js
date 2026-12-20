@@ -20,6 +20,8 @@
     apiBase: window.PixoSpritzConfig?.current?.apiBase || window.PIXOS_API_BASE || '/api',
     session: loadSession(),
     dashboardStats: null,
+    analytics: null,
+    entitlements: [],
     cloudCards: [],
     announcements: [],
     tutorials: [],
@@ -357,6 +359,12 @@
   function buildAssetCard(item) {
     const { esc, formatPrice, resolveSitePath, studioPackImportUrl, packArtworkUrl } = site();
     const uni = state.universes.find(u => u.id === item.universeId);
+    const priceBadge =
+      item.pricingMode === 'pwyw'
+        ? `PWYW${item.suggestedPriceCents ? ` · Suggested ${formatPrice(item.suggestedPriceCents)}` : ''}`
+        : formatPrice(item.priceCents);
+    const canCheckout =
+      state.apiAvailable && (item.pricingMode === 'pwyw' || Number(item.priceCents) > 0);
 
     return `
       <article class="catalog-card">
@@ -364,14 +372,14 @@
           <img src="${esc(packArtworkUrl(item))}" alt="${esc(item.title)} pack preview" loading="lazy">
           <div class="catalog-card__cover-badges">
             <span class="badge badge--teal">${esc(item.category)}</span>
-            <span class="badge badge--gold">${esc(formatPrice(item.priceCents))}</span>
+            <span class="badge badge--gold">${esc(priceBadge)}</span>
           </div>
         </div>
         <div class="catalog-card__body">
           <div class="catalog-card__head">
             <h3 class="catalog-card__title"><a href="store/${encodeURIComponent(String(item.id || '').toLowerCase())}/" class="catalog-card__title-link">${esc(item.title)}</a></h3>
             <p class="catalog-card__byline">
-              ${esc(item.creatorName)} · <code>${esc(item.format || '.pxpack')}</code>${uni ? ` · ${esc(uni.name)}` : ''}
+              ${esc(item.creatorName)} · <code>${esc(item.format || '.pxpack')}</code>${item.version ? ` · v${esc(item.version)}` : ''}${uni ? ` · ${esc(uni.name)}` : ''}
             </p>
           </div>
           <p class="catalog-card__desc">${esc(item.description)}</p>
@@ -383,15 +391,24 @@
           </div>
           <div class="catalog-card__actions">
             ${
-              item.format === '.pxpack'
+              canCheckout
+                ? `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">${item.pricingMode === 'pwyw' ? 'Support / Claim' : `Buy ${esc(formatPrice(item.priceCents))}`}</button>`
+                : ''
+            }
+            ${
+              item.format === '.pxpack' && item.downloadPath
                 ? `<a class="btn btn-teal btn-sm" href="${esc(studioPackImportUrl(item.downloadPath))}" target="_blank" rel="noopener">
                     Import in Studio
                   </a>`
                 : ''
             }
-            <a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>
+            ${
+              item.downloadPath
+                ? `<a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>
               Download ${esc(item.format || '.pxpack')}
-            </a>
+            </a>`
+                : ''
+            }
           </div>
         </div>
       </article>`;
@@ -405,8 +422,10 @@
   function renderHomePreviews() {
     const homeGames = document.getElementById('homeFeaturedGames');
     if (homeGames) {
-      const featured = state.catalog.filter(i => i.type === 'game' && i.featured).slice(0, 3);
-      homeGames.innerHTML = featured.map(buildGameCard).join('');
+      const allGames = state.catalog.filter(i => i.type === 'game');
+      const featured = allGames.filter(i => i.featured);
+      const picks = (featured.length >= 4 ? featured : allGames).slice(0, 6);
+      homeGames.innerHTML = picks.map(buildGameCard).join('');
     }
 
     // Keep catalog counts on the homepage dynamic so they never rot.
@@ -418,17 +437,17 @@
     document.querySelectorAll('[data-home-pack-count]').forEach(el => {
       el.textContent = String(packCount);
     });
-    const gameCta = document.getElementById('homeGameCtaLabel');
-    if (gameCta) gameCta.textContent = `Explore ${gameCount} Playable Worlds`;
     const gameCtaSection = document.getElementById('homeGameSectionCta');
-    if (gameCtaSection) gameCtaSection.textContent = `All ${gameCount} Playable Worlds →`;
+    if (gameCtaSection) gameCtaSection.textContent = `All ${gameCount} Cartridges →`;
     const packCta = document.getElementById('homePackCtaLabel');
-    if (packCta) packCta.textContent = `Browse All ${packCount} Packs →`;
+    if (packCta) packCta.textContent = `All ${packCount} Kits →`;
 
     const homePacks = document.getElementById('homeFeaturedPacks');
     if (homePacks) {
-      const packs = state.catalog.filter(i => i.type === 'asset' && i.featured).slice(0, 3);
-      homePacks.innerHTML = packs.map(buildAssetCard).join('');
+      const allPacks = state.catalog.filter(i => i.type === 'asset');
+      const featuredPacks = allPacks.filter(i => i.featured);
+      const picks = (featuredPacks.length >= 4 ? featuredPacks : allPacks).slice(0, 6);
+      homePacks.innerHTML = picks.map(buildAssetCard).join('');
     }
   }
 
@@ -692,21 +711,39 @@
     if (profileStudio) profileStudio.value = user.studioName || '';
     if (profileBio) profileBio.value = user.bio || '';
 
+    const verifyBanner = document.getElementById('creatorVerifyBanner');
+    if (verifyBanner) {
+      verifyBanner.style.display =
+        state.apiAvailable && !state.session?.isPreview && user.emailVerified === false
+          ? 'flex'
+          : 'none';
+    }
+
     const statsEl = document.getElementById('creatorStatsBar');
     if (statsEl) {
-      const s = state.dashboardStats;
+      const s = state.analytics?.totals || state.dashboardStats;
       if (s) {
         const netDollars = ((s.netCreatorRevenueCents || 0) / 100).toFixed(2);
         const grossDollars = ((s.totalRevenueCents || 0) / 100).toFixed(2);
+        const pwywDollars = ((s.pwywRevenueCents || 0) / 100).toFixed(2);
         const splitLabel = s.platformFeeBps
           ? `${Math.round((10000 - s.platformFeeBps) / 100)}/${Math.round(s.platformFeeBps / 100)} split`
           : '100% free gallery';
-        statsEl.innerHTML = `<span class="badge">${s.listingCount || 0} listings</span><span class="badge">${s.totalDownloads || 0} downloads</span><span class="badge badge--teal">$${netDollars} net ($${grossDollars} gross · ${splitLabel})</span>`;
+        statsEl.innerHTML =
+          `<span class="badge">${s.listingCount || 0} listings</span>` +
+          `<span class="badge">${s.totalDownloads || 0} downloads</span>` +
+          `<span class="badge">${s.totalEntitlements || 0} owners</span>` +
+          `<span class="badge">${s.totalRemixes || 0} remixes</span>` +
+          `<span class="badge badge--teal">$${netDollars} net ($${grossDollars} gross · ${splitLabel})</span>` +
+          (Number(s.pwywRevenueCents) > 0
+            ? `<span class="badge badge--gold">$${pwywDollars} PWYW tips</span>`
+            : '');
       } else {
         statsEl.innerHTML = '';
       }
     }
 
+    const analyticsById = new Map((state.analytics?.items || []).map(i => [i.id, i]));
     const myListings = state.catalog.filter(
       i => i.creatorId === user.id || i.creatorName === (user.studioName || user.displayName)
     );
@@ -716,25 +753,50 @@
         myListings.length === 0
           ? '<p class="section-lead" style="font-size:0.88rem;">No published worlds yet. Use the form to stage your first .pxz release.</p>'
           : myListings
-              .map(
-                l => `
+              .map(l => {
+                const stat = analyticsById.get(l.id);
+                const priceLabel =
+                  l.pricingMode === 'pwyw'
+                    ? `PWYW (min ${formatPrice(l.minPriceCents || 0)})`
+                    : formatPrice(l.priceCents);
+                return `
             <div class="list-row" data-listing-id="${esc(l.id)}">
               <div>
                 <strong>${esc(l.title)}</strong>
-                <span style="color:var(--text-muted);"> · ${esc(l.format || '.pxz')} · ${esc(formatPrice(l.priceCents))}</span>
+                <span style="color:var(--text-muted);"> · v${esc(l.version || '1.0.0')} · ${esc(l.format || '.pxz')} · ${esc(priceLabel)}</span>
               </div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <span class="badge">${l.downloads || 0} downloads</span>
+                <span class="badge">${stat?.downloads ?? l.downloadCount ?? l.downloads ?? 0} downloads</span>
+                ${stat ? `<span class="badge">${stat.entitlements || 0} owners</span>` : ''}
+                ${
+                  state.apiAvailable && state.session?.token && !state.session?.isPreview
+                    ? `<button type="button" class="btn btn-ghost btn-xs" data-new-release="${esc(l.id)}">New Release</button>`
+                    : ''
+                }
                 <button type="button" class="btn btn-ghost btn-xs" data-edit-listing="${esc(l.id)}">Edit</button>
                 <button type="button" class="btn btn-ghost btn-xs" data-delete-listing="${esc(l.id)}">Delete</button>
               </div>
-            </div>`
-              )
+            </div>`;
+              })
               .join('');
     }
 
     const ownedIds = getOwnedIds();
-    const ownedItems = state.catalog.filter(i => ownedIds.has(i.id));
+    const entitlementItems = (state.entitlements || []).map(e => ({
+      id: e.itemId,
+      title: e.title,
+      format: e.format,
+      version: e.version,
+      creatorName: e.creatorName,
+      type: e.type,
+      source: e.source,
+      downloadPath: state.catalog.find(c => c.id === e.itemId)?.downloadPath || null,
+    }));
+    const entIdSet = new Set(entitlementItems.map(i => i.id));
+    const ownedItems = [
+      ...entitlementItems,
+      ...state.catalog.filter(i => ownedIds.has(i.id) && !entIdSet.has(i.id)),
+    ];
     const purchasesEl = document.getElementById('creatorPurchasesList');
     if (purchasesEl) {
       purchasesEl.innerHTML =
@@ -746,15 +808,19 @@
             <div class="list-row">
               <div>
                 <strong>${esc(item.title)}</strong>
-                <span style="color:var(--text-muted);"> · ${esc(item.format)} · ${esc(item.creatorName)}</span>
+                <span style="color:var(--text-muted);"> · ${esc(item.format || '.pxz')}${item.version ? ` · v${esc(item.version)}` : ''} · ${esc(item.creatorName || '')}</span>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 ${
-                  item.type === 'game'
+                  item.type === 'game' && (item.pxzUrl || item.manifestUrl)
                     ? `<a class="btn btn-primary btn-xs" href="${esc(consolePlayUrl(item))}" target="_blank" rel="noopener">Play</a>`
                     : ''
                 }
-                <a class="btn btn-secondary btn-xs" href="${esc(resolveSitePath(item.downloadPath))}" download>Download</a>
+                ${
+                  item.downloadPath
+                    ? `<a class="btn btn-secondary btn-xs" href="${esc(resolveSitePath(item.downloadPath))}" download>Download</a>`
+                    : ''
+                }
                 ${
                   state.apiAvailable && state.session?.token && !state.session?.isPreview
                     ? `<button type="button" class="btn btn-ghost btn-xs" data-refresh-token="${esc(item.id)}">Refresh Link</button>`
@@ -958,16 +1024,35 @@
       if (status) status.textContent = 'Profile saved.';
     });
 
+    document.getElementById('publishPricingMode')?.addEventListener('change', e => {
+      const fields = document.getElementById('publishPricingFields');
+      if (fields) fields.style.display = e.target.value === 'free' ? 'none' : 'flex';
+    });
+
     document.getElementById('creatorPublishForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       if (!state.session?.user) return;
       const statusEl = document.getElementById('publishStatus');
       if (statusEl) statusEl.textContent = '';
+      const pricingMode = document.getElementById('publishPricingMode')?.value || 'free';
+      const priceCents = Math.max(
+        0,
+        Math.round((Number(document.getElementById('publishPriceDollars')?.value) || 0) * 100)
+      );
+      const suggestedPriceCents = Math.max(
+        priceCents,
+        Math.round((Number(document.getElementById('publishSuggestedDollars')?.value) || 0) * 100)
+      );
       const payload = {
         type: 'game',
         title: document.getElementById('publishTitle')?.value || '',
         category: document.getElementById('publishCategory')?.value || 'Adventure Spritz',
-        priceCents: 0,
+        pricingMode,
+        priceCents: pricingMode === 'free' ? 0 : priceCents,
+        minPriceCents: pricingMode === 'pwyw' ? priceCents : 0,
+        suggestedPriceCents: pricingMode === 'pwyw' ? suggestedPriceCents : 0,
+        version: (document.getElementById('publishVersion')?.value || '1.0.0').trim() || '1.0.0',
+        changelog: (document.getElementById('publishChangelog')?.value || '').trim(),
         universeId: document.getElementById('publishUniverse')?.value || null,
         tags: document.getElementById('publishTags')?.value || 'Community, PixoSpritz',
         description: document.getElementById('publishDesc')?.value || '',
@@ -979,26 +1064,29 @@
       if (state.apiAvailable && state.session?.token) {
         try {
           if (pxzFile) {
-            const uploadSlug = encodeURIComponent(pxzFile.name.replace(/\.pxz$/i, ''));
-            const uploadRes = await fetch(`${state.apiBase}/creator/upload?slug=${uploadSlug}`, {
+            const form = new FormData();
+            const tags = String(payload.tags)
+              .split(',')
+              .map(s => s.trim())
+              .filter(Boolean);
+            form.set('metadata', JSON.stringify({ ...payload, tags }));
+            form.set('archive', pxzFile, pxzFile.name);
+            const uploadRes = await fetch(`${state.apiBase}/catalog`, {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/zip',
-                Authorization: `Bearer ${state.session.token}`,
-              },
-              body: pxzFile,
+              headers: { Authorization: `Bearer ${state.session.token}` },
+              body: form,
             });
             const res = await uploadRes.json().catch(() => ({}));
             if (!uploadRes.ok) throw new Error(res.error || `Upload failed (${uploadRes.status})`);
-            created = res.listing;
-            if (statusEl) statusEl.textContent = `Uploaded ${pxzFile.name} to Game Gallery.`;
+            created = res.listing || res.item;
+            if (statusEl) statusEl.textContent = `Uploaded ${pxzFile.name} (v${payload.version}).`;
           } else {
             const res = await apiFetch('/creator/listings', {
               method: 'POST',
               body: JSON.stringify(payload),
             });
             created = res.listing;
-            if (statusEl) statusEl.textContent = 'Published listing to Game Gallery.';
+            if (statusEl) statusEl.textContent = `Published v${payload.version} to Game Gallery.`;
           }
         } catch (err) {
           if (statusEl) statusEl.textContent = err.message || 'Upload failed.';
@@ -1033,6 +1121,8 @@
 
       state.catalog.unshift(created);
       e.target.reset();
+      const pricingFields = document.getElementById('publishPricingFields');
+      if (pricingFields) pricingFields.style.display = 'none';
       await refreshDashboardFromApi();
       renderAll();
     });
@@ -1098,10 +1188,100 @@
       });
     }
 
+    document.getElementById('assetStoreGrid')?.addEventListener('click', async e => {
+      const checkoutBtn = e.target.closest('[data-checkout-item]');
+      if (!checkoutBtn || !state.apiAvailable) return;
+      const id = checkoutBtn.getAttribute('data-checkout-item');
+      const item = state.catalog.find(i => i.id === id);
+      if (!item) return;
+      const customAmounts = {};
+      if (item.pricingMode === 'pwyw') {
+        const minDollars = ((item.minPriceCents || 0) / 100).toFixed(2);
+        const suggestedDollars = (
+          (item.suggestedPriceCents || item.minPriceCents || 0) / 100
+        ).toFixed(2);
+        const entered = await showPortalDialog({
+          title: `Support “${item.title}”`,
+          message: `Pay What You Want (minimum $${minDollars}, suggested $${suggestedDollars}):`,
+          mode: 'prompt',
+          initialValue: suggestedDollars,
+          confirmLabel: 'Continue',
+        });
+        if (entered === null) return;
+        const cents = Math.round(Number(entered) * 100);
+        if (!Number.isFinite(cents) || cents < (item.minPriceCents || 0)) {
+          await showPortalDialog({
+            title: 'Invalid Amount',
+            message: `Please enter at least $${minDollars}.`,
+          });
+          return;
+        }
+        customAmounts[item.id] = cents;
+      }
+      try {
+        const res = await apiFetch('/orders', {
+          method: 'POST',
+          body: JSON.stringify({ itemIds: [item.id], customAmounts }),
+        });
+        if (res.checkoutUrl) {
+          window.location.href = res.checkoutUrl;
+          return;
+        }
+        await refreshDashboardFromApi();
+        await showPortalDialog({
+          title: 'Added to Your Library',
+          message: `“${item.title}” is now permanently unlocked in your library.`,
+        });
+      } catch (err) {
+        await showPortalDialog({
+          title: 'Checkout Error',
+          message: err.message || 'Unable to process checkout.',
+        });
+      }
+    });
+
     document.getElementById('creatorListingsList')?.addEventListener('click', async e => {
+      const relBtn = e.target.closest('[data-new-release]');
       const editBtn = e.target.closest('[data-edit-listing]');
       const delBtn = e.target.closest('[data-delete-listing]');
-      if (editBtn) {
+      if (relBtn) {
+        const id = relBtn.getAttribute('data-new-release');
+        const current = state.catalog.find(i => i.id === id);
+        if (!current) return;
+        const nextVersion = await showPortalDialog({
+          title: `New Release for “${current.title}”`,
+          message: `Current version is v${current.version || '1.0.0'}. Enter new semantic version:`,
+          mode: 'prompt',
+          initialValue: current.version || '1.0.1',
+          confirmLabel: 'Next',
+        });
+        if (!nextVersion || !String(nextVersion).trim()) return;
+        const changelog = await showPortalDialog({
+          title: `Changelog for v${String(nextVersion).trim()}`,
+          message: 'Describe what changed in this release:',
+          mode: 'prompt',
+          initialValue: '',
+          confirmLabel: 'Publish Release',
+        });
+        if (changelog === null) return;
+        try {
+          const res = await apiFetch(`/creator/listings/${encodeURIComponent(id)}/releases`, {
+            method: 'POST',
+            body: JSON.stringify({
+              version: String(nextVersion).trim(),
+              changelog: String(changelog).trim(),
+            }),
+          });
+          if (res.listing) Object.assign(current, res.listing);
+          await refreshDashboardFromApi();
+          renderAll();
+        } catch (err) {
+          await showPortalDialog({
+            title: 'Release Failed',
+            message: err.message || 'Unable to publish release.',
+          });
+        }
+      } else if (editBtn) {
         const id = editBtn.getAttribute('data-edit-listing');
         const current = state.catalog.find(i => i.id === id);
         if (!current) return;
@@ -1313,12 +1493,16 @@
   async function refreshDashboardFromApi() {
     if (!state.apiAvailable || !state.session?.token || state.session?.isPreview) {
       state.dashboardStats = null;
+      state.analytics = null;
+      state.entitlements = [];
       state.cloudCards = [];
       return;
     }
     try {
-      const [dash, cardsRes] = await Promise.all([
+      const [dash, analyticsRes, libRes, cardsRes] = await Promise.all([
         apiFetch('/creator/dashboard'),
+        apiFetch('/creator/analytics').catch(() => null),
+        apiFetch('/library').catch(() => ({ entitlements: [] })),
         apiFetch('/cards').catch(() => ({ cards: [] })),
       ]);
       if (dash?.profile) {
@@ -1328,6 +1512,8 @@
       if (dash?.stats) {
         state.dashboardStats = dash.stats;
       }
+      state.analytics = analyticsRes || null;
+      state.entitlements = Array.isArray(libRes?.entitlements) ? libRes.entitlements : [];
       if (Array.isArray(dash?.purchasedItems)) {
         const seen = new Set(state.catalog.map(i => i.id));
         for (const item of dash.purchasedItems) {

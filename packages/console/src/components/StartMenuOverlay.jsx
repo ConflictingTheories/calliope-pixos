@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { HUD_THEME_PRESETS, resolveHudTheme, themeToCssVars } from '@pixospritz/ui/runtime';
 
@@ -250,14 +249,3 @@ export default function StartMenuOverlay({
     </div>
   );
 }
-
-StartMenuOverlay.propTypes = {
-  manifest: PropTypes.object,
-  unlockedCount: PropTypes.number,
-  disabled: PropTypes.bool,
-  onStart: PropTypes.func.isRequired,
-  onOpenControls: PropTypes.func,
-  onOpenSaves: PropTypes.func,
-  onOpenTrophies: PropTypes.func,
-  onRunAction: PropTypes.func,
-};

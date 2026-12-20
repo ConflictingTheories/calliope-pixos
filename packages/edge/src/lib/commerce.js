@@ -1,7 +1,8 @@
 /**
  * D1 + R2 + Stripe Commerce service for PixoSpritz.
- * Enforces server-side D1 pricing, idempotent Stripe webhook processing via `stripe_events`,
- * 90/10 creator revenue split ledger, and capped R2 download tokens.
+ * Enforces server-side D1 pricing + PWYW minimum floors, idempotent Stripe webhook processing
+ * via `stripe_events`, permanent `user_entitlements`, 90/10 creator revenue split ledger,
+ * and capped R2 download tokens (with optional historical release targeting).
  */
 import { verifyStripeWebhook } from './crypto.js';
 import {
@@ -15,14 +16,87 @@ const PLATFORM_FEE_RATE = 0.1; // Creators keep 90% of hub sales
 const DOWNLOAD_TOKEN_TTL_MS = 72 * 60 * 60 * 1000; // 72 hours
 
 /**
+ * Grants permanent active entitlements in D1 for all items in a fulfilled order or claim.
+ */
+export async function grantEntitlements(db, { userId, orderId = null, items }) {
+  if (!userId || !Array.isArray(items) || items.length === 0) return [];
+  const now = new Date().toISOString();
+  const granted = [];
+  for (const item of items) {
+    if (!item?.id) continue;
+    const entId = `ent_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const source =
+      item.pricingMode === 'pwyw'
+        ? 'pwyw'
+        : Number(item.priceCents) > 0
+          ? 'purchase'
+          : 'free_claim';
+    const paidCents = Math.max(0, Number(item.priceCents) || 0);
+    await db
+      .prepare(
+        `INSERT INTO user_entitlements (
+          id, user_id, item_id, order_id, source, paid_cents, currency, status, granted_at, revoked_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, NULL)
+        ON CONFLICT(user_id, item_id) DO UPDATE SET
+          order_id = COALESCE(excluded.order_id, user_entitlements.order_id),
+          source = excluded.source,
+          paid_cents = MAX(user_entitlements.paid_cents, excluded.paid_cents),
+          status = 'active',
+          revoked_at = NULL`
+      )
+      .bind(entId, userId, item.id, orderId, source, paidCents, item.currency || 'usd', now)
+      .run();
+    granted.push({ itemId: item.id, source, paidCents, grantedAt: now });
+  }
+  return granted;
+}
+
+/**
+ * Lists a user's permanent active entitlements joined with catalog metadata.
+ * @param {any} db
+ * @param {string} userId
+ */
+export async function listUserEntitlements(db, userId) {
+  const res = await db
+    .prepare(
+      `SELECT e.id, e.item_id, e.order_id, e.source, e.paid_cents, e.currency, e.granted_at,
+              c.slug, c.item_type, c.title, c.category, c.creator_name, c.format, c.version, c.thumbnail_url
+       FROM user_entitlements e
+       INNER JOIN catalog_items c ON c.id = e.item_id
+       WHERE e.user_id = ? AND e.status = 'active'
+       ORDER BY e.granted_at DESC LIMIT 200`
+    )
+    .bind(userId)
+    .all();
+  return (res?.results || []).map(r => ({
+    id: r.id,
+    itemId: r.item_id,
+    slug: r.slug,
+    type: r.item_type,
+    title: r.title,
+    category: r.category,
+    creatorName: r.creator_name,
+    format: r.format,
+    version: r.version || '1.0.0',
+    thumbnailUrl: r.thumbnail_url || null,
+    orderId: r.order_id || null,
+    source: r.source,
+    paidCents: Number(r.paid_cents) || 0,
+    currency: r.currency || 'usd',
+    grantedAt: r.granted_at,
+  }));
+}
+
+/**
  * Creates a server-priced order in D1 and optionally initiates a Stripe Checkout session.
- * Never trusts client-supplied prices.
- * @param {{ env: any, user?: { id: string, email: string }|null, itemIds: string[], successUrl: string, cancelUrl: string, fetchImpl?: typeof fetch }} opts
+ * Enforces fixed server prices and PWYW minimum floors.
+ * @param {{ env: any, user?: { id: string, email: string }|null, itemIds: string[], customAmounts?: Record<string, number>, successUrl: string, cancelUrl: string, fetchImpl?: typeof fetch }} opts
  */
 export async function createCheckoutOrder({
   env,
   user = null,
   itemIds,
+  customAmounts = {},
   successUrl,
   cancelUrl,
   fetchImpl = globalThis.fetch,
@@ -35,19 +109,43 @@ export async function createCheckoutOrder({
   let totalCents = 0;
   for (const id of itemIds) {
     const row = await env.DB.prepare(
-      "SELECT id, title, price_cents, currency, creator_id, r2_key, format FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
+      "SELECT id, title, price_cents, pricing_mode, suggested_price_cents, min_price_cents, currency, creator_id, r2_key, format FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
     )
       .bind(String(id))
       .first();
     if (!row) {
       return { status: 404, body: { error: `Catalog item not found or unpublished: ${id}` } };
     }
-    const priceCents = Math.max(0, Number(row.price_cents) || 0);
+    const pricingMode = row.pricing_mode || (Number(row.price_cents) > 0 ? 'fixed' : 'free');
+    let priceCents = Math.max(0, Number(row.price_cents) || 0);
+    if (pricingMode === 'pwyw') {
+      const minFloor = Math.max(0, Number(row.min_price_cents) || 0);
+      const suggested = Math.max(minFloor, Number(row.suggested_price_cents) || priceCents);
+      const rawCustom = customAmounts?.[row.id];
+      if (rawCustom !== undefined && rawCustom !== null && rawCustom !== '') {
+        const parsed = Math.round(Number(rawCustom));
+        if (!Number.isFinite(parsed) || parsed < minFloor || parsed > 100_000) {
+          return {
+            status: 400,
+            body: {
+              error: `Pay-what-you-want amount for ${row.title} must be at least ${minFloor} cents.`,
+              minPriceCents: minFloor,
+            },
+          };
+        }
+        priceCents = parsed;
+      } else {
+        priceCents = suggested;
+      }
+    } else if (pricingMode === 'free') {
+      priceCents = 0;
+    }
     totalCents += priceCents;
     resolvedItems.push({
       id: row.id,
       title: row.title,
       priceCents,
+      pricingMode,
       currency: row.currency || 'usd',
       creatorId: row.creator_id,
       r2Key: row.r2_key || '',
@@ -60,7 +158,7 @@ export async function createCheckoutOrder({
   const orderId = `ord_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const now = new Date().toISOString();
 
-  // Free orders fulfill immediately and issue download tokens without hitting Stripe
+  // Free orders fulfill immediately, grant permanent entitlements, and issue download tokens without hitting Stripe
   if (totalCents === 0) {
     await env.DB.prepare(
       `INSERT INTO orders (
@@ -71,10 +169,15 @@ export async function createCheckoutOrder({
       .bind(orderId, user?.id || null, user?.email || '', JSON.stringify(resolvedItems), now, now)
       .run();
 
+    const entitlements = await grantEntitlements(env.DB, {
+      userId: user?.id || null,
+      orderId,
+      items: resolvedItems,
+    });
     const downloadTokens = await issueDownloadTokens(env.DB, orderId, resolvedItems);
     return {
       status: 201,
-      body: { orderId, status: 'fulfilled', totalCents: 0, downloadTokens },
+      body: { orderId, status: 'fulfilled', totalCents: 0, entitlements, downloadTokens },
     };
   }
 
@@ -243,6 +346,11 @@ export async function handleStripeWebhook({ request, env }) {
           .bind(session.payment_intent || null, session.customer_details?.email || '', now, orderId)
           .run();
 
+        await grantEntitlements(env.DB, {
+          userId: order.user_id || null,
+          orderId,
+          items,
+        });
         await issueDownloadTokens(env.DB, orderId, items);
 
         // Record 90% creator payout ledger rows
@@ -281,9 +389,14 @@ export async function handleStripeWebhook({ request, env }) {
         await env.DB.prepare("UPDATE orders SET status = 'refunded', updated_at = ? WHERE id = ?")
           .bind(now, order.id)
           .run();
-        // Reverse pending creator payouts and revoke download tokens for the refunded order
+        // Reverse pending creator payouts, revoke permanent entitlements, and revoke download tokens
         await env.DB.prepare(
           "UPDATE creator_payouts SET status = 'reversed', updated_at = ? WHERE order_id = ? AND status != 'paid'"
+        )
+          .bind(now, order.id)
+          .run();
+        await env.DB.prepare(
+          "UPDATE user_entitlements SET status = 'revoked', revoked_at = ? WHERE order_id = ?"
         )
           .bind(now, order.id)
           .run();
@@ -401,47 +514,84 @@ export async function redeemDownloadToken({ env, token }) {
 }
 
 /**
- * Re-issues a fresh download token for an item the authenticated user owns (fulfilled order)
- * or for a free published catalog item.
- * @param {{ env: any, user: { id: string }, itemId: string }} opts
+ * Re-issues a fresh download token for an item the authenticated user permanently owns
+ * (via `user_entitlements` or legacy fulfilled `orders`) or for a free published catalog item.
+ * Optionally targets a specific historical version from `catalog_releases`.
+ * @param {{ env: any, user: { id: string }, itemId: string, version?: string|null }} opts
  */
-export async function refreshDownloadToken({ env, user, itemId }) {
+export async function refreshDownloadToken({ env, user, itemId, version = null }) {
   const safeItemId = String(itemId || '').trim();
   if (!safeItemId) return { status: 400, body: { error: 'itemId is required.' } };
 
   const item = await env.DB.prepare(
-    "SELECT id, price_cents, r2_key FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
+    "SELECT id, price_cents, pricing_mode, min_price_cents, r2_key, version FROM catalog_items WHERE id = ? AND status = 'published' LIMIT 1"
   )
     .bind(safeItemId)
     .first();
-  if (!item || !item.r2_key) {
+  if (!item) {
+    return { status: 404, body: { error: 'Downloadable catalog item not found.' } };
+  }
+
+  let targetR2Key = item.r2_key;
+  let resolvedVersion = item.version || '1.0.0';
+  if (version) {
+    const rel = await env.DB.prepare(
+      'SELECT r2_key, version FROM catalog_releases WHERE item_id = ? AND version = ? LIMIT 1'
+    )
+      .bind(safeItemId, String(version).trim())
+      .first();
+    if (!rel || !rel.r2_key) {
+      return { status: 404, body: { error: `Release version not found: ${version}` } };
+    }
+    targetR2Key = rel.r2_key;
+    resolvedVersion = rel.version;
+  }
+  if (!targetR2Key) {
     return { status: 404, body: { error: 'Downloadable catalog item not found.' } };
   }
 
   let matchedOrderId = null;
-  const orders = await env.DB.prepare(
-    "SELECT id, items_json FROM orders WHERE user_id = ? AND status = 'fulfilled' ORDER BY created_at DESC LIMIT 50"
+  let hasEntitlement = false;
+  const entitlement = await env.DB.prepare(
+    "SELECT id, order_id FROM user_entitlements WHERE user_id = ? AND item_id = ? AND status = 'active' LIMIT 1"
   )
-    .bind(user.id)
-    .all();
-  for (const ord of orders?.results || []) {
-    try {
-      const items = JSON.parse(ord.items_json || '[]');
-      if (items.some(i => i?.id === safeItemId)) {
-        matchedOrderId = ord.id;
-        break;
+    .bind(user.id, safeItemId)
+    .first();
+  if (entitlement) {
+    hasEntitlement = true;
+    matchedOrderId = entitlement.order_id || null;
+  }
+
+  if (!matchedOrderId) {
+    const orders = await env.DB.prepare(
+      "SELECT id, items_json FROM orders WHERE user_id = ? AND status = 'fulfilled' ORDER BY created_at DESC LIMIT 50"
+    )
+      .bind(user.id)
+      .all();
+    for (const ord of orders?.results || []) {
+      try {
+        const items = JSON.parse(ord.items_json || '[]');
+        if (items.some(i => i?.id === safeItemId)) {
+          matchedOrderId = ord.id;
+          hasEntitlement = true;
+          break;
+        }
+      } catch {
+        // ignore malformed JSON
       }
-    } catch {
-      // ignore malformed JSON
     }
   }
 
-  if (!matchedOrderId && Number(item.price_cents) > 0) {
+  const isFreeItem =
+    item.pricing_mode === 'free' ||
+    (item.pricing_mode === 'pwyw' && Number(item.min_price_cents) === 0) ||
+    Number(item.price_cents) === 0;
+
+  if (!hasEntitlement && !isFreeItem) {
     return { status: 403, body: { error: 'Purchase required to refresh download link.' } };
   }
 
   if (!matchedOrderId) {
-    // Free item — create a zero-dollar fulfillment order to anchor the download token FK
     const now = new Date().toISOString();
     matchedOrderId = `ord_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
     await env.DB.prepare(
@@ -453,20 +603,28 @@ export async function refreshDownloadToken({ env, user, itemId }) {
       .bind(
         matchedOrderId,
         user.id,
-        JSON.stringify([{ id: item.id, r2Key: item.r2_key }]),
+        JSON.stringify([{ id: item.id, r2Key: targetR2Key }]),
         now,
         now
       )
       .run();
+    if (!hasEntitlement) {
+      await grantEntitlements(env.DB, {
+        userId: user.id,
+        orderId: matchedOrderId,
+        items: [{ id: item.id, priceCents: 0, pricingMode: item.pricing_mode }],
+      });
+    }
   }
 
   const [issued] = await issueDownloadTokens(env.DB, matchedOrderId, [
-    { id: item.id, r2Key: item.r2_key },
+    { id: item.id, r2Key: targetR2Key },
   ]);
   return {
     status: 200,
     body: {
       ok: true,
+      version: resolvedVersion,
       download: {
         ...issued,
         fileUrl: `/api/downloads/${issued.token}`,

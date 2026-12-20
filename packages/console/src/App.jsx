@@ -301,21 +301,33 @@ function App() {
         // Static/offline mode — Creator Portal account features stay hidden
       }
 
-      // Validate stored account session against /api/auth/me when online
+      // Validate stored account session against /api/auth/me and sync permanent /api/library entitlements
       try {
         const raw = localStorage.getItem('pixospritz_account_session');
         const parsed = raw ? JSON.parse(raw) : null;
         if (parsed?.token && parsed.token !== 'local-demo-token') {
-          const meRes = await fetch(`${apiBase}/auth/me`, {
-            headers: { Authorization: `Bearer ${parsed.token}` },
-          });
+          const authHeaders = { Authorization: `Bearer ${parsed.token}` };
+          const [meRes, libRes] = await Promise.all([
+            fetch(`${apiBase}/auth/me`, { headers: authHeaders }),
+            fetch(`${apiBase}/library`, { headers: authHeaders }).catch(() => null),
+          ]);
           if (active && meRes.status === 401) {
             localStorage.removeItem('pixospritz_account_session');
             setAccountSession(null);
           } else if (active && meRes.ok) {
             const meData = await meRes.json().catch(() => null);
+            const libData = libRes && libRes.ok ? await libRes.json().catch(() => null) : null;
             if (meData?.user) {
-              const refreshed = { user: meData.user, token: parsed.token };
+              const entitlementIds = Array.isArray(libData?.entitlements)
+                ? libData.entitlements.map(e => e.itemId).filter(Boolean)
+                : [];
+              const mergedOwned = Array.from(
+                new Set([...(meData.user.purchasedItemIds || []), ...entitlementIds])
+              );
+              const refreshed = {
+                user: { ...meData.user, purchasedItemIds: mergedOwned },
+                token: parsed.token,
+              };
               localStorage.setItem('pixospritz_account_session', JSON.stringify(refreshed));
               setAccountSession(refreshed);
             }

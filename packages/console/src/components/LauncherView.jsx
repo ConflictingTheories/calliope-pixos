@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Badge, Button, Input } from '@pixospritz/ui';
 import EmbedModal from './EmbedModal.jsx';
 import AccountModal from './AccountModal.jsx';
@@ -445,39 +444,3 @@ export default function LauncherView({
     </main>
   );
 }
-
-LauncherView.propTypes = {
-  hubAvailable: PropTypes.bool,
-  accountSession: PropTypes.object,
-  activeAvatarName: PropTypes.string,
-  launcherNotice: PropTypes.object,
-  onDismissNotice: PropTypes.func.isRequired,
-  onTriggerAvatarPicker: PropTypes.func.isRequired,
-  onEjectAvatar: PropTypes.func.isRequired,
-  onOpenAccount: PropTypes.func.isRequired,
-  demoCatalog: PropTypes.array.isRequired,
-  catalogStatus: PropTypes.oneOf(['loading', 'ready', 'error']),
-  onRetryCatalog: PropTypes.func,
-  genres: PropTypes.array.isRequired,
-  selectedGenre: PropTypes.string.isRequired,
-  onSelectGenre: PropTypes.func.isRequired,
-  filteredCatalog: PropTypes.array.isRequired,
-  ownedSpritzIds: PropTypes.instanceOf(Set).isRequired,
-  onPlayRemote: PropTypes.func.isRequired,
-  onPlayManifest: PropTypes.func.isRequired,
-  onOpenEmbed: PropTypes.func.isRequired,
-  onPickLocalFile: PropTypes.func.isRequired,
-  onPixoPackDetected: PropTypes.func.isRequired,
-  manifestInput: PropTypes.string.isRequired,
-  onManifestInputChange: PropTypes.func.isRequired,
-  embedModalItem: PropTypes.object,
-  copiedEmbed: PropTypes.oneOf(['iframe', 'link', null]),
-  onCopyEmbed: PropTypes.func.isRequired,
-  onCloseEmbed: PropTypes.func.isRequired,
-  showAccountModal: PropTypes.bool.isRequired,
-  onSignInAccount: PropTypes.func.isRequired,
-  onViewLibrary: PropTypes.func.isRequired,
-  onSignOutAccount: PropTypes.func.isRequired,
-  onCloseAccount: PropTypes.func.isRequired,
-  showArmBadge: PropTypes.bool,
-};

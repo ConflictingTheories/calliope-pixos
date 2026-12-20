@@ -28,10 +28,10 @@
       <div class="container site-header__inner">
         <a href="index.html" class="brand">
           <span class="brand__mark" aria-hidden="true"
-            ><img src="assets/apple-touch-icon.png" alt="" class="brand__icon"
+            ><img src="assets/brand-cube.png" alt="" class="brand__icon"
           /></span>
           <span>PixoSpritz</span>
-          <span class="brand__tag">.pxz</span>
+          <span class="brand__tag">2.5HD</span>
         </a>
 
         <nav aria-label="Primary">
@@ -170,6 +170,13 @@
           </div>
 
           <div id="creatorDashboardView" style="display: none">
+            <div id="creatorVerifyBanner" class="notice-bar" role="status" style="display: none">
+              <span
+                ><strong>Verify your email to monetize:</strong> Free releases work immediately,
+                while paid/PWYW pricing and Stripe Connect payouts require a verified email
+                address.</span
+              >
+            </div>
             <div class="dash-bar">
               <div id="creatorGreeting"></div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -195,9 +202,10 @@
 
             <div class="dash-grid">
               <div class="panel">
-                <h3>Stage a Free World for the Gallery</h3>
+                <h3>Publish a World or Pack</h3>
                 <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 14px">
-                  All Game Gallery <code>.pxz</code> submissions are free for players at launch.
+                  Publish free, fixed-price, or Pay-What-You-Want (PWYW) <code>.pxz</code> releases
+                  with semantic versioning and changelogs.
                 </p>
                 <form id="creatorPublishForm" class="form-stack">
                   <input
@@ -211,22 +219,62 @@
                     type="text"
                     id="publishCategory"
                     class="input"
-                    placeholder="Category (e.g. Fantasy RPG Spritz, Multiplayer)"
+                    placeholder="Category (e.g. Fantasy RPG Spritz, Visual Novel, Cinema)"
                     required
                   />
                   <select id="publishUniverse" class="select"></select>
-                  <input
-                    type="text"
-                    id="publishTags"
-                    class="input"
-                    placeholder="Tags (comma-separated)"
-                  />
+                  <select id="publishPricingMode" class="select" aria-label="Pricing mode">
+                    <option value="free">Free</option>
+                    <option value="pwyw">Pay What You Want (PWYW)</option>
+                    <option value="fixed">Fixed Price</option>
+                  </select>
+                  <div id="publishPricingFields" style="display: none; gap: 8px">
+                    <input
+                      type="number"
+                      id="publishPriceDollars"
+                      class="input"
+                      min="0"
+                      max="500"
+                      step="0.50"
+                      placeholder="Price / Minimum ($)"
+                    />
+                    <input
+                      type="number"
+                      id="publishSuggestedDollars"
+                      class="input"
+                      min="0"
+                      max="500"
+                      step="0.50"
+                      placeholder="Suggested Tip ($)"
+                    />
+                  </div>
+                  <div style="display: flex; gap: 8px">
+                    <input
+                      type="text"
+                      id="publishVersion"
+                      class="input"
+                      placeholder="Version (e.g. 1.0.0)"
+                      value="1.0.0"
+                    />
+                    <input
+                      type="text"
+                      id="publishTags"
+                      class="input"
+                      placeholder="Tags (comma-separated)"
+                    />
+                  </div>
                   <textarea
                     id="publishDesc"
                     class="textarea"
                     rows="3"
                     placeholder="Short description…"
                   ></textarea>
+                  <input
+                    type="text"
+                    id="publishChangelog"
+                    class="input"
+                    placeholder="Release notes / changelog (optional)"
+                  />
                   <label style="font-size: 0.82rem; color: var(--text-muted)">
                     Spritz File (<code>.pxz</code>) — required for live server uploads
                     <input
@@ -237,7 +285,7 @@
                       style="margin-top: 6px"
                     />
                   </label>
-                  <button type="submit" class="btn btn-primary">Publish Free .pxz Listing</button>
+                  <button type="submit" class="btn btn-primary">Publish .pxz Release</button>
                   <p id="publishStatus" class="form-status"></p>
                 </form>
               </div>

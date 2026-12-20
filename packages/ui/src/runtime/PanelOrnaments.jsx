@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 
 /**
@@ -83,12 +81,6 @@ function CornerSvg({ ornament, corner }) {
       return null;
   }
 }
-
-CornerSvg.propTypes = {
-  ornament: PropTypes.string.isRequired,
-  corner: PropTypes.oneOf(CORNERS).isRequired,
-};
-
 /**
  * Renders 4 decorative corner SVG ornaments inside themed RPG menu/dialogue frames.
  * @param {{ ornament?: string }} props - Component props.
@@ -106,7 +98,3 @@ export default function PanelOrnaments({ ornament = 'none' }) {
     </span>
   );
 }
-
-PanelOrnaments.propTypes = {
-  ornament: PropTypes.string,
-};

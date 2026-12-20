@@ -63,9 +63,20 @@ export async function createStripeConnectOnboarding({
     return { status: 503, body: { error: 'Stripe Connect is not configured on this deployment.' } };
   }
 
-  const userRow = await env.DB.prepare('SELECT stripe_connect_id FROM users WHERE id = ? LIMIT 1')
+  const userRow = await env.DB.prepare(
+    'SELECT stripe_connect_id, email_verified FROM users WHERE id = ? LIMIT 1'
+  )
     .bind(user.id)
     .first();
+  if (userRow && !userRow.email_verified) {
+    return {
+      status: 403,
+      body: {
+        error: 'Verify your email address before connecting Stripe payouts.',
+        code: 'EMAIL_NOT_VERIFIED',
+      },
+    };
+  }
   let accountId = userRow?.stripe_connect_id || null;
 
   if (!accountId) {

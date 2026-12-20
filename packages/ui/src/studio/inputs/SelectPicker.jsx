@@ -3,7 +3,6 @@
  * A dropdown select component with keyboard navigation and ARIA semantics.
  */
 import { useState, useRef, useEffect, useId, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import './SelectPicker.css';
 
 /**
@@ -311,26 +310,3 @@ export function SelectPicker({
     </div>
   );
 }
-
-SelectPicker.propTypes = {
-  data: PropTypes.arrayOf(PropTypes.object),
-  value: PropTypes.any,
-  defaultValue: PropTypes.any,
-  placeholder: PropTypes.string,
-  disabled: PropTypes.bool,
-  cleanable: PropTypes.bool,
-  searchable: PropTypes.bool,
-  size: PropTypes.string,
-  block: PropTypes.bool,
-  placement: PropTypes.string,
-  className: PropTypes.string,
-  valueKey: PropTypes.string,
-  labelKey: PropTypes.string,
-  groupBy: PropTypes.string,
-  onChange: PropTypes.func,
-  onClean: PropTypes.func,
-  renderMenuItem: PropTypes.func,
-  renderMenuGroup: PropTypes.func,
-  renderValue: PropTypes.func,
-  style: PropTypes.object,
-};

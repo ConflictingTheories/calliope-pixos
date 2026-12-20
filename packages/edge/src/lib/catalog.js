@@ -1,6 +1,7 @@
 /**
  * D1 + R2 Catalog service for PixoSpritz (.pxz games & .pxpack asset kits).
- * Replaces in-memory Map hydration with direct indexed D1 queries and R2 object storage.
+ * Supports PWYW pricing, versioned releases (`catalog_releases`), play/embed telemetry,
+ * creator analytics, and email_verified monetization gating.
  */
 import { sha256Hex } from './crypto.js';
 import { validatePxzBinary } from './archiveValidator.js';
@@ -37,6 +38,9 @@ export function serializeCatalogRow(row) {
     status: row.status,
     featured: Boolean(row.featured),
     priceCents: Number(row.price_cents) || 0,
+    pricingMode: row.pricing_mode || (Number(row.price_cents) > 0 ? 'fixed' : 'free'),
+    suggestedPriceCents: Number(row.suggested_price_cents) || 0,
+    minPriceCents: Number(row.min_price_cents) || 0,
     currency: row.currency || 'usd',
     r2Key: row.r2_key || null,
     sha256: row.sha256 || null,
@@ -123,8 +127,82 @@ export async function getCatalogItem(db, idOrSlug) {
 }
 
 /**
+ * Normalizes pricing mode and PWYW bounds for a catalog listing.
+ */
+function resolvePricingFields(payload, fallback = {}) {
+  const rawMode = String(payload?.pricingMode ?? fallback.pricing_mode ?? '').toLowerCase();
+  const priceCents = Math.max(
+    0,
+    Math.min(50_000, Math.round(Number(payload?.priceCents ?? fallback.price_cents) || 0))
+  );
+  const minPriceCents = Math.max(
+    0,
+    Math.min(50_000, Math.round(Number(payload?.minPriceCents ?? fallback.min_price_cents) || 0))
+  );
+  const suggestedPriceCents = Math.max(
+    minPriceCents,
+    Math.min(
+      50_000,
+      Math.round(Number(payload?.suggestedPriceCents ?? fallback.suggested_price_cents) || 0)
+    )
+  );
+  let pricingMode = 'fixed';
+  if (rawMode === 'pwyw') {
+    pricingMode = 'pwyw';
+  } else if (rawMode === 'free' || (rawMode !== 'fixed' && priceCents === 0)) {
+    pricingMode = 'free';
+  }
+  return {
+    pricingMode,
+    priceCents: pricingMode === 'free' ? 0 : pricingMode === 'pwyw' ? minPriceCents : priceCents,
+    minPriceCents: pricingMode === 'pwyw' ? minPriceCents : 0,
+    suggestedPriceCents: pricingMode === 'pwyw' ? Math.max(minPriceCents, suggestedPriceCents) : 0,
+  };
+}
+
+/**
+ * Enforces email verification before a registered creator can monetize listings
+ * (or publish any listing when `requireVerifiedAll` is enabled).
+ */
+async function assertCreatorEmailVerified(db, creatorId, { isMonetized, requireVerifiedAll }) {
+  if (!isMonetized && !requireVerifiedAll) return;
+  const userRow = await db
+    .prepare('SELECT email_verified FROM users WHERE id = ? LIMIT 1')
+    .bind(creatorId)
+    .first();
+  if (userRow && !userRow.email_verified) {
+    const err = new Error('Verify your email address before publishing paid listings.');
+    err.status = 403;
+    err.code = 'EMAIL_NOT_VERIFIED';
+    throw err;
+  }
+}
+
+/**
+ * Records or updates a versioned release entry in `catalog_releases`.
+ */
+async function upsertReleaseRecord(
+  db,
+  { itemId, version, changelog, r2Key, sha256, sizeBytes, creatorId, now }
+) {
+  const relId = `rel_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  await db
+    .prepare(
+      `INSERT INTO catalog_releases (id, item_id, version, changelog, r2_key, sha256, size_bytes, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(item_id, version) DO UPDATE SET
+         changelog = CASE WHEN excluded.changelog != '' THEN excluded.changelog ELSE catalog_releases.changelog END,
+         r2_key = COALESCE(excluded.r2_key, catalog_releases.r2_key),
+         sha256 = COALESCE(excluded.sha256, catalog_releases.sha256),
+         size_bytes = CASE WHEN excluded.size_bytes > 0 THEN excluded.size_bytes ELSE catalog_releases.size_bytes END`
+    )
+    .bind(relId, itemId, version, changelog, r2Key, sha256, sizeBytes, creatorId, now)
+    .run();
+}
+
+/**
  * Validates and uploads a binary `.pxz` / `.pxpack` archive to R2, then upserts metadata in D1.
- * @param {{ db: any, cartridgesBucket: any, creator: { id: string, displayName: string }, payload: Record<string, any>, binary?: Uint8Array|null }} opts
+ * @param {{ db: any, cartridgesBucket: any, creator: { id: string, displayName: string }, payload: Record<string, any>, binary?: Uint8Array|null, requireVerifiedEmail?: boolean }} opts
  * @returns {Promise<Record<string, any>>}
  */
 export async function publishCatalogItem({
@@ -133,6 +211,7 @@ export async function publishCatalogItem({
   creator,
   payload,
   binary = null,
+  requireVerifiedEmail = false,
 }) {
   const title = String(payload.title || '').trim();
   if (!title || title.length > 120) {
@@ -147,7 +226,16 @@ export async function publishCatalogItem({
     .slice(0, 64);
   if (!slug) throw new Error('A valid slug or title is required.');
 
-  const priceCents = Math.max(0, Math.min(50_000, Math.round(Number(payload.priceCents) || 0)));
+  const pricing = resolvePricingFields(payload);
+  const isMonetized =
+    pricing.priceCents > 0 ||
+    (pricing.pricingMode === 'pwyw' &&
+      (pricing.minPriceCents > 0 || pricing.suggestedPriceCents > 0));
+  await assertCreatorEmailVerified(db, creator.id, {
+    isMonetized,
+    requireVerifiedAll: requireVerifiedEmail,
+  });
+
   const id = payload.id || `${itemType}-${slug}`;
   const now = new Date().toISOString();
 
@@ -197,21 +285,28 @@ export async function publishCatalogItem({
     String(payload.version || '1.0.0')
       .trim()
       .slice(0, 32) || '1.0.0';
+  const changelog = String(payload.changelog || '')
+    .trim()
+    .slice(0, 2000);
   const remixOfId = payload.remixOfId ? String(payload.remixOfId).trim().slice(0, 80) : null;
 
   await db
     .prepare(
       `INSERT INTO catalog_items (
         id, slug, item_type, title, category, description, creator_id, creator_name,
-        universe_id, format, status, featured, price_cents, currency, r2_key, sha256,
-        size_bytes, version, remix_of_id, thumbnail_url, tags_json, metadata_json, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'usd', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        universe_id, format, status, featured, price_cents, pricing_mode, suggested_price_cents,
+        min_price_cents, currency, r2_key, sha256, size_bytes, version, remix_of_id,
+        thumbnail_url, tags_json, metadata_json, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'usd', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         category = excluded.category,
         description = excluded.description,
         status = excluded.status,
         price_cents = excluded.price_cents,
+        pricing_mode = excluded.pricing_mode,
+        suggested_price_cents = excluded.suggested_price_cents,
+        min_price_cents = excluded.min_price_cents,
         r2_key = COALESCE(excluded.r2_key, catalog_items.r2_key),
         sha256 = COALESCE(excluded.sha256, catalog_items.sha256),
         size_bytes = CASE WHEN excluded.size_bytes > 0 THEN excluded.size_bytes ELSE catalog_items.size_bytes END,
@@ -235,7 +330,10 @@ export async function publishCatalogItem({
       format,
       status,
       0,
-      priceCents,
+      pricing.priceCents,
+      pricing.pricingMode,
+      pricing.suggestedPriceCents,
+      pricing.minPriceCents,
       r2Key,
       sha256,
       sizeBytes,
@@ -248,6 +346,17 @@ export async function publishCatalogItem({
       now
     )
     .run();
+
+  await upsertReleaseRecord(db, {
+    itemId: id,
+    version,
+    changelog: changelog || (existing ? 'Updated build' : 'Initial release'),
+    r2Key,
+    sha256,
+    sizeBytes,
+    creatorId: creator.id,
+    now,
+  });
 
   return getCatalogItem(db, id);
 }
@@ -285,10 +394,18 @@ export async function updateCatalogItem({ db, creatorId, id, patch }) {
     patch?.status === 'archived'
       ? patch.status
       : existing.status;
-  const priceCents =
-    patch?.priceCents !== undefined
-      ? Math.max(0, Math.min(50_000, Math.round(Number(patch.priceCents) || 0)))
-      : existing.price_cents;
+
+  const pricing = resolvePricingFields(patch, existing);
+  const isMonetized =
+    pricing.priceCents > 0 ||
+    (pricing.pricingMode === 'pwyw' &&
+      (pricing.minPriceCents > 0 || pricing.suggestedPriceCents > 0));
+  try {
+    await assertCreatorEmailVerified(db, creatorId, { isMonetized, requireVerifiedAll: false });
+  } catch (err) {
+    return { status: err.status || 403, body: { error: err.message, code: err.code } };
+  }
+
   const tagsJson = Array.isArray(patch?.tags)
     ? JSON.stringify(patch.tags.slice(0, 12))
     : existing.tags_json;
@@ -297,14 +414,130 @@ export async function updateCatalogItem({ db, creatorId, id, patch }) {
   await db
     .prepare(
       `UPDATE catalog_items
-       SET title = ?, description = ?, category = ?, status = ?, price_cents = ?, tags_json = ?, updated_at = ?
+       SET title = ?, description = ?, category = ?, status = ?, price_cents = ?, pricing_mode = ?, suggested_price_cents = ?, min_price_cents = ?, tags_json = ?, updated_at = ?
        WHERE id = ?`
     )
-    .bind(title, description, category, status, priceCents, tagsJson, now, id)
+    .bind(
+      title,
+      description,
+      category,
+      status,
+      pricing.priceCents,
+      pricing.pricingMode,
+      pricing.suggestedPriceCents,
+      pricing.minPriceCents,
+      tagsJson,
+      now,
+      id
+    )
     .run();
 
   const listing = await getCatalogItem(db, id);
   return { status: 200, body: { listing } };
+}
+
+/**
+ * Lists versioned releases & changelogs for a catalog item.
+ * @param {any} db
+ * @param {string} idOrSlug
+ */
+export async function listCatalogReleases(db, idOrSlug) {
+  const item = await db
+    .prepare('SELECT id FROM catalog_items WHERE id = ? OR slug = ? LIMIT 1')
+    .bind(idOrSlug, idOrSlug)
+    .first();
+  if (!item) return null;
+  const res = await db
+    .prepare(
+      `SELECT id, item_id, version, changelog, r2_key, sha256, size_bytes, created_by, created_at
+       FROM catalog_releases WHERE item_id = ? ORDER BY created_at DESC LIMIT 50`
+    )
+    .bind(item.id)
+    .all();
+  return (res?.results || []).map(r => ({
+    id: r.id,
+    itemId: r.item_id,
+    version: r.version,
+    changelog: r.changelog || '',
+    r2Key: r.r2_key || null,
+    sha256: r.sha256 || null,
+    sizeBytes: Number(r.size_bytes) || 0,
+    createdBy: r.created_by,
+    createdAt: r.created_at,
+  }));
+}
+
+/**
+ * Publishes a new versioned release with changelog and optional archive binary.
+ * @param {{ db: any, cartridgesBucket?: any, creator: { id: string }, itemId: string, payload: Record<string, any>, binary?: Uint8Array|null }} opts
+ */
+export async function publishCatalogRelease({
+  db,
+  cartridgesBucket,
+  creator,
+  itemId,
+  payload,
+  binary = null,
+}) {
+  const existing = await db
+    .prepare('SELECT * FROM catalog_items WHERE id = ? OR slug = ? LIMIT 1')
+    .bind(itemId, itemId)
+    .first();
+  if (!existing) return { status: 404, body: { error: 'Listing not found.' } };
+  if (existing.creator_id !== creator.id) {
+    return { status: 403, body: { error: 'You do not own this listing.' } };
+  }
+  const version = String(payload?.version || '')
+    .trim()
+    .slice(0, 32);
+  if (!version)
+    return { status: 400, body: { error: 'A release version (e.g. 1.1.0) is required.' } };
+  const changelog = String(payload?.changelog || '')
+    .trim()
+    .slice(0, 2000);
+
+  let r2Key = existing.r2_key || null;
+  let sha256 = existing.sha256 || null;
+  let sizeBytes = Number(existing.size_bytes) || 0;
+  if (binary) {
+    const check = validatePxzBinary(binary);
+    if (!check.valid) return { status: 400, body: { error: check.error || 'Invalid archive.' } };
+    if (!cartridgesBucket) {
+      return { status: 503, body: { error: 'R2 cartridge storage unavailable.' } };
+    }
+    sha256 = await sha256Hex(binary);
+    sizeBytes = binary.byteLength;
+    r2Key = `${existing.item_type}s/${existing.id}/${version}-${sha256.slice(0, 12)}${existing.format || '.pxz'}`;
+    await cartridgesBucket.put(r2Key, binary, {
+      httpMetadata: { contentType: 'application/octet-stream' },
+      customMetadata: { itemId: existing.id, version, creatorId: creator.id, sha256 },
+    });
+  }
+
+  const now = new Date().toISOString();
+  await upsertReleaseRecord(db, {
+    itemId: existing.id,
+    version,
+    changelog,
+    r2Key,
+    sha256,
+    sizeBytes,
+    creatorId: creator.id,
+    now,
+  });
+  await db
+    .prepare(
+      `UPDATE catalog_items
+       SET version = ?, r2_key = COALESCE(?, r2_key), sha256 = COALESCE(?, sha256),
+           size_bytes = CASE WHEN ? > 0 THEN ? ELSE size_bytes END, updated_at = ?
+       WHERE id = ?`
+    )
+    .bind(version, r2Key, sha256, sizeBytes, sizeBytes, now, existing.id)
+    .run();
+
+  const releases = await listCatalogReleases(db, existing.id);
+  const release = releases?.find(r => r.version === version) || null;
+  return { status: 201, body: { release, listing: await getCatalogItem(db, existing.id) } };
 }
 
 /**
@@ -328,6 +561,91 @@ export async function deleteCatalogItem({ db, cartridgesBucket, creatorId, id })
 }
 
 /**
+ * Aggregates per-listing and overall creator analytics (downloads, plays, embeds, entitlements, PWYW, revenue).
+ * @param {any} db
+ * @param {{ id: string }} user
+ */
+export async function getCreatorAnalytics(db, user) {
+  const [listingsRes, payoutsRes, entRes, remixRes] = await Promise.all([
+    db
+      .prepare('SELECT * FROM catalog_items WHERE creator_id = ? ORDER BY updated_at DESC')
+      .bind(user.id)
+      .all(),
+    db
+      .prepare('SELECT amount_cents, status FROM creator_payouts WHERE creator_id = ?')
+      .bind(user.id)
+      .all(),
+    db
+      .prepare(
+        `SELECT e.item_id, e.source, e.paid_cents
+         FROM user_entitlements e
+         INNER JOIN catalog_items c ON c.id = e.item_id
+         WHERE c.creator_id = ? AND e.status = 'active'`
+      )
+      .bind(user.id)
+      .all(),
+    db
+      .prepare(
+        `SELECT remix_of_id, COUNT(*) AS cnt
+         FROM catalog_items
+         WHERE remix_of_id IN (SELECT id FROM catalog_items WHERE creator_id = ?)
+         GROUP BY remix_of_id`
+      )
+      .bind(user.id)
+      .all(),
+  ]);
+
+  const listings = (listingsRes?.results || []).map(serializeCatalogRow);
+  const entByItem = new Map();
+  let totalEntitlements = 0;
+  let pwywRevenueCents = 0;
+  for (const row of entRes?.results || []) {
+    totalEntitlements += 1;
+    const entry = entByItem.get(row.item_id) || { entitlements: 0, paidCents: 0 };
+    entry.entitlements += 1;
+    entry.paidCents += Number(row.paid_cents) || 0;
+    entByItem.set(row.item_id, entry);
+    if (row.source === 'pwyw') pwywRevenueCents += Number(row.paid_cents) || 0;
+  }
+  const remixByItem = new Map(
+    (remixRes?.results || []).map(r => [r.remix_of_id, Number(r.cnt) || 0])
+  );
+  const netCreatorRevenueCents = (payoutsRes?.results || [])
+    .filter(p => p.status !== 'reversed')
+    .reduce((sum, p) => sum + (Number(p.amount_cents) || 0), 0);
+  const totalRevenueCents = Math.round(netCreatorRevenueCents / 0.9);
+
+  const items = listings.map(l => ({
+    id: l.id,
+    slug: l.slug,
+    title: l.title,
+    version: l.version,
+    pricingMode: l.pricingMode,
+    priceCents: l.priceCents,
+    downloads: l.downloadCount,
+    entitlements: entByItem.get(l.id)?.entitlements || 0,
+    grossRevenueCents: entByItem.get(l.id)?.paidCents || 0,
+    remixes: remixByItem.get(l.id) || 0,
+    ratingAvg: l.ratingAvg,
+    ratingCount: l.ratingCount,
+  }));
+
+  return {
+    totals: {
+      listingCount: listings.length,
+      totalDownloads: listings.reduce((s, l) => s + l.downloadCount, 0),
+      totalEntitlements,
+      totalRemixes: items.reduce((s, i) => s + i.remixes, 0),
+      pwywRevenueCents,
+      totalRevenueCents,
+      netCreatorRevenueCents,
+      platformFeeBps: 1000,
+    },
+    items,
+  };
+}
+
+/**
  * Aggregates the authenticated creator's profile, listings, revenue stats, and purchased items.
  * @param {any} db
  * @param {{ id: string }} user
@@ -337,7 +655,7 @@ export async function getCreatorDashboard(db, user) {
     .prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
     .bind(user.id)
     .first();
-  const [listingsRes, payoutsRes, ordersRes] = await Promise.all([
+  const [listingsRes, payoutsRes, ordersRes, entRes] = await Promise.all([
     db
       .prepare('SELECT * FROM catalog_items WHERE creator_id = ? ORDER BY updated_at DESC')
       .bind(user.id)
@@ -350,19 +668,37 @@ export async function getCreatorDashboard(db, user) {
       .prepare("SELECT items_json FROM orders WHERE user_id = ? AND status = 'fulfilled'")
       .bind(user.id)
       .all(),
+    db
+      .prepare(
+        `SELECT e.item_id, c.title, c.format, c.version, e.source, e.granted_at
+         FROM user_entitlements e
+         INNER JOIN catalog_items c ON c.id = e.item_id
+         WHERE e.user_id = ? AND e.status = 'active'`
+      )
+      .bind(user.id)
+      .all(),
   ]);
 
   const listings = (listingsRes?.results || []).map(serializeCatalogRow);
-  const netCreatorRevenueCents = (payoutsRes?.results || []).reduce(
-    (sum, p) => sum + (Number(p.amount_cents) || 0),
-    0
-  );
+  const netCreatorRevenueCents = (payoutsRes?.results || [])
+    .filter(p => p.status !== 'reversed')
+    .reduce((sum, p) => sum + (Number(p.amount_cents) || 0), 0);
   const totalRevenueCents = Math.round(netCreatorRevenueCents / 0.9);
   const purchasedMap = new Map();
+  for (const row of entRes?.results || []) {
+    purchasedMap.set(row.item_id, {
+      id: row.item_id,
+      title: row.title,
+      format: row.format,
+      version: row.version,
+      source: row.source,
+      grantedAt: row.granted_at,
+    });
+  }
   for (const row of ordersRes?.results || []) {
     try {
       for (const item of JSON.parse(row.items_json || '[]')) {
-        if (item?.id) purchasedMap.set(item.id, item);
+        if (item?.id && !purchasedMap.has(item.id)) purchasedMap.set(item.id, item);
       }
     } catch {
       // ignore malformed order JSON

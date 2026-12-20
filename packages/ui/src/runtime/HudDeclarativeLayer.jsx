@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import PanelOrnaments from './PanelOrnaments.jsx';
 
 /**
@@ -154,12 +153,3 @@ export default function HudDeclarativeLayer({
     </>
   );
 }
-
-HudDeclarativeLayer.propTypes = {
-  declarativeUi: PropTypes.object.isRequired,
-  cornerOrnament: PropTypes.string,
-  declMenuIndex: PropTypes.number.isRequired,
-  setDeclMenuIndex: PropTypes.func.isRequired,
-  getEngine: PropTypes.func.isRequired,
-  renderCursor: PropTypes.func.isRequired,
-};

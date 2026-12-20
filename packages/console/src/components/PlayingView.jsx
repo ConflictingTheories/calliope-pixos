@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import PixosClient from 'pixospritz-core';
 import ErrorBoundary from './ErrorBoundary.jsx';
@@ -7,6 +6,7 @@ import SaveAvatarDrawer from './SaveAvatarDrawer.jsx';
 import StartMenuOverlay from './StartMenuOverlay.jsx';
 import TrophiesDrawer from './TrophiesDrawer.jsx';
 import MediaTransportBar from './MediaTransportBar.jsx';
+import ClipShareModal from './ClipShareModal.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifestUrl.js';
 
 const DEFAULT_CONTROLS = [
@@ -127,6 +127,7 @@ export default function PlayingView({
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showTrophies, setShowTrophies] = useState(false);
   const [showMediaBar, setShowMediaBar] = useState(false);
+  const [showClipShare, setShowClipShare] = useState(false);
   const [startMenuDismissed, setStartMenuDismissed] = useState(false);
   const [trophyToast, setTrophyToast] = useState(null);
   const moreWrapRef = useRef(null);
@@ -490,6 +491,18 @@ export default function PlayingView({
               variant="secondary"
               size="small"
               className="launcher-button secondary compact"
+              onClick={() => {
+                setShowMoreMenu(false);
+                setShowClipShare(true);
+              }}
+              title="Capture 2.5HD Clip, Embed, or Remix in Studio"
+            >
+              Clip & Share
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
+              className="launcher-button secondary compact"
               onClick={onToggleFullscreen}
             >
               {isFullscreen ? 'Exit Full' : 'Fullscreen'}
@@ -788,50 +801,15 @@ export default function PlayingView({
           </div>
         )}
       </div>
+      <ClipShareModal
+        open={showClipShare}
+        title={gameTitle || activeManifest?.title}
+        pxzUrl={activePxzUrl}
+        manifestUrl={manifestUrl}
+        remixUrl={remixUrl}
+        engineRef={localEngineRef}
+        onClose={() => setShowClipShare(false)}
+      />
     </div>
   );
 }
-
-PlayingView.propTypes = {
-  frameRef: PropTypes.object,
-  version: PropTypes.string.isRequired,
-  gameTitle: PropTypes.string,
-  activeManifest: PropTypes.object,
-  viewport: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }).isRequired,
-  manifestUrl: PropTypes.string,
-  activePxzUrl: PropTypes.string,
-  gameFile: PropTypes.object,
-  preValidatedArchive: PropTypes.object,
-  isChromeless: PropTypes.bool,
-  embedMode: PropTypes.bool,
-  standaloneMode: PropTypes.bool,
-  muted: PropTypes.bool,
-  onToggleMute: PropTypes.func.isRequired,
-  touchPadMode: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
-  onToggleTouchPad: PropTypes.func.isRequired,
-  isFullscreen: PropTypes.bool,
-  onToggleFullscreen: PropTypes.func.isRequired,
-  showSaveDrawer: PropTypes.bool,
-  onToggleSaveDrawer: PropTypes.func.isRequired,
-  showControls: PropTypes.bool,
-  onToggleControls: PropTypes.func.isRequired,
-  saveSlots: PropTypes.array.isRequired,
-  maxSaveSlots: PropTypes.number.isRequired,
-  activeAvatarName: PropTypes.string,
-  cardAvatars: PropTypes.array,
-  activeAvatarId: PropTypes.string,
-  accountSignedIn: PropTypes.bool,
-  saveNotice: PropTypes.string,
-  onSaveSlot: PropTypes.func.isRequired,
-  onLoadSlot: PropTypes.func.isRequired,
-  onDeleteSlot: PropTypes.func.isRequired,
-  onSelectAvatar: PropTypes.func,
-  onTriggerAvatarPicker: PropTypes.func.isRequired,
-  onExportPxa: PropTypes.func.isRequired,
-  onPushCloudCard: PropTypes.func,
-  onPullCloudCard: PropTypes.func,
-  onCloseSaveDrawer: PropTypes.func.isRequired,
-  onCloseControls: PropTypes.func.isRequired,
-  onReturnToLauncher: PropTypes.func.isRequired,
-  onEngineReady: PropTypes.func.isRequired,
-};

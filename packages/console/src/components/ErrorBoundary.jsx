@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 /**
@@ -108,11 +107,4 @@ class ErrorBoundary extends React.Component {
     return this.props.children;
   }
 }
-
-ErrorBoundary.propTypes = {
-  children: PropTypes.node,
-  onReset: PropTypes.func,
-  isChromeless: PropTypes.bool,
-};
-
 export default ErrorBoundary;

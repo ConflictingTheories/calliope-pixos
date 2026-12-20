@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import PropTypes from 'prop-types';
 import { Badge, Button, EmptyState } from '@pixospritz/ui';
 
 /**
@@ -70,16 +69,3 @@ export default function TrophiesDrawer({ trophies, unlockedIds, gameTitle, onClo
     </div>
   );
 }
-
-TrophiesDrawer.propTypes = {
-  trophies: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      title: PropTypes.string.isRequired,
-      description: PropTypes.string,
-    })
-  ),
-  unlockedIds: PropTypes.arrayOf(PropTypes.string),
-  gameTitle: PropTypes.string,
-  onClose: PropTypes.func.isRequired,
-};

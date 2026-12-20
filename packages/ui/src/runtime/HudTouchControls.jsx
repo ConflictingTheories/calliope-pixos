@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 const DPAD_BUTTONS = [
   { action: 'move_up', label: '▲', aria: 'Move up', slot: 'up' },
   { action: 'move_left', label: '◀', aria: 'Move left', slot: 'left' },
@@ -124,20 +122,3 @@ export default function HudTouchControls({
     </div>
   );
 }
-
-HudTouchControls.propTypes = {
-  activeVirtualKeys: PropTypes.object.isRequired,
-  setActiveVirtualKeys: PropTypes.func.isRequired,
-  getEngine: PropTypes.func.isRequired,
-  renderDialogue: PropTypes.bool,
-  activeChoice: PropTypes.object,
-  activeMessage: PropTypes.object,
-  choiceIndex: PropTypes.number.isRequired,
-  setChoiceIndex: PropTypes.func.isRequired,
-  menuItems: PropTypes.array.isRequired,
-  menuIndex: PropTypes.number.isRequired,
-  setMenuIndex: PropTypes.func.isRequired,
-  selectChoice: PropTypes.func.isRequired,
-  dismissMessage: PropTypes.func.isRequired,
-  selectMenuItem: PropTypes.func.isRequired,
-};

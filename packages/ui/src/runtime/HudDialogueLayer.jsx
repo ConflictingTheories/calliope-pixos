@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import PanelOrnaments from './PanelOrnaments.jsx';
 
 /**
@@ -281,27 +280,3 @@ export default function HudDialogueLayer({
     </>
   );
 }
-
-HudDialogueLayer.propTypes = {
-  resolvedLayout: PropTypes.object.isRequired,
-  cornerOrnament: PropTypes.string,
-  renderDialogue: PropTypes.bool,
-  activeMessage: PropTypes.object,
-  portraitSrc: PropTypes.string,
-  dismissMessage: PropTypes.func.isRequired,
-  activeChoice: PropTypes.object,
-  choiceIndex: PropTypes.number.isRequired,
-  setChoiceIndex: PropTypes.func.isRequired,
-  selectChoice: PropTypes.func.isRequired,
-  activePrompt: PropTypes.object,
-  submitPrompt: PropTypes.func,
-  cancelPrompt: PropTypes.func,
-  chatOpen: PropTypes.bool,
-  chatMessages: PropTypes.array,
-  chatPlaceholder: PropTypes.string,
-  sendChat: PropTypes.func,
-  closeChat: PropTypes.func,
-  battleResults: PropTypes.object,
-  dismissBattleResults: PropTypes.func.isRequired,
-  renderCursor: PropTypes.func.isRequired,
-};

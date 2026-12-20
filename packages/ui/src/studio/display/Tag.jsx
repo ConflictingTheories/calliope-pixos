@@ -1,7 +1,6 @@
 /**
  * Tag Component
  */
-import PropTypes from 'prop-types';
 import './Tag.css';
 
 /**
@@ -39,13 +38,3 @@ export function Tag({
     </span>
   );
 }
-
-Tag.propTypes = {
-  children: PropTypes.node,
-  color: PropTypes.string,
-  size: PropTypes.string,
-  closable: PropTypes.bool,
-  className: PropTypes.string,
-  onClose: PropTypes.func,
-  style: PropTypes.object,
-};

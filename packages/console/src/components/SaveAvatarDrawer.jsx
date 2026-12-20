@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 /**
@@ -318,22 +317,3 @@ export default function SaveAvatarDrawer({
     </div>
   );
 }
-
-SaveAvatarDrawer.propTypes = {
-  slots: PropTypes.arrayOf(PropTypes.object),
-  maxSlots: PropTypes.number,
-  activeAvatarName: PropTypes.string,
-  cardAvatars: PropTypes.arrayOf(PropTypes.object),
-  activeAvatarId: PropTypes.string,
-  accountSignedIn: PropTypes.bool,
-  saveNotice: PropTypes.string,
-  onSaveSlot: PropTypes.func.isRequired,
-  onLoadSlot: PropTypes.func.isRequired,
-  onDeleteSlot: PropTypes.func.isRequired,
-  onSelectAvatar: PropTypes.func,
-  onTriggerAvatarPicker: PropTypes.func.isRequired,
-  onExportPxa: PropTypes.func.isRequired,
-  onPushCloudCard: PropTypes.func,
-  onPullCloudCard: PropTypes.func,
-  onClose: PropTypes.func.isRequired,
-};

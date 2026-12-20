@@ -45,6 +45,7 @@
  * TOP HEADER BAR
  * ============================================================ */
 .editor-shell__header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -59,19 +60,39 @@
   box-sizing: border-box;
 }
 
+/* Sky-Prism Diorama ecosystem leitmotif beam */
+.editor-shell__header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--px-prism-beam);
+  pointer-events: none;
+}
+
 .editor-shell__brand {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-weight: 700;
+  font-family: var(--px-font-display, var(--font-sans));
+  font-weight: 800;
   font-size: 14px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   flex-shrink: 0;
   max-width: 220px;
   min-width: 0;
 }
 
 .editor-shell__brand__mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(0, 200, 240, 0.2), rgba(224, 86, 253, 0.16));
+  border: 1px solid rgba(54, 206, 240, 0.4);
+  box-shadow: var(--px-block-bevel-dark);
   color: var(--color-brand-secondary);
   flex-shrink: 0;
 }

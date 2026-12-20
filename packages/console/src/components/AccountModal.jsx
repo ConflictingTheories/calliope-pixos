@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Input, Modal } from '@pixospritz/ui';
 
 /**
@@ -176,12 +175,3 @@ export default function AccountModal({
     </Modal>
   );
 }
-
-AccountModal.propTypes = {
-  open: PropTypes.bool,
-  accountSession: PropTypes.object,
-  onSignIn: PropTypes.func.isRequired,
-  onViewLibrary: PropTypes.func.isRequired,
-  onSignOut: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-};
