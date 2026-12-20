@@ -348,8 +348,12 @@ export function openContentRailTab(toolId, ctx) {
       }
     }
     const { getData, toDataUri, activeMapPath } = ctx;
-    const assetLoader = zip && getData && toDataUri ? createCutsceneAssetLoader({ zip, getData, toDataUri }) : null;
-    const loadMapById = zip && getData && toDataUri ? mapId => loadLiveSceneBundle(zip, mapId, getData, toDataUri) : null;
+    const assetLoader =
+      zip && getData && toDataUri ? createCutsceneAssetLoader({ zip, getData, toDataUri }) : null;
+    const loadMapById =
+      zip && getData && toDataUri
+        ? mapId => loadLiveSceneBundle(zip, mapId, getData, toDataUri)
+        : null;
     openTab(
       'cutscene-tool',
       'Cutscene Editor',

@@ -38,7 +38,7 @@
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 5376440,
-      "archiveSha256": "e2fc8b63173f396bc84ef30114c6cf8ea8cea64694f506860244034539bbed69",
+      "archiveSha256": "75525caa111c58b9217980ac982acfb18ecfdce5adffb14ee74143db600b9954",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -77,8 +77,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
-      "archiveBytes": 6560724,
-      "archiveSha256": "beaeb9422b6f548cb66e2a7b31f914e046bb1476e213ad9907513b19289ffda1",
+      "archiveBytes": 6560860,
+      "archiveSha256": "4122757c624c9bacce550d46f77a6d84dd31c03b55b2e570a5e69239c89b1554",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -108,8 +108,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 9083802,
-      "archiveSha256": "0dd5dc01db12998b71641ef285f46048461e86a967fb03315d3682fdf3aff182",
+      "archiveBytes": 9083920,
+      "archiveSha256": "cfc9bff38d4ced5772ee4dc58ed6666044d1fe29c14836693aa58d2f84fcede2",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -146,8 +146,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
-      "archiveBytes": 13690862,
-      "archiveSha256": "8ffaa260440c05998042f330aa01e6a0bbf23ce914db5c047a369a144797d56e",
+      "archiveBytes": 13690956,
+      "archiveSha256": "695acd6a5707f43a94bcae1f45f05c6737bbb7c58855e29d6ed1e07bd30e4a32",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -185,7 +185,7 @@
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 4499464,
-      "archiveSha256": "4756885fd13b417068785543e0e610653b2d02f5bb34043214b56c440688b843",
+      "archiveSha256": "b5de9addc846dfb9581169934b2bdec546e0628318486144175105cf7c128e48",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -215,8 +215,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 5280507,
-      "archiveSha256": "77e0d5f4547ed50d3a3962370b47ec9b5b1dd4ce9850c57c83bd0c53e7460c3d",
+      "archiveBytes": 5280621,
+      "archiveSha256": "fc710aaf28ce93894ec70502265232a3062f73fc418c65a10064131bc8a844e3",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
@@ -253,8 +253,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 6943492,
-      "archiveSha256": "31b47bfdfe31d098a369c5741d5f865ed0a1faaad1e73cbd8481d99ec1ea5d11",
+      "archiveBytes": 6943713,
+      "archiveSha256": "b5c72978aee3b846070d76017b305900452659710b47f6e9e9de91c78d104df1",
       "sourcePath": "packages/demos/verdant-sanctum"
     },
     {
@@ -284,8 +284,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "pxzUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "archiveBytes": 7425356,
-      "archiveSha256": "17cd3f8c042bf814df7162ffc49ccb6f256857fc83ee667d523547a2315323f4",
+      "archiveBytes": 7425475,
+      "archiveSha256": "3b31ccc8bc3debe86797ccba741f0312c9320d60eac97fcba09f88e38b910f3e",
       "sourcePath": "packages/demos/yuletide-nocturne"
     }
   ],

@@ -42,12 +42,12 @@ describe('VFXSkillEditor tracks[] hydration & engine lane parity', () => {
     // Should display the hydrated skill name and NOT the default Crimson Flame @damage 9999 track
     expect(screen.getByLabelText('Skill name').value).toBe('Eco Surge');
     expect(screen.queryByText(/9999/)).toBeNull();
-    // Should expose newly added engine lane buttons
-    expect(screen.getByRole('button', { name: '+ @timescale' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ @atmosphere' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ @bloom' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ @focal' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ @light' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ @skybox' })).toBeTruthy();
+    // Should expose newly added engine commands inside the 5 grouped beat menus
+    expect(screen.getByRole('option', { name: '@timescale' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '@atmosphere' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '@bloom' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '@focal' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '@light' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '@skybox' })).toBeTruthy();
   });
 });

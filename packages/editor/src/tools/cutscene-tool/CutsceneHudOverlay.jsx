@@ -70,7 +70,7 @@ function CutsceneHudOverlay({
         >
           {isLive ? (
             <>
-              <Clapperboard size={11} aria-hidden="true" /> 2.5HD Live Stage
+              <Clapperboard size={11} aria-hidden="true" /> Live In-Scene · 2.5HD
             </>
           ) : (
             <>

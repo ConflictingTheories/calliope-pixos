@@ -638,6 +638,36 @@ export default function VFXSkillEditor({
           >
             Clone VFX
           </Button>
+          {onOpenAsset && companionPxc && (
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => onOpenAsset(companionPxc)}
+              title={`Open ${companionPxc}`}
+            >
+              <ExternalLink size={11} /> Cutaway .pxc
+            </Button>
+          )}
+          {onOpenAsset && hasSkillsDb && (
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => onOpenAsset('data/skills.json')}
+              title="Open Skills Database"
+            >
+              <ExternalLink size={11} /> Skills DB
+            </Button>
+          )}
+          {onOpenAsset && hasItemsDb && (
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => onOpenAsset('data/items.json')}
+              title="Open Items Database"
+            >
+              <ExternalLink size={11} /> Items DB
+            </Button>
+          )}
           <Button
             size="small"
             variant={rawMode ? 'primary' : 'secondary'}
@@ -1013,12 +1043,17 @@ export default function VFXSkillEditor({
                             setIsPlaying(false);
                             setSelectedTrackId(step.id);
                             const onMove = mv => {
-                              const nextPct = Math.max(0, Math.min(1, (mv.clientX - rect.left) / rect.width));
+                              const nextPct = Math.max(
+                                0,
+                                Math.min(1, (mv.clientX - rect.left) / rect.width)
+                              );
                               const snappedMs = Math.round((nextPct * maxTimeMs) / 25) * 25;
                               setPlayheadMs(snappedMs);
                               commitState(
                                 skillName,
-                                tracks.map(t => (t.id === step.id ? { ...t, timeMs: snappedMs } : t)),
+                                tracks.map(t =>
+                                  t.id === step.id ? { ...t, timeMs: snappedMs } : t
+                                ),
                                 { debounced: true }
                               );
                             };

@@ -7,7 +7,7 @@ import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
 import { debug } from '../../utils/debugLogger.js';
 import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
-import { createSeededRng, resolveVfxValue, resolveVfxSpawnPoints } from '../vfx/vfxContext.js';
+import { handleVfxEvent, handleDamageEvent } from './handlers/vfxDamageHandlers.js';
 // Re-exported so hosts that already depend on `PxcPlayer` can reach the pure
 // evaluator (projection/camera/state maths) without a second import path.
 export {
@@ -607,203 +607,13 @@ export default class PxcPlayer {
         this.engine?.setTimeScale?.(event.scale ?? 1.0, event.durationMs ?? 0);
         break;
 
-      case 'vfx': {
-        if (typeof event.preset === 'string' && event.preset.toLowerCase().endsWith('.vfx.json')) {
-          let vfxText = null;
-          if (typeof this.callbacks.assetLoader === 'function') {
-            try {
-              const loaded = await this.callbacks.assetLoader(event.preset, false);
-              if (typeof loaded === 'string') vfxText = loaded;
-            } catch {
-              // Fall through to zip/fetch
-            }
-          }
-          if (!vfxText) {
-            const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
-            if (zip && typeof zip.file === 'function') {
-              const zipEntry = zip.file(event.preset);
-              if (zipEntry) vfxText = await zipEntry.async('string');
-            }
-          }
-          if (!vfxText && typeof fetch === 'function') {
-            try {
-              const resp = await fetch(event.preset);
-              if (resp.ok) vfxText = await resp.text();
-            } catch {
-              // Ignore fetch failure in headless mode
-            }
-          }
-          if (vfxText) {
-            const vfxDef = JSON.parse(vfxText);
-            const subPxc = PxcPlayer.compileVfxToPxc(vfxDef);
-            for (const subEv of this.parseScript(subPxc)) {
-              if (subEv.type === 'end') break;
-              if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
-              if (
-                subEv.type === 'vfx' &&
-                String(subEv.preset || '')
-                  .toLowerCase()
-                  .endsWith('.vfx.json')
-              ) {
-                continue;
-              }
-              await this.handleEvent(subEv);
-            }
-          }
-          break;
-        }
-
-        const world = this.engine?.getContext?.()?.world || this.engine?.spritz?.world;
-        const zone = world?.currentZone;
-        const ctx = this._vfxContext || {};
-        const rawSeed = event.args?.seed;
-        const resolvedSeed =
-          rawSeed === 'random' || rawSeed === 'rnd'
-            ? Math.floor(Math.random() * 1_000_000)
-            : Number.isFinite(Number(rawSeed))
-              ? Number(rawSeed)
-              : undefined;
-        const rng = resolvedSeed !== undefined ? createSeededRng(resolvedSeed) : Math.random;
-        const resolvedPreset = String(
-          resolveVfxValue(event.preset, ctx, rng) || event.preset || 'spark'
-        );
-        const resolvedArgs = {};
-        for (const [k, v] of Object.entries(event.args || {})) {
-          resolvedArgs[k] =
-            k === 'seed' && resolvedSeed !== undefined
-              ? resolvedSeed
-              : resolveVfxValue(v, ctx, rng);
-        }
-        if (resolvedArgs.scaleJitter && Number(resolvedArgs.scaleJitter) > 0) {
-          const baseScale = Number(resolvedArgs.scale ?? 1);
-          const j = Number(resolvedArgs.scaleJitter);
-          resolvedArgs.scale = Math.max(
-            0.2,
-            Math.round((baseScale + (rng() - 0.5) * 2 * j) * 100) / 100
-          );
-        }
-
-        const targetId = resolveVfxValue(event.targetId || event.args?.targetId || null, ctx, rng);
-        const hasCoords = Number.isFinite(event.x) && Number.isFinite(event.y);
-        let wx = hasCoords ? event.x : undefined;
-        let wy = hasCoords ? event.y : undefined;
-        let wz = Number.isFinite(event.z) ? event.z : undefined;
-
-        if (!hasCoords && targetId) {
-          const spr = zone?.getSpriteById?.(targetId) || world?.spriteDict?.[targetId];
-          if (spr?.pos) {
-            wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
-            wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
-            wz = (Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z) ?? 1;
-          }
-        }
-
-        const hasSpatialRouting = Boolean(
-          resolvedArgs.anchor ||
-          resolvedArgs.aoe ||
-          resolvedArgs.aoeShape ||
-          ctx.aoeShape ||
-          ctx.anchor
-        );
-        if (hasSpatialRouting && resolvedArgs.anchor !== 'screen') {
-          const spawnPoints = resolveVfxSpawnPoints(
-            {
-              ...resolvedArgs,
-              ...(Number.isFinite(wx) ? { x: wx } : {}),
-              ...(Number.isFinite(wy) ? { y: wy } : {}),
-              ...(Number.isFinite(wz) ? { z: wz } : {}),
-            },
-            ctx,
-            rng
-          );
-          for (const pt of spawnPoints) {
-            const firePoint = () => {
-              this.engine?.renderManager?.emitParticles?.({
-                preset: resolvedPreset,
-                position: [pt.x, pt.y, pt.z ?? 1],
-                ...resolvedArgs,
-              });
-              this.engine?.playPixelVfx?.(resolvedPreset, {
-                ...resolvedArgs,
-                x: pt.x,
-                y: pt.y,
-                z: pt.z ?? 1,
-              });
-            };
-            if (pt.delayMs > 0) setTimeout(firePoint, pt.delayMs);
-            else firePoint();
-          }
-          break;
-        }
-
-        let particlePos;
-        if (Number.isFinite(wx) && Number.isFinite(wy)) {
-          particlePos = [wx, wy, Number.isFinite(wz) ? wz : 1];
-        } else {
-          const av = zone?.avatar || zone?.getSpriteById?.('avatar') || world?.spriteDict?.avatar;
-          const avPos = av?.pos;
-          particlePos = avPos
-            ? Array.isArray(avPos)
-              ? [avPos[0], avPos[1], (avPos[2] ?? 0) + 1]
-              : [avPos.x ?? 0, avPos.y ?? 0, (avPos.z ?? 0) + 1]
-            : [0, 0, 1];
-        }
-        this.engine?.renderManager?.emitParticles?.({
-          preset: resolvedPreset,
-          position: particlePos,
-          ...resolvedArgs,
-        });
-
-        const vfxOpts = { ...resolvedArgs };
-        if (targetId) {
-          vfxOpts.targetId = targetId;
-        } else if (hasCoords) {
-          vfxOpts.x = wx;
-          vfxOpts.y = wy;
-          if (Number.isFinite(wz)) vfxOpts.z = wz;
-        } else {
-          vfxOpts.space = 'screen';
-        }
-        this.engine?.playPixelVfx?.(resolvedPreset, vfxOpts);
+      case 'vfx':
+        await handleVfxEvent(this, event);
         break;
-      }
 
-      case 'damage': {
-        const world = this.engine?.getContext?.()?.world || this.engine?.spritz?.world;
-        const zone = world?.currentZone;
-        const ctx = this._vfxContext || {};
-        const rng = Math.random;
-        const resolvedAmount = resolveVfxValue(event.amount ?? 0, ctx, rng);
-        const resolvedKind = String(resolveVfxValue(event.kind || 'damage', ctx, rng) || 'damage');
-        const anchor = String(event.args?.anchor || '').toLowerCase();
-
-        if (anchor === 'all_targets' && Array.isArray(ctx.targets) && ctx.targets.length > 0) {
-          for (const t of ctx.targets) {
-            const amt = t.damage !== undefined ? t.damage : resolvedAmount;
-            const kind = t.isCrit === true ? 'crit' : t.isCrit === false ? 'damage' : resolvedKind;
-            this.engine?.hud?.damagePopups?.spawn?.(t.x ?? 0, t.y ?? 0, amt, { type: kind });
-          }
-          break;
-        }
-
-        let dx = event.x ?? ctx.targetPos?.x ?? 0;
-        let dy = event.y ?? ctx.targetPos?.y ?? 0;
-        if (anchor === 'caster' && ctx.casterPos) {
-          dx = ctx.casterPos.x;
-          dy = ctx.casterPos.y;
-        } else if (event.targetId) {
-          const resolvedTid = resolveVfxValue(event.targetId, ctx, rng);
-          const spr = zone?.getSpriteById?.(resolvedTid) || world?.spriteDict?.[resolvedTid];
-          if (spr?.pos) {
-            dx = Array.isArray(spr.pos) ? spr.pos[0] : (spr.pos.x ?? dx);
-            dy = Array.isArray(spr.pos) ? spr.pos[1] : (spr.pos.y ?? dy);
-          }
-        }
-        this.engine?.hud?.damagePopups?.spawn?.(dx, dy, resolvedAmount, {
-          type: resolvedKind,
-        });
+      case 'damage':
+        handleDamageEvent(this, event);
         break;
-      }
 
       case 'stagemode':
         // Live 3D Stage Mode: camera zooms to unit, shows stats overlay

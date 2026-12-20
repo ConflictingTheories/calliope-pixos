@@ -334,6 +334,15 @@ const CutscenePlayer = forwardRef(
         const renderer = webglRendererRef.current;
         const canvas = webglStageCanvasRef.current;
         if (!renderer?.gl || !canvas || !(liveMapData?.cells?.length > 0)) return;
+        const rect = canvas.getBoundingClientRect?.();
+        if (rect && rect.width > 32 && rect.height > 32) {
+          const targetW = Math.round(rect.width);
+          const targetH = Math.round(rect.height);
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          }
+        }
         const gl = renderer.gl;
         const centerX = Number.isFinite(baseCamera.focusX)
           ? baseCamera.focusX - shakeOffset.x * 0.04
@@ -570,7 +579,13 @@ const CutscenePlayer = forwardRef(
           setSpeaker(evaluated.speaker);
           setDialogueText(evaluated.dialogueText);
         } else {
-          const initialMode = parsed.find(e => e.type === 'mode')?.mode || 'backdrop';
+          const explicitMode = parsed.find(e => e.type === 'mode')?.mode;
+          const hasBackdropCmd = parsed.some(
+            e => e.type === 'backdrop' && e.url && String(e.url).toLowerCase() !== 'none'
+          );
+          const initialMode =
+            explicitMode ||
+            (!hasBackdropCmd && liveMapData?.cells?.length > 0 ? 'live' : 'backdrop');
           resetDisplay(initialMode);
           // Populate initial paths/rails from the full script so Director gizmos show them immediately
           if (parsed.length > 0) {
@@ -587,6 +602,19 @@ const CutscenePlayer = forwardRef(
         }
       }
     }, [scriptText]);
+
+    // When liveMapData finishes loading asynchronously, promote scripts without an
+    // explicit @backdrop/@mode backdrop directly into Live 2.5HD mode.
+    useEffect(() => {
+      if (!(liveMapData?.cells?.length > 0) || backdropSrc) return;
+      const explicitMode = events.find(e => e.type === 'mode')?.mode;
+      const hasBackdropCmd = events.some(
+        e => e.type === 'backdrop' && e.url && String(e.url).toLowerCase() !== 'none'
+      );
+      if (!explicitMode && !hasBackdropCmd && sceneMode !== 'live') {
+        setSceneMode('live');
+      }
+    }, [liveMapData, backdropSrc, events, sceneMode]);
 
     useImperativeHandle(ref, () => ({
       play() {
@@ -1410,7 +1438,12 @@ const CutscenePlayer = forwardRef(
       if (!forExport && onPlayStart) onPlayStart();
       stopFlag.current = false;
       setPlaying(true);
-      const initialMode = events.find(e => e.type === 'mode')?.mode || 'backdrop';
+      const explicitMode = events.find(e => e.type === 'mode')?.mode;
+      const hasBackdropCmd = events.some(
+        e => e.type === 'backdrop' && e.url && String(e.url).toLowerCase() !== 'none'
+      );
+      const initialMode =
+        explicitMode || (!hasBackdropCmd && liveMapData?.cells?.length > 0 ? 'live' : 'backdrop');
       resetDisplay(initialMode);
 
       const previewEngine = createPreviewEngine();
