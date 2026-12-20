@@ -89,7 +89,7 @@ export function MapTopBar({
         <div className="map-editor__topbar-right">
           <Button
             size="sm"
-            appearance="subtle"
+            variant="ghost"
             onClick={() => {
               const cellAttr = attributes?.[selectedCell.y]?.[selectedCell.x];
               const isElevated =

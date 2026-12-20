@@ -1709,17 +1709,18 @@
 .console-header.console-hud-bar {
   position: absolute;
   top: 10px;
-  left: 12px;
-  right: 12px;
+  right: 10px;
+  left: auto;
+  width: auto;
   z-index: 60;
   margin-bottom: 0;
-  padding: 5px 8px 5px 12px;
+  padding: 4px 6px;
   border-radius: 999px;
   background: rgba(12, 16, 28, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  opacity: 0.3;
+  opacity: 0.18;
   transition:
     opacity 180ms var(--px-ease),
     background 180ms var(--px-ease);
@@ -1727,7 +1728,7 @@
 
 .console-header.console-hud-bar:hover,
 .console-header.console-hud-bar:focus-within {
-  opacity: 1;
+  opacity: 0.98;
   background: rgba(12, 16, 28, 0.92);
 }
 

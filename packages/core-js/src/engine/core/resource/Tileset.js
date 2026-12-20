@@ -5,6 +5,39 @@
 
 import ActionQueue from '@Engine/core/queue/index.js';
 import Loadable from '@Engine/core/queue/Loadable.js';
+
+/** Whitelisted schema fields that tileset JSON definitions may populate. */
+const TILESET_DATA_KEYS = new Set([
+  'id',
+  'name',
+  'version',
+  'description',
+  'author',
+  'extends',
+  'src',
+  'sheetSize',
+  'sheetOffsetX',
+  'sheetOffsetY',
+  'tileSize',
+  'bgColor',
+  'tiles',
+  'geometry',
+  'textures',
+  'sideTextures',
+  'lowerSideTextures',
+  'tileMetadata',
+  'tileProperties',
+  'animations',
+  'emissive',
+  'tileLights',
+  'tileEmitters',
+  'materials',
+  'palette',
+  'normalMapSrc',
+  'emissiveMapSrc',
+  'metadata',
+]);
+
 export default class Tileset extends Loadable {
   /**
    * Tileset geometry and tiles
@@ -29,14 +62,25 @@ export default class Tileset extends Loadable {
   }
 
   /**
+   * Safely applies whitelisted tileset JSON fields without clobbering
+   * engine references, lifecycle queues, or prototype properties.
+   * @param {Record<string, any>} data
+   */
+  applyTilesetData = data => {
+    if (!data || typeof data !== 'object') return;
+    for (const k of Object.keys(data)) {
+      if (TILESET_DATA_KEYS.has(k)) {
+        this[k] = data[k];
+      }
+    }
+  };
+
+  /**
    * Received tileset definition JSON
    * @param {*} data
    */
   onJsonLoaded = data => {
-    // Merge tileset definition into this object
-    Object.keys(data).map(k => {
-      this[k] = data[k];
-    });
+    this.applyTilesetData(data);
     // Definition actions must always run before loaded actions
     this.definitionLoaded = true;
     this.onDefinitionLoadActions.run();
@@ -59,10 +103,7 @@ export default class Tileset extends Loadable {
    * @param {*} zip
    */
   onJsonLoadedFromZip = async (data, zip) => {
-    // Merge tileset definition into this object
-    Object.keys(data).map(k => {
-      this[k] = data[k];
-    });
+    this.applyTilesetData(data);
     // Definition actions must always run before loaded actions
     this.definitionLoaded = true;
     this.onDefinitionLoadActions.run();
@@ -115,41 +156,53 @@ export default class Tileset extends Loadable {
     const yOffset = offset[1];
     const zOffset = heightOverride !== null ? heightOverride : offset[2];
 
-    if (!this.geometry?.[id] || !this.geometry[id].vertices) {
+    let verts = this.geometry?.[id]?.vertices;
+    if (!verts) {
       // If geometry is missing for a tile, log a warning and fallback to either
       // geometry[0] or a flat XY floor quad to avoid blank spaces in the map.
       console.warn(
         `[Tileset.getTileVertices] Missing geometry for tile id ${id}. Attempting fallback.`
       );
       if (this.geometry?.[0]?.vertices) {
-        id = 0; // fallback to first geometry definition
+        verts = this.geometry[0].vertices;
       } else {
-        // Flat XY floor quad at z = 0
-        const quad = [
-          [
-            [0, 0, 0],
-            [1, 0, 0],
-            [1, 1, 0],
-          ],
-          [
-            [0, 0, 0],
-            [1, 1, 0],
-            [0, 1, 0],
-          ],
+        return [
+          xOffset,
+          yOffset,
+          zOffset,
+          1 + xOffset,
+          yOffset,
+          zOffset,
+          1 + xOffset,
+          1 + yOffset,
+          zOffset,
+          xOffset,
+          yOffset,
+          zOffset,
+          1 + xOffset,
+          1 + yOffset,
+          zOffset,
+          xOffset,
+          1 + yOffset,
+          zOffset,
         ];
-        return quad
-          .map(poly =>
-            poly.map(vertex => [vertex[0] + xOffset, vertex[1] + yOffset, vertex[2] + zOffset])
-          )
-          .flat(3);
       }
     }
 
-    return this.geometry[id].vertices
-      .map(poly =>
-        poly.map(vertex => [vertex[0] + xOffset, vertex[1] + yOffset, vertex[2] + zOffset])
-      )
-      .flat(3);
+    const polyCount = verts.length;
+    const out = new Array(polyCount * 9);
+    let idx = 0;
+    for (let p = 0; p < polyCount; p++) {
+      const poly = verts[p];
+      for (let v = 0; v < poly.length; v++) {
+        const vertex = poly[v];
+        out[idx++] = vertex[0] + xOffset;
+        out[idx++] = vertex[1] + yOffset;
+        out[idx++] = vertex[2] + zOffset;
+      }
+    }
+    if (idx !== out.length) out.length = idx;
+    return out;
   };
 
   /**
@@ -164,23 +217,30 @@ export default class Tileset extends Loadable {
       return [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
     }
     const tileOffset = this.textures?.[texId] || [0, 0];
+    const offU = tileOffset[0];
+    const offV = tileOffset[1];
     const sw = this.sheetSize?.[0] || 256;
     const sh = this.sheetSize?.[1] || 256;
-    const size = [this.tileSize / sw, this.tileSize / sh];
+    const sizeU = this.tileSize / sw;
+    const sizeV = this.tileSize / sh;
     const insetU = 0.25 / sw;
     const insetV = 0.25 / sh;
-    return geom.surfaces
-      .map(poly =>
-        poly.map(vertex => {
-          const u = (vertex[0] + tileOffset[0]) * size[0];
-          const v = (vertex[1] + tileOffset[1]) * size[1];
-          return [
-            vertex[0] <= 0.5 ? u + insetU : u - insetU,
-            vertex[1] <= 0.5 ? v + insetV : v - insetV,
-          ];
-        })
-      )
-      .flat(3);
+    const surfaces = geom.surfaces;
+    const polyCount = surfaces.length;
+    const out = new Array(polyCount * 6);
+    let idx = 0;
+    for (let p = 0; p < polyCount; p++) {
+      const poly = surfaces[p];
+      for (let v = 0; v < poly.length; v++) {
+        const vertex = poly[v];
+        const u = (vertex[0] + offU) * sizeU;
+        const vCoord = (vertex[1] + offV) * sizeV;
+        out[idx++] = vertex[0] <= 0.5 ? u + insetU : u - insetU;
+        out[idx++] = vertex[1] <= 0.5 ? vCoord + insetV : vCoord - insetV;
+      }
+    }
+    if (idx !== out.length) out.length = idx;
+    return out;
   };
 
   /**

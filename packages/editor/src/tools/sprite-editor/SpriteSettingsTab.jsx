@@ -110,7 +110,7 @@ export function SpriteSettingsTab({
           <Button
             key={label}
             size="xs"
-            appearance={tile[0] === pw && tile[1] === ph ? 'primary' : 'ghost'}
+            variant={tile[0] === pw && tile[1] === ph ? 'primary' : 'ghost'}
             onClick={() => updateSpriteProperty('tileSize', [pw, ph])}
           >
             {label}

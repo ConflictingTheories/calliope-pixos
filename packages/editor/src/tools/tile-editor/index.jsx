@@ -1066,7 +1066,7 @@ function TileEditor({
                         );
                       })()}
                       <div className="tile-editor__presets">
-                        <Button appearance="primary" size="sm" onClick={addComponent}>
+                        <Button variant="primary" size="sm" onClick={addComponent}>
                           + Add Layer
                         </Button>
                         <span className="tile-editor__presets-label">Presets:</span>
@@ -1079,7 +1079,7 @@ function TileEditor({
                           <Button
                             key={preset.id}
                             size="xs"
-                            appearance="subtle"
+                            variant="ghost"
                             onClick={() => applyPreset(preset.id)}
                             title={`Compose ${preset.label} stack from tileset geometry & textures`}
                           >
@@ -1115,7 +1115,7 @@ function TileEditor({
                         />
                         {jsonError && <div className="tile-editor__json-err">{jsonError}</div>}
                         <Button
-                          appearance="primary"
+                          variant="primary"
                           onClick={() => {
                             if (jsonError) return;
                             try {

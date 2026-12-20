@@ -517,7 +517,7 @@ function EditorShellInner({
               {onPlay && (
                 <Tooltip text="Test the active zone" shortcut="Ctrl+T" placement="bottom">
                   <Button
-                    appearance="primary"
+                    variant="primary"
                     size="sm"
                     onClick={handlePlay}
                     disabled={!zip}
@@ -531,7 +531,7 @@ function EditorShellInner({
               )}
               {onPlayGame && (
                 <Button
-                  appearance="subtle"
+                  variant="ghost"
                   size="sm"
                   onClick={onPlayGame}
                   disabled={!zip}
@@ -554,7 +554,7 @@ function EditorShellInner({
             >
               <Button
                 className="editor-shell__undo-btn"
-                appearance="subtle"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   playUndoTick();
@@ -577,7 +577,7 @@ function EditorShellInner({
             >
               <Button
                 className="editor-shell__undo-btn"
-                appearance="subtle"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   playUndoTick();
@@ -603,7 +603,7 @@ function EditorShellInner({
           {onSave && (
             <Tooltip text="Save active document" shortcut="Ctrl+S" placement="bottom">
               <Button
-                appearance="subtle"
+                variant="ghost"
                 size="sm"
                 onClick={handleSave}
                 title="Save (Ctrl+S)"
@@ -635,7 +635,7 @@ function EditorShellInner({
             <Tooltip text="Command palette" shortcut="Ctrl+K" placement="bottom">
               <Button
                 className="editor-shell__icon-btn editor-shell__action--secondary"
-                appearance="subtle"
+                variant="ghost"
                 size="sm"
                 onClick={onOpenCommandPalette}
                 title="Command palette (Ctrl+K)"
@@ -648,7 +648,7 @@ function EditorShellInner({
           {onExport && (
             <Button
               className="editor-shell__action--compact-secondary"
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               onClick={handleExport}
               disabled={!zip}
@@ -747,7 +747,7 @@ function EditorShellInner({
           >
             <div className="editor-shell__drawer-switch">
               <Button
-                appearance="subtle"
+                variant="ghost"
                 size="sm"
                 onClick={() => handleInspectorVisibility(true)}
                 aria-expanded={false}
@@ -808,7 +808,7 @@ function EditorShellInner({
             <div className="editor-shell__panel-toggles" aria-label="Panel visibility">
               {onToggleAssets && (
                 <Button
-                  appearance="subtle"
+                  variant="ghost"
                   size="sm"
                   onClick={() => handleAssetsVisibility(!assetsOpen)}
                   aria-expanded={assetsOpen}
@@ -821,7 +821,7 @@ function EditorShellInner({
               )}
               {!toolOwnsInspector && (
                 <Button
-                  appearance="subtle"
+                  variant="ghost"
                   size="sm"
                   onClick={() => handleInspectorVisibility(!inspectorOpen)}
                   aria-expanded={inspectorOpen}
@@ -833,7 +833,7 @@ function EditorShellInner({
               )}
               {zip && (
                 <Button
-                  appearance="subtle"
+                  variant="ghost"
                   size="sm"
                   onClick={() => setCoachReplay(v => v + 1)}
                   aria-label="Show a tip for this tool"

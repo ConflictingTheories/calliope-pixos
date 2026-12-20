@@ -36,7 +36,7 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/player-desktop` (`pixospritz-player-desktop`)
 
-- Electron desktop shell wrapping `packages/console/build` and `packages/editor/build`, providing filesystem-backed saves (`userData/saves`), `.pxz`/`.pxa` file association handlers, and standalone single-game bundling (`assets/game.pxz` + `electron-builder.json`).
+- Tauri v2 native desktop shell (`src-tauri/` + `src/tauriBridge.js`) wrapping `packages/console/build` and `packages/editor/build`, providing filesystem-backed saves, `.pxz`/`.pxpack`/`.pxa` file association handlers, and standalone single-game bundling.
 
 ### `packages/ui` (`@pixospritz/ui`) & `packages/tokens` (`@pixospritz/tokens`)
 

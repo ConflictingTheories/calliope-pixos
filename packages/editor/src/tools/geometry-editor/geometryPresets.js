@@ -623,7 +623,7 @@ export function buildParametricShape({
       surfaces: autoBoxUvs(vertices),
       heightProfile: { mode: 'linear', dir: 'N', minZ: z0, maxZ: z1 },
       cliffEdges: 'auto',
-      type: 15,
+      type: 2,
     };
   }
 
@@ -694,7 +694,7 @@ export function buildParametricShape({
     surfaces: autoBoxUvs(vertices),
     heightProfile: { mode: 'ramp', dir: rampDir, minZ: z0, maxZ: z1 },
     cliffEdges: 'auto',
-    type: 15,
+    type: 2,
   };
 }
 

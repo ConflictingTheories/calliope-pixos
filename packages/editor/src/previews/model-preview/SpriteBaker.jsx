@@ -831,7 +831,7 @@ export default function SpriteBaker({
                 <h3>1. 3D Character Source</h3>
                 <div className="sprite-baker__row">
                   <Button
-                    appearance="default"
+                    variant="secondary"
                     size="sm"
                     onClick={() => modelFileRef.current?.click()}
                   >
@@ -856,7 +856,7 @@ export default function SpriteBaker({
                 {parsedAsset && (
                   <div className="sprite-baker__row">
                     <Button
-                      appearance={needsExternalTexture ? 'primary' : 'ghost'}
+                      variant={needsExternalTexture ? 'primary' : 'ghost'}
                       size="sm"
                       onClick={() => textureFileRef.current?.click()}
                     >
@@ -945,7 +945,7 @@ export default function SpriteBaker({
                     <div className="sprite-baker__row">
                       <Button
                         size="xs"
-                        appearance="default"
+                        variant="secondary"
                         onClick={() => attachmentFileRef.current?.click()}
                       >
                         <Plus size={12} /> Attach 3D Equipment / Hair (.glb/.obj)
@@ -1106,11 +1106,7 @@ export default function SpriteBaker({
                   }}
                 />
                 <div className="sprite-baker__row">
-                  <Button
-                    size="sm"
-                    appearance="ghost"
-                    onClick={() => importJsonRef.current?.click()}
-                  >
+                  <Button size="sm" variant="ghost" onClick={() => importJsonRef.current?.click()}>
                     <Upload size={13} /> Pick JSON (optional)
                   </Button>
                   <span className="sprite-baker__filename">
@@ -1129,7 +1125,7 @@ export default function SpriteBaker({
                   }}
                 />
                 <Button
-                  appearance="primary"
+                  variant="primary"
                   size="sm"
                   disabled={!importPngFile || !hasPackage}
                   onClick={handleImportExternalPair}
@@ -1298,7 +1294,7 @@ export default function SpriteBaker({
             {activeTab === 'browser' && (
               <div className="sprite-baker__actions">
                 <Button
-                  appearance="primary"
+                  variant="primary"
                   size="md"
                   onClick={handleBake}
                   disabled={baking || !parsedAsset}
@@ -1312,7 +1308,7 @@ export default function SpriteBaker({
                 {bakedCanvas && (
                   <div className="sprite-baker__row">
                     <Button
-                      appearance="primary"
+                      variant="primary"
                       size="sm"
                       disabled={!hasPackage}
                       onClick={handleImportToPackage}
@@ -1327,7 +1323,7 @@ export default function SpriteBaker({
                         ? `Import All ${bakedLayerResults.length} Layers`
                         : 'Import into Package'}
                     </Button>
-                    <Button appearance="subtle" size="sm" onClick={handleDownloadOutputs}>
+                    <Button variant="ghost" size="sm" onClick={handleDownloadOutputs}>
                       <Download size={14} /> Download PNG + JSON + PXS
                     </Button>
                   </div>
@@ -1351,7 +1347,7 @@ export default function SpriteBaker({
               <pre className="sprite-baker__code">{blenderCmd}</pre>
               <div className="sprite-baker__row">
                 <Button
-                  appearance="primary"
+                  variant="primary"
                   size="sm"
                   onClick={() => {
                     navigator.clipboard?.writeText(blenderCmd);
@@ -1360,7 +1356,7 @@ export default function SpriteBaker({
                 >
                   <Copy size={13} /> Copy Command
                 </Button>
-                <Button appearance="subtle" size="sm" onClick={() => setActiveTab('import')}>
+                <Button variant="ghost" size="sm" onClick={() => setActiveTab('import')}>
                   <FolderUp size={13} /> Import Output into Package →
                 </Button>
               </div>
@@ -1388,7 +1384,7 @@ export default function SpriteBaker({
                         <>
                           <Button
                             size="xs"
-                            appearance="subtle"
+                            variant="ghost"
                             onClick={() => setPreviewPlaying(p => !p)}
                           >
                             {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
@@ -1422,11 +1418,7 @@ export default function SpriteBaker({
                     colormap.png) to preview and bake offline into an 2.5HD sprite sheet.
                   </span>
                   {loadError && <span className="sprite-baker__error">{loadError}</span>}
-                  <Button
-                    appearance="primary"
-                    size="sm"
-                    onClick={() => modelFileRef.current?.click()}
-                  >
+                  <Button variant="primary" size="sm" onClick={() => modelFileRef.current?.click()}>
                     <Upload size={13} /> Choose 3D Model
                   </Button>
                 </div>

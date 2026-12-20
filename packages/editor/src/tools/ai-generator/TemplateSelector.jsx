@@ -217,7 +217,7 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
           {FORMAT_FILTER_OPTIONS.map(({ id, label, Icon }) => (
             <Button
               key={id}
-              appearance={formatFilter === id ? 'primary' : 'ghost'}
+              variant={formatFilter === id ? 'primary' : 'ghost'}
               onClick={() => setFormatFilter(id)}
             >
               {Icon && <Icon size={12} aria-hidden="true" />} {label}
@@ -230,19 +230,19 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
       <div className="template-filters">
         <ButtonGroup size="xs">
           <Button
-            appearance={activeFilter === 'all' ? 'primary' : 'ghost'}
+            variant={activeFilter === 'all' ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter('all')}
           >
             All
           </Button>
           <Button
-            appearance={activeFilter === 'featured' ? 'primary' : 'ghost'}
+            variant={activeFilter === 'featured' ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter('featured')}
           >
             <Star size={12} aria-hidden="true" /> Featured
           </Button>
           <Button
-            appearance={activeFilter === 'starter' ? 'primary' : 'ghost'}
+            variant={activeFilter === 'starter' ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter('starter')}
           >
             <Sprout size={12} aria-hidden="true" /> Starters
@@ -251,31 +251,31 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
 
         <ButtonGroup size="xs" style={{ marginLeft: '1rem' }}>
           <Button
-            appearance={activeFilter === TEMPLATE_CATEGORIES.FANTASY ? 'primary' : 'ghost'}
+            variant={activeFilter === TEMPLATE_CATEGORIES.FANTASY ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.FANTASY)}
           >
             <Castle size={12} aria-hidden="true" /> Fantasy
           </Button>
           <Button
-            appearance={activeFilter === TEMPLATE_CATEGORIES.SCIFI ? 'primary' : 'ghost'}
+            variant={activeFilter === TEMPLATE_CATEGORIES.SCIFI ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.SCIFI)}
           >
             <Rocket size={12} aria-hidden="true" /> Sci-Fi
           </Button>
           <Button
-            appearance={activeFilter === TEMPLATE_CATEGORIES.HORROR ? 'primary' : 'ghost'}
+            variant={activeFilter === TEMPLATE_CATEGORIES.HORROR ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.HORROR)}
           >
             <Ghost size={12} aria-hidden="true" /> Horror
           </Button>
           <Button
-            appearance={activeFilter === TEMPLATE_CATEGORIES.EDUCATIONAL ? 'primary' : 'ghost'}
+            variant={activeFilter === TEMPLATE_CATEGORIES.EDUCATIONAL ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.EDUCATIONAL)}
           >
             <BookOpen size={12} aria-hidden="true" /> Educational
           </Button>
           <Button
-            appearance={activeFilter === TEMPLATE_CATEGORIES.MODERN ? 'primary' : 'ghost'}
+            variant={activeFilter === TEMPLATE_CATEGORIES.MODERN ? 'primary' : 'ghost'}
             onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.MODERN)}
           >
             <Building2 size={12} aria-hidden="true" /> Modern
@@ -289,7 +289,7 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
           <div className="template-empty">
             <p>No templates match your search.</p>
             <Button
-              appearance="ghost"
+              variant="ghost"
               onClick={() => {
                 setSearchQuery('');
                 setActiveFilter('all');

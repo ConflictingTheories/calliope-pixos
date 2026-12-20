@@ -134,7 +134,7 @@ export default function HistoryPopover({
   return (
     <div className="editor-shell__history-menu" ref={wrapRef}>
       <Button
-        appearance="subtle"
+        variant="ghost"
         size="sm"
         disabled={disabled}
         active={open}

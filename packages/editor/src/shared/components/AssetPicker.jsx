@@ -72,7 +72,7 @@ export function AssetPicker({
         {onOpenAsset && openTarget && (
           <Button
             size="sm"
-            appearance="ghost"
+            variant="ghost"
             title={`Open ${openTarget}`}
             aria-label={`Open ${openTarget}`}
             onClick={() => onOpenAsset(openTarget)}
@@ -83,7 +83,7 @@ export function AssetPicker({
         {onCreateAsset && (
           <Button
             size="sm"
-            appearance="ghost"
+            variant="ghost"
             title={createDefaultPath ? `Create ${createDefaultPath}` : 'Create new asset'}
             aria-label={`Create new ${label || 'asset'}`}
             onClick={() => {

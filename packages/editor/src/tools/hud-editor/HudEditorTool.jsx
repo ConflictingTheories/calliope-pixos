@@ -226,18 +226,18 @@ export default function HudEditorTool({
             hidden
             onChange={handleImportJson}
           />
-          <Button size="sm" appearance="subtle" onClick={() => importInputRef.current?.click()}>
+          <Button size="sm" variant="ghost" onClick={() => importInputRef.current?.click()}>
             Import JSON
           </Button>
-          <Button size="sm" appearance="subtle" onClick={handleExportJson}>
+          <Button size="sm" variant="ghost" onClick={handleExportJson}>
             Export JSON
           </Button>
-          <Button size="sm" appearance="subtle" onClick={handleResetAll}>
+          <Button size="sm" variant="ghost" onClick={handleResetAll}>
             Reset Defaults
           </Button>
           <Button
             size="sm"
-            appearance="primary"
+            variant="primary"
             disabled={!onSaveManifest || saving}
             onClick={handleSave}
           >

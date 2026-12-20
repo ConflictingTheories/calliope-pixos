@@ -1,7 +1,7 @@
 /**
- * @fileoverview Tauri v2 Desktop Bridge exposing the exact same `window.pixosDesktop`
- * API surface as Electron's `preload.cjs`, so PixoSpritz Studio and Console run
- * identically inside a lightweight Tauri v2 native webview shell.
+ * @fileoverview Tauri v2 Desktop Bridge exposing the `window.pixosDesktop` IPC
+ * API surface so PixoSpritz Studio and Console run natively inside a
+ * lightweight Tauri v2 webview shell.
  */
 
 /**
@@ -159,7 +159,7 @@ export function createTauriDesktopBridge(tauriApi) {
 
 /**
  * Installs `window.pixosDesktop` automatically when running inside a Tauri v2 WebView.
- * No-op in standard browsers or Electron (where `preload.cjs` already sets `window.pixosDesktop`).
+ * No-op in standard browsers or when `window.pixosDesktop` is already defined.
  * @param {any} [win=globalThis.window]
  * @returns {object|null}
  */

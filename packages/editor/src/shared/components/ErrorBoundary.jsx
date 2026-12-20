@@ -82,11 +82,11 @@ export class ErrorBoundary extends React.Component {
             untouched.
           </p>
           <div className="error-boundary__actions">
-            <Button appearance="primary" onClick={this.handleReset}>
+            <Button variant="primary" onClick={this.handleReset}>
               Reload tool
             </Button>
             <Button
-              appearance="ghost"
+              variant="ghost"
               onClick={() => {
                 const body = encodeURIComponent(
                   `Tool: ${toolName}\nError: ${error && error.message}\n\n${(errorInfo && errorInfo.componentStack) || ''}`

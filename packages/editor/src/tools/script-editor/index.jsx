@@ -375,7 +375,7 @@ function ScriptEditor({
                   ].map(m => (
                     <Button
                       key={m.id}
-                      appearance={viewMode === m.id ? 'primary' : 'subtle'}
+                      variant={viewMode === m.id ? 'primary' : 'ghost'}
                       size="xs"
                       onClick={() => setViewMode(m.id)}
                     >
@@ -394,9 +394,7 @@ function ScriptEditor({
                       <Button
                         key={sibling}
                         size="xs"
-                        appearance={
-                          modeScriptMatch[2].toLowerCase() === sibling ? 'primary' : 'subtle'
-                        }
+                        variant={modeScriptMatch[2].toLowerCase() === sibling ? 'primary' : 'ghost'}
                         onClick={() =>
                           onOpenAsset(`modes/${modeScriptMatch[1]}/${sibling}`, { openRaw: true })
                         }
@@ -408,7 +406,7 @@ function ScriptEditor({
               )}
             </div>
             {modeScriptMatch && onOpenMode && (
-              <Button size="xs" appearance="primary" onClick={() => onOpenMode(modeScriptMatch[1])}>
+              <Button size="xs" variant="primary" onClick={() => onOpenMode(modeScriptMatch[1])}>
                 Open in Mode Studio
               </Button>
             )}
@@ -454,20 +452,15 @@ function ScriptEditor({
           )}
         </div>
         <div className="script-editor__footer">
-          <Button appearance="primary" size="sm" onClick={saveChanges} disabled={!hasChanges}>
+          <Button variant="primary" size="sm" onClick={saveChanges} disabled={!hasChanges}>
             {hasChanges ? 'Save Changes *' : 'Save Changes'}
           </Button>
-          <Button
-            appearance="subtle"
-            size="sm"
-            onClick={handleFormat}
-            title="Format code indentation"
-          >
+          <Button variant="ghost" size="sm" onClick={handleFormat} title="Format code indentation">
             Format
           </Button>
           {(lang === 'pixoscript' || lang === 'lua' || lang === 'json') && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               onClick={handleRunCheck}
               title="Run syntax & API check"

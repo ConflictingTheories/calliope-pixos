@@ -80,7 +80,7 @@ function EditorOverflowMenuImpl({
   return (
     <div className="editor-shell__overflow-menu" ref={moreMenuRef}>
       <Button
-        appearance="subtle"
+        variant="ghost"
         size="sm"
         aria-label="More editor actions"
         aria-haspopup="menu"
@@ -117,19 +117,14 @@ function EditorOverflowMenuImpl({
           }}
         >
           {onOpenPackage && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              role="menuitem"
-              onClick={runAndClose(onOpenPackage)}
-            >
+            <Button variant="ghost" size="sm" role="menuitem" onClick={runAndClose(onOpenPackage)}>
               <FolderOpen size={13} aria-hidden="true" />
               Open Package…
             </Button>
           )}
           {onOpenGlobalSearch && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(onOpenGlobalSearch)}
@@ -140,7 +135,7 @@ function EditorOverflowMenuImpl({
           )}
           {onToggleConsole && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(() => onToggleConsole(!showConsole))}
@@ -151,7 +146,7 @@ function EditorOverflowMenuImpl({
           )}
           {onOpenShortcutHelp && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(onOpenShortcutHelp)}
@@ -162,7 +157,7 @@ function EditorOverflowMenuImpl({
           )}
           {onOpenGettingStarted && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(onOpenGettingStarted)}
@@ -172,13 +167,13 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           {onValidate && (
-            <Button appearance="subtle" size="sm" role="menuitem" onClick={runAndClose(onValidate)}>
+            <Button variant="ghost" size="sm" role="menuitem" onClick={runAndClose(onValidate)}>
               Validate package
             </Button>
           )}
           {onOpenAssetImport && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(onOpenAssetImport)}
@@ -189,7 +184,7 @@ function EditorOverflowMenuImpl({
           )}
           {onOpenTriggerDrawer && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(onOpenTriggerDrawer)}
@@ -201,7 +196,7 @@ function EditorOverflowMenuImpl({
           {onExport && (
             <Button
               className="editor-shell__overflow-compact-only"
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               disabled={!zip}
@@ -211,19 +206,14 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           {onOpenWorld && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              role="menuitem"
-              onClick={runAndClose(onOpenWorld)}
-            >
+            <Button variant="ghost" size="sm" role="menuitem" onClick={runAndClose(onOpenWorld)}>
               <Globe size={13} aria-hidden="true" />
               World overview
             </Button>
           )}
           {onOpenSkyboxEditor && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(onOpenSkyboxEditor)}
@@ -232,12 +222,7 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           {onOpenSettings && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              role="menuitem"
-              onClick={runAndClose(onOpenSettings)}
-            >
+            <Button variant="ghost" size="sm" role="menuitem" onClick={runAndClose(onOpenSettings)}>
               <Settings size={13} aria-hidden="true" />
               Project settings
             </Button>
@@ -246,7 +231,7 @@ function EditorOverflowMenuImpl({
             Workspace layout
           </span>
           <Button
-            appearance="subtle"
+            variant="ghost"
             size="sm"
             role="menuitem"
             onClick={runAndClose(() => applyLayout('authoring'))}
@@ -254,7 +239,7 @@ function EditorOverflowMenuImpl({
             Authoring (assets + inspector)
           </Button>
           <Button
-            appearance="subtle"
+            variant="ghost"
             size="sm"
             role="menuitem"
             onClick={runAndClose(() => applyLayout('canvas'))}
@@ -262,7 +247,7 @@ function EditorOverflowMenuImpl({
             Canvas (maximize the map)
           </Button>
           <Button
-            appearance="subtle"
+            variant="ghost"
             size="sm"
             role="menuitem"
             onClick={runAndClose(() => applyLayout('debug'))}
@@ -270,7 +255,7 @@ function EditorOverflowMenuImpl({
             Debug (console)
           </Button>
           <Button
-            appearance="subtle"
+            variant="ghost"
             size="sm"
             role="menuitem"
             onClick={runAndClose(saveCurrentLayout)}
@@ -279,7 +264,7 @@ function EditorOverflowMenuImpl({
           </Button>
           {savedLayout && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(() => applyLayout('saved'))}
@@ -289,7 +274,7 @@ function EditorOverflowMenuImpl({
           )}
           {savedLayout && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               role="menuitem"
               onClick={runAndClose(clearSavedLayout)}
@@ -298,7 +283,7 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           <Button
-            appearance="subtle"
+            variant="ghost"
             size="sm"
             role="menuitem"
             onClick={() => {
@@ -312,12 +297,7 @@ function EditorOverflowMenuImpl({
             {uiSfxOn ? 'UI Sound Effects: On' : 'UI Sound Effects: Off'}
           </Button>
           {onToggleTheme && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              role="menuitem"
-              onClick={runAndClose(onToggleTheme)}
-            >
+            <Button variant="ghost" size="sm" role="menuitem" onClick={runAndClose(onToggleTheme)}>
               {theme === 'light' ? (
                 <Moon size={13} aria-hidden="true" />
               ) : (

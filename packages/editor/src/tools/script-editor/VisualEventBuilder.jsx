@@ -491,7 +491,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
           {VISUAL_EVENT_TEMPLATES.map(tpl => (
             <Button
               key={tpl.id}
-              appearance="subtle"
+              variant="ghost"
               size="xs"
               onClick={() => addTemplateRule(tpl)}
               title={`Insert ${tpl.label} template`}
@@ -499,7 +499,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
               + {tpl.label}
             </Button>
           ))}
-          <Button appearance="primary" size="sm" onClick={addRule}>
+          <Button variant="primary" size="sm" onClick={addRule}>
             + Add Rule
           </Button>
         </div>
@@ -511,7 +511,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
             This script is hand-written PixoScript. Adding a visual rule will replace it with a
             compiled event sheet (undoable via Ctrl+Z).
           </span>
-          <Button appearance="subtle" size="xs" onClick={addRule}>
+          <Button variant="ghost" size="xs" onClick={addRule}>
             Initialize Visual Sheet
           </Button>
         </div>
@@ -574,7 +574,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                 onChange={next => updateAction(ruleIdx, branch, actIdx, next)}
               />
               <Button
-                appearance="ghost"
+                variant="ghost"
                 size="xs"
                 disabled={actIdx === 0}
                 onClick={() => moveAction(ruleIdx, branch, actIdx, -1)}
@@ -583,7 +583,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                 ↑
               </Button>
               <Button
-                appearance="ghost"
+                variant="ghost"
                 size="xs"
                 disabled={actIdx === list.length - 1}
                 onClick={() => moveAction(ruleIdx, branch, actIdx, 1)}
@@ -592,7 +592,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                 ↓
               </Button>
               <Button
-                appearance="ghost"
+                variant="ghost"
                 size="xs"
                 onClick={() => duplicateAction(ruleIdx, branch, actIdx)}
                 title="Duplicate action"
@@ -600,7 +600,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                 ⧉
               </Button>
               <Button
-                appearance="ghost"
+                variant="ghost"
                 size="xs"
                 onClick={() => removeAction(ruleIdx, branch, actIdx)}
                 title="Remove action"
@@ -622,7 +622,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                 value={rule.name ?? ''}
                 onChange={e => updateRule(ruleIdx, { name: e.target.value })}
               />
-              <Button appearance="ghost" size="xs" onClick={() => removeRule(ruleIdx)}>
+              <Button variant="ghost" size="xs" onClick={() => removeRule(ruleIdx)}>
                 Remove
               </Button>
             </div>
@@ -680,7 +680,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
             <div className="ps-visual-events__section">
               <div className="ps-visual-events__section-label">
                 <span>Then (Actions)</span>
-                <Button appearance="subtle" size="xs" onClick={() => addAction(ruleIdx, 'actions')}>
+                <Button variant="ghost" size="xs" onClick={() => addAction(ruleIdx, 'actions')}>
                   + Action
                 </Button>
               </div>
@@ -692,7 +692,7 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
                 <div className="ps-visual-events__section-label">
                   <span>Else (Optional)</span>
                   <Button
-                    appearance="subtle"
+                    variant="ghost"
                     size="xs"
                     onClick={() => addAction(ruleIdx, 'elseActions')}
                   >

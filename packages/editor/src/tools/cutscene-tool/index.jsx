@@ -791,17 +791,17 @@ function CutsceneTool({
 
             <div className="cutscene-tool__footer">
               <Button
-                appearance="primary"
+                variant="primary"
                 size="sm"
                 className="cutscene-tool__save-btn"
                 onClick={handleSave}
               >
                 Save
               </Button>
-              <Button appearance="default" size="sm" onClick={undo} disabled={!canUndo}>
+              <Button variant="secondary" size="sm" onClick={undo} disabled={!canUndo}>
                 Undo
               </Button>
-              <Button appearance="default" size="sm" onClick={redo} disabled={!canRedo}>
+              <Button variant="secondary" size="sm" onClick={redo} disabled={!canRedo}>
                 Redo
               </Button>
             </div>

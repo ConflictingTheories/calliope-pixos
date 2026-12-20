@@ -184,10 +184,10 @@ export function MapEntityInspector(propOverrides = {}) {
             : {item.id || item.type}
           </span>
           <div className="ps-row-tight">
-            <Button size="sm" appearance="ghost" onClick={duplicateEntity} title="Duplicate entity">
+            <Button size="sm" variant="ghost" onClick={duplicateEntity} title="Duplicate entity">
               Duplicate
             </Button>
-            <Button size="sm" appearance="primary" color="red" onClick={() => removeFn(idx)}>
+            <Button size="sm" variant="danger" onClick={() => removeFn(idx)}>
               Remove
             </Button>
           </div>
@@ -324,7 +324,7 @@ export function MapEntityInspector(propOverrides = {}) {
                         {onOpenAsset && (item.characterId || defaultAvatarId) && (
                           <Button
                             size="sm"
-                            appearance="ghost"
+                            variant="ghost"
                             title={`Open characters/${item.characterId || defaultAvatarId}.json`}
                             onClick={() =>
                               onOpenAsset(`characters/${item.characterId || defaultAvatarId}.json`)
@@ -418,7 +418,7 @@ export function MapEntityInspector(propOverrides = {}) {
                       {onOpenAsset && item.type && (
                         <Button
                           size="sm"
-                          appearance="ghost"
+                          variant="ghost"
                           title={`Open ${openPath}`}
                           onClick={() => onOpenAsset(openPath)}
                         >
@@ -695,42 +695,22 @@ export function MapEntityInspector(propOverrides = {}) {
               ))}
             </div>
             <div className="map-editor__row map-editor__row--wrap-xs">
-              <Button
-                size="xs"
-                appearance="ghost"
-                onClick={() => nudgePos(-1, 0)}
-                title="Nudge West"
-              >
+              <Button size="xs" variant="ghost" onClick={() => nudgePos(-1, 0)} title="Nudge West">
                 ←
               </Button>
-              <Button
-                size="xs"
-                appearance="ghost"
-                onClick={() => nudgePos(1, 0)}
-                title="Nudge East"
-              >
+              <Button size="xs" variant="ghost" onClick={() => nudgePos(1, 0)} title="Nudge East">
                 →
               </Button>
-              <Button
-                size="xs"
-                appearance="ghost"
-                onClick={() => nudgePos(0, -1)}
-                title="Nudge North"
-              >
+              <Button size="xs" variant="ghost" onClick={() => nudgePos(0, -1)} title="Nudge North">
                 ↑
               </Button>
-              <Button
-                size="xs"
-                appearance="ghost"
-                onClick={() => nudgePos(0, 1)}
-                title="Nudge South"
-              >
+              <Button size="xs" variant="ghost" onClick={() => nudgePos(0, 1)} title="Nudge South">
                 ↓
               </Button>
               {selectedCell && (selectedCell.x !== pos[0] || selectedCell.y !== pos[1]) && (
                 <Button
                   size="xs"
-                  appearance="subtle"
+                  variant="ghost"
                   onClick={() =>
                     updateFn(idx, {
                       pos: [
@@ -807,7 +787,7 @@ export function MapEntityInspector(propOverrides = {}) {
                   {onOpenAsset && targetMap && (
                     <Button
                       size="sm"
-                      appearance="ghost"
+                      variant="ghost"
                       title={`Open maps/${targetMap}/map.json`}
                       onClick={() => onOpenAsset(`maps/${targetMap}/map.json`)}
                     >

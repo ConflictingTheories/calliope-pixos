@@ -295,14 +295,14 @@ export function MapLayerInspector(propOverrides = {}) {
               <div className="map-tiles-panel__actions">
                 <Button
                   size="sm"
-                  appearance="default"
+                  variant="secondary"
                   onClick={() => resizeMap(newMapWidth, newMapHeight)}
                 >
                   Apply Size
                 </Button>
                 <Button
                   size="sm"
-                  appearance="ghost"
+                  variant="ghost"
                   onClick={async () => {
                     if (await confirm('Clear every tile on this map?')) clearMap();
                   }}
@@ -339,7 +339,7 @@ export function MapLayerInspector(propOverrides = {}) {
             {editorMode === 'sprites' && (
               <Button
                 size="sm"
-                appearance="primary"
+                variant="primary"
                 onClick={async () => {
                   const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
                   const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
@@ -628,7 +628,7 @@ export function MapLayerInspector(propOverrides = {}) {
             {onNewPortal && (
               <Button
                 size="sm"
-                appearance="primary"
+                variant="primary"
                 onClick={() => {
                   const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
                   const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
@@ -780,7 +780,7 @@ export function MapLayerInspector(propOverrides = {}) {
                         {onOpenAsset && (
                           <Button
                             size="xs"
-                            appearance="ghost"
+                            variant="ghost"
                             title={`Open maps/${fromMap}/map.json`}
                             onClick={() => onOpenAsset(`maps/${fromMap}/map.json`)}
                           >
@@ -925,7 +925,7 @@ export function MapLayerInspector(propOverrides = {}) {
             <span>Lights ({lights.length})</span>
             <Button
               size="sm"
-              appearance="primary"
+              variant="primary"
               onClick={() => {
                 const cx = Math.floor((cells[0]?.length || 0) / 2);
                 const cy = Math.floor(cells.length / 2);
@@ -1063,7 +1063,7 @@ export function MapLayerInspector(propOverrides = {}) {
                 {onOpenAsset && map?.tileset && (
                   <Button
                     size="sm"
-                    appearance="ghost"
+                    variant="ghost"
                     title={`Open tilesets/${map.tileset}/tileset.json`}
                     onClick={() => onOpenAsset(`tilesets/${map.tileset}/tileset.json`)}
                   >
@@ -1140,7 +1140,7 @@ export function MapLayerInspector(propOverrides = {}) {
                 {onOpenAsset && map?.audioSrc && (
                   <Button
                     size="sm"
-                    appearance="ghost"
+                    variant="ghost"
                     title={`Open ${map.audioSrc}`}
                     onClick={() => onOpenAsset(map.audioSrc)}
                   >
@@ -1189,7 +1189,7 @@ export function MapLayerInspector(propOverrides = {}) {
                 {onOpenAsset && map?.ambientSound && (
                   <Button
                     size="sm"
-                    appearance="ghost"
+                    variant="ghost"
                     title={`Open ${map.ambientSound}`}
                     onClick={() => onOpenAsset(map.ambientSound)}
                   >

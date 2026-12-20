@@ -74,7 +74,7 @@ export default function FirstTimeWizard({
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
             {onCreateBlank && (
               <Button
-                appearance="primary"
+                variant="primary"
                 size="sm"
                 onClick={() => {
                   onClose();
@@ -86,7 +86,7 @@ export default function FirstTimeWizard({
             )}
             {onTryDemo && (
               <Button
-                appearance="default"
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   onClose();
@@ -98,7 +98,7 @@ export default function FirstTimeWizard({
             )}
             {onOpenPackage && (
               <Button
-                appearance="ghost"
+                variant="ghost"
                 size="sm"
                 onClick={() => {
                   onClose();
@@ -163,7 +163,7 @@ export default function FirstTimeWizard({
           {onOpenShortcuts && (
             <div style={{ marginTop: '10px' }}>
               <Button
-                appearance="default"
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   onClose();
@@ -244,25 +244,20 @@ export default function FirstTimeWizard({
         ))}
       </div>
       <div className="onboarding-actions">
-        <Button
-          appearance="ghost"
-          className="onboarding-skip"
-          onClick={onClose}
-          data-onboarding-close
-        >
+        <Button variant="ghost" className="onboarding-skip" onClick={onClose} data-onboarding-close>
           Skip guide
         </Button>
         {step > 0 && (
-          <Button appearance="ghost" onClick={() => setStep(step - 1)}>
+          <Button variant="ghost" onClick={() => setStep(step - 1)}>
             Back
           </Button>
         )}
         {step < steps.length - 1 ? (
-          <Button appearance="primary" onClick={() => setStep(step + 1)}>
+          <Button variant="primary" onClick={() => setStep(step + 1)}>
             Next
           </Button>
         ) : (
-          <Button appearance="primary" onClick={onClose}>
+          <Button variant="primary" onClick={onClose}>
             Finish
           </Button>
         )}

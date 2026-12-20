@@ -22,7 +22,7 @@ export function MapEmittersSection({ map, setMap, cells, heights, selectedCell, 
         <span>Particle Emitters ({emitters.length})</span>
         <Button
           size="sm"
-          appearance="ghost"
+          variant="ghost"
           onClick={() => {
             const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
             const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
@@ -82,7 +82,7 @@ export function MapEmittersSection({ map, setMap, cells, heights, selectedCell, 
                   {selectedCell && (
                     <Button
                       size="xs"
-                      appearance="ghost"
+                      variant="ghost"
                       title={`Move emitter to selected cell (${selectedCell.x}, ${selectedCell.y})`}
                       onClick={() => {
                         const cz = (heights[selectedCell.y]?.[selectedCell.x] ?? 0) + 1;
@@ -114,8 +114,7 @@ export function MapEmittersSection({ map, setMap, cells, heights, selectedCell, 
                   />
                   <Button
                     size="sm"
-                    appearance="primary"
-                    color="red"
+                    variant="danger"
                     onClick={() => {
                       const next = emitters.filter((_, i) => i !== idx);
                       setMap(prev => ({ ...(prev || {}), emitters: next }));

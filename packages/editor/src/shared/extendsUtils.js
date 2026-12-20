@@ -121,14 +121,19 @@ async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getDa
  */
 export async function resolveExtends(config, loader, visited = new Set()) {
   if (!config || typeof config !== 'object') return config;
-  if (!config.extends || !Array.isArray(config.extends) || config.extends.length === 0) {
+  const extendsList = Array.isArray(config.extends)
+    ? config.extends.filter(Boolean)
+    : typeof config.extends === 'string' && config.extends.trim()
+      ? [config.extends.trim()]
+      : [];
+  if (extendsList.length === 0) {
     return config;
   }
 
   let baseResolved = {};
 
   // Load all extended configs first so child keys override extended bases
-  for (const extendPath of config.extends) {
+  for (const extendPath of extendsList) {
     if (visited.has(extendPath)) {
       console.warn(`[extends-utils] Skipping circular extends reference: ${extendPath}`);
       continue;
@@ -159,7 +164,12 @@ export async function resolveExtends(config, loader, visited = new Set()) {
  * @param {Function} getData - Function to get data from zip entry
  * @returns {Promise<Object>} Resolved tileset configuration
  */
-export async function loadTilesetWithExtends(zip, tilesetName, getData) {
+export async function loadTilesetWithExtends(zip, rawTilesetName, getData) {
+  const tilesetName = String(rawTilesetName || '')
+    .trim()
+    .replace(/^\/+|\/+$/g, '')
+    .replace(/^tilesets\//, '')
+    .replace(/\/tileset\.json$/i, '');
   debug('ExtendsUtils', ' Loading tileset:', tilesetName);
 
   // Find tileset.json file - try multiple path patterns
@@ -329,14 +339,38 @@ export async function loadTilesetWithExtends(zip, tilesetName, getData) {
     return JSON.parse(await getData(extendEntry, true));
   };
 
+  const rootExtends = Array.isArray(tilesetJson.extends)
+    ? tilesetJson.extends.filter(Boolean)
+    : typeof tilesetJson.extends === 'string' && tilesetJson.extends.trim()
+      ? [tilesetJson.extends.trim()]
+      : [];
   const resolvedTileset = await resolveExtends(tilesetJson, loader);
+
+  // Inherit sibling tiles.json & geometry.json from tileset-level extends parents
+  let parentTiles = {};
+  let parentGeometry = {};
+  for (const parentName of rootExtends) {
+    const [pt, pg] = await Promise.all([
+      loadTilesetComponentWithExtends(zip, parentName, 'tiles.json', getData).catch(() => null),
+      loadTilesetComponentWithExtends(zip, parentName, 'geometry.json', getData).catch(() => null),
+    ]);
+    if (pt) parentTiles = mergeDeep(parentTiles, pt);
+    if (pg) parentGeometry = mergeDeep(parentGeometry, pg);
+  }
+
   const [tiles, geometry] = await Promise.all([
     loadTilesetComponentWithExtends(zip, tilesetName, 'tiles.json', getData),
     loadTilesetComponentWithExtends(zip, tilesetName, 'geometry.json', getData),
   ]);
 
-  if (tiles) resolvedTileset.tiles = mergeDeep(tiles, resolvedTileset.tiles || {});
-  if (geometry) resolvedTileset.geometry = mergeDeep(geometry, resolvedTileset.geometry || {});
+  // Local tiles.json / geometry.json MUST take precedence over inherited or inline tileset.json keys
+  const mergedTiles = mergeDeep(mergeDeep(parentTiles, resolvedTileset.tiles || {}), tiles || {});
+  const mergedGeometry = mergeDeep(
+    mergeDeep(parentGeometry, resolvedTileset.geometry || {}),
+    geometry || {}
+  );
+  if (Object.keys(mergedTiles).length > 0 || tiles) resolvedTileset.tiles = mergedTiles;
+  if (Object.keys(mergedGeometry).length > 0 || geometry) resolvedTileset.geometry = mergedGeometry;
 
   return resolvedTileset;
 }

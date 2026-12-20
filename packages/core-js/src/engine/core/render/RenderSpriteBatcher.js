@@ -136,7 +136,11 @@ export function drawSpriteBatchForRenderManager(rm, batch, texture = null) {
   gl.depthMask(true);
   gl.drawArraysInstanced(gl.TRIANGLES, 0, vertexCount, batch.instanceCount);
 
-  if (program.uSilhouettePass) {
+  const shouldDrawSilhouette =
+    Boolean(program.uSilhouettePass) &&
+    rm.enableSpriteSilhouette !== false &&
+    batch.enableSilhouette !== false;
+  if (shouldDrawSilhouette) {
     gl.uniform1f(program.uSilhouettePass, 1.0);
     gl.depthFunc(gl.GREATER);
     gl.depthMask(false);

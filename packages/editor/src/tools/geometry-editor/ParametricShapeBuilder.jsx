@@ -23,7 +23,7 @@ export function ParametricShapeBuilder({ onApply }) {
         <span className="geo-editor__bar-label">Visual Block / Slope Builder</span>
         <Button
           size="xs"
-          appearance="primary"
+          variant="primary"
           onClick={() =>
             onApply(buildParametricShape({ mode, widthX, depthY, heightZ, baseZ, steps }))
           }

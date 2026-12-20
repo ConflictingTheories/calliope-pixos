@@ -62,14 +62,14 @@ export default function TileListSidebar({
             className="ps-flex-1"
             onKeyDown={e => e.key === 'Enter' && onAddTile()}
           />
-          <Button appearance="primary" size="xs" onClick={onAddTile}>
+          <Button variant="primary" size="xs" onClick={onAddTile}>
             +
           </Button>
         </div>
         {missingAtlasCount > 0 && (
           <Button
             size="xs"
-            appearance="subtle"
+            variant="ghost"
             block
             onClick={onGenerateFromAtlas}
             className="tile-editor__gen-btn"
@@ -151,8 +151,7 @@ export default function TileListSidebar({
                   </Button>
                   <Button
                     size="xs"
-                    appearance="primary"
-                    color="red"
+                    variant="danger"
                     onClick={e => {
                       e.stopPropagation();
                       onDeleteTile(name);
@@ -192,7 +191,7 @@ export default function TileListSidebar({
             <Redo2 size={12} aria-hidden="true" /> Redo
           </Button>
         </div>
-        <Button appearance="primary" block onClick={onSave}>
+        <Button variant="primary" block onClick={onSave}>
           <Save size={13} aria-hidden="true" /> Save Tiles
         </Button>
       </div>

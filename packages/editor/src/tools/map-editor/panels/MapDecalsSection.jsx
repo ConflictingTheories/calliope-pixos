@@ -55,7 +55,7 @@ export function MapDecalsSection({ map, setMap, cells, heights, selectedCell, se
     <div className="map-editor__divider">
       <div className="map-editor__section-title">
         <span>Ground Decals ({decals.length})</span>
-        <Button size="sm" appearance="ghost" onClick={addDecal}>
+        <Button size="sm" variant="ghost" onClick={addDecal}>
           + Add
         </Button>
       </div>
@@ -108,7 +108,7 @@ export function MapDecalsSection({ map, setMap, cells, heights, selectedCell, se
                   {selectedCell && (
                     <Button
                       size="xs"
-                      appearance="ghost"
+                      variant="ghost"
                       title={`Snap decal to cell (${selectedCell.x}, ${selectedCell.y})`}
                       onClick={() => {
                         const cz = heights[selectedCell.y]?.[selectedCell.x] ?? 0;
@@ -185,12 +185,7 @@ export function MapDecalsSection({ map, setMap, cells, heights, selectedCell, se
                     />
                     Unlit
                   </label>
-                  <Button
-                    size="sm"
-                    appearance="primary"
-                    color="red"
-                    onClick={() => removeDecal(idx)}
-                  >
+                  <Button size="sm" variant="danger" onClick={() => removeDecal(idx)}>
                     ×
                   </Button>
                 </div>

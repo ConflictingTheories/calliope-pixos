@@ -379,12 +379,12 @@ export default function GeometryEditor3D({
             siblingLinks={siblingLinks}
             onOpenSibling={onOpenSibling}
           />
-          <Button size="xs" appearance="ghost" disabled={historyIndex <= 0} onClick={undo}>
+          <Button size="xs" variant="ghost" disabled={historyIndex <= 0} onClick={undo}>
             Undo
           </Button>
           <Button
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             disabled={historyIndex >= history.length - 1}
             onClick={redo}
           >
@@ -394,7 +394,7 @@ export default function GeometryEditor3D({
             {dirty ? '● Unsaved' : '✓ Saved'}
           </span>
           <Button
-            appearance="primary"
+            variant="primary"
             size="sm"
             disabled={!names.length || !!error}
             onClick={handleSave}
@@ -420,7 +420,7 @@ export default function GeometryEditor3D({
               placeholder="NEW_SHAPE"
               onKeyDown={e => e.key === 'Enter' && addShape()}
             />
-            <Button size="xs" appearance="primary" onClick={() => addShape()}>
+            <Button size="xs" variant="primary" onClick={() => addShape()}>
               +
             </Button>
           </div>
@@ -429,7 +429,7 @@ export default function GeometryEditor3D({
             <span className="geo-editor__bar-label">Primitives</span>
             <div className="geo-editor__presets">
               {PRIMITIVE_PRESET_KEYS.map(key => (
-                <Button key={key} size="xs" appearance="ghost" onClick={() => addShape(key)}>
+                <Button key={key} size="xs" variant="ghost" onClick={() => addShape(key)}>
                   + {SHAPE_PRESETS[key].label}
                 </Button>
               ))}
@@ -440,7 +440,7 @@ export default function GeometryEditor3D({
             <span className="geo-editor__bar-label">Multi-Level &amp; Architecture</span>
             <div className="geo-editor__presets">
               {ARCH_PRESET_KEYS.map(key => (
-                <Button key={key} size="xs" appearance="ghost" onClick={() => addShape(key)}>
+                <Button key={key} size="xs" variant="ghost" onClick={() => addShape(key)}>
                   + {SHAPE_PRESETS[key].label}
                 </Button>
               ))}
@@ -499,28 +499,28 @@ export default function GeometryEditor3D({
                   <span className="geo-editor__bar-label">Transform</span>
                   <Button
                     size="xs"
-                    appearance="default"
+                    variant="secondary"
                     onClick={() => transformShape('rot90')}
                     title="Rotate 90° clockwise around Z axis"
                   >
                     Rotate 90° Z
                   </Button>
-                  <Button size="xs" appearance="default" onClick={() => transformShape('mirrorX')}>
+                  <Button size="xs" variant="secondary" onClick={() => transformShape('mirrorX')}>
                     Mirror X
                   </Button>
-                  <Button size="xs" appearance="default" onClick={() => transformShape('mirrorY')}>
+                  <Button size="xs" variant="secondary" onClick={() => transformShape('mirrorY')}>
                     Mirror Y
                   </Button>
-                  <Button size="xs" appearance="ghost" onClick={() => transformShape('flip')}>
+                  <Button size="xs" variant="ghost" onClick={() => transformShape('flip')}>
                     Flip winding
                   </Button>
-                  <Button size="xs" appearance="ghost" onClick={() => transformShape('scaleZHalf')}>
+                  <Button size="xs" variant="ghost" onClick={() => transformShape('scaleZHalf')}>
                     Z ×0.5
                   </Button>
-                  <Button size="xs" appearance="ghost" onClick={() => transformShape('shiftZUp')}>
+                  <Button size="xs" variant="ghost" onClick={() => transformShape('shiftZUp')}>
                     Z +0.25
                   </Button>
-                  <Button size="xs" appearance="ghost" onClick={() => transformShape('shiftZDown')}>
+                  <Button size="xs" variant="ghost" onClick={() => transformShape('shiftZDown')}>
                     Z -0.25
                   </Button>
                 </div>
@@ -537,7 +537,7 @@ export default function GeometryEditor3D({
                     />
                     <Button
                       size="xs"
-                      appearance="subtle"
+                      variant="ghost"
                       disabled={
                         !renameDraft.trim() ||
                         renameDraft.trim().toUpperCase().replace(/\s+/g, '_') === selectedName
@@ -550,7 +550,7 @@ export default function GeometryEditor3D({
                   <div className="geo-editor__row-actions">
                     <Button
                       size="sm"
-                      appearance="subtle"
+                      variant="ghost"
                       aria-label="Duplicate shape"
                       onClick={duplicateShape}
                     >
@@ -558,8 +558,7 @@ export default function GeometryEditor3D({
                     </Button>
                     <Button
                       size="sm"
-                      appearance="primary"
-                      color="red"
+                      variant="danger"
                       aria-label={`Remove ${selectedName}`}
                       onClick={() => {
                         const next = { ...geometry };
@@ -640,7 +639,7 @@ export default function GeometryEditor3D({
                     </span>
                     <Button
                       size="xs"
-                      appearance="default"
+                      variant="secondary"
                       onClick={() => {
                         const derived = deriveWalkPolyFromVertices(shape.vertices || []);
                         if (derived.length > 0) updateShape({ ...shape, walkPoly: derived });
@@ -651,7 +650,7 @@ export default function GeometryEditor3D({
                     </Button>
                     <Button
                       size="xs"
-                      appearance="ghost"
+                      variant="ghost"
                       onClick={() =>
                         updateShape({
                           ...shape,
@@ -675,7 +674,7 @@ export default function GeometryEditor3D({
                     {shape.walkPoly && (
                       <Button
                         size="xs"
-                        appearance="ghost"
+                        variant="ghost"
                         onClick={() => {
                           const next = { ...shape };
                           delete next.walkPoly;
@@ -740,23 +739,19 @@ export default function GeometryEditor3D({
                     <div className="geo-editor__transform-bar">
                       <Button
                         size="xs"
-                        appearance="default"
+                        variant="secondary"
                         onClick={() => projectUVs('box')}
                         title="Auto-project box UVs based on each triangle normal"
                       >
                         Auto Box UV
                       </Button>
-                      <Button
-                        size="xs"
-                        appearance="default"
-                        onClick={() => projectUVs('planarTop')}
-                      >
+                      <Button size="xs" variant="secondary" onClick={() => projectUVs('planarTop')}>
                         Planar Top
                       </Button>
-                      <Button size="xs" appearance="ghost" onClick={() => projectUVs('rot90')}>
+                      <Button size="xs" variant="ghost" onClick={() => projectUVs('rot90')}>
                         Rotate 90°
                       </Button>
-                      <Button size="xs" appearance="ghost" onClick={() => projectUVs('flipU')}>
+                      <Button size="xs" variant="ghost" onClick={() => projectUVs('flipU')}>
                         Flip U
                       </Button>
                     </div>
@@ -858,7 +853,7 @@ export default function GeometryEditor3D({
                           ))}
                           <div className="geo-editor__tri-actions">
                             <Button
-                              appearance="subtle"
+                              variant="ghost"
                               size="xs"
                               onClick={() => {
                                 const copy = structuredClone(triangle);
@@ -871,7 +866,7 @@ export default function GeometryEditor3D({
                               Duplicate triangle
                             </Button>
                             <Button
-                              appearance="danger"
+                              variant="danger"
                               size="xs"
                               onClick={() => {
                                 const nextVerts = shape.vertices.filter(

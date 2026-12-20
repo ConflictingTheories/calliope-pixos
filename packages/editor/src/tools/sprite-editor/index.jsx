@@ -808,7 +808,7 @@ export default function SpriteEditor({
         <div className="sprite-editor__header-actions">
           <Button
             size="sm"
-            appearance="ghost"
+            variant="ghost"
             onClick={undo}
             disabled={historyIndex <= 0}
             aria-label="Undo"
@@ -818,7 +818,7 @@ export default function SpriteEditor({
           </Button>
           <Button
             size="sm"
-            appearance="ghost"
+            variant="ghost"
             onClick={redo}
             disabled={historyIndex >= historyLength - 1}
             aria-label="Redo"
@@ -829,7 +829,7 @@ export default function SpriteEditor({
           <span className={`sprite-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
             {dirty ? '● Unsaved' : '✓ Saved'}
           </span>
-          <Button appearance="primary" size="sm" onClick={handleSave} disabled={!dirty}>
+          <Button variant="primary" size="sm" onClick={handleSave} disabled={!dirty}>
             Save sprite
           </Button>
         </div>
@@ -878,7 +878,7 @@ export default function SpriteEditor({
               <div className="sprite-editor__zoom" role="group" aria-label="Zoom">
                 <Button
                   size="sm"
-                  appearance="ghost"
+                  variant="ghost"
                   onClick={() => setCamera(c => ({ ...c, zoom: Math.max(0.5, c.zoom - 0.5) }))}
                   aria-label="Zoom out"
                 >
@@ -887,13 +887,13 @@ export default function SpriteEditor({
                 <span className="sprite-editor__zoom-level">{camera.zoom.toFixed(1)}×</span>
                 <Button
                   size="sm"
-                  appearance="ghost"
+                  variant="ghost"
                   onClick={() => setCamera(c => ({ ...c, zoom: Math.min(12, c.zoom + 0.5) }))}
                   aria-label="Zoom in"
                 >
                   +
                 </Button>
-                <Button size="sm" appearance="ghost" onClick={fitCamera}>
+                <Button size="sm" variant="ghost" onClick={fitCamera}>
                   Fit
                 </Button>
               </div>
@@ -1012,8 +1012,7 @@ export default function SpriteEditor({
                       </Button>
                       <Button
                         size="sm"
-                        appearance="primary"
-                        color="red"
+                        variant="danger"
                         onClick={removeFrame}
                         disabled={frameList.length <= 1}
                       >
@@ -1144,7 +1143,7 @@ export default function SpriteEditor({
             <div className="sprite-editor__transport">
               <Button
                 size="sm"
-                appearance="ghost"
+                variant="ghost"
                 onClick={() => {
                   setIsPlaying(false);
                   setSelectedFrame(
@@ -1155,7 +1154,7 @@ export default function SpriteEditor({
               >
                 <ChevronLeft size={13} aria-hidden="true" />
               </Button>
-              <Button size="sm" appearance={isPlaying ? 'primary' : 'default'} onClick={togglePlay}>
+              <Button size="sm" variant={isPlaying ? 'primary' : 'secondary'} onClick={togglePlay}>
                 {isPlaying ? (
                   <>
                     <Pause size={12} aria-hidden="true" /> Pause
@@ -1168,7 +1167,7 @@ export default function SpriteEditor({
               </Button>
               <Button
                 size="sm"
-                appearance="ghost"
+                variant="ghost"
                 onClick={() => {
                   setIsPlaying(false);
                   setSelectedFrame(f => (f + 1) % Math.max(1, animOrder.length));

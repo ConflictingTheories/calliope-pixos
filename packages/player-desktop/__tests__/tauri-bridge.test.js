@@ -13,9 +13,8 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkgRoot = path.resolve(__dirname, '..');
 
-describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
-  it('exposes 100% method parity with Electron preload.cjs window.pixosDesktop', () => {
-    const preloadSrc = fs.readFileSync(path.join(pkgRoot, 'preload.cjs'), 'utf8');
+describe('Tauri v2 Desktop Bridge & Scaffold', () => {
+  it('exposes the full canonical window.pixosDesktop IPC contract', () => {
     const bridge = createTauriDesktopBridge({
       invoke: vi.fn(async () => null),
       listen: vi.fn(async () => () => {}),
@@ -30,6 +29,7 @@ describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
       'openConsoleWindow',
       'openProjectDialog',
       'saveProjectFile',
+      'exportExecutable',
       'onLoadGame',
       'onLoadAvatar',
       'readLocalFile',
@@ -50,7 +50,6 @@ describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
     ];
 
     for (const key of expectedMethods) {
-      expect(preloadSrc).toContain(key);
       expect(bridge).toHaveProperty(key);
     }
     expect(bridge.runtime).toBe('tauri-v2');

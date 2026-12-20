@@ -60,7 +60,7 @@ export function ProceduralZonePanel({ width, height, onGenerate, confirm }) {
             />
             <Button
               size="xs"
-              appearance="ghost"
+              variant="ghost"
               onClick={() => setSeed(String(Math.floor(Math.random() * 90000 + 1000)))}
             >
               Roll
@@ -95,7 +95,7 @@ export function ProceduralZonePanel({ width, height, onGenerate, confirm }) {
 
         <Button
           size="sm"
-          appearance="primary"
+          variant="primary"
           onClick={async () => {
             if (
               await confirm(

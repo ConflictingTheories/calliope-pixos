@@ -291,7 +291,7 @@ export default function ConsolePanel({
             disabled={isRunning}
           />
           <Button
-            appearance="primary"
+            variant="primary"
             size="sm"
             className="console-run-btn"
             onClick={executeCommand}

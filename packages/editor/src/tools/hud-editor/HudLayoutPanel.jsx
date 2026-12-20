@@ -440,7 +440,7 @@ export default function HudLayoutPanel({
                   {onPreviewZoneTheme && (
                     <Button
                       size="xs"
-                      appearance="subtle"
+                      variant="ghost"
                       onClick={() => onPreviewZoneTheme(strVal || null, zId)}
                     >
                       Preview
@@ -458,7 +458,7 @@ export default function HudLayoutPanel({
             value={newZoneId}
             onChange={e => setNewZoneId(e.target.value)}
           />
-          <Button size="sm" appearance="subtle" onClick={addCustomZone}>
+          <Button size="sm" variant="ghost" onClick={addCustomZone}>
             + Add Zone
           </Button>
         </div>

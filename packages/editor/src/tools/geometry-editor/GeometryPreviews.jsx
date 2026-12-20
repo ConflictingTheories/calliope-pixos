@@ -282,7 +282,7 @@ export function GeometryPreview({
           <Button
             key={cam.id}
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             onClick={() => {
               setAngleY(cam.angleY);
               setAngleX(cam.angleX);
@@ -294,7 +294,7 @@ export function GeometryPreview({
         ))}
         <Button
           size="xs"
-          appearance="subtle"
+          variant="ghost"
           onClick={() => {
             setAngleY(0.72);
             setAngleX(0.55);
@@ -306,7 +306,7 @@ export function GeometryPreview({
         {Array.isArray(shape?.walkPoly) && shape.walkPoly.length > 0 && (
           <Button
             size="xs"
-            appearance={showWalkPoly ? 'primary' : 'ghost'}
+            variant={showWalkPoly ? 'primary' : 'ghost'}
             onClick={() => setShowWalkPoly(v => !v)}
             title="Toggle walkable height polygon (walkPoly) overlay"
           >
@@ -332,7 +332,7 @@ export function GeometryPreview({
             </select>
             <Button
               size="xs"
-              appearance={showTextured ? 'primary' : 'ghost'}
+              variant={showTextured ? 'primary' : 'ghost'}
               onClick={() => setShowTextured(v => !v)}
             >
               {showTextured ? 'Textured' : 'Wireframe'}

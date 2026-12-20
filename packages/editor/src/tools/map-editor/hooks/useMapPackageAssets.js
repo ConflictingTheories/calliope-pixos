@@ -106,20 +106,25 @@ export function useMapPackageAssets({
   const [availableAudio, setAvailableAudio] = useState([]);
   const [availableModes, setAvailableModes] = useState([]);
   const [portalsByMap, setPortalsByMap] = useState({});
+  const [packageVersion, setPackageVersion] = useState(0);
+  const activeZipRef = useRef(zip);
+  activeZipRef.current = zip || activeZipRef.current;
 
   const onDefaultObjectTypeRef = useRef(onDefaultObjectType);
   onDefaultObjectTypeRef.current = onDefaultObjectType;
 
   const reloadActiveTileset = useCallback(
-    async targetTilesetName => {
+    async (targetTilesetName, zipOverride = null) => {
+      const liveZip = zipOverride || activeZipRef.current || zip;
       const tsName = targetTilesetName || map?.tileset || propTileset?.name;
-      if (!zip || !tsName) return;
+      if (!liveZip || !tsName) return;
       try {
-        const resolved = await loadTilesetWithExtends(zip, tsName, readZipEntryData);
+        const resolved = await loadTilesetWithExtends(liveZip, tsName, readZipEntryData);
         if (!resolved) return;
-        setLiveTileset(resolved);
-        setLiveGeometry(resolved.geometry || {});
-        setLiveTiles(resolved.tiles || {});
+        // Emit fresh object references so React memos (tileOptions) and WebGL terrain VBO caches invalidate immediately
+        setLiveTileset({ ...resolved });
+        setLiveGeometry({ ...(resolved.geometry || {}) });
+        setLiveTiles({ ...(resolved.tiles || {}) });
 
         if (resolved.src) {
           const allEntries = [];
@@ -135,7 +140,7 @@ export function useMapPackageAssets({
                 });
             }
           };
-          walk(zip.root || zip);
+          walk(liveZip.root || liveZip);
           const resolvedPath = resolveAssetPath(
             resolved.src,
             allEntries.map(e => e.path),
@@ -161,23 +166,38 @@ export function useMapPackageAssets({
     [zip, map?.tileset, propTileset?.name]
   );
 
-  // Hot-reload tiles, geometry, and tileset atlas whenever those files are saved
+  // Live cross-tool sync: hot-reload tileset/tiles/geometry AND re-discover package assets whenever any tool saves
   useEffect(() => {
     if (!zip) return undefined;
     const onPackageFileSaved = event => {
-      const savedPath = String(event?.detail?.path || '').toLowerCase();
-      if (!savedPath) return;
-      const isTilesetAsset =
-        savedPath.endsWith('/tiles.json') ||
-        savedPath === 'tiles.json' ||
-        savedPath.endsWith('/geometry.json') ||
-        savedPath === 'geometry.json' ||
-        savedPath.endsWith('/tileset.json') ||
-        savedPath === 'tileset.json' ||
-        (tileset?.src && savedPath.endsWith(String(tileset.src).toLowerCase().split('/').pop()));
+      const detail = event?.detail || {};
+      if (detail.zip) activeZipRef.current = detail.zip;
+      const rawPaths =
+        Array.isArray(detail.paths) && detail.paths.length > 0
+          ? detail.paths
+          : detail.path
+            ? [detail.path]
+            : [];
+      if (rawPaths.length === 0) return;
+
+      const lowerPaths = rawPaths.map(p => String(p || '').toLowerCase());
+      const atlasBase = tileset?.src ? String(tileset.src).toLowerCase().split('/').pop() : null;
+      const isTilesetAsset = lowerPaths.some(
+        savedPath =>
+          savedPath.endsWith('/tiles.json') ||
+          savedPath === 'tiles.json' ||
+          savedPath.endsWith('/geometry.json') ||
+          savedPath === 'geometry.json' ||
+          savedPath.endsWith('/tileset.json') ||
+          savedPath === 'tileset.json' ||
+          (atlasBase && savedPath.endsWith(atlasBase))
+      );
       if (isTilesetAsset) {
-        reloadActiveTileset();
+        reloadActiveTileset(null, detail.zip || activeZipRef.current);
       }
+
+      // Re-run package asset discovery (sprites, models, scripts, tilesets, audio, modes, portals)
+      setPackageVersion(v => v + 1);
     };
     document.addEventListener('px:package-file-saved', onPackageFileSaved);
     return () => document.removeEventListener('px:package-file-saved', onPackageFileSaved);
@@ -199,7 +219,8 @@ export function useMapPackageAssets({
 
   // Discover available sprite, 3D model (.obj/.gltf/.glb), object, and script files from package
   useEffect(() => {
-    if (!zip) return undefined;
+    const liveZip = activeZipRef.current || zip;
+    if (!liveZip) return undefined;
     let cancelled = false;
 
     const spriteTypes = new Set();
@@ -213,15 +234,15 @@ export function useMapPackageAssets({
     try {
       let entries = [];
       const entryMap = new Map();
-      if (typeof zip.entries === 'function') {
-        entries = Array.from(zip.entries());
+      if (typeof liveZip.entries === 'function') {
+        entries = Array.from(liveZip.entries());
         for (const e of entries) {
           if (!e.directory) {
             const p = String(e.fullName || e.name || '').replace(/^\/+/, '');
             if (p) entryMap.set(p, e);
           }
         }
-      } else if (zip.root) {
+      } else if (liveZip.root) {
         const buildList = (node, path = '', list = []) => {
           if (node.children) {
             node.children.forEach(child => {
@@ -236,7 +257,7 @@ export function useMapPackageAssets({
           }
           return list;
         };
-        entries = buildList(zip.root);
+        entries = buildList(liveZip.root);
       }
       zipEntryMapRef.current = entryMap;
       modelMeshCacheRef.current.clear();
@@ -297,7 +318,7 @@ export function useMapPackageAssets({
     return () => {
       cancelled = true;
     };
-  }, [zip, manifest?.modes]);
+  }, [zip, manifest?.modes, packageVersion]);
 
   // Load lightweight 3D preview meshes for placed .obj/.gltf/.glb objects
   useEffect(() => {
@@ -619,13 +640,14 @@ export function useMapPackageAssets({
 
   // Discover portals across all maps in manifest for seamless portal linking
   useEffect(() => {
-    if (!zip || !manifest?.maps?.length) return undefined;
+    const liveZip = activeZipRef.current || zip;
+    if (!liveZip || !manifest?.maps?.length) return undefined;
     let cancelled = false;
     (async () => {
       const result = {};
       for (const mapId of manifest.maps) {
         try {
-          const txt = await readZipTextSafe(zip, `maps/${mapId}/map.json`);
+          const txt = await readZipTextSafe(liveZip, `maps/${mapId}/map.json`);
           if (!txt) continue;
           const data = JSON.parse(txt);
           result[mapId] = (data.sprites || []).filter(isPortalSprite).map(s => ({
@@ -645,7 +667,7 @@ export function useMapPackageAssets({
     return () => {
       cancelled = true;
     };
-  }, [zip, manifest?.maps]);
+  }, [zip, manifest?.maps, packageVersion]);
 
   return {
     tileset,

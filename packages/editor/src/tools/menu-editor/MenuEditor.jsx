@@ -548,10 +548,10 @@ export default function MenuEditor({
         <p>Define title, pause, inventory and dialog menus. Each item maps to an engine action.</p>
       </div>
       <div className="ps-menu-editor__header-actions">
-        <Button size="sm" appearance="ghost" disabled={!canUndo} onClick={undo}>
+        <Button size="sm" variant="ghost" disabled={!canUndo} onClick={undo}>
           Undo
         </Button>
-        <Button size="sm" appearance="ghost" disabled={!canRedo} onClick={redo}>
+        <Button size="sm" variant="ghost" disabled={!canRedo} onClick={redo}>
           Redo
         </Button>
         <span
@@ -561,7 +561,7 @@ export default function MenuEditor({
           {hasUnsavedChanges ? '● Unsaved' : '✓ Saved'}
         </span>
         <Button
-          appearance="primary"
+          variant="primary"
           disabled={!hasUnsavedChanges}
           onClick={async () => {
             if (dirty) handleSave();
@@ -607,12 +607,12 @@ export default function MenuEditor({
                     <small>{menus[id].items.length} items</small>
                   </button>
                 ))}
-                <Button size="sm" appearance="ghost" onClick={() => addMenu()}>
+                <Button size="sm" variant="ghost" onClick={() => addMenu()}>
                   + Add menu
                 </Button>
                 <Button
                   size="xs"
-                  appearance="subtle"
+                  variant="ghost"
                   onClick={() =>
                     addMenu({
                       id: 'pause-menu',
@@ -628,7 +628,7 @@ export default function MenuEditor({
                 >
                   + Pause preset
                 </Button>
-                <Button size="xs" appearance="subtle" onClick={duplicateMenu}>
+                <Button size="xs" variant="ghost" onClick={duplicateMenu}>
                   Duplicate menu
                 </Button>
               </nav>
@@ -641,7 +641,7 @@ export default function MenuEditor({
                   <>
                     <div className="ps-menu-editor__toolbar">
                       <strong>Items</strong>
-                      <Button size="sm" appearance="primary" onClick={addItem}>
+                      <Button size="sm" variant="primary" onClick={addItem}>
                         + Add item
                       </Button>
                     </div>
@@ -666,7 +666,7 @@ export default function MenuEditor({
                           <div className="ps-menu-editor__item-actions">
                             <Button
                               size="xs"
-                              appearance="ghost"
+                              variant="ghost"
                               onClick={() => moveItem(index, -1)}
                               disabled={index === 0}
                               aria-label="Move up"
@@ -676,7 +676,7 @@ export default function MenuEditor({
                             </Button>
                             <Button
                               size="xs"
-                              appearance="ghost"
+                              variant="ghost"
                               onClick={() => moveItem(index, 1)}
                               disabled={index === menu.items.length - 1}
                               aria-label="Move down"
@@ -686,7 +686,7 @@ export default function MenuEditor({
                             </Button>
                             <Button
                               size="xs"
-                              appearance="ghost"
+                              variant="ghost"
                               onClick={() => duplicateItem(index)}
                               aria-label="Duplicate item"
                               title="Duplicate item"
@@ -695,8 +695,7 @@ export default function MenuEditor({
                             </Button>
                             <Button
                               size="xs"
-                              appearance="primary"
-                              color="red"
+                              variant="danger"
                               onClick={() => removeItem(index)}
                               aria-label="Remove item"
                               title="Remove item"
@@ -815,8 +814,7 @@ export default function MenuEditor({
                       />
                     </label>
                     <Button
-                      appearance="primary"
-                      color="red"
+                      variant="danger"
                       size="sm"
                       onClick={removeMenu}
                       disabled={menuIds.length <= 1}
@@ -832,13 +830,13 @@ export default function MenuEditor({
                       <strong>Manifest UI &amp; HUD Theme (manifest.json → theme)</strong>
                       <div className="ps-menu-editor__theme-actions">
                         {onOpenHudStudio && (
-                          <Button size="sm" appearance="subtle" onClick={onOpenHudStudio}>
+                          <Button size="sm" variant="ghost" onClick={onOpenHudStudio}>
                             Open Full HUD &amp; Layout Studio →
                           </Button>
                         )}
                         <Button
                           size="sm"
-                          appearance="subtle"
+                          variant="ghost"
                           onClick={() => {
                             setThemeDraft({ ...DEFAULT_UI_THEME });
                             setThemeDirty(true);
@@ -849,7 +847,7 @@ export default function MenuEditor({
                         {onSaveTheme && (
                           <Button
                             size="sm"
-                            appearance="primary"
+                            variant="primary"
                             disabled={!themeDirty}
                             onClick={async () => {
                               await onSaveTheme(stripThemePresetMeta(themeDraft));

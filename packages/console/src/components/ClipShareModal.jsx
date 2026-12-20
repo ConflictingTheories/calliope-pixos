@@ -196,13 +196,7 @@ export default function ClipShareModal({
       return;
     }
     const spec = ASPECT_OPTIONS.find(a => a.id === aspect) || ASPECT_OPTIONS[0];
-    const stage = document.createElement('canvas');
-    stage.width = spec.width;
-    stage.height = spec.height;
-    if (typeof stage.captureStream !== 'function') {
-      setStatusNote('Canvas captureStream() is unsupported in this browser.');
-      return;
-    }
+    const canCaptureSrc = typeof src.captureStream === 'function';
 
     if (clipUrl) {
       URL.revokeObjectURL(clipUrl);
@@ -212,7 +206,32 @@ export default function ClipShareModal({
     const mimeType = pickClipMime();
     setClipExt(mimeType.includes('mp4') ? 'mp4' : 'webm');
 
-    const stream = stage.captureStream(30);
+    // Capture directly from the live WebGL canvas stream so preserveDrawingBuffer=false
+    // never yields blank frames; when a cropped aspect is requested, pump via stage canvas.
+    let stream = null;
+    if (aspect === '16:9' && canCaptureSrc) {
+      stream = src.captureStream(30);
+    } else {
+      const stage = document.createElement('canvas');
+      stage.width = spec.width;
+      stage.height = spec.height;
+      if (typeof stage.captureStream !== 'function') {
+        if (canCaptureSrc) {
+          stream = src.captureStream(30);
+        } else {
+          setStatusNote('Canvas captureStream() is unsupported in this browser.');
+          return;
+        }
+      } else {
+        const pump = () => {
+          drawCroppedFrame(src, stage);
+          rafRef.current = requestAnimationFrame(pump);
+        };
+        pump();
+        stream = stage.captureStream(30);
+      }
+    }
+
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     recorder.ondataavailable = e => {
       if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
@@ -225,13 +244,7 @@ export default function ClipShareModal({
       onRecordingComplete?.();
     };
 
-    const pump = () => {
-      drawCroppedFrame(src, stage);
-      rafRef.current = requestAnimationFrame(pump);
-    };
-    pump();
-
-    recorder.start();
+    recorder.start(250);
     recorderRef.current = recorder;
     setElapsedSec(0);
     setRecording(true);

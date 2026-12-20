@@ -45,7 +45,7 @@ export default function TileLayerCard({
         <div className="tile-editor__row-actions">
           <Button
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             disabled={compIdx === 0}
             onClick={() => onMove(compIdx, -1)}
             title="Move layer down"
@@ -54,7 +54,7 @@ export default function TileLayerCard({
           </Button>
           <Button
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             disabled={compIdx === layerCount - 1}
             onClick={() => onMove(compIdx, 1)}
             title="Move layer up"
@@ -63,13 +63,13 @@ export default function TileLayerCard({
           </Button>
           <Button
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             onClick={() => onDuplicate(compIdx)}
             title="Duplicate layer at Z+1"
           >
             <Copy size={12} aria-hidden="true" />
           </Button>
-          <Button size="xs" appearance="primary" color="red" onClick={() => onRemove(compIdx)}>
+          <Button size="xs" variant="danger" onClick={() => onRemove(compIdx)}>
             Remove
           </Button>
         </div>
@@ -82,7 +82,7 @@ export default function TileLayerCard({
             {onOpenSibling && geometryPath && (
               <Button
                 size="xs"
-                appearance="ghost"
+                variant="ghost"
                 onClick={() => onOpenSibling(geometryPath)}
                 title={`Edit ${comp.geometry || 'geometry'} in Geometry 3D`}
               >
@@ -122,7 +122,7 @@ export default function TileLayerCard({
             {onOpenSibling && tilesetPath && (
               <Button
                 size="xs"
-                appearance="ghost"
+                variant="ghost"
                 onClick={() => onOpenSibling(tilesetPath)}
                 title={`Edit ${comp.texture || 'texture'} in Tileset Atlas`}
               >

@@ -13,7 +13,7 @@ export function MapNoGridState({ rootRef, newMapWidth, newMapHeight, onCreateDef
         This document has no tile grid. Open <code>maps/&lt;id&gt;/map.json</code> alongside its{' '}
         <code>cells.json</code> sidecar, or create a blank grid now.
         <div style={{ marginTop: 12 }}>
-          <Button size="sm" appearance="primary" onClick={onCreateDefaultGrid}>
+          <Button size="sm" variant="primary" onClick={onCreateDefaultGrid}>
             Create {newMapWidth || 10}×{newMapHeight || 10} grid
           </Button>
         </div>
@@ -42,7 +42,7 @@ export function MapMissingTilesetState({ rootRef, map, cells, onOpenAsset }) {
         </p>
         {onOpenAsset && tilesetPath && (
           <div style={{ marginTop: 12 }}>
-            <Button size="sm" appearance="primary" onClick={() => onOpenAsset(tilesetPath)}>
+            <Button size="sm" variant="primary" onClick={() => onOpenAsset(tilesetPath)}>
               Open {tilesetPath}
             </Button>
           </div>

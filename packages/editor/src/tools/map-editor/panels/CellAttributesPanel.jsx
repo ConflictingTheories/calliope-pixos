@@ -305,7 +305,7 @@ export function CellAttributesPanel({
               {counts.geo > 0 && (
                 <Button
                   size="xs"
-                  appearance="ghost"
+                  variant="ghost"
                   onClick={() => clearAttributeKeys(['geoColor', 'geoSymbol'], 'geo panel')}
                 >
                   Clear Geo ({counts.geo})
@@ -314,7 +314,7 @@ export function CellAttributesPanel({
               {counts.structure > 0 && (
                 <Button
                   size="xs"
-                  appearance="ghost"
+                  variant="ghost"
                   onClick={() =>
                     clearAttributeKeys(
                       [

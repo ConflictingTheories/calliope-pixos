@@ -123,7 +123,7 @@ function AssetCard({ asset, onSave, saving }) {
       {renderPreview()}
       <div className="asset-card-footer">
         <span className="asset-card-path">{asset.path}</span>
-        <Button size="xs" appearance="primary" onClick={() => onSave(asset)} loading={saving}>
+        <Button size="xs" variant="primary" onClick={() => onSave(asset)} loading={saving}>
           Save
         </Button>
       </div>
@@ -521,7 +521,7 @@ function AIGenerator({
                 <div className="ps-row-wrap-sm">
                   <Button
                     size="xs"
-                    appearance="primary"
+                    variant="primary"
                     onClick={async () => {
                       try {
                         const path = `scripts/npc_starter_${Date.now().toString().slice(-4)}.pxs`;
@@ -538,7 +538,7 @@ function AIGenerator({
                   </Button>
                   <Button
                     size="xs"
-                    appearance="default"
+                    variant="secondary"
                     onClick={async () => {
                       try {
                         const path = `cutscenes/intro_${Date.now().toString().slice(-4)}.pxc`;
@@ -586,7 +586,7 @@ function AIGenerator({
                   <ClipboardList size={13} aria-hidden="true" /> Using template:{' '}
                   <strong>{selectedTemplate.name}</strong>
                 </span>
-                <Button size="xs" appearance="ghost" onClick={() => setSelectedTemplate(null)}>
+                <Button size="xs" variant="ghost" onClick={() => setSelectedTemplate(null)}>
                   Clear
                 </Button>
               </div>
@@ -624,7 +624,7 @@ function AIGenerator({
                   size="sm"
                 />
                 <Button
-                  appearance="primary"
+                  variant="primary"
                   onClick={handleGenerate}
                   disabled={loading || !prompt.trim() || !providerReady}
                   loading={loading}
@@ -834,7 +834,7 @@ function AIGenerator({
             <div className="ai-results-header">
               <h3>Generated Assets ({results.assets.length})</h3>
               <ButtonGroup>
-                <Button size="sm" appearance="primary" onClick={handleSaveAll} disabled={loading}>
+                <Button size="sm" variant="primary" onClick={handleSaveAll} disabled={loading}>
                   Save All to Package
                 </Button>
               </ButtonGroup>
@@ -858,7 +858,7 @@ function AIGenerator({
                   {results.errors.some(err => err.retryable) && (
                     <Button
                       size="xs"
-                      appearance="primary"
+                      variant="primary"
                       onClick={handleRetryFailed}
                       disabled={loading}
                       loading={loading}

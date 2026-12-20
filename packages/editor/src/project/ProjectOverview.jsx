@@ -226,7 +226,7 @@ export default function ProjectOverview({
         <div className="project-overview__quick-actions">
           {onTestScene && (
             <Button
-              appearance="primary"
+              variant="primary"
               size="sm"
               onClick={() => onTestScene(initialZones[0] || mapsData[0]?.id || 'battle')}
               title="Test scene in WebGL engine"
@@ -236,19 +236,14 @@ export default function ProjectOverview({
             </Button>
           )}
           {onOpenSettings && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenSettings}
-              title="Edit manifest.json"
-            >
+            <Button variant="ghost" size="sm" onClick={onOpenSettings} title="Edit manifest.json">
               <Settings size={13} aria-hidden="true" />
               Settings
             </Button>
           )}
           {onOpenHudStudio && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               onClick={onOpenHudStudio}
               title="Customize HUD layout, themes & ornaments"
@@ -259,7 +254,7 @@ export default function ProjectOverview({
           )}
           {onExport && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               onClick={onExport}
               title="Export package as .pxz or .zip"
@@ -270,7 +265,7 @@ export default function ProjectOverview({
           )}
           {onOpenTriggerDrawer && (
             <Button
-              appearance="subtle"
+              variant="ghost"
               size="sm"
               onClick={onOpenTriggerDrawer}
               title="Inspect all wired scripts & cutscenes across maps"
@@ -280,7 +275,7 @@ export default function ProjectOverview({
             </Button>
           )}
           {onAddAsset && (
-            <Button appearance="subtle" size="sm" onClick={onAddAsset} title="Add asset to project">
+            <Button variant="ghost" size="sm" onClick={onAddAsset} title="Add asset to project">
               <Plus size={13} aria-hidden="true" />
               New Asset
             </Button>
@@ -414,7 +409,7 @@ export default function ProjectOverview({
                   </div>
                   {st.onClick && (
                     <div>
-                      <Button size="xs" appearance="subtle" onClick={st.onClick}>
+                      <Button size="xs" variant="ghost" onClick={st.onClick}>
                         {st.actionLabel}
                       </Button>
                     </div>
@@ -719,7 +714,7 @@ export default function ProjectOverview({
               No maps found in this package yet. Create a map to start building your world.
             </p>
             {onAddAsset && (
-              <Button appearance="primary" size="sm" onClick={onAddAsset}>
+              <Button variant="primary" size="sm" onClick={onAddAsset}>
                 <Plus size={13} aria-hidden="true" />
                 Create First Map
               </Button>
@@ -836,7 +831,7 @@ export default function ProjectOverview({
                   <div className="project-overview__map-actions">
                     <Button
                       size="sm"
-                      appearance="primary"
+                      variant="primary"
                       onClick={() => onOpenMap(m.entry || m.path)}
                     >
                       Open in Editor
@@ -844,7 +839,7 @@ export default function ProjectOverview({
                     {onInspectPortal && (
                       <Button
                         size="sm"
-                        appearance="subtle"
+                        variant="ghost"
                         onClick={() => onInspectPortal(m.path, null)}
                         title="Open this map in Portal placement mode to click a doorway tile"
                       >
@@ -853,7 +848,7 @@ export default function ProjectOverview({
                       </Button>
                     )}
                     {onTestScene && (
-                      <Button size="sm" appearance="ghost" onClick={() => onTestScene(m.id)}>
+                      <Button size="sm" variant="ghost" onClick={() => onTestScene(m.id)}>
                         Play Map
                       </Button>
                     )}
@@ -896,12 +891,12 @@ export default function ProjectOverview({
                     {issue.message}
                   </span>
                   {targetPath && onOpenMap && (
-                    <Button size="xs" appearance="ghost" onClick={() => onOpenMap(targetPath)}>
+                    <Button size="xs" variant="ghost" onClick={() => onOpenMap(targetPath)}>
                       Open
                     </Button>
                   )}
                   {!targetPath && isManifest && onOpenSettings && (
-                    <Button size="xs" appearance="ghost" onClick={onOpenSettings}>
+                    <Button size="xs" variant="ghost" onClick={onOpenSettings}>
                       Settings
                     </Button>
                   )}

@@ -86,7 +86,7 @@ export function MapTriggersSection({
         <span>Map logic</span>
         <Button
           size="sm"
-          appearance="primary"
+          variant="primary"
           onClick={() => {
             const newScript = { id: `script-${Date.now()}`, trigger: '' };
             const next = { ...triggers, scripts: [...triggers.scripts, newScript] };
@@ -152,8 +152,7 @@ export function MapTriggersSection({
                 )}
                 <Button
                   size="sm"
-                  appearance="primary"
-                  color="red"
+                  variant="danger"
                   onClick={() => {
                     const next = {
                       ...triggers,
@@ -235,7 +234,7 @@ export function MapTriggersSection({
             <span>Spatial Trigger Volumes ({(map?.triggerVolumes || []).length})</span>
             <Button
               size="sm"
-              appearance="ghost"
+              variant="ghost"
               onClick={() => {
                 const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
                 const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
@@ -428,8 +427,7 @@ export function MapTriggersSection({
                     </label>
                     <Button
                       size="sm"
-                      appearance="primary"
-                      color="red"
+                      variant="danger"
                       onClick={() => {
                         const next = (map.triggerVolumes || []).filter((_, i) => i !== idx);
                         setMap(prev => ({ ...(prev || {}), triggerVolumes: next }));

@@ -46,6 +46,7 @@ export default function TilesetStudio({
   inherited = {},
   atlasSrc = null,
   onSaveFiles = null,
+  onReloadBundle = null,
   onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
@@ -53,6 +54,7 @@ export default function TilesetStudio({
   const [, bumpVersion] = useState(0);
   const [error, setError] = useState('');
   const [atlasImage, setAtlasImage] = useState(null);
+  const savingSelfRef = useRef(false);
 
   const bundleRef = useRef(null);
   if (
@@ -117,9 +119,53 @@ export default function TilesetStudio({
     return () => document.removeEventListener('px:tileset-studio-tab', onSwitchTab);
   }, [bundle.dirPath]);
 
+  // Sync from authoritative package state when another tool saves a related tileset/parent file
+  useEffect(() => {
+    if (typeof onReloadBundle !== 'function') return undefined;
+    const onExternalSave = async e => {
+      if (savingSelfRef.current || bundle.isDirty) return;
+      const detail = e?.detail || {};
+      const paths =
+        Array.isArray(detail.paths) && detail.paths.length > 0
+          ? detail.paths
+          : detail.path
+            ? [detail.path]
+            : [];
+      const touchesTileset = paths.some(p => {
+        const lp = String(p || '').toLowerCase();
+        return (
+          lp.endsWith('/tileset.json') ||
+          lp === 'tileset.json' ||
+          lp.endsWith('/tiles.json') ||
+          lp === 'tiles.json' ||
+          lp.endsWith('/geometry.json') ||
+          lp === 'geometry.json'
+        );
+      });
+      if (!touchesTileset) return;
+      try {
+        const fresh = await onReloadBundle(detail.zip || null);
+        if (!fresh) return;
+        bundleRef.current = new TilesetBundle({
+          dirPath: bundle.dirPath,
+          tileset: fresh.tileset,
+          tiles: fresh.tiles,
+          geometry: fresh.geometry,
+          inherited: fresh.inherited,
+        });
+        bumpVersion(v => v + 1);
+      } catch {
+        // non-fatal: keep current state
+      }
+    };
+    document.addEventListener('px:package-file-saved', onExternalSave);
+    return () => document.removeEventListener('px:package-file-saved', onExternalSave);
+  }, [bundle, onReloadBundle]);
+
   const handleSave = useCallback(async () => {
     if (!onSaveFiles || !bundle.isDirty) return;
     setError('');
+    savingSelfRef.current = true;
     try {
       const { savedPaths } = await bundle.saveDirtyFiles(onSaveFiles);
       toast.success(
@@ -129,6 +175,8 @@ export default function TilesetStudio({
       );
     } catch (err) {
       setError(`Failed to save tileset unit: ${err?.message || err}`);
+    } finally {
+      savingSelfRef.current = false;
     }
   }, [bundle, onSaveFiles, toast]);
 

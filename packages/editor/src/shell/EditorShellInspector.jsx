@@ -54,7 +54,7 @@ function EditorShellInspectorImpl({
     >
       {isNarrow && (
         <div className="editor-shell__drawer-switch">
-          <Button appearance="subtle" size="sm" onClick={onSwitchToAssets} aria-expanded={false}>
+          <Button variant="ghost" size="sm" onClick={onSwitchToAssets} aria-expanded={false}>
             Switch to assets
           </Button>
         </div>
@@ -147,14 +147,14 @@ function EditorShellInspectorImpl({
                 aria-label="Asset quick actions"
               >
                 {selectedAsset.category === 'maps' && onPlay && (
-                  <Button appearance="primary" size="sm" onClick={onPlay}>
+                  <Button variant="primary" size="sm" onClick={onPlay}>
                     <Play size={12} aria-hidden="true" />
                     Test Scene
                   </Button>
                 )}
                 {onOpenAsText && selectedAsset.path.endsWith('.json') && (
                   <Button
-                    appearance="subtle"
+                    variant="ghost"
                     size="sm"
                     onClick={() => onOpenAsText(selectedAsset.path)}
                   >
@@ -163,7 +163,7 @@ function EditorShellInspectorImpl({
                   </Button>
                 )}
                 {onAssetDelete && (
-                  <Button appearance="subtle" size="sm" onClick={onAssetDelete}>
+                  <Button variant="ghost" size="sm" onClick={onAssetDelete}>
                     <Trash2 size={12} aria-hidden="true" />
                     Delete
                   </Button>

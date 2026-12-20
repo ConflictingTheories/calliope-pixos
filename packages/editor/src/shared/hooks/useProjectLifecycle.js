@@ -271,7 +271,14 @@ export function useProjectLifecycle({
           recordDirectWrite(cleanPath, content);
           if (typeof document !== 'undefined') {
             document.dispatchEvent(
-              new CustomEvent('px:package-file-saved', { detail: { path: cleanPath } })
+              new CustomEvent('px:package-file-saved', {
+                detail: {
+                  path: cleanPath,
+                  paths: [cleanPath],
+                  content: typeof content === 'string' ? content : undefined,
+                  zip: targetZip,
+                },
+              })
             );
           }
         }
@@ -321,9 +328,15 @@ export function useProjectLifecycle({
       }
       recordBatchWrite(filesMap);
       if (typeof document !== 'undefined') {
+        const savedPaths = entries.map(([p]) => String(p || '').replace(/^\/+/, ''));
         document.dispatchEvent(
           new CustomEvent('px:package-file-saved', {
-            detail: { path: entries[entries.length - 1][0], batchCount: entries.length },
+            detail: {
+              path: savedPaths[savedPaths.length - 1],
+              paths: savedPaths,
+              zip: targetZip,
+              batchCount: entries.length,
+            },
           })
         );
       }

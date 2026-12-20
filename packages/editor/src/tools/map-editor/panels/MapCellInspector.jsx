@@ -42,13 +42,13 @@ function MapCellInspector({
         <div className="ps-row-tight">
           <Button
             size="sm"
-            appearance="ghost"
+            variant="ghost"
             onClick={() => updateCell(() => ({}))}
             title="Reset all attributes on this cell"
           >
             Clear attributes
           </Button>
-          <Button size="sm" appearance="ghost" onClick={() => setSelectedCell(null)}>
+          <Button size="sm" variant="ghost" onClick={() => setSelectedCell(null)}>
             Close
           </Button>
         </div>

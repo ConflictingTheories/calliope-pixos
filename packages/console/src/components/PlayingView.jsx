@@ -455,6 +455,7 @@ export default function PlayingView({
       {!embedMode && (
         <div
           className="console-header console-hud-bar"
+          title={`PixoSpritz Console v${version}${gameTitle ? ` · ${gameTitle}` : ''}`}
           onClick={e => {
             const btn = e.target?.closest?.('button');
             if (btn && !btn.getAttribute('aria-haspopup')) {
@@ -462,14 +463,6 @@ export default function PlayingView({
             }
           }}
         >
-          <div
-            className="console-hud-bar__title"
-            title={`PixoSpritz Console v${version}${gameTitle ? ` · ${gameTitle}` : ''}`}
-          >
-            <span className="title-pixos">Pixo</span>
-            <span className="title-spritz">Spritz</span>
-            {gameTitle ? <span className="console-hud-bar__game"> · {gameTitle}</span> : null}
-          </div>
           <div className="console-hud-bar__actions">
             <Button
               variant="secondary"

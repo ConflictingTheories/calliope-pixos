@@ -416,7 +416,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
                 <div className="ai-model-catalog-actions">
                   <Button
                     size="xs"
-                    appearance={isInstalled ? 'subtle' : 'primary'}
+                    variant={isInstalled ? 'ghost' : 'primary'}
                     loading={pullingId === entry.id}
                     disabled={Boolean(pullingId && pullingId !== entry.id)}
                     onClick={() => handlePullModel(entry)}
@@ -425,17 +425,12 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
                   </Button>
                   {isInstalled && entry.provider === 'ollama' && (
                     <>
-                      <Button
-                        size="xs"
-                        appearance="subtle"
-                        onClick={() => handleUnloadModel(entry.id)}
-                      >
+                      <Button size="xs" variant="ghost" onClick={() => handleUnloadModel(entry.id)}>
                         Unload
                       </Button>
                       <Button
                         size="xs"
-                        appearance="primary"
-                        color="red"
+                        variant="danger"
                         onClick={() => handleDeleteModel(entry.id)}
                       >
                         Delete

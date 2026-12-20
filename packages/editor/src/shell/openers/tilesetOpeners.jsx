@@ -152,6 +152,51 @@ export async function openTilesetStudioEntry({
 
   const label = tileset?.name || dirPath.split('/').pop() || 'Tileset Studio';
 
+  const loadFreshBundle = async () => {
+    const [freshTs, freshTiles, freshGeo] = await Promise.all([
+      readJsonIfPresent(`${prefix}tileset.json`),
+      readJsonIfPresent(`${prefix}tiles.json`),
+      readJsonIfPresent(`${prefix}geometry.json`),
+    ]);
+    const freshInheritedRes = await resolveBundleInheritance({
+      tileset: freshTs,
+      tiles: freshTiles,
+      geometry: freshGeo,
+      loadParentComponent: async (parentName, fileName) => {
+        const candidates = [`tilesets/${parentName}/${fileName}`, `${parentName}/${fileName}`];
+        for (const candidate of candidates) {
+          const parentEntry = findEntryByPath?.(candidate);
+          if (parentEntry) return JSON.parse(await getData(parentEntry, true));
+        }
+        return null;
+      },
+    });
+    const freshInheritedGeo = {};
+    for (const [k, v] of Object.entries(freshInheritedRes.resolvedGeometry || {})) {
+      if (freshInheritedRes.provenance?.geometry?.[k]?.source !== 'local') {
+        freshInheritedGeo[k] = v;
+      }
+    }
+    const freshInheritedTiles = {};
+    for (const [k, v] of Object.entries(freshInheritedRes.resolvedTiles || {})) {
+      if (freshInheritedRes.provenance?.tiles?.[k]?.source !== 'local') {
+        freshInheritedTiles[k] = v;
+      }
+    }
+    return {
+      tileset: freshTs,
+      tiles: freshTiles,
+      geometry: freshGeo,
+      inherited: {
+        tileset: freshInheritedRes.resolvedTileset,
+        tiles: freshInheritedTiles,
+        geometry: freshInheritedGeo,
+        cycles: freshInheritedRes.cycles,
+        missing: freshInheritedRes.missing,
+      },
+    };
+  };
+
   openTab(
     tabId,
     `${label} (Tileset)`,
@@ -171,6 +216,7 @@ export async function openTilesetStudioEntry({
         missing: inheritedRes.missing,
       }}
       atlasSrc={atlasSrc}
+      onReloadBundle={loadFreshBundle}
       onRegisterUndoHandler={handler => bus?.registerUndoHandler?.(tabId, handler)}
       onSaveFiles={async (targetPath, jsonText) => {
         try {

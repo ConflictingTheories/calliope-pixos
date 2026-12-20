@@ -80,7 +80,7 @@ export function SpriteAnimationsTab({
               <Button
                 key={fIdx}
                 size="sm"
-                appearance="ghost"
+                variant="ghost"
                 onClick={() => {
                   const cur = getAnimFrames(
                     spriteData.animations[selectedAnimation],
@@ -92,7 +92,7 @@ export function SpriteAnimationsTab({
                 + #{fIdx + 1}
               </Button>
             ))}
-            <Button size="sm" appearance="primary" color="red" onClick={removeAnimation}>
+            <Button size="sm" variant="danger" onClick={removeAnimation}>
               Remove animation
             </Button>
           </div>

@@ -77,7 +77,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
         <div className="ps-row-tight">
           <Button
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             onClick={refresh}
             title="Rescan project"
             aria-label="Rescan project triggers"
@@ -86,7 +86,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
           </Button>
           <Button
             size="xs"
-            appearance="ghost"
+            variant="ghost"
             onClick={onClose}
             title="Close drawer"
             aria-label="Close triggers drawer"
@@ -174,7 +174,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
             <div className="trigger-drawer__item-actions">
               <Button
                 size="xs"
-                appearance="ghost"
+                variant="ghost"
                 onClick={() => onOpenFile?.(item.mapPath)}
                 title={`Open ${item.mapPath}`}
               >
@@ -183,7 +183,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
               {item.resolvedPath && (
                 <Button
                   size="xs"
-                  appearance="subtle"
+                  variant="ghost"
                   onClick={() => onOpenFile?.(item.resolvedPath)}
                   title={`Open ${item.resolvedPath}`}
                 >

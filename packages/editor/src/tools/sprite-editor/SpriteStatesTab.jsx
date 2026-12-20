@@ -83,8 +83,7 @@ export function SpriteStatesTab({ spriteData, selectedStateIndex, setSelectedSta
                 </Button>
                 <Button
                   size="sm"
-                  appearance="primary"
-                  color="red"
+                  variant="danger"
                   onClick={() => {
                     const states = spriteData.states.filter((_, i) => i !== selectedStateIndex);
                     mut(current => ({ ...current, states }));
@@ -152,7 +151,7 @@ export function SpriteStatesTab({ spriteData, selectedStateIndex, setSelectedSta
                     ))}
                   <Button
                     size="sm"
-                    appearance="ghost"
+                    variant="ghost"
                     onClick={() => {
                       const states = [...spriteData.states];
                       states[selectedStateIndex] = {
