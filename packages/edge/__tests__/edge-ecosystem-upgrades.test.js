@@ -104,13 +104,27 @@ describe('Cloudflare Edge + Durable Objects Ecosystem Upgrades', () => {
     expect(isSafeArchivePath('../etc/passwd')).toBe(false);
     expect(isSafeArchivePath('/abs/path.json')).toBe(false);
 
-    // Local header with unsafe filename "../evil.pxs"
+    // Full ZIP (Local Header + Central Directory + EOCD) with unsafe filename "../evil.pxs"
     const badName = new TextEncoder().encode('../evil.pxs');
-    const buf = new Uint8Array(30 + badName.length);
+    const localLen = 30 + badName.length;
+    const cdLen = 46 + badName.length;
+    const buf = new Uint8Array(localLen + cdLen + 22);
     const dv = new DataView(buf.buffer);
+    // Local file header
     dv.setUint32(0, 0x04034b50, true);
     dv.setUint16(26, badName.length, true);
     buf.set(badName, 30);
+    // Central directory header
+    dv.setUint32(localLen, 0x02014b50, true);
+    dv.setUint16(localLen + 28, badName.length, true);
+    buf.set(badName, localLen + 46);
+    // End of Central Directory (EOCD)
+    const eocdOff = localLen + cdLen;
+    dv.setUint32(eocdOff, 0x06054b50, true);
+    dv.setUint16(eocdOff + 8, 1, true);
+    dv.setUint16(eocdOff + 10, 1, true);
+    dv.setUint32(eocdOff + 12, cdLen, true);
+    dv.setUint32(eocdOff + 16, localLen, true);
 
     const res = validatePxzBinary(buf);
     expect(res.valid).toBe(false);
@@ -204,7 +218,9 @@ describe('Cloudflare Edge + Durable Objects Ecosystem Upgrades', () => {
     );
 
     // 1. Publish base cartridge + remix cartridge
-    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
+    const zipBytes = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 2, 3,
+    ]);
     const pubBase = await worker.fetch(
       new Request('http://localhost/api/creator/upload?slug=ember-village', {
         method: 'POST',

@@ -26,6 +26,12 @@ bucket_name = "pixospritz-memory-cards"
 [[send_email]]
 name = "EMAIL"
 
+# Native Cloudflare Workers Rate Limiting binding (used by packages/edge/src/lib/rateLimit.js)
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
 # Global Durable Object rooms for low-latency WebSocket multiplayer & Live Premiere sessions
 [[durable_objects.bindings]]
 name = "ZONE_ROOMS"

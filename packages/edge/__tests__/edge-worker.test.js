@@ -120,7 +120,9 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
     );
 
     // 1. Publish a paid game cartridge with valid ZIP header (PK\x03\x04)
-    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
+    const zipBytes = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 2, 3, 4,
+    ]);
     const form = new FormData();
     form.set(
       'metadata',
@@ -231,7 +233,9 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
 
   it('enforces optimistic ETag concurrency on R2 + D1 .pxa Memory Cards', async () => {
     const token = await signJwt({ sub: 'player-1', role: 'player' }, env.JWT_SECRET);
-    const bytesV1 = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 9, 9]);
+    const bytesV1 = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 9, 9,
+    ]);
 
     const put1 = await worker.fetch(
       new Request('http://localhost/api/cards/main-card', {
@@ -261,7 +265,9 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
       new Request('http://localhost/api/cards/main-card', {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'If-Match': etag1 },
-        body: new Uint8Array([0x50, 0x4b, 0x03, 0x04, 10, 11]),
+        body: new Uint8Array([
+          0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 10, 11,
+        ]),
       }),
       env
     );
@@ -605,7 +611,9 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
       new Request('http://localhost/api/cards/temp-card', {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
-        body: new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1]),
+        body: new Uint8Array([
+          0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1,
+        ]),
       }),
       env
     );
@@ -688,7 +696,9 @@ describe('PixoSpritz Cloudflare Worker Edge API (D1 + R2 + Stripe)', () => {
     expect((await profRes.json()).profile.studioName).toBe('Ember Workshop');
 
     // Raw .pxz upload via /api/creator/upload?slug=...
-    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 7, 8, 9]);
+    const zipBytes = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 7, 8, 9,
+    ]);
     const upRes = await worker.fetch(
       new Request('http://localhost/api/creator/upload?slug=starlight-inn', {
         method: 'POST',

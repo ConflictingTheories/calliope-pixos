@@ -174,7 +174,9 @@ describe('Wave 3 — Marketplace Completeness (Entitlements, Releases, PWYW, Ana
     });
 
     // Publish PWYW item with $0 minimum (can be claimed free or tipped) + archive binary
-    const zipV1 = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 1, 1]);
+    const zipV1 = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 1, 1,
+    ]);
     const form = new FormData();
     form.set(
       'metadata',
@@ -350,7 +352,9 @@ describe('Wave 3 — Marketplace Completeness (Entitlements, Releases, PWYW, Ana
       displayName: 'Studio',
     });
 
-    const zipV1 = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 0, 0]);
+    const zipV1 = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 0, 0,
+    ]);
     const form1 = new FormData();
     form1.set(
       'metadata',
@@ -372,7 +376,9 @@ describe('Wave 3 — Marketplace Completeness (Entitlements, Releases, PWYW, Ana
     );
 
     // Publish v1.1.0 release with new binary & changelog
-    const zipV2 = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 1, 0]);
+    const zipV2 = new Uint8Array([
+      0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 1, 0,
+    ]);
     const form2 = new FormData();
     form2.set(
       'metadata',

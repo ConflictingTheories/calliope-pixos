@@ -95,6 +95,23 @@ function randomTokenHex(byteLen = 24) {
 }
 
 /**
+ * Dispatches a transactional auth email via Cloudflare `env.EMAIL` binding when configured.
+ * Never throws into auth flows if email delivery is unavailable in dev/test environments.
+ * @param {Record<string, any>} env
+ * @param {{ to: string, subject: string, text: string }} msg
+ */
+async function dispatchAuthEmail(env, { to, subject, text }) {
+  if (!env?.EMAIL || typeof env.EMAIL.send !== 'function') return false;
+  const from = String(env.EMAIL_FROM || 'no-reply@pixospritz.com').trim();
+  try {
+    await env.EMAIL.send({ from, to, subject, text });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Registers a new user in D1, creates an email verification token, and returns a signed JWT.
  */
 export async function registerEdgeUser(env, body) {
@@ -159,6 +176,13 @@ export async function registerEdgeUser(env, body) {
       now
     )
     .run();
+
+  const baseUrl = String(env.PUBLIC_ORIGIN || 'https://pixospritz.com').replace(/\/+$/, '');
+  await dispatchAuthEmail(env, {
+    to: email,
+    subject: 'Verify your PixoSpritz account',
+    text: `Welcome to PixoSpritz, ${displayName}!\n\nVerify your email address by visiting:\n${baseUrl}/creator.html?verify=${verifyRaw}\n\nThis link expires in 24 hours.`,
+  });
 
   const user = sanitizeUser({
     id: userId,
@@ -264,6 +288,13 @@ export async function requestEdgePasswordReset(env, body) {
         now
       )
       .run();
+
+    const baseUrl = String(env.PUBLIC_ORIGIN || 'https://pixospritz.com').replace(/\/+$/, '');
+    await dispatchAuthEmail(env, {
+      to: email,
+      subject: 'Reset your PixoSpritz password',
+      text: `A password reset was requested for your PixoSpritz account.\n\nReset your password here:\n${baseUrl}/creator.html?reset=${resetRaw}\n\nThis link expires in 1 hour. If you did not request this, you can safely ignore this email.`,
+    });
   }
 
   return {
@@ -487,32 +518,33 @@ export async function exportEdgeUserData(env, userId) {
 }
 
 /**
- * Permanently deletes an authenticated user's account, D1 rows, and R2 objects, and revokes the active JWT.
+ * Permanently deletes an authenticated user's personal data (profile, saves, memory cards,
+ * auth tokens) and revokes the active JWT, while soft-archiving `catalog_items` so existing
+ * buyers retain permanent entitlement integrity.
  */
 export async function deleteEdgeAccount(env, userId, authHeader) {
-  const [cards, items] = await Promise.all([
-    env.DB.prepare('SELECT r2_key FROM memory_cards WHERE user_id = ?').bind(userId).all(),
-    env.DB.prepare('SELECT r2_key FROM catalog_items WHERE creator_id = ?').bind(userId).all(),
-  ]);
+  const cards = await env.DB.prepare('SELECT r2_key FROM memory_cards WHERE user_id = ?')
+    .bind(userId)
+    .all();
 
   if (typeof env.MEMORY_CARDS?.delete === 'function') {
     for (const c of cards?.results || []) {
       if (c.r2_key) await env.MEMORY_CARDS.delete(c.r2_key).catch(() => {});
     }
   }
-  if (typeof env.CARTRIDGES?.delete === 'function') {
-    for (const item of items?.results || []) {
-      if (item.r2_key) await env.CARTRIDGES.delete(item.r2_key).catch(() => {});
-    }
-  }
 
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "UPDATE catalog_items SET status = 'archived', featured = 0, updated_at = ? WHERE creator_id = ?"
+  )
+    .bind(now, userId)
+    .run();
   await env.DB.prepare('DELETE FROM cloud_saves WHERE user_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM memory_cards WHERE user_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM challenge_runs WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('DELETE FROM catalog_items WHERE creator_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM auth_tokens WHERE user_id = ?').bind(userId).run();
   await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
 
   await logoutEdgeUser(env, authHeader);
-  return { status: 200, body: { ok: true, deleted: true } };
+  return { status: 200, body: { ok: true, deleted: true, catalogArchived: true } };
 }

@@ -42,7 +42,17 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Blocks dangerous URI schemes (javascript:, data:, vbscript:) before placing URLs in href/src.
+   * @param {string} rawUrl
+   * @returns {string}
+   */
+  function isUnsafeScheme(rawUrl) {
+    return /^(?:javascript|data|vbscript):/i.test(String(rawUrl || '').trim());
   }
 
   /**
@@ -61,7 +71,7 @@
    */
   function resolveSitePath(rawPath) {
     const val = String(rawPath || '').trim();
-    if (!val) return '';
+    if (!val || isUnsafeScheme(val)) return '';
     if (/^(?:https?:)?\/\//i.test(val)) return val;
     if (val.startsWith('/packages/demos/')) return `demos/${val.slice('/packages/demos/'.length)}`;
     if (val.startsWith('/demos/')) return `demos/${val.slice('/demos/'.length)}`;
@@ -75,7 +85,7 @@
    */
   function resolveConsoleDemoPath(rawPath) {
     const val = String(rawPath || '').trim();
-    if (!val) return '../demos/emberfall-haven/emberfall-haven.pxz';
+    if (!val || isUnsafeScheme(val)) return '../demos/emberfall-haven/emberfall-haven.pxz';
     if (/^(?:https?:)?\/\//i.test(val) || val.startsWith('../') || val.startsWith('./')) return val;
     if (val.startsWith('/packages/demos/')) {
       return `../demos/${val.slice('/packages/demos/'.length)}`;

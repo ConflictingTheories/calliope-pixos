@@ -256,8 +256,8 @@
           <h2 class="cartridge-stage__name">${esc(active.title)}</h2>
           <p class="cartridge-stage__desc">${esc(active.description)}</p>
           <div class="cartridge-stage__specs">
-            ${meta ? `<span>${meta.zones} zones</span>` : ''}
-            ${meta ? `<span>${meta.uncompressedMB} MB</span>` : ''}
+            ${meta ? `<span>${Number(meta.zones) || 0} zones</span>` : ''}
+            ${meta ? `<span>${Number(meta.uncompressedMB) || 0} MB</span>` : ''}
             ${meta?.modes?.length ? `<span>modes: ${esc(meta.modes.join(', '))}</span>` : ''}
           </div>
           <div class="cartridge-stage__actions">
@@ -730,13 +730,13 @@
           ? `${Math.round((10000 - s.platformFeeBps) / 100)}/${Math.round(s.platformFeeBps / 100)} split`
           : '100% free gallery';
         statsEl.innerHTML =
-          `<span class="badge">${s.listingCount || 0} listings</span>` +
-          `<span class="badge">${s.totalDownloads || 0} downloads</span>` +
-          `<span class="badge">${s.totalEntitlements || 0} owners</span>` +
-          `<span class="badge">${s.totalRemixes || 0} remixes</span>` +
-          `<span class="badge badge--teal">$${netDollars} net ($${grossDollars} gross · ${splitLabel})</span>` +
+          `<span class="badge">${Number(s.listingCount) || 0} listings</span>` +
+          `<span class="badge">${Number(s.totalDownloads) || 0} downloads</span>` +
+          `<span class="badge">${Number(s.totalEntitlements) || 0} owners</span>` +
+          `<span class="badge">${Number(s.totalRemixes) || 0} remixes</span>` +
+          `<span class="badge badge--teal">${esc(netDollars)} net (${esc(grossDollars)} gross · ${esc(splitLabel)})</span>` +
           (Number(s.pwywRevenueCents) > 0
-            ? `<span class="badge badge--gold">$${pwywDollars} PWYW tips</span>`
+            ? `<span class="badge badge--gold">${esc(pwywDollars)} PWYW tips</span>`
             : '');
       } else {
         statsEl.innerHTML = '';
@@ -847,7 +847,7 @@
             <div class="list-row" data-cloud-card-id="${esc(c.cardId)}">
               <div>
                 <strong>${esc(c.name || c.cardId)}</strong>
-                <span style="color:var(--text-muted);"> · ${c.avatarCount || 0} avatars · ${c.saveCount || 0} saves · ${Math.max(1, Math.round((c.bytes || 0) / 1024))} KB</span>
+                <span style="color:var(--text-muted);"> · ${Number(c.avatarCount) || 0} avatars · ${Number(c.saveCount) || 0} saves · ${Math.max(1, Math.round((Number(c.bytes) || 0) / 1024))} KB</span>
               </div>
               <button type="button" class="btn btn-ghost btn-xs" data-delete-cloud-card="${esc(c.cardId)}">Delete</button>
             </div>`
@@ -1223,8 +1223,8 @@
           method: 'POST',
           body: JSON.stringify({ itemIds: [item.id], customAmounts }),
         });
-        if (res.checkoutUrl) {
-          window.location.href = res.checkoutUrl;
+        if (res.checkoutUrl && /^(?:https:\/\/|\/)/i.test(String(res.checkoutUrl).trim())) {
+          window.location.href = String(res.checkoutUrl).trim();
           return;
         }
         await refreshDashboardFromApi();
@@ -1358,8 +1358,10 @@
           body: JSON.stringify({ itemId }),
         });
         if (res?.download?.fileUrl) {
+          const safeHref = safeLinkHref(res.download.fileUrl);
+          if (safeHref === '#') return;
           const a = document.createElement('a');
-          a.href = res.download.fileUrl;
+          a.href = safeHref;
           a.download = '';
           document.body.appendChild(a);
           a.click();

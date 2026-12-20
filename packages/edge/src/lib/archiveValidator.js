@@ -8,7 +8,6 @@ export const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024; // 64 MB
 export const MAX_UNCOMPRESSED_BYTES = 128 * 1024 * 1024; // 128 MB uncompressed cap
 export const MAX_ARCHIVE_ENTRIES = 2048;
 
-const ZIP_LOCAL_SIG = 0x04034b50;
 const ZIP_CENTRAL_SIG = 0x02014b50;
 const ZIP_EOCD_SIG = 0x06054b50;
 
@@ -67,21 +66,10 @@ export function validatePxzBinary(binary, opts = {}) {
   }
 
   if (eocdOffset === -1) {
-    // Minimal local-header-only ZIP buffer (e.g. lightweight test fixtures)
-    if (binary.byteLength >= 30 && view.getUint32(0, true) === ZIP_LOCAL_SIG) {
-      const nameLen = view.getUint16(26, true);
-      if (30 + nameLen <= binary.byteLength && nameLen > 0) {
-        const name = decoder.decode(binary.subarray(30, 30 + nameLen));
-        if (!isSafeArchivePath(name)) {
-          return { valid: false, error: `Unsafe archive entry path: ${name}` };
-        }
-      }
-    }
     return {
-      valid: true,
-      entryCount: 0,
-      totalUncompressedBytes: binary.byteLength,
-      hasManifest: false,
+      valid: false,
+      error:
+        'Uploaded archive is truncated or missing a ZIP End of Central Directory (EOCD) record.',
     };
   }
 
