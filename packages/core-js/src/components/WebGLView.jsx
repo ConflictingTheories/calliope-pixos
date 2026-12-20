@@ -4,7 +4,6 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
@@ -13,6 +12,54 @@ import { debug } from '@Engine/utils/debugLogger.js';
 import TacticalHudOverlay, { themeToCssVars } from '@pixospritz/ui/runtime';
 
 const NARROW_VIEWPORT_QUERY = '(max-width: 900px)';
+const NARROW_MOBILE_QUERY = '(max-width: 768px)';
+const SHORT_LANDSCAPE_QUERY = '(max-height: 500px) and (max-width: 1024px)';
+const COARSE_POINTER_QUERY = '(pointer: coarse), (hover: none)';
+
+/**
+ * Resolves whether the virtual touch gamepad should auto-enable.
+ * Auto-enables on coarse-pointer/touch screens (phones & tablets at any width),
+ * compact mobile viewports, short landscape phones, or after first touch input.
+ *
+ * @param {object} env
+ * @param {boolean} [env.isCoarsePointer]
+ * @param {boolean} [env.isNarrowMobile]
+ * @param {boolean} [env.isShortLandscape]
+ * @param {boolean} [env.isNarrowViewport]
+ * @param {boolean} [env.isTouchDevice]
+ * @param {boolean} [env.hasTouched]
+ * @returns {boolean}
+ */
+export function shouldAutoEnableTouchControls({
+  isCoarsePointer = false,
+  isNarrowMobile = false,
+  isShortLandscape = false,
+  isNarrowViewport = false,
+  isTouchDevice = false,
+  hasTouched = false,
+} = {}) {
+  return Boolean(
+    isCoarsePointer ||
+    isNarrowMobile ||
+    isShortLandscape ||
+    hasTouched ||
+    (isNarrowViewport && isTouchDevice)
+  );
+}
+
+/**
+ * Safely evaluates a CSS media query in browser or jsdom environments.
+ * @param {string} query
+ * @param {boolean} fallback
+ * @returns {boolean}
+ */
+function matchMediaQuery(query, fallback = false) {
+  if (typeof window === 'undefined') return fallback;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia(query).matches;
+  }
+  return fallback;
+}
 
 /**
  * @param {{ width: number, height: number, SpritzProvider: Record<string, any>, className: string, [key: string]: any }} props - Component props.
@@ -50,27 +97,72 @@ const WebGLView = ({
   const [bootAttempt, setBootAttempt] = useState(0);
   const [engineInstance, setEngineInstance] = useState(null);
   const [manifestTheme, setManifestTheme] = useState(() => manifest?.theme || null);
+  const [hasTouched, setHasTouched] = useState(false);
 
-  // Only re-render when crossing the 900px responsive breakpoint (CJ-06)
-  const [isNarrowViewport, setIsNarrowViewport] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    if (typeof window.matchMedia === 'function') {
-      return window.matchMedia(NARROW_VIEWPORT_QUERY).matches;
-    }
-    return window.innerWidth <= 900;
-  });
+  // Track responsive breakpoints & coarse pointer changes without per-pixel re-renders (CJ-06)
+  const [viewportFlags, setViewportFlags] = useState(() => ({
+    isNarrowViewport: matchMediaQuery(
+      NARROW_VIEWPORT_QUERY,
+      typeof window !== 'undefined' && window.innerWidth <= 900
+    ),
+    isNarrowMobile: matchMediaQuery(
+      NARROW_MOBILE_QUERY,
+      typeof window !== 'undefined' && window.innerWidth <= 768
+    ),
+    isShortLandscape: matchMediaQuery(
+      SHORT_LANDSCAPE_QUERY,
+      typeof window !== 'undefined' && window.innerHeight <= 500 && window.innerWidth <= 1024
+    ),
+    isCoarsePointer: matchMediaQuery(COARSE_POINTER_QUERY, false),
+  }));
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const mql = window.matchMedia(NARROW_VIEWPORT_QUERY);
-    const onChange = e => setIsNarrowViewport(e.matches);
-    setIsNarrowViewport(mql.matches);
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', onChange);
-      return () => mql.removeEventListener('change', onChange);
+    if (typeof window === 'undefined') return undefined;
+
+    const onFirstTouch = e => {
+      if (e.type === 'touchstart' || e.pointerType === 'touch') {
+        setHasTouched(true);
+      }
+    };
+    window.addEventListener('touchstart', onFirstTouch, { passive: true, once: true });
+    window.addEventListener('pointerdown', onFirstTouch, { passive: true });
+
+    const cleanups = [
+      () => {
+        window.removeEventListener('touchstart', onFirstTouch);
+        window.removeEventListener('pointerdown', onFirstTouch);
+      },
+    ];
+
+    if (typeof window.matchMedia === 'function') {
+      const queries = [
+        ['isNarrowViewport', NARROW_VIEWPORT_QUERY],
+        ['isNarrowMobile', NARROW_MOBILE_QUERY],
+        ['isShortLandscape', SHORT_LANDSCAPE_QUERY],
+        ['isCoarsePointer', COARSE_POINTER_QUERY],
+      ];
+      for (const [key, query] of queries) {
+        const mql = window.matchMedia(query);
+        const onChange = e =>
+          setViewportFlags(prev =>
+            prev[key] === e.matches ? prev : { ...prev, [key]: e.matches }
+          );
+        setViewportFlags(prev =>
+          prev[key] === mql.matches ? prev : { ...prev, [key]: mql.matches }
+        );
+        if (typeof mql.addEventListener === 'function') {
+          mql.addEventListener('change', onChange);
+          cleanups.push(() => mql.removeEventListener('change', onChange));
+        } else if (typeof mql.addListener === 'function') {
+          mql.addListener(onChange);
+          cleanups.push(() => mql.removeListener?.(onChange));
+        }
+      }
     }
-    mql.addListener?.(onChange);
-    return () => mql.removeListener?.(onChange);
+
+    return () => {
+      for (const fn of cleanups) fn();
+    };
   }, []);
 
   // keyboard & touch - use wrapper functions to guard against uninitialized engine
@@ -87,6 +179,23 @@ const WebGLView = ({
     let cancelled = false;
     let engine = null;
     let resizeObserver = null;
+    let resizeRafId = null;
+
+    const scheduleResize = () => {
+      if (cancelled || !engine?.handleResize) return;
+      if (resizeRafId !== null) return;
+      const run = () => {
+        resizeRafId = null;
+        if (!cancelled && engine?.handleResize) {
+          engine.handleResize();
+        }
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        resizeRafId = requestAnimationFrame(run);
+      } else {
+        run();
+      }
+    };
 
     const onTouchEvent = e => {
       try {
@@ -135,6 +244,7 @@ const WebGLView = ({
         const hud = hudRef.current;
         const mipmap = mmRef.current;
         const fileUpload = fileRef.current;
+        const container = containerRef.current;
 
         if (!canvas || !hud) return;
 
@@ -170,19 +280,28 @@ const WebGLView = ({
           return;
         }
 
-        // Create ResizeObserver for proper canvas resize handling
+        // Sync WebGL & HUD backing buffers to the actual rendered container size immediately
+        engine.handleResize?.();
+        scheduleResize();
+
+        // Create ResizeObserver for proper canvas & container resize handling
         if (typeof ResizeObserver !== 'undefined') {
-          resizeObserver = new ResizeObserver(entries => {
-            for (const entry of entries) {
-              if (entry.target === canvas || entry.target === hud) {
-                if (engine && engine.handleResize) {
-                  engine.handleResize();
-                }
-              }
-            }
+          resizeObserver = new ResizeObserver(() => {
+            scheduleResize();
           });
+          if (container) resizeObserver.observe(container);
           resizeObserver.observe(canvas);
           resizeObserver.observe(hud);
+        }
+
+        // Also react to window resize, mobile orientation changes, and fullscreen transitions
+        if (typeof window !== 'undefined') {
+          window.addEventListener('resize', scheduleResize);
+          window.addEventListener('orientationchange', scheduleResize);
+        }
+        if (typeof document !== 'undefined') {
+          document.addEventListener('fullscreenchange', scheduleResize);
+          document.addEventListener('webkitfullscreenchange', scheduleResize);
         }
 
         // Add native event listeners with { passive: false } to allow preventDefault
@@ -221,8 +340,19 @@ const WebGLView = ({
     // cleanup
     return () => {
       cancelled = true;
+      if (resizeRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(resizeRafId);
+      }
       if (resizeObserver) {
         resizeObserver.disconnect();
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('resize', scheduleResize);
+        window.removeEventListener('orientationchange', scheduleResize);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('fullscreenchange', scheduleResize);
+        document.removeEventListener('webkitfullscreenchange', scheduleResize);
       }
 
       if (hudEl) {
@@ -302,9 +432,12 @@ const WebGLView = ({
   const isTouchDevice =
     typeof window !== 'undefined' &&
     ('ontouchstart' in window ||
-      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
-      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
-  const autoTouch = isNarrowViewport && isTouchDevice;
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
+  const autoTouch = shouldAutoEnableTouchControls({
+    ...viewportFlags,
+    isTouchDevice,
+    hasTouched,
+  });
   const touchControlsActive =
     typeof showTouchControls === 'boolean' ? showTouchControls : autoTouch;
 
@@ -394,24 +527,6 @@ const WebGLView = ({
       </div>
     </div>
   );
-};
-
-WebGLView.propTypes = {
-  width: PropTypes.number.isRequired,
-  height: PropTypes.number.isRequired,
-  SpritzProvider: PropTypes.object.isRequired,
-  className: PropTypes.string,
-  zipData: PropTypes.any,
-  preValidatedArchive: PropTypes.shape({
-    zip: PropTypes.object,
-    manifest: PropTypes.object,
-  }),
-  manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-  fontUrl: PropTypes.string,
-  controlsHint: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-  showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
-  onEngineReady: PropTypes.func,
-  onErrorDismiss: PropTypes.func,
 };
 
 export default WebGLView;

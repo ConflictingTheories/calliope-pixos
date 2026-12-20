@@ -1,6 +1,5 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { Button, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -632,14 +631,6 @@ function StructuredObjectEditor({
     </Button>
   );
 }
-
-StructuredObjectEditor.propTypes = {
-  field: PropTypes.string.isRequired,
-  value: PropTypes.any,
-  onChange: PropTypes.func.isRequired,
-  statKeys: PropTypes.arrayOf(PropTypes.string),
-  resolveThumb: PropTypes.func,
-};
 
 /**
  * @param {{ documentPath?: string, filePath?: string, content?: any, packageFiles?: Array<any>, [key: string]: any }} props - Component props.
@@ -1436,18 +1427,3 @@ export default function GameDatabaseEditor({
     </div>
   );
 }
-
-GameDatabaseEditor.propTypes = {
-  documentPath: PropTypes.string,
-  filePath: PropTypes.string,
-  content: PropTypes.oneOfType([PropTypes.string, PropTypes.array, PropTypes.object]),
-  packageFiles: PropTypes.arrayOf(PropTypes.string),
-  assets: PropTypes.arrayOf(PropTypes.shape({ path: PropTypes.string, uri: PropTypes.string })),
-  onOpenAsset: PropTypes.func,
-  onCreateAsset: PropTypes.func,
-  onOpenTool: PropTypes.func,
-  onOpenSaveSettings: PropTypes.func,
-  onSave: PropTypes.func,
-  onSelectTable: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};

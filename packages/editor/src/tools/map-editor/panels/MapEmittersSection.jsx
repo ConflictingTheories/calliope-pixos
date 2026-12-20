@@ -5,8 +5,6 @@
  * Looping ambient particle emitters editor extracted from
  * MapLayerInspector.jsx.
  */
-
-import PropTypes from 'prop-types';
 import { Button, InputNumber } from '@pixospritz/ui';
 import VfxPicker from '../../../shared/components/VfxPicker.jsx';
 
@@ -135,12 +133,3 @@ export function MapEmittersSection({ map, setMap, cells, heights, selectedCell, 
     </div>
   );
 }
-
-MapEmittersSection.propTypes = {
-  map: PropTypes.object,
-  setMap: PropTypes.func.isRequired,
-  cells: PropTypes.array.isRequired,
-  heights: PropTypes.array.isRequired,
-  selectedCell: PropTypes.object,
-  setDirty: PropTypes.func.isRequired,
-};

@@ -11,7 +11,6 @@
  */
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import {
   AlertTriangle,
   ArrowDown,
@@ -396,12 +395,3 @@ export function useConsole() {
     ]
   );
 }
-
-ConsolePanel.propTypes = {
-  messages: PropTypes.arrayOf(PropTypes.object),
-  onCommand: PropTypes.func,
-  isRunning: PropTypes.bool,
-  onClear: PropTypes.func,
-  onStop: PropTypes.func,
-  readOnly: PropTypes.bool,
-};

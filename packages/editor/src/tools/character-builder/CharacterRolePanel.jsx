@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Copy, Crown, MapPin, ShieldCheck, Sparkles, UserCheck, Users } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
 import {
@@ -381,15 +380,3 @@ export function CharacterRolePanel({
     </div>
   );
 }
-
-CharacterRolePanel.propTypes = {
-  charData: PropTypes.object.isRequired,
-  playerConfig: PropTypes.object,
-  linkedMaps: PropTypes.array,
-  onMutateChar: PropTypes.func.isRequired,
-  onUpdatePlayerConfig: PropTypes.func,
-  onOpenProjectRules: PropTypes.func.isRequired,
-  onOpenByocSettings: PropTypes.func,
-  onOpenAsset: PropTypes.func,
-  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-};

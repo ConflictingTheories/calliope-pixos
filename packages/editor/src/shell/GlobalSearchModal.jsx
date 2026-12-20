@@ -7,7 +7,6 @@
  */
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import { Search, FileCode2, FileText, Clapperboard, Map as MapIcon } from 'lucide-react';
 import { Modal } from '@pixospritz/ui';
 import './GlobalSearchModal.css';
@@ -222,13 +221,3 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
     </Modal>
   );
 }
-
-GlobalSearchModal.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  zip: PropTypes.shape({
-    root: PropTypes.object,
-  }),
-  readText: PropTypes.func,
-  onSelectPath: PropTypes.func,
-};

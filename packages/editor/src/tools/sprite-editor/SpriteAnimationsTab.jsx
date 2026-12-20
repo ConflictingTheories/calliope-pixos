@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
 import { getAnimFrames } from './spritePreviewUtils.js';
 
@@ -155,17 +154,3 @@ export function SpriteAnimationsTab({
     </section>
   );
 }
-
-SpriteAnimationsTab.propTypes = {
-  spriteData: PropTypes.object.isRequired,
-  selectedAnimation: PropTypes.string,
-  setSelectedAnimation: PropTypes.func.isRequired,
-  selectedDirection: PropTypes.string.isRequired,
-  frameList: PropTypes.array.isRequired,
-  addAnimation: PropTypes.func.isRequired,
-  removeAnimation: PropTypes.func.isRequired,
-  updateAnimation: PropTypes.func.isRequired,
-  updateAnimationFrames: PropTypes.func.isRequired,
-  setSelectedFrame: PropTypes.func.isRequired,
-  setIsPlaying: PropTypes.func.isRequired,
-};

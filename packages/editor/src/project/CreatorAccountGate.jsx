@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Modal, Button as UIButton } from '@pixospritz/ui';
 import { getRuntimeCapabilities } from '../shared/runtimeCapabilities.js';
 import './CreatorAccountGate.css';
@@ -322,11 +321,3 @@ export default function CreatorAccountGate({
     </Modal>
   );
 }
-
-CreatorAccountGate.propTypes = {
-  open: PropTypes.bool,
-  reason: PropTypes.string,
-  onClose: PropTypes.func,
-  onSessionChange: PropTypes.func,
-  onContinueDemo: PropTypes.func,
-};

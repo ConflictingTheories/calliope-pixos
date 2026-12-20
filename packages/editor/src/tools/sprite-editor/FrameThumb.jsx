@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { paintChecker } from './spritePreviewUtils.js';
 
 /**
@@ -33,18 +32,3 @@ export function FrameThumb({ image, frame, tile }) {
   }, [image, frame, tile]);
   return <canvas ref={ref} width={40} height={40} aria-hidden="true" />;
 }
-
-FrameThumb.propTypes = {
-  image: PropTypes.shape({
-    naturalWidth: PropTypes.number,
-    naturalHeight: PropTypes.number,
-  }),
-  frame: PropTypes.oneOfType([
-    PropTypes.arrayOf(PropTypes.number),
-    PropTypes.shape({
-      x: PropTypes.number,
-      y: PropTypes.number,
-    }),
-  ]),
-  tile: PropTypes.oneOfType([PropTypes.number, PropTypes.arrayOf(PropTypes.number)]),
-};

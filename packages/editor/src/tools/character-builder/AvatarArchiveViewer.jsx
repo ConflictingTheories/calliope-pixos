@@ -4,7 +4,6 @@
  */
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { Badge, Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import {
@@ -849,16 +848,6 @@ export default function AvatarArchiveViewer({
   );
 }
 
-AvatarArchiveViewer.propTypes = {
-  onClose: PropTypes.func,
-  projectManifest: PropTypes.object,
-  initialBytes: PropTypes.oneOfType([PropTypes.instanceOf(Uint8Array), PropTypes.object]),
-  initialFileName: PropTypes.string,
-  embedded: PropTypes.bool,
-  onOpenSaveBindings: PropTypes.func,
-  onOpenByocSettings: PropTypes.func,
-};
-
 /**
  * @param {{ title: string, children: React.ReactNode }} props - Component props.
  * @returns {JSX.Element}
@@ -871,8 +860,3 @@ function SectionCard({ title, children }) {
     </div>
   );
 }
-
-SectionCard.propTypes = {
-  title: PropTypes.string.isRequired,
-  children: PropTypes.node,
-};

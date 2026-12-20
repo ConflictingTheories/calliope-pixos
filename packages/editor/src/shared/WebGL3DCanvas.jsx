@@ -10,7 +10,6 @@
  */
 
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import { clamp } from 'pixospritz-math';
 import { buildViewportCameraMatrices } from 'pixospritz-core/engine/core/render/ViewportMeshBuilder.js';
 import { initWebGL2, resizeCanvas } from './webglUtils.js';
@@ -545,22 +544,3 @@ export default function WebGL3DCanvas({
     </div>
   );
 }
-
-WebGL3DCanvas.propTypes = {
-  onRender: PropTypes.func,
-  onInit: PropTypes.func,
-  initialCamera: PropTypes.object,
-  cameraPreset: PropTypes.object,
-  onCellClick: PropTypes.func,
-  onCellHover: PropTypes.func,
-  paintDragEnabled: PropTypes.bool,
-  showGrid: PropTypes.bool,
-  onShowGridChange: PropTypes.func,
-  onStrokeStart: PropTypes.func,
-  onStrokeEnd: PropTypes.func,
-  style: PropTypes.object,
-  showControls: PropTypes.bool,
-  viewMode: PropTypes.string,
-  interactive: PropTypes.bool,
-  transparentBackground: PropTypes.bool,
-};

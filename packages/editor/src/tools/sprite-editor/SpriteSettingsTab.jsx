@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '@pixospritz/ui';
 
 export function SpriteSettingsTab({
@@ -205,7 +204,7 @@ export function SpriteSettingsTab({
           />
         </label>
         <label>
-          <span>Normal map (2.5D HD)</span>
+          <span>Normal map (2.5HD)</span>
           <Input
             value={spriteData.normalMapSrc || ''}
             onChange={e => updateSpriteProperty('normalMapSrc', e.target.value || undefined)}
@@ -299,12 +298,3 @@ export function SpriteSettingsTab({
     </section>
   );
 }
-
-SpriteSettingsTab.propTypes = {
-  spriteData: PropTypes.object.isRequired,
-  packageImages: PropTypes.array.isRequired,
-  sheet: PropTypes.object,
-  selectedDirection: PropTypes.string.isRequired,
-  tile: PropTypes.array.isRequired,
-  updateSpriteProperty: PropTypes.func.isRequired,
-};

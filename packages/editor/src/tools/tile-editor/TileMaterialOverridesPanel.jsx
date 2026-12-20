@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Footprints } from 'lucide-react';
 import { Input } from '@pixospritz/ui';
 
@@ -15,7 +14,7 @@ const FOOTSTEP_SURFACE_OPTIONS = [
 ];
 
 /**
- * Per-tile surface acoustics and 2.5D HD material map overrides panel.
+ * Per-tile surface acoustics and 2.5HD material map overrides panel.
  * @param {{ tileProps: Record<string, any>, onUpdateProperty: Function }} props
  * @returns {JSX.Element}
  */
@@ -24,7 +23,7 @@ export default function TileMaterialOverridesPanel({ tileProps, onUpdateProperty
     <div className="tile-editor__layer-card">
       <div className="tile-editor__surface-head">
         <Footprints size={13} aria-hidden="true" />
-        <span>Surface Audio &amp; 2.5D HD Material</span>
+        <span>Surface Audio &amp; 2.5HD Material</span>
       </div>
       <div className="tile-editor__layer-grid">
         <div>
@@ -46,7 +45,7 @@ export default function TileMaterialOverridesPanel({ tileProps, onUpdateProperty
         </div>
         <div>
           <label htmlFor="tile-normal-map-src" className="tile-editor__field-label">
-            Normal Map (2.5D HD)
+            Normal Map (2.5HD)
           </label>
           <Input
             id="tile-normal-map-src"
@@ -72,8 +71,3 @@ export default function TileMaterialOverridesPanel({ tileProps, onUpdateProperty
     </div>
   );
 }
-
-TileMaterialOverridesPanel.propTypes = {
-  tileProps: PropTypes.object.isRequired,
-  onUpdateProperty: PropTypes.func.isRequired,
-};

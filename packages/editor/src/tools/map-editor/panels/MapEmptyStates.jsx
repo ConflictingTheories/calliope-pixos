@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 /**
@@ -22,13 +21,6 @@ export function MapNoGridState({ rootRef, newMapWidth, newMapHeight, onCreateDef
     </div>
   );
 }
-
-MapNoGridState.propTypes = {
-  rootRef: PropTypes.object,
-  newMapWidth: PropTypes.number,
-  newMapHeight: PropTypes.number,
-  onCreateDefaultGrid: PropTypes.func.isRequired,
-};
 
 /**
  * Renders the missing-tileset fallback card when tiles cannot be resolved.
@@ -59,10 +51,3 @@ export function MapMissingTilesetState({ rootRef, map, cells, onOpenAsset }) {
     </div>
   );
 }
-
-MapMissingTilesetState.propTypes = {
-  rootRef: PropTypes.object,
-  map: PropTypes.object,
-  cells: PropTypes.array.isRequired,
-  onOpenAsset: PropTypes.func,
-};

@@ -4,7 +4,6 @@
  * ---------------------------------------------------------------
  */
 import { useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 import { CellSwatch } from './TilesetPreviews.jsx';
 
 /**
@@ -49,16 +48,6 @@ export function AnimatedCellPreview({
     </div>
   );
 }
-
-AnimatedCellPreview.propTypes = {
-  frames: PropTypes.arrayOf(PropTypes.string),
-  fps: PropTypes.number,
-  textures: PropTypes.object,
-  image: PropTypes.object,
-  tileSize: PropTypes.number,
-  cols: PropTypes.number,
-  rows: PropTypes.number,
-};
 
 /**
  * Visual frame-strip and UV-scroll inspector for an animated tileset texture.
@@ -206,16 +195,3 @@ export function TilesetAnimationPanel({
     </div>
   );
 }
-
-TilesetAnimationPanel.propTypes = {
-  selectedTexture: PropTypes.string,
-  animation: PropTypes.object,
-  textures: PropTypes.object,
-  textureNames: PropTypes.arrayOf(PropTypes.string),
-  image: PropTypes.object,
-  tileSize: PropTypes.number,
-  cols: PropTypes.number,
-  rows: PropTypes.number,
-  onToggleAnimation: PropTypes.func.isRequired,
-  onChangeAnimation: PropTypes.func.isRequired,
-};

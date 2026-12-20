@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 /**
@@ -68,12 +67,3 @@ export default function VfxEffectLibraryPanel({
     </div>
   );
 }
-
-VfxEffectLibraryPanel.propTypes = {
-  category: PropTypes.string.isRequired,
-  categories: PropTypes.arrayOf(PropTypes.string).isRequired,
-  effects: PropTypes.arrayOf(PropTypes.object).isRequired,
-  playheadMs: PropTypes.number.isRequired,
-  onChangeCategory: PropTypes.func.isRequired,
-  onInsert: PropTypes.func.isRequired,
-};

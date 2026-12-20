@@ -134,6 +134,33 @@ if (existsSync(templatesPath)) {
   }
 }
 
+// Visual cohesion: website/css/tokens.css must stay synced with @pixospritz/tokens,
+// and website/css/styles.css + ui TacticalHudOverlay.css must not use bare hex colors outside var() fallbacks.
+const canonicalTokensPath = join(root, 'packages', 'tokens', 'tokens.css');
+const websiteTokensPath = join(root, 'packages', 'website', 'css', 'tokens.css');
+if (existsSync(canonicalTokensPath) && existsSync(websiteTokensPath)) {
+  const canonicalTokens = readFileSync(canonicalTokensPath, 'utf8');
+  const websiteTokens = readFileSync(websiteTokensPath, 'utf8');
+  if (canonicalTokens !== websiteTokens) {
+    errors.push('packages/website/css/tokens.css is out of sync with packages/tokens/tokens.css');
+  }
+}
+
+for (const cssRel of [
+  'packages/website/css/styles.css',
+  'packages/ui/src/runtime/TacticalHudOverlay.css',
+]) {
+  const cssAbs = join(root, cssRel);
+  if (!existsSync(cssAbs)) continue;
+  const stripped = readFileSync(cssAbs, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/var\([^)]*\)/g, '');
+  const bareHex = stripped.match(/#[0-9a-fA-F]{3,8}\b/g);
+  if (bareHex && bareHex.length > 0) {
+    errors.push(`${cssRel}: contains ${bareHex.length} bare hex color(s) outside var() tokens`);
+  }
+}
+
 if (errors.length) {
   console.error('[contracts] FAILED:');
   for (const e of errors) console.error('  - ' + e);

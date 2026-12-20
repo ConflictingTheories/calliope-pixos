@@ -1,27 +1,31 @@
 .pixos-hud-overlay {
-  --pixos-font: 'Inter', system-ui, -apple-system, sans-serif;
-  --pixos-title-font: 'Inter', system-ui, -apple-system, sans-serif;
+  --pixos-font: var(--px-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
+  --pixos-title-font: var(--px-font-sans, 'Inter', system-ui, -apple-system, sans-serif);
   --pixos-font-size: 13px;
   --pixos-title-size: 11px;
   --pixos-letter-spacing: 0.06em;
   --pixos-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   --pixos-panel-bg: rgba(10, 14, 28, 0.9);
   --pixos-panel-bg-secondary: rgba(6, 10, 20, 0.95);
-  --pixos-panel-surface: linear-gradient(168deg, var(--pixos-panel-bg), var(--pixos-panel-bg-secondary));
-  --pixos-panel-border: #38bdf8;
-  --pixos-inner-border: rgba(148, 163, 184, 0.28);
-  --pixos-ornament: #fde047;
-  --pixos-accent: #fde047;
-  --pixos-text: #f8fafc;
-  --pixos-text-muted: #94a3b8;
-  --pixos-selection-bg: rgba(56, 189, 248, 0.22);
-  --pixos-selection-border: #38bdf8;
-  --pixos-danger: #ef4444;
-  --pixos-success: #22c55e;
-  --pixos-hp-bar: #22c55e;
-  --pixos-mp-bar: #38bdf8;
-  --pixos-enemy-bar: #ef4444;
-  --pixos-stamina-bar: #eab308;
+  --pixos-panel-surface: linear-gradient(
+    168deg,
+    var(--pixos-panel-bg),
+    var(--pixos-panel-bg-secondary)
+  );
+  --pixos-panel-border: var(--px-info-text, #38bdf8);
+  --pixos-inner-border: var(--px-border-strong, rgba(148, 163, 184, 0.28));
+  --pixos-ornament: var(--px-gold-bright, #fde047);
+  --pixos-accent: var(--px-gold-bright, #fde047);
+  --pixos-text: var(--px-text-primary, #f8fafc);
+  --pixos-text-muted: var(--px-text-secondary, #94a3b8);
+  --pixos-selection-bg: var(--px-info-quiet, rgba(56, 189, 248, 0.22));
+  --pixos-selection-border: var(--px-info-text, #38bdf8);
+  --pixos-danger: var(--px-error, #ef4444);
+  --pixos-success: var(--px-success, #22c55e);
+  --pixos-hp-bar: var(--px-success, #22c55e);
+  --pixos-mp-bar: var(--px-info-text, #38bdf8);
+  --pixos-enemy-bar: var(--px-error, #ef4444);
+  --pixos-stamina-bar: var(--px-brand-warm, #eab308);
   --pixos-radius: 10px;
   --pixos-border-width: 2px;
   --pixos-panel-padding: 10px;
@@ -196,19 +200,35 @@
 }
 
 .pixos-hud-bar-fill.hp {
-  background: linear-gradient(90deg, var(--pixos-hp-bar), color-mix(in srgb, var(--pixos-hp-bar) 70%, #ffffff));
+  background: linear-gradient(
+    90deg,
+    var(--pixos-hp-bar),
+    color-mix(in srgb, var(--pixos-hp-bar) 70%, var(--px-brand-primary-hover, #ffffff))
+  );
 }
 
 .pixos-hud-bar-fill.hp.enemy {
-  background: linear-gradient(90deg, var(--pixos-enemy-bar), color-mix(in srgb, var(--pixos-enemy-bar) 70%, #ffffff));
+  background: linear-gradient(
+    90deg,
+    var(--pixos-enemy-bar),
+    color-mix(in srgb, var(--pixos-enemy-bar) 70%, var(--px-brand-primary-hover, #ffffff))
+  );
 }
 
 .pixos-hud-bar-fill.sp {
-  background: linear-gradient(90deg, var(--pixos-mp-bar), color-mix(in srgb, var(--pixos-mp-bar) 75%, #ffffff));
+  background: linear-gradient(
+    90deg,
+    var(--pixos-mp-bar),
+    color-mix(in srgb, var(--pixos-mp-bar) 75%, var(--px-brand-primary-hover, #ffffff))
+  );
 }
 
 .pixos-hud-bar-fill.stamina {
-  background: linear-gradient(90deg, var(--pixos-stamina-bar), color-mix(in srgb, var(--pixos-stamina-bar) 75%, #ffffff));
+  background: linear-gradient(
+    90deg,
+    var(--pixos-stamina-bar),
+    color-mix(in srgb, var(--pixos-stamina-bar) 75%, var(--px-brand-primary-hover, #ffffff))
+  );
 }
 
 /* RPG Action / Command Menu */
@@ -266,7 +286,10 @@
   padding: var(--pixos-item-padding);
   text-align: left;
   cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, transform 0.1s;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    transform 0.1s;
 }
 
 .pixos-hud-action-btn:hover,
@@ -366,7 +389,7 @@
   height: 84px;
   border-radius: calc(var(--pixos-radius) - 2px);
   border: 1.5px solid var(--pixos-accent);
-  background: color-mix(in srgb, var(--pixos-panel-bg-secondary) 92%, #000000);
+  background: color-mix(in srgb, var(--pixos-panel-bg-secondary) 92%, var(--px-bg-base, #0a0a12));
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -613,7 +636,7 @@
 .pixos-hud-overlay[data-frame='crystal-ridge'] .pixos-themed-panel,
 .pixos-themed-panel[data-frame='crystal-ridge'] {
   box-shadow:
-    0 0 0 1px #0f172a,
+    0 0 0 1px var(--px-bg-surface, #0f172a),
     inset 0 0 0 2px rgba(148, 163, 184, 0.65),
     var(--pixos-shadow);
 }
@@ -663,16 +686,8 @@
 .pixos-hud-overlay[data-pattern='weave'] .pixos-themed-panel,
 .pixos-themed-panel[data-pattern='weave'] {
   background-image:
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.025) 0 1px,
-      transparent 1px 6px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.02) 0 1px,
-      transparent 1px 6px
-    ),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 6px),
     var(--pixos-panel-surface);
 }
 
@@ -687,28 +702,40 @@
 .pixos-hud-overlay[data-pattern='lattice'] .pixos-themed-panel,
 .pixos-themed-panel[data-pattern='lattice'] {
   background-image:
-    linear-gradient(30deg, rgba(243, 208, 120, 0.05) 12%, transparent 12.5%, transparent 87%, rgba(243, 208, 120, 0.05) 87.5%),
-    linear-gradient(150deg, rgba(243, 208, 120, 0.05) 12%, transparent 12.5%, transparent 87%, rgba(243, 208, 120, 0.05) 87.5%),
+    linear-gradient(
+      30deg,
+      rgba(243, 208, 120, 0.05) 12%,
+      transparent 12.5%,
+      transparent 87%,
+      rgba(243, 208, 120, 0.05) 87.5%
+    ),
+    linear-gradient(
+      150deg,
+      rgba(243, 208, 120, 0.05) 12%,
+      transparent 12.5%,
+      transparent 87%,
+      rgba(243, 208, 120, 0.05) 87.5%
+    ),
     var(--pixos-panel-surface);
-  background-size: 16px 28px, 16px 28px, auto;
+  background-size:
+    16px 28px,
+    16px 28px,
+    auto;
 }
 
 .pixos-hud-overlay[data-pattern='stars'] .pixos-themed-panel,
 .pixos-themed-panel[data-pattern='stars'] {
   background-image:
-    radial-gradient(rgba(253, 224, 71, 0.16) 1px, transparent 1px),
-    var(--pixos-panel-surface);
-  background-size: 18px 18px, auto;
+    radial-gradient(rgba(253, 224, 71, 0.16) 1px, transparent 1px), var(--pixos-panel-surface);
+  background-size:
+    18px 18px,
+    auto;
 }
 
 .pixos-hud-overlay[data-pattern='scanlines'] .pixos-themed-panel,
 .pixos-themed-panel[data-pattern='scanlines'] {
   background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(34, 211, 238, 0.05) 0 1px,
-      transparent 1px 4px
-    ),
+    repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.05) 0 1px, transparent 1px 4px),
     var(--pixos-panel-surface);
 }
 
@@ -804,12 +831,14 @@
   left: calc(var(--pixos-safe-pad, 14px) + 186px);
 }
 
-.pixos-hud-overlay[data-pos-menu='bottom-right'][data-pos-units='bottom-right'] .pixos-hud-action-menu {
+.pixos-hud-overlay[data-pos-menu='bottom-right'][data-pos-units='bottom-right']
+  .pixos-hud-action-menu {
   bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
   right: calc(var(--pixos-safe-pad, 14px) + 186px);
 }
 
-.pixos-hud-overlay[data-pos-menu='bottom-left'][data-pos-units='bottom-left'] .pixos-hud-action-menu {
+.pixos-hud-overlay[data-pos-menu='bottom-left'][data-pos-units='bottom-left']
+  .pixos-hud-action-menu {
   bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
   left: calc(var(--pixos-safe-pad, 14px) + 186px);
 }
@@ -1106,8 +1135,7 @@
   justify-content: space-between;
   align-items: flex-end;
   padding: 0 max(10px, env(safe-area-inset-right, 10px))
-    max(10px, env(safe-area-inset-bottom, 10px))
-    max(10px, env(safe-area-inset-left, 10px));
+    max(10px, env(safe-area-inset-bottom, 10px)) max(10px, env(safe-area-inset-left, 10px));
   pointer-events: none;
   z-index: 30;
 }
@@ -1162,7 +1190,7 @@
   border-radius: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.25);
   background: rgba(10, 14, 28, 0.72);
-  color: #f8fafc;
+  color: var(--px-text-primary, #f8fafc);
   font-family: var(--pixos-font, system-ui, sans-serif);
   font-size: clamp(13px, 3.4vw, 16px);
   font-weight: 800;
@@ -1172,7 +1200,10 @@
   -webkit-user-select: none;
   cursor: pointer;
   padding: 0;
-  transition: transform 60ms ease, background-color 80ms ease, border-color 80ms ease;
+  transition:
+    transform 60ms ease,
+    background-color 80ms ease,
+    border-color 80ms ease;
 }
 
 .pixos-touch-action-btn {
@@ -1182,7 +1213,7 @@
 .pixos-touch-action-btn.is-primary {
   border-color: rgba(78, 205, 196, 0.8);
   background: rgba(78, 205, 196, 0.28);
-  color: #e6fffa;
+  color: var(--px-text-primary, #f0f0f5);
 }
 
 .pixos-touch-action-btn.is-secondary {
@@ -1194,7 +1225,7 @@
 .pixos-touch-btn:active {
   transform: scale(0.92);
   background: rgba(78, 205, 196, 0.45);
-  border-color: #4ecdc4;
+  border-color: var(--px-brand-secondary, #4ecdc4);
 }
 
 @media (max-width: 480px), (max-height: 460px) {
@@ -1339,4 +1370,3 @@
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-

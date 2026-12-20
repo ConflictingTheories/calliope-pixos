@@ -4,7 +4,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 
@@ -375,12 +374,3 @@ export default function LightEditor({
     </>
   );
 }
-
-LightEditor.propTypes = {
-  lights: PropTypes.array,
-  onAdd: PropTypes.func,
-  onUpdate: PropTypes.func,
-  onDelete: PropTypes.func,
-  onClose: PropTypes.func,
-  embedded: PropTypes.bool,
-};

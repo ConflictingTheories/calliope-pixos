@@ -11,7 +11,6 @@
 
 import { downloadBlob } from '../shared/utils/downloadBlob.js';
 import { useState, useCallback, useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button, Field, Input, Modal, ProgressBar, Radio, RadioGroup } from '@pixospritz/ui';
@@ -418,36 +417,5 @@ export function ExportDialog({
     </Modal>
   );
 }
-
-ExportDialog.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  zip: PropTypes.shape({
-    generateAsync: PropTypes.func,
-    exportUint8Array: PropTypes.func,
-    exportBlob: PropTypes.func,
-  }),
-  repository: PropTypes.shape({
-    getInfo: PropTypes.func,
-    exportProject: PropTypes.func,
-    list: PropTypes.func,
-    read: PropTypes.func,
-  }),
-  defaultFileName: PropTypes.string,
-  validationReport: PropTypes.shape({
-    valid: PropTypes.bool,
-    errorCount: PropTypes.number,
-    warningCount: PropTypes.number,
-    errors: PropTypes.oneOfType([PropTypes.number, PropTypes.array]),
-    warnings: PropTypes.oneOfType([PropTypes.number, PropTypes.array]),
-    issues: PropTypes.arrayOf(PropTypes.object),
-  }),
-  onRevalidate: PropTypes.func,
-  errorCount: PropTypes.number,
-  warningCount: PropTypes.number,
-  dirtyCount: PropTypes.number,
-  onExportPack: PropTypes.func,
-  onNavigateFile: PropTypes.func,
-};
 
 export default ExportDialog;

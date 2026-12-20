@@ -471,7 +471,7 @@
       "id": "verdant-terrace-tiles",
       "title": "Verdant Sanctum Terrace & Grotto Tileset",
       "version": "1.0.0",
-      "description": "26 tile definitions covering sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge geometry tuned for 2.5D zones.",
+      "description": "26 tile definitions covering sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge geometry tuned for 2.5HD zones.",
       "format": ".pxpack",
       "archiveUrl": "/packs/verdant-terrace-tiles.pxpack",
       "sourcePath": "packages/website/packs/verdant-terrace-tiles.pxpack"

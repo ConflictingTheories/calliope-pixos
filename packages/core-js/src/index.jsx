@@ -4,7 +4,6 @@
  */
 
 import { useMemo } from 'react';
-import PropTypes from 'prop-types';
 // WebGL Component
 import WebGLView from '@Components/WebGLView.jsx';
 // Pixos Spritz Provider
@@ -88,21 +87,5 @@ export {
   compositeLayersToCanvas,
 } from './engine/core/scene/SpriteLayerStack.js';
 export { normalizePointerEvent } from './engine/core/input/normalizePointerEvent.js';
-
-Pixos.propTypes = {
-  zipData: PropTypes.any,
-  preValidatedArchive: PropTypes.shape({
-    zip: PropTypes.object,
-    manifest: PropTypes.object,
-  }),
-  manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-  width: PropTypes.number,
-  height: PropTypes.number,
-  fontUrl: PropTypes.string,
-  controlsHint: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-  showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
-  onEngineReady: PropTypes.func,
-  onErrorDismiss: PropTypes.func,
-};
 
 export default Pixos;

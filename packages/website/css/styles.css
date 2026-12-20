@@ -1,33 +1,29 @@
 /* ==========================================================================
  * PixoSpritz Website — Lantern & Cartridge Design System
- * Zero external frameworks. Shared tokens synced from @pixospritz/tokens.
- *
- * Signature Brand Palette (matching the PixoSpritz Cartridge Emblem):
- * - Electric Teal (#4ecdc4) — Studio craft, 2.5HD tech, interactive links
- * - Lantern Ember (#ff6b3d) — Play energy, flagship CTAs, warm lantern glow
- * - Cartridge Gold (#f5b942) — Shared Universes, verified kits, prestige
+ * Zero external frameworks. All surface, text, border, and accent tokens
+ * inherit directly from @pixospritz/tokens (./tokens.css).
  * ========================================================================== */
 
 @import './tokens.css';
 
 :root {
-  /* Core surfaces — deep velvety obsidian */
-  --bg-ink: #070910;
-  --bg-deep: #0c101b;
-  --bg-surface: #121726;
-  --bg-elevated: #192034;
-  --bg-hover: #212a42;
+  /* Core surfaces — mapped directly to @pixospritz/tokens obsidian scale */
+  --bg-ink: var(--px-bg-base);
+  --bg-deep: var(--px-bg-surface);
+  --bg-surface: var(--px-bg-elevated);
+  --bg-elevated: var(--px-bg-hover);
+  --bg-hover: var(--px-bg-active);
 
   /* Signature Tri-Accent Brand Palette */
-  --ember: #ff6b3d;
-  --ember-bright: #ff8a63;
-  --ember-dim: rgba(255, 107, 61, 0.15);
-  --gold: #f5b942;
-  --gold-bright: #ffd36e;
-  --gold-dim: rgba(245, 185, 66, 0.15);
-  --teal: #4ecdc4;
-  --teal-bright: #6ef3ea;
-  --teal-dim: rgba(78, 205, 196, 0.15);
+  --ember: var(--px-ember);
+  --ember-bright: var(--px-ember-bright);
+  --ember-dim: var(--px-ember-muted);
+  --gold: var(--px-gold);
+  --gold-bright: var(--px-gold-bright);
+  --gold-dim: var(--px-gold-muted);
+  --teal: var(--px-brand-secondary);
+  --teal-bright: var(--px-brand-secondary-hover);
+  --teal-dim: var(--px-brand-secondary-muted);
 
   /* Prism gradient signature */
   --brand-gradient: linear-gradient(
@@ -36,20 +32,20 @@
     var(--gold-bright) 52%,
     var(--ember-bright) 100%
   );
-  --cta-gradient: linear-gradient(135deg, #ff7a45 0%, #f95738 100%);
-  --cta-gradient-hover: linear-gradient(135deg, #ff8f5e 0%, #ff6b4a 100%);
+  --cta-gradient: var(--px-cta-gradient);
+  --cta-gradient-hover: var(--px-cta-gradient-hover);
 
   /* Text */
-  --text-primary: #f6f4ef;
-  --text-secondary: #b4bfd4;
-  --text-muted: #7f8ca6;
+  --text-primary: var(--px-text-primary);
+  --text-secondary: var(--px-text-secondary);
+  --text-muted: var(--px-text-tertiary);
 
   /* Borders & shadows */
-  --border-subtle: rgba(232, 238, 248, 0.09);
-  --border-default: rgba(232, 238, 248, 0.16);
-  --border-strong: rgba(232, 238, 248, 0.28);
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
-  --shadow-lift: 0 20px 48px rgba(0, 0, 0, 0.56);
+  --border-subtle: var(--px-border-subtle);
+  --border-default: var(--px-border-default);
+  --border-strong: var(--px-border-strong);
+  --shadow-card: var(--px-shadow-md);
+  --shadow-lift: var(--px-shadow-lg);
 
   /* Typography (local-first system stack; no external font CDN requests under strict CSP) */
   --font-display: var(--px-font-sans);
@@ -2271,11 +2267,13 @@ pre code {
   border-radius: var(--px-radius-lg, 12px);
   background: var(--bg-surface, var(--px-bg-elevated));
   border: 1px solid var(--px-border-default, rgba(255, 255, 255, 0.12));
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .format-card:hover {
-  border-color: var(--px-accent-primary, var(--accent-ember));
+  border-color: var(--ember);
   transform: translateY(-2px);
 }
 
@@ -2284,7 +2282,7 @@ pre code {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--px-accent-secondary, var(--accent-teal));
+  color: var(--teal-bright);
 }
 
 .format-card h3 {
@@ -2296,7 +2294,7 @@ pre code {
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.55;
-  color: var(--px-text-secondary, var(--text-muted));
+  color: var(--text-secondary);
   flex: 1;
 }
 
@@ -2305,12 +2303,12 @@ pre code {
   flex-direction: column;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid var(--px-border-subtle, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--border-subtle);
 }
 
 .format-card__targets {
   font-size: 0.76rem;
-  color: var(--px-text-muted, var(--text-muted));
+  color: var(--text-muted);
   font-family: var(--font-mono, monospace);
 }
 

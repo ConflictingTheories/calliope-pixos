@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Field, Input } from '@pixospritz/ui';
 import { ROOM_MODE_OPTIONS, buildNewRoomPlan } from './worldIntents.js';
 import { IntentDialogModal } from './IntentDialogModal.jsx';
@@ -254,19 +253,5 @@ export function NewRoomIntentDialog({
     </IntentDialogModal>
   );
 }
-
-NewRoomIntentDialog.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  existingMaps: PropTypes.arrayOf(PropTypes.string),
-  availableTilesets: PropTypes.arrayOf(PropTypes.string),
-  initialContext: PropTypes.shape({
-    sourceMapId: PropTypes.string,
-    x: PropTypes.number,
-    y: PropTypes.number,
-    z: PropTypes.number,
-  }),
-};
 
 export default NewRoomIntentDialog;

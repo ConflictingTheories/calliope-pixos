@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, X } from 'lucide-react';
 import {
   QUEST_STAGES,
@@ -162,20 +161,3 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onActio
     </aside>
   );
 }
-
-FirstCartridgeQuest.propTypes = {
-  quest: PropTypes.shape({
-    openedMap: PropTypes.bool,
-    changed: PropTypes.bool,
-    tested: PropTypes.bool,
-    addedNpc: PropTypes.bool,
-    linkedPortal: PropTypes.bool,
-    exported: PropTypes.bool,
-    startedAt: PropTypes.number,
-    completedAt: PropTypes.number,
-    dismissed: PropTypes.bool,
-  }),
-  onDismiss: PropTypes.func,
-  onReset: PropTypes.func,
-  onAction: PropTypes.func,
-};

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Field, Modal, SelectPicker } from '@pixospritz/ui';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -644,17 +643,3 @@ export default function SkyboxEditor({
     </Modal>
   );
 }
-
-SkyboxEditor.propTypes = {
-  maps: PropTypes.arrayOf(PropTypes.string),
-  shaders: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
-  textures: PropTypes.arrayOf(PropTypes.object),
-  readShader: PropTypes.func,
-  onSaveShader: PropTypes.func,
-  onOpenShaderEditor: PropTypes.func,
-  onApply: PropTypes.func,
-  onClose: PropTypes.func,
-  readMapSkybox: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-  embedded: PropTypes.bool,
-};

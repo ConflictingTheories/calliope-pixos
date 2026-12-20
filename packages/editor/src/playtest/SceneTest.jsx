@@ -4,7 +4,6 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import {
   Bug,
@@ -1115,18 +1114,3 @@ export default function SceneTest({
     </div>
   );
 }
-
-SceneTest.propTypes = {
-  mapId: PropTypes.string,
-  mode: PropTypes.string,
-  zip: PropTypes.object,
-  scope: PropTypes.string,
-  spawnOverride: PropTypes.shape({
-    x: PropTypes.number,
-    y: PropTypes.number,
-    z: PropTypes.number,
-  }),
-  onClose: PropTypes.func,
-  onError: PropTypes.func,
-  onInspectTarget: PropTypes.func,
-};

@@ -3,12 +3,12 @@
   "name": "Action Platformer",
   "icon": "🏃",
   "difficulty": "intermediate",
-  "description": "2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
+  "description": "2.5HD multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
   "files": {
     "manifest.json": {
       "title": "Skyward Platformer Starter",
       "version": "1.0.0",
-      "description": "A 2.5D action-platformer starter with multi-elevation terrain, jump physics, and collectible crystals.",
+      "description": "A 2.5HD action-platformer starter with multi-elevation terrain, jump physics, and collectible crystals.",
       "author": "PixoSpritz Templates",
       "format": "spritz",
       "formatVersion": "1.2.0",
@@ -811,7 +811,7 @@
   },
   "tierOrder": 6,
   "learningGoals": [
-    "Script 2.5D jump & gravity physics",
+    "Script 2.5HD jump & gravity physics",
     "Build multi-elevation terrain ledges",
     "Wire collectible VFX & custom HUD"
   ],

@@ -346,10 +346,10 @@ _G.action = nil
     id: 'platformer',
     name: 'platformer',
     category: 'Arcade',
-    label: '2.5D Platformer',
+    label: '2.5HD Platformer',
     summary:
       'Jump physics, gravity, coyote time, elevated walkways/overpasses, and ladder climbing.',
-    setup: `-- 2.5D Platformer Mode (setup.pxs)
+    setup: `-- 2.5HD Platformer Mode (setup.pxs)
 pixos.register_mode('platformer', {
   setup = function()
     _G.platformer = {
@@ -366,7 +366,7 @@ pixos.register_mode('platformer', {
   end,
 })
 `,
-    update: `-- 2.5D Platformer Mode (update.pxs)
+    update: `-- 2.5HD Platformer Mode (update.pxs)
 return function(time, params)
   if not _G.platformer then return end
   local p = _G.platformer

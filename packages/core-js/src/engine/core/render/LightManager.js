@@ -3,6 +3,10 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { uploadLightsToUbo } from './lightUbo.js';
+
+const identityLight = l => l;
+
 /**
  * LightManager - Manages lighting in the scene, including point lights and rendering.
  */
@@ -16,6 +20,8 @@ export default class LightManager {
   constructor(renderManager) {
     /** @type {Object.<string, PointLight>} */
     this.lights = {};
+    /** @type {Array<PointLight>} Reusable active-light scratch list */
+    this._activeLights = [];
     /** @type {RenderManager} */
     this.renderManager = renderManager;
     /** @type {GLEngine} */
@@ -181,16 +187,37 @@ export default class LightManager {
   render = () => {
     const { shaderProgram } = this.renderManager;
     const { gl } = this.engine;
-    let lightUniforms = shaderProgram.uLights;
+    if (!shaderProgram) return;
 
+    const activeLights = this._activeLights;
+    activeLights.length = 0;
+    for (const id in this.lights) {
+      const l = this.lights[id];
+      if (l && l.enabled) activeLights.push(l);
+    }
+
+    // WebGL2 fast path: upload all active lights in a single std140 UBO bufferSubData call
+    if (shaderProgram.lightUbo) {
+      uploadLightsToUbo(
+        gl,
+        shaderProgram.lightUbo,
+        activeLights,
+        identityLight,
+        normalizeAttenuation,
+        lightTypeToCode
+      );
+      return;
+    }
+
+    const lightUniforms = shaderProgram.uLights;
     if (!lightUniforms) return;
 
-    const activeLights = Object.values(this.lights).filter(l => l && l.enabled);
-    const activeCount = Math.min(activeLights.length, shaderProgram.maxLights ?? 32);
+    const maxLights = shaderProgram.maxLights ?? 32;
+    const activeCount = Math.min(activeLights.length, maxLights);
     if (shaderProgram.uLightCount) {
       gl.uniform1i(shaderProgram.uLightCount, activeCount);
     }
-    for (let i = 0; i < (shaderProgram.maxLights ?? 32); i++) {
+    for (let i = 0; i < maxLights; i++) {
       if (i < activeCount) {
         activeLights[i].draw(lightUniforms[i]);
       } else if (lightUniforms[i]?.enabled) {

@@ -347,16 +347,35 @@ function App() {
   ]);
 
   useEffect(() => {
+    const syncResize = () => {
+      const run = () => engineRef.current?.handleResize?.();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          run();
+          requestAnimationFrame(run);
+        });
+      } else {
+        run();
+      }
+    };
     const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+      syncResize();
     };
     document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    window.addEventListener('orientationchange', syncResize);
     const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
     const unsubDesktopFs = desktop?.onFullscreenChange
-      ? desktop.onFullscreenChange(next => setIsFullscreen(Boolean(next)))
+      ? desktop.onFullscreenChange(next => {
+          setIsFullscreen(Boolean(next));
+          syncResize();
+        })
       : null;
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+      window.removeEventListener('orientationchange', syncResize);
       if (typeof unsubDesktopFs === 'function') unsubDesktopFs();
     };
   }, []);
@@ -426,13 +445,21 @@ function App() {
     if (desktop?.toggleFullscreen) {
       const next = await desktop.toggleFullscreen();
       setIsFullscreen(Boolean(next));
+      engineRef.current?.handleResize?.();
       return;
     }
     const target = frameRef.current || document.documentElement;
-    if (!document.fullscreenElement && target?.requestFullscreen) {
-      await target.requestFullscreen().catch(() => {});
-    } else if (document.fullscreenElement && document.exitFullscreen) {
-      await document.exitFullscreen().catch(() => {});
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl) {
+      const requestFs = target?.requestFullscreen || target?.webkitRequestFullscreen;
+      if (requestFs) {
+        await Promise.resolve(requestFs.call(target)).catch(() => {});
+      }
+    } else {
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFs) {
+        await Promise.resolve(exitFs.call(document)).catch(() => {});
+      }
     }
   };
 

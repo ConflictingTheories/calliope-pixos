@@ -54,4 +54,35 @@ export function loadTemplatesData() {
   return cachedTemplatesPromise;
 }
 
+/**
+ * Returns a unified catalog combining canonical starter templates (`templates-index.json`)
+ * with AI Studio prompt templates (`gameTemplates.js`), deduplicated by `id`.
+ * @returns {Promise<Array<Record<string, any>>>}
+ */
+export async function loadUnifiedTemplates() {
+  const [indexData, aiMod] = await Promise.all([
+    loadTemplatesIndex(),
+    import('../tools/ai-generator/services/gameTemplates.js'),
+  ]);
+  const byId = new Map();
+  for (const t of indexData?.templates || []) {
+    byId.set(t.id, { ...t, formatMode: t.formatMode || 'game', hasStarterZip: true });
+  }
+  for (const ai of aiMod?.GAME_TEMPLATES || []) {
+    const existing = byId.get(ai.id);
+    if (existing) {
+      byId.set(ai.id, { ...existing, aiPrompt: ai.prompt, estimatedAssets: ai.estimatedAssets });
+    } else {
+      byId.set(ai.id, {
+        ...aiMod.toCanonicalTemplateMeta(ai),
+        description: ai.description,
+        formatMode: ai.formatMode || 'game',
+        hasStarterZip: false,
+        aiPrompt: ai.prompt,
+      });
+    }
+  }
+  return Array.from(byId.values());
+}
+
 export default loadTemplatesData;

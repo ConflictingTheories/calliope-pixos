@@ -10,7 +10,6 @@
  */
 
 import { memo, useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   BookOpen,
   FolderOpen,
@@ -332,30 +331,6 @@ function EditorOverflowMenuImpl({
     </div>
   );
 }
-
-EditorOverflowMenuImpl.propTypes = {
-  zip: PropTypes.object,
-  theme: PropTypes.string,
-  showConsole: PropTypes.bool,
-  savedLayout: PropTypes.object,
-  onOpenPackage: PropTypes.func,
-  onOpenGlobalSearch: PropTypes.func,
-  onToggleConsole: PropTypes.func,
-  onOpenShortcutHelp: PropTypes.func,
-  onOpenGettingStarted: PropTypes.func,
-  onValidate: PropTypes.func,
-  onOpenAssetImport: PropTypes.func,
-  onOpenTriggerDrawer: PropTypes.func,
-  onExport: PropTypes.func,
-  handleExport: PropTypes.func.isRequired,
-  onOpenWorld: PropTypes.func,
-  onOpenSkyboxEditor: PropTypes.func,
-  onOpenSettings: PropTypes.func,
-  onToggleTheme: PropTypes.func,
-  applyLayout: PropTypes.func.isRequired,
-  saveCurrentLayout: PropTypes.func.isRequired,
-  clearSavedLayout: PropTypes.func.isRequired,
-};
 
 export const EditorOverflowMenu = memo(EditorOverflowMenuImpl);
 EditorOverflowMenu.displayName = 'EditorOverflowMenu';

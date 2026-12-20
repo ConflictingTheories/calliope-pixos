@@ -6,8 +6,6 @@
  * and contextual Play-from-cell trigger. (Undo/Redo, Save, generic Test,
  * and 2D/3D projection live once in EditorShell and the viewport toolbar.)
  */
-
-import PropTypes from 'prop-types';
 import { Play } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { MapModeTabs } from './MapModeTabs.jsx';
@@ -113,23 +111,3 @@ export function MapTopBar({
     </div>
   );
 }
-
-MapTopBar.propTypes = {
-  map: PropTypes.object,
-  entryName: PropTypes.string,
-  cells: PropTypes.array.isRequired,
-  heights: PropTypes.array.isRequired,
-  attributes: PropTypes.array,
-  tileset: PropTypes.object,
-  tiles: PropTypes.object,
-  editorMode: PropTypes.string.isRequired,
-  onSelectMode: PropTypes.func.isRequired,
-  sprites: PropTypes.array.isRequired,
-  objects: PropTypes.array.isRequired,
-  animatedTiles: PropTypes.array.isRequired,
-  lights: PropTypes.array.isRequired,
-  portalEntries: PropTypes.array.isRequired,
-  scriptCount: PropTypes.number.isRequired,
-  selectedCell: PropTypes.object,
-  onTestScene: PropTypes.func,
-};

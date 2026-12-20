@@ -3,6 +3,21 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+const CELL_BIAS = 0x200000;
+const CELL_STRIDE = 0x400000;
+const MAX_POOL_SIZE = 512;
+
+/**
+ * Packs 2D integer cell coordinates into a single exact IEEE-754 integer key,
+ * avoiding per-lookup template string allocations in hot physics/raycast loops.
+ * @param {number} cx
+ * @param {number} cy
+ * @returns {number}
+ */
+function packCellKey(cx, cy) {
+  return (cx + CELL_BIAS) * CELL_STRIDE + (cy + CELL_BIAS);
+}
+
 /**
  * SpatialHash - Broad-phase collision detection using spatial hashing.
  * Divides space into cells to quickly find potential collision pairs.
@@ -16,10 +31,16 @@ export default class SpatialHash {
   constructor(cellSize = 4) {
     /** @type {number} */
     this.cellSize = Math.max(0.25, Number(cellSize) || 4);
-    /** @type {Map<string, Set<Object>>} */
+    /** @type {Map<number, Set<Object>>} */
     this.cells = new Map();
-    /** @type {Map<Object, Array<string>>} Reverse index for O(k) removal */
+    /** @type {Map<Object, Array<number>>} Reverse index for O(k) removal */
     this._bodyCells = new Map();
+    /** @type {Array<Set<Object>>} */
+    this._bucketPool = [];
+    /** @type {Array<Array<number>>} */
+    this._keyListPool = [];
+    /** @type {Array<Object>} */
+    this._cellScratch = [];
     /** @type {number} */
     this._minCellX = Infinity;
     /** @type {number} */
@@ -31,7 +52,7 @@ export default class SpatialHash {
   }
 
   /**
-   * Gets the cell key for a given position.
+   * Gets the string cell key for a given position.
    * @param {number} x - X coordinate.
    * @param {number} y - Y coordinate.
    * @returns {string} Cell key.
@@ -78,23 +99,26 @@ export default class SpatialHash {
       this.remove(body);
     }
 
-    const minX = Math.floor(aabb.min.x / this.cellSize);
-    const maxX = Math.floor(aabb.max.x / this.cellSize);
-    const minY = Math.floor(aabb.min.y / this.cellSize);
-    const maxY = Math.floor(aabb.max.y / this.cellSize);
+    const invCell = 1 / this.cellSize;
+    const minX = Math.floor(aabb.min.x * invCell);
+    const maxX = Math.floor(aabb.max.x * invCell);
+    const minY = Math.floor(aabb.min.y * invCell);
+    const maxY = Math.floor(aabb.max.y * invCell);
 
     if (minX < this._minCellX) this._minCellX = minX;
     if (maxX > this._maxCellX) this._maxCellX = maxX;
     if (minY < this._minCellY) this._minCellY = minY;
     if (maxY > this._maxCellY) this._maxCellY = maxY;
 
-    const keys = [];
+    const keys = this._keyListPool.length > 0 ? this._keyListPool.pop() : [];
+    keys.length = 0;
+
     for (let x = minX; x <= maxX; x++) {
       for (let y = minY; y <= maxY; y++) {
-        const key = `${x},${y}`;
+        const key = packCellKey(x, y);
         let bucket = this.cells.get(key);
         if (!bucket) {
-          bucket = new Set();
+          bucket = this._bucketPool.length > 0 ? this._bucketPool.pop() : new Set();
           this.cells.set(key, bucket);
         }
         bucket.add(body);
@@ -112,25 +136,52 @@ export default class SpatialHash {
     const keys = this._bodyCells.get(body);
     if (keys) {
       for (let i = 0; i < keys.length; i++) {
-        const cell = this.cells.get(keys[i]);
+        const key = keys[i];
+        const cell = this.cells.get(key);
         if (cell) {
           cell.delete(body);
-          if (cell.size === 0) this.cells.delete(keys[i]);
+          if (cell.size === 0) {
+            this.cells.delete(key);
+            if (this._bucketPool.length < MAX_POOL_SIZE) {
+              this._bucketPool.push(cell);
+            }
+          }
         }
+      }
+      keys.length = 0;
+      if (this._keyListPool.length < MAX_POOL_SIZE) {
+        this._keyListPool.push(keys);
       }
       this._bodyCells.delete(body);
       return;
     }
     for (const [key, cell] of this.cells.entries()) {
       cell.delete(body);
-      if (cell.size === 0) this.cells.delete(key);
+      if (cell.size === 0) {
+        this.cells.delete(key);
+        if (this._bucketPool.length < MAX_POOL_SIZE) {
+          this._bucketPool.push(cell);
+        }
+      }
     }
   }
 
   /**
-   * Clears all bodies from the spatial hash.
+   * Clears all bodies from the spatial hash while pooling buckets and key arrays.
    */
   clear() {
+    for (const bucket of this.cells.values()) {
+      bucket.clear();
+      if (this._bucketPool.length < MAX_POOL_SIZE) {
+        this._bucketPool.push(bucket);
+      }
+    }
+    for (const keys of this._bodyCells.values()) {
+      keys.length = 0;
+      if (this._keyListPool.length < MAX_POOL_SIZE) {
+        this._keyListPool.push(keys);
+      }
+    }
     this.cells.clear();
     this._bodyCells.clear();
     this._minCellX = Infinity;
@@ -148,14 +199,15 @@ export default class SpatialHash {
    */
   queryAABB(aabb, out = new Set(), exclude = null) {
     if (!aabb || !aabb.min || !aabb.max || this.cells.size === 0) return out;
-    const minX = Math.floor(aabb.min.x / this.cellSize);
-    const maxX = Math.floor(aabb.max.x / this.cellSize);
-    const minY = Math.floor(aabb.min.y / this.cellSize);
-    const maxY = Math.floor(aabb.max.y / this.cellSize);
+    const invCell = 1 / this.cellSize;
+    const minX = Math.floor(aabb.min.x * invCell);
+    const maxX = Math.floor(aabb.max.x * invCell);
+    const minY = Math.floor(aabb.min.y * invCell);
+    const maxY = Math.floor(aabb.max.y * invCell);
 
     for (let x = minX; x <= maxX; x++) {
       for (let y = minY; y <= maxY; y++) {
-        const cell = this.cells.get(`${x},${y}`);
+        const cell = this.cells.get(packCellKey(x, y));
         if (!cell) continue;
         for (const other of cell) {
           if (other !== exclude) out.add(other);
@@ -184,7 +236,7 @@ export default class SpatialHash {
     const dy = Number(direction.y) || 0;
 
     if (Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) {
-      const cell = this.cells.get(`${Math.floor(ox / cs)},${Math.floor(oy / cs)}`);
+      const cell = this.cells.get(packCellKey(Math.floor(ox / cs), Math.floor(oy / cs)));
       if (cell) {
         for (const b of cell) out.add(b);
       }
@@ -204,7 +256,11 @@ export default class SpatialHash {
     } else {
       let tx1 = (gridMinX - ox) / dx;
       let tx2 = (gridMaxX - ox) / dx;
-      if (tx1 > tx2) [tx1, tx2] = [tx2, tx1];
+      if (tx1 > tx2) {
+        const tmp = tx1;
+        tx1 = tx2;
+        tx2 = tmp;
+      }
       tStart = Math.max(tStart, tx1);
       tEnd = Math.min(tEnd, tx2);
     }
@@ -214,7 +270,11 @@ export default class SpatialHash {
     } else {
       let ty1 = (gridMinY - oy) / dy;
       let ty2 = (gridMaxY - oy) / dy;
-      if (ty1 > ty2) [ty1, ty2] = [ty2, ty1];
+      if (ty1 > ty2) {
+        const tmp = ty1;
+        ty1 = ty2;
+        ty2 = tmp;
+      }
       tStart = Math.max(tStart, ty1);
       tEnd = Math.min(tEnd, ty2);
     }
@@ -242,7 +302,7 @@ export default class SpatialHash {
       4;
 
     for (let step = 0; step < maxSteps; step++) {
-      const cell = this.cells.get(`${cx},${cy}`);
+      const cell = this.cells.get(packCellKey(cx, cy));
       if (cell) {
         for (const b of cell) out.add(b);
       }
@@ -263,15 +323,16 @@ export default class SpatialHash {
   /**
    * Gets potential collision pairs for a given body.
    * @param {PhysicsBody} body - Physics body to check.
+   * @param {Set<Object>} [out] - Optional reusable output Set.
    * @returns {Set<Object>} Set of potential collision bodies.
    */
-  getPotentialCollisions(body) {
-    if (!body || !body.getAABB) return new Set();
+  getPotentialCollisions(body, out = new Set()) {
+    if (!body || !body.getAABB) return out;
 
     const aabb = body.getAABB();
-    if (!aabb) return new Set();
+    if (!aabb) return out;
 
-    return this.queryAABB(aabb, new Set(), body);
+    return this.queryAABB(aabb, out, body);
   }
 
   /**
@@ -281,13 +342,15 @@ export default class SpatialHash {
   getAllPotentialCollisions() {
     const pairs = [];
     const processed = new Set();
+    const scratch = this._cellScratch;
 
     for (const cell of this.cells.values()) {
-      const bodies = Array.from(cell);
-      for (let i = 0; i < bodies.length; i++) {
-        for (let j = i + 1; j < bodies.length; j++) {
-          const body1 = bodies[i];
-          const body2 = bodies[j];
+      scratch.length = 0;
+      for (const b of cell) scratch.push(b);
+      for (let i = 0; i < scratch.length; i++) {
+        for (let j = i + 1; j < scratch.length; j++) {
+          const body1 = scratch[i];
+          const body2 = scratch[j];
           const pairKey = `${body1.id || body1}-${body2.id || body2}`;
 
           if (!processed.has(pairKey)) {
@@ -297,6 +360,7 @@ export default class SpatialHash {
         }
       }
     }
+    scratch.length = 0;
 
     return pairs;
   }

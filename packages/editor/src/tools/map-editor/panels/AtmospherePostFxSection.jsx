@@ -6,7 +6,6 @@
  */
 
 import { memo } from 'react';
-import PropTypes from 'prop-types';
 import { SliderField, ColorSwatchField } from './AtmosphereFieldControls.jsx';
 
 function AtmospherePostFxSectionImpl({ pp, patchPostEffect }) {
@@ -509,11 +508,6 @@ function AtmospherePostFxSectionImpl({ pp, patchPostEffect }) {
     </>
   );
 }
-
-AtmospherePostFxSectionImpl.propTypes = {
-  pp: PropTypes.object.isRequired,
-  patchPostEffect: PropTypes.func.isRequired,
-};
 
 export const AtmospherePostFxSection = memo(AtmospherePostFxSectionImpl);
 AtmospherePostFxSection.displayName = 'AtmospherePostFxSection';

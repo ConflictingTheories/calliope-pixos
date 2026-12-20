@@ -15,7 +15,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   Camera,
   CheckCircle2,
@@ -1477,13 +1476,3 @@ export default function SpriteBaker({
     </div>
   );
 }
-
-SpriteBaker.propTypes = {
-  initialModelUrl: PropTypes.string,
-  initialModelName: PropTypes.string,
-  initialMtlContent: PropTypes.string,
-  initialTextures: PropTypes.object,
-  hasPackage: PropTypes.bool,
-  onImportBakedSprite: PropTypes.func,
-  onImportBakedLayerSet: PropTypes.func,
-};

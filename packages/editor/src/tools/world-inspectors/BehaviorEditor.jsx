@@ -4,7 +4,6 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { Box, DoorOpen, Footprints, MessageSquare, Zap } from 'lucide-react';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import { VfxPicker } from '../../shared/components/VfxPicker.jsx';
@@ -343,16 +342,5 @@ export default function BehaviorEditor({
     </Modal>
   );
 }
-
-BehaviorEditor.propTypes = {
-  object: PropTypes.object,
-  objects: PropTypes.array,
-  projectVfxFiles: PropTypes.arrayOf(PropTypes.string),
-  onSelectObject: PropTypes.func,
-  onSave: PropTypes.func,
-  onClose: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-  embedded: PropTypes.bool,
-};
 
 export { BUILT_IN_BEHAVIORS };

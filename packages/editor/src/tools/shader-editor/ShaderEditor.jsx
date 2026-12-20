@@ -1,6 +1,5 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
@@ -836,16 +835,3 @@ export default function ShaderEditor({
     </>
   );
 }
-
-ShaderEditor.propTypes = {
-  shader: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-  shaders: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
-  maps: PropTypes.arrayOf(PropTypes.string),
-  readShader: PropTypes.func,
-  onSave: PropTypes.func,
-  onApplyToMap: PropTypes.func,
-  onClose: PropTypes.func,
-  onDelete: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-  embedded: PropTypes.bool,
-};

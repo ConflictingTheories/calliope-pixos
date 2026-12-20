@@ -41,7 +41,7 @@
     {
       "id": "blank",
       "name": "Starter Courtyard",
-      "description": "A ready-to-run 2.5D courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
+      "description": "A ready-to-run 2.5HD courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
       "difficulty": "beginner",
       "icon": "📄",
       "tags": ["beginner", "blank", "starter"],
@@ -115,10 +115,10 @@
       "name": "Action Platformer",
       "icon": "🏃",
       "difficulty": "intermediate",
-      "description": "2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
+      "description": "2.5HD multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
       "tierOrder": 6,
       "learningGoals": [
-        "Script 2.5D jump & gravity physics",
+        "Script 2.5HD jump & gravity physics",
         "Build multi-elevation terrain ledges",
         "Wire collectible VFX & custom HUD"
       ],

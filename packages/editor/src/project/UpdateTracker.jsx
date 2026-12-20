@@ -4,7 +4,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 
 /**
@@ -171,10 +170,3 @@ export default function UpdateTracker({ entries = [], onAdd, onClose, embedded =
     </Modal>
   );
 }
-
-UpdateTracker.propTypes = {
-  entries: PropTypes.array,
-  onAdd: PropTypes.func,
-  onClose: PropTypes.func,
-  embedded: PropTypes.bool,
-};

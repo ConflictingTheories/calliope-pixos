@@ -322,7 +322,7 @@ export default [
       'react/jsx-uses-vars': 'error',
       'react/jsx-uses-react': 'off',
       'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'warn',
+      'react/prop-types': 'off',
       'react/display-name': 'warn',
     },
   },

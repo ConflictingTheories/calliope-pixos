@@ -10,18 +10,24 @@
 
 import { createMachine } from '../stateMachine.js';
 import { emitEngineTelemetry } from '../../utils/telemetry.js';
+import {
+  REVERB_PRESETS,
+  setReverbAmount as _setReverbAmount,
+  createImpulseResponse as _createImpulseResponse,
+  enableReverb as _enableReverb,
+  disableReverb as _disableReverb,
+  setReverbPreset as _setReverbPreset,
+  addReverbZone as _addReverbZone,
+  updateReverbZones as _updateReverbZones,
+} from './AudioReverb.js';
+import {
+  getChannelAmplitude as _getChannelAmplitude,
+  getLipSyncEnvelope as _getLipSyncEnvelope,
+  getAudioStream as _getAudioStream,
+  getVolumeLevels as _getVolumeLevels,
+} from './AudioAnalysis.js';
 
-/**
- * Built-in procedural reverb presets for 2.5D HD environments.
- */
-export const REVERB_PRESETS = {
-  none: { duration: 0, decay: 1, wet: 0 },
-  outdoor: { duration: 0.45, decay: 4.5, wet: 0.1 },
-  room: { duration: 0.85, decay: 3.2, wet: 0.22 },
-  hall: { duration: 1.8, decay: 2.2, wet: 0.38 },
-  cavern: { duration: 3.2, decay: 1.5, wet: 0.58 },
-  cathedral: { duration: 4.0, decay: 1.4, wet: 0.65 },
-};
+export { REVERB_PRESETS };
 
 /**
  * @typedef {object} AudioChannel
@@ -993,188 +999,40 @@ export default class AudioSystem {
     listener.upZ.value = uz;
   }
 
-  /**
-   * Sets reverb amount (wet/dry mix).
-   * @param {number} amount - Reverb amount (0-1)
-   */
   setReverbAmount(amount) {
-    if (this.reverbGain) {
-      this.reverbGain.gain.value = Math.max(0, Math.min(1, amount));
-    }
+    return _setReverbAmount(this, amount);
   }
 
-  /**
-   * Creates a simple impulse response for reverb.
-   * @param {number} [duration=2] - Reverb duration in seconds
-   * @param {number} [decay=2] - Decay rate
-   * @returns {AudioBuffer}
-   */
   createImpulseResponse(duration = 2, decay = 2) {
-    if (!this.context || typeof this.context.createBuffer !== 'function') return null;
-
-    const sampleRate = this.context.sampleRate || 44100;
-    const length = Math.max(1, Math.floor(sampleRate * duration));
-    const impulse = this.context.createBuffer(2, length, sampleRate);
-
-    for (let channel = 0; channel < 2; channel++) {
-      const channelData = impulse.getChannelData(channel);
-      for (let i = 0; i < length; i++) {
-        channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
-      }
-    }
-
-    return impulse;
+    return _createImpulseResponse(this, duration, decay);
   }
 
-  /**
-   * Enables reverb with custom impulse response.
-   * @param {AudioBuffer} [impulse] - Custom impulse response
-   */
   enableReverb(impulse = null) {
-    if (!this.context || typeof this.context.createConvolver !== 'function') return;
-
-    if (this.reverb) {
-      try {
-        this.masterGain?.disconnect(this.reverbGain);
-      } catch {
-        /* ignore */
-      }
-      try {
-        this.reverbGain?.disconnect(this.reverb);
-      } catch {
-        /* ignore */
-      }
-      try {
-        this.reverb.disconnect();
-      } catch {
-        /* ignore */
-      }
-    }
-
-    this.reverb = this.context.createConvolver();
-    this.reverb.buffer = impulse || this.createImpulseResponse();
-
-    // Insert reverb into chain
-    this.reverbGain.gain.value = 0.3;
-    this.masterGain.connect(this.reverbGain);
-    this.reverbGain.connect(this.reverb);
-    this.reverb.connect(this.compressor);
+    return _enableReverb(this, impulse);
   }
 
-  /**
-   * Disables reverb.
-   */
   disableReverb() {
-    this.activeReverbPreset = 'none';
-    if (this.reverbGain) {
-      this.reverbGain.gain.value = 0;
-    }
+    return _disableReverb(this);
   }
 
-  /**
-   * Applies a named environmental reverb preset (`none`, `outdoor`, `room`, `hall`, `cavern`, `cathedral`).
-   * Lazily caches the procedural impulse response per preset.
-   * @param {string} presetName
-   * @param {number} [wetOverride]
-   * @returns {boolean}
-   */
   setReverbPreset(presetName, wetOverride) {
-    const key = String(presetName || 'none').toLowerCase();
-    const spec = REVERB_PRESETS[key];
-    if (!spec) return false;
-    this.activeReverbPreset = key;
-    if (key === 'none' || (wetOverride !== undefined && Number(wetOverride) <= 0)) {
-      this.disableReverb();
-      return true;
-    }
-    const wet = Math.max(
-      0,
-      Math.min(1, wetOverride !== undefined ? Number(wetOverride) : spec.wet)
-    );
-    if (this.context) {
-      let ir = this._impulseCache.get(key);
-      if (!ir) {
-        ir = this.createImpulseResponse(spec.duration, spec.decay);
-        if (ir) this._impulseCache.set(key, ir);
-      }
-      if (ir) {
-        this.enableReverb(ir);
-        this.setReverbAmount(wet);
-      }
-    }
-    return true;
+    return _setReverbPreset(this, presetName, wetOverride);
   }
 
-  /**
-   * Registers a spatial 3D reverb zone (sphere) that automatically blends reverb when the listener enters.
-   * @param {string} id
-   * @param {{ pos?: number[], x?: number, y?: number, z?: number, radius?: number, preset?: string, wet?: number, priority?: number }} cfg
-   * @returns {object|null}
-   */
   addReverbZone(id, cfg = {}) {
-    if (!id) return null;
-    const rawPos = cfg.pos || [cfg.x ?? 0, cfg.y ?? 0, cfg.z ?? 0];
-    const zone = {
-      id: String(id),
-      x: Number(rawPos[0]) || 0,
-      y: Number(rawPos[1]) || 0,
-      z: Number(rawPos[2]) || 0,
-      radius: Math.max(0.5, Number(cfg.radius) || 6),
-      preset: String(cfg.preset || 'hall').toLowerCase(),
-      wet: cfg.wet !== undefined ? Number(cfg.wet) : undefined,
-      priority: Number(cfg.priority) || 0,
-    };
-    this.reverbZones.set(zone.id, zone);
-    return zone;
+    return _addReverbZone(this, id, cfg);
   }
 
-  /**
-   * Removes a registered reverb zone by ID.
-   * @param {string} id
-   * @returns {boolean}
-   */
   removeReverbZone(id) {
     return this.reverbZones.delete(String(id));
   }
 
-  /**
-   * Clears all registered spatial reverb zones.
-   */
   clearReverbZones() {
     this.reverbZones.clear();
   }
 
-  /**
-   * Evaluates registered reverb zones against a listener position and applies the highest-priority match.
-   * @param {number} x
-   * @param {number} y
-   * @param {number} [z=0]
-   * @returns {string} Active reverb preset name.
-   */
   updateReverbZones(x, y, z = 0) {
-    let best = null;
-    let bestDistSq = Infinity;
-    for (const zone of this.reverbZones.values()) {
-      const dx = x - zone.x;
-      const dy = y - zone.y;
-      const dz = z - zone.z;
-      const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 <= zone.radius * zone.radius) {
-        if (
-          !best ||
-          zone.priority > best.priority ||
-          (zone.priority === best.priority && d2 < bestDistSq)
-        ) {
-          best = zone;
-          bestDistSq = d2;
-        }
-      }
-    }
-    const targetPreset = best ? best.preset : 'none';
-    if (targetPreset !== this.activeReverbPreset) {
-      this.setReverbPreset(targetPreset, best?.wet);
-    }
-    return this.activeReverbPreset;
+    return _updateReverbZones(this, x, y, z);
   }
 
   /**
@@ -1212,118 +1070,20 @@ export default class AudioSystem {
     });
   }
 
-  /**
-   * Returns normalized RMS amplitude [0..1] for any mixer channel ('master', 'dialogue', 'music', 'sfx', 'ambient').
-   * Lazily attaches a pooled AnalyserNode + Float32Array per channel so per-frame reads allocate nothing.
-   * @param {string} [channelName='master']
-   * @returns {number}
-   */
   getChannelAmplitude(channelName = 'master') {
-    if (!this.context || typeof this.context.createAnalyser !== 'function') return 0;
-    const channel = this.channels.get(channelName);
-    if (!channel?.gainNode) return 0;
-
-    let entry = this._channelAnalysers.get(channelName);
-    if (!entry) {
-      try {
-        const analyser = this.context.createAnalyser();
-        analyser.fftSize = 256;
-        channel.gainNode.connect(analyser);
-        entry = {
-          analyser,
-          buffer: new Float32Array(analyser.fftSize),
-          freqBuffer: new Uint8Array(analyser.frequencyBinCount || 128),
-        };
-        this._channelAnalysers.set(channelName, entry);
-      } catch {
-        return 0;
-      }
-    }
-
-    const { analyser, buffer } = entry;
-    if (typeof analyser.getFloatTimeDomainData !== 'function') return 0;
-    analyser.getFloatTimeDomainData(buffer);
-    let sumSq = 0;
-    for (let i = 0; i < buffer.length; i++) {
-      const s = buffer[i];
-      sumSq += s * s;
-    }
-    const rms = Math.sqrt(sumSq / buffer.length);
-    return Math.max(0, Math.min(1, rms));
+    return _getChannelAmplitude(this, channelName);
   }
 
-  /**
-   * Computes a real-time lip-sync envelope and approximate viseme classification
-   * (`sil`, `AA`, `EE`, `OH`, `FF`, `MM`) from a channel's time-domain RMS and
-   * 3-band spectral energy (low/mid/high) for Visual Novel & Podcast portrait rigs.
-   * @param {string} [channelName='dialogue']
-   * @param {number} [threshold=0.02]
-   * @returns {{ amplitude: number, speaking: boolean, mouthOpen: number, viseme: 'sil'|'AA'|'EE'|'OH'|'FF'|'MM' }}
-   */
   getLipSyncEnvelope(channelName = 'dialogue', threshold = 0.02) {
-    const amplitude = this.getChannelAmplitude(channelName);
-    if (amplitude < threshold) {
-      return { amplitude, speaking: false, mouthOpen: 0, viseme: 'sil' };
-    }
-    const mouthOpen = Math.max(0, Math.min(1, (amplitude - threshold) * 4.0));
-    const entry = this._channelAnalysers.get(channelName);
-    let viseme = mouthOpen > 0.65 ? 'AA' : mouthOpen > 0.35 ? 'OH' : 'MM';
-    if (
-      entry?.analyser &&
-      typeof entry.analyser.getByteFrequencyData === 'function' &&
-      entry.freqBuffer
-    ) {
-      const freq = entry.freqBuffer;
-      entry.analyser.getByteFrequencyData(freq);
-      const n = freq.length;
-      const lowEnd = Math.max(1, Math.floor(n * 0.15));
-      const midEnd = Math.max(lowEnd + 1, Math.floor(n * 0.5));
-      let low = 0;
-      let mid = 0;
-      let high = 0;
-      for (let i = 0; i < lowEnd; i++) low += freq[i];
-      for (let i = lowEnd; i < midEnd; i++) mid += freq[i];
-      for (let i = midEnd; i < n; i++) high += freq[i];
-      low /= lowEnd;
-      mid /= midEnd - lowEnd;
-      high /= Math.max(1, n - midEnd);
-      if (high > mid * 1.15 && high > low) viseme = 'FF';
-      else if (mid > low * 1.2 && mouthOpen > 0.25) viseme = 'EE';
-      else if (low > mid * 1.25 && mouthOpen > 0.35) viseme = 'OH';
-      else if (mouthOpen > 0.55) viseme = 'AA';
-      else viseme = 'MM';
-    }
-    return { amplitude, speaking: true, mouthOpen, viseme };
+    return _getLipSyncEnvelope(this, channelName, threshold);
   }
 
-  /**
-   * Lazily creates and returns a MediaStream tapping the post-compressor master mix
-   * (for muxing live voice-over/music/SFX into canvas video exports).
-   * Returns null in environments without MediaStreamDestination support.
-   * @returns {MediaStream|null}
-   */
   getAudioStream() {
-    if (!this.context || !this.compressor) return null;
-    if (typeof this.context.createMediaStreamDestination !== 'function') return null;
-    if (!this._streamDestination) {
-      try {
-        this._streamDestination = this.context.createMediaStreamDestination();
-        this.compressor.connect(this._streamDestination);
-      } catch {
-        this._streamDestination = null;
-        return null;
-      }
-    }
-    return this._streamDestination.stream || null;
+    return _getAudioStream(this);
   }
 
-  /**
-   * Gets volume levels for visualization.
-   * @returns {{ left: number, right: number }}
-   */
   getVolumeLevels() {
-    const level = this.getChannelAmplitude('master');
-    return { left: level, right: level };
+    return _getVolumeLevels(this);
   }
 
   /**

@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import PropTypes from 'prop-types';
 import { Clapperboard, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 
@@ -167,30 +166,6 @@ function CutsceneHudOverlay({
     </>
   );
 }
-
-CutsceneHudOverlay.propTypes = {
-  portraitVisible: PropTypes.bool.isRequired,
-  portraitSrc: PropTypes.string,
-  currentExpression: PropTypes.string,
-  cutinVisible: PropTypes.bool.isRequired,
-  cutinSrc: PropTypes.string,
-  sceneMode: PropTypes.string.isRequired,
-  backdropSrc: PropTypes.string,
-  zoneBanner: PropTypes.string,
-  pendingChoice: PropTypes.shape({
-    options: PropTypes.array.isRequired,
-    onSelect: PropTypes.func.isRequired,
-  }),
-  speaker: PropTypes.string.isRequired,
-  dialogueText: PropTypes.string.isRequired,
-  eventsLength: PropTypes.number.isRequired,
-  scrubIndex: PropTypes.number.isRequired,
-  playing: PropTypes.bool.isRequired,
-  onScrub: PropTypes.func.isRequired,
-  onPlay: PropTypes.func.isRequired,
-  onStop: PropTypes.func.isRequired,
-  onSkip: PropTypes.func.isRequired,
-};
 
 const MemoCutsceneHudOverlay = memo(CutsceneHudOverlay);
 MemoCutsceneHudOverlay.displayName = 'CutsceneHudOverlay';

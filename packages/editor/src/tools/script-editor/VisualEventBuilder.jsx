@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { VfxPicker } from '../../shared/components/VfxPicker.jsx';
 import {
@@ -408,11 +407,6 @@ function ActionFields({ action, onChange }) {
   }
 }
 
-ActionFields.propTypes = {
-  action: PropTypes.object.isRequired,
-  onChange: PropTypes.func.isRequired,
-};
-
 /**
  * @param {{ content: string, onChangeCode: Function }} props - Component props.
  * @returns {JSX.Element}
@@ -714,8 +708,3 @@ export default function VisualEventBuilder({ content, onChangeCode }) {
     </div>
   );
 }
-
-VisualEventBuilder.propTypes = {
-  content: PropTypes.string,
-  onChangeCode: PropTypes.func,
-};

@@ -119,8 +119,8 @@
   --color-info: var(--px-info);
   --color-info-quiet: var(--px-info-quiet);
   --color-info-text: var(--px-info-text);
-  --color-purple: #c084fc;
-  --color-purple-text: #d8b4fe;
+  --color-purple: var(--px-purple);
+  --color-purple-text: var(--px-purple-text);
   --color-bg-selected: var(--color-brand-secondary-muted);
 
   /* Named semantic swatch tokens (for Button/Badge/Tag palette variants) */
@@ -372,8 +372,8 @@
   --color-error-text: var(--px-error-text);
   --color-info-quiet: var(--px-info-quiet);
   --color-info-text: var(--px-info-text);
-  --color-purple: #7e22ce;
-  --color-purple-text: #6b21a8;
+  --color-purple: var(--px-purple);
+  --color-purple-text: var(--px-purple-text);
   --color-bg-selected: var(--px-brand-secondary-muted);
 }
 

@@ -10,7 +10,6 @@
  */
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { commands } from './commands.js';
 import { prettyChord } from './ShortcutHelp.jsx';
 import { Input } from '@pixospritz/ui';
@@ -245,11 +244,5 @@ export function CommandPalette({ open, onClose, registry = commands }) {
     </div>
   );
 }
-
-CommandPalette.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  registry: PropTypes.object,
-};
 
 export default CommandPalette;

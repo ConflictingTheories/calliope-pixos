@@ -15,7 +15,6 @@
  */
 
 import React from 'react';
-import PropTypes from 'prop-types';
 import WebGL3DCanvas from '../../../shared/WebGL3DCanvas.jsx';
 import './MapCanvas.css';
 
@@ -85,22 +84,5 @@ export const MapCanvas = React.memo(function MapCanvas({
     </div>
   );
 }, propsEqual);
-
-MapCanvas.propTypes = {
-  onRender: PropTypes.func,
-  onInit: PropTypes.func,
-  onCellClick: PropTypes.func,
-  onCellHover: PropTypes.func,
-  viewMode: PropTypes.string,
-  error: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-  cells: PropTypes.array,
-  heights: PropTypes.array,
-  cameraSeed: PropTypes.object,
-  cameraPreset: PropTypes.object,
-  paintDragEnabled: PropTypes.bool,
-  showGrid: PropTypes.bool,
-  onShowGridChange: PropTypes.func,
-  skyboxBackground: PropTypes.string,
-};
 
 export default MapCanvas;

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { ArrowLeft, Plus, Save, Sliders, Sparkles, Users } from 'lucide-react';
 import { CANONICAL_LAYER_SLOTS, CHARACTER_SCHEMA_PRESETS } from 'pixospritz-specs';
 import { resolveCharacterSchema } from 'pixospritz-core/engine/core/character/index.js';
@@ -394,17 +393,3 @@ export function CharacterSchemaEditor({
     </div>
   );
 }
-
-CharacterSchemaEditor.propTypes = {
-  schema: PropTypes.object.isRequired,
-  schemaDirty: PropTypes.bool,
-  onMutateSchema: PropTypes.func.isRequired,
-  onSaveSchema: PropTypes.func.isRequired,
-  playerConfig: PropTypes.object,
-  rosterEntries: PropTypes.array.isRequired,
-  onSavePlayerConfig: PropTypes.func,
-  onOpenAsset: PropTypes.func,
-  onOpenByocSettings: PropTypes.func,
-  onBackToCharacter: PropTypes.func,
-  standaloneSchemaFile: PropTypes.bool,
-};

@@ -7,7 +7,6 @@
  */
 
 import { Fragment } from 'react';
-import PropTypes from 'prop-types';
 import { useMapEditorContext } from '../MapEditorContext.jsx';
 import { ExternalLink } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
@@ -1158,48 +1157,3 @@ export function MapEntityInspector(propOverrides = {}) {
 
   return activeInspectorNode;
 }
-
-MapEntityInspector.propTypes = {
-  editorMode: PropTypes.string,
-  cells: PropTypes.array,
-  heights: PropTypes.array,
-  attributes: PropTypes.array,
-  setAttributes: PropTypes.func,
-  sprites: PropTypes.array,
-  setSprites: PropTypes.func,
-  objects: PropTypes.array,
-  setObjects: PropTypes.func,
-  animatedTiles: PropTypes.array,
-  setAnimatedTiles: PropTypes.func,
-  lights: PropTypes.array,
-  setLights: PropTypes.func,
-  selectedSprite: PropTypes.number,
-  setSelectedSprite: PropTypes.func,
-  selectedObject: PropTypes.number,
-  setSelectedObject: PropTypes.func,
-  selectedAnimatedTile: PropTypes.number,
-  setSelectedAnimatedTile: PropTypes.func,
-  selectedLight: PropTypes.number,
-  setSelectedLight: PropTypes.func,
-  selectedCell: PropTypes.object,
-  setSelectedCell: PropTypes.func,
-  updateSprite: PropTypes.func,
-  removeSprite: PropTypes.func,
-  updateObject: PropTypes.func,
-  removeObject: PropTypes.func,
-  updateAnimatedTile: PropTypes.func,
-  removeAnimatedTile: PropTypes.func,
-  updateLight: PropTypes.func,
-  removeLight: PropTypes.func,
-  availableSprites: PropTypes.array,
-  availableObjects: PropTypes.array,
-  availableModelAssets: PropTypes.array,
-  gltfAnimationsByType: PropTypes.object,
-  availableScripts: PropTypes.array,
-  portalsByMap: PropTypes.object,
-  manifest: PropTypes.object,
-  pushHistory: PropTypes.func,
-  onOpenAsset: PropTypes.func,
-  onCreateAsset: PropTypes.func,
-  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-};

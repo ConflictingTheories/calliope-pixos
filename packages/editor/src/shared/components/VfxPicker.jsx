@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef } from 'react';
-import PropTypes from 'prop-types';
 import {
   listPixelVfx,
   listPixelVfxCategories,
@@ -188,15 +187,5 @@ export function VfxPicker({
     </div>
   );
 }
-
-VfxPicker.propTypes = {
-  label: PropTypes.string,
-  value: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-  projectVfxFiles: PropTypes.arrayOf(PropTypes.string),
-  allowEmpty: PropTypes.bool,
-  emptyLabel: PropTypes.string,
-  showPreview: PropTypes.bool,
-};
 
 export default VfxPicker;

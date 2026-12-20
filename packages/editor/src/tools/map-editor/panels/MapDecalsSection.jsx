@@ -5,8 +5,6 @@
  * Declarative authoring UI for map.decals[] (projected puddles,
  * scorch marks, runes, cracks, rings, and circles).
  */
-
-import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '@pixospritz/ui';
 import { DECAL_SHAPES, hexToRgb, normalizeDecal, rgbToHex } from '../model/mapDocument.js';
 
@@ -209,12 +207,3 @@ export function MapDecalsSection({ map, setMap, cells, heights, selectedCell, se
     </div>
   );
 }
-
-MapDecalsSection.propTypes = {
-  map: PropTypes.object,
-  setMap: PropTypes.func.isRequired,
-  cells: PropTypes.array.isRequired,
-  heights: PropTypes.array.isRequired,
-  selectedCell: PropTypes.object,
-  setDirty: PropTypes.func.isRequired,
-};

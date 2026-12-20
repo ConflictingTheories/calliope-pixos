@@ -15,7 +15,6 @@
 
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   ChevronLeft,
   ChevronRight,
@@ -1231,13 +1230,3 @@ export default function SpriteEditor({
     </div>
   );
 }
-
-SpriteEditor.propTypes = {
-  content: PropTypes.string,
-  onSave: PropTypes.func,
-  resolveSpriteImage: PropTypes.func,
-  listPackageImages: PropTypes.func,
-  tabId: PropTypes.string,
-  documentPath: PropTypes.string,
-  onRegisterUndoHandler: PropTypes.func,
-};

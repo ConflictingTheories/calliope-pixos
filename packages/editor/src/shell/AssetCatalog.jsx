@@ -12,7 +12,6 @@
  */
 
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import './AssetCatalog.css';
 import {
   AlertCircle,
@@ -763,30 +762,6 @@ export function AssetCatalog({
     </div>
   );
 }
-
-CategoryIcon.propTypes = {
-  category: PropTypes.string,
-  size: PropTypes.number,
-};
-
-SyncDot.propTypes = {
-  sync: PropTypes.string,
-};
-
-AssetCatalog.propTypes = {
-  categories: PropTypes.arrayOf(PropTypes.object),
-  recentPaths: PropTypes.arrayOf(PropTypes.string),
-  selectedId: PropTypes.string,
-  thumbnails: PropTypes.object,
-  issuesByPath: PropTypes.object,
-  onSelect: PropTypes.func,
-  onOpenLink: PropTypes.func,
-  onAdd: PropTypes.func,
-  onImport: PropTypes.func,
-  onDelete: PropTypes.func,
-  onClose: PropTypes.func,
-  onDropFiles: PropTypes.func,
-};
 
 export const MemoAssetCatalog = memo(AssetCatalog);
 MemoAssetCatalog.displayName = 'AssetCatalog';

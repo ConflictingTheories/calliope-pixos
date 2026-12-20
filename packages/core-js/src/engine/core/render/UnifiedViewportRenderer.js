@@ -26,6 +26,7 @@ import {
   uploadLightsToUbo,
   disposeLightUboState,
 } from './lightUbo.js';
+import { createFrameUboState, uploadFrameToUbo, disposeFrameUboState } from './frameUbo.js';
 import EffectManager from './EffectManager.js';
 import ShadowManager from './ShadowManager.js';
 import { resolveAtmosphereConfig } from '../scene/atmospherePresets.js';
@@ -101,6 +102,7 @@ export function createViewportState() {
     program: null,
     programInfo: null,
     lightUbo: null,
+    frameUbo: null,
     glsl300: false,
     texture: null,
     atlasSize: null,
@@ -175,6 +177,10 @@ export function disposeViewportState(state) {
     if (state.lightUbo) {
       disposeLightUboState(gl, state.lightUbo);
       state.lightUbo = null;
+    }
+    if (state.frameUbo) {
+      disposeFrameUboState(gl, state.frameUbo);
+      state.frameUbo = null;
     }
     if (state.program) {
       gl.deleteProgram(state.program);
@@ -367,6 +373,7 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
     state.modelBuffers?.clear?.();
     state.modelTextures?.clear?.();
     state.lightUbo = null;
+    state.frameUbo = null;
     state.glsl300 = false;
     state.texture = null;
     state.program = null;
@@ -379,6 +386,10 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
   if (state.lightUbo) {
     disposeLightUboState(gl, state.lightUbo);
     state.lightUbo = null;
+  }
+  if (state.frameUbo) {
+    disposeFrameUboState(gl, state.frameUbo);
+    state.frameUbo = null;
   }
   if (state.program) {
     gl.deleteProgram(state.program);
@@ -422,6 +433,7 @@ export function initViewportProgram(state, gl, textureAtlas = null, onAtlasLoade
   state.program = program;
   state.programInfo = null;
   state.lightUbo = state.glsl300 ? createLightUboState(gl, program) : null;
+  state.frameUbo = state.glsl300 ? createFrameUboState(gl, program) : null;
 
   ensureSubsystems(state, gl);
 
@@ -633,6 +645,7 @@ export function renderViewportFrame(
     texturesEnabled = true,
     atmosphereEnabled = true,
     wireframeEnabled = false,
+    showTiles = true,
     heightHeatmap = false,
     atmosphere = null,
     postProcessing = null,
@@ -908,11 +921,46 @@ export function renderViewportFrame(
   const fogHeightFalloff =
     typeof resolvedAtmo.fogHeightFalloff === 'number' ? resolvedAtmo.fogHeightFalloff : 0.0;
 
-  if (info.uFogEnabled) gl.uniform1f(info.uFogEnabled, fogOn ? 1.0 : 0.0);
-  if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.08, fc[1] ?? 0.06, fc[2] ?? 0.14);
-  if (info.uFogNear) gl.uniform1f(info.uFogNear, fogNear);
-  if (info.uFogFar) gl.uniform1f(info.uFogFar, fogFar);
-  if (info.uFogHeightFalloff) gl.uniform1f(info.uFogHeightFalloff, fogHeightFalloff);
+  if (state.frameUbo) {
+    const camPosArr =
+      _camera && Number.isFinite(_camera.centerX) && Number.isFinite(_camera.centerY)
+        ? [
+            _camera.centerX,
+            _camera.centerY,
+            (Number.isFinite(_camera.centerZ) ? _camera.centerZ : 0) - 1,
+          ]
+        : cameraPos || [0, 0, 0];
+    const nowSec = (performance.now?.() || 0) * 0.001;
+    uploadFrameToUbo(gl, state.frameUbo, {
+      viewMatrix,
+      projectionMatrix,
+      cameraPosition: camPosArr,
+      cameraNear: 0.1,
+      cameraFar: 1000.0,
+      sunDirection: sd,
+      sunColor: sc,
+      sunIntensity: sunInt,
+      skyAmbient: skyC,
+      groundAmbient: groundC,
+      bounceStrength: resolvedAtmo.bounceStrength ?? 0.18,
+      fogEnabled: fogOn,
+      fogColor: fc,
+      fogNear,
+      fogFar,
+      fogHeightFalloff,
+      time: nowSec,
+      windTime: nowSec,
+      windDirection: resolvedAtmo.windDirection || [1.0, 0.35],
+      windStrength: resolvedAtmo.windStrength ?? 0.0,
+      hdrOutput: Boolean(postActive && state.effectManager?.isHdrActive?.()),
+    });
+  } else {
+    if (info.uFogEnabled) gl.uniform1f(info.uFogEnabled, fogOn ? 1.0 : 0.0);
+    if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.08, fc[1] ?? 0.06, fc[2] ?? 0.14);
+    if (info.uFogNear) gl.uniform1f(info.uFogNear, fogNear);
+    if (info.uFogFar) gl.uniform1f(info.uFogFar, fogFar);
+    if (info.uFogHeightFalloff) gl.uniform1f(info.uFogHeightFalloff, fogHeightFalloff);
+  }
 
   // Lights via canonical LightManager normalization (WebGL2 UBO single-upload or GLSL 1.00 fallback)
   const activeLights = lightsEnabled && Array.isArray(lights) ? lights : [];
@@ -985,7 +1033,7 @@ export function renderViewportFrame(
   if (info.uShowGrid) gl.uniform1f(info.uShowGrid, showGridFlag ? 1.0 : 0.0);
   if (info.uHeightHeatmap) gl.uniform1f(info.uHeightHeatmap, heightHeatmap ? 1.0 : 0.0);
 
-  if (sm.vertexCount > 0 && sm.buffers) {
+  if (showTiles !== false && sm.vertexCount > 0 && sm.buffers) {
     if (wireframeEnabled && sm.positionsCopy) {
       if (sm.wireframeDeps !== sm.deps || !sm.wireframeBuffer) {
         if (!sm.wireframeBuffer) sm.wireframeBuffer = gl.createBuffer();

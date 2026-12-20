@@ -13,7 +13,6 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, EmptyState, ShellInspectorPortal } from '@pixospritz/ui';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import './model-preview.css';
@@ -672,27 +671,5 @@ function ModelPreview({
     />
   );
 }
-
-GltfPreview.propTypes = {
-  content: PropTypes.string,
-  mtlContent: PropTypes.string,
-  textures: PropTypes.object,
-  fileName: PropTypes.string,
-  missingBanner: PropTypes.node,
-  onBakeToSprite: PropTypes.func,
-};
-
-ModelPreview.propTypes = {
-  content: PropTypes.string,
-  mtlContent: PropTypes.string,
-  textureBasePath: PropTypes.string,
-  textures: PropTypes.object,
-  fileName: PropTypes.string,
-  error: PropTypes.string,
-  missingRefs: PropTypes.arrayOf(PropTypes.string),
-  onBakeToSprite: PropTypes.func,
-  onImportModel: PropTypes.func,
-  onOpenBaker: PropTypes.func,
-};
 
 export default ModelPreview;

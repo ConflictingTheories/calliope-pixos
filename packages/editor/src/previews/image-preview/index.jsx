@@ -15,7 +15,6 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Panel, ButtonToolbar, IconButton, ButtonGroup } from '@pixospritz/ui';
 import './image-preview.css';
 
@@ -155,9 +154,5 @@ function ImagePreview({ content }) {
     </div>
   );
 }
-
-ImagePreview.propTypes = {
-  content: PropTypes.string,
-};
 
 export default ImagePreview;

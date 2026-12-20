@@ -8,7 +8,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Input } from '@pixospritz/ui';
 import { importThirdPartyTileset, autoSliceFullSheet } from './tilesetImporters.js';
 
@@ -159,16 +158,5 @@ export function TilesetImportSection({
     </>
   );
 }
-
-TilesetImportSection.propTypes = {
-  sheetW: PropTypes.number.isRequired,
-  sheetH: PropTypes.number.isRequired,
-  tileSize: PropTypes.number.isRequired,
-  cols: PropTypes.number.isRequired,
-  rows: PropTypes.number.isRequired,
-  textures: PropTypes.object.isRequired,
-  onApplyImport: PropTypes.func.isRequired,
-  onApplyAutoSlice: PropTypes.func.isRequired,
-};
 
 export default TilesetImportSection;

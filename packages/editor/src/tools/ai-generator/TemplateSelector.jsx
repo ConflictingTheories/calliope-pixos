@@ -9,14 +9,15 @@
  */
 
 import { useState, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import {
   BookOpen,
   Building2,
   Castle,
+  Clapperboard,
   Clock,
   Gamepad2,
   Ghost,
+  Mic,
   Package,
   Rocket,
   Search,
@@ -65,6 +66,17 @@ const CATEGORY_ICONS = {
   [TEMPLATE_CATEGORIES.COMEDY]: Smile,
   [TEMPLATE_CATEGORIES.EDUCATIONAL]: BookOpen,
 };
+
+/**
+ * Creative format filter options
+ */
+const FORMAT_FILTER_OPTIONS = [
+  { id: 'all', label: 'All Formats', Icon: null },
+  { id: 'game', label: 'Game', Icon: Gamepad2 },
+  { id: 'visual-novel', label: 'Visual Novel', Icon: BookOpen },
+  { id: 'cinema', label: 'Movie', Icon: Clapperboard },
+  { id: 'podcast', label: 'Podcast', Icon: Mic },
+];
 
 /**
  * Template Card Component
@@ -140,8 +152,9 @@ function TemplateCard({ template, onSelect, isSelected }) {
 function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
+  const [formatFilter, setFormatFilter] = useState('all');
 
-  // Filter templates based on search and filter
+  // Filter templates based on format mode, category/collection filter, and search
   const filteredTemplates = useMemo(() => {
     let templates = GAME_TEMPLATES;
 
@@ -156,6 +169,11 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
       templates = templates.filter(t => t.complexity === activeFilter);
     }
 
+    // Apply format mode filter
+    if (formatFilter !== 'all') {
+      templates = templates.filter(t => (t.formatMode || 'game') === formatFilter);
+    }
+
     // Apply search
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
@@ -168,7 +186,7 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
     }
 
     return templates;
-  }, [searchQuery, activeFilter]);
+  }, [searchQuery, activeFilter, formatFilter]);
 
   return (
     <div className="template-selector">
@@ -193,7 +211,22 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
         </InputGroup>
       </div>
 
-      {/* Filters */}
+      {/* Format Mode Filters */}
+      <div className="template-filters" data-testid="template-format-filters">
+        <ButtonGroup size="xs">
+          {FORMAT_FILTER_OPTIONS.map(({ id, label, Icon }) => (
+            <Button
+              key={id}
+              appearance={formatFilter === id ? 'primary' : 'ghost'}
+              onClick={() => setFormatFilter(id)}
+            >
+              {Icon && <Icon size={12} aria-hidden="true" />} {label}
+            </Button>
+          ))}
+        </ButtonGroup>
+      </div>
+
+      {/* Category Filters */}
       <div className="template-filters">
         <ButtonGroup size="xs">
           <Button
@@ -260,6 +293,7 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
               onClick={() => {
                 setSearchQuery('');
                 setActiveFilter('all');
+                setFormatFilter('all');
               }}
             >
               Clear filters
@@ -304,30 +338,5 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
     </div>
   );
 }
-
-const templateShape = PropTypes.shape({
-  id: PropTypes.string,
-  name: PropTypes.string,
-  featured: PropTypes.bool,
-  description: PropTypes.string,
-  complexity: PropTypes.string,
-  category: PropTypes.string,
-  estimatedTime: PropTypes.string,
-  estimatedAssets: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  tags: PropTypes.arrayOf(PropTypes.string),
-  prompt: PropTypes.string,
-  expectedAssets: PropTypes.arrayOf(PropTypes.string),
-});
-
-TemplateCard.propTypes = {
-  template: templateShape.isRequired,
-  onSelect: PropTypes.func.isRequired,
-  isSelected: PropTypes.bool,
-};
-
-TemplateSelector.propTypes = {
-  onSelectTemplate: PropTypes.func.isRequired,
-  selectedTemplate: templateShape,
-};
 
 export default TemplateSelector;

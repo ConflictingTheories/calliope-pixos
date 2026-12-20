@@ -4,7 +4,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 
@@ -264,15 +263,3 @@ export default function PortalEditor({
     </>
   );
 }
-
-PortalEditor.propTypes = {
-  portals: PropTypes.array,
-  availableMaps: PropTypes.array,
-  portalsByMap: PropTypes.object,
-  currentMapId: PropTypes.string,
-  onAdd: PropTypes.func,
-  onUpdate: PropTypes.func,
-  onDelete: PropTypes.func,
-  onClose: PropTypes.func,
-  embedded: PropTypes.bool,
-};

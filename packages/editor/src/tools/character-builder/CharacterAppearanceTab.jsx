@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Edit3 } from 'lucide-react';
 import {
   CANONICAL_LAYER_SLOTS,
@@ -233,23 +232,3 @@ export function CharacterAppearanceTab({
     </div>
   );
 }
-
-CharacterAppearanceTab.propTypes = {
-  charData: PropTypes.object.isRequired,
-  schema: PropTypes.object.isRequired,
-  customizationMode: PropTypes.string.isRequired,
-  availableSpriteChoices: PropTypes.array.isRequired,
-  baseSpriteDef: PropTypes.object,
-  spriteDefs: PropTypes.object.isRequired,
-  previewDir: PropTypes.string.isRequired,
-  renamingId: PropTypes.bool.isRequired,
-  setRenamingId: PropTypes.func.isRequired,
-  renameIdDraft: PropTypes.string.isRequired,
-  setRenameIdDraft: PropTypes.func.isRequired,
-  handleCommitRenameId: PropTypes.func.isRequired,
-  mutateChar: PropTypes.func.isRequired,
-  setAppearanceLayer: PropTypes.func.isRequired,
-  removeAppearanceLayer: PropTypes.func.isRequired,
-  onOpenAsset: PropTypes.func,
-  onOpenTool: PropTypes.func,
-};

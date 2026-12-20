@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Input, SelectPicker } from '@pixospritz/ui';
 
 export function SpriteStatesTab({ spriteData, selectedStateIndex, setSelectedStateIndex, mut }) {
@@ -189,10 +188,3 @@ export function SpriteStatesTab({ spriteData, selectedStateIndex, setSelectedSta
     </section>
   );
 }
-
-SpriteStatesTab.propTypes = {
-  spriteData: PropTypes.object.isRequired,
-  selectedStateIndex: PropTypes.number.isRequired,
-  setSelectedStateIndex: PropTypes.func.isRequired,
-  mut: PropTypes.func.isRequired,
-};

@@ -11,7 +11,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { inBounds } from '../model/mapDocument.js';
 
@@ -340,16 +339,5 @@ export function CellAttributesPanel({
     </div>
   );
 }
-
-CellAttributesPanel.propTypes = {
-  cells: PropTypes.array.isRequired,
-  heights: PropTypes.array.isRequired,
-  attributes: PropTypes.array.isRequired,
-  setAttributes: PropTypes.func,
-  selectedCell: PropTypes.object,
-  setSelectedCell: PropTypes.func.isRequired,
-  pushHistory: PropTypes.func.isRequired,
-  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-};
 
 export default CellAttributesPanel;

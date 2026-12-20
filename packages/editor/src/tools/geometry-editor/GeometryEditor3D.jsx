@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Input, InputNumber, ShellInspectorPortal } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../../shell/commands/keymap.js';
@@ -900,14 +899,3 @@ export default function GeometryEditor3D({
     </main>
   );
 }
-
-GeometryEditor3D.propTypes = {
-  content: PropTypes.string,
-  documentPath: PropTypes.string,
-  tilesetData: PropTypes.object,
-  atlasSrc: PropTypes.string,
-  onSave: PropTypes.func,
-  siblingLinks: PropTypes.array,
-  onOpenSibling: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};

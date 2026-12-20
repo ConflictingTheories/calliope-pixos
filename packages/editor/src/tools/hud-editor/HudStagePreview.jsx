@@ -8,7 +8,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import TacticalHudOverlay, { resolveHudLayout } from '@pixospritz/ui/runtime';
 
 const SAMPLE_PORTRAIT_URI =
@@ -253,9 +252,3 @@ export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = nu
     </div>
   );
 }
-
-HudStagePreview.propTypes = {
-  theme: PropTypes.oneOfType([PropTypes.object, PropTypes.string]),
-  hudLayout: PropTypes.object,
-  activeZoneLabel: PropTypes.string,
-};

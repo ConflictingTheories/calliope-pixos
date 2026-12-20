@@ -7,8 +7,6 @@
  * HUD status bar colors, typography, and spacing/padding.
  * Used by both HudEditorTool and MenuEditor's quick UI Theme tab.
  */
-
-import PropTypes from 'prop-types';
 import {
   DEFAULT_HUD_THEME,
   HUD_THEME_OPTIONS,
@@ -333,8 +331,3 @@ export default function ThemeControlsPanel({ value, onChange }) {
     </div>
   );
 }
-
-ThemeControlsPanel.propTypes = {
-  value: PropTypes.object,
-  onChange: PropTypes.func.isRequired,
-};

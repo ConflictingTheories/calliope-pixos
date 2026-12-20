@@ -11,7 +11,6 @@
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { debug } from '../../shared/debugLogger.js';
 import { Loader2, Video } from 'lucide-react';
 import { Button, Message, Nav } from '@pixospritz/ui';
@@ -812,19 +811,5 @@ function CutsceneTool({
     </div>
   );
 }
-
-CutsceneTool.propTypes = {
-  content: PropTypes.string,
-  documentPath: PropTypes.string,
-  onSave: PropTypes.func,
-  assets: PropTypes.arrayOf(PropTypes.object),
-  packageFiles: PropTypes.arrayOf(PropTypes.string),
-  fileExtension: PropTypes.string,
-  assetLoader: PropTypes.func,
-  liveMapData: PropTypes.object,
-  liveMapName: PropTypes.string,
-  onOpenAsset: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};
 
 export default CutsceneTool;

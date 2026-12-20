@@ -7,7 +7,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { HUD_LAYOUT_OPTIONS, HUD_THEME_PRESETS, resolveHudLayout } from '@pixospritz/ui/runtime';
 import { Button, Input } from '@pixospritz/ui';
 
@@ -467,10 +466,3 @@ export default function HudLayoutPanel({
     </div>
   );
 }
-
-HudLayoutPanel.propTypes = {
-  layout: PropTypes.object,
-  onChange: PropTypes.func.isRequired,
-  availableMaps: PropTypes.array,
-  onPreviewZoneTheme: PropTypes.func,
-};

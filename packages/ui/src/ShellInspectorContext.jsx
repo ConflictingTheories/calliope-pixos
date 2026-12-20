@@ -1,4 +1,4 @@
-/* eslint-disable react/prop-types */
+ 
 /**
  * @fileoverview Shared React Context + Portal for docking tool-specific
  * inspectors into the PixoSpritz Studio Shell's unified Right Inspector pane.

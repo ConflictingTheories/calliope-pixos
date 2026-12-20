@@ -6,8 +6,6 @@
  * action beats, with dialogue runs grouped. Resolves branch targets
  * against labels and flags missing or unreachable nodes.
  */
-
-import PropTypes from 'prop-types';
 import {
   ArrowRight,
   CircleAlert,
@@ -284,7 +282,3 @@ export default function FlowView({ events = [] }) {
     </div>
   );
 }
-
-FlowView.propTypes = {
-  events: PropTypes.array,
-};

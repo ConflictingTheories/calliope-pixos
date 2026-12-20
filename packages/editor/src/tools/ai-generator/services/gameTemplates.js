@@ -39,7 +39,8 @@ export const GAME_TEMPLATES = [
   // ═══════════════════════════════════════════════════════════════
   {
     id: 'hello-world',
-    name: '👋 Hello World',
+    name: 'Hello World',
+    formatMode: 'game',
     description: 'The simplest possible game - just walk around a room and talk to an NPC.',
     category: TEMPLATE_CATEGORIES.FANTASY,
     complexity: COMPLEXITY.STARTER,
@@ -67,7 +68,8 @@ export const GAME_TEMPLATES = [
 
   {
     id: 'collect-the-coins',
-    name: '🪙 Coin Collector',
+    name: 'Coin Collector',
+    formatMode: 'game',
     description: 'Collect 5 coins scattered around a maze. Simple but satisfying!',
     category: TEMPLATE_CATEGORIES.FANTASY,
     complexity: COMPLEXITY.STARTER,
@@ -100,7 +102,8 @@ export const GAME_TEMPLATES = [
   // ═══════════════════════════════════════════════════════════════
   {
     id: 'crystal-quest',
-    name: '💎 Crystal Quest',
+    name: 'Crystal Quest',
+    formatMode: 'game',
     description: 'Collect 4 elemental crystals from different dungeons. A classic adventure!',
     category: TEMPLATE_CATEGORIES.FANTASY,
     complexity: COMPLEXITY.STANDARD,
@@ -148,7 +151,8 @@ Story elements:
 
   {
     id: 'merchant-life',
-    name: '🏪 Merchant Life',
+    name: 'Merchant Life',
+    formatMode: 'game',
     description: 'Run a medieval shop! Buy low, sell high, and become the richest merchant.',
     category: TEMPLATE_CATEGORIES.FANTASY,
     complexity: COMPLEXITY.STANDARD,
@@ -192,7 +196,8 @@ Features:
 
   {
     id: 'haunted-mansion',
-    name: '👻 Haunted Mansion',
+    name: 'Haunted Mansion',
+    formatMode: 'game',
     description: 'Escape from a haunted mansion by solving puzzles. Spooky but not too scary!',
     category: TEMPLATE_CATEGORIES.HORROR,
     complexity: COMPLEXITY.STANDARD,
@@ -240,7 +245,8 @@ Story:
   // ═══════════════════════════════════════════════════════════════
   {
     id: 'epic-adventure',
-    name: '⚔️ Epic Adventure',
+    name: 'Epic Adventure',
+    formatMode: 'game',
     description: 'A full RPG with multiple zones, NPCs, enemies, and a branching story.',
     category: TEMPLATE_CATEGORIES.FANTASY,
     complexity: COMPLEXITY.ADVANCED,
@@ -326,7 +332,8 @@ Game Features:
 
   {
     id: 'space-odyssey',
-    name: '🚀 Space Odyssey',
+    name: 'Space Odyssey',
+    formatMode: 'game',
     description: 'Explore a space station, meet aliens, and save the galaxy!',
     category: TEMPLATE_CATEGORIES.SCIFI,
     complexity: COMPLEXITY.ADVANCED,
@@ -382,7 +389,8 @@ Story:
 
   {
     id: 'visual-novel-romance',
-    name: '💕 Coffee Shop Romance',
+    name: 'Coffee Shop Romance',
+    formatMode: 'visual-novel',
     description:
       'A cozy visual novel about working at a coffee shop and meeting interesting people.',
     category: TEMPLATE_CATEGORIES.MODERN,
@@ -434,8 +442,49 @@ Focus on dialogue and character interactions rather than puzzles.`,
   // EDUCATIONAL TEMPLATES
   // ═══════════════════════════════════════════════════════════════
   {
+    id: 'cinema-short',
+    name: '2.5HD Cinema Short',
+    formatMode: 'cinema',
+    description:
+      'A 45-second lit 2.5HD animated diorama short with SpritzCut camera rails and rack focus.',
+    category: TEMPLATE_CATEGORIES.FANTASY,
+    complexity: COMPLEXITY.STARTER,
+    estimatedTime: '2-3 minutes',
+    estimatedAssets: 7,
+    tags: ['cinema', 'cutscene', 'film', '2.5hd'],
+    featured: true,
+    prompt: `Create a 2.5HD animated short film set on a rain-lit lantern rooftop with two characters, dynamic camera dolly shots, depth-of-field rack focus, and a SpritzCut 2.0 timeline.`,
+    expectedAssets: [
+      'maps/rooftop/map.json',
+      'cutscenes/short.pxc',
+      'tilesets/common.json',
+      'manifest.json',
+    ],
+  },
+  {
+    id: 'animated-podcast',
+    name: '2.5HD Animated Podcast',
+    formatMode: 'podcast',
+    description:
+      'A 2-host 2.5HD studio diorama with lip-sync portrait rigs, audio captions, and 9:16 clip framing.',
+    category: TEMPLATE_CATEGORIES.MODERN,
+    complexity: COMPLEXITY.STARTER,
+    estimatedTime: '2-3 minutes',
+    estimatedAssets: 6,
+    tags: ['podcast', 'audio', 'lip-sync', '2.5hd'],
+    featured: true,
+    prompt: `Create a 2.5HD animated podcast studio with two co-hosts, warm desk lamps, reactive lip-sync portraits, and a SpritzCut dialogue script.`,
+    expectedAssets: [
+      'maps/studio/map.json',
+      'cutscenes/episode01.pxc',
+      'tilesets/common.json',
+      'manifest.json',
+    ],
+  },
+  {
     id: 'math-quest',
-    name: '🔢 Math Quest',
+    name: 'Math Quest',
+    formatMode: 'game',
     description: 'An educational adventure where solving math problems unlocks doors!',
     category: TEMPLATE_CATEGORIES.EDUCATIONAL,
     complexity: COMPLEXITY.STARTER,

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Crown, Sliders, Sparkles, Users } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { groupRosterByRole, PLAYER_PARTY_MODES } from './characterModel.js';
@@ -122,13 +121,3 @@ export function CastRosterSidebar({
     </div>
   );
 }
-
-CastRosterSidebar.propTypes = {
-  rosterEntries: PropTypes.array.isRequired,
-  playerConfig: PropTypes.object,
-  currentPath: PropTypes.string,
-  currentCharId: PropTypes.string,
-  onSelectEntry: PropTypes.func.isRequired,
-  onOpenProjectRules: PropTypes.func.isRequired,
-  onOpenByocSettings: PropTypes.func,
-};

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Input } from '@pixospritz/ui';
 import { TilesetImportSection } from './TilesetImportSection.jsx';
 
@@ -260,19 +259,3 @@ export function TilesetSetupTab({
     </section>
   );
 }
-
-TilesetSetupTab.propTypes = {
-  data: PropTypes.object.isRequired,
-  images: PropTypes.array.isRequired,
-  patch: PropTypes.func.isRequired,
-  commitData: PropTypes.func.isRequired,
-  setTab: PropTypes.func.isRequired,
-  tileSize: PropTypes.number.isRequired,
-  naturalSize: PropTypes.arrayOf(PropTypes.number),
-  sheetW: PropTypes.number.isRequired,
-  sheetH: PropTypes.number.isRequired,
-  imageAsset: PropTypes.object,
-  cols: PropTypes.number.isRequired,
-  rows: PropTypes.number.isRequired,
-  textures: PropTypes.object.isRequired,
-};

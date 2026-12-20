@@ -414,7 +414,7 @@ export default function PlayingView({
   return (
     <div
       ref={frameRef}
-      className={`console-frame${isChromeless ? ' is-standalone' : ''}${embedMode ? ' is-embed' : ''}`}
+      className={`console-frame${isChromeless ? ' is-standalone' : ''}${embedMode ? ' is-embed' : ''}${isFullscreen ? ' is-fullscreen' : ''}`}
     >
       {!embedMode && (
         <div className="console-header">
@@ -471,6 +471,20 @@ export default function PlayingView({
               title="Save Slots & BYOC .pxa Universal Avatar"
             >
               {activeAvatarName ? `Avatar: ${activeAvatarName}` : 'Saves & Avatar'}
+            </Button>
+            <Button
+              variant="secondary"
+              size="small"
+              className="launcher-button secondary compact console-pad-btn"
+              onClick={onToggleTouchPad}
+              aria-pressed={touchPadMode === true}
+              title="Cycle touch controls (Auto / On / Off)"
+            >
+              {touchPadMode === 'auto'
+                ? 'Pad: Auto'
+                : touchPadMode === true
+                  ? 'Pad: On'
+                  : 'Pad: Off'}
             </Button>
             <Button
               variant="secondary"
@@ -718,7 +732,11 @@ export default function PlayingView({
 
       <div
         className="screen-container"
-        style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}
+        style={
+          isFullscreen || isChromeless
+            ? undefined
+            : { aspectRatio: `${viewport.width} / ${viewport.height}` }
+        }
       >
         <ErrorBoundary onReset={onReturnToLauncher} isChromeless={isChromeless}>
           <PixosClient

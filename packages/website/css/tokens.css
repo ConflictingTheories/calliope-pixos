@@ -34,9 +34,16 @@
   --px-brand-accent-muted: rgba(255, 107, 157, 0.14);
   --px-brand-warm: #fbbf24;
   --px-brand-warm-muted: rgba(251, 191, 36, 0.14);
-  --px-ember: #f97316;
-  --px-ember-bright: #fb923c;
+  --px-ember: #ff6b3d;
+  --px-ember-bright: #ff8a63;
+  --px-ember-muted: rgba(255, 107, 61, 0.15);
   --px-gold: #f5b942;
+  --px-gold-bright: #ffd36e;
+  --px-gold-muted: rgba(245, 185, 66, 0.15);
+  --px-purple: #c084fc;
+  --px-purple-text: #d8b4fe;
+  --px-cta-gradient: linear-gradient(135deg, #ff7a45 0%, #f95738 100%);
+  --px-cta-gradient-hover: linear-gradient(135deg, #ff8f5e 0%, #ff6b4a 100%);
 
   /* Borders */
   --px-border-subtle: rgba(255, 255, 255, 0.07);
@@ -111,7 +118,14 @@
   --px-brand-warm-muted: rgba(217, 119, 6, 0.12);
   --px-ember: #ea580c;
   --px-ember-bright: #f97316;
+  --px-ember-muted: rgba(234, 88, 12, 0.12);
   --px-gold: #b45309;
+  --px-gold-bright: #d97706;
+  --px-gold-muted: rgba(180, 83, 9, 0.12);
+  --px-purple: #7e22ce;
+  --px-purple-text: #6b21a8;
+  --px-cta-gradient: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+  --px-cta-gradient-hover: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
 
   /* Borders */
   --px-border-subtle: rgba(20, 20, 28, 0.08);

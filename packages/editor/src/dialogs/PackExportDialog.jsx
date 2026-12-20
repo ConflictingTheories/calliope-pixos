@@ -7,7 +7,6 @@
 
 import { downloadBlob } from '../shared/utils/downloadBlob.js';
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Package, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import './PackExportDialog.css';
@@ -253,12 +252,3 @@ export default function PackExportDialog({
     </Modal>
   );
 }
-
-PackExportDialog.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  availablePaths: PropTypes.arrayOf(PropTypes.string),
-  readFileBytes: PropTypes.func,
-  defaultName: PropTypes.string,
-  defaultAuthor: PropTypes.string,
-};

@@ -6,8 +6,6 @@
  * switching between all map-scoped systems (Tiles, Sprites, Objects,
  * Animated, Lights, Portals, Cells, Logic, Skybox).
  */
-
-import PropTypes from 'prop-types';
 import {
   ArrowLeftRight,
   Box,
@@ -120,17 +118,5 @@ export function MapModeTabs({
     </div>
   );
 }
-
-MapModeTabs.propTypes = {
-  editorMode: PropTypes.string,
-  onSelectMode: PropTypes.func,
-  cells: PropTypes.array,
-  sprites: PropTypes.array,
-  objects: PropTypes.array,
-  animatedTiles: PropTypes.array,
-  lights: PropTypes.array,
-  portals: PropTypes.array,
-  scriptCount: PropTypes.number,
-};
 
 export default MapModeTabs;

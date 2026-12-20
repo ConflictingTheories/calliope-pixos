@@ -18,7 +18,6 @@
  */
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   AlertTriangle,
   Film,
@@ -1391,18 +1390,3 @@ export default function TilesetEditor({
     </main>
   );
 }
-
-TilesetEditor.propTypes = {
-  content: PropTypes.string,
-  documentPath: PropTypes.string,
-  images: PropTypes.arrayOf(PropTypes.object),
-  onSave: PropTypes.func,
-  onRenameTexture: PropTypes.func,
-  onCreateTileForTexture: PropTypes.func,
-  tiles: PropTypes.object,
-  geometry: PropTypes.object,
-  textureUsage: PropTypes.object,
-  siblingLinks: PropTypes.array,
-  onOpenSibling: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};

@@ -1,6 +1,5 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Play, Pause, RotateCcw, ExternalLink } from 'lucide-react';
 import {
   DEFAULT_TRACKS,
@@ -955,18 +954,3 @@ export default function VFXSkillEditor({
     </div>
   );
 }
-
-VFXSkillEditor.propTypes = {
-  documentPath: PropTypes.string,
-  initialSkillName: PropTypes.string,
-  initialTracks: PropTypes.array,
-  initialPxcContent: PropTypes.string,
-  initialMetadata: PropTypes.object,
-  packageFiles: PropTypes.arrayOf(PropTypes.string),
-  usedBy: PropTypes.array,
-  onSave: PropTypes.func,
-  onExportPxc: PropTypes.func,
-  onOpenAsset: PropTypes.func,
-  onSelectVfxFile: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};

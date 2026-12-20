@@ -10,7 +10,6 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import {
   AlertTriangle,
   ArrowRight,
@@ -1034,18 +1033,3 @@ export default function ProjectOverview({
     </div>
   );
 }
-
-ProjectOverview.propTypes = {
-  zip: PropTypes.shape({
-    root: PropTypes.object,
-  }),
-  onOpenMap: PropTypes.func,
-  onInspectPortal: PropTypes.func,
-  onOpenTriggerDrawer: PropTypes.func,
-  onOpenSettings: PropTypes.func,
-  onOpenHudStudio: PropTypes.func,
-  onTestScene: PropTypes.func,
-  onExport: PropTypes.func,
-  onAddAsset: PropTypes.func,
-  onCreatePortalLink: PropTypes.func,
-};

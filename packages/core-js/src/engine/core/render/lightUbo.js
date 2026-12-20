@@ -26,13 +26,14 @@ export const LIGHT_UBO_FLOATS = 4 + MAX_UBO_LIGHTS * 20; // 644 floats = 2576 by
  * @returns {boolean}
  */
 export function supportsWebGL2Ubo(gl) {
+  const gl2 = /** @type {any} */ (gl);
   return Boolean(
-    gl &&
-    gl.UNIFORM_BUFFER !== undefined &&
-    typeof gl.getUniformBlockIndex === 'function' &&
-    typeof gl.uniformBlockBinding === 'function' &&
-    typeof gl.bindBufferBase === 'function' &&
-    typeof gl.bufferSubData === 'function'
+    gl2 &&
+    gl2.UNIFORM_BUFFER !== undefined &&
+    typeof gl2.getUniformBlockIndex === 'function' &&
+    typeof gl2.uniformBlockBinding === 'function' &&
+    typeof gl2.bindBufferBase === 'function' &&
+    typeof gl2.bufferSubData === 'function'
   );
 }
 

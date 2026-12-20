@@ -4,7 +4,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Badge, Button, Field, Input } from '@pixospritz/ui';
 
 const RARITY_OPTIONS = ['common', 'rare', 'epic', 'legendary'];
@@ -230,10 +229,3 @@ export default function ProjectSettingsPublishingTab({
     </div>
   );
 }
-
-ProjectSettingsPublishingTab.propTypes = {
-  values: PropTypes.object.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onNestedChange: PropTypes.func.isRequired,
-  ListEditor: PropTypes.elementType.isRequired,
-};

@@ -19,7 +19,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
   },
   "files": ["dist", "src", "README.md"],
   "keywords": ["pixospritz", "game-engine", "webgl", "canvas", "react"],
@@ -40,8 +41,7 @@
     "jszip": "^3.10.1",
     "pixoscript": "*",
     "pixospritz-math": "*",
-    "pixospritz-specs": "*",
-    "prop-types": "^15.8.1"
+    "pixospritz-specs": "*"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.4.0",

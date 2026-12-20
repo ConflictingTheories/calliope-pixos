@@ -4,8 +4,6 @@
  */
 
 import { createContext, useContext } from 'react';
-import PropTypes from 'prop-types';
-
 const MapEditorContext = createContext(null);
 
 /**
@@ -16,11 +14,6 @@ const MapEditorContext = createContext(null);
 export function MapEditorProvider({ value, children }) {
   return <MapEditorContext.Provider value={value}>{children}</MapEditorContext.Provider>;
 }
-
-MapEditorProvider.propTypes = {
-  value: PropTypes.object.isRequired,
-  children: PropTypes.node,
-};
 
 /**
  * Returns the map editor context value, or an empty object when rendered standalone.

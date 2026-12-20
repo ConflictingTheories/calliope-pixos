@@ -11,7 +11,6 @@
  */
 
 import { memo, useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 import { AlertCircle, AlertTriangle, Copy, ExternalLink, Play, Trash2 } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 
@@ -244,24 +243,6 @@ function EditorShellInspectorImpl({
     </aside>
   );
 }
-
-EditorShellInspectorImpl.propTypes = {
-  isNarrow: PropTypes.bool,
-  isResizable: PropTypes.bool,
-  hasToolInspector: PropTypes.bool,
-  toolInspectorTitle: PropTypes.string,
-  onSlotMount: PropTypes.func,
-  selectedAsset: PropTypes.object,
-  selectedThumb: PropTypes.string,
-  selectedAssetIssues: PropTypes.arrayOf(PropTypes.object),
-  onSwitchToAssets: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onPlay: PropTypes.func,
-  onOpenAsText: PropTypes.func,
-  onAssetDelete: PropTypes.func,
-  onAssetLink: PropTypes.func,
-  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]).isRequired,
-};
 
 export const EditorShellInspector = memo(EditorShellInspectorImpl);
 EditorShellInspector.displayName = 'EditorShellInspector';

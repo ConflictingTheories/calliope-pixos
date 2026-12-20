@@ -11,7 +11,6 @@
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import { createBooleanMachine } from '../shared/stateMachine.js';
 import { useMachine } from '../shared/hooks/useMachine.js';
 import './ResizablePanel.css';
@@ -179,16 +178,5 @@ export function ResizablePanel({
     </div>
   );
 }
-
-ResizablePanel.propTypes = {
-  id: PropTypes.string,
-  initialWidth: PropTypes.number,
-  minWidth: PropTypes.number,
-  maxWidth: PropTypes.number,
-  children: PropTypes.node,
-  onResize: PropTypes.func,
-  handleSide: PropTypes.string,
-  className: PropTypes.string,
-};
 
 export default ResizablePanel;

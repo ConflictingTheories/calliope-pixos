@@ -4,7 +4,6 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { Bug, Flag, Layers, Activity, Save, Terminal, X, Play } from 'lucide-react';
 import PixoScriptInterpreter from 'pixospritz-core/engine/scripting/PixoScriptInterpreter.js';
 import './PlaytestDevTools.css';
@@ -357,7 +356,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
             </label>
             <label className="ps-devtools-drawer__check">
               <input type="checkbox" checked={hitboxOverlay} onChange={toggleHitboxOverlay} />
-              <span>2.5D Physics Hitbox &amp; Trigger Overlay</span>
+              <span>2.5HD Physics Hitbox &amp; Trigger Overlay</span>
             </label>
             <div className="ps-devtools-drawer__section">
               <label className="ps-devtools-drawer__check">
@@ -540,9 +539,3 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
     </aside>
   );
 }
-
-PlaytestDevTools.propTypes = {
-  engineRef: PropTypes.shape({ current: PropTypes.any }),
-  fps: PropTypes.number,
-  onClose: PropTypes.func,
-};

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 export function CharacterEquipmentTab({
@@ -125,13 +124,3 @@ export function CharacterEquipmentTab({
     </div>
   );
 }
-
-CharacterEquipmentTab.propTypes = {
-  charData: PropTypes.object.isRequired,
-  schema: PropTypes.object.isRequired,
-  itemsCatalog: PropTypes.array.isRequired,
-  handleEquipSlot: PropTypes.func.isRequired,
-  mutateChar: PropTypes.func.isRequired,
-  setViewMode: PropTypes.func.isRequired,
-  onOpenAsset: PropTypes.func,
-};

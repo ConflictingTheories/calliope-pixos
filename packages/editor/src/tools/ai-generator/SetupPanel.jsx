@@ -12,7 +12,6 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Input, SelectPicker, Message, Toggle, Divider } from '@pixospritz/ui';
 import {
   aiService,
@@ -506,13 +505,3 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
     </div>
   );
 }
-
-SetupPanel.propTypes = {
-  contextFlags: PropTypes.shape({
-    includeCurrentFile: PropTypes.bool,
-    includeProject: PropTypes.bool,
-    includeAssets: PropTypes.bool,
-  }).isRequired,
-  onContextFlagsChange: PropTypes.func.isRequired,
-  onConfigChange: PropTypes.func,
-};

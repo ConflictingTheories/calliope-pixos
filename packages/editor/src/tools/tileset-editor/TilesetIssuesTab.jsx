@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 export function TilesetIssuesTab({
@@ -77,17 +76,3 @@ export function TilesetIssuesTab({
     </section>
   );
 }
-
-TilesetIssuesTab.propTypes = {
-  data: PropTypes.object.isRequired,
-  diagnostics: PropTypes.object.isRequired,
-  issueCount: PropTypes.number.isRequired,
-  commitData: PropTypes.func.isRequired,
-  setSelectedTexture: PropTypes.func.isRequired,
-  setSelectedTextures: PropTypes.func.isRequired,
-  setTab: PropTypes.func.isRequired,
-  textureNames: PropTypes.array.isRequired,
-  textures: PropTypes.object.isRequired,
-  rows: PropTypes.number.isRequired,
-  cols: PropTypes.number.isRequired,
-};

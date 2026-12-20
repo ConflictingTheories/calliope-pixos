@@ -8,7 +8,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   DEFAULT_HUD_LAYOUT,
   DEFAULT_HUD_THEME,
@@ -316,11 +315,3 @@ export default function HudEditorTool({
     </div>
   );
 }
-
-HudEditorTool.propTypes = {
-  manifest: PropTypes.object,
-  onSaveManifest: PropTypes.func,
-  onSaveUiTheme: PropTypes.func,
-  tabId: PropTypes.string,
-  onRegisterUndoHandler: PropTypes.func,
-};

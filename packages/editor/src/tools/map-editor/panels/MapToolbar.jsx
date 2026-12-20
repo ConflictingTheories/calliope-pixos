@@ -7,7 +7,6 @@
  */
 
 import { useMemo, useRef, useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 import { InputNumber, Tooltip } from '@pixospritz/ui';
 import { tileLayers } from '../model/mapDocument.js';
 import { drawTileThumbnail, primaryTextureForTile } from '../model/mapUi.js';
@@ -369,43 +368,5 @@ export function MapToolbar({
     </div>
   );
 }
-
-TileSwatch.propTypes = {
-  tileName: PropTypes.string.isRequired,
-  layers: PropTypes.array,
-  tileset: PropTypes.object,
-  atlas: PropTypes.object,
-  selected: PropTypes.bool,
-  onSelect: PropTypes.func,
-  onInspect: PropTypes.func,
-};
-
-MapToolbar.propTypes = {
-  editorMode: PropTypes.string,
-  currentTool: PropTypes.string,
-  onSelectTool: PropTypes.func,
-  selectedTile: PropTypes.string,
-  onSelectTile: PropTypes.func,
-  tileOptions: PropTypes.array,
-  tiles: PropTypes.object,
-  tileset: PropTypes.object,
-  atlasImage: PropTypes.object,
-  currentHeight: PropTypes.number,
-  onHeightChange: PropTypes.func,
-  onInspectTile: PropTypes.func,
-  autotileEnabled: PropTypes.bool,
-  onToggleAutotile: PropTypes.func,
-  preserveHeight: PropTypes.bool,
-  onTogglePreserveHeight: PropTypes.func,
-  heightBrushOp: PropTypes.string,
-  onHeightBrushOpChange: PropTypes.func,
-  structureBrush: PropTypes.shape({
-    dir: PropTypes.string,
-    underpassWalkable: PropTypes.bool,
-  }),
-  onStructureBrushChange: PropTypes.func,
-  heightHeatmap: PropTypes.bool,
-  onToggleHeightHeatmap: PropTypes.func,
-};
 
 export default MapToolbar;

@@ -1,6 +1,5 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
@@ -691,19 +690,3 @@ export default function ModeEditor({
     </>
   );
 }
-
-ModeEditor.propTypes = {
-  mode: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-  modes: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
-  packageFiles: PropTypes.arrayOf(PropTypes.string),
-  manifestMaps: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
-  readScript: PropTypes.func,
-  onSave: PropTypes.func,
-  onPreview: PropTypes.func,
-  onClose: PropTypes.func,
-  onDelete: PropTypes.func,
-  onOpenAsset: PropTypes.func,
-  onOpenInScriptEditor: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-  embedded: PropTypes.bool,
-};

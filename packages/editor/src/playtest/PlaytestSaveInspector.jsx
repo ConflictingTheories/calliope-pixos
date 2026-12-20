@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Input } from '@pixospritz/ui';
 import './PlaytestSaveInspector.css';
 
@@ -323,14 +322,3 @@ export default function PlaytestSaveInspector({
     </aside>
   );
 }
-
-PlaytestSaveInspector.propTypes = {
-  gameId: PropTypes.string,
-  getRuntimeState: PropTypes.func,
-  onApplyRuntimeState: PropTypes.func,
-  onOpenSaveSettings: PropTypes.func,
-  onLoadPxaCard: PropTypes.func,
-  onExportPxaCard: PropTypes.func,
-  onMountModOverlay: PropTypes.func,
-  onClose: PropTypes.func,
-};

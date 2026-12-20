@@ -8,7 +8,6 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { ChevronRight, Folder, FolderOpen } from 'lucide-react';
 
 /**
@@ -205,18 +204,5 @@ export function GroupedEntityList({
     </div>
   );
 }
-
-GroupedEntityList.propTypes = {
-  items: PropTypes.array,
-  getGroupKey: PropTypes.func.isRequired,
-  getSearchText: PropTypes.func.isRequired,
-  renderItem: PropTypes.func.isRequired,
-  filterValue: PropTypes.string,
-  onFilterChange: PropTypes.func,
-  filterPlaceholder: PropTypes.string,
-  emptyText: PropTypes.string,
-  selectedIndex: PropTypes.number,
-  getOriginalIndex: PropTypes.func,
-};
 
 export default GroupedEntityList;

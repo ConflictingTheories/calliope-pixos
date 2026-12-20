@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Copy } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui';
 import {
@@ -230,22 +229,3 @@ export default function TileLayerCard({
     </div>
   );
 }
-
-TileLayerCard.propTypes = {
-  comp: PropTypes.object.isRequired,
-  compIdx: PropTypes.number.isRequired,
-  layerCount: PropTypes.number.isRequired,
-  geometryNames: PropTypes.arrayOf(PropTypes.string).isRequired,
-  geometryData: PropTypes.object,
-  geometryOptions: PropTypes.array.isRequired,
-  textureList: PropTypes.arrayOf(PropTypes.string).isRequired,
-  textureOptions: PropTypes.array.isRequired,
-  atlasImage: PropTypes.any,
-  tilesetData: PropTypes.object,
-  siblingLinks: PropTypes.array,
-  onOpenSibling: PropTypes.func,
-  onMove: PropTypes.func.isRequired,
-  onDuplicate: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  onUpdate: PropTypes.func.isRequired,
-};

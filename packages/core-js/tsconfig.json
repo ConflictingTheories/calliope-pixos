@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "src/engine/core/render/lightUbo.js",
+    "src/engine/core/render/frameUbo.js",
+    "src/engine/core/render/RenderStats.js",
+    "src/engine/core/stateMachine.js"
+  ]
+}

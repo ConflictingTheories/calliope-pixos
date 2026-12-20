@@ -5,7 +5,6 @@
  */
 
 import { memo } from 'react';
-import PropTypes from 'prop-types';
 import { normRgbToHex, hexToNormRgb } from './atmospherePresets.js';
 
 /**
@@ -37,16 +36,6 @@ function SliderFieldImpl({ label, value, min, max, step = 0.05, suffix = '', onC
   );
 }
 
-SliderFieldImpl.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.number,
-  min: PropTypes.number.isRequired,
-  max: PropTypes.number.isRequired,
-  step: PropTypes.number,
-  suffix: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-};
-
 /**
  * @param {{ label: string, value: Array<any>, fallback: string, onChange: Function }} props - Component props.
  * @returns {JSX.Element}
@@ -65,13 +54,6 @@ function ColorSwatchFieldImpl({ label, value, fallback, onChange }) {
     </label>
   );
 }
-
-ColorSwatchFieldImpl.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.array,
-  fallback: PropTypes.string,
-  onChange: PropTypes.func.isRequired,
-};
 
 export const SliderField = memo(SliderFieldImpl);
 SliderField.displayName = 'SliderField';

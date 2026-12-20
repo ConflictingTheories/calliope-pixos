@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 /**
  * Extracted Lighting & VFX inspector tab for TilesetEditor.
  * Manages per-texture emissive intensity, point lights (color, radius,
@@ -354,12 +352,5 @@ export function TilesetLightingVfxPanel({ selectedTexture, data, emitterPresets,
     </div>
   );
 }
-
-TilesetLightingVfxPanel.propTypes = {
-  selectedTexture: PropTypes.string.isRequired,
-  data: PropTypes.object.isRequired,
-  emitterPresets: PropTypes.arrayOf(PropTypes.string).isRequired,
-  commitData: PropTypes.func.isRequired,
-};
 
 export default TilesetLightingVfxPanel;

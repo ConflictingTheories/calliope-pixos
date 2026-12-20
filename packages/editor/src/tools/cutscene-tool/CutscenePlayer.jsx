@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
-import PropTypes from 'prop-types';
 import { User } from 'lucide-react';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import {
@@ -1426,20 +1425,5 @@ const CutscenePlayer = forwardRef(
 );
 
 CutscenePlayer.displayName = 'CutscenePlayer';
-
-CutscenePlayer.propTypes = {
-  scriptText: PropTypes.string,
-  documentPath: PropTypes.string,
-  speed: PropTypes.oneOfType([PropTypes.number, PropTypes.func]),
-  autoAdvance: PropTypes.bool,
-  onPlayStart: PropTypes.func,
-  onPlayStop: PropTypes.func,
-  assetLoader: PropTypes.func,
-  onExportProgress: PropTypes.func,
-  liveMapData: PropTypes.object,
-  liveMapName: PropTypes.string,
-  stageDimensions: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }),
-  documentAssetRevision: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-};
 
 export default CutscenePlayer;

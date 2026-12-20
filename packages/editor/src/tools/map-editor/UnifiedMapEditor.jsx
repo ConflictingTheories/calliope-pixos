@@ -8,7 +8,6 @@
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import { ShellInspectorPortal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToast } from '../../shared/components/Toast.jsx';
@@ -19,8 +18,15 @@ import { MapViewportBar } from './panels/MapViewportBar.jsx';
 import { MapCanvas } from './panels/MapCanvas.jsx';
 import { MapNoGridState, MapMissingTilesetState } from './panels/MapEmptyStates.jsx';
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
+import { MapDioramaOutliner } from './panels/MapDioramaOutliner.jsx';
 import { MapEntityInspector } from './panels/MapEntityInspector.jsx';
 import { MapEditorProvider } from './MapEditorContext.jsx';
+import {
+  DEFAULT_LAYER_VISIBILITY,
+  buildVisibleSceneArrays,
+  toggleSoloLayerVisibility,
+  countHiddenSceneItems,
+} from './model/sceneVisibility.js';
 import { ResizablePanel } from '../../shell/ResizablePanel.jsx';
 import {
   createEditorModeMachine,
@@ -113,7 +119,32 @@ function UnifiedMapEditor({
   const [viewMode, setViewMode] = useState('3D');
   const [cameraPreset, setCameraPreset] = useState(null);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [sidebarTab, setSidebarTab] = useState('tools');
+  const [layerVisibility, setLayerVisibility] = useState(() => ({ ...DEFAULT_LAYER_VISIBILITY }));
+  const [hiddenEntityKeys, setHiddenEntityKeys] = useState(() => new Set());
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+
+  const toggleSceneLayer = useCallback(layerId => {
+    setLayerVisibility(prev => ({ ...prev, [layerId]: prev[layerId] === false }));
+  }, []);
+
+  const soloSceneLayer = useCallback(layerId => {
+    setLayerVisibility(prev => toggleSoloLayerVisibility(prev, layerId));
+  }, []);
+
+  const toggleSceneEntity = useCallback(visKey => {
+    setHiddenEntityKeys(prev => {
+      const next = new Set(prev);
+      if (next.has(visKey)) next.delete(visKey);
+      else next.add(visKey);
+      return next;
+    });
+  }, []);
+
+  const showAllSceneItems = useCallback(() => {
+    setLayerVisibility({ ...DEFAULT_LAYER_VISIBILITY });
+    setHiddenEntityKeys(new Set());
+  }, []);
   const [selectedCell, setSelectedCell] = useState(null);
   const [atlasImage, setAtlasImage] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -235,6 +266,38 @@ function UnifiedMapEditor({
   copyRef.current = brush.copyCell;
   pasteRef.current = brush.pasteCell;
 
+  const visibleScene = useMemo(
+    () =>
+      buildVisibleSceneArrays({
+        sprites,
+        objects,
+        animatedTiles,
+        lights,
+        emitters: map?.emitters,
+        decals: Array.isArray(map?.decals) ? map.decals : [],
+        triggerVolumes: Array.isArray(map?.triggerVolumes) ? map.triggerVolumes : [],
+        reverbZones: Array.isArray(map?.reverbZones) ? map.reverbZones : [],
+        layerVisibility,
+        hiddenEntityKeys,
+      }),
+    [
+      sprites,
+      objects,
+      animatedTiles,
+      lights,
+      map?.emitters,
+      map?.decals,
+      map?.triggerVolumes,
+      map?.reverbZones,
+      layerVisibility,
+      hiddenEntityKeys,
+    ]
+  );
+  const { totalHidden: hiddenSceneCount } = useMemo(
+    () => countHiddenSceneItems(layerVisibility, hiddenEntityKeys),
+    [layerVisibility, hiddenEntityKeys]
+  );
+
   // Entities controller
   const entities = useMapEntities({
     cells,
@@ -249,6 +312,10 @@ function UnifiedMapEditor({
     setAnimatedTiles,
     lights,
     setLights,
+    visibleSprites: visibleScene.visibleSprites,
+    visibleObjects: visibleScene.visibleObjects,
+    visibleAnimatedTiles: visibleScene.visibleAnimatedTiles,
+    visibleLights: visibleScene.visibleLights,
     setSelectedCell,
     availableSprites: pkg.availableSprites,
     availableObjects: pkg.availableObjects,
@@ -417,15 +484,16 @@ function UnifiedMapEditor({
     setRightPanelOpen,
   });
 
-  // Canvas hover, drag-paint, and picking interactions
+  // Canvas hover, drag-paint, and picking interactions (uses visible masked arrays
+  // so hidden layers and objects cannot be accidentally hovered or clicked)
   const { handleCellHover, handleCellClick } = useMapViewportInteraction({
     cells,
     heights,
     tiles,
     geometry,
-    sprites,
-    objects,
-    lights,
+    sprites: visibleScene.visibleSprites,
+    objects: visibleScene.visibleObjects,
+    lights: visibleScene.visibleLights,
     modelMeshCacheRef: pkg.modelMeshCacheRef,
     spritePreviewCacheRef: pkg.spritePreviewCacheRef,
     viewMode,
@@ -475,10 +543,11 @@ function UnifiedMapEditor({
           tiles,
           geometry,
           tileset,
-          sprites,
-          objects,
-          animatedTiles,
-          lights,
+          showTiles: visibleScene.showTiles,
+          sprites: visibleScene.visibleSprites,
+          objects: visibleScene.visibleObjects,
+          animatedTiles: visibleScene.visibleAnimatedTiles,
+          lights: visibleScene.visibleLights,
           lightsEnabled,
           shadowsEnabled: viewFlags.shadows,
           texturesEnabled: viewFlags.textures,
@@ -489,10 +558,10 @@ function UnifiedMapEditor({
           atmosphere: map?.atmosphere,
           postProcessing: map?.postProcessing,
           viewMode,
-          emitters: map?.emitters,
-          decals: Array.isArray(map?.decals) ? map.decals : [],
-          triggerVolumes: Array.isArray(map?.triggerVolumes) ? map.triggerVolumes : [],
-          reverbZones: Array.isArray(map?.reverbZones) ? map.reverbZones : [],
+          emitters: visibleScene.visibleEmitters,
+          decals: visibleScene.visibleDecals,
+          triggerVolumes: visibleScene.visibleTriggerVolumes,
+          reverbZones: visibleScene.visibleReverbZones,
           modelMeshCache: pkg.modelMeshCacheRef.current,
           spritePreviewCache: pkg.spritePreviewCacheRef.current,
         },
@@ -510,20 +579,13 @@ function UnifiedMapEditor({
       tiles,
       geometry,
       tileset,
-      sprites,
-      objects,
-      animatedTiles,
-      lights,
+      visibleScene,
       lightsEnabled,
       viewFlags,
       heightHeatmap,
       map?.atmosphere,
       map?.postProcessing,
       viewMode,
-      map?.emitters,
-      map?.decals,
-      map?.triggerVolumes,
-      map?.reverbZones,
       pkg.modelMeshVersion,
       pkg.spritePreviewVersion,
       modelTexVersion,
@@ -740,35 +802,88 @@ function UnifiedMapEditor({
               handleSide="right"
             >
               <div className="map-editor__sidebar">
-                <MapToolbar
-                  editorMode={editorMode}
-                  currentTool={currentTool}
-                  onSelectTool={tool => {
-                    setTool(toolMachine, tool);
-                    paintToolChange(paintingMachine);
-                  }}
-                  selectedTile={selectedTile}
-                  onSelectTile={setSelectedTile}
-                  tileOptions={tileOptions}
-                  tiles={tiles}
-                  tileset={tileset}
-                  atlasImage={atlasImage}
-                  currentHeight={currentHeight}
-                  onHeightChange={setCurrentHeight}
-                  onInspectTile={name => setSelectedTile(name)}
-                  autotileEnabled={autotileEnabled}
-                  onToggleAutotile={setAutotileEnabled}
-                  preserveHeight={preserveHeight}
-                  onTogglePreserveHeight={setPreserveHeight}
-                  heightBrushOp={heightBrushOp}
-                  onHeightBrushOpChange={setHeightBrushOp}
-                  structureBrush={structureBrush}
-                  onStructureBrushChange={setStructureBrush}
-                  heightHeatmap={heightHeatmap}
-                  onToggleHeightHeatmap={setHeightHeatmap}
-                />
+                <div className="map-sidebar-tabs" role="tablist" aria-label="Map sidebar panels">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={sidebarTab === 'tools'}
+                    className={`map-sidebar-tabs__btn${sidebarTab === 'tools' ? ' is-active' : ''}`}
+                    onClick={() => setSidebarTab('tools')}
+                  >
+                    Tools
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={sidebarTab === 'scene'}
+                    className={`map-sidebar-tabs__btn${sidebarTab === 'scene' ? ' is-active' : ''}`}
+                    onClick={() => setSidebarTab('scene')}
+                  >
+                    <span>Scene &amp; Layers</span>
+                    {hiddenSceneCount > 0 && (
+                      <span
+                        className="map-sidebar-tabs__badge"
+                        title={`${hiddenSceneCount} hidden`}
+                      >
+                        {hiddenSceneCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
 
-                <MapLayerInspector />
+                {sidebarTab === 'scene' ? (
+                  <MapDioramaOutliner
+                    cells={cells}
+                    sprites={sprites}
+                    objects={objects}
+                    animatedTiles={animatedTiles}
+                    lights={lights}
+                    map={map}
+                    layerVisibility={layerVisibility}
+                    hiddenEntityKeys={hiddenEntityKeys}
+                    onToggleLayer={toggleSceneLayer}
+                    onSoloLayer={soloSceneLayer}
+                    onToggleEntity={toggleSceneEntity}
+                    onShowAll={showAllSceneItems}
+                    selectedSprite={entities.selectedSprite}
+                    selectedObject={entities.selectedObject}
+                    selectedAnimatedTile={entities.selectedAnimatedTile}
+                    selectedLight={entities.selectedLight}
+                    onSelectEntity={entities.selectPickedEntity}
+                  />
+                ) : (
+                  <>
+                    <MapToolbar
+                      editorMode={editorMode}
+                      currentTool={currentTool}
+                      onSelectTool={tool => {
+                        setTool(toolMachine, tool);
+                        paintToolChange(paintingMachine);
+                      }}
+                      selectedTile={selectedTile}
+                      onSelectTile={setSelectedTile}
+                      tileOptions={tileOptions}
+                      tiles={tiles}
+                      tileset={tileset}
+                      atlasImage={atlasImage}
+                      currentHeight={currentHeight}
+                      onHeightChange={setCurrentHeight}
+                      onInspectTile={name => setSelectedTile(name)}
+                      autotileEnabled={autotileEnabled}
+                      onToggleAutotile={setAutotileEnabled}
+                      preserveHeight={preserveHeight}
+                      onTogglePreserveHeight={setPreserveHeight}
+                      heightBrushOp={heightBrushOp}
+                      onHeightBrushOpChange={setHeightBrushOp}
+                      structureBrush={structureBrush}
+                      onStructureBrushChange={setStructureBrush}
+                      heightHeatmap={heightHeatmap}
+                      onToggleHeightHeatmap={setHeightHeatmap}
+                    />
+
+                    <MapLayerInspector />
+                  </>
+                )}
               </div>
             </ResizablePanel>
           )}
@@ -787,6 +902,16 @@ function UnifiedMapEditor({
               currentTool={currentTool}
               leftPanelOpen={leftPanelOpen}
               onToggleLeftPanel={() => setLeftPanelOpen(v => !v)}
+              sidebarTab={sidebarTab}
+              hiddenSceneCount={hiddenSceneCount}
+              onOpenScenePanel={() => {
+                if (leftPanelOpen && sidebarTab === 'scene') {
+                  setSidebarTab('tools');
+                } else {
+                  setLeftPanelOpen(true);
+                  setSidebarTab('scene');
+                }
+              }}
               rightPanelOpen={rightPanelOpen}
               onToggleRightPanel={() => setRightPanelOpen(v => !v)}
               hasActiveInspector={hasActiveInspector}
@@ -886,24 +1011,5 @@ function UnifiedMapEditor({
     </MapEditorProvider>
   );
 }
-
-UnifiedMapEditor.propTypes = {
-  content: PropTypes.oneOfType([PropTypes.string, PropTypes.object, PropTypes.array]),
-  onSave: PropTypes.func,
-  tileset: PropTypes.shape({ name: PropTypes.string }),
-  geometry: PropTypes.object,
-  tiles: PropTypes.object,
-  textureAtlas: PropTypes.string,
-  zip: PropTypes.shape({ root: PropTypes.object, entries: PropTypes.func }),
-  entryName: PropTypes.string,
-  documentPath: PropTypes.string,
-  manifest: PropTypes.object,
-  onOpenAsset: PropTypes.func,
-  onCreateAsset: PropTypes.func,
-  onTestScene: PropTypes.func,
-  onNewNpc: PropTypes.func,
-  onNewPortal: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};
 
 export default UnifiedMapEditor;

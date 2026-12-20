@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { buildParametricShape } from './geometryPresets.js';
 
@@ -110,7 +109,3 @@ export function ParametricShapeBuilder({ onApply }) {
     </div>
   );
 }
-
-ParametricShapeBuilder.propTypes = {
-  onApply: PropTypes.func.isRequired,
-};

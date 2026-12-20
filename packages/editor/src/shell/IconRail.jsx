@@ -12,7 +12,6 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   Bot,
   Box,
@@ -135,13 +134,18 @@ export function IconRail({
   formatMode = 'game',
 }) {
   const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned, focusFirst }
+  const [showAllTools, setShowAllTools] = useState(false);
   const openTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
   const railRef = useRef(null);
   const flyoutRef = useRef(null);
   const canonicalActive = normalizeToolId(activeTool);
-  const allowedWorkspaceIds = new Set(getWorkspacesForFormatMode(formatMode).map(ws => ws.id));
-  const visibleRailTools = RAIL_TOOLS.filter(ws => allowedWorkspaceIds.has(ws.workspaceId));
+  const modeWorkspaces = getWorkspacesForFormatMode(formatMode, showAllTools);
+  const modeToolsByWs = new Map(modeWorkspaces.map(ws => [ws.id, ws.tools]));
+  const visibleRailTools = RAIL_TOOLS.filter(ws => modeToolsByWs.has(ws.workspaceId)).map(ws => ({
+    ...ws,
+    tools: modeToolsByWs.get(ws.workspaceId) || ws.tools,
+  }));
 
   const clearTimers = useCallback(() => {
     if (openTimerRef.current) {
@@ -274,7 +278,9 @@ export function IconRail({
   };
 
   const openWorkspace = flyoutState
-    ? RAIL_TOOLS.find(ws => ws.workspaceId === flyoutState.workspaceId) || null
+    ? visibleRailTools.find(ws => ws.workspaceId === flyoutState.workspaceId) ||
+      RAIL_TOOLS.find(ws => ws.workspaceId === flyoutState.workspaceId) ||
+      null
     : null;
 
   let lastBand = null;
@@ -373,6 +379,30 @@ export function IconRail({
         </div>
       )}
 
+      {onSelectTool && formatMode !== 'game' && (
+        <>
+          <div className="icon-rail__separator" role="separator" />
+          <Tooltip
+            text={showAllTools ? 'Filter to active format tools' : 'Show all 7 Studio workspaces'}
+            placement="right"
+          >
+            <button
+              type="button"
+              className={`icon-rail__button${showAllTools ? ' is-active' : ''}`}
+              onClick={() => setShowAllTools(v => !v)}
+              title={showAllTools ? 'Focused format tools' : 'Show all Studio tools'}
+              aria-label={showAllTools ? 'Focused format tools' : 'Show all Studio tools'}
+              aria-pressed={showAllTools}
+            >
+              <span className="icon-rail__icon" aria-hidden="true">
+                <Boxes size={16} strokeWidth={1.75} />
+              </span>
+              <span className="icon-rail__label">{showAllTools ? 'Focus' : 'All'}</span>
+            </button>
+          </Tooltip>
+        </>
+      )}
+
       {onToggleAssets && (
         <>
           {(onSelectTool || lastBand) && <div className="icon-rail__separator" role="separator" />}
@@ -417,15 +447,6 @@ export function IconRail({
     </div>
   );
 }
-
-IconRail.propTypes = {
-  activeTool: PropTypes.string,
-  onSelectTool: PropTypes.func,
-  onSelectWorkspace: PropTypes.func,
-  assetsOpen: PropTypes.bool,
-  onToggleAssets: PropTypes.func,
-  formatMode: PropTypes.string,
-};
 
 export const MemoIconRail = React.memo(IconRail);
 MemoIconRail.displayName = 'IconRail';

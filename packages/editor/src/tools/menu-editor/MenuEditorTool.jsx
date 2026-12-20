@@ -12,7 +12,6 @@
  */
 
 import { useMemo } from 'react';
-import PropTypes from 'prop-types';
 import MenuEditor from './MenuEditor.jsx';
 import { useRepositoryDocument } from '../../shared/hooks/useRepositoryDocument.js';
 
@@ -58,13 +57,5 @@ export function MenuEditorTool({ documentPath, core, bytes, text, initialProps =
     />
   );
 }
-
-MenuEditorTool.propTypes = {
-  documentPath: PropTypes.string,
-  core: PropTypes.object,
-  bytes: PropTypes.any,
-  text: PropTypes.string,
-  initialProps: PropTypes.object,
-};
 
 export default MenuEditorTool;

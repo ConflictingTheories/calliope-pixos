@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Field, Input } from '@pixospritz/ui';
 import { NPC_BEHAVIOR_OPTIONS, NPC_FACING_OPTIONS, buildNewNpcPlan } from './newNpcIntent.js';
 import { IntentDialogModal } from './IntentDialogModal.jsx';
@@ -339,28 +338,5 @@ export function NewNpcIntentDialog({
     </IntentDialogModal>
   );
 }
-
-NewNpcIntentDialog.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  existingSprites: PropTypes.arrayOf(PropTypes.string),
-  imageAssets: PropTypes.arrayOf(
-    PropTypes.shape({
-      path: PropTypes.string.isRequired,
-      url: PropTypes.string,
-    })
-  ),
-  maps: PropTypes.arrayOf(PropTypes.string),
-  initialContext: PropTypes.shape({
-    mapId: PropTypes.string,
-    x: PropTypes.number,
-    y: PropTypes.number,
-    z: PropTypes.number,
-    initialId: PropTypes.string,
-    initialSpriteType: PropTypes.string,
-    initialFacing: PropTypes.string,
-  }),
-};
 
 export default NewNpcIntentDialog;

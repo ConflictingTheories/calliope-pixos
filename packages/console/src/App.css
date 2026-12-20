@@ -47,7 +47,9 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 20px;
+  box-sizing: border-box;
   position: relative;
   background: var(--color-bg-base);
 }
@@ -255,28 +257,76 @@
 /* Responsive adjustments */
 @media (max-width: 900px) {
   .App {
-    padding: 8px;
+    padding: 0;
+    justify-content: flex-start;
   }
 
   .console-frame {
-    padding: 12px;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     width: 100%;
     max-width: 100%;
+    min-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
+  }
+
+  .console-frame::before {
+    display: none;
   }
 
   .screen-container {
     width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto !important;
+    border-radius: 0;
   }
 
   .console-header {
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
+    margin-bottom: 0;
+    border-radius: 0;
+    padding: 6px 10px;
+    flex-shrink: 0;
   }
 
   .console-title {
     font-size: 11px;
     min-width: 0;
+  }
+
+  .console-status {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .console-status .launcher-button {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .console-header .status-text,
+  .console-header .title-version {
+    display: none;
+  }
+
+  .console-header {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .console-status .launcher-button.compact {
+    padding: 6px 8px;
+    min-height: 30px;
+    font-size: 10px;
   }
 }
 
@@ -641,34 +691,62 @@
 .App.is-standalone {
   padding: 0;
 }
-.console-frame.is-standalone {
+.console-frame.is-standalone,
+.console-frame.is-fullscreen,
+.console-frame:fullscreen,
+.console-frame:-webkit-full-screen {
   width: 100vw;
   height: 100vh;
-  padding: 0;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   border: none;
   border-radius: 0;
+  background: var(--color-bg-black);
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
 }
-.console-frame.is-standalone .console-header {
+.console-frame.is-fullscreen::before,
+.console-frame:fullscreen::before,
+.console-frame:-webkit-full-screen::before {
+  display: none;
+}
+.console-frame.is-standalone .console-header,
+.console-frame.is-fullscreen .console-header,
+.console-frame:fullscreen .console-header,
+.console-frame:-webkit-full-screen .console-header {
   margin-bottom: 0;
   border-radius: 0;
   padding: 6px 12px;
+  flex-shrink: 0;
 }
-.console-frame.is-standalone .screen-container {
+.console-frame.is-standalone .screen-container,
+.console-frame.is-fullscreen .screen-container,
+.console-frame:fullscreen .screen-container,
+.console-frame:-webkit-full-screen .screen-container {
   width: 100%;
+  height: 100%;
+  max-width: none;
   max-height: none;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  aspect-ratio: auto !important;
   border-radius: 0;
 }
 
 .console-frame.is-embed .console-controls-popover,
-.console-frame.is-standalone .console-controls-popover {
+.console-frame.is-standalone .console-controls-popover,
+.console-frame.is-fullscreen .console-controls-popover,
+.console-frame:fullscreen .console-controls-popover,
+.console-frame:-webkit-full-screen .console-controls-popover {
   position: fixed;
   top: 46px;
   right: 12px;
   width: min(360px, calc(100vw - 24px));
-  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
   overflow-y: auto;
   z-index: 520;
   margin-bottom: 0;
@@ -706,73 +784,51 @@
 }
 
 @media (max-width: 520px) {
-  .App {
-    padding: 0;
-    min-height: 100dvh;
-    justify-content: flex-start;
-  }
   .launcher-shell {
     padding: 18px 10px;
   }
   .manifest-input-row {
     flex-direction: column;
   }
-  .console-frame {
-    padding: 8px;
-    border-radius: 0;
-    border: none;
-    width: 100%;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-  }
-  .console-header {
-    margin-bottom: 8px;
-    padding: 8px 10px;
-  }
   .console-status {
-    gap: 6px;
-    flex-wrap: wrap;
-    width: 100%;
     justify-content: flex-start;
-  }
-  .console-status .launcher-button {
-    margin-left: 0;
-    min-height: 32px;
-  }
-  .screen-container {
-    width: 100%;
-    flex: 1 1 auto;
-    min-height: 320px;
-    max-height: calc(100dvh - 88px);
-    aspect-ratio: auto !important;
   }
 }
 
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 520px) and (orientation: landscape) {
   .App {
     padding: 0;
     min-height: 100dvh;
   }
   .console-frame {
-    padding: 4px;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     width: 100vw;
     height: 100dvh;
     border-radius: 0;
+    border: none;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
   }
   .console-header {
-    margin-bottom: 4px;
+    margin-bottom: 0;
     padding: 4px 8px;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+  .console-header .status-text,
+  .console-header .title-version {
+    display: none;
   }
   .screen-container {
     width: 100%;
-    flex: 1;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     max-height: none;
     aspect-ratio: auto !important;
+    border-radius: 0;
   }
 }
 

@@ -584,6 +584,7 @@ export function renderEditorOverlays(
   };
 
   sprites.forEach((sprite, idx) => {
+    if (!sprite) return;
     const portal = isPortalSprite(sprite);
     const isSel = selectedSprite === idx;
     const isHov =
@@ -622,6 +623,7 @@ export function renderEditorOverlays(
   });
 
   objects.forEach((obj, idx) => {
+    if (!obj) return;
     const isSel = selectedObject === idx;
     const isHov = !isSel && hoveredEntity?.kind === 'object' && hoveredEntity.index === idx;
     if (shadowCfg.castFromObjects !== false) {
@@ -649,7 +651,10 @@ export function renderEditorOverlays(
     }
   });
 
-  animatedTiles.forEach(tile => renderDebugMarker(state, gl, info, tile.pos, [0.91, 0.78, 0.35]));
+  animatedTiles.forEach(tile => {
+    if (!tile) return;
+    renderDebugMarker(state, gl, info, tile.pos, [0.91, 0.78, 0.35]);
+  });
 
   (emitters || []).forEach(em => {
     const ep = Array.isArray(em.position)
@@ -691,6 +696,7 @@ export function renderEditorOverlays(
   }
 
   lights.forEach((light, idx) => {
+    if (!light) return;
     const isSel = selectedLight === idx;
     const isHov = !isSel && hoveredEntity?.kind === 'light' && hoveredEntity.index === idx;
     renderDebugMarker(

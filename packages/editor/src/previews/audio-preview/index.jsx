@@ -13,7 +13,6 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import './audio-preview.css';
@@ -391,11 +390,6 @@ const AudioPreview = ({ content, assetPath = '' }) => {
       </div>
     </section>
   );
-};
-
-AudioPreview.propTypes = {
-  content: PropTypes.any,
-  assetPath: PropTypes.string,
 };
 
 export default AudioPreview;

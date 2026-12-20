@@ -31,6 +31,10 @@ export function useMapEntities({
   setAnimatedTiles,
   lights,
   setLights,
+  visibleSprites = null,
+  visibleObjects = null,
+  visibleAnimatedTiles = null,
+  visibleLights = null,
   setSelectedCell,
   availableSprites,
   availableObjects,
@@ -58,50 +62,55 @@ export function useMapEntities({
   const [portalTargetPortalInput, setPortalTargetPortalInput] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
 
+  const pickSprites = visibleSprites || sprites;
+  const pickObjects = visibleObjects || objects;
+  const pickAnimatedTiles = visibleAnimatedTiles || animatedTiles;
+  const pickLights = visibleLights || lights;
+
   const findEntityAtCell = useCallback(
     (x, y, preferredKind = null) => {
       const atCell = pos =>
         Array.isArray(pos) && Math.round(pos[0]) === x && Math.round(pos[1]) === y;
 
       if (preferredKind === 'portals') {
-        const idx = sprites.findIndex(s => isPortalSprite(s) && atCell(s.pos));
+        const idx = pickSprites.findIndex(s => s && isPortalSprite(s) && atCell(s.pos));
         if (idx >= 0) return { kind: 'portals', index: idx };
       }
       if (preferredKind === 'sprites') {
-        const idx = sprites.findIndex(s => atCell(s.pos));
+        const idx = pickSprites.findIndex(s => s && atCell(s.pos));
         if (idx >= 0) return { kind: 'sprites', index: idx };
       }
       if (preferredKind === 'objects') {
-        const idx = objects.findIndex(o => atCell(o.pos));
+        const idx = pickObjects.findIndex(o => o && atCell(o.pos));
         if (idx >= 0) return { kind: 'objects', index: idx };
       }
       if (preferredKind === 'animatedTiles') {
-        const idx = animatedTiles.findIndex(a => atCell(a.pos));
+        const idx = pickAnimatedTiles.findIndex(a => a && atCell(a.pos));
         if (idx >= 0) return { kind: 'animatedTiles', index: idx };
       }
       if (preferredKind === 'lights') {
-        const idx = lights.findIndex(l => atCell(l.pos));
+        const idx = pickLights.findIndex(l => l && atCell(l.pos));
         if (idx >= 0) return { kind: 'lights', index: idx };
       }
 
-      const portalIdx = sprites.findIndex(s => isPortalSprite(s) && atCell(s.pos));
+      const portalIdx = pickSprites.findIndex(s => s && isPortalSprite(s) && atCell(s.pos));
       if (portalIdx >= 0) return { kind: 'portals', index: portalIdx };
 
-      const spriteIdx = sprites.findIndex(s => atCell(s.pos));
+      const spriteIdx = pickSprites.findIndex(s => s && atCell(s.pos));
       if (spriteIdx >= 0) return { kind: 'sprites', index: spriteIdx };
 
-      const objIdx = objects.findIndex(o => atCell(o.pos));
+      const objIdx = pickObjects.findIndex(o => o && atCell(o.pos));
       if (objIdx >= 0) return { kind: 'objects', index: objIdx };
 
-      const animIdx = animatedTiles.findIndex(a => atCell(a.pos));
+      const animIdx = pickAnimatedTiles.findIndex(a => a && atCell(a.pos));
       if (animIdx >= 0) return { kind: 'animatedTiles', index: animIdx };
 
-      const lightIdx = lights.findIndex(l => atCell(l.pos));
+      const lightIdx = pickLights.findIndex(l => l && atCell(l.pos));
       if (lightIdx >= 0) return { kind: 'lights', index: lightIdx };
 
       return null;
     },
-    [sprites, objects, animatedTiles, lights]
+    [pickSprites, pickObjects, pickAnimatedTiles, pickLights]
   );
 
   const normalizeKind = kind => {

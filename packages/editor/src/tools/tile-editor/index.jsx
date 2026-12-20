@@ -14,7 +14,6 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { Film, Flame, Footprints, Lightbulb, Puzzle, Sparkles } from 'lucide-react';
 import { Button, Message, ToolInspectorLayout } from '@pixospritz/ui';
 import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
@@ -1238,29 +1237,5 @@ function TileEditor({
     </div>
   );
 }
-
-const tilesetDataPropType = PropTypes.shape({
-  tileSize: PropTypes.number,
-  textures: PropTypes.objectOf(
-    PropTypes.oneOfType([
-      PropTypes.arrayOf(PropTypes.number),
-      PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
-    ])
-  ),
-});
-
-TileEditor.propTypes = {
-  content: PropTypes.string,
-  onSave: PropTypes.func,
-  geometryContent: PropTypes.string,
-  textureList: PropTypes.arrayOf(PropTypes.string),
-  tilesetData: tilesetDataPropType,
-  atlasSrc: PropTypes.string,
-  siblingLinks: PropTypes.array,
-  onOpenSibling: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-  tabId: PropTypes.string,
-  documentPath: PropTypes.string,
-};
 
 export default TileEditor;

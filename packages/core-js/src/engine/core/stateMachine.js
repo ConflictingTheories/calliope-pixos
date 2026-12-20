@@ -26,7 +26,7 @@
 
 /**
  * Creates machine.
- * @param {{ initial: any, context?: any, states: any }} [options] - Options object.
+ * @param {{ initial?: any, context?: any, states?: any }} options - Options object.
  * @returns {Record<string, any>}
  */
 export function createMachine({ initial, context = {}, states } = {}) {

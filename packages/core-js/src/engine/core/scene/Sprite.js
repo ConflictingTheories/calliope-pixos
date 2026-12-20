@@ -19,6 +19,17 @@ import {
   getSpriteTexRect,
 } from './spriteDraw.js';
 import { speakSprite, synthesizeSpriteSpeech } from './spriteDialogue.js';
+import {
+  playSpriteAnimation,
+  emitSpriteFrameEvent,
+  resolveSpriteAnimationFrames,
+} from './SpriteAnimation.js';
+import {
+  ensureSpriteSpeechBubble,
+  showSpriteBubble,
+  hideSpriteBubble,
+  hasActiveSpriteSpeechBubble,
+} from './SpriteSpeechBubble.js';
 
 /**
  * Sprite class.
@@ -405,44 +416,11 @@ export default class Sprite extends Loadable {
   }
 
   playAnimation(name, opts = {}) {
-    const resolved =
-      this.animations && this.animations[name]
-        ? name
-        : this.animations && this.animations[this.defaultAnimation]
-          ? this.defaultAnimation
-          : name;
-    if (this.currentAnimation === resolved && !opts.force) {
-      if (typeof opts.onComplete === 'function') this._animCallback = opts.onComplete;
-      if (typeof opts.onEvent === 'function') this._animEventCallback = opts.onEvent;
-      return;
-    }
-    this.currentAnimation = resolved;
-    this.animFrame = 0;
-    this._animElapsed = 0;
-    this._lastEventFrame = -1;
-    this._animCallback = typeof opts.onComplete === 'function' ? opts.onComplete : null;
-    this._animEventCallback = typeof opts.onEvent === 'function' ? opts.onEvent : null;
-    this._animLoopOverride = opts.loop !== undefined ? Boolean(opts.loop) : null;
-    this._emitFrameEvent(0);
-    if (this.vertexTexBuf && this.engine?.renderManager) {
-      this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
-    }
+    return playSpriteAnimation(this, name, opts);
   }
 
   _emitFrameEvent(frameIdx) {
-    if (this._lastEventFrame === frameIdx) return;
-    this._lastEventFrame = frameIdx;
-    const anim = this.animations?.[this.currentAnimation];
-    const eventName = anim?.events?.[String(frameIdx)];
-    if (!eventName) return;
-    if (this._animEventCallback) this._animEventCallback(eventName, frameIdx, this);
-    if (typeof this.onFrameEvent === 'function') this.onFrameEvent(eventName, frameIdx, this);
-    this.engine?.eventSystem?.emit?.('sprite:frame_event', {
-      spriteId: this.id,
-      animation: this.currentAnimation,
-      frame: frameIdx,
-      event: eventName,
-    });
+    return emitSpriteFrameEvent(this, frameIdx);
   }
 
   /**
@@ -518,81 +496,7 @@ export default class Sprite extends Loadable {
    * - Index-based animation lists: `anim.frames = [0, 1, 2, 3]` referencing `this.frames[dir]` / `this.directions[dir]`
    */
   _resolveAnimationFrames() {
-    const sequence = Direction.spriteSequence(
-      this.facing,
-      this.engine?.renderManager?.camera?.cameraDir || 'N'
-    );
-
-    const resolveDirectionalSheet = dirMap => {
-      if (!dirMap || typeof dirMap !== 'object') return null;
-      const mirrorFlag = this.mirrorDiagonals ?? this.json?.mirrorDiagonals;
-      let frames = dirMap[sequence];
-      let mirrorX = false;
-
-      if (!frames) {
-        const horizontalMirror = {
-          SW: 'SE',
-          SE: 'SW',
-          NW: 'NE',
-          NE: 'NW',
-          W: 'E',
-          E: 'W',
-        }[sequence];
-        if (horizontalMirror && dirMap[horizontalMirror]) {
-          frames = dirMap[horizontalMirror];
-          mirrorX = true;
-        } else if (mirrorFlag && sequence === 'S' && dirMap['SE']) {
-          frames = dirMap['SE'];
-        } else if (mirrorFlag && sequence === 'N' && dirMap['NE']) {
-          frames = dirMap['NE'];
-        }
-      }
-
-      if (!frames) {
-        const cardinalFallback = {
-          SE: 'S',
-          SW: 'S',
-          NE: 'N',
-          NW: 'N',
-        }[sequence];
-        if (cardinalFallback && dirMap[cardinalFallback]) {
-          frames = dirMap[cardinalFallback];
-        } else {
-          const firstKey = Object.keys(dirMap)[0];
-          frames = dirMap['SE'] || dirMap['S'] || dirMap['N'] || dirMap[firstKey];
-        }
-      }
-      return Array.isArray(frames) ? { frames, mirrorX } : null;
-    };
-
-    const anim =
-      this.animations?.[this.currentAnimation] || this.animations?.[this.defaultAnimation] || null;
-
-    if (anim && anim.frames) {
-      if (Array.isArray(anim.frames)) {
-        const base = resolveDirectionalSheet(this.frames) ||
-          resolveDirectionalSheet(this.directions) || { frames: [[0, 0]], mirrorX: false };
-        const mapped = anim.frames
-          .map(idx =>
-            Array.isArray(idx) ? idx : base.frames[idx % Math.max(1, base.frames.length)]
-          )
-          .filter(Boolean);
-        return {
-          frames: mapped.length > 0 ? mapped : base.frames,
-          mirrorX: base.mirrorX,
-          anim,
-        };
-      }
-
-      const resolved = resolveDirectionalSheet(anim.frames);
-      if (resolved) {
-        return { frames: resolved.frames, mirrorX: resolved.mirrorX, anim };
-      }
-    }
-
-    const v1 = resolveDirectionalSheet(this.frames) ||
-      resolveDirectionalSheet(this.directions) || { frames: [[0, 0]], mirrorX: false };
-    return { frames: v1.frames, mirrorX: v1.mirrorX, anim: null };
+    return resolveSpriteAnimationFrames(this);
   }
 
   /**
@@ -635,82 +539,19 @@ export default class Sprite extends Loadable {
    * so any sprite can show floating in-scene bubbles even without `enableSpeech: true`.
    */
   ensureSpeechBubble() {
-    this.enableSpeech = true;
-    const rm = this.engine?.resourceManager;
-    const render = this.engine?.renderManager;
-    const gl = this.engine?.gl;
-    if ((!this.speech || typeof this.speech.show !== 'function') && rm?.loadSpeech) {
-      this.speech = rm.loadSpeech(this.id || `sprite_${this.objId}`, this.engine?.mipmap || null);
-    }
-    if (!this.speechTexBuf && render?.createBuffer && gl) {
-      this.speechTexBuf = render.createBuffer(this.getSpeechBubbleTexture(), gl.DYNAMIC_DRAW, 2);
-    }
-    if (!this.speechVerBuf && render?.createBuffer && gl) {
-      this.speechVerBuf = render.createBuffer(this.getSpeechBubbleVertices(), gl.STATIC_DRAW, 3);
-    }
-    return this.speech;
+    return ensureSpriteSpeechBubble(this);
   }
 
-  /**
-   * Displays an in-world floating speech bubble above this sprite.
-   * @param {string} text
-   * @param {{ duration?: number, style?: string, speaker?: string|null }} [options={}]
-   */
   showBubble(text, options = {}) {
-    const clean = String(text ?? '').trim();
-    if (!clean) {
-      this.hideBubble();
-      return;
-    }
-    const speech = this.ensureSpeechBubble();
-    const dur =
-      options.duration === 0 || options.duration === Infinity
-        ? null
-        : Math.max(250, Number(options.duration) || 3200);
-    this.speechBubble = {
-      text: clean,
-      style: options.style || this.bubbleStyle || 'default',
-      speaker: options.speaker ?? null,
-      expiresAt: dur != null ? Date.now() + dur : null,
-    };
-    if (speech && typeof speech.show === 'function') {
-      speech.show(clean, {
-        ...options,
-        style: this.speechBubble.style,
-        speaker: this.speechBubble.speaker,
-      });
-    }
+    return showSpriteBubble(this, text, options);
   }
 
-  /**
-   * Hides this sprite's floating speech bubble.
-   */
   hideBubble() {
-    this.speechBubble = null;
-    if (this.speech && typeof this.speech.hide === 'function') {
-      this.speech.hide();
-    } else if (this.speech?.clearHud) {
-      this.speech.clearHud();
-    }
+    return hideSpriteBubble(this);
   }
 
-  /**
-   * Returns true if this sprite currently has an active, unexpired speech bubble.
-   * @param {number} [nowMs=Date.now()]
-   * @returns {boolean}
-   */
   hasActiveSpeechBubble(nowMs = Date.now()) {
-    if (this.speech && typeof this.speech.isActive === 'function') {
-      const active = this.speech.isActive(nowMs);
-      if (!active && this.speechBubble) this.speechBubble = null;
-      return active;
-    }
-    if (!this.speechBubble?.text) return false;
-    if (this.speechBubble.expiresAt != null && nowMs >= this.speechBubble.expiresAt) {
-      this.speechBubble = null;
-      return false;
-    }
-    return true;
+    return hasActiveSpriteSpeechBubble(this, nowMs);
   }
 
   /**

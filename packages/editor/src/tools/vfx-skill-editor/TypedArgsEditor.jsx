@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { ExternalLink } from 'lucide-react';
 import {
   listPixelVfx,
@@ -858,12 +857,3 @@ export default function TypedArgsEditor({
     />
   );
 }
-
-TypedArgsEditor.propTypes = {
-  step: PropTypes.object.isRequired,
-  onChangeArgs: PropTypes.func.isRequired,
-  spriteIds: PropTypes.arrayOf(PropTypes.string),
-  audioFiles: PropTypes.arrayOf(PropTypes.string),
-  scriptFiles: PropTypes.arrayOf(PropTypes.string),
-  onOpenAsset: PropTypes.func,
-};

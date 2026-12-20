@@ -96,16 +96,18 @@ export function runViewportShadowPass(
   const sunDir = Array.isArray(resolvedAtmo.sunDirection)
     ? resolvedAtmo.sunDirection.join(',')
     : '';
+  const showTiles = scene?.showTiles !== false;
   const hasAnimatedObjects =
     Array.isArray(objects) &&
     modelMeshCache &&
     objects.some(o => {
-      const m = modelMeshCache.get(o?.type);
+      if (!o) return false;
+      const m = modelMeshCache.get(o.type);
       return Boolean(m?.animations?.length > 0 && (o.animation || o.animationAutoplay !== false));
     });
   const shadowKey = hasAnimatedObjects
     ? null
-    : `${sm.vertexCount}:${cols}x${rows}:${objects?.length || 0}:${sunDir}:${Boolean(shadowCfg.enabled)}:${shadowCfg.resolution || ''}:${shadowCfg.castFromTerrain !== false}:${shadowCfg.castFromObjects !== false}`;
+    : `${sm.vertexCount}:${cols}x${rows}:${objects?.length || 0}:${sunDir}:${Boolean(shadowCfg.enabled)}:${shadowCfg.resolution || ''}:${shadowCfg.castFromTerrain !== false && showTiles}:${shadowCfg.castFromObjects !== false}`;
 
   if (
     shadowKey &&
@@ -121,7 +123,7 @@ export function runViewportShadowPass(
   shadowAdapter.atmosphere = resolvedAtmo;
   shadowAdapter.engine.spritz.world.currentZone = { size: [cols, rows], bounds: [0, 0] };
 
-  if (shadowCfg.castFromTerrain === false && shadowCfg.castFromObjects === false) {
+  if ((shadowCfg.castFromTerrain === false || !showTiles) && shadowCfg.castFromObjects === false) {
     shadowMgr.passRenderedThisFrame = false;
     state.shadowCacheKey = null;
     return;
@@ -132,7 +134,7 @@ export function runViewportShadowPass(
   state.shadowCacheDeps = sm.deps;
   state.shadowCacheObjects = objects;
 
-  if (shadowCfg.castFromTerrain !== false) {
+  if (shadowCfg.castFromTerrain !== false && showTiles) {
     shadowAdapter.uModelMat = IDENTITY_4;
     if (shadowProg.aVertexPosition >= 0) {
       gl.bindBuffer(gl.ARRAY_BUFFER, sm.buffers.position);
@@ -159,7 +161,8 @@ export function runViewportShadowPass(
     modelMeshCache
   ) {
     for (const obj of objects) {
-      const mesh = modelMeshCache.get(obj?.type);
+      if (!obj) continue;
+      const mesh = modelMeshCache.get(obj.type);
       if (!mesh || !mesh.vertexCount || !mesh.positions) continue;
       const {
         modelMatrix: baseModelMat,

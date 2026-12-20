@@ -6,8 +6,6 @@
  * fog, look presets, bloom, 2.5HD tilt-shift depth-of-field, color
  * grading, and retro post-processing effects.
  */
-
-import PropTypes from 'prop-types';
 import { InputNumber } from '@pixospritz/ui';
 import { resolveAtmosphereConfig } from 'pixospritz-core/engine/core/scene/atmospherePresets.js';
 import {
@@ -733,12 +731,5 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty, selectedCell = n
     </div>
   );
 }
-
-AtmosphereAndLensPanel.propTypes = {
-  map: PropTypes.object,
-  setMap: PropTypes.func.isRequired,
-  setDirty: PropTypes.func.isRequired,
-  selectedCell: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
-};
 
 export default AtmosphereAndLensPanel;

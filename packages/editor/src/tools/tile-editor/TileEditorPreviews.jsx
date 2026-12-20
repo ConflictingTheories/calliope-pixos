@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
 import {
   buildTileTriangles,
   trianglesBounds,
@@ -465,41 +464,3 @@ export function TileRowThumb({ atlasImage, tilesetData, textureName }) {
     />
   );
 }
-
-const tilesetDataPropType = PropTypes.shape({
-  tileSize: PropTypes.number,
-  textures: PropTypes.objectOf(
-    PropTypes.oneOfType([
-      PropTypes.arrayOf(PropTypes.number),
-      PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
-    ])
-  ),
-});
-
-TilePreview.propTypes = {
-  components: PropTypes.arrayOf(PropTypes.object),
-  geometryData: PropTypes.object,
-  tilesetData: tilesetDataPropType,
-  atlasImage: PropTypes.object,
-  activeLayerIndex: PropTypes.number,
-  size: PropTypes.number,
-};
-
-AtlasTextureThumb.propTypes = {
-  atlasImage: PropTypes.object,
-  tilesetData: tilesetDataPropType,
-  textureName: PropTypes.string,
-  selected: PropTypes.bool,
-  onClick: PropTypes.func,
-};
-
-GeometryShapeThumb.propTypes = {
-  geometryData: PropTypes.object,
-  geometryName: PropTypes.string,
-};
-
-TileRowThumb.propTypes = {
-  atlasImage: PropTypes.object,
-  tilesetData: tilesetDataPropType,
-  textureName: PropTypes.string,
-};

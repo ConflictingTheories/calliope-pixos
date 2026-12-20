@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Field, Input } from '@pixospritz/ui';
 import { buildNewPortalPlan } from './worldIntents.js';
 import { IntentDialogModal } from './IntentDialogModal.jsx';
@@ -310,18 +309,5 @@ export function NewPortalIntentDialog({
     </IntentDialogModal>
   );
 }
-
-NewPortalIntentDialog.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  maps: PropTypes.arrayOf(PropTypes.string),
-  initialContext: PropTypes.shape({
-    mapId: PropTypes.string,
-    x: PropTypes.number,
-    y: PropTypes.number,
-    z: PropTypes.number,
-  }),
-};
 
 export default NewPortalIntentDialog;

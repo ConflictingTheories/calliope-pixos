@@ -8,7 +8,6 @@
  */
 
 import { memo } from 'react';
-import PropTypes from 'prop-types';
 import { Button, InputNumber } from '@pixospritz/ui';
 
 /**
@@ -234,20 +233,6 @@ function MapCellInspector({
     </div>
   );
 }
-
-MapCellInspector.propTypes = {
-  cells: PropTypes.array.isRequired,
-  heights: PropTypes.array.isRequired,
-  attributes: PropTypes.array.isRequired,
-  setAttributes: PropTypes.func.isRequired,
-  selectedCell: PropTypes.shape({
-    x: PropTypes.number.isRequired,
-    y: PropTypes.number.isRequired,
-  }).isRequired,
-  setSelectedCell: PropTypes.func.isRequired,
-  pushHistory: PropTypes.func.isRequired,
-  renderScriptConnector: PropTypes.func.isRequired,
-};
 
 export const MemoMapCellInspector = memo(MapCellInspector);
 MemoMapCellInspector.displayName = 'MapCellInspector';

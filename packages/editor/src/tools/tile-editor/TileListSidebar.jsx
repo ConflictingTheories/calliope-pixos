@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Copy, Puzzle, Redo2, Save, Sparkles, Undo2, X } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
 import { TileRowThumb, parseTileComponents } from './TileEditorPreviews.jsx';
@@ -200,32 +199,3 @@ export default function TileListSidebar({
     </div>
   );
 }
-
-TileListSidebar.propTypes = {
-  tiles: PropTypes.object.isRequired,
-  tileNames: PropTypes.arrayOf(PropTypes.string).isRequired,
-  selectedTileNames: PropTypes.arrayOf(PropTypes.string).isRequired,
-  searchFilter: PropTypes.string.isRequired,
-  onSearchFilterChange: PropTypes.func.isRequired,
-  newTileName: PropTypes.string.isRequired,
-  onNewTileNameChange: PropTypes.func.isRequired,
-  onAddTile: PropTypes.func.isRequired,
-  missingAtlasCount: PropTypes.number.isRequired,
-  onGenerateFromAtlas: PropTypes.func.isRequired,
-  renamingTile: PropTypes.string,
-  renameValue: PropTypes.string.isRequired,
-  onStartRename: PropTypes.func.isRequired,
-  onRenameValueChange: PropTypes.func.isRequired,
-  onCommitRename: PropTypes.func.isRequired,
-  onCancelRename: PropTypes.func.isRequired,
-  onTileClick: PropTypes.func.isRequired,
-  onDuplicateTile: PropTypes.func.isRequired,
-  onDeleteTile: PropTypes.func.isRequired,
-  atlasImage: PropTypes.any,
-  tilesetData: PropTypes.object,
-  canUndo: PropTypes.bool.isRequired,
-  canRedo: PropTypes.bool.isRequired,
-  onUndo: PropTypes.func.isRequired,
-  onRedo: PropTypes.func.isRequired,
-  onSave: PropTypes.func.isRequired,
-};

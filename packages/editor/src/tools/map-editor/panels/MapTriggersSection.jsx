@@ -5,8 +5,6 @@
  * Extracted from MapLayerInspector.jsx: map-level scripts, wired
  * entity triggers, spatial trigger volumes, and declarative VFX hooks.
  */
-
-import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '@pixospritz/ui';
 import VfxPicker from '../../../shared/components/VfxPicker.jsx';
 import { setEditorMode } from '../mapEditorMachines.js';
@@ -480,23 +478,3 @@ export function MapTriggersSection({
     </div>
   );
 }
-
-MapTriggersSection.propTypes = {
-  map: PropTypes.object,
-  setMap: PropTypes.func.isRequired,
-  cells: PropTypes.array.isRequired,
-  heights: PropTypes.array.isRequired,
-  attributes: PropTypes.array.isRequired,
-  selectedCell: PropTypes.object,
-  sprites: PropTypes.array.isRequired,
-  objects: PropTypes.array.isRequired,
-  triggers: PropTypes.object.isRequired,
-  setTriggers: PropTypes.func.isRequired,
-  editorModeMachine: PropTypes.object.isRequired,
-  setSelectedSprite: PropTypes.func.isRequired,
-  setSelectedObject: PropTypes.func.isRequired,
-  pushHistory: PropTypes.func.isRequired,
-  setDirty: PropTypes.func.isRequired,
-  openScriptPath: PropTypes.func.isRequired,
-  renderScriptConnector: PropTypes.func.isRequired,
-};

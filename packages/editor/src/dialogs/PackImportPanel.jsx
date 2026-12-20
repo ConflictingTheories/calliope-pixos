@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Package, FolderOpen, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import './PackImportPanel.css';
@@ -294,11 +293,3 @@ export default function PackImportPanel({
     </div>
   );
 }
-
-PackImportPanel.propTypes = {
-  hasProject: PropTypes.bool,
-  existingPaths: PropTypes.arrayOf(PropTypes.string),
-  initialPack: PropTypes.object,
-  onWriteFiles: PropTypes.func,
-  onManifestPatch: PropTypes.func,
-};

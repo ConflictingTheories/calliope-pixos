@@ -1,5 +1,4 @@
 import { lazy, Suspense, useMemo } from 'react';
-import PropTypes from 'prop-types';
 import { Button as UIButton, Modal } from '@pixospritz/ui';
 import ErrorBoundary from '../shared/components/ErrorBoundary.jsx';
 import CommandPalette from './commands/CommandPalette.jsx';
@@ -636,28 +635,5 @@ export function EditorModals({
     </>
   );
 }
-
-EditorModals.propTypes = {
-  lifecycle: PropTypes.object.isRequired,
-  workspace: PropTypes.object.isRequired,
-  modals: PropTypes.object.isRequired,
-  playtest: PropTypes.object.isRequired,
-  exportPipeline: PropTypes.object.isRequired,
-  intents: PropTypes.object.isRequired,
-  openers: PropTypes.object.isRequired,
-  quest: PropTypes.object,
-  bumpQuest: PropTypes.func.isRequired,
-  dismissQuest: PropTypes.func.isRequired,
-  resetQuest: PropTypes.func.isRequired,
-  loadDemo: PropTypes.func.isRequired,
-  setCreatorSession: PropTypes.func.isRequired,
-  zipFileInputRef: PropTypes.object.isRequired,
-  validationReport: PropTypes.object,
-  onRevalidate: PropTypes.func,
-  errorCount: PropTypes.number,
-  warningCount: PropTypes.number,
-  saveStatus: PropTypes.object.isRequired,
-  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]).isRequired,
-};
 
 export default EditorModals;

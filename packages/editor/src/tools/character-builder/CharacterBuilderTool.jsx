@@ -1,6 +1,5 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import {
   Copy,
   Crown,
@@ -1239,20 +1238,3 @@ export default function CharacterBuilderTool({
     </div>
   );
 }
-
-CharacterBuilderTool.propTypes = {
-  documentPath: PropTypes.string,
-  filePath: PropTypes.string,
-  initialContent: PropTypes.string,
-  zip: PropTypes.object,
-  packageFiles: PropTypes.arrayOf(PropTypes.string),
-  writeFile: PropTypes.func,
-  deleteFile: PropTypes.func,
-  onSave: PropTypes.func,
-  onRefresh: PropTypes.func,
-  onOpenAsset: PropTypes.func,
-  onOpenTool: PropTypes.func,
-  onSelectCharacter: PropTypes.func,
-  onOpenAvatarHub: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};

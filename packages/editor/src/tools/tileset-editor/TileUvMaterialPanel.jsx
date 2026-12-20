@@ -8,7 +8,6 @@
  */
 
 import { useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 const DEFAULT_UV = {
@@ -48,15 +47,6 @@ function UvSlider({ label, value, min, max, step = 0.05, onChange }) {
     </label>
   );
 }
-
-UvSlider.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.number,
-  min: PropTypes.number.isRequired,
-  max: PropTypes.number.isRequired,
-  step: PropTypes.number,
-  onChange: PropTypes.func.isRequired,
-};
 
 /**
  * @param {{ image: Record<string, any>, tileSize: number, cellPos: Array<any>, cols: number, [key: string]: any }} props - Component props.
@@ -264,15 +254,5 @@ export function TileUvMaterialPanel({
     </div>
   );
 }
-
-TileUvMaterialPanel.propTypes = {
-  image: PropTypes.object,
-  tileSize: PropTypes.number.isRequired,
-  cellPos: PropTypes.array,
-  cols: PropTypes.number.isRequired,
-  rows: PropTypes.number.isRequired,
-  metadata: PropTypes.object,
-  onChangeMetadata: PropTypes.func.isRequired,
-};
 
 export default TileUvMaterialPanel;

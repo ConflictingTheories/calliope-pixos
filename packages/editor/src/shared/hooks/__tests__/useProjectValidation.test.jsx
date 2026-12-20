@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
-import PropTypes from 'prop-types';
 import { useProjectValidation } from '../useProjectValidation.js';
 import { ExportDialog } from '../../../zip-manager/ExportDialog.jsx';
 import { ToastProvider } from '../../components/Toast.jsx';
@@ -34,13 +33,6 @@ function Harness({ zip, manifestData = null, dirtyPaths = EMPTY_DIRTY, openExpor
     </ToastProvider>
   );
 }
-
-Harness.propTypes = {
-  zip: PropTypes.object,
-  manifestData: PropTypes.object,
-  dirtyPaths: PropTypes.arrayOf(PropTypes.string),
-  openExport: PropTypes.bool,
-};
 
 describe('useProjectValidation + ExportDialog parity (ED-05)', () => {
   it('surfaces identical preflight errors in Problems and ExportDialog and refreshes on file save', async () => {

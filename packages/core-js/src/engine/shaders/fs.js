@@ -2,9 +2,11 @@
  * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
+import { FRAME_UBO_GLSL } from '../core/render/frameUbo.js';
+
 /**
  * Canonical 2.5HD fragment shader. Supports both GLSL ES 1.00 (default) and
- * GLSL ES 3.00 (`{ glsl300: true }`) with a std140 `LightsBlock` Uniform Buffer Object.
+ * GLSL ES 3.00 (`{ glsl300: true }`) with std140 `LightsBlock` & `FrameBlock` UBOs.
  * @param {{ glsl300?: boolean }} [options]
  * @returns {string}
  */
@@ -603,6 +605,22 @@ export default function fs({ glsl300 = false } = {}) {
     vec4 uLightDirCone[32];
     vec4 uLightScatter[32];
   };
+  ${FRAME_UBO_GLSL}
+  #define uSunDirection uFrameSunDirIntensity.xyz
+  #define uSunIntensity uFrameSunDirIntensity.w
+  #define uSunColor uFrameSunColCamFar.xyz
+  #define uCameraNear uFrameCameraPosNear.w
+  #define uCameraFar uFrameSunColCamFar.w
+  #define uSkyAmbient uFrameSkyAmbientBounce.xyz
+  #define uBounceStrength uFrameSkyAmbientBounce.w
+  #define uGroundAmbient uFrameGroundAmbientFogEn.xyz
+  #define uFogEnabled uFrameGroundAmbientFogEn.w
+  #define uFogColor uFrameFogColorNear.xyz
+  #define uFogNear uFrameFogColorNear.w
+  #define uFogFar uFrameFogFarFalloffTime.x
+  #define uFogHeightFalloff uFrameFogFarFalloffTime.y
+  #define uTime uFrameFogFarFalloffTime.z
+  #define uHdrOutput uFrameWindDirStrHdr.w
   PointLight getLight(int i) {
     PointLight l;
     l.position = uLightPosType[i].xyz;
@@ -623,6 +641,10 @@ export default function fs({ glsl300 = false } = {}) {
     source100
       .replace(/\bvarying\s+/g, 'in ')
       .replace(/uniform int uLightCount;\s*uniform PointLight uLights\[32\];/, uboBlock)
+      .replace(
+        /^\s*uniform\s+(?:float|vec3)\s+(?:uSunDirection|uSunColor|uSunIntensity|uSkyAmbient|uGroundAmbient|uCameraNear|uCameraFar|uFogEnabled|uFogColor|uFogNear|uFogFar|uFogHeightFalloff|uTime|uHdrOutput|uBounceStrength);\s*$/gm,
+        ''
+      )
       .replace(/\buLightCount\b/g, 'uLightMeta.x')
       .replace(/\buLights\[i\]/g, 'getLight(i)')
       .replace(/\btexture2D\s*\(/g, 'texture(')

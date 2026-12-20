@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import {
   buildTileTriangles,
@@ -162,27 +161,3 @@ export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size =
     </div>
   );
 }
-
-CellSwatch.propTypes = {
-  image: PropTypes.shape({
-    naturalWidth: PropTypes.number,
-    naturalHeight: PropTypes.number,
-  }),
-  tileSize: PropTypes.number,
-  pos: PropTypes.arrayOf(PropTypes.number),
-  cols: PropTypes.number,
-  rows: PropTypes.number,
-  large: PropTypes.bool,
-};
-
-Tile3DPreview.propTypes = {
-  image: PropTypes.shape({
-    naturalWidth: PropTypes.number,
-    naturalHeight: PropTypes.number,
-  }),
-  tileset: PropTypes.object,
-  geometry: PropTypes.object,
-  tileDef: PropTypes.array,
-  layer: PropTypes.number,
-  size: PropTypes.number,
-};

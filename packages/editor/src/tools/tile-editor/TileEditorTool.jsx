@@ -8,8 +8,6 @@
  * Document access via DocumentRegistry, save via CommandBus,
  * and shell command registration for the tile editor.
  */
-
-import PropTypes from 'prop-types';
 import TileEditor from './index.jsx';
 import { useRepositoryDocument } from '../../shared/hooks/useRepositoryDocument.js';
 
@@ -48,13 +46,5 @@ export function TileEditorTool({ documentPath, core, bytes, text, initialProps =
     />
   );
 }
-
-TileEditorTool.propTypes = {
-  documentPath: PropTypes.string,
-  core: PropTypes.object,
-  bytes: PropTypes.any,
-  text: PropTypes.string,
-  initialProps: PropTypes.object,
-};
 
 export default TileEditorTool;

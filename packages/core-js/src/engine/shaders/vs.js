@@ -3,9 +3,11 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
+import { FRAME_UBO_GLSL } from '../core/render/frameUbo.js';
+
 /**
  * Canonical vertex shader. Supports both GLSL ES 1.00 (default for WebGL1/mock compatibility)
- * and GLSL ES 3.00 (`{ glsl300: true }` for WebGL2 UBO/VAO pipelines).
+ * and GLSL ES 3.00 (`{ glsl300: true }` for WebGL2 UBO/VAO pipelines with `FrameBlock`).
  * @param {{ glsl300?: boolean }} [options]
  * @returns {string}
  */
@@ -13,6 +15,20 @@ export default function vs({ glsl300 = false } = {}) {
   const header = glsl300 ? '#version 300 es\n' : '';
   const attr = glsl300 ? 'in' : 'attribute';
   const vary = glsl300 ? 'out' : 'varying';
+  const frameDecls = glsl300
+    ? `${FRAME_UBO_GLSL}
+  #define uViewMatrix uFrameViewMatrix
+  #define uProjectionMatrix uFrameProjMatrix
+  #define uCameraPosition uFrameCameraPosNear.xyz
+  #define uWindTime uFrameFogFarFalloffTime.w
+  #define uWindDirection uFrameWindDirStrHdr.xy
+  #define uWindStrength uFrameWindDirStrHdr.z`
+    : `uniform mat4 uViewMatrix;
+  uniform mat4 uProjectionMatrix;
+  uniform vec3 uCameraPosition;
+  uniform float uWindTime;
+  uniform float uWindStrength;
+  uniform vec2 uWindDirection;`;
   return `${header}
   precision mediump float;
 
@@ -30,11 +46,8 @@ export default function vs({ glsl300 = false } = {}) {
   uniform float uUseInstancing;
 
   uniform mat4 uModelMatrix;
-  uniform mat4 uViewMatrix;
-  uniform mat4 uProjectionMatrix;
   uniform mat3 uNormalMatrix;
-
-  uniform vec3 uCameraPosition;
+  ${frameDecls}
   ${vary} vec3 vFragPos;
   ${vary} vec3 vViewDir;
   ${vary} float vCameraDist;
@@ -49,9 +62,6 @@ export default function vs({ glsl300 = false } = {}) {
 
   uniform vec3 u_scale;
   uniform float uDepthBias;
-  uniform float uWindTime;
-  uniform float uWindStrength;
-  uniform vec2 uWindDirection;
   uniform float uSwayWeight;
 
   void main(void) {

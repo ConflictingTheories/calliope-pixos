@@ -7,6 +7,26 @@
 import { create3, normalFromMat4 } from '../../utils/math/matrix4.js';
 import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
 import { debug } from '../../utils/debugLogger.js';
+import defaultMainVs from '../../shaders/vs.js';
+import defaultMainFs from '../../shaders/fs.js';
+import { supportsWebGL2Ubo, createLightUboState, disposeLightUboState } from './lightUbo.js';
+import { createFrameUboState, uploadFrameToUbo, disposeFrameUboState } from './frameUbo.js';
+
+const DEFAULT_ID = new Float32Array([1.0, 0.0, 0.0, 0.0]);
+const DEFAULT_COLOR_MULT = new Float32Array([1.0, 1.0, 1.0, 1.0]);
+const DEFAULT_SPECULAR = new Float32Array([0.18, 0.18, 0.18]);
+const DEFAULT_SILHOUETTE_COLOR = new Float32Array([0.22, 0.52, 0.95, 0.65]);
+const DEFAULT_EMISSIVE_COLOR = new Float32Array([0.0, 0.0, 0.0]);
+const DEFAULT_AMBIENT = new Float32Array([0.68, 0.72, 0.82]);
+const DEFAULT_SUN_DIR = new Float32Array([0.45, -0.55, 0.72]);
+const DEFAULT_SUN_COL = new Float32Array([1.0, 0.96, 0.88]);
+const DEFAULT_SKY_AMB = new Float32Array([0.68, 0.74, 0.86]);
+const DEFAULT_GND_AMB = new Float32Array([0.36, 0.34, 0.42]);
+const DEFAULT_FOG_COL = new Float32Array([0.08, 0.06, 0.14]);
+const DEFAULT_RIM_COL = new Float32Array([0.85, 0.9, 1.0]);
+const DEFAULT_WIND_DIR = [1.0, 0.35];
+const _camPosScratch = new Float32Array(3);
+const _scaleScratch = new Float32Array(3);
 
 /**
  * Compile a single WebGL shader stage with line-numbered error diagnostics.
@@ -177,15 +197,40 @@ export default class ShaderManager {
   initMainShader(shaderSource) {
     const gl = this.gl;
     const { vs: vsSource, fs: fsSource } = shaderSource;
+    const bindAttribs = [
+      [0, 'aVertexPosition'],
+      [1, 'aTextureCoord'],
+      [2, 'aVertexNormal'],
+    ];
 
-    const shaderProgram = linkGlProgram(gl, vsSource, fsSource, {
-      label: 'main',
-      bindAttribs: [
-        [0, 'aVertexPosition'],
-        [1, 'aTextureCoord'],
-        [2, 'aVertexNormal'],
-      ],
-    });
+    // Upgrade canonical shaders to GLSL ES 3.00 + LightsBlock UBO on WebGL2 contexts
+    // with automatic fallback to the supplied GLSL ES 1.00 source.
+    const isCanonicalSource =
+      !shaderSource.custom &&
+      vsSource === defaultMainVs({ glsl300: false }) &&
+      fsSource === defaultMainFs({ glsl300: false });
+    const tryGlsl300 = isCanonicalSource && supportsWebGL2Ubo(gl);
+
+    let shaderProgram;
+    let glsl300Active = false;
+    if (tryGlsl300) {
+      try {
+        shaderProgram = linkGlProgram(
+          gl,
+          defaultMainVs({ glsl300: true }),
+          defaultMainFs({ glsl300: true }),
+          { label: 'main', bindAttribs }
+        );
+        glsl300Active = true;
+      } catch {
+        shaderProgram = linkGlProgram(gl, vsSource, fsSource, { label: 'main', bindAttribs });
+      }
+    } else {
+      shaderProgram = linkGlProgram(gl, vsSource, fsSource, { label: 'main', bindAttribs });
+    }
+    shaderProgram.glsl300 = glsl300Active;
+    shaderProgram.lightUbo = glsl300Active ? createLightUboState(gl, shaderProgram) : null;
+    shaderProgram.frameUbo = glsl300Active ? createFrameUboState(gl, shaderProgram) : null;
 
     // Get attribute locations
     shaderProgram.aVertexNormal = gl.getAttribLocation(shaderProgram, 'aVertexNormal');
@@ -366,150 +411,156 @@ export default class ShaderManager {
       // Ensure this program is active before setting uniforms
       gl.useProgram(shaderProgram);
 
-      gl.uniformMatrix4fv(this.pMatrixUniform, false, self.uProjMat);
+      // Per-draw transform & material uniforms (zero heap allocations)
       gl.uniformMatrix4fv(this.mMatrixUniform, false, self.uModelMat);
-      gl.uniformMatrix4fv(this.vMatrixUniform, false, self.camera.uViewMat);
-
-      // Normal matrix (reuse pre-allocated scratch matrix to avoid per-draw allocations)
       if (!self.normalMatrix) {
         self.normalMatrix = create3();
       }
       normalFromMat4(self.normalMatrix, self.uModelMat);
       gl.uniformMatrix3fv(this.nMatrixUniform, false, self.normalMatrix);
 
-      // Scale
-      gl.uniform3fv(
-        this.scale,
-        scale
-          ? typeof scale.toArray === 'function'
-            ? scale.toArray()
-            : scale
-          : self.scale.toArray()
-      );
+      if (scale) {
+        if (Array.isArray(scale) || ArrayBuffer.isView(scale)) {
+          gl.uniform3fv(this.scale, scale);
+        } else {
+          _scaleScratch[0] = scale.x ?? 1;
+          _scaleScratch[1] = scale.y ?? 1;
+          _scaleScratch[2] = scale.z ?? 1;
+          gl.uniform3fv(this.scale, _scaleScratch);
+        }
+      } else {
+        _scaleScratch[0] = self.scale.x;
+        _scaleScratch[1] = self.scale.y;
+        _scaleScratch[2] = self.scale.z;
+        gl.uniform3fv(this.scale, _scaleScratch);
+      }
 
-      // Selection and color multiplier
-      gl.uniform4fv(this.id, id ? id : [1.0, 0.0, 0.0, 0.0]); // Default to a non-zero ID if not provided
+      gl.uniform4fv(this.id, id || DEFAULT_ID);
       gl.uniform1f(this.isSelected, isSelected ? 1.0 : 0.0);
-      gl.uniform4fv(this.colorMultiplier, colorMultiplier ? colorMultiplier : [1.0, 1.0, 1.0, 1.0]);
+      gl.uniform4fv(this.colorMultiplier, colorMultiplier || DEFAULT_COLOR_MULT);
 
-      // Use sampler or materials?
       gl.uniform1f(this.useSampler, sampler);
       if (sampler >= 0.5) {
-        // Prevent 3D ModelObject specular material values from leaking onto tiles/sprites
-        if (this.uSpecular) gl.uniform3fv(this.uSpecular, [0.18, 0.18, 0.18]);
+        if (this.uSpecular) gl.uniform3fv(this.uSpecular, DEFAULT_SPECULAR);
         if (this.uSpecularExponent) gl.uniform1f(this.uSpecularExponent, 24.0);
       }
 
-      // Transition state
-      gl.uniform1f(this.runTransition, self.transitionManager.isTransitioning ? 1.0 : 0.0);
-
-      // Camera position for lighting calculations
-      gl.uniform3fv(this.cameraPosition, self.camera.cameraPosition.toArray());
-
-      // 2.5HD Atmosphere, Fog, Silhouette, Rim, and Tile Overlay uniforms
       const atm = self.atmosphere || {};
-      if (this.uAmbientColor) {
-        gl.uniform3fv(
-          this.uAmbientColor,
-          self.ambientColor || atm.skyAmbient || [0.68, 0.72, 0.82]
-        );
-      }
-      if (this.uSunDirection) {
-        gl.uniform3fv(this.uSunDirection, atm.sunDirection || [0.45, -0.55, 0.72]);
-      }
-      if (this.uSunColor) {
-        gl.uniform3fv(this.uSunColor, atm.sunColor || [1.0, 0.96, 0.88]);
-      }
-      if (this.uSunIntensity) {
-        gl.uniform1f(this.uSunIntensity, atm.sunIntensity ?? 0.45);
-      }
-      if (this.uSkyAmbient) {
-        gl.uniform3fv(this.uSkyAmbient, atm.skyAmbient || self.ambientColor || [0.68, 0.74, 0.86]);
-      }
-      if (this.uGroundAmbient) {
-        gl.uniform3fv(this.uGroundAmbient, atm.groundAmbient || [0.36, 0.34, 0.42]);
-      }
-      if (this.uCameraNear) gl.uniform1f(this.uCameraNear, self.camera?.zNear ?? 0.5);
-      if (this.uCameraFar) gl.uniform1f(this.uCameraFar, self.camera?.zFar ?? 160.0);
-      if (this.uFogEnabled) {
-        gl.uniform1f(this.uFogEnabled, self.fogEnabled || self.fogConfig?.enabled ? 1.0 : 0.0);
-      }
-      if (this.uFogColor) {
-        gl.uniform3fv(this.uFogColor, self.fogColor || self.fogConfig?.color || [0.08, 0.06, 0.14]);
-      }
-      if (this.uFogNear) {
-        gl.uniform1f(this.uFogNear, self.fogNear ?? self.fogConfig?.near ?? 22.0);
-      }
-      if (this.uFogFar) {
-        gl.uniform1f(this.uFogFar, self.fogFar ?? self.fogConfig?.far ?? 85.0);
-      }
-      if (this.uFogHeightFalloff) {
-        gl.uniform1f(this.uFogHeightFalloff, atm.fogHeightFalloff ?? 0.0);
-      }
       if (this.uSilhouettePass) gl.uniform1f(this.uSilhouettePass, 0.0);
-      if (this.uSilhouetteColor) {
-        gl.uniform4fv(this.uSilhouetteColor, [0.22, 0.52, 0.95, 0.65]);
-      }
       if (this.uRimLightStrength) {
         gl.uniform1f(this.uRimLightStrength, rimLightStrength ?? atm.rimLightStrength ?? 0.24);
       }
       if (this.uRimLightColor) {
-        gl.uniform3fv(this.uRimLightColor, rimLightColor || atm.rimLightColor || [0.85, 0.9, 1.0]);
+        gl.uniform3fv(this.uRimLightColor, rimLightColor || atm.rimLightColor || DEFAULT_RIM_COL);
       }
-      if (this.uIsBillboard) {
-        gl.uniform1f(this.uIsBillboard, isBillboard ? 1.0 : 0.0);
-      }
-      if (this.uReceiveShadow) {
-        gl.uniform1f(this.uReceiveShadow, receiveShadow ? 1.0 : 0.0);
-      }
-      if (this.uUnlit) {
-        gl.uniform1f(this.uUnlit, unlit ? 1.0 : 0.0);
-      }
+      if (this.uIsBillboard) gl.uniform1f(this.uIsBillboard, isBillboard ? 1.0 : 0.0);
+      if (this.uReceiveShadow) gl.uniform1f(this.uReceiveShadow, receiveShadow ? 1.0 : 0.0);
+      if (this.uUnlit) gl.uniform1f(this.uUnlit, unlit ? 1.0 : 0.0);
       if (this.uUseTileOverlay) gl.uniform1f(this.uUseTileOverlay, 0.0);
-      if (this.uTime) {
-        const nowSec =
-          typeof performance !== 'undefined' ? (performance.now() * 0.001) % 10000 : 0.0;
-        gl.uniform1f(this.uTime, nowSec);
-      }
-      if (this.uHdrOutput) {
-        const hdrActive = Boolean(self.effectManager?.isHdrActive?.());
-        gl.uniform1f(this.uHdrOutput, hdrActive ? 1.0 : 0.0);
-      }
-      if (this.uShowGrid) {
-        const showGrid = Boolean(self.debugOverlay?.options?.showGrid);
-        gl.uniform1f(this.uShowGrid, showGrid ? 1.0 : 0.0);
-      }
-      if (this.uHeightHeatmap) {
-        const showHeat = Boolean(self.debugOverlay?.options?.heightHeatmap);
-        gl.uniform1f(this.uHeightHeatmap, showHeat ? 1.0 : 0.0);
-      }
-      if (this.uBounceStrength) {
-        gl.uniform1f(this.uBounceStrength, atm.bounceStrength ?? 0.18);
-      }
       if (this.uUseNormalMap) gl.uniform1f(this.uUseNormalMap, 0.0);
       if (this.uNormalStrength) gl.uniform1f(this.uNormalStrength, 1.0);
       if (this.uUseEmissiveMap) gl.uniform1f(this.uUseEmissiveMap, 0.0);
       if (this.uEmissiveStrength) gl.uniform1f(this.uEmissiveStrength, 1.0);
       if (this.uEmissiveColor) {
-        const ec = Array.isArray(emissiveColor) ? emissiveColor : [0.0, 0.0, 0.0];
-        gl.uniform3fv(this.uEmissiveColor, ec);
+        gl.uniform3fv(
+          this.uEmissiveColor,
+          Array.isArray(emissiveColor) ? emissiveColor : DEFAULT_EMISSIVE_COLOR
+        );
       }
       if (this.uDepthBias) gl.uniform1f(this.uDepthBias, Number(depthBias) || 0.0);
       if (this.uUsePbr) gl.uniform1f(this.uUsePbr, usePbr ? 1.0 : 0.0);
       if (this.uMetallic) gl.uniform1f(this.uMetallic, Number(metallic) || 0.0);
       if (this.uRoughness) gl.uniform1f(this.uRoughness, Number(roughness ?? 0.55));
       if (this.uWetness) gl.uniform1f(this.uWetness, Number(wetness ?? atm.wetness ?? 0.0));
-      if (this.uWindTime) gl.uniform1f(this.uWindTime, (performance.now?.() || 0) * 0.001);
-      if (this.uWindStrength) gl.uniform1f(this.uWindStrength, Number(atm.windStrength ?? 0.0));
-      if (this.uWindDirection && gl.uniform2f) {
-        const wd = atm.windDirection || [1.0, 0.35];
-        gl.uniform2f(this.uWindDirection, Number(wd[0] ?? 1.0), Number(wd[1] ?? 0.35));
-      }
       if (this.uSwayWeight) gl.uniform1f(this.uSwayWeight, Number(swayWeight) || 0.0);
 
-      // Upload point lights & shadow map uniforms once per engine frame
+      // Upload frame-constant camera, atmosphere, fog, wind, light & shadow uniforms once per frame
       const frame = self.engine?.frameCount ?? -1;
-      if (frame < 0 || self._lightsUploadedFrame !== frame) {
+      if (frame < 0 || self._frameUniformsUploadedFrame !== frame) {
+        self._frameUniformsUploadedFrame = frame;
+        const cp = self.camera.cameraPosition;
+        const nowSec =
+          typeof performance !== 'undefined' ? (performance.now() * 0.001) % 10000 : 0.0;
+        const fogOn = Boolean(self.fogEnabled || self.fogConfig?.enabled);
+        const hdrActive = Boolean(self.effectManager?.isHdrActive?.());
+
+        if (this.frameUbo) {
+          uploadFrameToUbo(gl, this.frameUbo, {
+            viewMatrix: self.camera.uViewMat,
+            projectionMatrix: self.uProjMat,
+            cameraPosition: cp,
+            cameraNear: self.camera?.zNear ?? 0.5,
+            cameraFar: self.camera?.zFar ?? 160.0,
+            sunDirection: atm.sunDirection || DEFAULT_SUN_DIR,
+            sunColor: atm.sunColor || DEFAULT_SUN_COL,
+            sunIntensity: atm.sunIntensity ?? 0.45,
+            skyAmbient: atm.skyAmbient || self.ambientColor || DEFAULT_SKY_AMB,
+            groundAmbient: atm.groundAmbient || DEFAULT_GND_AMB,
+            bounceStrength: atm.bounceStrength ?? 0.18,
+            fogEnabled: fogOn,
+            fogColor: self.fogColor || self.fogConfig?.color || DEFAULT_FOG_COL,
+            fogNear: self.fogNear ?? self.fogConfig?.near ?? 22.0,
+            fogFar: self.fogFar ?? self.fogConfig?.far ?? 85.0,
+            fogHeightFalloff: atm.fogHeightFalloff ?? 0.0,
+            time: nowSec,
+            windTime: nowSec,
+            windDirection: atm.windDirection || DEFAULT_WIND_DIR,
+            windStrength: Number(atm.windStrength ?? 0.0),
+            hdrOutput: hdrActive,
+          });
+        } else {
+          gl.uniformMatrix4fv(this.pMatrixUniform, false, self.uProjMat);
+          gl.uniformMatrix4fv(this.vMatrixUniform, false, self.camera.uViewMat);
+          _camPosScratch[0] = cp.x;
+          _camPosScratch[1] = cp.y;
+          _camPosScratch[2] = cp.z;
+          gl.uniform3fv(this.cameraPosition, _camPosScratch);
+          if (this.uSunDirection)
+            gl.uniform3fv(this.uSunDirection, atm.sunDirection || DEFAULT_SUN_DIR);
+          if (this.uSunColor) gl.uniform3fv(this.uSunColor, atm.sunColor || DEFAULT_SUN_COL);
+          if (this.uSunIntensity) gl.uniform1f(this.uSunIntensity, atm.sunIntensity ?? 0.45);
+          if (this.uSkyAmbient) {
+            gl.uniform3fv(this.uSkyAmbient, atm.skyAmbient || self.ambientColor || DEFAULT_SKY_AMB);
+          }
+          if (this.uGroundAmbient)
+            gl.uniform3fv(this.uGroundAmbient, atm.groundAmbient || DEFAULT_GND_AMB);
+          if (this.uCameraNear) gl.uniform1f(this.uCameraNear, self.camera?.zNear ?? 0.5);
+          if (this.uCameraFar) gl.uniform1f(this.uCameraFar, self.camera?.zFar ?? 160.0);
+          if (this.uFogEnabled) gl.uniform1f(this.uFogEnabled, fogOn ? 1.0 : 0.0);
+          if (this.uFogColor) {
+            gl.uniform3fv(
+              this.uFogColor,
+              self.fogColor || self.fogConfig?.color || DEFAULT_FOG_COL
+            );
+          }
+          if (this.uFogNear)
+            gl.uniform1f(this.uFogNear, self.fogNear ?? self.fogConfig?.near ?? 22.0);
+          if (this.uFogFar) gl.uniform1f(this.uFogFar, self.fogFar ?? self.fogConfig?.far ?? 85.0);
+          if (this.uFogHeightFalloff)
+            gl.uniform1f(this.uFogHeightFalloff, atm.fogHeightFalloff ?? 0.0);
+          if (this.uTime) gl.uniform1f(this.uTime, nowSec);
+          if (this.uWindTime) gl.uniform1f(this.uWindTime, nowSec);
+          if (this.uWindStrength) gl.uniform1f(this.uWindStrength, Number(atm.windStrength ?? 0.0));
+          if (this.uWindDirection && gl.uniform2f) {
+            const wd = atm.windDirection || DEFAULT_WIND_DIR;
+            gl.uniform2f(this.uWindDirection, Number(wd[0] ?? 1.0), Number(wd[1] ?? 0.35));
+          }
+          if (this.uHdrOutput) gl.uniform1f(this.uHdrOutput, hdrActive ? 1.0 : 0.0);
+          if (this.uBounceStrength) gl.uniform1f(this.uBounceStrength, atm.bounceStrength ?? 0.18);
+        }
+
+        gl.uniform1f(this.runTransition, self.transitionManager.isTransitioning ? 1.0 : 0.0);
+        if (this.uAmbientColor) {
+          gl.uniform3fv(this.uAmbientColor, self.ambientColor || atm.skyAmbient || DEFAULT_AMBIENT);
+        }
+        if (this.uSilhouetteColor) gl.uniform4fv(this.uSilhouetteColor, DEFAULT_SILHOUETTE_COLOR);
+        if (this.uShowGrid) {
+          gl.uniform1f(this.uShowGrid, self.debugOverlay?.options?.showGrid ? 1.0 : 0.0);
+        }
+        if (this.uHeightHeatmap) {
+          gl.uniform1f(this.uHeightHeatmap, self.debugOverlay?.options?.heightHeatmap ? 1.0 : 0.0);
+        }
+
         self._lightsUploadedFrame = frame;
         self.lightManager.setMatrixUniforms();
         self.shadowManager?.bindForMainPass?.(this);
@@ -861,6 +912,14 @@ export default class ShaderManager {
     const gl = this.gl;
     if (gl) {
       if (this.mainShaderProgram) {
+        if (this.mainShaderProgram.lightUbo) {
+          disposeLightUboState(gl, this.mainShaderProgram.lightUbo);
+          this.mainShaderProgram.lightUbo = null;
+        }
+        if (this.mainShaderProgram.frameUbo) {
+          disposeFrameUboState(gl, this.mainShaderProgram.frameUbo);
+          this.mainShaderProgram.frameUbo = null;
+        }
         gl.deleteProgram(this.mainShaderProgram);
       }
       if (this.particleShaderProgram) {

@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { History, Redo, Undo } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 
@@ -89,26 +88,6 @@ function ScopeSection({ title, scopeKey, undoEntries, redoEntries, onUndoScope, 
     </section>
   );
 }
-
-ScopeSection.propTypes = {
-  title: PropTypes.string.isRequired,
-  scopeKey: PropTypes.string.isRequired,
-  undoEntries: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string,
-      label: PropTypes.string,
-      fileCount: PropTypes.number,
-    })
-  ).isRequired,
-  redoEntries: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string,
-      label: PropTypes.string,
-    })
-  ).isRequired,
-  onUndoScope: PropTypes.func,
-  onRedoScope: PropTypes.func,
-};
 
 /**
  * @param {{ disabled?: boolean, historyStacks?: Record<string, any>, onUndoScope?: Function, onRedoScope?: Function }} props - Component props.
@@ -235,16 +214,3 @@ export default function HistoryPopover({
     </div>
   );
 }
-
-HistoryPopover.propTypes = {
-  disabled: PropTypes.bool,
-  historyStacks: PropTypes.shape({
-    nextUndo: PropTypes.object,
-    nextRedo: PropTypes.object,
-    tool: PropTypes.object,
-    bus: PropTypes.object,
-    intent: PropTypes.object,
-  }),
-  onUndoScope: PropTypes.func,
-  onRedoScope: PropTypes.func,
-};

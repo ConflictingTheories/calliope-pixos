@@ -10,7 +10,6 @@
  */
 
 import { memo } from 'react';
-import PropTypes from 'prop-types';
 import { AlertCircle, AlertTriangle, CheckCircle2, RefreshCw, Terminal } from 'lucide-react';
 import ConsolePanel from '../tools/script-editor/ConsolePanel.jsx';
 
@@ -133,23 +132,6 @@ function EditorDiagnosticsDockImpl({
     </section>
   );
 }
-
-EditorDiagnosticsDockImpl.propTypes = {
-  dockTab: PropTypes.string.isRequired,
-  setDockTab: PropTypes.func.isRequired,
-  consoleState: PropTypes.shape({
-    messages: PropTypes.arrayOf(PropTypes.object),
-    clear: PropTypes.func,
-    isRunning: PropTypes.bool,
-  }),
-  onConsoleExecute: PropTypes.func,
-  validationIssues: PropTypes.arrayOf(PropTypes.object).isRequired,
-  errorCount: PropTypes.number.isRequired,
-  warningCount: PropTypes.number.isRequired,
-  onValidate: PropTypes.func,
-  onToggleConsole: PropTypes.func,
-  onProblemClick: PropTypes.func.isRequired,
-};
 
 export const EditorDiagnosticsDock = memo(EditorDiagnosticsDockImpl);
 EditorDiagnosticsDock.displayName = 'EditorDiagnosticsDock';

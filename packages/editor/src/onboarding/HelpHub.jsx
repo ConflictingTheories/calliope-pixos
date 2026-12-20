@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Modal } from '@pixospritz/ui';
 import './HelpHub.css';
 
@@ -212,12 +211,3 @@ export default function HelpHub({
     </Modal>
   );
 }
-
-HelpHub.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  onOpenTour: PropTypes.func,
-  onOpenShortcuts: PropTypes.func,
-  onOpenDocs: PropTypes.func,
-  onResetQuest: PropTypes.func,
-};

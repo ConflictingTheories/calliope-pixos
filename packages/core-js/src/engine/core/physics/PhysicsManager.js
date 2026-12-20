@@ -73,6 +73,8 @@ export default class PhysicsManager {
     this.triggerVolumes = new Map();
     /** @type {Map<string, Set<object>>} */
     this._triggerOccupancy = new Map();
+    /** @type {Map<string, Set<object>>} */
+    this._triggerNextOccupancy = new Map();
     const cellSize = opts.cellSize ?? 4;
     /** @type {SpatialHash} Persistent hash for static geometry (never rebuilt per tick) */
     this.staticSpatialHash = new SpatialHash(cellSize);
@@ -82,8 +84,58 @@ export default class PhysicsManager {
     this.spatialHash = this.dynamicSpatialHash;
     /** @type {Map<Object, Set<Object>>} */
     this.currentCollisions = new Map(); // Track ongoing collisions for events
+    /** @type {Map<Object, Set<Object>>} */
+    this._nextCollisions = new Map();
+    /** @type {Array<Set<Object>>} */
+    this._collisionSetPool = [];
+    /** @type {Set<Object>} Shared read-only empty set */
+    this._emptySet = new Set();
+    /** @type {Set<Object>} */
+    this._sweptCandidates = new Set();
+    /** @type {Set<Object>} */
+    this._detectCandidates = new Set();
+    /** @type {Set<Object>} */
+    this._raycastCandidates = new Set();
+    /** @type {Array<Object>} */
+    this._triggerCandidates = [];
+    /** @type {Set<Object>} */
+    this._triggerSeen = new Set();
+    /** @type {Array<Object>} */
+    this._ccdHits = [];
+    /** @type {{ prevMinZ: number, prevMinY: number }} */
+    this._prevInfo = { prevMinZ: 0, prevMinY: 0 };
+    /** @type {Vector} */
+    this._sweptMin = new Vector(0, 0, 0);
+    /** @type {Vector} */
+    this._sweptMax = new Vector(0, 0, 0);
+    /** @type {AABB} */
+    this._sweptBox = new AABB(this._sweptMin, this._sweptMax);
     /** @type {FixedStepper} */
     this.stepper = new FixedStepper();
+  }
+
+  /**
+   * Acquires a cleared Set from the internal collision pool.
+   * @private
+   * @returns {Set<Object>}
+   */
+  _acquireCollisionSet() {
+    const set = this._collisionSetPool.length > 0 ? this._collisionSetPool.pop() : new Set();
+    set.clear();
+    return set;
+  }
+
+  /**
+   * Returns a Set to the internal collision pool.
+   * @private
+   * @param {Set<Object>|undefined} set
+   */
+  _releaseCollisionSet(set) {
+    if (!set || set === this._emptySet) return;
+    set.clear();
+    if (this._collisionSetPool.length < 256) {
+      this._collisionSetPool.push(set);
+    }
   }
 
   /**
@@ -124,9 +176,14 @@ export default class PhysicsManager {
    * @param {PhysicsBody} body - Body.
    */
   removeBody(body) {
-    this.bodies = this.bodies.filter(b => b !== body);
+    const idx = this.bodies.indexOf(body);
+    if (idx !== -1) this.bodies.splice(idx, 1);
     this.dynamicSpatialHash.remove(body);
-    this.currentCollisions.delete(body);
+    const prev = this.currentCollisions.get(body);
+    if (prev) {
+      this._releaseCollisionSet(prev);
+      this.currentCollisions.delete(body);
+    }
     for (const occupants of this._triggerOccupancy.values()) {
       occupants.delete(body);
     }
@@ -153,9 +210,14 @@ export default class PhysicsManager {
    * @param {PhysicsBody} body - Body.
    */
   removeStaticBody(body) {
-    this.staticBodies = this.staticBodies.filter(b => b !== body);
+    const idx = this.staticBodies.indexOf(body);
+    if (idx !== -1) this.staticBodies.splice(idx, 1);
     this.staticSpatialHash.remove(body);
-    this.currentCollisions.delete(body);
+    const prev = this.currentCollisions.get(body);
+    if (prev) {
+      this._releaseCollisionSet(prev);
+      this.currentCollisions.delete(body);
+    }
   }
 
   /**
@@ -196,8 +258,10 @@ export default class PhysicsManager {
    * @param {*} platform - Platform.
    */
   removeMovingPlatform(platform) {
-    this.movingPlatforms = this.movingPlatforms.filter(p => p !== platform);
-    this.staticBodies = this.staticBodies.filter(b => b !== platform);
+    const pIdx = this.movingPlatforms.indexOf(platform);
+    if (pIdx !== -1) this.movingPlatforms.splice(pIdx, 1);
+    const sIdx = this.staticBodies.indexOf(platform);
+    if (sIdx !== -1) this.staticBodies.splice(sIdx, 1);
     this.staticSpatialHash.remove(platform);
   }
 
@@ -252,6 +316,7 @@ export default class PhysicsManager {
 
     this.triggerVolumes.set(id, trigger);
     this._triggerOccupancy.set(id, new Set());
+    this._triggerNextOccupancy.set(id, new Set());
     return trigger;
   }
 
@@ -263,6 +328,7 @@ export default class PhysicsManager {
   removeTriggerVolume(id) {
     const key = String(id);
     this._triggerOccupancy.delete(key);
+    this._triggerNextOccupancy.delete(key);
     return this.triggerVolumes.delete(key);
   }
 
@@ -288,14 +354,18 @@ export default class PhysicsManager {
    * Clears all bodies, platforms, and trigger volumes.
    */
   clear() {
-    this.bodies = [];
-    this.staticBodies = [];
-    this.movingPlatforms = [];
+    this.bodies.length = 0;
+    this.staticBodies.length = 0;
+    this.movingPlatforms.length = 0;
     this.triggerVolumes.clear();
     this._triggerOccupancy.clear();
+    this._triggerNextOccupancy.clear();
     this.staticSpatialHash.clear();
     this.dynamicSpatialHash.clear();
+    for (const set of this.currentCollisions.values()) this._releaseCollisionSet(set);
     this.currentCollisions.clear();
+    for (const set of this._nextCollisions.values()) this._releaseCollisionSet(set);
+    this._nextCollisions.clear();
   }
 
   /**
@@ -402,11 +472,23 @@ export default class PhysicsManager {
    * @private
    */
   _getTriggerCandidates() {
-    const candidates = this.bodies.filter(b => b && !b.removed && b.visible !== false);
-    const seen = new Set(candidates);
+    const candidates = this._triggerCandidates;
+    const seen = this._triggerSeen;
+    candidates.length = 0;
+    seen.clear();
+
+    for (let i = 0; i < this.bodies.length; i++) {
+      const b = this.bodies[i];
+      if (b && !b.removed && b.visible !== false) {
+        candidates.push(b);
+        seen.add(b);
+      }
+    }
+
     const zoneSprites = this.engine?.spritz?.world?.currentZone?.spriteList;
     if (Array.isArray(zoneSprites)) {
-      for (const sprite of zoneSprites) {
+      for (let i = 0; i < zoneSprites.length; i++) {
+        const sprite = zoneSprites[i];
         if (
           !sprite ||
           sprite.removed ||
@@ -422,6 +504,9 @@ export default class PhysicsManager {
           if (!sprite._contactAABBProxy) {
             const halfW = Number(sprite.contactRadius) || 0.35;
             const height = Number(sprite.contactHeight) || 1.0;
+            const minV = new Vector(0, 0, 0);
+            const maxV = new Vector(0, 0, 0);
+            const box = new AABB(minV, maxV);
             sprite._contactAABBProxy = {
               id: sprite.id,
               entity: sprite,
@@ -435,10 +520,13 @@ export default class PhysicsManager {
                 const px = Array.isArray(p) ? Number(p[0]) || 0 : Number(p?.x) || 0;
                 const py = Array.isArray(p) ? Number(p[1]) || 0 : Number(p?.y) || 0;
                 const pz = Array.isArray(p) ? Number(p[2]) || 0 : Number(p?.z) || 0;
-                return new AABB(
-                  new Vector(px - halfW, py - halfW, pz),
-                  new Vector(px + halfW, py + halfW, pz + height)
-                );
+                minV.x = px - halfW;
+                minV.y = py - halfW;
+                minV.z = pz;
+                maxV.x = px + halfW;
+                maxV.y = py + halfW;
+                maxV.z = pz + height;
+                return box;
               },
             };
           }
@@ -458,10 +546,20 @@ export default class PhysicsManager {
     const candidates = this._getTriggerCandidates();
 
     for (const [id, trigger] of this.triggerVolumes.entries()) {
-      const prevSet = this._triggerOccupancy.get(id) || new Set();
-      const nextSet = new Set();
+      let prevSet = this._triggerOccupancy.get(id);
+      if (!prevSet) {
+        prevSet = new Set();
+        this._triggerOccupancy.set(id, prevSet);
+      }
+      let nextSet = this._triggerNextOccupancy.get(id);
+      if (!nextSet) {
+        nextSet = new Set();
+        this._triggerNextOccupancy.set(id, nextSet);
+      }
+      nextSet.clear();
 
-      for (const body of candidates) {
+      for (let i = 0; i < candidates.length; i++) {
+        const body = candidates[i];
         if (!body.getAABB) continue;
         if (trigger.filter && !trigger.filter(body)) continue;
 
@@ -502,7 +600,9 @@ export default class PhysicsManager {
         }
       }
 
+      prevSet.clear();
       this._triggerOccupancy.set(id, nextSet);
+      this._triggerNextOccupancy.set(id, prevSet);
     }
   }
 
@@ -554,35 +654,72 @@ export default class PhysicsManager {
     let hitAxis = -1;
     let hitSign = 0;
 
-    const axes = [
-      [aabb.min.x, aabb.max.x, otherAABB.min.x, otherAABB.max.x, dx],
-      [aabb.min.y, aabb.max.y, otherAABB.min.y, otherAABB.max.y, dy],
-      [aabb.min.z, aabb.max.z, otherAABB.min.z, otherAABB.max.z, dz],
-    ];
-
-    for (let i = 0; i < 3; i++) {
-      const [aMin, aMax, bMin, bMax, d] = axes[i];
-      if (Math.abs(d) < EPS) {
-        if (aMax <= bMin || aMin >= bMax) return null;
-      } else {
-        let t1 = (bMin - aMax) / d;
-        let t2 = (bMax - aMin) / d;
-        let sign = -1;
-        if (d < 0) {
-          const tmp = t1;
-          t1 = t2;
-          t2 = tmp;
-          sign = 1;
-        }
-        if (t1 > tEnter) {
-          tEnter = t1;
-          hitAxis = i;
-          hitSign = sign;
-        }
-        if (t2 < tExit) tExit = t2;
-        if (tEnter > tExit || tExit < 0 || tEnter > 1) return null;
+    // X axis
+    if (Math.abs(dx) < EPS) {
+      if (aabb.max.x <= otherAABB.min.x || aabb.min.x >= otherAABB.max.x) return null;
+    } else {
+      let t1 = (otherAABB.min.x - aabb.max.x) / dx;
+      let t2 = (otherAABB.max.x - aabb.min.x) / dx;
+      let sign = -1;
+      if (dx < 0) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+        sign = 1;
       }
+      if (t1 > tEnter) {
+        tEnter = t1;
+        hitAxis = 0;
+        hitSign = sign;
+      }
+      if (t2 < tExit) tExit = t2;
+      if (tEnter > tExit || tExit < 0 || tEnter > 1) return null;
     }
+
+    // Y axis
+    if (Math.abs(dy) < EPS) {
+      if (aabb.max.y <= otherAABB.min.y || aabb.min.y >= otherAABB.max.y) return null;
+    } else {
+      let t1 = (otherAABB.min.y - aabb.max.y) / dy;
+      let t2 = (otherAABB.max.y - aabb.min.y) / dy;
+      let sign = -1;
+      if (dy < 0) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+        sign = 1;
+      }
+      if (t1 > tEnter) {
+        tEnter = t1;
+        hitAxis = 1;
+        hitSign = sign;
+      }
+      if (t2 < tExit) tExit = t2;
+      if (tEnter > tExit || tExit < 0 || tEnter > 1) return null;
+    }
+
+    // Z axis
+    if (Math.abs(dz) < EPS) {
+      if (aabb.max.z <= otherAABB.min.z || aabb.min.z >= otherAABB.max.z) return null;
+    } else {
+      let t1 = (otherAABB.min.z - aabb.max.z) / dz;
+      let t2 = (otherAABB.max.z - aabb.min.z) / dz;
+      let sign = -1;
+      if (dz < 0) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+        sign = 1;
+      }
+      if (t1 > tEnter) {
+        tEnter = t1;
+        hitAxis = 2;
+        hitSign = sign;
+      }
+      if (t2 < tExit) tExit = t2;
+      if (tEnter > tExit || tExit < 0 || tEnter > 1) return null;
+    }
+
     if (hitAxis === -1 || tEnter < 0 || tEnter > 1) return null;
     return { toi: tEnter, axis: hitAxis, sign: hitSign };
   }
@@ -597,10 +734,18 @@ export default class PhysicsManager {
       this.dynamicSpatialHash.insert(this.bodies[i]);
     }
 
-    // Track collisions for event system
-    const newCollisions = new Map();
+    // Track collisions for event system using double-buffered Map + pooled Sets
+    const newCollisions = this._nextCollisions;
+    newCollisions.clear();
+    const ccdHits = this._ccdHits;
+    const prevInfo = this._prevInfo;
+    const sweptCandidates = this._sweptCandidates;
+    const sweptMin = this._sweptMin;
+    const sweptMax = this._sweptMax;
+    const sweptBox = this._sweptBox;
 
-    for (const body of this.bodies) {
+    for (let bIdx = 0; bIdx < this.bodies.length; bIdx++) {
+      const body = this.bodies[bIdx];
       const position = body.position || body.pos;
       if (!position) continue;
 
@@ -619,7 +764,7 @@ export default class PhysicsManager {
       }
 
       // Integration with Swept AABB Continuous Collision Detection (CCD) for fast bodies
-      const ccdHits = [];
+      ccdHits.length = 0;
       if (body.velocity) {
         const dx = body.velocity.x * deltaTime;
         const dy = body.velocity.y * deltaTime;
@@ -638,19 +783,14 @@ export default class PhysicsManager {
         const useCcd = Boolean(prevAABB && disp > 1e-6 && (body.ccd || disp > minExtent * 0.5));
 
         if (useCcd && !body.isTrigger && body.blocking !== false && body.contactMode !== 'none') {
-          const sweptBox = new AABB(
-            new Vector(
-              Math.min(prevAABB.min.x, prevAABB.min.x + dx),
-              Math.min(prevAABB.min.y, prevAABB.min.y + dy),
-              Math.min(prevAABB.min.z, prevAABB.min.z + dz)
-            ),
-            new Vector(
-              Math.max(prevAABB.max.x, prevAABB.max.x + dx),
-              Math.max(prevAABB.max.y, prevAABB.max.y + dy),
-              Math.max(prevAABB.max.z, prevAABB.max.z + dz)
-            )
-          );
-          const sweptCandidates = new Set();
+          sweptMin.x = Math.min(prevAABB.min.x, prevAABB.min.x + dx);
+          sweptMin.y = Math.min(prevAABB.min.y, prevAABB.min.y + dy);
+          sweptMin.z = Math.min(prevAABB.min.z, prevAABB.min.z + dz);
+          sweptMax.x = Math.max(prevAABB.max.x, prevAABB.max.x + dx);
+          sweptMax.y = Math.max(prevAABB.max.y, prevAABB.max.y + dy);
+          sweptMax.z = Math.max(prevAABB.max.z, prevAABB.max.z + dz);
+
+          sweptCandidates.clear();
           this.staticSpatialHash.queryAABB(sweptBox, sweptCandidates, body);
           this.dynamicSpatialHash.queryAABB(sweptBox, sweptCandidates, body);
 
@@ -714,7 +854,9 @@ export default class PhysicsManager {
       newCollisions.set(body, collisions);
 
       // Resolve collisions
-      this._resolveCollisions(body, collisions, { prevMinZ, prevMinY });
+      prevInfo.prevMinZ = prevMinZ;
+      prevInfo.prevMinY = prevMinY;
+      this._resolveCollisions(body, collisions, prevInfo);
     }
 
     // Emit collision events
@@ -731,13 +873,14 @@ export default class PhysicsManager {
    * @returns {Set}
    */
   _detectCollisions(body) {
-    if (!body.getAABB) return new Set();
+    const collisions = this._acquireCollisionSet();
+    if (!body.getAABB) return collisions;
 
     const aabb = body.getAABB();
-    if (!aabb) return new Set();
+    if (!aabb) return collisions;
 
-    const collisions = new Set();
-    const candidates = new Set();
+    const candidates = this._detectCandidates;
+    candidates.clear();
     this.staticSpatialHash.queryAABB(aabb, candidates, body);
     this.dynamicSpatialHash.queryAABB(aabb, candidates, body);
 
@@ -938,7 +1081,8 @@ export default class PhysicsManager {
     let minDistance = Number.isFinite(maxDistance) ? maxDistance : Infinity;
 
     // Broad-phase DDA traversal over persistent static + dynamic spatial hashes
-    const candidates = new Set();
+    const candidates = this._raycastCandidates;
+    candidates.clear();
     this.staticSpatialHash.queryRay(origin, direction, minDistance, candidates);
     this.dynamicSpatialHash.queryRay(origin, direction, minDistance, candidates);
 
@@ -962,7 +1106,7 @@ export default class PhysicsManager {
   }
 
   /**
-   * Internal ray-AABB intersection test.
+   * Internal ray-AABB intersection test (unrolled X/Y/Z for zero allocations).
    * @private
    * @param {*} origin - Origin.
    * @param {*} direction - Direction.
@@ -974,21 +1118,52 @@ export default class PhysicsManager {
     let tmin = -Infinity;
     let tmax = Infinity;
 
-    for (const axis of ['x', 'y', 'z']) {
-      const d = direction[axis];
-      const o = origin[axis];
-      const minB = aabb.min[axis];
-      const maxB = aabb.max[axis];
-      if (Math.abs(d) < EPS) {
-        if (o < minB || o > maxB) return null;
-      } else {
-        let t1 = (minB - o) / d;
-        let t2 = (maxB - o) / d;
-        if (t1 > t2) [t1, t2] = [t2, t1];
-        if (t1 > tmin) tmin = t1;
-        if (t2 < tmax) tmax = t2;
-        if (tmin > tmax) return null;
+    // X
+    if (Math.abs(direction.x) < EPS) {
+      if (origin.x < aabb.min.x || origin.x > aabb.max.x) return null;
+    } else {
+      let t1 = (aabb.min.x - origin.x) / direction.x;
+      let t2 = (aabb.max.x - origin.x) / direction.x;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
       }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return null;
+    }
+
+    // Y
+    if (Math.abs(direction.y) < EPS) {
+      if (origin.y < aabb.min.y || origin.y > aabb.max.y) return null;
+    } else {
+      let t1 = (aabb.min.y - origin.y) / direction.y;
+      let t2 = (aabb.max.y - origin.y) / direction.y;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return null;
+    }
+
+    // Z
+    if (Math.abs(direction.z) < EPS) {
+      if (origin.z < aabb.min.z || origin.z > aabb.max.z) return null;
+    } else {
+      let t1 = (aabb.min.z - origin.z) / direction.z;
+      let t2 = (aabb.max.z - origin.z) / direction.z;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return null;
     }
 
     if (tmax < 0) return null;
@@ -1001,8 +1176,9 @@ export default class PhysicsManager {
    * @param {*} newCollisions - New collisions.
    */
   _emitCollisionEvents(newCollisions) {
+    const prevMap = this.currentCollisions;
     for (const [body, collisions] of newCollisions.entries()) {
-      const previousCollisions = this.currentCollisions.get(body) || new Set();
+      const previousCollisions = prevMap.get(body) || this._emptySet;
 
       for (const other of collisions) {
         if (!previousCollisions.has(other)) {
@@ -1022,6 +1198,12 @@ export default class PhysicsManager {
       }
     }
 
+    // Recycle previous frame's collision Sets and swap double-buffered maps
+    for (const set of prevMap.values()) {
+      this._releaseCollisionSet(set);
+    }
+    prevMap.clear();
     this.currentCollisions = newCollisions;
+    this._nextCollisions = prevMap;
   }
 }

@@ -7,7 +7,6 @@
  */
 
 import { useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Input } from '@pixospritz/ui';
 import { PROCEDURAL_PRESETS } from '../model/proceduralZone.js';
 
@@ -120,12 +119,5 @@ export function ProceduralZonePanel({ width, height, onGenerate, confirm }) {
     </details>
   );
 }
-
-ProceduralZonePanel.propTypes = {
-  width: PropTypes.number.isRequired,
-  height: PropTypes.number.isRequired,
-  onGenerate: PropTypes.func.isRequired,
-  confirm: PropTypes.func.isRequired,
-};
 
 export default ProceduralZonePanel;

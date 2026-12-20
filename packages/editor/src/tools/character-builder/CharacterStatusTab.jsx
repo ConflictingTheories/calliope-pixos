@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 
 export function CharacterStatusTab({
@@ -181,16 +180,3 @@ export function CharacterStatusTab({
     </div>
   );
 }
-
-CharacterStatusTab.propTypes = {
-  charData: PropTypes.object.isRequired,
-  schema: PropTypes.object.isRequired,
-  derivedStats: PropTypes.object.isRequired,
-  sheet: PropTypes.object,
-  skillsCatalog: PropTypes.array.isRequired,
-  handleToggleSandboxStatus: PropTypes.func.isRequired,
-  handleSimulateTickTurn: PropTypes.func.isRequired,
-  mutateChar: PropTypes.func.isRequired,
-  setViewMode: PropTypes.func.isRequired,
-  onOpenAsset: PropTypes.func,
-};

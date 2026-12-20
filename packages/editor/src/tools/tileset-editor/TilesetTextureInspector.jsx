@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Button, Input, ShellInspectorPortal, Tabs } from '@pixospritz/ui';
 import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
 import { TilesetAnimationPanel } from './TilesetAnimationPanel.jsx';
@@ -419,48 +418,3 @@ export function TilesetTextureInspector({
     </ShellInspectorPortal>
   );
 }
-
-TilesetTextureInspector.propTypes = {
-  data: PropTypes.object.isRequired,
-  isMultiSelect: PropTypes.bool.isRequired,
-  selectedTexture: PropTypes.string,
-  selectedTextures: PropTypes.array.isRequired,
-  setSelectedTextures: PropTypes.func.isRequired,
-  textureNames: PropTypes.array.isRequired,
-  inspectorTab: PropTypes.string.isRequired,
-  setInspectorTab: PropTypes.func.isRequired,
-  inspectorTabItems: PropTypes.array.isRequired,
-  renameDraft: PropTypes.string.isRequired,
-  setRenameDraft: PropTypes.func.isRequired,
-  commitRename: PropTypes.func.isRequired,
-  duplicateTexture: PropTypes.func.isRequired,
-  removeTexture: PropTypes.func.isRequired,
-  setTextureCoordinate: PropTypes.func.isRequired,
-  setAtlasMode: PropTypes.func.isRequired,
-  bulkSetFlag: PropTypes.func.isRequired,
-  bulkSetEmissive: PropTypes.func.isRequired,
-  bulkSetEmitter: PropTypes.func.isRequired,
-  tilesUsingTexture: PropTypes.array.isRequired,
-  activeTileName: PropTypes.string,
-  activeTileDef: PropTypes.object,
-  tileLayerNames: PropTypes.array.isRequired,
-  activeLayer: PropTypes.object,
-  layerSelection: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  setLayerSelection: PropTypes.func.isRequired,
-  matchingLayerIndex: PropTypes.number.isRequired,
-  previewTileName: PropTypes.string,
-  localTiles: PropTypes.object,
-  setLocalTiles: PropTypes.func.isRequired,
-  setTileSelection: PropTypes.func.isRequired,
-  onCreateTileForTexture: PropTypes.func,
-  commitData: PropTypes.func.isRequired,
-  imageRef: PropTypes.object.isRequired,
-  tileSize: PropTypes.oneOfType([PropTypes.number, PropTypes.arrayOf(PropTypes.number)]).isRequired,
-  geometry: PropTypes.object,
-  onOpenSibling: PropTypes.func,
-  siblingLinks: PropTypes.array,
-  cols: PropTypes.number.isRequired,
-  rows: PropTypes.number.isRequired,
-  coordinate: PropTypes.array,
-  textures: PropTypes.object.isRequired,
-};

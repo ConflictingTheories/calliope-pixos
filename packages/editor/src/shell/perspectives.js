@@ -16,7 +16,7 @@ export const STUDIO_WORKSPACES = [
     label: 'World',
     band: 'spatial',
     perspective: 'world',
-    description: 'World & Map Studio — World Graph, 2.5D maps, portals, lighting & skybox',
+    description: 'World & Map Studio — World Graph, 2.5HD maps, portals, lighting & skybox',
     defaultTool: 'world-overview',
     tools: [
       {
@@ -27,7 +27,7 @@ export const STUDIO_WORKSPACES = [
       },
       {
         id: 'map-editor',
-        label: '2.5D Map',
+        label: '2.5HD Map',
         title: 'Map / Zone Editor',
         hint: 'Paint tiles, heights, portals, lights & entities',
       },
@@ -231,7 +231,7 @@ const PERSPECTIVE_META = [
   {
     id: 'world',
     label: 'World',
-    description: 'World Graph, 2.5D Maps, Skybox, Tileset Atlas & 3D Blocks',
+    description: 'World Graph, 2.5HD Maps, Skybox, Tileset Atlas & 3D Blocks',
     workspaces: ['world', 'tilesets'],
   },
   {
@@ -347,6 +347,7 @@ export const FORMAT_MODES = [
     label: 'Game',
     description: 'Full 2.5HD RPG & interactive world studio (all 7 workspaces)',
     workspaces: ['world', 'tilesets', 'characters', 'story', 'systems', 'ui', 'code'],
+    hiddenTools: [],
     defaultTool: 'map-editor',
   },
   {
@@ -354,6 +355,7 @@ export const FORMAT_MODES = [
     label: 'Visual Novel',
     description: 'Branching dialogue, character portraits, emotions, UI & voice lines',
     workspaces: ['story', 'characters', 'ui', 'code'],
+    hiddenTools: ['sprite-baker', 'model-preview', 'network-editor'],
     defaultTool: 'cutscene-tool',
   },
   {
@@ -361,6 +363,7 @@ export const FORMAT_MODES = [
     label: 'Movie',
     description: 'Diorama staging, camera rails, atmosphere/DoF, SpritzCut & video export',
     workspaces: ['world', 'story', 'characters', 'code'],
+    hiddenTools: ['world-overview', 'network-editor'],
     defaultTool: 'cutscene-tool',
   },
   {
@@ -368,6 +371,13 @@ export const FORMAT_MODES = [
     label: 'Podcast',
     description: 'Voice-driven 2.5HD diorama backdrops, lip-sync portraits, captions & 9:16 clips',
     workspaces: ['story', 'characters', 'world'],
+    hiddenTools: [
+      'world-overview',
+      'sprite-baker',
+      'model-preview',
+      'avatar-viewer',
+      'vfx-skill-editor',
+    ],
     defaultTool: 'cutscene-tool',
   },
 ];
@@ -383,12 +393,19 @@ export function getFormatModeById(modeId) {
 
 /**
  * Returns the subset of `STUDIO_WORKSPACES` visible for the selected Format Mode.
+ * When `showAllTools` is true, returns all 7 workspaces unfiltered.
  * @param {string} modeId
+ * @param {boolean} [showAllTools=false]
  * @returns {Array<typeof STUDIO_WORKSPACES[number]>}
  */
-export function getWorkspacesForFormatMode(modeId) {
+export function getWorkspacesForFormatMode(modeId, showAllTools = false) {
+  if (showAllTools) return STUDIO_WORKSPACES;
   const mode = getFormatModeById(modeId);
-  return STUDIO_WORKSPACES.filter(ws => mode.workspaces.includes(ws.id));
+  const hidden = new Set(mode.hiddenTools || []);
+  return STUDIO_WORKSPACES.filter(ws => mode.workspaces.includes(ws.id)).map(ws => ({
+    ...ws,
+    tools: ws.tools.filter(t => !hidden.has(t.id)),
+  }));
 }
 
 /**

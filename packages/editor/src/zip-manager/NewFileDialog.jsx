@@ -11,7 +11,6 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
 import {
   Boxes,
   Clapperboard,
@@ -705,13 +704,5 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles, initialT
     </Modal>
   );
 }
-
-NewFileDialog.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  onCreate: PropTypes.func,
-  onImportFiles: PropTypes.func,
-  initialTemplate: PropTypes.string,
-};
 
 export default NewFileDialog;

@@ -5,9 +5,6 @@
  * 1-click navigation between tileset.json, tiles.json, and
  * geometry.json in the same tileset directory.
  */
-
-import PropTypes from 'prop-types';
-
 /**
  * @param {{ active: string, siblingLinks?: Array<any>, onOpenSibling: Function }} props - Component props.
  * @returns {JSX.Element|null}
@@ -74,15 +71,3 @@ export default function TilesetSiblingSwitcher({ active, siblingLinks = [], onOp
     </div>
   );
 }
-
-TilesetSiblingSwitcher.propTypes = {
-  active: PropTypes.oneOf(['tileset', 'tiles', 'geometry']).isRequired,
-  siblingLinks: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      label: PropTypes.string.isRequired,
-      path: PropTypes.string,
-    })
-  ),
-  onOpenSibling: PropTypes.func,
-};

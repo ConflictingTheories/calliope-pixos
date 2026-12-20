@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { createMachine } from '../shared/stateMachine.js';
 import { useMachine } from '../shared/hooks/useMachine.js';
@@ -271,11 +270,3 @@ export default function FirstTimeWizard({
     </div>
   );
 }
-
-FirstTimeWizard.propTypes = {
-  onClose: PropTypes.func,
-  onTryDemo: PropTypes.func,
-  onCreateBlank: PropTypes.func,
-  onOpenPackage: PropTypes.func,
-  onOpenShortcuts: PropTypes.func,
-};

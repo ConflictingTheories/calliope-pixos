@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button as UIButton } from '@pixospritz/ui';
 import { loadTemplatesIndex } from '../data/loadTemplates.js';
 import { FORMAT_MODES, getFormatModeById } from './perspectives.js';
@@ -219,7 +218,7 @@ export function WelcomeEmptyState({
         <div className="editor-empty-state__loop-step">
           <span className="editor-empty-state__loop-num">01 · World</span>
           <strong>Paint &amp; Link Maps</strong>
-          <span>Build 2.5D zones and connect doorways in the World Graph.</span>
+          <span>Build 2.5HD zones and connect doorways in the World Graph.</span>
         </div>
         <div className="editor-empty-state__loop-step">
           <span className="editor-empty-state__loop-num">02 · Craft</span>
@@ -290,15 +289,5 @@ export function WelcomeEmptyState({
     </div>
   );
 }
-
-WelcomeEmptyState.propTypes = {
-  creatorSession: PropTypes.object,
-  demoModeBadge: PropTypes.bool,
-  modals: PropTypes.object.isRequired,
-  loadDemo: PropTypes.func.isRequired,
-  zipFileInputRef: PropTypes.object.isRequired,
-  handleCreateBlankProject: PropTypes.func.isRequired,
-  handleLoadTemplate: PropTypes.func.isRequired,
-};
 
 export default WelcomeEmptyState;

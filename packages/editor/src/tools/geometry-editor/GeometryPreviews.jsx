@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button } from '@pixospritz/ui';
 import { buildTileTriangles, paintTileTriangles } from '../tileset-editor/tileGeometry.js';
 import { CAMERA_PRESETS, pointInTriangle2D } from './geometryPresets.js';
@@ -414,16 +413,3 @@ export function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
     />
   );
 }
-
-GeometryPreview.propTypes = {
-  shape: PropTypes.object,
-  highlightedTriangle: PropTypes.number,
-  onSelectTriangle: PropTypes.func,
-  tilesetData: PropTypes.object,
-  atlasImage: PropTypes.object,
-};
-
-UvMapPreview.propTypes = {
-  surfaces: PropTypes.array,
-  highlightedTriangle: PropTypes.number,
-};

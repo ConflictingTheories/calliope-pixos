@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Field, Input } from '@pixospritz/ui';
 import { buildNewQuestPlan } from './worldIntents.js';
 import { IntentDialogModal } from './IntentDialogModal.jsx';
@@ -148,11 +147,5 @@ export function NewQuestIntentDialog({ open, onClose, onSubmit }) {
     </IntentDialogModal>
   );
 }
-
-NewQuestIntentDialog.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-};
 
 export default NewQuestIntentDialog;

@@ -10,7 +10,6 @@
  */
 
 import { useMemo } from 'react';
-import PropTypes from 'prop-types';
 import ScriptEditor from './index.jsx';
 import { useRepositoryDocument } from '../../shared/hooks/useRepositoryDocument.js';
 
@@ -48,13 +47,5 @@ export function ScriptEditorTool({ documentPath, core, bytes, text, initialProps
     />
   );
 }
-
-ScriptEditorTool.propTypes = {
-  documentPath: PropTypes.string,
-  core: PropTypes.object,
-  bytes: PropTypes.any,
-  text: PropTypes.string,
-  initialProps: PropTypes.object,
-};
 
 export default ScriptEditorTool;

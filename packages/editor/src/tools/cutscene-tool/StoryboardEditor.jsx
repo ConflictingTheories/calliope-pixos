@@ -1,5 +1,4 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
-import PropTypes from 'prop-types';
 import { Clock, Drama, FileText, Keyboard, MessageSquare, Zap } from 'lucide-react';
 
 const EVENT_VISUALS = {
@@ -541,30 +540,3 @@ export default function StoryboardEditor({
     </div>
   );
 }
-
-StoryboardEditor.propTypes = {
-  events: PropTypes.arrayOf(
-    PropTypes.shape({
-      type: PropTypes.string,
-      speaker: PropTypes.string,
-      content: PropTypes.string,
-      duration: PropTypes.number,
-      command: PropTypes.string,
-      meta: PropTypes.shape({
-        sprite: PropTypes.string,
-        expression: PropTypes.string,
-      }),
-    })
-  ).isRequired,
-  setEvents: PropTypes.func.isRequired,
-  setTextContent: PropTypes.func.isRequired,
-  serializeEvents: PropTypes.func.isRequired,
-  pushHistorySnapshot: PropTypes.func.isRequired,
-  portraitOptions: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.string,
-      value: PropTypes.string,
-    })
-  ),
-  onSelectEvent: PropTypes.func,
-};

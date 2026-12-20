@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Lightbulb, X } from 'lucide-react';
 import { normalizeToolId } from './perspectives.js';
 import './ToolCoach.css';
@@ -173,11 +172,5 @@ export default function ToolCoach({ toolId, enabled = true, replayKey = 0 }) {
     </aside>
   );
 }
-
-ToolCoach.propTypes = {
-  toolId: PropTypes.string,
-  enabled: PropTypes.bool,
-  replayKey: PropTypes.number,
-};
 
 export { TIPS as TOOL_COACH_TIPS };

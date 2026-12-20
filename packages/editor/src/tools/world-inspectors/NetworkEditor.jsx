@@ -4,7 +4,6 @@
  */
 
 import { useState, useEffect } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
@@ -275,11 +274,3 @@ export default function NetworkEditor({
     </Modal>
   );
 }
-
-NetworkEditor.propTypes = {
-  network: PropTypes.object,
-  onSave: PropTypes.func,
-  onClose: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-  embedded: PropTypes.bool,
-};

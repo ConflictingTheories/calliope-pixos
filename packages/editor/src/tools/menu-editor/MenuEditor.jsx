@@ -18,7 +18,6 @@
  */
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { ArrowDown, ArrowUp, Copy, List, Palette, Settings, X } from 'lucide-react';
 import { Button, Input, ShellInspectorPortal, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
@@ -1022,19 +1021,3 @@ function MenuIdField({ value, onCommit }) {
     />
   );
 }
-
-MenuEditor.propTypes = {
-  content: PropTypes.string,
-  onSave: PropTypes.func,
-  tabId: PropTypes.string,
-  documentPath: PropTypes.string,
-  theme: PropTypes.object,
-  onSaveTheme: PropTypes.func,
-  onOpenHudStudio: PropTypes.func,
-  onRegisterUndoHandler: PropTypes.func,
-};
-
-MenuIdField.propTypes = {
-  value: PropTypes.string,
-  onCommit: PropTypes.func,
-};

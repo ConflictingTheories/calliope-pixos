@@ -186,7 +186,15 @@ describe('Phase 1 HDR WebGL2 Post-Processing Pipeline', () => {
 
     em.endScene(1000);
 
-    // MSAA resolved both color and depth into sceneFBO
+    // MSAA resolved color into sceneFBO (depth blit is skipped when no active effect samples uDepthTexture)
+    expect(gl._blitCalls.length).toBe(1);
+    expect(gl._blitCalls[0][8]).toBe(gl.COLOR_BUFFER_BIT);
+
+    // Enabling a depth-sampling effect triggers both color and depth MSAA resolves
+    em.applyEffect('focalShift', { uUseDepth: 1.0 });
+    em.beginScene();
+    gl._blitCalls.length = 0;
+    em.endScene(1016);
     expect(gl._blitCalls.length).toBe(2);
     expect(gl._blitCalls[0][8]).toBe(gl.COLOR_BUFFER_BIT);
     expect(gl._blitCalls[1][8]).toBe(gl.DEPTH_BUFFER_BIT);

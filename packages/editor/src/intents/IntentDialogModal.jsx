@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import PropTypes from 'prop-types';
 import { Button, Modal } from '@pixospritz/ui';
 import './NewNpcIntentDialog.css';
 
@@ -81,20 +80,5 @@ export function IntentDialogModal({
     </Modal>
   );
 }
-
-IntentDialogModal.propTypes = {
-  open: PropTypes.bool.isRequired,
-  title: PropTypes.string.isRequired,
-  submitLabel: PropTypes.string.isRequired,
-  submittingLabel: PropTypes.string,
-  defaultErrorMessage: PropTypes.string,
-  plan: PropTypes.shape({
-    valid: PropTypes.bool,
-    errors: PropTypes.arrayOf(PropTypes.string),
-  }).isRequired,
-  onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func.isRequired,
-  children: PropTypes.node.isRequired,
-};
 
 export default IntentDialogModal;

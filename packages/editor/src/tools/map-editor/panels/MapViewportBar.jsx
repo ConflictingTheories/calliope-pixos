@@ -8,7 +8,6 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import PropTypes from 'prop-types';
 import { LAYER_LEGEND, getEditorModeLabel, getEditorModeHint } from '../model/mapUi.js';
 
 /**
@@ -23,6 +22,9 @@ export function MapViewportBar({
   currentTool,
   leftPanelOpen,
   onToggleLeftPanel,
+  sidebarTab = 'tools',
+  hiddenSceneCount = 0,
+  onOpenScenePanel = null,
   rightPanelOpen,
   onToggleRightPanel,
   hasActiveInspector,
@@ -109,6 +111,17 @@ export function MapViewportBar({
         >
           {leftPanelOpen ? '◀ Tools' : '▶ Tools'}
         </button>
+        {onOpenScenePanel && (
+          <button
+            type="button"
+            className={`map-segmented__btn map-segmented__btn--compact${leftPanelOpen && sidebarTab === 'scene' ? ' is-active' : ''}`}
+            onClick={onOpenScenePanel}
+            aria-pressed={leftPanelOpen && sidebarTab === 'scene'}
+            title="Toggle Scene & Layers visibility panel"
+          >
+            {hiddenSceneCount > 0 ? `Layers (${hiddenSceneCount} hidden)` : 'Layers'}
+          </button>
+        )}
         <button
           type="button"
           className="map-segmented__btn map-segmented__btn--compact"
@@ -198,34 +211,5 @@ export function MapViewportBar({
     </div>
   );
 }
-
-MapViewportBar.propTypes = {
-  editorMode: PropTypes.string.isRequired,
-  currentTool: PropTypes.string.isRequired,
-  leftPanelOpen: PropTypes.bool.isRequired,
-  onToggleLeftPanel: PropTypes.func.isRequired,
-  rightPanelOpen: PropTypes.bool.isRequired,
-  onToggleRightPanel: PropTypes.func.isRequired,
-  hasActiveInspector: PropTypes.bool.isRequired,
-  viewMode: PropTypes.string.isRequired,
-  onRecenter: PropTypes.func.isRequired,
-  onSwitch3D: PropTypes.func.isRequired,
-  onSwitch2D: PropTypes.func.isRequired,
-  showGrid: PropTypes.bool.isRequired,
-  onToggleGrid: PropTypes.func.isRequired,
-  skyboxEnabled: PropTypes.bool.isRequired,
-  onToggleSkybox: PropTypes.func.isRequired,
-  lightsEnabled: PropTypes.bool.isRequired,
-  onToggleLights: PropTypes.func.isRequired,
-  heightHeatmap: PropTypes.bool,
-  onToggleHeightHeatmap: PropTypes.func,
-  viewFlags: PropTypes.shape({
-    shadows: PropTypes.bool,
-    textures: PropTypes.bool,
-    atmosphere: PropTypes.bool,
-    wireframe: PropTypes.bool,
-  }).isRequired,
-  onToggleViewFlag: PropTypes.func.isRequired,
-};
 
 export default MapViewportBar;
