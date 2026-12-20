@@ -70,7 +70,7 @@ describe('IconRail 7 workspaces & sub-tool flyouts', () => {
     expect(workspaceButtons.length).toBe(8); // All 7 workspaces + Settings (no Assets prop passed)
 
     expect(screen.getByRole('button', { name: /World & Map Studio/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Tileset & Block Workshop/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tileset Studio/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Character & Sprite Studio/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Story & Cutscene Director/ })).toHaveClass(
       'is-active'
@@ -91,7 +91,7 @@ describe('IconRail 7 workspaces & sub-tool flyouts', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Tileset & Block Workshop/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tileset Studio/ }));
     expect(onSelectWorkspace).toHaveBeenCalledWith('tilesets');
 
     // Clicking the already-active workspace pins open its flyout with all sub-tools

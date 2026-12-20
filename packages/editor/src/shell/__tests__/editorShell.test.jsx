@@ -215,15 +215,15 @@ describe('EditorShell interactions', () => {
 
     const tablist = screen.getByRole('tablist', { name: 'Tiles workspace tools' });
     expect(tablist).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tileset Atlas' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Tileset Studio' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    expect(screen.getByRole('tab', { name: 'Tile Definition Editor' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '3D Block Geometry' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Tile Definition Editor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: '3D Block Geometry' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: '3D Block Geometry' }));
-    expect(callbacks.onToolChange).toHaveBeenCalledWith('geometry-editor');
+    fireEvent.click(screen.getByRole('tab', { name: 'Tileset Studio' }));
+    expect(callbacks.onToolChange).toHaveBeenCalledWith('tileset-editor');
   });
 
   it('suppresses the shell inspector entirely when the active tool owns its inspector', () => {

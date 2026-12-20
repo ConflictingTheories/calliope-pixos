@@ -155,7 +155,9 @@ export const SHAPE_PRESETS = {
         [0, 1],
       ],
     ],
-    type: 2,
+    heightProfile: { mode: 'ramp', dir: 'S', minZ: 0, maxZ: 1 },
+    cliffEdges: 'auto',
+    type: 15,
   },
   WALL_N: {
     label: 'North Wall',
@@ -239,7 +241,14 @@ export const SHAPE_PRESETS = {
         ]
       );
     }
-    return { label: 'Stairs (4-step)', vertices: verts, surfaces: surfs, type: 2 };
+    return {
+      label: 'Stairs (4-step)',
+      vertices: verts,
+      surfaces: surfs,
+      heightProfile: { mode: 'linear', dir: 'N', minZ: 0, maxZ: 1 },
+      cliffEdges: 'auto',
+      type: 15,
+    };
   })(),
   OVERPASS_SLAB: {
     label: 'Overpass / Bridge',
@@ -609,7 +618,13 @@ export function buildParametricShape({
       pushQuad([x0, sy0, sz1], [x1, sy0, sz1], [x1, sy1, sz1], [x0, sy1, sz1]);
       pushQuad([x0, sy0, sz0], [x1, sy0, sz0], [x1, sy0, sz1], [x0, sy0, sz1]);
     }
-    return { vertices, surfaces: autoBoxUvs(vertices), type: 2 };
+    return {
+      vertices,
+      surfaces: autoBoxUvs(vertices),
+      heightProfile: { mode: 'linear', dir: 'N', minZ: z0, maxZ: z1 },
+      cliffEdges: 'auto',
+      type: 15,
+    };
   }
 
   if (mode === 'ramp_s') {
@@ -673,7 +688,14 @@ export function buildParametricShape({
     );
     pushQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
   }
-  return { vertices, surfaces: autoBoxUvs(vertices), type: 2 };
+  const rampDir = mode === 'ramp_s' ? 'N' : mode === 'ramp_e' ? 'E' : mode === 'ramp_w' ? 'W' : 'S';
+  return {
+    vertices,
+    surfaces: autoBoxUvs(vertices),
+    heightProfile: { mode: 'ramp', dir: rampDir, minZ: z0, maxZ: z1 },
+    cliffEdges: 'auto',
+    type: 15,
+  };
 }
 
 /**

@@ -44,26 +44,15 @@ export const STUDIO_WORKSPACES = [
     label: 'Tiles',
     band: 'spatial',
     perspective: 'world',
-    description: 'Tileset & Block Workshop — Atlas slicing, Tile Composer & 3D block geometry',
+    description:
+      'Tileset Studio — Unified 3D bricks, composite tiles, atlas slicing & 2.5HD diorama sandbox',
     defaultTool: 'tileset-editor',
     tools: [
       {
         id: 'tileset-editor',
-        label: 'Atlas',
-        title: 'Tileset Atlas',
-        hint: 'Slice texture sheets & name terrain textures',
-      },
-      {
-        id: 'tile-editor',
-        label: 'Tile Composer',
-        title: 'Tile Definition Editor',
-        hint: 'Bind textures, walkability & 3D shapes',
-      },
-      {
-        id: 'geometry-editor',
-        label: '3D Blocks',
-        title: '3D Block Geometry',
-        hint: 'Edit custom Z-up tile meshes & slopes',
+        label: 'Tileset Studio',
+        title: 'Tileset Studio',
+        hint: 'Unified 3D bricks, composite tiles, atlas slicing & 2.5HD sandbox',
       },
     ],
   },
@@ -288,6 +277,9 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set();
  */
 export function normalizeToolId(toolId) {
   if (toolId === 'rpg-database-editor') return 'game-database-editor';
+  if (toolId === 'tile-editor' || toolId === 'geometry-editor' || toolId === 'tileset-studio') {
+    return 'tileset-editor';
+  }
   return toolId || 'world-overview';
 }
 

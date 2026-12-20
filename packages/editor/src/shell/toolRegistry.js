@@ -179,26 +179,26 @@ export const TOOLS = [
   }),
   defineTool({
     id: 'tileset-editor',
-    title: 'Tileset Atlas',
-    load: () => import('../tools/tileset-editor/TilesetEditor.jsx'),
+    title: 'Tileset Studio',
+    load: () => import('../tools/tileset-studio/TilesetStudio.jsx'),
     matches: n =>
       /(?:^|\/)tileset\.json$/i.test(n) || /(?:^|\/)tilesets\/[^/]+\/tileset\.json$/i.test(n),
     chunk: 'tool-tileset',
   }),
   defineTool({
     id: 'tile-editor',
-    title: 'Tile Editor',
-    load: () => import('../tools/tile-editor/index.jsx'),
+    title: 'Tile Composer',
+    load: () => import('../tools/tileset-studio/TilesetStudio.jsx'),
     matches: n => n === 'tiles.json' || n.endsWith('/tiles.json') || n.endsWith('.tile'),
-    chunk: 'tool-tile',
+    chunk: 'tool-tileset',
   }),
   defineTool({
     id: 'geometry-editor',
     title: '3D Block Geometry',
-    load: () => import('../tools/geometry-editor/GeometryEditor3D.jsx'),
+    load: () => import('../tools/tileset-studio/TilesetStudio.jsx'),
     matches: n =>
       /(?:^|\/)geometry\.json$/i.test(n) || /(?:^|\/)tilesets\/[^/]+\/geometry\.json$/i.test(n),
-    chunk: 'tool-geometry',
+    chunk: 'tool-tileset',
   }),
   defineTool({
     id: 'sprite-editor',

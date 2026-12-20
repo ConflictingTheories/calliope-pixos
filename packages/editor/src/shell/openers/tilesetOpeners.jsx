@@ -1,11 +1,17 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
 import { reportSaveOk, reportSaveError } from '../saveStatus.js';
 import { resolveAssetPath } from '../../tools/map-editor/model/mapDocument.js';
 import { getZipEntries } from '../zipHelpers.js';
+import { resolveBundleInheritance } from '../../tools/tileset-studio/tilesetBundle.js';
 
 /**
- * Builds tileset siblings for path.
+ * Builds tileset siblings for path (preserved for backwards compatibility).
  * @param {string} filePath - File path.
- * @param {string} findEntryByPath - Find entry by path.
+ * @param {Function} findEntryByPath - Find entry by path.
  * @returns {Array<any>}
  */
 export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
@@ -26,308 +32,189 @@ export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
 }
 
 /**
- * Loads tileset atlas for dir.
- * @param {{ parentPath: string, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
- * @returns {Promise<{ tilesetData: null, textureList: Array<any>, atlasSrc: null }>}
+ * Loads the atlas data-URI for a tileset directory.
+ * @param {object} options
+ * @returns {Promise<string | null>}
  */
-async function loadTilesetAtlasForDir({
-  parentPath,
+async function loadAtlasDataUri({
+  dirPath,
+  tileset,
   zip,
   getData,
   getEntryFullPath,
   findEntryByPath,
   toDataUri,
 }) {
-  let tilesetData = null;
-  let textureList = [];
-  let atlasSrc = null;
-  const tilesetEntry = findEntryByPath(`${parentPath ? `${parentPath}/` : ''}tileset.json`);
-  if (!tilesetEntry) return { tilesetData, textureList, atlasSrc };
-  const tileset = JSON.parse(await getData(tilesetEntry, true));
-  tilesetData = tileset;
-  if (tileset.textures) textureList = Object.keys(tileset.textures);
-  if (tileset.src && zip) {
+  if (!tileset?.src || !zip || !toDataUri) return null;
+  try {
     const packagePaths = getZipEntries(zip)
       .filter(e => !e.directory)
       .map(e => getEntryFullPath(e));
-    const resolvedPath = resolveAssetPath(tileset.src, packagePaths, {
-      fromPath: `${parentPath ? `${parentPath}/` : ''}tileset.json`,
-    });
+    const fromPath = dirPath ? `${dirPath}/tileset.json` : 'tileset.json';
+    const resolvedPath = resolveAssetPath(tileset.src, packagePaths, { fromPath });
     const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
-    if (imageEntry) {
-      const ext = resolvedPath.split('.').pop().toLowerCase();
-      const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-      atlasSrc = toDataUri(await getData(imageEntry, false), mime);
-    }
-  }
-  return { tilesetData, textureList, atlasSrc };
-}
-
-/**
- * Opens tile editor entry.
- * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
- * @returns {Promise<void>}
- */
-export async function openTileEditorEntry({
-  entry,
-  zip,
-  getData,
-  getEntryFullPath,
-  findEntryByPath,
-  toDataUri,
-  openTab,
-  toolCore,
-  buildTilesetSiblings,
-  handleOpenSiblingPath,
-  TileEditorTool,
-}) {
-  const tileContent = await getData(entry, true);
-  const entryPath = getEntryFullPath(entry);
-  let geometryContent = null;
-  let textureList = [];
-  let tilesetData = null;
-  let atlasSrc = null;
-  try {
-    const idx = entryPath.lastIndexOf('/');
-    const parentPath = idx >= 0 ? entryPath.substring(0, idx) : '';
-    const geometryEntry = findEntryByPath(`${parentPath ? `${parentPath}/` : ''}geometry.json`);
-    if (geometryEntry) geometryContent = await getData(geometryEntry, true);
-    const atlasInfo = await loadTilesetAtlasForDir({
-      parentPath,
-      zip,
-      getData,
-      getEntryFullPath,
-      findEntryByPath,
-      toDataUri,
-    });
-    tilesetData = atlasInfo.tilesetData;
-    textureList = atlasInfo.textureList;
-    atlasSrc = atlasInfo.atlasSrc;
+    if (!imageEntry) return null;
+    const ext = resolvedPath.split('.').pop().toLowerCase();
+    const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+    return toDataUri(await getData(imageEntry, false), mime);
   } catch (err) {
-    console.warn('[TileEditor] Could not load sibling files:', err);
+    console.warn('[TilesetStudio] Could not load atlas preview:', err);
+    return null;
   }
-
-  const siblingLinks = buildTilesetSiblings(entryPath);
-  openTab(
-    entryPath,
-    entry.name,
-    <TileEditorTool
-      key={entryPath}
-      documentPath={entryPath}
-      core={toolCore}
-      text={tileContent}
-      initialProps={{
-        geometryContent,
-        textureList,
-        tilesetData,
-        atlasSrc,
-        siblingLinks,
-        onOpenSibling: handleOpenSiblingPath,
-        onRegisterUndoHandler: handler => toolCore?.bus?.registerUndoHandler?.(entryPath, handler),
-      }}
-    />
-  );
 }
 
 /**
- * Opens geometry editor entry.
- * @param {{ entry: any, zip: JSZip, getData: any, getEntryFullPath: string, [key: string]: any }} options - Options object.
+ * Opens the unified, consolidated `TilesetStudio` tab for a tileset folder
+ * (`tileset.json` + `tiles.json` + `geometry.json` + resolved `extends` packs).
+ * Opening any of the three sibling files focuses the same tab and switches
+ * directly to the corresponding workflow tab (`geometry`, `tiles`, or `atlas`).
+ * @param {object} options
  * @returns {Promise<void>}
  */
-export async function openGeometryEditorEntry({
+export async function openTilesetStudioEntry({
   entry,
+  initialTab = 'atlas',
   zip,
   getData,
   getEntryFullPath,
   findEntryByPath,
   toDataUri,
-  buildTilesetSiblings,
-  handleOpenSiblingPath,
-  openTab,
-  bus,
-  writeFile,
-  GeometryEditor3D,
-}) {
-  const geoContent = await getData(entry, true);
-  const geoTabId = getEntryFullPath(entry);
-  let tilesetData = null;
-  let atlasSrc = null;
-  try {
-    const idx = geoTabId.lastIndexOf('/');
-    const parentPath = idx >= 0 ? geoTabId.substring(0, idx) : '';
-    if (findEntryByPath && toDataUri) {
-      const atlasInfo = await loadTilesetAtlasForDir({
-        parentPath,
-        zip,
-        getData,
-        getEntryFullPath,
-        findEntryByPath,
-        toDataUri,
-      });
-      tilesetData = atlasInfo.tilesetData;
-      atlasSrc = atlasInfo.atlasSrc;
-    }
-  } catch (err) {
-    console.warn('[GeometryEditor3D] Could not load tileset atlas:', err);
-  }
-  const siblingLinks = buildTilesetSiblings(geoTabId);
-  openTab(
-    geoTabId,
-    entry.name,
-    <GeometryEditor3D
-      key={geoTabId}
-      documentPath={geoTabId}
-      content={geoContent}
-      tilesetData={tilesetData}
-      atlasSrc={atlasSrc}
-      siblingLinks={siblingLinks}
-      onOpenSibling={handleOpenSiblingPath}
-      onRegisterUndoHandler={handler => bus.registerUndoHandler(geoTabId, handler)}
-      onSave={async obj => {
-        try {
-          const fullPath = getEntryFullPath(entry);
-          await writeFile(fullPath, JSON.stringify(obj, null, 2));
-          reportSaveOk(fullPath, 'Geometry saved successfully!');
-        } catch (err) {
-          reportSaveError(geoTabId, err);
-        }
-      }}
-    />
-  );
-}
-
-/**
- * Opens tileset editor entry.
- * @param {{ entry: any, zip: JSZip, assets: any, getData: any, [key: string]: any }} options - Options object.
- * @returns {Promise<void>}
- */
-export async function openTilesetEditorEntry({
-  entry,
-  zip,
-  assets,
-  getData,
-  getEntryFullPath,
-  findEntryByPath,
-  toDataUri,
-  buildTilesetSiblings,
-  handleOpenSiblingPath,
   openTab,
   bus,
   writeFile,
   refreshPackageView,
-  TilesetEditor,
+  TilesetStudio,
 }) {
-  const content = await getData(entry, true);
-  const path = getEntryFullPath(entry);
-  let images = assets;
-  let tiles = null;
-  let geometry = null;
-  const textureUsage = {};
-  try {
-    const parentPath = path.substring(0, path.lastIndexOf('/'));
-    const tilesEntry = findEntryByPath(`${parentPath}/tiles.json`);
-    const geometryEntry = findEntryByPath(`${parentPath}/geometry.json`);
-    if (tilesEntry) tiles = JSON.parse(await getData(tilesEntry, true));
-    if (geometryEntry) geometry = JSON.parse(await getData(geometryEntry, true));
-    for (const [tileName, tileDef] of Object.entries(tiles || {})) {
-      if (!Array.isArray(tileDef)) continue;
-      for (let i = 1; i < tileDef.length; i += 3) {
-        const tex = tileDef[i];
-        if (tex && !(tex in textureUsage)) textureUsage[tex] = tileName;
+  const fullPath = getEntryFullPath(entry);
+  const idx = fullPath.lastIndexOf('/');
+  const dirPath = idx >= 0 ? fullPath.substring(0, idx) : '';
+  const prefix = dirPath ? `${dirPath}/` : '';
+  const tabId = `tileset-studio::${dirPath}`;
+
+  const readJsonIfPresent = async path => {
+    const found = findEntryByPath?.(path);
+    if (!found) return {};
+    try {
+      return JSON.parse(await getData(found, true));
+    } catch (err) {
+      console.warn(`[TilesetStudio] Failed to parse ${path}:`, err);
+      return {};
+    }
+  };
+
+  const [tileset, tiles, geometry] = await Promise.all([
+    readJsonIfPresent(`${prefix}tileset.json`),
+    readJsonIfPresent(`${prefix}tiles.json`),
+    readJsonIfPresent(`${prefix}geometry.json`),
+  ]);
+
+  // Resolve recursive `extends` parent packs from the archive so inherited
+  // bricks and tiles are visible (and locally overrideable) inside TilesetStudio.
+  const inheritedRes = await resolveBundleInheritance({
+    tileset,
+    tiles,
+    geometry,
+    loadParentComponent: async (parentName, fileName) => {
+      const candidates = [`tilesets/${parentName}/${fileName}`, `${parentName}/${fileName}`];
+      for (const candidate of candidates) {
+        const parentEntry = findEntryByPath?.(candidate);
+        if (parentEntry) {
+          return JSON.parse(await getData(parentEntry, true));
+        }
       }
+      return null;
+    },
+  });
+
+  const atlasSrc = await loadAtlasDataUri({
+    dirPath,
+    tileset: inheritedRes.resolvedTileset || tileset,
+    zip,
+    getData,
+    getEntryFullPath,
+    findEntryByPath,
+    toDataUri,
+  });
+
+  // Extract only truly inherited items (excluding local keys) so origin badges are accurate
+  const inheritedGeometry = {};
+  for (const [k, v] of Object.entries(inheritedRes.resolvedGeometry || {})) {
+    if (inheritedRes.provenance?.geometry?.[k]?.source !== 'local') {
+      inheritedGeometry[k] = v;
     }
-  } catch (err) {
-    console.warn('[TilesetEditor] Could not load tiles/geometry siblings:', err);
+  }
+  const inheritedTiles = {};
+  for (const [k, v] of Object.entries(inheritedRes.resolvedTiles || {})) {
+    if (inheritedRes.provenance?.tiles?.[k]?.source !== 'local') {
+      inheritedTiles[k] = v;
+    }
   }
 
-  try {
-    const source = JSON.parse(content).src;
-    const sourceName = String(source || '')
-      .split('/')
-      .pop();
-    const packagePaths = getZipEntries(zip)
-      .filter(e => !e.directory)
-      .map(e => getEntryFullPath(e));
-    const resolvedPath = resolveAssetPath(source, packagePaths, { fromPath: path });
-    const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
-    if (imageEntry) {
-      const imagePath = getEntryFullPath(imageEntry);
-      const extension = imagePath.split('.').pop().toLowerCase();
-      const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
-      const uri = toDataUri(await getData(imageEntry, false), mime);
-      images = [
-        ...assets.filter(image => image.name !== sourceName),
-        { name: sourceName, path: imagePath, uri },
-      ];
-    }
-  } catch (err) {
-    console.warn('[TilesetEditor] Could not load tileset sheet preview:', err);
-  }
+  const label = tileset?.name || dirPath.split('/').pop() || 'Tileset Studio';
 
-  const siblingLinks = buildTilesetSiblings(path);
-  const idx = path.lastIndexOf('/');
-  const parentPrefix = idx >= 0 ? `${path.substring(0, idx)}/` : '';
-  const tilesSiblingPath = `${parentPrefix}tiles.json`;
   openTab(
-    path,
-    entry.name,
-    <TilesetEditor
-      key={path}
-      documentPath={path}
-      content={content}
-      images={images}
+    tabId,
+    `${label} (Tileset)`,
+    <TilesetStudio
+      key={tabId}
+      dirPath={dirPath}
+      documentPath={tabId}
+      initialTab={initialTab}
+      tileset={tileset}
       tiles={tiles}
       geometry={geometry}
-      textureUsage={textureUsage}
-      siblingLinks={siblingLinks}
-      onOpenSibling={handleOpenSiblingPath}
-      onRegisterUndoHandler={handler => bus.registerUndoHandler(path, handler)}
-      onCreateTileForTexture={async (textureName, geometryName = 'FLAT_ALL') => {
-        if (!textureName) return null;
-        const base = tiles ? { ...tiles } : {};
-        let tileName = textureName;
-        let idxSuffix = 2;
-        while (tileName in base) tileName = `${textureName}_${idxSuffix++}`;
-        const nextTiles = { ...base, [tileName]: [geometryName, textureName, 0] };
-        tiles = nextTiles;
-        await writeFile(tilesSiblingPath, JSON.stringify(nextTiles, null, 2));
-        refreshPackageView();
-        reportSaveOk(tilesSiblingPath, `Created tile "${tileName}" in tiles.json.`);
-        return nextTiles;
+      inherited={{
+        tileset: inheritedRes.resolvedTileset,
+        tiles: inheritedTiles,
+        geometry: inheritedGeometry,
+        cycles: inheritedRes.cycles,
+        missing: inheritedRes.missing,
       }}
-      onRenameTexture={async (from, clean) => {
-        if (!tiles || !from || !clean) return;
-        let changed = false;
-        const nextTiles = {};
-        for (const [tileName, tileDef] of Object.entries(tiles)) {
-          if (!Array.isArray(tileDef)) {
-            nextTiles[tileName] = tileDef;
-            continue;
-          }
-          const updatedDef = [...tileDef];
-          for (let i = 1; i < updatedDef.length; i += 3) {
-            if (updatedDef[i] === from) {
-              updatedDef[i] = clean;
-              changed = true;
-            }
-          }
-          nextTiles[tileName] = updatedDef;
-        }
-        if (changed && findEntryByPath(tilesSiblingPath)) {
-          tiles = nextTiles;
-          await writeFile(tilesSiblingPath, JSON.stringify(nextTiles, null, 2));
-          refreshPackageView();
-        }
-      }}
-      onSave={async next => {
+      atlasSrc={atlasSrc}
+      onRegisterUndoHandler={handler => bus?.registerUndoHandler?.(tabId, handler)}
+      onSaveFiles={async (targetPath, jsonText) => {
         try {
-          await writeFile(path, JSON.stringify(next, null, 2));
-          refreshPackageView();
-          reportSaveOk(path, 'Tileset saved successfully.');
+          await writeFile(targetPath, jsonText);
+          refreshPackageView?.();
+          reportSaveOk(targetPath, `Saved ${targetPath}`);
         } catch (err) {
-          reportSaveError(path, err);
+          reportSaveError(targetPath, err);
+          throw err;
         }
       }}
     />
   );
+
+  // If the tab was already mounted, nudge it to the requested sub-tab
+  document.dispatchEvent(
+    new CustomEvent('px:tileset-studio-tab', { detail: { dirPath, tab: initialTab } })
+  );
+}
+
+/** Opens the consolidated TilesetStudio on the Tile Composer tab. */
+export async function openTileEditorEntry(opts) {
+  return openTilesetStudioEntry({
+    ...opts,
+    initialTab: 'tiles',
+    TilesetStudio: opts.TilesetStudio || opts.TilesetEditor || opts.TileEditorTool,
+    bus: opts.bus || opts.toolCore?.bus,
+  });
+}
+
+/** Opens the consolidated TilesetStudio on the Geometry Bricks tab. */
+export async function openGeometryEditorEntry(opts) {
+  return openTilesetStudioEntry({
+    ...opts,
+    initialTab: 'geometry',
+    TilesetStudio: opts.TilesetStudio || opts.GeometryEditor3D,
+  });
+}
+
+/** Opens the consolidated TilesetStudio on the Atlas & Materials tab. */
+export async function openTilesetEditorEntry(opts) {
+  return openTilesetStudioEntry({
+    ...opts,
+    initialTab: 'atlas',
+    TilesetStudio: opts.TilesetStudio || opts.TilesetEditor,
+  });
 }

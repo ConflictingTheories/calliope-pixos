@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   buildTileTriangles,
   trianglesBounds,
@@ -84,21 +84,52 @@ export function TilePreview({
   const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });
   const lastPointer = useRef(null);
 
+  // Memoize triangle/UV extraction so pointer-move orbiting never reallocates geometry
+  const previewMesh = useMemo(() => {
+    if (!components || components.length === 0) return null;
+    const previewComponents =
+      activeLayerIndex !== null && components[activeLayerIndex]
+        ? [components[activeLayerIndex]]
+        : components;
+    if (!geometryData || !tilesetData) return { previewComponents, all: null, center: null };
+    const flatTile = componentsToArray(previewComponents);
+    const all = buildTileTriangles(flatTile, geometryData, tilesetData, {
+      imageSize: atlasImage ? [atlasImage.naturalWidth, atlasImage.naturalHeight] : undefined,
+    });
+    if (all.length === 0) return { previewComponents, all: [], center: [0.5, 0.5, 0] };
+    const b = trianglesBounds(all);
+    return {
+      previewComponents,
+      all,
+      center: [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2],
+    };
+  }, [components, activeLayerIndex, geometryData, tilesetData, atlasImage]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dpr = 2;
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    ctx.fillStyle = '#0d1117';
+    const styles =
+      typeof window !== 'undefined' && window.getComputedStyle
+        ? window.getComputedStyle(canvas)
+        : null;
+    const bg = styles?.getPropertyValue('--px-bg-base')?.trim() || '#0c101c';
+    const gridColor =
+      styles?.getPropertyValue('--px-border-subtle')?.trim() || 'rgba(255,255,255,0.08)';
+    const mutedText =
+      styles?.getPropertyValue('--px-text-tertiary')?.trim() || 'rgba(255,255,255,0.45)';
+
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, size, size);
 
-    ctx.strokeStyle = '#293241';
+    ctx.strokeStyle = gridColor;
     ctx.lineWidth = 1;
     const gridSize = size / 8;
     for (let i = 1; i < 8; i++) {
@@ -112,64 +143,53 @@ export function TilePreview({
       ctx.stroke();
     }
 
-    if (!components || components.length === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    if (!previewMesh) {
+      ctx.fillStyle = mutedText;
       ctx.font = '11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('No layers', size / 2, size / 2);
       return;
     }
 
-    const previewComponents =
-      activeLayerIndex !== null && components[activeLayerIndex]
-        ? [components[activeLayerIndex]]
-        : components;
+    const { previewComponents, all, center } = previewMesh;
 
-    if (geometryData && tilesetData) {
-      const flatTile = componentsToArray(previewComponents);
-      const all = buildTileTriangles(flatTile, geometryData, tilesetData, {
-        imageSize: atlasImage ? [atlasImage.naturalWidth, atlasImage.naturalHeight] : undefined,
-      });
-      if (all.length > 0) {
-        const b = trianglesBounds(all);
-        const center = [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2];
-        const { project } = makeIsoCamera({ ...camera });
-        const centered = p => project([p[0] - center[0], p[1] - center[1], p[2] - center[2]]);
-        let pMinX = Infinity;
-        let pMinY = Infinity;
-        let pMaxX = -Infinity;
-        let pMaxY = -Infinity;
-        for (const { tri } of all) {
-          for (const v of tri) {
-            const [sx, sy] = centered(v);
-            if (sx < pMinX) pMinX = sx;
-            if (sx > pMaxX) pMaxX = sx;
-            if (sy < pMinY) pMinY = sy;
-            if (sy > pMaxY) pMaxY = sy;
-          }
+    if (all && all.length > 0 && center) {
+      const { project } = makeIsoCamera({ ...camera });
+      const centered = p => project([p[0] - center[0], p[1] - center[1], p[2] - center[2]]);
+      let pMinX = Infinity;
+      let pMinY = Infinity;
+      let pMaxX = -Infinity;
+      let pMaxY = -Infinity;
+      for (const { tri } of all) {
+        for (const v of tri) {
+          const [sx, sy] = centered(v);
+          if (sx < pMinX) pMinX = sx;
+          if (sx > pMaxX) pMaxX = sx;
+          if (sy < pMinY) pMinY = sy;
+          if (sy > pMaxY) pMaxY = sy;
         }
-        const projW = Math.max(1e-3, pMaxX - pMinX);
-        const projH = Math.max(1e-3, pMaxY - pMinY);
-        const scale = (size * 0.72) / Math.max(projW, projH);
-        const midX = (pMinX + pMaxX) / 2;
-        const midY = (pMinY + pMaxY) / 2;
-
-        paintTileTriangles(ctx, all, {
-          image: atlasImage,
-          project: p => centered(p),
-          cx: size / 2 - midX * scale,
-          cy: size / 2 + midY * scale,
-          scale,
-        });
-
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        ctx.font = '9px system-ui, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(`${components.length} layer(s) · ${all.length} tri`, 6, size - 6);
-        ctx.textAlign = 'right';
-        ctx.fillText(atlasImage ? 'Textured' : 'Untextured', size - 6, size - 6);
-        return;
       }
+      const projW = Math.max(1e-3, pMaxX - pMinX);
+      const projH = Math.max(1e-3, pMaxY - pMinY);
+      const scale = (size * 0.72) / Math.max(projW, projH);
+      const midX = (pMinX + pMaxX) / 2;
+      const midY = (pMinY + pMaxY) / 2;
+
+      paintTileTriangles(ctx, all, {
+        image: atlasImage,
+        project: centered,
+        cx: size / 2 - midX * scale,
+        cy: size / 2 + midY * scale,
+        scale,
+      });
+
+      ctx.fillStyle = mutedText;
+      ctx.font = '9px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${components.length} layer(s) · ${all.length} tri`, 6, size - 6);
+      ctx.textAlign = 'right';
+      ctx.fillText(atlasImage ? 'Textured' : 'Untextured', size - 6, size - 6);
+      return;
     }
 
     const cos = Math.cos(camera.angleY);

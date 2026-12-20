@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@pixospritz/ui';
-import { buildTileTriangles, paintTileTriangles } from '../tileset-editor/tileGeometry.js';
+import {
+  buildTileTriangles,
+  makeIsoCamera,
+  paintTileTriangles,
+} from '../tileset-editor/tileGeometry.js';
 import { CAMERA_PRESETS, pointInTriangle2D } from './geometryPresets.js';
 
 /**
@@ -54,23 +58,16 @@ export function GeometryPreview({
       ctx.stroke();
     }
 
-    const scale = 115 * zoom;
+    // Use the exact same right-handed Z-up camera as TilePreview & paintTileTriangles
+    // so depth (larger = farther) is consistent and convex blocks never invert.
+    const scale = 135 * zoom;
     const cx = width / 2;
-    const cy = height * 0.58;
-    const cosY = Math.cos(angleY);
-    const sinY = Math.sin(angleY);
-    const sinX = Math.sin(angleX);
-    const cosX = Math.cos(angleX);
-
-    const project = ([x, y, z]) => {
-      const px = x - 0.5;
-      const py = y - 0.5;
-      const pz = z - 0.35;
-      const rx = px * cosY - py * sinY;
-      const ry = px * sinY + py * cosY;
-      const rz = pz * cosX - ry * sinX;
-      const depth = pz * sinX + ry * cosX;
-      return [cx + rx * scale, cy - rz * scale, depth];
+    const cy = height * 0.56;
+    const { project: isoProject } = makeIsoCamera({ angleY, angleX, distance: 8 });
+    const projectCentered = ([x, y, z]) => isoProject([x - 0.5, y - 0.5, z - 0.4]);
+    const project = p => {
+      const [px, py, depth] = projectCentered(p);
+      return [cx + px * scale, cy - py * scale, depth];
     };
 
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
@@ -89,6 +86,7 @@ export function GeometryPreview({
     ctx.closePath();
     ctx.stroke();
 
+    // Sort back-to-front (larger depth = farther)
     const projectedTris = (shape?.vertices || [])
       .map((tri, index) => {
         if (!Array.isArray(tri) || tri.length < 3) return null;
@@ -97,7 +95,7 @@ export function GeometryPreview({
         return { projected, depth, index };
       })
       .filter(Boolean)
-      .sort((a, b) => a.depth - b.depth);
+      .sort((a, b) => b.depth - a.depth);
     projectedTrisRef.current = projectedTris;
 
     const canRenderTextured =
@@ -115,10 +113,7 @@ export function GeometryPreview({
       );
       paintTileTriangles(ctx, texturedTris, {
         image: atlasImage,
-        project: p => {
-          const [sx, sy, d] = project(p);
-          return [(sx - cx) / scale, -(sy - cy) / scale, d];
-        },
+        project: projectCentered,
         cx,
         cy,
         scale,

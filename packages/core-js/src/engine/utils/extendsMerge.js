@@ -36,8 +36,95 @@ export function mergeChildOverParent(target, src) {
 }
 
 /**
- * Resolves `json.extends` parent files from a ZIP archive and merges them
+ * Normalizes an `extends` declaration (string or string[]) into a clean list of parent identifiers.
+ * @param {string | string[] | null | undefined} value
+ * @returns {string[]}
+ */
+export function normalizeExtendsList(value) {
+  if (!value) return [];
+  const raw = Array.isArray(value) ? value : [value];
+  return raw.map(item => (typeof item === 'string' ? item.trim() : '')).filter(Boolean);
+}
+
+/**
+ * Recursively resolves `extends` chains with cycle detection and per-key provenance tracking.
+ * Child keys always override parent keys; earlier parents are overridden by later parents.
+ * @param {Record<string, any>} config
+ * @param {(parentName: string) => Promise<Record<string, any> | null>} loader
+ * @param {{ sourceName?: string, visited?: Set<string> }} [options]
+ * @returns {Promise<{
+ *   resolved: Record<string, any>,
+ *   provenance: Record<string, { source: string, overridden: boolean }>,
+ *   cycles: string[],
+ *   missing: string[],
+ * }>}
+ */
+export async function resolveExtendsWithProvenance(config, loader, options = {}) {
+  const sourceName = options.sourceName || 'local';
+  const visited = options.visited ? new Set(options.visited) : new Set();
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return { resolved: config || {}, provenance: {}, cycles: [], missing: [] };
+  }
+
+  const parents = normalizeExtendsList(config.extends);
+  const cycles = [];
+  const missing = [];
+  let baseResolved = {};
+  const provenance = {};
+
+  for (const parentName of parents) {
+    if (visited.has(parentName)) {
+      cycles.push(parentName);
+      continue;
+    }
+    const nextVisited = new Set(visited);
+    nextVisited.add(parentName);
+
+    let parentJson = null;
+    try {
+      parentJson = await loader(parentName);
+    } catch {
+      parentJson = null;
+    }
+    if (!parentJson || typeof parentJson !== 'object') {
+      missing.push(parentName);
+      continue;
+    }
+
+    const parentResult = await resolveExtendsWithProvenance(parentJson, loader, {
+      sourceName: parentName,
+      visited: nextVisited,
+    });
+    cycles.push(...parentResult.cycles);
+    missing.push(...parentResult.missing);
+
+    baseResolved = mergeChildOverParent(baseResolved, parentResult.resolved);
+    for (const [key, info] of Object.entries(parentResult.provenance)) {
+      provenance[key] = {
+        source: info.source,
+        overridden: key in provenance ? true : info.overridden,
+      };
+    }
+  }
+
+  const localClean = { ...config };
+  delete localClean.extends;
+
+  const resolved = mergeChildOverParent(baseResolved, localClean);
+  for (const key of Object.keys(localClean)) {
+    provenance[key] = {
+      source: sourceName,
+      overridden: key in provenance,
+    };
+  }
+
+  return { resolved, provenance, cycles, missing };
+}
+
+/**
+ * Recursively resolves `json.extends` parent files from a ZIP archive and merges them
  * in declaration order with child properties taking precedence.
+ * Supports multi-level `extends` chains, string or array `extends`, and cycle protection.
  * @param {Record<string, any>} json
  * @param {any} zip
  * @param {(name: string) => string} buildPath
@@ -45,16 +132,22 @@ export function mergeChildOverParent(target, src) {
  */
 export async function resolveExtendsFromZip(json, zip, buildPath) {
   if (!json?.extends) return json;
-  const parents = await Promise.all(
-    json.extends.map(async file => JSON.parse(await zip.file(buildPath(file)).async('string')))
+  const { resolved, cycles, missing } = await resolveExtendsWithProvenance(
+    json,
+    async file => {
+      const entry = zip?.file?.(buildPath(file));
+      if (!entry) return null;
+      return JSON.parse(await entry.async('string'));
+    },
+    { sourceName: 'local' }
   );
-  let base = {};
-  for (const parent of parents) {
-    base = mergeChildOverParent(base, parent);
+  if (cycles.length > 0) {
+    debug('ExtendsMerge', 'Skipped circular extends references:', cycles);
   }
-  const merged = mergeChildOverParent(base, json);
-  merged.extends = null;
-  return merged;
+  if (missing.length > 0) {
+    debug('ExtendsMerge', 'Missing extends parent files:', missing);
+  }
+  return { ...resolved, extends: null };
 }
 
 /**

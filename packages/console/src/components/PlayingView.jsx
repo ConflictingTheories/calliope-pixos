@@ -454,7 +454,7 @@ export default function PlayingView({
     >
       {!embedMode && (
         <div
-          className="console-header"
+          className="console-header console-hud-bar"
           onClick={e => {
             const btn = e.target?.closest?.('button');
             if (btn && !btn.getAttribute('aria-haspopup')) {
@@ -462,28 +462,15 @@ export default function PlayingView({
             }
           }}
         >
-          <div className="console-title">
-            <img
-              src="./brand-cube.png"
-              alt=""
-              className="console-title__icon"
-              width="20"
-              height="20"
-              onError={e => {
-                e.currentTarget.style.display = 'none';
-              }}
-            />
+          <div
+            className="console-hud-bar__title"
+            title={`PixoSpritz Console v${version}${gameTitle ? ` · ${gameTitle}` : ''}`}
+          >
             <span className="title-pixos">Pixo</span>
             <span className="title-spritz">Spritz</span>
-            <span className="title-version">
-              {' '}
-              Console v{version}
-              {gameTitle ? ` · ${gameTitle}` : ''}
-            </span>
+            {gameTitle ? <span className="console-hud-bar__game"> · {gameTitle}</span> : null}
           </div>
-          <div className="console-status">
-            <div className="status-indicator active" />
-            <span className="status-text">PLAYING</span>
+          <div className="console-hud-bar__actions">
             <Button
               variant="secondary"
               size="small"
@@ -493,38 +480,6 @@ export default function PlayingView({
               title={muted ? 'Unmute audio' : 'Mute audio'}
             >
               {muted ? 'Unmute' : 'Mute'}
-            </Button>
-            {trophies.length > 0 && (
-              <Button
-                variant="secondary"
-                size="small"
-                className="launcher-button secondary compact"
-                onClick={() => {
-                  setShowMoreMenu(false);
-                  onCloseSaveDrawer();
-                  onCloseControls();
-                  syncTrophiesFromStore(localEngineRef.current);
-                  setShowTrophies(v => !v);
-                }}
-                aria-expanded={showTrophies}
-                title="View Cartridge Trophies"
-              >
-                🏆 {unlockedCount}/{trophies.length}
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="small"
-              className="launcher-button secondary compact"
-              onClick={() => {
-                setShowMoreMenu(false);
-                setShowTrophies(false);
-                onToggleSaveDrawer();
-              }}
-              aria-expanded={showSaveDrawer}
-              title="Save Slots & BYOC .pxa Universal Avatar"
-            >
-              {activeAvatarName ? `Avatar: ${activeAvatarName}` : 'Saves & Avatar'}
             </Button>
             <Button
               variant="secondary"
@@ -550,7 +505,7 @@ export default function PlayingView({
               }}
               title="Capture 2.5HD Clip, Embed, or Remix in Studio"
             >
-              Clip & Share
+              Clip &amp; Share
             </Button>
             <Button
               variant="secondary"
@@ -599,6 +554,34 @@ export default function PlayingView({
                         );
                       })}
                     </>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="console-more-item"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      setShowTrophies(false);
+                      onToggleSaveDrawer();
+                    }}
+                  >
+                    {activeAvatarName ? `Saves & Avatar (${activeAvatarName})` : 'Saves & Avatar'}
+                  </button>
+                  {trophies.length > 0 && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="console-more-item"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        onCloseSaveDrawer();
+                        onCloseControls();
+                        syncTrophiesFromStore(localEngineRef.current);
+                        setShowTrophies(v => !v);
+                      }}
+                    >
+                      🏆 Trophies ({unlockedCount}/{trophies.length})
+                    </button>
                   )}
                   <button
                     type="button"
@@ -665,19 +648,22 @@ export default function PlayingView({
                         Remix in Studio ↗
                       </a>
                     ))}
+                  {!standaloneMode && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="console-more-item"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        onReturnToLauncher();
+                      }}
+                    >
+                      ← Back to Library
+                    </button>
+                  )}
                 </div>
               )}
             </div>
-            {!standaloneMode && (
-              <Button
-                variant="primary"
-                size="small"
-                className="launcher-button compact"
-                onClick={onReturnToLauncher}
-              >
-                Library
-              </Button>
-            )}
           </div>
         </div>
       )}
@@ -862,6 +848,11 @@ export default function PlayingView({
         remixUrl={remixUrl}
         engineRef={localEngineRef}
         onClose={() => setShowClipShare(false)}
+        onRecordingStart={() => {
+          setShowClipShare(false);
+          requestAnimationFrame(refocusGameCanvas);
+        }}
+        onRecordingComplete={() => setShowClipShare(true)}
       />
     </div>
   );

@@ -47,7 +47,7 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     for (const ws of STUDIO_WORKSPACES) {
       expect(ws.hideViewbarModes).toBeUndefined();
       expect(ws.advancedTools).toBeUndefined();
-      expect(ws.tools.length).toBeGreaterThanOrEqual(2);
+      expect(ws.tools.length).toBeGreaterThanOrEqual(1);
       for (const tool of ws.tools) {
         expect(getWorkspaceForTool(tool.id)?.id).toBe(ws.id);
       }

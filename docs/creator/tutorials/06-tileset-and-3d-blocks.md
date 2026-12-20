@@ -1,55 +1,58 @@
-# Tutorial 06 — Tilesets, Multi-Cell Selection & 3D Block Geometry
+# Tutorial 06 — Consolidated Tileset Studio, 3D Bricks & Cliff Control
 
 **Level:** Intermediate · **Duration:** 12 min · **Workspaces:** Tiles → World
 
-In PixoSpritz, every 2.5HD map cell renders from a three-stage pipeline:
+In PixoSpritz, a **Tileset** is a single managed unit (`tilesets/<name>/`) combining three coordinated files under one unified **Tileset Studio** (`Tiles` workspace) with shared Undo/Redo and atomic cross-file renames:
 
-1. **Tileset Atlas (`tilesets/<name>/tileset.json`)** — maps named texture regions (`GRASS`, `COBBLESTONE`, `WATER`) to grid coordinates on a spritesheet, plus collision flags, emissive glow, tile lights, and particle emitters.
-2. **Tile Definitions (`tilesets/<name>/tiles.json`)** — binds named tiles to top/side textures and a 3D block shape.
-3. **Block Geometry (`tilesets/<name>/geometry.json`)** — defines custom 3D block profiles (ramps, stairs, arches, columns, bridges) that turn flat tiles into tactile PS1/PS2-era architecture.
+1. **Geometry Bricks (`geometry.json`)** — reusable 3D Lego-like building blocks (flats, stairs, ramps, pillars, arches, bridges), including `heightProfile` for smooth sprite elevation, `cliffEdges` for cliff-skirt control, and recursive `extends` inheritance from parent packs.
+2. **Composite Tiles (`tiles.json`)** — stacks one or more Geometry Bricks + Atlas Textures + Z-offsets into final named map tiles (e.g. `STONE_STAIRS`, `LANTERN_ARCH`).
+3. **Atlas & Materials (`tileset.json`)** — maps named texture regions (`GRASS`, `COBBLESTONE`, `WATER`) to grid cells on your spritesheet, plus `sideTextures` (auto-cliff skirts), emissive glow, tile lights, and particle emitters.
+4. **2.5HD Sandbox & Issues** — an interactive 5×5 live WebGL2 diorama powered by `UnifiedViewportRenderer` where you can paint tiles, sculpt heights, switch lighting presets, and jump directly to cross-file diagnostics.
 
 ---
 
-## Step 1 — Slice Your Atlas in Tiles → Atlas (`tileset-editor`)
+## Step 1 — Sculpt 3D Geometry Bricks (`1. Geometry Bricks`)
 
-1. Open **Tiles → Tileset Atlas** and select your project's `tileset.json`.
-2. Switch the atlas toolbar to **Select** mode (default) and click any mapped cell to inspect its properties without overwriting existing tiles.
-3. To map a new tile, click an unmapped cell and click **Create Tile Here** (or toggle **Assign Cell**).
-4. Enter a clean uppercase name (e.g. `MOSSY_BRICK`) and press **Enter** to commit the rename. All dependent metadata (`sideTextures`, `emissive`, `tileLights`, `tileEmitters`) migrates atomically.
-
-## Step 2 — Batch-Edit Collision, Lighting & Emitters
-
-1. Drag across a row of wall or cliff cells on the atlas to create a **multi-cell selection**.
-2. In the right-hand inspector, enable **Solid / Blocking** and set an appropriate **Side Texture** (e.g., `CLIFF_WALL`) so elevated ledges automatically extrude textured cliff faces in 2.5D.
-3. For braziers, crystals, or lava tiles:
-   - Enable **Emissive** so bloom catches the surface.
-   - Add a **Tile Light** (`color: [1.0, 0.65, 0.25]`, `radius: 4.5`) so nearby sprites pick up warm rim lighting.
-   - Attach an ambient **Tile Emitter** (`embers`, `fireflies`, or `sparks`).
-
-## Step 3 — Sculpt 3D Block Shapes in Geometry Editor
-
-1. Click **Edit Block Geometry →** from the Tileset toolbar (or open **Tiles → 3D Blocks**).
-2. Choose a base profile (`stair_n`, `ramp_e`, `pillar`, `arch`, or `overpass`) and preview it with live turntable rotation.
-3. Save `geometry.json`, then open **Tile Composer (`tiles.json`)** to link your new block shape to a tile ID such as `STONE_STAIRS`.
+1. Open **Tiles → Tileset Studio** and click your tileset folder in the Asset Catalog (its `tiles.json` and `geometry.json` are managed automatically as sidecars).
+2. In **1. Geometry Bricks**, pick an existing brick (such as `STAIR_N_3D` or `FLAT`) or generate one with the **Parametric Shape Builder** (`steps`, `ramp`, `pillar`, `arch`).
+3. Use the **Interactive UV Editor** to drag face UV corners directly over the live atlas texture (with `Free / 1/4 / 1/8 / 1/16` snap grid).
+4. Configure **Sprite Height Profile & Cliff Edges**:
+   - **Stairs & Ramps**: set `heightProfile` to `linear` or `ramp` with `minZ: 0`, `maxZ: 1`, and climb direction `N / S / E / W` so sprites climb smoothly without clipping through the middle of the staircase. Leave `cliffEdges` on `auto` so downhill skirts and abutting terrace walls suppress cleanly.
+   - **Arches & Bridges**: set `heightProfile` to `constant` (`0` for arches so sprites walk underneath; `0.1` for bridge decks) and `cliffEdges` to `none` so open passages never extrude solid cliff walls.
 
 ```json
 {
-  "STONE_STAIRS": {
-    "top": "STONE_STEP",
-    "side": "STONE_WALL",
-    "geometry": "stair_n",
-    "walkable": true
+  "STAIR_N_3D": {
+    "type": 15,
+    "heightProfile": { "mode": "linear", "minZ": 0, "maxZ": 1, "dir": "N" },
+    "cliffEdges": "auto",
+    "vertices": [],
+    "surfaces": []
   }
 }
 ```
 
-## Step 4 — Paint Multi-Tier Terrain & Verify in Playtest
+## Step 2 — Assemble Composite Tiles (`2. Composite Tiles`)
 
-1. Switch to **World → Map Editor**.
-2. Select the **Height** brush (`H`) and raise a 2-unit terrace, then paint `STONE_STAIRS` along the front edge.
-3. Press **Ctrl+T / Cmd+T** to launch Playtest:
-   - Confirm your avatar walks smoothly up the stairs onto the upper terrace.
-   - Confirm cliff side faces render without stretching and emissive tiles cast light onto nearby characters.
+1. Switch to **2. Composite Tiles** (or click **Create Tile from Brick →**).
+2. Add one or more layers per tile, choosing a **Geometry Brick** and **Atlas Texture** from the visual thumbnail pickers and adjusting the layer `Z-offset`.
+3. Drag the hero 3D preview to orbit, resize it with the **Preview Size** slider, and click **Isolate Layer** to inspect individual stacked components.
+
+## Step 3 — Slice Atlas & Tune 2.5HD Materials (`3. Atlas & Materials`)
+
+1. Switch to **3. Atlas & Materials** and click **Smart Auto-Slice Atlas** (or click any cell on the pixel-snapped grid) to create or reassign named textures.
+2. Check the **Live Texture & 3D Preview** card at the top of the right inspector—every coordinate, `sideTexture`, or `emissive` adjustment updates immediately.
+3. Use the `All / Emissive / Cliffs / Unused` overlay filters to audit material coverage, and rename textures safely—renaming migrates every reference in `tiles.json` and `tileset.json` atomically.
+
+## Step 4 — Test in the 2.5HD Sandbox & Playtest (`4. Sandbox & Issues`)
+
+1. Open **4. Sandbox & Issues** to preview your tileset on a live 5×5 terraced 2.5HD diorama under **Sunlit Day**, **Twilight**, and **Lantern Night** lighting.
+2. Use the **5×5 Diorama Painter** (`Paint Tile`, `Raise +Z`, `Lower −Z`) to verify stair transitions, cliff skirts, and emissive bloom before painting full maps.
+3. Fix any cross-file warnings listed under **Bundle Diagnostics**, save once (**Ctrl+S / Cmd+S**), and press **Ctrl+T / Cmd+T** to playtest live.
+
+## Extending Shared Packs (`extends`)
+
+Any `tileset.json`, `tiles.json`, or `geometry.json` can declare `"extends": "base_pack"` (or an array of parent packs). Tileset Studio resolves the full recursive inheritance DAG, badges inherited items, and lets you **Override Locally** or **Revert to Parent** without duplicating monolithic files.
 
 ## Next Step
 

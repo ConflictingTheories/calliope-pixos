@@ -164,12 +164,32 @@ export function makeIsoCamera({ angleY, angleX, distance = 8 }) {
 }
 
 /**
+ * Computes unit 3D face normal for a triangle `[a, b, c]`.
+ * @param {Array<[number, number, number]>} tri
+ * @returns {[number, number, number]}
+ */
+function triangleNormal(tri) {
+  const [a, b, c] = tri;
+  const ux = b[0] - a[0];
+  const uy = b[1] - a[1];
+  const uz = b[2] - a[2];
+  const vx = c[0] - a[0];
+  const vy = c[1] - a[1];
+  const vz = c[2] - a[2];
+  const nx = uy * vz - uz * vy;
+  const ny = uz * vx - ux * vz;
+  const nz = ux * vy - uy * vx;
+  const len = Math.hypot(nx, ny, nz) || 1;
+  return [nx / len, ny / len, nz / len];
+}
+
+/**
  * Paint the projected triangles onto a 2D canvas, textured from the atlas.
  *
- * A triangle→triangle map is affine, so each face is drawn by clipping to the
- * projected triangle and drawing the atlas through the exact affine transform
- * that lands its three UV points on the three screen points. This is the same
- * per-pixel result as the engine's sampler, without the cost.
+ * Uses right-handed Z-up camera depth (`project(p)[2]` = distance along camera
+ * forward ray, larger = farther) with back-to-front painter's sorting and true
+ * normal-based directional shading so convex shapes never appear inverted or
+ * drop textures at oblique angles.
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Array} triangles  output of buildTileTriangles
@@ -177,58 +197,81 @@ export function makeIsoCamera({ angleY, angleX, distance = 8 }) {
  */
 export function paintTileTriangles(ctx, triangles, { image, project, cx, cy, scale }) {
   if (!ctx) return;
-  const toScreen = p => {
-    const [sx, sy] = project(p);
-    return [cx + sx * scale, cy - sy * scale];
-  };
 
   const aw = image?.naturalWidth || image?.width || 0;
   const ah = image?.naturalHeight || image?.height || 0;
 
-  // Painter's algorithm: draw back-to-front by average camera depth (larger
-  // depth = farther). Stable for the small meshes tiles use.
+  const sunLen = Math.hypot(0.45, -0.55, 0.72) || 1;
+  const lx = 0.45 / sunLen;
+  const ly = -0.55 / sunLen;
+  const lz = 0.72 / sunLen;
+
+  // Painter's algorithm: draw back-to-front by camera depth (larger depth = farther).
   const ordered = triangles
     .map(t => {
-      const depth = (project(t.tri[0])[2] + project(t.tri[1])[2] + project(t.tri[2])[2]) / 3;
-      return { ...t, depth };
+      const p0 = project(t.tri[0]);
+      const p1 = project(t.tri[1]);
+      const p2 = project(t.tri[2]);
+      const avgDepth = (p0[2] + p1[2] + p2[2]) / 3;
+      const maxDepth = Math.max(p0[2], p1[2], p2[2]);
+      const minDepth = Math.min(p0[2], p1[2], p2[2]);
+      const sortDepth = avgDepth * 0.7 + maxDepth * 0.3;
+      const pts = [
+        [cx + p0[0] * scale, cy - p0[1] * scale],
+        [cx + p1[0] * scale, cy - p1[1] * scale],
+        [cx + p2[0] * scale, cy - p2[1] * scale],
+      ];
+      return { ...t, pts, minDepth, sortDepth };
     })
-    .sort((a, b) => b.depth - a.depth);
+    .sort((a, b) => b.sortDepth - a.sortDepth || b.minDepth - a.minDepth);
 
-  for (const { tri, uv, depth } of ordered) {
-    const pts = tri.map(toScreen);
-    const path = () => {
+  for (const { tri, uv, pts } of ordered) {
+    // Skip degenerate edge-on slivers to avoid affine UV glitches
+    const screenArea2 =
+      (pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) -
+      (pts[2][0] - pts[0][0]) * (pts[1][1] - pts[0][1]);
+    if (Math.abs(screenArea2) < 0.25) continue;
+
+    // Expand clip polygon slightly from centroid to eliminate subpixel hairline cracks
+    const mx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
+    const my = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+    const expanded = pts.map(([px, py]) => {
+      const dx = px - mx;
+      const dy = py - my;
+      const len = Math.hypot(dx, dy) || 1;
+      return [px + (dx / len) * 0.35, py + (dy / len) * 0.35];
+    });
+
+    const path = (poly = pts) => {
       ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      ctx.lineTo(pts[1][0], pts[1][1]);
-      ctx.lineTo(pts[2][0], pts[2][1]);
+      ctx.moveTo(poly[0][0], poly[0][1]);
+      ctx.lineTo(poly[1][0], poly[1][1]);
+      ctx.lineTo(poly[2][0], poly[2][1]);
       ctx.closePath();
     };
 
-    // Base fill: light per-face shading so an untextured/partial face still
-    // reads as a 3D solid.
-    const shade = 0.55 + Math.max(0, 0.45 * (1 - depth / 12));
+    const [nx, ny, nz] = triangleNormal(tri);
+    const ndotl = Math.abs(nx * lx + ny * ly + nz * lz);
+    const shade = 0.62 + 0.38 * ndotl;
+
     path();
-    ctx.fillStyle = `rgb(${Math.round(120 * shade)}, ${Math.round(130 * shade)}, ${Math.round(150 * shade)})`;
+    ctx.fillStyle = `rgb(${Math.round(125 * shade)}, ${Math.round(136 * shade)}, ${Math.round(158 * shade)})`;
     ctx.fill();
 
-    // Textured face: clip to the triangle, then draw the atlas under the
-    // affine transform that maps its UV points to the screen points.
     if (image && aw && ah) {
       const m = affineFromUV(uv, pts, aw, ah);
       if (m) {
         ctx.save();
-        path();
+        path(expanded);
         ctx.clip();
-        // Apply the affine on top of the base (DPR) transform, then restore.
         ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(image, 0, 0);
         ctx.restore();
-        // Face shading over the texture (multiply-ish via translucent black).
-        if (shade < 0.95) {
+        if (shade < 0.96) {
           ctx.save();
           path();
-          ctx.fillStyle = `rgba(0,0,0,${Math.min(0.45, (1 - shade) * 0.9)})`;
+          ctx.fillStyle = `rgba(10, 14, 28, ${Math.min(0.42, (1 - shade) * 0.78)})`;
           ctx.fill();
           ctx.restore();
         }
@@ -236,8 +279,8 @@ export function paintTileTriangles(ctx, triangles, { image, project, cx, cy, sca
     }
 
     path();
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = 0.75;
     ctx.stroke();
   }
 }

@@ -93,7 +93,7 @@ export default function SpriteEditor({
   const historyIndexRef = useRef(-1);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [historyLength, setHistoryLength] = useState(0);
-  const [, setImageTick] = useState(0);
+  const [imageTick, setImageTick] = useState(0);
 
   // Discover package images if helper is available
   useEffect(() => {
@@ -284,7 +284,7 @@ export default function SpriteEditor({
     return () => unsubs.forEach(off => off());
   }, [onRegisterUndoHandler]);
 
-  // ---- sheet rendering (viewport-sized canvas) ----------------------
+  // ---- sheet rendering (DPR-aware viewport-sized canvas) ------------
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrap = wrapperRef.current;
@@ -292,12 +292,16 @@ export default function SpriteEditor({
 
     const w = Math.max(1, wrap?.clientWidth || canvas.clientWidth || 400);
     const h = Math.max(1, wrap?.clientHeight || canvas.clientHeight || 240);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    const backingW = Math.round(w * dpr);
+    const backingH = Math.round(h * dpr);
+    if (canvas.width !== backingW) canvas.width = backingW;
+    if (canvas.height !== backingH) canvas.height = backingH;
 
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     ctx.save();
@@ -305,7 +309,7 @@ export default function SpriteEditor({
     ctx.scale(camera.zoom, camera.zoom);
 
     // Sheet backdrop & border
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillStyle = 'rgba(12, 16, 28, 0.45)';
     ctx.fillRect(0, 0, sheet[0], sheet[1]);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
     ctx.lineWidth = 1 / camera.zoom;
@@ -331,7 +335,7 @@ export default function SpriteEditor({
     }
 
     // Origin marker
-    ctx.strokeStyle = 'rgba(78,205,196,0.9)';
+    ctx.strokeStyle = 'rgba(54,206,240,0.9)';
     ctx.lineWidth = 2 / camera.zoom;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -340,29 +344,58 @@ export default function SpriteEditor({
     ctx.lineTo(0, tile[1] * 0.6);
     ctx.stroke();
 
-    // Frame rectangles for the current direction
+    // Frame rectangles: draw unselected first, selected last so active frame is never occluded
     const currentIndex = animOrder[selectedFrame];
-    frameList.forEach((frame, index) => {
+    const drawFrameBox = (frame, index, selected) => {
       if (!Array.isArray(frame) || frame.length < 2) return;
       const [x, y] = frame;
-      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
-      ctx.strokeStyle = selected ? '#4ecdc4' : 'rgba(80,220,180,0.85)';
+      const outOfBounds = x < 0 || y < 0 || x + tile[0] > sheet[0] || y + tile[1] > sheet[1];
+      if (selected) {
+        ctx.fillStyle = outOfBounds ? 'rgba(239, 68, 68, 0.18)' : 'rgba(54, 206, 240, 0.16)';
+        ctx.fillRect(x, y, tile[0], tile[1]);
+      }
+      ctx.strokeStyle = outOfBounds ? '#ef4444' : selected ? '#36cef0' : 'rgba(82, 214, 141, 0.85)';
       ctx.lineWidth = (selected ? 2.5 : 1) / camera.zoom;
       ctx.strokeRect(x, y, tile[0], tile[1]);
-      ctx.fillStyle = selected ? '#4ecdc4' : 'rgba(209,250,229,0.9)';
-      ctx.font = `${Math.max(8, 10 / camera.zoom)}px system-ui, sans-serif`;
-      ctx.fillText(String(index + 1), x + 2 / camera.zoom, y + 10 / camera.zoom);
+    };
+
+    frameList.forEach((frame, index) => {
+      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
+      if (!selected) drawFrameBox(frame, index, false);
+    });
+    frameList.forEach((frame, index) => {
+      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
+      if (selected) drawFrameBox(frame, index, true);
     });
 
     if (hover) {
-      ctx.strokeStyle = 'rgba(95,211,243,0.95)';
+      ctx.strokeStyle = 'rgba(124,198,255,0.95)';
       ctx.lineWidth = 1.5 / camera.zoom;
       ctx.strokeRect(hover.x, hover.y, tile[0], tile[1]);
     }
     ctx.restore();
+
+    // Draw crisp fixed-size screen-space frame number badges so zoom never balloons labels
+    ctx.font = '600 10px Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    frameList.forEach((frame, index) => {
+      if (!Array.isArray(frame) || frame.length < 2) return;
+      const [x, y] = frame;
+      const selected = index === currentIndex || (frameList.length === 1 && selectedFrame === 0);
+      const sx = camera.x + x * camera.zoom + 3;
+      const sy = camera.y + y * camera.zoom + 3;
+      if (sx < -24 || sy < -16 || sx > w + 4 || sy > h + 4) return;
+      const label = String(index + 1);
+      const twPx = Math.max(12, ctx.measureText(label).width + 6);
+      ctx.fillStyle = selected ? '#0c101c' : 'rgba(12, 16, 28, 0.78)';
+      ctx.fillRect(sx - 2, sy - 1, twPx, 13);
+      ctx.fillStyle = selected ? '#36cef0' : '#f2f5fc';
+      ctx.fillText(label, sx + 1, sy + 1);
+    });
   }, [
     spriteData,
     spriteImage,
+    imageTick,
     camera,
     selectedDirection,
     selectedFrame,
@@ -393,6 +426,7 @@ export default function SpriteEditor({
   }, [
     spriteData,
     spriteImage,
+    imageTick,
     selectedDirection,
     selectedFrame,
     animOrder,
@@ -453,8 +487,8 @@ export default function SpriteEditor({
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const sx = (event.clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
-    const sy = (event.clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
+    const sx = event.clientX - rect.left;
+    const sy = event.clientY - rect.top;
     const cam = cameraRef.current;
     const x = (sx - cam.x) / cam.zoom;
     const y = (sy - cam.y) / cam.zoom;
@@ -535,8 +569,8 @@ export default function SpriteEditor({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const sx = (event.clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
-    const sy = (event.clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
+    const sx = event.clientX - rect.left;
+    const sy = event.clientY - rect.top;
     const step = event.deltaY < 0 ? 1.25 : 0.8;
     setCamera(prev => {
       const zoom = Math.max(0.5, Math.min(12, prev.zoom * step));
@@ -1056,11 +1090,12 @@ export default function SpriteEditor({
                 ref={previewCanvasRef}
                 width={192}
                 height={192}
+                data-logical-size="192"
                 className="sprite-editor__preview-canvas"
                 aria-label="Frame preview"
               />
             </div>
-            {/* 4-Direction Turntable (N / S / E / W) */}
+            {/* 4-Direction Turntable (N / S / E / W) — aspect-preserving FrameThumb */}
             <div
               className="sprite-editor__turntable ps-sprite-editor__dir-grid"
               aria-label="4-direction turntable"
@@ -1086,23 +1121,7 @@ export default function SpriteEditor({
                   >
                     <div className="ps-sprite-editor__dir-name">{dirKey}</div>
                     {spriteImage && mapped && imageRef.current ? (
-                      <div
-                        style={{
-                          width: 28,
-                          height: 28,
-                          imageRendering: 'pixelated',
-                          backgroundImage: `url(${spriteImage})`,
-                          backgroundRepeat: 'no-repeat',
-                          backgroundSize: `${
-                            ((imageRef.current.naturalWidth || 1) / Math.max(1, tile[0])) * 28
-                          }px ${
-                            ((imageRef.current.naturalHeight || 1) / Math.max(1, tile[1])) * 28
-                          }px`,
-                          backgroundPosition: `-${(mapped[0] / Math.max(1, tile[0])) * 28}px -${
-                            (mapped[1] / Math.max(1, tile[1])) * 28
-                          }px`,
-                        }}
-                      />
+                      <FrameThumb image={imageRef.current} frame={mapped} tile={tile} size={28} />
                     ) : (
                       <div className="ps-sprite-editor__dir-meta">
                         {mapped ? `[${mapped[0]},${mapped[1]}]` : '—'}

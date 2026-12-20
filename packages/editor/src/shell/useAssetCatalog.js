@@ -119,7 +119,13 @@ const CUTSCENE_EXTS = new Set(['pxc']);
 const PARENT_DOCUMENTS = ['map.json', 'tileset.json', 'mode.json'];
 
 /** Sidecar file names that are folded into their parent document. */
-const SIDECAR_FILES = ['cells.json', 'heights.json', 'attributes.json'];
+const SIDECAR_FILES = [
+  'cells.json',
+  'heights.json',
+  'attributes.json',
+  'tiles.json',
+  'geometry.json',
+];
 const MODE_SIDECAR_LABELS = {
   'setup.pxs': 'Setup script',
   'update.pxs': 'Update loop',
@@ -135,6 +141,8 @@ export const SIDECAR_LABELS = {
   'cells.json': 'Cell grid',
   'heights.json': 'Height grid',
   'attributes.json': 'Cell attributes',
+  'tiles.json': 'Composite tiles',
+  'geometry.json': '3D block geometry',
 };
 
 /**

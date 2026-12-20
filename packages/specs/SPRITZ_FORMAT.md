@@ -114,6 +114,7 @@ finds.
 - `save.schema.json` — save-game documents (`version`, `format`, `gameId`, `timestamp`, `player` required). Supports `gameVersion`, `playTime`, `slotId`, `slotName`, `branch`, `parentId`, `label`, `checksum`, `screenshot`, `quests`, `flags`, `inventory`, and `portable`.
 - `ui-theme.schema.json` — standalone HUD/menu theme files supporting `borderImage`, `nineSlice`, `cursorSprite`, `cursorSymbol`, `fontFamily`, `titleFontFamily`, `fontSize`, `borderRadius`, `borderWidth`, `colors`, and `sfx`.
 - `character.schema.json` — RPG character & BYOC `.pxa` sheets supporting `classId`, `level`, `portraitSrc`, `rigProfile`, `appearance`, `stats`, `resources`, `equipment`, `statuses`, `skills`, `role`, `playability`, and `customization`.
+- **Tileset Bundles (`tilesets/<name>/`)** — managed as a single unit combining `tileset.json` (atlas coordinates, `sideTextures`, `emissive`, `tileLights`, `tileEmitters`, `animations`), `tiles.json` (composite tile layer stacks `[geometry, texture, zOffset]`), and `geometry.json` (3D brick `vertices`, `surfaces`, `type` walkability mask, `walkPoly`, `heightProfile: { mode: 'constant' | 'linear' | 'ramp', minZ, maxZ, dir }`, and `cliffEdges: 'auto' | 'all' | 'none' | { N, S, E, W }`). All three files support recursive `extends` inheritance (single parent string or ordered parent array).
 
 All core schemas compile into the single validator (`packages/specs/src/validator.js`,
 P1-03) exposing `validateManifest` / `validateMap` / `validateSave` /

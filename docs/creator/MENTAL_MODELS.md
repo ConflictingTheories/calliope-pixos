@@ -47,7 +47,7 @@ Think of your spritz as a **live stage**:
 PixoSpritz Studio organizes its tools into seven always-visible workspaces in the left icon rail across three bands (**Space**, **Play**, **Tech**):
 
 - **World**: World Overview portal graph, 2.5D Map Editor (tiles, heights, portals, lights, entities), and Skybox & Atmosphere.
-- **Tiles**: Tileset Atlas, Tile Composer, and 3D Block Geometry.
+- **Tiles**: Consolidated **Tileset Studio** managing `geometry.json` (3D Bricks with `heightProfile`, `cliffEdges`, and recursive `extends`), `tiles.json` (Composite Tiles), `tileset.json` (Atlas & Materials), and the live 2.5HD Diorama Sandbox as one unified asset.
 - **Chars**: Sprite & Animation Editor, Character Designer (modular `48×64` / 2× crisp `96×128` rigs), `.pxa` Avatar Viewer, 3D-to-2.5HD Sprite Baker, and 3D Model Previewer.
 - **Story**: SpritzCut 2.0 Cutscene Director and VFX & Skill Timeline Editor.
 - **Systems**: State & World Database and Game Mode Editor.

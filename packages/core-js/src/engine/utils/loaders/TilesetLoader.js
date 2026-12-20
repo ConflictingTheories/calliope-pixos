@@ -70,44 +70,78 @@ export class TilesetLoader {
 
   /**
    * load tileset data components and merge into config.
+   * Resolves recursive `extends` chains on tileset.json, tiles.json, and geometry.json
+   * so modular expansion packs compose cleanly into one final resolved tileset.
    * @param {*} tilesetJson - Tileset JSON.
    * @param {JSZip} zip - ZIP.
    * @returns {Promise<Record<string, any>>}
    */
   async loadTilesetData(tilesetJson, zip) {
     const tilesetName = tilesetJson.name || 'common';
+    const rootExtends = Array.isArray(tilesetJson.extends)
+      ? tilesetJson.extends
+      : typeof tilesetJson.extends === 'string' && tilesetJson.extends.trim()
+        ? [tilesetJson.extends.trim()]
+        : [];
 
-    // extend tileset (child overrides parent)
+    // extend tileset (child overrides parent, recursive)
     tilesetJson = await resolveExtendsFromZip(
       tilesetJson,
       zip,
       file => `tilesets/${file}/tileset.json`
     );
 
-    // Try to load separate tiles.json if tiles not in tileset.json
-    if (!tilesetJson.tiles) {
-      try {
-        const tilesFile = zip.file(`tilesets/${tilesetName}/tiles.json`);
-        if (tilesFile) {
-          tilesetJson.tiles = JSON.parse(await tilesFile.async('string'));
-          debug('Loader', `[TilesetLoader] Loaded separate tiles.json for ${tilesetName}`);
+    const loadComponentWithExtends = async fileName => {
+      let merged = null;
+      for (const parentName of rootExtends) {
+        try {
+          const parentFile = zip.file(`tilesets/${parentName}/${fileName}`);
+          if (parentFile) {
+            const parentRaw = JSON.parse(await parentFile.async('string'));
+            const parentResolved = await resolveExtendsFromZip(
+              parentRaw,
+              zip,
+              file => `tilesets/${file}/${fileName}`
+            );
+            delete parentResolved.extends;
+            merged = merged ? { ...merged, ...parentResolved } : parentResolved;
+          }
+        } catch {
+          // Optional parent sibling component
         }
-      } catch (e) {
-        console.warn(`[TilesetLoader] No tiles.json found for ${tilesetName}`);
       }
+
+      try {
+        const localFile = zip.file(`tilesets/${tilesetName}/${fileName}`);
+        if (localFile) {
+          const localRaw = JSON.parse(await localFile.async('string'));
+          const localResolved = await resolveExtendsFromZip(
+            localRaw,
+            zip,
+            file => `tilesets/${file}/${fileName}`
+          );
+          delete localResolved.extends;
+          merged = merged ? { ...merged, ...localResolved } : localResolved;
+          debug('Loader', `[TilesetLoader] Loaded separate ${fileName} for ${tilesetName}`);
+        }
+      } catch {
+        console.warn(`[TilesetLoader] No ${fileName} found for ${tilesetName}`);
+      }
+      return merged;
+    };
+
+    const separateTiles = await loadComponentWithExtends('tiles.json');
+    if (separateTiles) {
+      tilesetJson.tiles = tilesetJson.tiles
+        ? { ...separateTiles, ...tilesetJson.tiles }
+        : separateTiles;
     }
 
-    // Try to load separate geometry.json if geometry not in tileset.json
-    if (!tilesetJson.geometry) {
-      try {
-        const geometryFile = zip.file(`tilesets/${tilesetName}/geometry.json`);
-        if (geometryFile) {
-          tilesetJson.geometry = JSON.parse(await geometryFile.async('string'));
-          debug('Loader', `[TilesetLoader] Loaded separate geometry.json for ${tilesetName}`);
-        }
-      } catch (e) {
-        console.warn(`[TilesetLoader] No geometry.json found for ${tilesetName}`);
-      }
+    const separateGeometry = await loadComponentWithExtends('geometry.json');
+    if (separateGeometry) {
+      tilesetJson.geometry = tilesetJson.geometry
+        ? { ...separateGeometry, ...tilesetJson.geometry }
+        : separateGeometry;
     }
 
     // Merge per-tile surface acoustics & 2.5D material properties from tiles.json into tileMetadata

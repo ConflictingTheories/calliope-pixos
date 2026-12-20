@@ -1647,6 +1647,126 @@
   align-items: center;
 }
 
+/* Non-blocking floating REC HUD pill (allows live gameplay while recording) */
+.clip-rec-hud {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 12000;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 16, 28, 0.88);
+  border: 1px solid rgba(239, 68, 68, 0.65);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  color: var(--px-text-primary);
+  font-family: var(--px-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.clip-rec-hud__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--px-error);
+  box-shadow: 0 0 8px var(--px-error);
+  animation: clipRecPulse 1s ease-in-out infinite;
+}
+
+@keyframes clipRecPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.clip-rec-hud__time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.clip-share-preview-video {
+  width: 100%;
+  max-height: 240px;
+  border-radius: var(--px-radius-sm);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-base);
+}
+
+/* Ultra-slim auto-hiding floating HUD overlay for Console PlayingView */
+.console-frame {
+  padding: 0;
+  border-radius: 14px;
+}
+
+.console-header.console-hud-bar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 60;
+  margin-bottom: 0;
+  padding: 5px 8px 5px 12px;
+  border-radius: 999px;
+  background: rgba(12, 16, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0.3;
+  transition:
+    opacity 180ms var(--px-ease),
+    background 180ms var(--px-ease);
+}
+
+.console-header.console-hud-bar:hover,
+.console-header.console-hud-bar:focus-within {
+  opacity: 1;
+  background: rgba(12, 16, 28, 0.92);
+}
+
+[data-theme='light'] .console-header.console-hud-bar {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(17, 24, 44, 0.14);
+}
+
+[data-theme='light'] .console-header.console-hud-bar:hover,
+[data-theme='light'] .console-header.console-hud-bar:focus-within {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.console-hud-bar__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--px-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.console-hud-bar__game {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.console-hud-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
 /* ==========================================================================
  * Sky-Prism Console Deck (Tokenized Light-Mode Default + 3D Cartridge Shelf)
  * ========================================================================== */

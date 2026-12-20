@@ -149,6 +149,9 @@ export function getGroundHeight(zone, x, y) {
   }
   const n = Math.floor(cell.length / 3);
 
+  // Sample all walkable geometry layers and take the highest valid surface at (dp0, dp1)
+  // so sprites climbing stairs, ramps, or stacked platforms smoothly follow the top surface.
+  let bestWalkZ = null;
   for (let l = 0; l < n; l++) {
     const poly = zone.tileset.getTileWalkPoly(cell[3 * l]);
     if (!poly) continue;
@@ -158,20 +161,31 @@ export function getGroundHeight(zone, x, y) {
     for (let p = 0; p < poly.length; p++) {
       const uv = computeTriangleBarycentricUV(poly[p], dp0, dp1);
       const w = uv[0] + uv[1];
-      if (uv[0] >= 0 && uv[1] >= 0 && w <= 1) {
+      const eps = 1e-4;
+      if (uv[0] >= -eps && uv[1] >= -eps && w <= 1 + eps) {
+        const uClamped = Math.max(0, Math.min(1, uv[0]));
+        const vClamped = Math.max(0, Math.min(1, uv[1]));
+        const wClamped = Math.min(1, uClamped + vClamped);
         const t = poly[p];
-        const computed = effectiveBaseZ + (1 - w) * t[0][2] + uv[0] * t[1][2] + uv[1] * t[2][2];
-        if (zone.engine?.debug) {
-          zone.__getHeightLogCount = (zone.__getHeightLogCount || 0) + 1;
-          if (zone.__getHeightLogCount < 4)
-            debug(
-              'Zone.getHeight',
-              `sample (x=${x},y=${y}) -> i=${i}, j=${j}, effectiveBaseZ=${effectiveBaseZ}, uv=[${uv[0].toFixed(2)},${uv[1].toFixed(2)}], w=${w.toFixed(2)}, computed=${computed.toFixed(2)}`
-            );
+        const computed =
+          effectiveBaseZ + (1 - wClamped) * t[0][2] + uClamped * t[1][2] + vClamped * t[2][2];
+        if (bestWalkZ === null || computed > bestWalkZ) {
+          bestWalkZ = computed;
         }
-        return computed;
       }
     }
+  }
+
+  if (bestWalkZ !== null) {
+    if (zone.engine?.debug) {
+      zone.__getHeightLogCount = (zone.__getHeightLogCount || 0) + 1;
+      if (zone.__getHeightLogCount < 4)
+        debug(
+          'Zone.getHeight',
+          `sample (x=${x},y=${y}) -> i=${i}, j=${j}, computed=${bestWalkZ.toFixed(2)}`
+        );
+    }
+    return bestWalkZ;
   }
 
   if (n > 0) {

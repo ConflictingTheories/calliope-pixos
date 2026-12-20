@@ -822,7 +822,9 @@ export function buildZoneChunks(zone) {
             }
           }
 
-          // Auto-skirt cliff extrusion against 4 neighbors (outer map edges drop to zVoid = -2.0 by default)
+          // Geometry-aware cliff skirt extrusion against 4 neighbors.
+          // Respects per-geometry/per-tile `cliffEdges` ('auto' | 'all' | 'none' | { N, S, E, W })
+          // and suppresses cliff walls blocking stair/ramp entries or exits.
           const zVoid = Number.isFinite(zone?.data?.voidZ)
             ? zone.data.voidZ
             : Number.isFinite(zone?.tileset?.voidZ)
@@ -835,7 +837,67 @@ export function buildZoneChunks(zone) {
           const zW = i > 0 ? getCellTopZ(zone, i - 1, j) : zVoid;
           const zE = i < width - 1 ? getCellTopZ(zone, i + 1, j) : zVoid;
 
-          const emitSide = (zBottom, side) => {
+          const geomDef = zone.tileset?.geometry?.[lastTileId];
+          const cliffConfig =
+            cellAttr?.cliffEdges ??
+            zone.tileset?.tileMetadata?.[lastTileId]?.cliffEdges ??
+            geomDef?.cliffEdges ??
+            'auto';
+
+          // Map internal emitCliffQuad side labels ('S' = y/j-1 = map North,
+          // 'N' = y+1/j+1 = map South) to canonical compass directions (N/S/E/W)
+          // so geometry `cliffEdges` and `heightProfile.dir` align with map coordinates.
+          const toMapSide = side => (side === 'S' ? 'N' : side === 'N' ? 'S' : side);
+
+          const shouldEmitCliffSide = side => {
+            const mapSide = toMapSide(side);
+            if (cliffConfig === 'none' || cliffConfig === false) return false;
+            if (cliffConfig && typeof cliffConfig === 'object') {
+              if (cliffConfig[mapSide] === false) return false;
+              if (cliffConfig[mapSide] === true) return true;
+            }
+            if (cliffConfig === 'all') return true;
+            const hp = geomDef?.heightProfile;
+            if (hp && (hp.mode === 'linear' || hp.mode === 'ramp')) {
+              const dir = String(hp.dir || 'N').toUpperCase();
+              const downhill = { N: 'S', S: 'N', E: 'W', W: 'E' }[dir];
+              if (mapSide === downhill) return false;
+            }
+            if (cellAttr?.elevationType === 'stairs') {
+              const dir = String(cellAttr.stairsDir || 'N').toUpperCase();
+              const downhill = { N: 'S', S: 'N', E: 'W', W: 'E' }[dir];
+              if (mapSide === downhill) return false;
+            }
+            return true;
+          };
+
+          const neighborClimbsIntoSide = (ni, nj, side) => {
+            if (ni < 0 || nj < 0 || ni >= width || nj >= height) return false;
+            const mapSide = toMapSide(side);
+            const nAttr =
+              typeof zone.getCellAttribute === 'function'
+                ? zone.getCellAttribute(ni, nj)
+                : Array.isArray(zone.attributes)
+                  ? zone.attributes[nj]?.[ni]
+                  : zone.attributes?.cells?.[nj]?.[ni];
+            const requiredDir = { S: 'N', N: 'S', W: 'E', E: 'W' }[mapSide];
+            if (nAttr?.elevationType === 'stairs') {
+              return String(nAttr.stairsDir || 'N').toUpperCase() === requiredDir;
+            }
+            const nCell = zone.cells?.[nj * width + ni];
+            const nGeom = Array.isArray(nCell) ? zone.tileset?.geometry?.[nCell[0]] : null;
+            if (
+              nGeom?.heightProfile &&
+              (nGeom.heightProfile.mode === 'linear' || nGeom.heightProfile.mode === 'ramp')
+            ) {
+              return String(nGeom.heightProfile.dir || 'N').toUpperCase() === requiredDir;
+            }
+            return false;
+          };
+
+          const emitSide = (zBottom, side, ni, nj) => {
+            if (!shouldEmitCliffSide(side)) return;
+            if (cliffConfig === 'auto' && neighborClimbsIntoSide(ni, nj, side)) return;
             if (zTop <= zBottom + 0.001) return;
             const splitZ = 0.1;
             if (lowerUvRect && zBottom < splitZ - 0.001) {
@@ -902,10 +964,10 @@ export function buildZoneChunks(zone) {
             }
           };
 
-          emitSide(zS, 'S');
-          emitSide(zN, 'N');
-          emitSide(zW, 'W');
-          emitSide(zE, 'E');
+          emitSide(zS, 'S', i, j - 1);
+          emitSide(zN, 'N', i, j + 1);
+          emitSide(zW, 'W', i - 1, j);
+          emitSide(zE, 'E', i + 1, j);
         }
       }
 

@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@pixospritz/ui';
 import {
   buildTileTriangles,
@@ -12,32 +17,39 @@ import { paintChecker } from '../../shared/utils/paintChecker.js';
 export { paintChecker };
 
 /**
- * A small atlas-cell swatch; renders nothing (checker) when the sheet is absent.
- * @param {{ image: Record<string, any>, tileSize: number, pos: Array<any>, cols: number, [key: string]: any }} props - Component props.
+ * A crisp atlas-cell swatch; renders a transparency checkerboard when the sheet is absent.
+ * @param {{ image: HTMLImageElement | null, tileSize: number, pos: number[], cols: number, rows: number, large?: boolean }} props - Component props.
  * @returns {JSX.Element}
  */
 export function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) {
   const ref = useRef(null);
+  const col = Array.isArray(pos) ? pos[0] : -1;
+  const row = Array.isArray(pos) ? pos[1] : -1;
+
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const size = large ? 96 : 28;
-    canvas.width = size;
-    canvas.height = size;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.style.width = `${size}px`;
+    canvas.style.height = `${size}px`;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     paintChecker(ctx, size, size, large ? 12 : 6);
-    if (!image || !Array.isArray(pos)) return;
-    const [c, r] = pos;
-    if (c < 0 || r < 0 || c >= cols || r >= rows) return;
-    ctx.drawImage(image, c * tileSize, r * tileSize, tileSize, tileSize, 0, 0, size, size);
-  }, [image, tileSize, pos, cols, rows, large]);
+    if (!image || col < 0 || row < 0 || col >= cols || row >= rows) return;
+    ctx.drawImage(image, col * tileSize, row * tileSize, tileSize, tileSize, 0, 0, size, size);
+  }, [image, tileSize, col, row, cols, rows, large]);
+
   return <canvas ref={ref} className={large ? 'is-large' : ''} aria-hidden="true" />;
 }
 
 /**
- * Faithful 3D tile preview.
- * @param {{ image: Record<string, any>, tileset: Record<string, any>, geometry: Record<string, any>, tileDef: Array<any>, [key: string]: any }} props - Component props.
+ * Faithful Z-up interactive 3D tile preview with memoized triangle/UV extraction.
+ * @param {{ image: HTMLImageElement | null, tileset: Record<string, any>, geometry: Record<string, any>, tileDef: Array<any>, layer?: number, size?: number }} props - Component props.
  * @returns {JSX.Element}
  */
 export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 }) {
@@ -45,37 +57,45 @@ export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size =
   const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });
   const dragRef = useRef(null);
 
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const dpr = 2;
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    paintChecker(ctx, size, size, 11);
-
+  // Memoize geometry/UV extraction so pointer-move orbiting never reallocates triangles
+  const { all, center } = useMemo(() => {
     const fullDef = Array.isArray(tileDef) ? tileDef : [];
     let tiles = fullDef;
     if (Number.isInteger(layer) && layer >= 0) {
       const start = layer * 3;
       if (start + 2 < fullDef.length) tiles = fullDef.slice(start, start + 3);
     }
-    const all = buildTileTriangles(tiles, geometry, tileset, {
+    const built = buildTileTriangles(tiles, geometry, tileset, {
       imageSize: image ? [image.naturalWidth, image.naturalHeight] : undefined,
     });
+    if (built.length === 0) return { all: built, center: [0.5, 0.5, 0] };
+    const b = trianglesBounds(built);
+    return {
+      all: built,
+      center: [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2],
+    };
+  }, [image, tileset, geometry, tileDef, layer]);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    paintChecker(ctx, size, size, 11);
+
     if (all.length === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
       ctx.font = '11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('no tile geometry', size / 2, size / 2);
       return;
     }
 
-    const b = trianglesBounds(all);
-    const center = [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2];
     const { project } = makeIsoCamera({ ...camera, distance: camera.distance });
     const centered = p => project([p[0] - center[0], p[1] - center[1], p[2] - center[2]]);
 
@@ -101,17 +121,17 @@ export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size =
 
     paintTileTriangles(ctx, all, {
       image,
-      project: p => centered(p),
+      project: centered,
       cx: size / 2 - midX * scale,
       cy: size / 2 + midY * scale,
       scale,
     });
 
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.font = '9px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`Z-up | ${all.length} tri`, 6, size - 6);
-  }, [image, tileset, geometry, tileDef, layer, camera, size]);
+    ctx.fillText(`Z-up · ${all.length} tri`, 6, size - 6);
+  }, [all, center, image, camera, size]);
 
   return (
     <div className="ps-tileset-editor__3d">
@@ -149,7 +169,7 @@ export function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size =
         onContextMenu={event => event.preventDefault()}
       />
       <div className="ps-row-sm">
-        <span className="ps-tileset-editor__3d-hint">{'Drag to orbit · scroll to zoom'}</span>
+        <span className="ps-tileset-editor__3d-hint">Drag to orbit · scroll to zoom</span>
         <Button
           size="small"
           variant="ghost"

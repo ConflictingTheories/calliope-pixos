@@ -15,7 +15,6 @@ import {
 } from './openers/mediaOpeners.jsx';
 import { openMapEditorEntry } from './openers/mapOpener.jsx';
 import {
-  buildTilesetSiblingsForPath,
   openTileEditorEntry,
   openGeometryEditorEntry,
   openTilesetEditorEntry,
@@ -42,7 +41,6 @@ const ModelPreview = getTool('model-preview').component;
 const SpriteBaker = getTool('sprite-baker').component;
 const UnifiedMapEditor = getTool('map-editor').component;
 const CutsceneTool = getTool('cutscene-tool').component;
-const GeometryEditor3D = getTool('geometry-editor').component;
 const AIGenerator = getTool('ai-generator')?.component || null;
 const MenuEditorTool = getTool('menu-editor').component;
 const HudEditorTool = getTool('hud-editor').component;
@@ -57,7 +55,6 @@ const NetworkEditor = getTool('network-editor').component;
 const UpdateTracker = getTool('update-tracker').component;
 const ImagePreviewTool = React.lazy(() => import('../previews/image-preview/ImagePreviewTool.jsx'));
 const SpriteEditorTool = React.lazy(() => import('../tools/sprite-editor/SpriteEditorTool.jsx'));
-const TileEditorTool = React.lazy(() => import('../tools/tile-editor/TileEditorTool.jsx'));
 const ScriptEditorTool = React.lazy(() => import('../tools/script-editor/ScriptEditorTool.jsx'));
 
 /**
@@ -256,19 +253,6 @@ export function useToolOpeners({
     ]
   );
 
-  const buildTilesetSiblings = useCallback(
-    filePath => buildTilesetSiblingsForPath(filePath, findEntryByPath),
-    [findEntryByPath]
-  );
-
-  const handleOpenSiblingPath = useCallback(
-    targetPath => {
-      const entry = findEntryByPath(targetPath);
-      if (entry && openFileRef.current) openFileRef.current(entry);
-    },
-    [findEntryByPath, openFileRef]
-  );
-
   const renderTileEditor = useCallback(
     entry =>
       openTileEditorEntry({
@@ -279,20 +263,22 @@ export function useToolOpeners({
         findEntryByPath,
         toDataUri,
         openTab,
+        bus,
         toolCore,
-        buildTilesetSiblings,
-        handleOpenSiblingPath,
-        TileEditorTool,
+        writeFile,
+        refreshPackageView,
+        TilesetStudio: TilesetEditor,
       }),
     [
-      buildTilesetSiblings,
+      bus,
       findEntryByPath,
       getData,
       getEntryFullPath,
-      handleOpenSiblingPath,
       openTab,
+      refreshPackageView,
       toDataUri,
       toolCore,
+      writeFile,
       zip,
     ]
   );
@@ -306,21 +292,19 @@ export function useToolOpeners({
         getEntryFullPath,
         findEntryByPath,
         toDataUri,
-        buildTilesetSiblings,
-        handleOpenSiblingPath,
         openTab,
         bus,
         writeFile,
-        GeometryEditor3D,
+        refreshPackageView,
+        TilesetStudio: TilesetEditor,
       }),
     [
-      buildTilesetSiblings,
       bus,
       findEntryByPath,
       getData,
       getEntryFullPath,
-      handleOpenSiblingPath,
       openTab,
+      refreshPackageView,
       toDataUri,
       writeFile,
       zip,
@@ -337,22 +321,18 @@ export function useToolOpeners({
         getEntryFullPath,
         findEntryByPath,
         toDataUri,
-        buildTilesetSiblings,
-        handleOpenSiblingPath,
         openTab,
         bus,
         writeFile,
         refreshPackageView,
-        TilesetEditor,
+        TilesetStudio: TilesetEditor,
       }),
     [
       assets,
-      buildTilesetSiblings,
       bus,
       findEntryByPath,
       getData,
       getEntryFullPath,
-      handleOpenSiblingPath,
       openTab,
       refreshPackageView,
       toDataUri,
@@ -990,7 +970,8 @@ export function useToolOpeners({
       if (
         resolvedToolId === 'tileset-editor' ||
         resolvedToolId === 'tile-editor' ||
-        resolvedToolId === 'geometry-editor'
+        resolvedToolId === 'geometry-editor' ||
+        resolvedToolId === 'tileset-studio'
       ) {
         void openTilesetWorkspaceTool({
           toolId: resolvedToolId,
@@ -1000,18 +981,15 @@ export function useToolOpeners({
           findEntryByPath,
           getEntryFullPath,
           getData,
+          toDataUri,
           openFileRef,
           tabsRef,
           setActiveTabId,
-          buildTilesetSiblings,
-          handleOpenSiblingPath,
           openTab,
           bus,
-          toolCore,
           writeFile,
           refreshPackageView,
-          TileEditorTool,
-          GeometryEditor3D,
+          TilesetStudio: TilesetEditor,
           modals,
           toast,
           skipCreatePrompt: Boolean(opts?.skipCreatePrompt),
@@ -1131,7 +1109,6 @@ export function useToolOpeners({
       assetCatalog.byPath,
       assets,
       buildAssetList,
-      buildTilesetSiblings,
       bus,
       doCloseTab,
       findEntryByPath,
@@ -1141,7 +1118,6 @@ export function useToolOpeners({
       handleApplyShaderToMap,
       handleDeleteMode,
       handleDeleteShader,
-      handleOpenSiblingPath,
       handleSaveManifest,
       handleSaveManifestRef,
       handleSaveMode,

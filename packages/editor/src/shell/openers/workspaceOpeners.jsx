@@ -1,20 +1,26 @@
 import { getZipEntries } from '../zipHelpers.js';
 import { reportSaveOk } from '../saveStatus.js';
+import { openTilesetStudioEntry } from './tilesetOpeners.jsx';
 
-const TILESET_TOOL_FILE = {
-  'tileset-editor': 'tileset.json',
-  'tile-editor': 'tiles.json',
-  'geometry-editor': 'geometry.json',
+const TILESET_TOOL_SUBTAB = {
+  'tileset-editor': 'atlas',
+  'tile-editor': 'tiles',
+  'geometry-editor': 'geometry',
+  'tileset-studio': 'atlas',
 };
 
 /**
- * Resolves the active tileset folder so Atlas / Tile Composer / 3D Blocks
- * always operate on the same coherent tileset context.
- * @param {{ activeTabId: string, activeMapData: any, zip: JSZip, getEntryFullPath: string }} options - Options object.
+ * Resolves the active tileset folder so the unified Tileset Studio
+ * always operates on the same coherent tileset context.
+ * @param {{ activeTabId: string, activeMapData: any, zip: JSZip, getEntryFullPath: Function }} options - Options object.
  * @returns {string}
  */
 export function resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEntryFullPath }) {
   if (typeof activeTabId === 'string') {
+    if (activeTabId.startsWith('tileset-studio::')) {
+      const dir = activeTabId.slice('tileset-studio::'.length).replace(/\/+$/, '');
+      return dir ? `${dir}/` : '';
+    }
     const tabMatch = activeTabId.match(/^(.+\/)?(tileset|tiles|geometry)\.json$/i);
     if (tabMatch) {
       const idx = activeTabId.lastIndexOf('/');
@@ -59,7 +65,8 @@ export function resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEn
 }
 
 /**
- * Opens tileset workspace tool.
+ * Opens the consolidated Tileset Studio tab for the active tileset folder
+ * (never spawning separate Atlas / Tile / Geometry tabs).
  * @param {{ toolId: string, activeTabId: string, activeMapData: any, zip: JSZip, [key: string]: any }} options - Options object.
  * @returns {Promise<void>}
  */
@@ -71,135 +78,66 @@ export async function openTilesetWorkspaceTool({
   findEntryByPath,
   getEntryFullPath,
   getData,
+  toDataUri,
   openFileRef,
   tabsRef,
   setActiveTabId,
-  buildTilesetSiblings,
-  handleOpenSiblingPath,
   openTab,
   bus,
-  toolCore,
   writeFile,
   refreshPackageView,
-  TileEditorTool,
-  GeometryEditor3D,
+  TilesetStudio,
   modals,
   toast,
   skipCreatePrompt = false,
 }) {
   const dir = resolveActiveTilesetDir({ activeTabId, activeMapData, zip, getEntryFullPath });
-  const fileName = TILESET_TOOL_FILE[toolId] || 'tileset.json';
-  const targetPath = `${dir}${fileName}`;
+  const cleanDir = dir.replace(/\/+$/, '');
+  const studioTabId = `tileset-studio::${cleanDir}`;
+  const targetSubTab = TILESET_TOOL_SUBTAB[toolId] || 'atlas';
 
   const existingTab = tabsRef.current.find(
-    t => t.id.toLowerCase() === targetPath.toLowerCase() || t.id === toolId
+    t => t.id.toLowerCase() === studioTabId.toLowerCase() || t.id === toolId
   );
   if (existingTab) {
     setActiveTabId(existingTab.id);
+    document.dispatchEvent(
+      new CustomEvent('px:tileset-studio-tab', { detail: { dirPath: cleanDir, tab: targetSubTab } })
+    );
     return;
   }
 
   if (zip) {
-    const exactEntry = findEntryByPath(targetPath);
-    if (exactEntry && openFileRef.current) {
-      openFileRef.current(exactEntry);
-      return;
-    }
+    const anchorEntry =
+      findEntryByPath(`${dir}tileset.json`) ||
+      findEntryByPath(`${dir}tiles.json`) ||
+      findEntryByPath(`${dir}geometry.json`) ||
+      getZipEntries(zip)
+        .filter(e => !e.directory)
+        .find(e => /(?:^|\/)tileset\.json$/i.test(getEntryFullPath(e) || e.name));
 
-    if (toolId === 'geometry-editor') {
-      let tilesetData = null;
-      try {
-        const tsEntry = findEntryByPath(`${dir}tileset.json`);
-        if (tsEntry && getData) {
-          tilesetData = JSON.parse((await getData(tsEntry, true)) || '{}');
-        }
-      } catch {
-        /* fallback to no tileset */
+    if (anchorEntry) {
+      if (TilesetStudio && getData) {
+        await openTilesetStudioEntry({
+          entry: anchorEntry,
+          initialTab: targetSubTab,
+          zip,
+          getData,
+          getEntryFullPath,
+          findEntryByPath,
+          toDataUri,
+          openTab,
+          bus,
+          writeFile,
+          refreshPackageView,
+          TilesetStudio,
+        });
+        return;
       }
-      const siblingLinks = buildTilesetSiblings(targetPath);
-      const defaultGeo = JSON.stringify(
-        {
-          block: {
-            vertices: [
-              [
-                [0, 0, 0],
-                [1, 0, 0],
-                [1, 1, 0],
-              ],
-            ],
-            surfaces: [
-              [
-                [0, 0],
-                [1, 0],
-                [1, 1],
-              ],
-            ],
-            type: 0,
-          },
-        },
-        null,
-        2
-      );
-      openTab(
-        targetPath,
-        fileName,
-        <GeometryEditor3D
-          key={targetPath}
-          documentPath={targetPath}
-          content={defaultGeo}
-          tilesetData={tilesetData}
-          siblingLinks={siblingLinks}
-          onOpenSibling={handleOpenSiblingPath}
-          onRegisterUndoHandler={handler => bus.registerUndoHandler(targetPath, handler)}
-          onSave={async obj => {
-            await writeFile(targetPath, JSON.stringify(obj, null, 2));
-            refreshPackageView();
-            reportSaveOk(targetPath, `Saved ${targetPath}`);
-          }}
-        />
-      );
-      return;
-    }
-
-    if (toolId === 'tile-editor') {
-      let textureList = [];
-      let tilesetData = null;
-      try {
-        const tsEntry = findEntryByPath(`${dir}tileset.json`);
-        if (tsEntry && getData) {
-          tilesetData = JSON.parse((await getData(tsEntry, true)) || '{}');
-          if (tilesetData.textures) textureList = Object.keys(tilesetData.textures);
-        }
-      } catch {
-        /* fallback to empty texture list */
+      if (openFileRef?.current) {
+        openFileRef.current(anchorEntry);
+        return;
       }
-      const siblingLinks = buildTilesetSiblings(targetPath);
-      openTab(
-        targetPath,
-        fileName,
-        <TileEditorTool
-          key={targetPath}
-          documentPath={targetPath}
-          core={toolCore}
-          text="{}"
-          initialProps={{
-            textureList,
-            tilesetData,
-            siblingLinks,
-            onOpenSibling: handleOpenSiblingPath,
-            onRegisterUndoHandler: handler => bus.registerUndoHandler(targetPath, handler),
-          }}
-        />
-      );
-      return;
-    }
-
-    const fallbackEntry = getZipEntries(zip)
-      .filter(e => !e.directory)
-      .find(e => /(?:^|\/)tileset\.json$/i.test(getEntryFullPath(e) || e.name));
-    if (fallbackEntry && openFileRef.current) {
-      openFileRef.current(fallbackEntry);
-      return;
     }
 
     if (!skipCreatePrompt) {

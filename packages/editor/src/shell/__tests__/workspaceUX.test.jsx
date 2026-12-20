@@ -125,4 +125,41 @@ describe('asset catalog links', () => {
       expect(item.referencedBy.every(link => link.path !== item.path)).toBe(true);
     }
   });
+
+  it('folds tiles.json and geometry.json into tileset.json as managed sidecars', () => {
+    const zip = {
+      children: [
+        {
+          name: 'tilesets',
+          directory: true,
+          children: [
+            {
+              name: 'village',
+              directory: true,
+              children: [
+                { name: 'tileset.json', directory: false },
+                { name: 'tiles.json', directory: false },
+                { name: 'geometry.json', directory: false },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const catalog = buildAssetCatalog(zip, null, vi.fn());
+
+    const ts = catalog.byPath.get('tilesets/village/tileset.json');
+    expect(ts).toBeTruthy();
+    expect(ts.hidden).toBe(false);
+    expect(ts.displayName).toBe('village');
+    expect(ts.managedBy.map(m => m.path).sort()).toEqual([
+      'tilesets/village/geometry.json',
+      'tilesets/village/tiles.json',
+    ]);
+    expect(catalog.byPath.get('tilesets/village/tiles.json').hidden).toBe(true);
+    expect(catalog.byPath.get('tilesets/village/geometry.json').hidden).toBe(true);
+
+    const tilesetItems = catalog.categories.find(c => c.key === 'tilesets').items;
+    expect(tilesetItems.map(item => item.path)).toEqual(['tilesets/village/tileset.json']);
+  });
 });

@@ -1,0 +1,556 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+.px-ts-studio {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--px-bg-base);
+  color: var(--px-text-primary);
+  font-family: var(--px-font-sans);
+}
+
+.px-ts-studio__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--px-bg-surface);
+  border-bottom: 1px solid var(--px-border-subtle);
+  flex-wrap: wrap;
+}
+
+.px-ts-studio__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.px-ts-studio__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.px-ts-studio__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--px-text-primary);
+}
+
+.px-ts-studio__subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: var(--px-text-secondary);
+}
+
+.px-ts-studio__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.px-ts-studio__status {
+  font-size: 11px;
+  color: var(--px-text-tertiary);
+}
+
+.px-ts-studio__status.is-dirty {
+  color: var(--px-warning-text);
+  font-weight: 600;
+}
+
+/* Visual Pipeline Stepper Bar */
+.px-ts-studio__tabbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  background: var(--px-bg-surface);
+  border-bottom: 1px solid var(--px-border-default);
+  flex-wrap: wrap;
+}
+
+.px-ts-pipeline-context {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--px-text-secondary);
+}
+
+.px-ts-pipeline-context strong {
+  color: var(--px-text-primary);
+  font-weight: 600;
+}
+
+.px-ts-studio__error {
+  margin: 8px 14px 0;
+  padding: 8px 12px;
+  border-radius: var(--px-radius-sm);
+  background: var(--px-error-quiet);
+  border: 1px solid var(--px-error);
+  color: var(--px-error-text);
+  font-size: 12px;
+}
+
+.px-ts-studio__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Task-proportioned pane layouts (each stage allocates space to its hero canvas) */
+.px-ts-pane {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 295px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.px-ts-pane--composer {
+  grid-template-columns: 210px minmax(340px, 1.15fr) minmax(300px, 1fr);
+}
+
+.px-ts-pane--atlas {
+  grid-template-columns: 205px minmax(0, 1.35fr) 280px;
+}
+
+.px-ts-pane--sandbox {
+  grid-template-columns: minmax(0, 1.55fr) 320px;
+}
+
+.px-ts-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--px-bg-surface);
+  border-right: 1px solid var(--px-border-subtle);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.px-ts-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.px-ts-stage--fill {
+  overflow: hidden;
+}
+
+.px-ts-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--px-bg-surface);
+  border-left: 1px solid var(--px-border-subtle);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.px-ts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--px-radius-md);
+  background: var(--px-bg-elevated);
+  border: 1px solid var(--px-border-subtle);
+}
+
+.px-ts-card__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--px-text-secondary);
+}
+
+.px-ts-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.px-ts-row--between {
+  justify-content: space-between;
+}
+
+.px-ts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.px-ts-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--px-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--px-text-primary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--px-duration-fast) var(--px-ease);
+}
+
+.px-ts-list-item:hover {
+  background: var(--px-bg-hover);
+}
+
+.px-ts-list-item.is-selected {
+  background: var(--px-brand-secondary-muted);
+  border-color: var(--px-brand-secondary);
+}
+
+.px-ts-list-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--px-text-tertiary);
+}
+
+/* Provenance & status pills */
+.px-ts-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-subtle);
+  color: var(--px-text-secondary);
+}
+
+.px-ts-pill--inherited {
+  background: var(--px-info-quiet);
+  border-color: var(--px-info);
+  color: var(--px-info-text);
+}
+
+.px-ts-pill--override {
+  background: var(--px-brand-warm-muted);
+  border-color: var(--px-brand-warm);
+  color: var(--px-warning-text);
+}
+
+.px-ts-pill--error {
+  background: var(--px-error-quiet);
+  border-color: var(--px-error);
+  color: var(--px-error-text);
+}
+
+.px-ts-pill--ok {
+  background: var(--px-success-quiet);
+  border-color: var(--px-success);
+  color: var(--px-success-text);
+}
+
+/* Interactive Graphical UV Editor */
+.px-ts-uv-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.px-ts-uv-canvas {
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+  border-radius: var(--px-radius-sm);
+  border: 1px solid var(--px-border-default);
+  cursor: grab;
+  image-rendering: pixelated;
+}
+
+.px-ts-uv-canvas:active {
+  cursor: grabbing;
+}
+
+/* Hero Preview Stage for Tile Composer & Geometry Bricks */
+.px-ts-hero-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  flex: 1;
+  min-height: 280px;
+  border-radius: var(--px-radius-md);
+  background: var(--px-bg-base);
+  border: 1px solid var(--px-border-default);
+  box-shadow: var(--px-shadow-sm);
+}
+
+.px-ts-material-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.px-ts-material-preview__swatches {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.px-ts-material-preview__swatch-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.px-ts-material-preview__swatch-box canvas {
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  image-rendering: pixelated;
+}
+
+.px-ts-hero-stage .geo-editor__preview-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.px-ts-hero-stage .geo-editor__canvas {
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  aspect-ratio: 460 / 300;
+  border-radius: var(--px-radius-sm);
+}
+
+/* Visual N/S/E/W Walkability Compass */
+.px-ts-compass {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 30px);
+  gap: 4px;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.px-ts-compass__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-surface);
+  color: var(--px-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.px-ts-compass__btn.is-active {
+  background: var(--px-success-quiet);
+  border-color: var(--px-success);
+  color: var(--px-success-text);
+}
+
+.px-ts-compass__center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--px-radius-xs);
+  background: var(--px-bg-base);
+  border: 1px dashed var(--px-border-default);
+  font-size: 10px;
+  color: var(--px-text-tertiary);
+}
+
+/* Atlas canvas & undistorted sandbox viewport */
+.px-ts-canvas-wrap {
+  position: relative;
+  overflow: auto;
+  flex: 1;
+  min-height: 300px;
+  padding: 12px;
+  border-radius: var(--px-radius-md);
+  background: var(--px-bg-base);
+  border: 1px solid var(--px-border-subtle);
+}
+
+.px-ts-atlas-canvas {
+  display: block;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+.px-ts-sandbox-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 340px;
+  width: 100%;
+  border-radius: var(--px-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--px-border-default);
+  background: var(--px-shadow-ink);
+  box-shadow: var(--px-shadow-sm);
+}
+
+.px-ts-sandbox-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+
+.px-ts-sandbox-canvas:active {
+  cursor: grabbing;
+}
+
+/* 5x5 Diorama Painter Grid */
+.px-ts-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.px-ts-mini-cell {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-surface);
+  color: var(--px-text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.px-ts-mini-cell:hover {
+  border-color: var(--px-brand-secondary);
+  background: var(--px-brand-secondary-muted);
+}
+
+.px-ts-mini-cell__z {
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+}
+
+/* Visual Swatch Strip */
+.px-ts-swatch-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.px-ts-chip-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-surface);
+  color: var(--px-text-primary);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.px-ts-chip-swatch.is-selected {
+  border-color: var(--px-brand-secondary);
+  background: var(--px-brand-secondary-muted);
+}
+
+.px-ts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--px-text-secondary);
+}
+
+.px-ts-layer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--px-radius-sm);
+  background: var(--px-bg-elevated);
+  border: 1px solid var(--px-border-default);
+}
+
+.px-ts-layer-card.is-isolated {
+  border-color: var(--px-brand-secondary);
+  box-shadow: var(--px-focus-ring);
+}
+
+.px-ts-issue-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--px-radius-sm);
+  background: var(--px-bg-surface);
+  border: 1px solid var(--px-border-subtle);
+  font-size: 12px;
+}
+
+.px-ts-empty {
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--px-text-tertiary);
+}
+
+@media (max-width: 1100px) {
+  .px-ts-pane,
+  .px-ts-pane--composer,
+  .px-ts-pane--atlas,
+  .px-ts-pane--sandbox {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .px-ts-inspector {
+    grid-column: 1 / -1;
+    border-left: none;
+    border-top: 1px solid var(--px-border-subtle);
+  }
+}

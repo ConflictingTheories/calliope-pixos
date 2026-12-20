@@ -193,12 +193,107 @@ export default class Tileset extends Loadable {
   };
 
   /**
-   * get poly for walk
+   * get poly for walk — returns explicit `walkPoly`, or synthesizes a smooth
+   * walkable height surface from `heightProfile` or upward-facing geometry triangles
+   * (so stairs, ramps, and slabs never let sprites clip through the middle).
    * @param {*} tileId
-   * @returns
+   * @returns {Array<Array<number[]>> | null}
    */
   getTileWalkPoly = tileId => {
-    return this.geometry?.[tileId]?.walkPoly ?? null;
+    const geom = this.geometry?.[tileId];
+    if (!geom) return null;
+    if (Array.isArray(geom.walkPoly) && geom.walkPoly.length > 0) {
+      return geom.walkPoly;
+    }
+
+    // Cache derived walkPoly on the geometry object to avoid per-frame recomputation
+    if (geom._derivedWalkPoly !== undefined) {
+      return geom._derivedWalkPoly;
+    }
+
+    // 1. Explicit heightProfile: { mode: 'constant' | 'linear' | 'ramp', minZ, maxZ, dir }
+    const hp = geom.heightProfile;
+    if (hp && typeof hp === 'object') {
+      const z0 = Number.isFinite(hp.minZ) ? hp.minZ : 0;
+      const z1 = Number.isFinite(hp.maxZ) ? hp.maxZ : z0;
+      if (hp.mode === 'constant') {
+        geom._derivedWalkPoly = [
+          [
+            [0, 0, z0],
+            [1, 0, z0],
+            [1, 1, z0],
+          ],
+          [
+            [0, 0, z0],
+            [1, 1, z0],
+            [0, 1, z0],
+          ],
+        ];
+        return geom._derivedWalkPoly;
+      }
+      if (hp.mode === 'linear' || hp.mode === 'ramp') {
+        const dir = String(hp.dir || 'N').toUpperCase();
+        // PixoSpritz grid convention: y=0 is North (j-1), y=1 is South (j+1),
+        // x=0 is West (i-1), x=1 is East (i+1).
+        const zNW = dir === 'N' || dir === 'W' ? z1 : z0; // (0, 0)
+        const zNE = dir === 'N' || dir === 'E' ? z1 : z0; // (1, 0)
+        const zSE = dir === 'S' || dir === 'E' ? z1 : z0; // (1, 1)
+        const zSW = dir === 'S' || dir === 'W' ? z1 : z0; // (0, 1)
+        geom._derivedWalkPoly = [
+          [
+            [0, 0, zNW],
+            [1, 0, zNE],
+            [1, 1, zSE],
+          ],
+          [
+            [0, 0, zNW],
+            [1, 1, zSE],
+            [0, 1, zSW],
+          ],
+        ];
+        return geom._derivedWalkPoly;
+      }
+    }
+
+    // 2. Auto-derive walkable surface from upward-facing triangles of walkable geometry
+    if (Array.isArray(geom.vertices) && geom.vertices.length > 0 && (geom.type ?? 0) !== 0) {
+      const upward = [];
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (const tri of geom.vertices) {
+        if (!Array.isArray(tri) || tri.length < 3) continue;
+        const [a, b, c] = tri;
+        const ux = b[0] - a[0],
+          uy = b[1] - a[1],
+          uz = b[2] - a[2];
+        const vx = c[0] - a[0],
+          vy = c[1] - a[1],
+          vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy;
+        const ny = uz * vx - ux * vz;
+        const nz = ux * vy - uy * vx;
+        const len = Math.hypot(nx, ny, nz);
+        if (len > 1e-6 && Math.abs(nz) / len >= 0.35) {
+          const avgZ = ((Number(a[2]) || 0) + (Number(b[2]) || 0) + (Number(c[2]) || 0)) / 3;
+          // Ignore overhead lintels/canopies (e.g. arches at z > 1.05) when auto-deriving walk height
+          if (avgZ > 1.05) continue;
+          upward.push(tri);
+          for (let k = 0; k < 3; k++) {
+            const z = Number(tri[k][2]) || 0;
+            if (z < minZ) minZ = z;
+            if (z > maxZ) maxZ = z;
+          }
+        }
+      }
+      // Only cache non-flat or elevated surfaces (flat z=0 needs no walkPoly)
+      if (upward.length > 0 && (maxZ > 0.001 || minZ < -0.001)) {
+        geom._derivedWalkPoly = upward;
+        return geom._derivedWalkPoly;
+      }
+    }
+
+    geom._derivedWalkPoly = null;
+    return null;
   };
 
   /**

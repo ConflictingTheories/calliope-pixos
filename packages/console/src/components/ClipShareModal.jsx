@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '@pixospritz/ui';
 import { buildEmbedSnippet } from '../manifestUrl.js';
 
@@ -30,7 +35,7 @@ function drawCroppedFrame(srcCanvas, targetCanvas) {
   const scale = Math.max(targetCanvas.width / sw, targetCanvas.height / sh);
   const dw = sw * scale;
   const dh = sh * scale;
-  ctx.fillStyle = '#0a0a12';
+  ctx.fillStyle = '#0c101c';
   ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
   ctx.drawImage(
     srcCanvas,
@@ -45,8 +50,18 @@ function drawCroppedFrame(srcCanvas, targetCanvas) {
   );
 }
 
+function formatTimer(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `00:${String(s).padStart(2, '0')}`;
+}
+
 /**
- * Unified 2.5HD Clip Capture, Embed & Remix loop modal for Console PlayingView.
+ * Non-blocking 2.5HD Clip Capture, Embed & Remix loop for Console PlayingView.
+ *
+ * When recording starts, the modal automatically dismisses and hands focus back
+ * to the game canvas while a compact floating REC HUD pill tracks elapsed time
+ * (`● REC 00:05 · Stop & Review`). Stopping recording automatically re-opens
+ * the modal with an inline clip preview, download, embed snippet, and Studio remix.
  */
 export default function ClipShareModal({
   open,
@@ -56,6 +71,8 @@ export default function ClipShareModal({
   remixUrl,
   engineRef,
   onClose,
+  onRecordingStart,
+  onRecordingComplete,
 }) {
   const [aspect, setAspect] = useState('16:9');
   const [recording, setRecording] = useState(false);
@@ -84,6 +101,41 @@ export default function ClipShareModal({
       if (clipUrl) URL.revokeObjectURL(clipUrl);
     };
   }, [clipUrl]);
+
+  const stopRecording = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    }
+    setRecording(false);
+  }, []);
+
+  // Render non-blocking floating REC pill while actively capturing gameplay
+  if (recording) {
+    return (
+      <div className="clip-rec-hud" role="status" aria-live="polite">
+        <span className="clip-rec-hud__dot" aria-hidden="true" />
+        <span className="clip-rec-hud__time">
+          REC {formatTimer(elapsedSec)} / 00:30 · {aspect}
+        </span>
+        <Button
+          variant="danger"
+          size="small"
+          className="launcher-button compact"
+          onClick={stopRecording}
+        >
+          Stop &amp; Review
+        </Button>
+      </div>
+    );
+  }
 
   if (!open) return null;
 
@@ -137,21 +189,6 @@ export default function ClipShareModal({
     setStatusNote(`Saved ${spec.label} 2.5HD PNG snapshot.`);
   };
 
-  const stopRecording = () => {
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop();
-    }
-    setRecording(false);
-  };
-
   const startRecording = () => {
     const src = getSourceCanvas();
     if (!src || typeof MediaRecorder === 'undefined') {
@@ -185,6 +222,7 @@ export default function ClipShareModal({
       const nextUrl = URL.createObjectURL(blob);
       setClipUrl(nextUrl);
       setStatusNote(`2.5HD clip ready (${spec.label}).`);
+      onRecordingComplete?.();
     };
 
     const pump = () => {
@@ -198,6 +236,8 @@ export default function ClipShareModal({
     setElapsedSec(0);
     setRecording(true);
     setStatusNote(`Recording ${spec.label} 2.5HD clip…`);
+    // Hand control immediately back to the live game while the floating REC pill runs
+    onRecordingStart?.();
     timerRef.current = setInterval(() => {
       setElapsedSec(s => {
         if (s >= 29) {
@@ -210,23 +250,19 @@ export default function ClipShareModal({
   };
 
   return (
-    <Modal
-      title={`Share & Remix “${safeTitle}”`}
-      onClose={() => {
-        if (recording) stopRecording();
-        onClose();
-      }}
-      modalClassName="hub-modal"
-    >
+    <Modal title={`Share & Remix “${safeTitle}”`} onClose={onClose} modalClassName="hub-modal">
       <div className="clip-share-section">
         <strong className="clip-share-heading">1. Capture 2.5HD Clip or Snapshot</strong>
+        <p className="hub-modal-copy">
+          Recording minimizes this dialog so you can play freely; click{' '}
+          <strong>Stop &amp; Review</strong> when finished.
+        </p>
         <div className="hub-genre-pills" role="group" aria-label="Clip aspect ratio">
           {ASPECT_OPTIONS.map(opt => (
             <button
               key={opt.id}
               type="button"
               className={`hub-pill${aspect === opt.id ? ' is-active' : ''}`}
-              disabled={recording}
               onClick={() => setAspect(opt.id)}
             >
               {opt.label}
@@ -235,12 +271,12 @@ export default function ClipShareModal({
         </div>
         <div className="clip-share-actions">
           <Button
-            variant={recording ? 'danger' : 'primary'}
+            variant="primary"
             size="small"
             className="launcher-button compact"
-            onClick={recording ? stopRecording : startRecording}
+            onClick={startRecording}
           >
-            {recording ? `Stop Clip (${elapsedSec}s / 30s)` : 'Record 2.5HD Clip'}
+            {clipUrl ? 'Record New Clip' : 'Record 2.5HD Clip'}
           </Button>
           <Button
             variant="secondary"
@@ -260,6 +296,17 @@ export default function ClipShareModal({
             </a>
           )}
         </div>
+        {clipUrl && (
+          <video
+            className="clip-share-preview-video"
+            src={clipUrl}
+            controls
+            autoPlay
+            loop
+            muted
+            playsInline
+          />
+        )}
         {statusNote && (
           <p className="hub-modal-copy" role="status" aria-live="polite">
             {statusNote}
