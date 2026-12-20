@@ -1,11 +1,15 @@
-import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { User } from 'lucide-react';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import {
   evaluateCutsceneStateAt,
+  parseWaypointTokens,
   projectMapCoordsToStage,
   reduceCameraCommand,
+  sampleMovementPath,
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
+import { resolveAtmosphereConfig } from 'pixospritz-core/engine/core/scene/atmospherePresets.js';
+import { parseVec } from 'pixospritz-core/engine/core/cutscene/handlers/cameraAtmosphereHandlers.js';
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import {
@@ -16,8 +20,8 @@ import {
 import {
   UnifiedWebGLRenderer,
   buildViewportCameraMatrices,
-  createInstancedVAO,
 } from 'pixospritz-core/engine/core/render/UnifiedWebGLRenderer.js';
+import { loadViewportAtlasTexture } from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
 import './CutscenePlayer.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 import {
@@ -26,14 +30,45 @@ import {
   generateBackdropPlaceholder,
 } from './cutscenePreviewHelpers.js';
 import CutsceneHudOverlay from './CutsceneHudOverlay.jsx';
+import CutsceneStageOverlay from './CutsceneStageOverlay.jsx';
 
 /**
- * React CutscenePlayer component backed by the canonical core-js `PxcPlayer`
- * and pure `PxcEvaluator`. Renders an overflow-clipped camera-transformed scene
- * viewport using the live 2.5HD WebGL pipeline (shared with Studio Editor),
- * supports deterministic scrubbing across all directives, concurrent canvas particle
- * VFX, and deterministic frame-by-frame WebCodecs MP4 export (H.264/AAC).
- * Eliminates html2canvas dependency — visual fidelity matches the Studio viewport.
+ * Compute CSS visual filter & overlay metadata from live post-processing state
+ * so `@bloom`, `@focal`, `@atmosphere`, and `@effect` visibly render in both
+ * live 2.5HD diorama mode and illustration backdrop mode.
+ */
+function buildStagePostFxStyle(atmosphere, postProcessing) {
+  const filters = [];
+  const effects = postProcessing?.effects || {};
+  if (postProcessing?.bloom?.enabled) {
+    const intensity = Math.min(1.5, Number(postProcessing.bloom.intensity ?? 0.8));
+    filters.push(`brightness(${(1 + intensity * 0.14).toFixed(2)})`);
+    filters.push(`contrast(${(1 + intensity * 0.08).toFixed(2)})`);
+    filters.push(`saturate(${(1 + intensity * 0.12).toFixed(2)})`);
+  }
+  if (effects.sepia) filters.push(`sepia(${Number(effects.sepia.intensity ?? 0.75)})`);
+  if (effects.noir || effects.grayscale) {
+    filters.push(`grayscale(${Number((effects.noir || effects.grayscale).intensity ?? 0.9)})`);
+  }
+  if (effects.blur) {
+    filters.push(`blur(${Number(effects.blur.radius ?? effects.blur.amount ?? 2.5)}px)`);
+  }
+  if (atmosphere?.preset === 'dusk' || atmosphere?.preset === 'sunset') {
+    filters.push('sepia(0.16) saturate(1.15)');
+  } else if (atmosphere?.preset === 'night' || atmosphere?.preset === 'void') {
+    filters.push('brightness(0.84) contrast(1.08)');
+  } else if (atmosphere?.preset === 'dawn') {
+    filters.push('brightness(1.05) saturate(1.08)');
+  }
+  return filters.length > 0 ? { filter: filters.join(' ') } : undefined;
+}
+
+/**
+ * React CutscenePlayer component backed by the canonical core-js `PxcPlayer`,
+ * pure `PxcEvaluator`, and `UnifiedWebGLRenderer` (with full tileset atlas,
+ * 3D block geometry, dynamic lights, atmosphere, and post-FX parity).
+ * Includes interactive Director controls for actor placement, spline movement
+ * paths, and camera rails, plus true multi-layer composite video export.
  */
 const CutscenePlayer = forwardRef(
   (
@@ -48,12 +83,9 @@ const CutscenePlayer = forwardRef(
       onExportProgress,
       liveMapData = null,
       liveMapName = null,
-      // Optional host-declared viewport (in map cells) used to project actor
-      // coordinates; falls back to the in-script sprite extents.
       stageDimensions = null,
-      // Bump this when project assets are edited/replaced so cached resolved
-      // URLs (and placeholder fallbacks) are dropped.
       documentAssetRevision = 0,
+      onInsertDirective = null,
     },
     ref
   ) => {
@@ -61,6 +93,7 @@ const CutscenePlayer = forwardRef(
     const [portraitSrc, setPortraitSrc] = useState(null);
     const [cutinSrc, setCutinSrc] = useState(null);
     const [backdropSrc, setBackdropSrc] = useState(null);
+    const [backdropOptions, setBackdropOptions] = useState(null);
     const [speaker, setSpeaker] = useState('—');
     const [dialogueText, setDialogueText] = useState('(press Play)');
     const [playing, setPlaying] = useState(false);
@@ -69,19 +102,42 @@ const CutscenePlayer = forwardRef(
     const [currentExpression, setCurrentExpression] = useState(null);
     const [sceneMode, setSceneMode] = useState('backdrop');
     const [liveActors, setLiveActors] = useState({});
+    const [actorSprites, setActorSprites] = useState({});
+    const [actorPaths, setActorPaths] = useState({});
+    const [cameraRail, setCameraRail] = useState(null);
     const [liveBubbles, setLiveBubbles] = useState({});
     const [scrubIndex, setScrubIndex] = useState(-1);
     const [pendingChoice, setPendingChoice] = useState(null);
     const [zoneBanner, setZoneBanner] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
-    const [baseCamera, setBaseCamera] = useState({ x: 0, y: 0, scale: 1, rotate: 0 });
+    const [baseCamera, setBaseCamera] = useState({
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotate: 0,
+      focusX: null,
+      focusY: null,
+      pitch: null,
+      distance: null,
+    });
     const [shakeOffset, setShakeOffset] = useState({ x: 0, y: 0, rotate: 0 });
+    const [liveAtmosphere, setLiveAtmosphere] = useState(null);
+    const [livePostProcessing, setLivePostProcessing] = useState({
+      bloom: null,
+      focal: null,
+      effects: {},
+    });
+    const [liveLights, setLiveLights] = useState([]);
+    const [screenFlash, setScreenFlash] = useState(null);
+    const [transitionOverlay, setTransitionOverlay] = useState(null);
     const [activeVfxList, setActiveVfxList] = useState([]);
     const [damagePopups, setDamagePopups] = useState([]);
 
     const playerRef = useRef(null);
     const stopFlag = useRef(false);
     const resourceCache = useRef({});
+    const imageObjCacheRef = useRef(new Map());
+    const charSpriteMapRef = useRef({});
     const stageRef = useRef(null);
     const webglStageCanvasRef = useRef(null);
     const webglRendererRef = useRef(null);
@@ -94,6 +150,23 @@ const CutscenePlayer = forwardRef(
     const nextIdRef = useRef(1);
     const previewFlagsRef = useRef(new Map());
     const previewAudioRef = useRef({ bgm: null, bgmAudio: null, sfxAudios: new Set() });
+
+    // Live refs for zero-DOM-scraping composite video export
+    const exportStateRef = useRef({});
+    exportStateRef.current = {
+      backdropSrc,
+      portraitSrc,
+      portraitVisible,
+      cutinSrc,
+      cutinVisible,
+      speaker,
+      dialogueText,
+      sceneMode,
+      liveActors,
+      actorSprites,
+      screenFlash,
+      transitionOverlay,
+    };
 
     const mapWidth = liveMapData?.cells?.[0]?.length || 20;
     const mapHeight = liveMapData?.cells?.length || 16;
@@ -109,6 +182,7 @@ const CutscenePlayer = forwardRef(
         }
       });
       resourceCache.current = {};
+      imageObjCacheRef.current.clear();
     };
 
     const scheduleTimer = (fn, ms) => {
@@ -143,6 +217,8 @@ const CutscenePlayer = forwardRef(
         shakeIntervalRef.current = null;
       }
       setShakeOffset({ x: 0, y: 0, rotate: 0 });
+      setScreenFlash(null);
+      setTransitionOverlay(null);
       for (const timerId of pendingTimersRef.current) {
         clearTimeout(timerId);
       }
@@ -170,8 +246,6 @@ const CutscenePlayer = forwardRef(
       }
     };
 
-    // Invalidate resource cache whenever documentPath, assetLoader, the asset
-    // revision, or the stage viewport changes.
     useEffect(() => {
       clearResourceCache();
     }, [documentPath, assetLoader, documentAssetRevision, stageDimensions]);
@@ -195,7 +269,8 @@ const CutscenePlayer = forwardRef(
       };
     }, []);
 
-    // Initialize live 2.5HD WebGL2 stage canvas via UnifiedWebGLRenderer in live map mode.
+    // Initialize canonical 2.5HD WebGL2 stage via UnifiedWebGLRenderer (preserving
+    // UnifiedViewportRenderer's static terrain mesh, tileset atlas, heights, lights & shadows).
     useEffect(() => {
       const canvas = webglStageCanvasRef.current;
       if (!canvas || sceneMode !== 'live' || backdropSrc || !(liveMapData?.cells?.length > 0)) {
@@ -208,72 +283,76 @@ const CutscenePlayer = forwardRef(
         depth: true,
         preserveDrawingBuffer: true,
       });
+      let cancelAtlas = null;
+      let disposed = false;
+
       if (ok) {
-        const cells = liveMapData.cells || [];
-        const heights = liveMapData.heights || [];
-        const verts = [];
-        for (let r = 0; r < cells.length; r += 1) {
-          const row = cells[r] || [];
-          for (let c = 0; c < row.length; c += 1) {
-            const cell = row[c];
-            if (!cell || cell === 'EMPTY') continue;
-            const z = Number(heights?.[r]?.[c]) || 0;
-            verts.push(
-              c,
-              r,
-              z,
-              c + 1,
-              r,
-              z,
-              c + 1,
-              r + 1,
-              z,
-              c,
-              r,
-              z,
-              c + 1,
-              r + 1,
-              z,
-              c,
-              r + 1,
-              z
-            );
-          }
-        }
-        if (verts.length > 0 && renderer.gl && renderer.state.program) {
-          renderer.state.staticMesh = createInstancedVAO(
-            renderer.gl,
-            renderer.state.program,
-            new Float32Array(verts),
-            verts.length / 3
-          );
-        }
         webglRendererRef.current = renderer;
+        const rawAtlas =
+          liveMapData?.textureAtlas ||
+          liveMapData?.tileset?.src ||
+          liveMapData?.tileset?.image ||
+          null;
+        if (rawAtlas) {
+          (async () => {
+            let atlasUrl = rawAtlas;
+            if (
+              typeof rawAtlas === 'string' &&
+              !/^(?:https?:|blob:|data:)/i.test(rawAtlas) &&
+              typeof assetLoader === 'function'
+            ) {
+              try {
+                const loaded = await assetLoader(rawAtlas);
+                if (loaded) atlasUrl = loaded;
+              } catch {
+                /* keep rawAtlas */
+              }
+            }
+            if (disposed || !webglRendererRef.current) return;
+            cancelAtlas = loadViewportAtlasTexture(renderer.state, atlasUrl, () => {
+              renderWebGLStageRef.current?.();
+            });
+          })();
+        }
       } else {
         renderer.dispose();
       }
       return () => {
+        disposed = true;
+        cancelAtlas?.();
         renderWebGLStageRef.current = null;
         renderer.dispose();
         if (webglRendererRef.current === renderer) {
           webglRendererRef.current = null;
         }
       };
-    }, [sceneMode, backdropSrc, liveMapData]);
+    }, [sceneMode, backdropSrc, liveMapData, assetLoader]);
 
-    // Render live 2.5HD WebGL2 frame whenever camera, shake, or map state updates.
+    // Render live 2.5HD WebGL2 frame whenever camera, shake, atmosphere, post-FX, or lights change.
     useEffect(() => {
       const renderStage = () => {
         const renderer = webglRendererRef.current;
         const canvas = webglStageCanvasRef.current;
         if (!renderer?.gl || !canvas || !(liveMapData?.cells?.length > 0)) return;
         const gl = renderer.gl;
+        const centerX = Number.isFinite(baseCamera.focusX)
+          ? baseCamera.focusX - shakeOffset.x * 0.04
+          : mapWidth / 2 - (baseCamera.x + shakeOffset.x) * 0.04;
+        const centerY = Number.isFinite(baseCamera.focusY)
+          ? baseCamera.focusY - shakeOffset.y * 0.04
+          : mapHeight / 2 - (baseCamera.y + shakeOffset.y) * 0.04;
+        const distance = Number.isFinite(baseCamera.distance)
+          ? Math.max(4, baseCamera.distance)
+          : Math.max(4, 18 / Math.max(0.25, baseCamera.scale || 1));
+        const pitchRad = Number.isFinite(baseCamera.pitch)
+          ? Math.max(0.25, Math.min(1.4, (baseCamera.pitch * Math.PI) / 180))
+          : 0.72;
         const cam = {
-          centerX: mapWidth / 2 - (baseCamera.x + shakeOffset.x) * 0.04,
-          centerY: mapHeight / 2 - (baseCamera.y + shakeOffset.y) * 0.04,
+          centerX,
+          centerY,
           centerZ: 0,
-          distance: Math.max(4, 18 / Math.max(0.25, baseCamera.scale || 1)),
-          angleX: 0.72,
+          distance,
+          angleX: pitchRad,
           angleY: ((baseCamera.rotate + shakeOffset.rotate) * Math.PI) / 180,
           fov: 45,
         };
@@ -285,24 +364,76 @@ const CutscenePlayer = forwardRef(
         );
         gl.clearColor(0.05, 0.07, 0.14, 1.0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        const mergedLights = [...(liveMapData.lights || []), ...(liveLights || [])];
+        const mergedAtmosphere =
+          liveAtmosphere || liveMapData.atmosphere
+            ? { ...(liveMapData.atmosphere || {}), ...(liveAtmosphere || {}) }
+            : null;
+
         renderer.renderFrame(projectionMatrix, viewMatrix, cam, {
           cells: liveMapData.cells,
-          lights: liveMapData.lights || [],
+          heights: liveMapData.heights || [],
+          attributes: liveMapData.attributes || [],
+          tiles: liveMapData.tiles || {},
+          geometry: liveMapData.geometry || {},
+          tileset: liveMapData.tileset || null,
+          lights: mergedLights,
           objects: liveMapData.objects || [],
-          atmosphere: liveMapData.atmosphere || null,
+          atmosphere: mergedAtmosphere,
+          postProcessing: livePostProcessing,
+          lightsEnabled: true,
+          shadowsEnabled: true,
+          texturesEnabled: true,
+          atmosphereEnabled: true,
           viewMode: '3D',
           cameraPos,
         });
       };
       renderWebGLStageRef.current = renderStage;
       renderStage();
-    }, [sceneMode, backdropSrc, liveMapData, mapWidth, mapHeight, baseCamera, shakeOffset]);
+    }, [
+      sceneMode,
+      backdropSrc,
+      liveMapData,
+      mapWidth,
+      mapHeight,
+      baseCamera,
+      shakeOffset,
+      liveAtmosphere,
+      livePostProcessing,
+      liveLights,
+    ]);
+
+    // Resolve real sprite artwork for actors on stage so live preview renders crisp
+    // pixel-art characters instead of bare text badges whenever assets exist.
+    useEffect(() => {
+      const actorIds = Object.keys(liveActors || {});
+      if (actorIds.length === 0) return undefined;
+      let cancelled = false;
+      (async () => {
+        for (const id of actorIds) {
+          if (actorSprites[id] !== undefined) continue;
+          const charRef = charSpriteMapRef.current[id.toUpperCase()];
+          const mapSpr = (liveMapData?.sprites || []).find(
+            s => s?.id === id || s?.name === id || s?.type === id
+          );
+          const candidate =
+            charRef?.sprite || charRef?.portrait || mapSpr?.src || mapSpr?.type || `sprites/${id}`;
+          const resolved = await resolveEditorAsset(candidate, false, { allowPlaceholder: false });
+          if (!cancelled) {
+            setActorSprites(prev =>
+              prev[id] !== undefined ? prev : { ...prev, [id]: resolved || null }
+            );
+          }
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [liveActors, liveMapData, actorSprites]);
 
     // Canvas particle renderer for concurrent preview VFX instances.
-    // Backed by the shared `PixelVfxLibrary`, so what a cutscene previews is
-    // exactly what the runtime renders — including custom `.vfx.json` presets
-    // registered through the same library, real (x, y) coordinates, and
-    // overlapping effects.
     useEffect(() => {
       const canvas = vfxCanvasRef.current;
       if (!canvas) return undefined;
@@ -315,8 +446,6 @@ const CutscenePlayer = forwardRef(
       }
 
       let rafId = null;
-      // Each instance owns a live library effect and an offscreen canvas so concurrent
-      // effects composite instead of overwriting via putImageData.
       const instances = activeVfxList.map(fx => ({
         ...fx,
         effect: null,
@@ -343,7 +472,6 @@ const CutscenePlayer = forwardRef(
           const progress = Math.min(1, elapsed / Math.max(200, fx.duration || 800));
           const palette = getVfxPalette(fx.preset);
 
-          // Real engine effect when the preset exists in PixelVfxLibrary.
           if (hasPixelVfx(fx.preset)) {
             if (!fx.effect || fx.frame?.w !== w || fx.frame?.h !== h) {
               fx.effect = createPixelVfx(fx.preset, {
@@ -375,7 +503,6 @@ const CutscenePlayer = forwardRef(
             continue;
           }
 
-          // Fallback for presets the library does not know: particle burst.
           const count = fx.count || 20;
           ctx.save();
           ctx.globalAlpha = Math.max(0, (1 - progress) * 0.75);
@@ -418,18 +545,45 @@ const CutscenePlayer = forwardRef(
       if (scriptText !== undefined && scriptText !== null) {
         const parsed = parsePxcScript(scriptText || '');
         setEvents(parsed);
+        const charMap = {};
+        for (const ev of parsed) {
+          if (ev.type === 'char' && ev.name) {
+            charMap[ev.name.toUpperCase()] = { sprite: ev.sprite, portrait: ev.portrait };
+          }
+        }
+        charSpriteMapRef.current = charMap;
+
         if (scrubIndex >= 0 && parsed.length > 0) {
           const clamped = Math.min(scrubIndex, parsed.length - 1);
           const evaluated = evaluateCutsceneStateAt(parsed, clamped, { mapWidth, mapHeight });
           setSceneMode(evaluated.mode);
           setLiveActors(evaluated.actors);
+          setActorPaths(evaluated.actorPaths || {});
+          setCameraRail(evaluated.cameraRail || null);
           setLiveBubbles(evaluated.bubbles);
           setBaseCamera(evaluated.camera);
+          setLiveAtmosphere(evaluated.atmosphere || null);
+          setLivePostProcessing(
+            evaluated.postProcessing || { bloom: null, focal: null, effects: {} }
+          );
+          setLiveLights(evaluated.lights || []);
           setSpeaker(evaluated.speaker);
           setDialogueText(evaluated.dialogueText);
         } else {
           const initialMode = parsed.find(e => e.type === 'mode')?.mode || 'backdrop';
           resetDisplay(initialMode);
+          // Populate initial paths/rails from the full script so Director gizmos show them immediately
+          if (parsed.length > 0) {
+            const fullEval = evaluateCutsceneStateAt(parsed, parsed.length - 1, {
+              mapWidth,
+              mapHeight,
+            });
+            setActorPaths(fullEval.actorPaths || {});
+            setCameraRail(fullEval.cameraRail || null);
+            if (initialMode === 'live') {
+              setLiveActors(fullEval.actors || {});
+            }
+          }
         }
       }
     }, [scriptText]);
@@ -455,12 +609,9 @@ const CutscenePlayer = forwardRef(
       },
     }));
 
-    /**
-     * Resets display.
-     * @param {string} [initialMode] - Initial mode.
-     */
     function resetDisplay(initialMode = 'backdrop') {
       setBackdropSrc(null);
+      setBackdropOptions(null);
       setPortraitSrc(null);
       setCutinSrc(null);
       setSpeaker('—');
@@ -474,15 +625,26 @@ const CutscenePlayer = forwardRef(
       setScrubIndex(-1);
       setPendingChoice(null);
       setZoneBanner(null);
-      setBaseCamera({ x: 0, y: 0, scale: 1, rotate: 0 });
+      setBaseCamera({
+        x: 0,
+        y: 0,
+        scale: 1,
+        rotate: 0,
+        focusX: null,
+        focusY: null,
+        pitch: null,
+        distance: null,
+      });
       setShakeOffset({ x: 0, y: 0, rotate: 0 });
+      setLiveAtmosphere(null);
+      setLivePostProcessing({ bloom: null, focal: null, effects: {} });
+      setLiveLights([]);
+      setScreenFlash(null);
+      setTransitionOverlay(null);
       setActiveVfxList([]);
       setDamagePopups([]);
     }
 
-    /**
-     * @param {{ preset: any, x: number, y: number, z: number, [key: string]: any }} options - Options object.
-     */
     function spawnPreviewVfx({ preset, x, y, z, duration = 750, count = 20, args = {} }) {
       const id = nextIdRef.current++;
       const projected =
@@ -507,10 +669,6 @@ const CutscenePlayer = forwardRef(
       }, duration);
     }
 
-    /**
-     * Scrub deterministically to any event index across all PxcPlayer directives
-     * @param {*} targetIdx - Target idx.
-     */
     function scrubToEvent(targetIdx) {
       if (!events.length) return;
       internalStop();
@@ -520,13 +678,19 @@ const CutscenePlayer = forwardRef(
       const evaluated = evaluateCutsceneStateAt(events, clamped, { mapWidth, mapHeight });
       setSceneMode(evaluated.mode);
       setLiveActors(evaluated.actors);
+      setActorPaths(evaluated.actorPaths || {});
+      setCameraRail(evaluated.cameraRail || null);
       setLiveBubbles(evaluated.bubbles);
       setBaseCamera(evaluated.camera);
       setShakeOffset({ x: 0, y: 0, rotate: 0 });
+      setLiveAtmosphere(evaluated.atmosphere || null);
+      setLivePostProcessing(evaluated.postProcessing || { bloom: null, focal: null, effects: {} });
+      setLiveLights(evaluated.lights || []);
       setCurrentExpression(evaluated.expression);
       setSpeaker(evaluated.speaker);
       setDialogueText(evaluated.dialogueText);
       setZoneBanner(evaluated.banner);
+      setBackdropOptions(evaluated.backdropOptions || null);
 
       if (evaluated.choice?.options?.length) {
         setPendingChoice({
@@ -582,27 +746,23 @@ const CutscenePlayer = forwardRef(
       }
     }
 
-    /**
-     * Resolve an asset URL through the editor ZIP assetLoader with sprite JSON & placeholder fallback.
-     * @param {string} path - Path.
-     * @param {boolean} [isBackdrop] - Is backdrop.
-     * @returns {Promise<null>}
-     */
-    async function resolveEditorAsset(path, isBackdrop = false) {
+    async function resolveEditorAsset(path, isBackdrop = false, { allowPlaceholder = true } = {}) {
       if (!path) return null;
-      if (resourceCache.current[path]) return resourceCache.current[path];
+      const cacheKey = `${allowPlaceholder ? 'p:' : 'r:'}${path}`;
+      if (resourceCache.current[cacheKey]) return resourceCache.current[cacheKey];
 
       if (path.startsWith('data:') && !path.startsWith('data:image/')) {
+        if (!allowPlaceholder) return null;
         const name = path.replace('data:', '');
         const placeholder = isBackdrop
           ? generateBackdropPlaceholder(name)
           : generatePlaceholder(name);
-        resourceCache.current[path] = placeholder;
+        resourceCache.current[cacheKey] = placeholder;
         return placeholder;
       }
 
       if (/^(?:https?:|blob:|data:image\/)/i.test(path)) {
-        resourceCache.current[path] = path;
+        resourceCache.current[cacheKey] = path;
         return path;
       }
 
@@ -615,7 +775,6 @@ const CutscenePlayer = forwardRef(
         }
       };
 
-      // If sprite points to a JSON sprite descriptor, resolve its portraitSrc or src
       if (!isBackdrop && path.endsWith('.json')) {
         const jsonUrl = await tryLoad(path);
         if (jsonUrl) {
@@ -627,22 +786,21 @@ const CutscenePlayer = forwardRef(
               const resolvedPath = path.replace(/[^/]+$/, rel);
               const imgUrl = await tryLoad(resolvedPath);
               if (imgUrl) {
-                resourceCache.current[path] = imgUrl;
+                resourceCache.current[cacheKey] = imgUrl;
                 return imgUrl;
               }
             }
           } catch {
-            // Fall through to placeholder
+            // Fall through
           }
         }
       } else {
         const directUrl = await tryLoad(path);
         if (directUrl) {
-          resourceCache.current[path] = directUrl;
+          resourceCache.current[cacheKey] = directUrl;
           return directUrl;
         }
 
-        // Probe common portrait/sprite extensions when path has no extension
         if (!isBackdrop && !/\.[a-z0-9]{2,5}$/i.test(path)) {
           const isPortraitRef = path.includes('portrait');
           const candidates = isPortraitRef
@@ -659,7 +817,7 @@ const CutscenePlayer = forwardRef(
                 if (rel) {
                   const imgUrl = await tryLoad(candidate.replace(/[^/]+$/, rel));
                   if (imgUrl) {
-                    resourceCache.current[path] = imgUrl;
+                    resourceCache.current[cacheKey] = imgUrl;
                     return imgUrl;
                   }
                 }
@@ -667,26 +825,22 @@ const CutscenePlayer = forwardRef(
                 continue;
               }
             } else {
-              resourceCache.current[path] = url;
+              resourceCache.current[cacheKey] = url;
               return url;
             }
           }
         }
       }
 
+      if (!allowPlaceholder) return null;
       const name = path.split('/').pop() || (isBackdrop ? 'BACKDROP' : 'SPRITE');
       const placeholder = isBackdrop
         ? generateBackdropPlaceholder(name)
         : generatePlaceholder(name);
-      resourceCache.current[path] = placeholder;
+      resourceCache.current[cacheKey] = placeholder;
       return placeholder;
     }
 
-    /**
-     * Shows choice prompt.
-     * @param {Object} options - Options.
-     * @returns {Promise}
-     */
     function showChoicePrompt(options) {
       if (!Array.isArray(options) || options.length === 0) return Promise.resolve(0);
       return new Promise(resolve => {
@@ -704,9 +858,6 @@ const CutscenePlayer = forwardRef(
       });
     }
 
-    /**
-     * @returns {Promise}
-     */
     function waitStageInput() {
       return new Promise(resolve => {
         if (stopFlag.current) {
@@ -724,7 +875,6 @@ const CutscenePlayer = forwardRef(
         };
         const onPointerDown = e => {
           if (stageRef.current && !stageRef.current.contains(e.target)) return;
-          // Never advance dialogue when clicking player controls (Stop, Skip, Scrubber, Choices)
           if (e.target && typeof e.target.closest === 'function') {
             if (e.target.closest('[data-player-control]')) return;
           }
@@ -751,11 +901,6 @@ const CutscenePlayer = forwardRef(
       });
     }
 
-    /**
-     * Build a lightweight preview engine adapter so `PxcPlayer` has working
-     * flag storage, audio preview hooks, and zone/map context instead of `null`.
-     * @returns {Record<string, any>}
-     */
     function createPreviewEngine() {
       const store = {
         get: key => previewFlagsRef.current.get(key),
@@ -831,13 +976,6 @@ const CutscenePlayer = forwardRef(
       };
     }
 
-    /**
-     * Apply camera commands to the inner scene viewport.
-     * Shake composes as an additive offset so pan/zoom state is preserved.
-     * @param {string} subcmd - Subcmd.
-     * @param {Array} [params] - Params.
-     * @param {{ duration?: number, intensity?: any }} [args] - Args.
-     */
     function applyStageCamera(subcmd, params = [], args = {}) {
       const cmd = String(subcmd || '').toLowerCase();
       const durationMs = Number(args.duration ?? params[1] ?? 300);
@@ -865,9 +1003,28 @@ const CutscenePlayer = forwardRef(
         }, durationMs);
         return;
       }
-      if (cmd === 'focus') {
-        setZoneBanner('Camera focus');
-        scheduleTimer(() => setZoneBanner(null), durationMs);
+      if (cmd === 'rail' || cmd === 'spline') {
+        const pts = parseWaypointTokens(params);
+        if (pts.length >= 2) {
+          setCameraRail({ waypoints: pts, duration: durationMs || 1200 });
+          const steps = Math.max(4, Math.round((durationMs || 1200) / 40));
+          for (let s = 1; s <= steps; s++) {
+            scheduleTimer(
+              () => {
+                if (stopFlag.current) return;
+                const pt = sampleMovementPath(pts, s / steps, 'smoothstep');
+                setBaseCamera(prev => ({
+                  ...prev,
+                  focusX: pt.x,
+                  focusY: pt.y,
+                  x: Math.max(-180, Math.min(180, (pt.x - 8) * 6)),
+                  y: Math.max(-120, Math.min(120, -(pt.y - 6) * 6)),
+                }));
+              },
+              Math.round((s / steps) * (durationMs || 1200))
+            );
+          }
+        }
         return;
       }
       if (cmd === 'bind' || cmd === 'follow') {
@@ -877,11 +1034,6 @@ const CutscenePlayer = forwardRef(
       setBaseCamera(prev => reduceCameraCommand(prev, cmd, params, args));
     }
 
-    /**
-     * Builds the React 2D stage adapter callbacks for the canonical `PxcPlayer`.
-     * @param {{ forExport?: boolean, onStepProgress?: Function }} [options] - Options object.
-     * @returns {Record<string, any>}
-     */
     function buildStageCallbacks({ forExport = false, onStepProgress = null } = {}) {
       let processedEvents = 0;
       const totalEvents = Math.max(1, events.length);
@@ -889,13 +1041,15 @@ const CutscenePlayer = forwardRef(
       return {
         skipImagePreload: true,
         assetLoader: resolveEditorAsset,
-        onBackdropChange: (url, _options, resolvedUrl) => {
+        onBackdropChange: (url, options, resolvedUrl) => {
           if (!url) {
             setBackdropSrc(null);
+            setBackdropOptions(null);
             setSceneMode('live');
           } else {
             setSceneMode('backdrop');
             setBackdropSrc(resolvedUrl || url);
+            setBackdropOptions(options || null);
           }
         },
         onDialogueStart: ({ actor, portraitUrl, expression, isCutin }) => {
@@ -922,23 +1076,24 @@ const CutscenePlayer = forwardRef(
             resolved.requestedEffect || resolved.effect || resolved.type || 'fade'
           ).toLowerCase();
           const duration = resolved.durationMs || 300;
+          setTransitionOverlay({ effect: name, direction: resolved.direction || 'out', duration });
           if (
             name === 'fadeoutbackdrop' ||
             name === 'fade' ||
             name === 'fade-out' ||
             name === 'fade_out'
           ) {
+            await waitMs(Math.round(duration * 0.5));
             setBackdropSrc(null);
-            await waitMs(duration);
+            await waitMs(Math.round(duration * 0.5));
           } else if (name === 'wipe') {
             setCutinVisible(false);
             setPortraitVisible(false);
             await waitMs(duration);
           } else {
-            setZoneBanner(`Transition: ${resolved.type || resolved.effect || name}`);
             await waitMs(duration);
-            setZoneBanner(null);
           }
+          setTransitionOverlay(null);
         },
         onEvent: async ev => {
           processedEvents += 1;
@@ -961,27 +1116,94 @@ const CutscenePlayer = forwardRef(
             case 'sprite': {
               setSceneMode('live');
               const id = ev.targetId || 'actor';
-              const { subcmd, params = [] } = ev;
+              const { subcmd, params = [], args = {} } = ev;
+              if ((subcmd === 'path' || subcmd === 'spline') && params.length > 0) {
+                const pts = parseWaypointTokens(params);
+                if (pts.length > 0) {
+                  const ease = args.ease || 'smoothstep';
+                  const dur = Math.max(150, Number(args.duration) || 1200);
+                  setActorPaths(prev => ({
+                    ...prev,
+                    [id]: { waypoints: pts, ease, duration: dur },
+                  }));
+                  const steps = Math.max(4, Math.round(dur / 40));
+                  for (let s = 1; s <= steps; s++) {
+                    if (stopFlag.current) break;
+                    const pt = sampleMovementPath(pts, s / steps, ease);
+                    const projected = projectMapCoordsToStage(pt.x, pt.y, mapWidth, mapHeight);
+                    setLiveActors(prev => {
+                      const cur = prev[id] || {
+                        id,
+                        x: projected.x,
+                        y: projected.y,
+                        mapX: pt.x,
+                        mapY: pt.y,
+                        facing: 'S',
+                        anim: 'walk',
+                        visible: true,
+                      };
+                      const dx = pt.x - (cur.mapX ?? pt.x);
+                      const dy = pt.y - (cur.mapY ?? pt.y);
+                      const facing =
+                        Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 1e-3
+                          ? dx > 0
+                            ? 'E'
+                            : 'W'
+                          : Math.abs(dy) > 1e-3
+                            ? dy > 0
+                              ? 'S'
+                              : 'N'
+                            : cur.facing;
+                      return {
+                        ...prev,
+                        [id]: {
+                          ...cur,
+                          x: projected.x,
+                          y: projected.y,
+                          mapX: pt.x,
+                          mapY: pt.y,
+                          facing,
+                          anim: s === steps ? 'idle' : 'walk',
+                        },
+                      };
+                    });
+                    await waitMs(Math.round(dur / steps));
+                  }
+                }
+                break;
+              }
               setLiveActors(prev => {
-                const cur = prev[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
+                const cur = prev[id] || {
+                  id,
+                  x: 50,
+                  y: 55,
+                  mapX: mapWidth / 2,
+                  mapY: mapHeight / 2,
+                  facing: 'S',
+                  anim: 'idle',
+                  visible: true,
+                };
                 const next = { ...cur };
                 if (
                   (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
                   params.length >= 2
                 ) {
-                  const projected = projectMapCoordsToStage(
-                    params[0],
-                    params[1],
-                    mapWidth,
-                    mapHeight
-                  );
+                  const mx = Number(params[0]);
+                  const my = Number(params[1]);
+                  const projected = projectMapCoordsToStage(mx, my, mapWidth, mapHeight);
                   next.x = projected.x;
                   next.y = projected.y;
+                  if (Number.isFinite(mx)) next.mapX = mx;
+                  if (Number.isFinite(my)) next.mapY = my;
                   next.anim = subcmd === 'walk' ? 'walk' : 'idle';
                 } else if (subcmd === 'face' && params[0]) {
                   next.facing = params[0];
                 } else if ((subcmd === 'animate' || subcmd === 'anim') && params[0]) {
                   next.anim = params[0];
+                } else if (subcmd === 'hide') {
+                  next.visible = false;
+                } else if (subcmd === 'show') {
+                  next.visible = true;
                 }
                 return { ...prev, [id]: next };
               });
@@ -1024,11 +1246,9 @@ const CutscenePlayer = forwardRef(
               break;
             case 'hitstop': {
               const dur = Number(ev.duration ?? ev.args?.duration ?? 90);
-              setZoneBanner(`Hitstop (${dur}ms)`);
               setShakeOffset({ x: 2, y: -2, rotate: 0.4 });
               await waitMs(dur);
               setShakeOffset({ x: 0, y: 0, rotate: 0 });
-              setZoneBanner(null);
               break;
             }
             case 'damage': {
@@ -1040,15 +1260,10 @@ const CutscenePlayer = forwardRef(
                 ev.x !== undefined && ev.y !== undefined
                   ? projectMapCoordsToStage(ev.x, ev.y, mapWidth, mapHeight)
                   : { x: 50, y: 30 };
-              const popup = {
-                id: popupId,
-                x: projected.x,
-                y: projected.y,
-                amount,
-                kind,
-                color,
-              };
-              setDamagePopups(prev => [...prev, popup]);
+              setDamagePopups(prev => [
+                ...prev,
+                { id: popupId, x: projected.x, y: projected.y, amount, kind, color },
+              ]);
               scheduleTimer(() => {
                 setDamagePopups(prev => prev.filter(p => p.id !== popupId));
               }, 1000);
@@ -1064,16 +1279,119 @@ const CutscenePlayer = forwardRef(
                 scheduleTimer(() => setZoneBanner(null), 400);
               }
               break;
-            case 'effect':
-            case 'atmosphere':
-            case 'fog':
-            case 'bloom':
-            case 'focal':
+            case 'atmosphere': {
+              const base = resolveAtmosphereConfig(ev.preset);
+              const nextAtm = {
+                ...base,
+                ...(ev.args || {}),
+                preset: ev.preset || base?.preset || 'custom',
+              };
+              setLiveAtmosphere(prev => ({ ...(prev || {}), ...nextAtm }));
+              if (nextAtm.bloom !== undefined) {
+                setLivePostProcessing(prev => ({
+                  ...prev,
+                  bloom: {
+                    enabled: Number(nextAtm.bloom) > 0,
+                    intensity: Number(nextAtm.bloom),
+                    threshold: Number(nextAtm.bloomThreshold ?? 0.68),
+                  },
+                }));
+              }
+              break;
+            }
+            case 'fog': {
+              const fogColor =
+                ev.args?.color !== undefined
+                  ? parseVec(ev.args.color, [0.08, 0.08, 0.16])
+                  : undefined;
+              setLiveAtmosphere(prev => ({
+                ...(prev || {}),
+                fogEnabled: ev.enabled !== false,
+                ...(fogColor ? { fogColor } : {}),
+                ...(ev.args?.near !== undefined ? { fogNear: Number(ev.args.near) } : {}),
+                ...(ev.args?.far !== undefined ? { fogFar: Number(ev.args.far) } : {}),
+              }));
+              break;
+            }
             case 'skybox':
+              setLiveAtmosphere(prev => ({ ...(prev || {}), skybox: ev.shader || 'cosmic' }));
+              break;
+            case 'bloom':
+              setLivePostProcessing(prev => ({
+                ...prev,
+                bloom:
+                  ev.enabled === false
+                    ? { enabled: false, intensity: 0 }
+                    : {
+                        enabled: true,
+                        intensity: Number(ev.args?.intensity ?? 0.8),
+                        threshold: Number(ev.args?.threshold ?? 0.65),
+                        radius: Number(ev.args?.radius ?? 2.0),
+                      },
+              }));
+              break;
+            case 'focal':
+              setLivePostProcessing(prev => ({
+                ...prev,
+                focal:
+                  ev.enabled === false
+                    ? { enabled: false, blurAmount: 0 }
+                    : {
+                        enabled: true,
+                        focusY: Number(ev.args?.y ?? ev.args?.focusY ?? 0.5),
+                        focusRange: Number(ev.args?.range ?? ev.args?.focusRange ?? 0.22),
+                        blurAmount: Number(ev.args?.blur ?? ev.args?.blurAmount ?? 1.8),
+                      },
+              }));
+              break;
             case 'light': {
-              const label = [ev.subcmd, ev.preset, ev.shader, ev.id].filter(Boolean).join(' ');
-              setZoneBanner(`@${ev.type} ${label}`.trim());
-              scheduleTimer(() => setZoneBanner(null), 280);
+              const lid = String(ev.id || 'cutscene_light');
+              setLiveLights(prev => {
+                if (ev.subcmd === 'remove' || ev.subcmd === 'off') {
+                  return prev.filter(l => l.id !== lid);
+                }
+                const pos = parseVec(ev.args?.pos ?? ev.args?.position, [
+                  mapWidth / 2,
+                  mapHeight / 2,
+                  2,
+                ]);
+                const color = parseVec(ev.args?.color, [1, 0.9, 0.7]);
+                const intensity = Number(ev.args?.intensity ?? ev.args?.density ?? 1.2);
+                const entry = { id: lid, position: pos, color, intensity, density: intensity };
+                const idx = prev.findIndex(l => l.id === lid);
+                if (idx >= 0) {
+                  const copy = [...prev];
+                  copy[idx] = { ...copy[idx], ...entry };
+                  return copy;
+                }
+                return [...prev, entry];
+              });
+              break;
+            }
+            case 'effect': {
+              const sub = String(ev.subcmd || '').toLowerCase();
+              if (sub === 'flash') {
+                const dur = Number(ev.params?.[0] ?? ev.args?.duration ?? 200);
+                const color = ev.args?.color || '#ffffff';
+                setScreenFlash({ color, opacity: Number(ev.args?.intensity ?? 0.85) });
+                scheduleTimer(() => setScreenFlash(null), dur);
+              } else if (sub === 'clear') {
+                setLivePostProcessing(prev => ({ ...prev, effects: {} }));
+              } else if (sub === 'disable' || sub === 'off') {
+                const target = ev.params?.[0] || ev.args?.effect || ev.args?.name;
+                if (target) {
+                  setLivePostProcessing(prev => {
+                    const nextEffects = { ...(prev.effects || {}) };
+                    delete nextEffects[target];
+                    return { ...prev, effects: nextEffects };
+                  });
+                }
+              } else if (sub) {
+                setLivePostProcessing(prev => ({
+                  ...prev,
+                  effects: { ...(prev.effects || {}), [sub]: { ...(ev.args || {}) } },
+                }));
+              }
               break;
             }
             default:
@@ -1086,10 +1404,6 @@ const CutscenePlayer = forwardRef(
       };
     }
 
-    /**
-     * @param {{ forExport?: boolean, onStepProgress?: Function }} [options] - Options object.
-     * @returns {Promise<void>}
-     */
     async function internalPlay({ forExport = false, onStepProgress = null } = {}) {
       if (!scriptText && !events.length) return;
       internalStop();
@@ -1146,12 +1460,20 @@ const CutscenePlayer = forwardRef(
       setDialogueText('');
     }
 
+    const getCachedImageElement = url => {
+      if (!url || typeof Image === 'undefined') return null;
+      const existing = imageObjCacheRef.current.get(url);
+      if (existing) return existing.complete && existing.naturalWidth > 0 ? existing : null;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = url;
+      imageObjCacheRef.current.set(url, img);
+      return img.complete && img.naturalWidth > 0 ? img : null;
+    };
+
     // ==========================================================================
-    // Video Export Functionality (drives canonical PxcPlayer in auto-advance mode)
+    // True Multi-Layer Composite Video Export (Backdrop + WebGL + Sprites + VFX + HUD)
     // ==========================================================================
-    /**
-     * @returns {Promise<Promise|Object|null>}
-     */
     async function internalExport({ aspect = '16:9', format = 'auto', fit = 'cover' } = {}) {
       if (!events.length || !stageRef.current) {
         return null;
@@ -1192,36 +1514,90 @@ const CutscenePlayer = forwardRef(
         outCtx.fillStyle = '#0a0a12';
         outCtx.fillRect(0, 0, width, height);
 
-        const stageEl = stageRef.current;
-        const sourceCanvas =
-          webglStageCanvasRef.current ||
-          stageEl?.querySelector('canvas[data-webgl-stage]') ||
-          vfxCanvasRef.current;
-        if (sourceCanvas && sourceCanvas.width > 0 && sourceCanvas.height > 0) {
-          const framed = drawAspectFrame(sourceCanvas, aspect, { fit });
+        const snap = exportStateRef.current;
+
+        // 1. Backdrop OR Live 2.5HD WebGL2 stage
+        if (snap.backdropSrc) {
+          const bgImg = getCachedImageElement(snap.backdropSrc);
+          if (bgImg) {
+            outCtx.drawImage(bgImg, 0, 0, width, height);
+          }
+        } else if (webglStageCanvasRef.current?.width > 0) {
+          const framed = drawAspectFrame(webglStageCanvasRef.current, aspect, { fit });
           if (framed) outCtx.drawImage(framed, 0, 0, width, height);
         }
 
-        const currentDialogue =
-          stageEl?.querySelector('.cutscene-hud__dialogue-text')?.textContent || '';
-        const currentSpeaker = stageEl?.querySelector('.cutscene-hud__speaker')?.textContent || '';
-        if (currentDialogue && currentDialogue !== '(press Play)') {
+        // 2. Live actor sprites
+        if (snap.sceneMode === 'live' && !snap.backdropSrc) {
+          for (const actor of Object.values(snap.liveActors || {})) {
+            if (actor.visible === false) continue;
+            const ax = (actor.x / 100) * width;
+            const ay = (actor.y / 100) * height;
+            const sprUrl = snap.actorSprites?.[actor.id];
+            const sprImg = sprUrl ? getCachedImageElement(sprUrl) : null;
+            if (sprImg) {
+              const sw = Math.round(height * 0.14);
+              const sh = Math.round(sw * (sprImg.naturalHeight / Math.max(1, sprImg.naturalWidth)));
+              outCtx.imageSmoothingEnabled = false;
+              outCtx.drawImage(sprImg, ax - sw / 2, ay - sh, sw, sh);
+            } else {
+              outCtx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+              outCtx.beginPath();
+              outCtx.arc(ax, ay, 14, 0, Math.PI * 2);
+              outCtx.fill();
+            }
+          }
+        }
+
+        // 3. Pixel VFX canvas layer
+        if (vfxCanvasRef.current && vfxCanvasRef.current.width > 0) {
+          outCtx.drawImage(vfxCanvasRef.current, 0, 0, width, height);
+        }
+
+        // 4. Screen flash / transition overlay
+        if (snap.screenFlash) {
+          outCtx.save();
+          outCtx.globalAlpha = snap.screenFlash.opacity ?? 0.75;
+          outCtx.fillStyle = snap.screenFlash.color || '#ffffff';
+          outCtx.fillRect(0, 0, width, height);
+          outCtx.restore();
+        }
+
+        // 5. Cut-in or Portrait
+        if (snap.cutinVisible && snap.cutinSrc) {
+          const ciImg = getCachedImageElement(snap.cutinSrc);
+          if (ciImg) {
+            const cw = Math.round(width * 0.52);
+            const ch = Math.round(height * 0.52);
+            outCtx.drawImage(ciImg, (width - cw) / 2, Math.round(height * 0.08), cw, ch);
+          }
+        } else if (snap.portraitVisible && snap.portraitSrc) {
+          const pImg = getCachedImageElement(snap.portraitSrc);
+          if (pImg) {
+            const ps = Math.round(height * 0.24);
+            outCtx.drawImage(pImg, 36, height - Math.round(height * 0.22) - ps - 32, ps, ps);
+          }
+        }
+
+        // 6. Dialogue HUD (directly from React state refs, zero DOM scraping)
+        if (snap.dialogueText && snap.dialogueText !== '(press Play)') {
           const barH = Math.round(height * 0.22);
           const barY = height - barH - 24;
-          outCtx.fillStyle = 'rgba(10, 12, 22, 0.86)';
+          outCtx.fillStyle = 'rgba(10, 12, 22, 0.88)';
           outCtx.fillRect(32, barY, width - 64, barH);
-          outCtx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+          outCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
           outCtx.lineWidth = 2;
           outCtx.strokeRect(32, barY, width - 64, barH);
-          if (currentSpeaker && currentSpeaker !== '—') {
+          if (snap.speaker && snap.speaker !== '—') {
             outCtx.fillStyle = '#f5b841';
             outCtx.font = `bold ${Math.round(height * 0.032)}px system-ui, sans-serif`;
-            outCtx.fillText(currentSpeaker, 52, barY + Math.round(barH * 0.34));
+            outCtx.fillText(snap.speaker, 52, barY + Math.round(barH * 0.34));
           }
           outCtx.fillStyle = '#f0f0f5';
           outCtx.font = `${Math.round(height * 0.03)}px system-ui, sans-serif`;
-          outCtx.fillText(currentDialogue.slice(0, 110), 52, barY + Math.round(barH * 0.72));
+          outCtx.fillText(snap.dialogueText.slice(0, 110), 52, barY + Math.round(barH * 0.72));
         }
+
         exporter.captureFrame();
         frameCount += 1;
         rafId = requestAnimationFrame(drawCompositeFrame);
@@ -1294,33 +1670,59 @@ const CutscenePlayer = forwardRef(
       };
     }
 
+    const handleMoveActor = useCallback(
+      (actorId, { x, y, stageX, stageY, commit }) => {
+        setLiveActors(prev => {
+          const cur = prev[actorId] || { id: actorId, facing: 'S', anim: 'idle', visible: true };
+          return { ...prev, [actorId]: { ...cur, x: stageX, y: stageY, mapX: x, mapY: y } };
+        });
+        if (commit && typeof onInsertDirective === 'function') {
+          onInsertDirective(`@sprite ${actorId} walk ${x} ${y} [duration=550,ease=smoothstep]`);
+        }
+      },
+      [onInsertDirective]
+    );
+
     const composedX = baseCamera.x + shakeOffset.x;
     const composedY = baseCamera.y + shakeOffset.y;
     const composedScale = baseCamera.scale;
     const composedRotate = baseCamera.rotate + shakeOffset.rotate;
     const isShaking = shakeOffset.x !== 0 || shakeOffset.y !== 0 || shakeOffset.rotate !== 0;
+    const postFxStyle = buildStagePostFxStyle(liveAtmosphere, livePostProcessing);
+    const hasWebGLMap = sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0;
 
     return (
       <div ref={stageRef} data-cutscene-stage="true" className="cutscene-player__stage">
-        {/* Inner camera-transformed scene viewport (isolated from HUD & controls) */}
+        {/* Inner scene viewport (WebGL handles its own camera in live map mode; CSS transform drives backdrop/fallback mode) */}
         <div
           data-scene-viewport="true"
           className={`cutscene-player__viewport${isShaking ? ' is-shaking' : ''}`}
           style={{
-            transform: `translate(${composedX}px, ${composedY}px) scale(${composedScale}) rotate(${composedRotate}deg)`,
+            ...(hasWebGLMap
+              ? {}
+              : {
+                  transform: `translate(${composedX}px, ${composedY}px) scale(${composedScale}) rotate(${composedRotate}deg)`,
+                }),
+            ...(postFxStyle || {}),
           }}
         >
           <div
             id="backdrop"
             className={`cutscene-player__backdrop${backdropSrc ? ' is-visible' : ''}`}
-            style={{ backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none' }}
+            style={{
+              backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none',
+              backgroundSize: backdropOptions?.fit === 'contain' ? 'contain' : 'cover',
+              transitionDuration: backdropOptions?.fadeIn
+                ? `${Number(backdropOptions.fadeIn)}ms`
+                : undefined,
+            }}
           />
           {sceneMode === 'live' && !backdropSrc && !(liveMapData?.cells?.length > 0) && (
             <div className="world cutscene-player__world">
               <div className="platform cutscene-player__platform" />
             </div>
           )}
-          {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
+          {hasWebGLMap && (
             <div aria-label="In-context 3D map backdrop" className="cutscene-player__map-backdrop">
               <canvas
                 ref={webglStageCanvasRef}
@@ -1330,50 +1732,90 @@ const CutscenePlayer = forwardRef(
                 aria-label="2.5HD WebGL cutscene stage"
                 className="cutscene-player__webgl-stage"
               />
-              <div
-                className="cutscene-player__map-grid"
-                style={{
-                  gridTemplateColumns: `repeat(${liveMapData.cells[0]?.length || 1}, 22px)`,
-                }}
-              >
-                {liveMapData.cells.flatMap((row, rIdx) =>
-                  (row || []).map((cell, cIdx) => {
-                    const cellClass =
-                      !cell || cell === 'EMPTY'
-                        ? 'cutscene-player__map-cell cutscene-player__map-cell--empty'
-                        : String(cell).toLowerCase().includes('water')
-                          ? 'cutscene-player__map-cell cutscene-player__map-cell--water'
-                          : String(cell).toLowerCase().includes('wall')
-                            ? 'cutscene-player__map-cell cutscene-player__map-cell--wall'
-                            : 'cutscene-player__map-cell';
-                    return <div key={`${rIdx}-${cIdx}`} className={cellClass} />;
-                  })
-                )}
-              </div>
               {liveMapName && <div className="cutscene-player__map-badge">Map: {liveMapName}</div>}
             </div>
           )}
           {sceneMode === 'live' && !backdropSrc && Object.keys(liveActors).length > 0 && (
             <div className="cutscene-player__actors-layer">
-              {Object.values(liveActors).map(actor => (
-                <div
-                  key={actor.id}
-                  className="cutscene-player__actor"
-                  style={{ left: `${actor.x}%`, top: `${actor.y}%` }}
-                >
-                  {liveBubbles[actor.id] && (
-                    <div className="cutscene-player__bubble">{liveBubbles[actor.id]}</div>
-                  )}
-                  <div className="cutscene-player__actor-name">
-                    <User size={11} aria-hidden="true" /> {actor.id}
-                  </div>
-                  <div className="cutscene-player__actor-meta">
-                    {actor.facing} · {actor.anim}
-                  </div>
-                </div>
-              ))}
+              {Object.values(liveActors)
+                .filter(a => a.visible !== false)
+                .map(actor => {
+                  const spriteUrl = actorSprites[actor.id];
+                  const isFlipped = actor.facing === 'W';
+                  const isWalking = actor.anim === 'walk';
+                  return (
+                    <div
+                      key={actor.id}
+                      className={`cutscene-player__actor${spriteUrl ? ' cutscene-player__actor--sprite' : ''}${isWalking ? ' is-walking' : ''}`}
+                      style={{ left: `${actor.x}%`, top: `${actor.y}%` }}
+                    >
+                      {liveBubbles[actor.id] && (
+                        <div className="cutscene-player__bubble">{liveBubbles[actor.id]}</div>
+                      )}
+                      {spriteUrl ? (
+                        <div className="cutscene-player__sprite-wrap">
+                          <img
+                            src={spriteUrl}
+                            alt={actor.id}
+                            className={`cutscene-player__sprite-img${isFlipped ? ' is-flipped' : ''}`}
+                          />
+                          <div className="cutscene-player__sprite-shadow" aria-hidden="true" />
+                          <div className="cutscene-player__sprite-tag">{actor.id}</div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="cutscene-player__actor-name">
+                            <User size={11} aria-hidden="true" /> {actor.id}
+                          </div>
+                          <div className="cutscene-player__actor-meta">
+                            {actor.facing} · {actor.anim}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           )}
+
+          {/* Focal Shift (tilt-shift DoF) visual preview band */}
+          {livePostProcessing?.focal?.enabled && (
+            <div
+              className="cutscene-player__focal-overlay"
+              aria-hidden="true"
+              style={{
+                '--focal-y': `${Math.round((livePostProcessing.focal.focusY ?? 0.5) * 100)}%`,
+                '--focal-blur': `${Math.min(6, Number(livePostProcessing.focal.blurAmount ?? 1.8))}px`,
+              }}
+            />
+          )}
+
+          {/* Vignette / Fog atmospheric tint overlay */}
+          {(livePostProcessing?.effects?.vignette || liveAtmosphere?.vignette > 0) && (
+            <div className="cutscene-player__vignette-overlay" aria-hidden="true" />
+          )}
+
+          {/* Screen flash overlay */}
+          {screenFlash && (
+            <div
+              className="cutscene-player__flash-overlay"
+              aria-hidden="true"
+              style={{
+                background: screenFlash.color || '#ffffff',
+                opacity: screenFlash.opacity ?? 0.85,
+              }}
+            />
+          )}
+
+          {/* Transition overlay */}
+          {transitionOverlay && (
+            <div
+              className={`cutscene-player__transition-overlay cutscene-player__transition-overlay--${transitionOverlay.effect}`}
+              aria-hidden="true"
+              style={{ transitionDuration: `${transitionOverlay.duration || 300}ms` }}
+            />
+          )}
+
           {/* Concurrent particle VFX canvas overlay */}
           <canvas
             ref={vfxCanvasRef}
@@ -1398,6 +1840,22 @@ const CutscenePlayer = forwardRef(
             </div>
           )}
         </div>
+
+        {/* Interactive Director Gizmo Overlay (Actor Drag, Spline Paths, Camera Rails, Live FX) */}
+        <CutsceneStageOverlay
+          sceneMode={sceneMode}
+          playing={playing}
+          mapWidth={mapWidth}
+          mapHeight={mapHeight}
+          actors={liveActors}
+          actorPaths={actorPaths}
+          cameraRail={cameraRail}
+          atmosphere={liveAtmosphere}
+          postProcessing={livePostProcessing}
+          lightsCount={(liveMapData?.lights?.length || 0) + (liveLights?.length || 0)}
+          onInsertDirective={onInsertDirective}
+          onMoveActor={handleMoveActor}
+        />
 
         <CutsceneHudOverlay
           portraitVisible={portraitVisible}

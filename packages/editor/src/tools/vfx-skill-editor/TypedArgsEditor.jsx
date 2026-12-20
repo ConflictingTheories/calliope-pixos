@@ -199,77 +199,116 @@ export default function TypedArgsEditor({
 
   if (step.command === '@vfx') {
     const kind = parsed.positional[0] || 'fire';
+    const isPickExpr = kind.toLowerCase().startsWith('pick(');
     const categories = listPixelVfxCategories();
     const emit = patch => {
       const base = {
-        x: parsed.x ?? 5,
-        y: parsed.y ?? 5,
-        z: parsed.z ?? 1,
+        ...(parsed.anchor ? { anchor: parsed.anchor } : {}),
+        ...(parsed.aoe ? { aoe: parsed.aoe } : {}),
+        ...(parsed.radius !== undefined ? { radius: parsed.radius } : {}),
+        ...(parsed.x !== undefined ? { x: parsed.x } : {}),
+        ...(parsed.y !== undefined ? { y: parsed.y } : {}),
+        ...(parsed.z !== undefined ? { z: parsed.z } : {}),
         count: parsed.count ?? 48,
       };
       const extra = {};
-      for (const key of ['scale', 'intensity', 'duration', 'palette', 'seed']) {
+      for (const key of [
+        'scale',
+        'scalejitter',
+        'spread',
+        'stagger',
+        'steps',
+        'intensity',
+        'duration',
+        'palette',
+        'seed',
+      ]) {
         if (parsed[key] !== undefined) extra[key] = parsed[key];
       }
       if (parsed.loop !== undefined) extra.loop = parsed.loop;
-      onChangeArgs(formatBracketArgs([patch.kind ?? kind], { ...base, ...extra, ...patch }));
+      const merged = { ...base, ...extra, ...patch };
+      delete merged.kind;
+      onChangeArgs(formatBracketArgs([patch.kind ?? kind], merged));
     };
     const palette = String(parsed.palette || '')
       .split(',')
       .map(c => c.trim())
       .filter(Boolean);
     const info = getPixelVfxInfo(kind);
+    const isRandomSeed = parsed.seed === 'random' || parsed.seed === 'rnd';
     return (
       <div className="ps-row-wrap-grow">
+        {isPickExpr ? (
+          <input
+            type="text"
+            aria-label="VFX variant pool"
+            value={kind}
+            onChange={e => emit({ kind: e.target.value })}
+            className="vfx-input vfx-input--120"
+            title="Random variant expression e.g. pick(fire,crimson_flame,spark)"
+          />
+        ) : (
+          <select
+            aria-label="VFX effect"
+            value={kind}
+            onChange={e => emit({ kind: e.target.value })}
+            className="vfx-input vfx-input--108"
+          >
+            {categories.map(cat => (
+              <optgroup key={cat} label={cat}>
+                {listPixelVfx()
+                  .filter(fx => fx.category === cat)
+                  .map(fx => (
+                    <option key={fx.id} value={fx.id}>
+                      {fx.label}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+        )}
         <select
-          aria-label="VFX effect"
-          value={kind}
-          onChange={e => emit({ kind: e.target.value })}
-          className="vfx-input vfx-input--108"
+          aria-label="VFX anchor"
+          value={parsed.anchor || 'target'}
+          onChange={e => emit({ anchor: e.target.value })}
+          className="vfx-input vfx-input--88"
+          title="Spatial anchor (target, caster, projectile beam, ground AoE, or screen)"
         >
-          {categories.map(cat => (
-            <optgroup key={cat} label={cat}>
-              {listPixelVfx()
-                .filter(fx => fx.category === cat)
-                .map(fx => (
-                  <option key={fx.id} value={fx.id}>
-                    {fx.label}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
+          <option value="target">target</option>
+          <option value="caster">caster</option>
+          <option value="caster_to_target">caster→target</option>
+          <option value="ground_aoe">ground_aoe</option>
+          <option value="screen">screen</option>
         </select>
-        <label className="ps-text-xxs">
-          X{' '}
-          <input
-            type="number"
-            aria-label="VFX X"
-            value={Number(parsed.x ?? 5)}
-            onChange={e => emit({ x: e.target.value })}
-            className="vfx-input vfx-input--42"
-          />
-        </label>
-        <label className="ps-text-xxs">
-          Y{' '}
-          <input
-            type="number"
-            aria-label="VFX Y"
-            value={Number(parsed.y ?? 5)}
-            onChange={e => emit({ y: e.target.value })}
-            className="vfx-input vfx-input--42"
-          />
-        </label>
-        <label className="ps-text-xxs">
-          Z{' '}
-          <input
-            type="number"
-            step="0.5"
-            aria-label="VFX Z"
-            value={Number(parsed.z ?? 1)}
-            onChange={e => emit({ z: e.target.value })}
-            className="vfx-input vfx-input--42"
-          />
-        </label>
+        <select
+          aria-label="VFX AoE shape"
+          value={parsed.aoe || 'single'}
+          onChange={e => emit({ aoe: e.target.value === 'single' ? undefined : e.target.value })}
+          className="vfx-input vfx-input--72"
+          title="Area of effect shape"
+        >
+          <option value="single">single</option>
+          <option value="radius">radius</option>
+          <option value="cone">cone</option>
+          <option value="line">line</option>
+          <option value="ring">ring</option>
+          <option value="cross">cross</option>
+          <option value="all_targets">all_targets</option>
+        </select>
+        {parsed.aoe && parsed.aoe !== 'single' && parsed.aoe !== 'all_targets' && (
+          <label className="ps-text-xxs">
+            Rad{' '}
+            <input
+              type="number"
+              min={1}
+              max={5}
+              aria-label="VFX AoE radius"
+              value={Number(parsed.radius ?? 1)}
+              onChange={e => emit({ radius: e.target.value })}
+              className="vfx-input vfx-input--42"
+            />
+          </label>
+        )}
         <label className="ps-text-xxs">
           Count{' '}
           <input
@@ -277,7 +316,7 @@ export default function TypedArgsEditor({
             aria-label="VFX particle count"
             value={Number(parsed.count ?? 48)}
             onChange={e => emit({ count: e.target.value })}
-            className="vfx-input"
+            className="vfx-input vfx-input--48"
           />
         </label>
         <label className="ps-text-xxs" title="Scale multiplier">
@@ -289,44 +328,61 @@ export default function TypedArgsEditor({
             value={parsed.scale !== undefined ? Number(parsed.scale) : ''}
             placeholder="1"
             onChange={e => emit({ scale: e.target.value === '' ? undefined : e.target.value })}
-            className="vfx-input vfx-input--52"
+            className="vfx-input vfx-input--48"
           />
         </label>
-        <label className="ps-text-xxs" title="Intensity multiplier">
-          Int{' '}
+        <label className="ps-text-xxs" title="Random scale jitter (+/-)">
+          Jitter{' '}
           <input
             type="number"
             step="0.05"
-            aria-label="VFX intensity"
-            value={parsed.intensity !== undefined ? Number(parsed.intensity) : ''}
-            placeholder="1"
-            onChange={e => emit({ intensity: e.target.value === '' ? undefined : e.target.value })}
+            min={0}
+            max={0.8}
+            aria-label="VFX scale jitter"
+            value={parsed.scalejitter !== undefined ? Number(parsed.scalejitter) : ''}
+            placeholder="0"
+            onChange={e =>
+              emit({ scalejitter: e.target.value === '' ? undefined : e.target.value })
+            }
             className="vfx-input vfx-input--48"
           />
         </label>
-        <label className="ps-text-xxs" title="Duration in seconds">
-          Dur(s){' '}
+        <label className="ps-text-xxs" title="Random spatial spread radius">
+          Spread{' '}
           <input
             type="number"
             step="0.1"
-            aria-label="VFX duration"
-            value={parsed.duration !== undefined ? Number(parsed.duration) : ''}
-            placeholder="auto"
-            onChange={e => emit({ duration: e.target.value === '' ? undefined : e.target.value })}
-            className="vfx-input vfx-input--48"
+            min={0}
+            max={3}
+            aria-label="VFX spread"
+            value={parsed.spread !== undefined ? Number(parsed.spread) : ''}
+            placeholder="0"
+            onChange={e => emit({ spread: e.target.value === '' ? undefined : e.target.value })}
+            className="vfx-input vfx-input--44"
           />
         </label>
-        <label className="ps-text-xxs" title="Deterministic RNG seed">
-          Seed{' '}
+        <label className="vfx-skill-editor__check" title="Fresh random variation on every cast">
           <input
-            type="number"
-            aria-label="VFX seed"
-            value={parsed.seed !== undefined ? Number(parsed.seed) : ''}
-            placeholder="rnd"
-            onChange={e => emit({ seed: e.target.value === '' ? undefined : e.target.value })}
-            className="vfx-input vfx-input--48"
+            type="checkbox"
+            aria-label="VFX random seed"
+            checked={isRandomSeed}
+            onChange={e => emit({ seed: e.target.checked ? 'random' : undefined })}
           />
+          Rnd
         </label>
+        {!isRandomSeed && (
+          <label className="ps-text-xxs" title="Deterministic RNG seed">
+            Seed{' '}
+            <input
+              type="number"
+              aria-label="VFX seed"
+              value={parsed.seed !== undefined ? Number(parsed.seed) : ''}
+              placeholder="auto"
+              onChange={e => emit({ seed: e.target.value === '' ? undefined : e.target.value })}
+              className="vfx-input vfx-input--48"
+            />
+          </label>
+        )}
         <label className="vfx-skill-editor__check" title="Loop effect">
           <input
             type="checkbox"
@@ -392,40 +448,71 @@ export default function TypedArgsEditor({
   }
 
   if (step.command === '@damage') {
+    const amt = parsed.positional[0] || '$damage';
+    const anchor = parsed.anchor || 'target';
+    const emitDmg = (nextAmt, patch = {}) =>
+      onChangeArgs(
+        formatBracketArgs([nextAmt], {
+          anchor: patch.anchor ?? anchor,
+          kind: patch.kind !== undefined ? patch.kind : parsed.kind || '$kind',
+          ...(parsed.x !== undefined ? { x: parsed.x } : {}),
+          ...(parsed.y !== undefined ? { y: parsed.y } : {}),
+        })
+      );
     return (
-      <div className="vfx-skill-editor__inline-group">
+      <div className="vfx-skill-editor__inline-group ps-row-wrap-grow">
         <label className="ps-text-xxs">
           Amount{' '}
           <input
             type="text"
             aria-label="Damage amount"
-            value={parsed.positional[0] || '9999'}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([e.target.value], {
-                  x: parsed.x ?? 5,
-                  y: parsed.y ?? 5,
-                  kind: parsed.kind || '',
-                })
-              )
-            }
-            className="vfx-input vfx-input--64"
+            value={amt}
+            placeholder="$damage"
+            onChange={e => emitDmg(e.target.value)}
+            className="vfx-input vfx-input--72"
           />
         </label>
+        <button
+          type="button"
+          className="vfx-token-chip"
+          title="Bind to runtime combat damage"
+          onClick={() => emitDmg('$damage', { kind: '$kind' })}
+        >
+          $damage
+        </button>
+        <button
+          type="button"
+          className="vfx-token-chip"
+          title="Bind to runtime heal amount"
+          onClick={() => emitDmg('+$heal', { kind: 'heal' })}
+        >
+          +$heal
+        </button>
+        <button
+          type="button"
+          className="vfx-token-chip"
+          title="Random roll range"
+          onClick={() => emitDmg('rand(800,1500)')}
+        >
+          rand()
+        </button>
+        <select
+          aria-label="Damage anchor"
+          value={anchor}
+          onChange={e => emitDmg(amt, { anchor: e.target.value })}
+          className="vfx-input vfx-input--88"
+        >
+          <option value="target">target</option>
+          <option value="all_targets">all_targets</option>
+          <option value="caster">caster</option>
+        </select>
         <select
           aria-label="Damage kind"
-          value={parsed.kind || ''}
-          onChange={e =>
-            onChangeArgs(
-              formatBracketArgs([parsed.positional[0] || '9999'], {
-                x: parsed.x ?? 5,
-                y: parsed.y ?? 5,
-                kind: e.target.value,
-              })
-            )
-          }
+          value={parsed.kind || '$kind'}
+          onChange={e => emitDmg(amt, { kind: e.target.value })}
           className="vfx-input vfx-input--72"
         >
+          <option value="$kind">$kind (auto)</option>
           <option value="">normal</option>
           <option value="crit">crit</option>
           <option value="heal">heal</option>
@@ -435,26 +522,32 @@ export default function TypedArgsEditor({
   }
 
   if (step.command === '@sprite') {
-    const spriteName = parsed.positional[0] || 'hero';
+    const spriteName = parsed.positional[0] || '$caster';
     const matchingSpritePath = `sprites/${spriteName}.json`;
     const hasSpriteAsset = spriteIds.includes(spriteName);
+    const emitSpr = nextSprite =>
+      onChangeArgs(
+        formatBracketArgs([nextSprite, parsed.positional[1] || 'anim'], {
+          name: parsed.name ?? 'skill',
+        })
+      );
     return (
       <div className="ps-row-wrap-grow">
         <input
           type="text"
           list="vfx-sprite-ids"
           aria-label="Sprite ID"
-          placeholder="sprite"
+          placeholder="$caster"
           value={spriteName}
-          onChange={e =>
-            onChangeArgs(
-              formatBracketArgs([e.target.value, parsed.positional[1] || 'anim'], {
-                name: parsed.name ?? 'skill',
-              })
-            )
-          }
+          onChange={e => emitSpr(e.target.value)}
           className="vfx-input vfx-input--88"
         />
+        <button type="button" className="vfx-token-chip" onClick={() => emitSpr('$caster')}>
+          $caster
+        </button>
+        <button type="button" className="vfx-token-chip" onClick={() => emitSpr('$target')}>
+          $target
+        </button>
         <input
           type="text"
           aria-label="Animation name"

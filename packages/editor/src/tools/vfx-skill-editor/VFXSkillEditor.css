@@ -83,7 +83,7 @@
   padding: 14px 16px;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .vfx-skill-editor__stage-card {
@@ -539,4 +539,160 @@
   display: flex;
   align-items: center;
   gap: 3px;
+}
+
+/* ---- Track 1B: Grouped Beat Bar, Runtime Sim, Interactive Stage & Wiring ---- */
+.vfx-group-select {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-left-width: 3px;
+  border-left-style: solid;
+}
+
+.vfx-group-select--vfx {
+  border-left-color: var(--px-ember);
+}
+
+.vfx-group-select--motion {
+  border-left-color: var(--px-purple);
+}
+
+.vfx-group-select--impact {
+  border-left-color: var(--px-gold);
+}
+
+.vfx-group-select--camera {
+  border-left-color: var(--px-brand-secondary);
+}
+
+.vfx-group-select--audio {
+  border-left-color: var(--px-success);
+}
+
+.vfx-kf-pill--vfx {
+  background: var(--px-ember);
+  cursor: ew-resize;
+}
+
+.vfx-kf-pill--motion {
+  background: var(--px-purple);
+  cursor: ew-resize;
+}
+
+.vfx-kf-pill--impact {
+  background: var(--px-gold);
+  cursor: ew-resize;
+}
+
+.vfx-kf-pill--camera {
+  background: var(--px-brand-secondary);
+  cursor: ew-resize;
+}
+
+.vfx-kf-pill--audio {
+  background: var(--px-success);
+  cursor: ew-resize;
+}
+
+.vfx-token-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-elevated);
+  color: var(--color-brand-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.vfx-token-chip:hover {
+  border-color: var(--color-brand-secondary);
+}
+
+.vfx-skill-editor__canvas--interactive {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vfx-input--compact-64 {
+  width: 64px;
+  padding: 2px 5px;
+  font-size: 11px;
+}
+
+.vfx-sim-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  font-size: 11px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vfx-sim-bar__label {
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+}
+
+.vfx-wiring-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+}
+
+.vfx-wiring-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.vfx-wiring-panel__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.vfx-wiring-panel__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vfx-wiring-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  font-size: 11px;
+}
+
+.vfx-wiring-chip button {
+  background: none;
+  border: none;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+}
+
+.vfx-wiring-chip button:hover {
+  color: var(--color-error-text);
 }

@@ -64,25 +64,19 @@ function CutsceneHudOverlay({
         )}
       </div>
 
-      <div className="cutscene-player__hud-bar">
+      <div className="cutscene-player__hud-bar cutscene-player__hud-bar--right">
         <span
           className={`cutscene-player__mode-pill${isLive ? ' cutscene-player__mode-pill--live' : ''}`}
         >
           {isLive ? (
             <>
-              <Clapperboard size={11} aria-hidden="true" /> Live In-Scene
+              <Clapperboard size={11} aria-hidden="true" /> 2.5HD Live Stage
             </>
           ) : (
             <>
-              <ImageIcon size={11} aria-hidden="true" /> Background Cutscene
+              <ImageIcon size={11} aria-hidden="true" /> Backdrop Stage
             </>
           )}
-        </span>
-        <span
-          title="Editor stage runs on the canonical PxcPlayer in 2D preview mode. Run Playtest (Ctrl+T) for full 3D WebGL shaders, fog, bloom, focal shift, and particle lighting."
-          className="cutscene-player__hint-pill"
-        >
-          2D Stage Preview · Run Playtest for 3D WebGL
         </span>
         {zoneBanner && <span className="cutscene-player__zone-banner">{zoneBanner}</span>}
       </div>

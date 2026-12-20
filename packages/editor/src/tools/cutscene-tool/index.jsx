@@ -48,6 +48,7 @@ const QUICK_INSERT_TEMPLATES = [
   { label: 'Live 3D', template: '@live3d on' },
   { label: 'Cam Zoom', template: '@camera zoom [distance=10] [duration=350]' },
   { label: 'Cam Focus', template: '@camera focus [x=5] [y=5] [duration=400]' },
+  { label: 'Cam Rail', template: '@camera rail (4,6,0) (10,6,0) (14,9,0) [duration=1400]' },
   { label: 'Cam Shake', template: '@camera shake [intensity=6] [duration=300]' },
   { label: 'Atmosphere', template: '@atmosphere dusk [duration=600]' },
   { label: 'Fog', template: '@fog [color=#1e293b] [near=8] [far=28]' },
@@ -59,7 +60,11 @@ const QUICK_INSERT_TEMPLATES = [
   { label: 'Screen FX', template: '@effect flash [duration=180]' },
   { label: 'Hitstop', template: '@hitstop 140' },
   { label: 'Time Scale', template: '@timescale 0.35 [duration=400]' },
-  { label: 'Walk Sprite', template: '@sprite npc walk 10 13 [duration=550]' },
+  { label: 'Walk Sprite', template: '@sprite npc walk 10 13 [duration=550,ease=smoothstep]' },
+  {
+    label: 'Sprite Path',
+    template: '@sprite hero path (4,6) (8,5) (12,8) [duration=1200,ease=smoothstep]',
+  },
   { label: 'Face Sprite', template: '@sprite hero face N' },
   { label: 'Character', template: '@char HERO sprite=characters/hero' },
   {
@@ -108,9 +113,30 @@ function CutsceneTool({
   assetLoader,
   liveMapData = null,
   liveMapName = null,
+  onSelectLiveMap = null,
   onOpenAsset = null,
   onRegisterUndoHandler = null,
 }) {
+  const [resolvedLiveMap, setResolvedLiveMap] = useState(liveMapData);
+  const [resolvedLiveMapName, setResolvedLiveMapName] = useState(liveMapName);
+  useEffect(() => {
+    if (liveMapData) {
+      setResolvedLiveMap(liveMapData);
+      setResolvedLiveMapName(liveMapData.name || liveMapData.id || liveMapName);
+    } else if (typeof onSelectLiveMap === 'function') {
+      let cancelled = false;
+      onSelectLiveMap(liveMapName || null).then(bundle => {
+        if (!cancelled && bundle) {
+          setResolvedLiveMap(bundle);
+          setResolvedLiveMapName(bundle.name || bundle.id || liveMapName);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    return undefined;
+  }, [liveMapData, liveMapName, onSelectLiveMap]);
   const toast = useToast();
   const [events, setEvents] = useState([
     { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
@@ -448,6 +474,29 @@ function CutsceneTool({
           <div className="cutscene-tool__pane-header">
             <h4 className="cutscene-tool__pane-title">Preview Stage</h4>
             <div className="cutscene-tool__stage-controls">
+              {mapIds.length > 0 && typeof onSelectLiveMap === 'function' && (
+                <select
+                  aria-label="Live stage map"
+                  value={resolvedLiveMap?.id || ''}
+                  onChange={async e => {
+                    const id = e.target.value;
+                    if (!id) return;
+                    const bundle = await onSelectLiveMap(id);
+                    if (bundle) {
+                      setResolvedLiveMap(bundle);
+                      setResolvedLiveMapName(bundle.name || bundle.id || id);
+                    }
+                  }}
+                  className="ps-input"
+                  title="Select 2.5HD map for live cutscene preview"
+                >
+                  {mapIds.map(id => (
+                    <option key={id} value={id}>
+                      Map: {id}
+                    </option>
+                  ))}
+                </select>
+              )}
               <div className="cutscene-tool__speed-group">
                 <label className="cutscene-tool__control-label">Speed</label>
                 <input
@@ -525,8 +574,9 @@ function CutsceneTool({
                 autoAdvance={autoAdvance}
                 assetLoader={assetLoader}
                 onExportProgress={setExportProgress}
-                liveMapData={liveMapData}
-                liveMapName={liveMapName}
+                liveMapData={resolvedLiveMap}
+                liveMapName={resolvedLiveMapName}
+                onInsertDirective={insertTemplate}
               />
             </div>
 

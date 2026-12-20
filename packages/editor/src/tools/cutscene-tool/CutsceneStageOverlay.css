@@ -1,0 +1,212 @@
+/* Cutscene Stage Director Overlay — 100% @pixospritz/tokens & UI design tokens */
+
+.cutscene-director-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+}
+
+.cutscene-director-overlay.is-capturing {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.cutscene-director__bar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--px-radius-sm);
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-border-default);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  z-index: 19;
+}
+
+.cutscene-director__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-elevated);
+  color: var(--px-text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--px-duration-fast) var(--px-ease),
+    border-color var(--px-duration-fast) var(--px-ease);
+}
+
+.cutscene-director__btn:hover:not(:disabled) {
+  background: var(--px-bg-hover);
+  border-color: var(--px-border-strong);
+}
+
+.cutscene-director__btn.is-active {
+  background: var(--px-brand-secondary-muted);
+  border-color: var(--px-brand-secondary);
+  color: var(--px-text-primary);
+}
+
+.cutscene-director__btn--apply {
+  background: var(--px-success-quiet);
+  border-color: var(--px-success);
+  color: var(--px-success-text);
+}
+
+.cutscene-director__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cutscene-director__draft-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--px-border-default);
+}
+
+.cutscene-director__select,
+.cutscene-director__num {
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-surface);
+  color: var(--px-text-primary);
+  font-size: 11px;
+}
+
+.cutscene-director__num {
+  width: 56px;
+}
+
+.cutscene-director__hint {
+  font-size: 10px;
+  color: var(--px-text-secondary);
+  padding: 0 3px;
+}
+
+.cutscene-director__fx-chips {
+  position: absolute;
+  top: 42px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 42%;
+  pointer-events: none;
+  z-index: 17;
+}
+
+.cutscene-director__fx-chip {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-border-default);
+  color: var(--px-text-secondary);
+  font-size: 10px;
+  font-family: var(--px-font-mono);
+}
+
+.cutscene-director__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cutscene-director__path-line {
+  fill: none;
+  stroke: var(--px-brand-secondary);
+  stroke-width: 0.65;
+  stroke-dasharray: 1.8 1.2;
+  opacity: 0.88;
+}
+
+.cutscene-director__path-node {
+  fill: var(--px-info);
+  stroke: var(--px-text-primary);
+  stroke-width: 0.35;
+}
+
+.cutscene-director__rail-line {
+  fill: none;
+  stroke: var(--px-warning);
+  stroke-width: 0.7;
+  stroke-dasharray: 2.2 1.2;
+  opacity: 0.9;
+}
+
+.cutscene-director__rail-node {
+  fill: var(--px-warning);
+  stroke: var(--px-text-primary);
+  stroke-width: 0.3;
+}
+
+.cutscene-director__draft-line--path {
+  fill: none;
+  stroke: var(--px-success-text);
+  stroke-width: 0.85;
+}
+
+.cutscene-director__draft-line--rail {
+  fill: none;
+  stroke: var(--px-warning-text);
+  stroke-width: 0.85;
+}
+
+.cutscene-director__draft-node--path {
+  fill: var(--px-success);
+  stroke: var(--px-text-primary);
+  stroke-width: 0.4;
+}
+
+.cutscene-director__draft-node--rail {
+  fill: var(--px-warning);
+  stroke: var(--px-text-primary);
+  stroke-width: 0.4;
+}
+
+.cutscene-director__handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cutscene-director__actor-handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--px-brand-secondary);
+  background: var(--px-bg-overlay);
+  color: var(--px-brand-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  pointer-events: auto;
+  padding: 0;
+}
+
+.cutscene-director__actor-handle.is-dragging {
+  cursor: grabbing;
+  background: var(--px-brand-secondary-muted);
+  border-color: var(--px-text-primary);
+  color: var(--px-text-primary);
+}

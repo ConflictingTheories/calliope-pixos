@@ -6,8 +6,19 @@
 /**
  * Pure deterministic evaluator for SpritzCut 2.0 (`.pxc`) event streams.
  * Shared between `core-js` runtime (`PxcPlayer`) and Studio `CutscenePlayer`
- * so timeline scrubbing reproduces exact cumulative stage state.
+ * so timeline scrubbing reproduces exact cumulative stage, camera, movement,
+ * atmosphere, lighting, and post-FX state.
  */
+
+import { resolveAtmosphereConfig } from '../scene/atmospherePresets.js';
+import { parseVec } from './handlers/cameraAtmosphereHandlers.js';
+import {
+  evaluateEasing,
+  parseWaypointTokens,
+  sampleMovementPath,
+} from './handlers/stageFlowHandlers.js';
+
+export { evaluateEasing, parseWaypointTokens, sampleMovementPath };
 
 /**
  * Project map grid coordinates `(x, y)` onto percentage stage coordinates `[10..90]`, `[18..76]`
@@ -33,25 +44,61 @@ export function projectMapCoordsToStage(x, y, mapWidth = 20, mapHeight = 16) {
 }
 
 /**
+ * Inverse-project stage percentage coordinates `[10..90]`, `[18..76]` back to map grid cells.
+ * Used by interactive graphical stage controls (dragging actors, plotting waypoints).
+ *
+ * @param {number} stageX - Stage X percentage [0..100]
+ * @param {number} stageY - Stage Y percentage [0..100]
+ * @param {number} [mapWidth=20]
+ * @param {number} [mapHeight=16]
+ * @returns {{ x: number, y: number }}
+ */
+export function unprojectStageToMapCoords(stageX, stageY, mapWidth = 20, mapHeight = 16) {
+  const w = Math.max(1, Number(mapWidth) || 20);
+  const h = Math.max(1, Number(mapHeight) || 16);
+  const normX = Math.max(0, Math.min(1, (Number(stageX) - 10) / 80));
+  const normY = Math.max(0, Math.min(1, (Number(stageY) - 18) / 58));
+  return {
+    x: Math.round(normX * w * 10) / 10,
+    y: Math.round(normY * h * 10) / 10,
+  };
+}
+
+/**
  * Compute camera transform delta for a single `@camera` event.
  *
- * @param {{ x: number, y: number, scale: number, rotate: number }} current
+ * @param {{ x: number, y: number, scale: number, rotate: number, focusX?: number|null, focusY?: number|null, pitch?: number|null, distance?: number|null }} current
  * @param {string} subcmd
  * @param {Array<any>} [params=[]]
  * @param {Record<string, any>} [args={}]
- * @returns {{ x: number, y: number, scale: number, rotate: number }}
+ * @returns {{ x: number, y: number, scale: number, rotate: number, focusX?: number|null, focusY?: number|null, pitch?: number|null, distance?: number|null }}
  */
 export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
   const base = current || { x: 0, y: 0, scale: 1, rotate: 0 };
   const cmd = String(subcmd || '').toLowerCase();
 
   if (cmd === 'pop' || cmd === 'reset') {
-    return { x: 0, y: 0, scale: 1, rotate: 0 };
+    return {
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotate: 0,
+      focusX: null,
+      focusY: null,
+      pitch: null,
+      distance: null,
+    };
   }
   if (cmd === 'zoom') {
     const dist = Number(params[0] ?? args.distance ?? 10);
-    const scale = Math.max(0.5, Math.min(2, 10 / Math.max(1, Number.isFinite(dist) ? dist : 10)));
-    return { ...base, scale };
+    const safeDist = Math.max(1, Number.isFinite(dist) ? dist : 10);
+    const scale = Math.max(0.5, Math.min(2, 10 / safeDist));
+    return {
+      ...base,
+      scale,
+      distance: safeDist,
+      ...(args.pitch !== undefined ? { pitch: Number(args.pitch) } : {}),
+    };
   }
   if (cmd === 'pan') {
     const deg = Number(params[0] ?? args.yaw ?? 0);
@@ -61,7 +108,56 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
   if (cmd === 'tilt' || cmd === 'rotate') {
     const deg = Number(params[0] ?? args.angle ?? args.pitch ?? 0);
     const rotate = Number.isFinite(deg) ? Math.max(-25, Math.min(25, deg * 0.25)) : 0;
-    return { ...base, rotate };
+    return { ...base, rotate, ...(Number.isFinite(deg) ? { pitch: deg } : {}) };
+  }
+  if (cmd === 'focus') {
+    const rawTarget = args.target ?? params[0];
+    let fx = args.x !== undefined ? Number(args.x) : null;
+    let fy = args.y !== undefined ? Number(args.y) : null;
+    if ((fx === null || fy === null) && rawTarget !== undefined) {
+      const coords = String(rawTarget)
+        .replace(/[()[\]]/g, '')
+        .split(',')
+        .map(Number);
+      if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
+        fx = coords[0];
+        fy = coords[1];
+      }
+    }
+    const dist = args.distance !== undefined ? Number(args.distance) : base.distance;
+    const scale =
+      Number.isFinite(dist) && dist > 0 ? Math.max(0.5, Math.min(2, 10 / dist)) : base.scale;
+    if (Number.isFinite(fx) && Number.isFinite(fy)) {
+      return {
+        ...base,
+        scale,
+        distance: Number.isFinite(dist) ? dist : base.distance,
+        focusX: fx,
+        focusY: fy,
+        x: Math.max(-180, Math.min(180, (fx - 8) * 6)),
+        y: Math.max(-120, Math.min(120, -(fy - 6) * 6)),
+      };
+    }
+    return { ...base, scale };
+  }
+  if (cmd === 'rail' || cmd === 'spline') {
+    const pts = parseWaypointTokens(params);
+    if (pts.length > 0) {
+      const last = pts[pts.length - 1];
+      const dist = args.distance !== undefined ? Number(args.distance) : base.distance;
+      const scale =
+        Number.isFinite(dist) && dist > 0 ? Math.max(0.5, Math.min(2, 10 / dist)) : base.scale;
+      return {
+        ...base,
+        scale,
+        distance: Number.isFinite(dist) ? dist : base.distance,
+        focusX: last.x,
+        focusY: last.y,
+        x: Math.max(-180, Math.min(180, (last.x - 8) * 6)),
+        y: Math.max(-120, Math.min(120, -(last.y - 6) * 6)),
+      };
+    }
+    return base;
   }
   if (cmd === 'target') {
     const raw = args.target ?? params[0] ?? '';
@@ -72,6 +168,8 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
     if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
       return {
         ...base,
+        focusX: coords[0],
+        focusY: coords[1],
         x: Math.max(-180, Math.min(180, (coords[0] - 8) * 6)),
         y: Math.max(-120, Math.min(120, -(coords[1] - 6) * 6)),
       };
@@ -86,28 +184,6 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
  * @param {Array<object>} events - Parsed `.pxc` event list from `parsePxcScript`
  * @param {number} targetIndex - Inclusive 0-based event index to evaluate to
  * @param {{ mapWidth?: number, mapHeight?: number }} [options={}]
- * @returns {{
- *   index: number,
- *   mode: 'backdrop' | 'live',
- *   backdropUrl: string | null,
- *   characters: Record<string, { name: string, sprite?: string, portrait?: string }>,
- *   portraitUrl: string | null,
- *   portraitVisible: boolean,
- *   cutinUrl: string | null,
- *   cutinVisible: boolean,
- *   expression: string | null,
- *   actors: Record<string, { id: string, x: number, y: number, facing: string, anim: string }>,
- *   bubbles: Record<string, string>,
- *   camera: { x: number, y: number, scale: number, rotate: number },
- *   vfx: Array<{ preset: string, x: number, y: number, z: number }>,
- *   transition: { effect: string, direction: string, durationMs: number } | null,
- *   audio: { bgm: string | null, lastSfx: string | null },
- *   flags: Record<string, any>,
- *   choice: { options: Array<{ text: string, label: string | null }> } | null,
- *   speaker: string,
- *   dialogueText: string,
- *   banner: string | null,
- * }}
  */
 export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
   const list = Array.isArray(events) ? events : [];
@@ -119,11 +195,18 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
   let maxCoordY = Number(options.mapHeight) || 0;
   if (!maxCoordX || !maxCoordY) {
     for (const ev of list) {
-      if (ev?.type === 'sprite' && Array.isArray(ev.params) && ev.params.length >= 2) {
-        const px = Number(ev.params[0]);
-        const py = Number(ev.params[1]);
-        if (Number.isFinite(px)) maxCoordX = Math.max(maxCoordX, px + 2);
-        if (Number.isFinite(py)) maxCoordY = Math.max(maxCoordY, py + 2);
+      if (ev?.type === 'sprite' && Array.isArray(ev.params)) {
+        if (ev.subcmd === 'path' || ev.subcmd === 'spline') {
+          for (const pt of parseWaypointTokens(ev.params)) {
+            maxCoordX = Math.max(maxCoordX, pt.x + 2);
+            maxCoordY = Math.max(maxCoordY, pt.y + 2);
+          }
+        } else if (ev.params.length >= 2) {
+          const px = Number(ev.params[0]);
+          const py = Number(ev.params[1]);
+          if (Number.isFinite(px)) maxCoordX = Math.max(maxCoordX, px + 2);
+          if (Number.isFinite(py)) maxCoordY = Math.max(maxCoordY, py + 2);
+        }
       }
     }
   }
@@ -134,6 +217,7 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
     index: clamped,
     mode: 'backdrop',
     backdropUrl: null,
+    backdropOptions: null,
     characters: {},
     portraitUrl: null,
     portraitVisible: false,
@@ -141,8 +225,26 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
     cutinVisible: false,
     expression: null,
     actors: {},
+    actorPaths: {},
+    cameraRail: null,
     bubbles: {},
-    camera: { x: 0, y: 0, scale: 1, rotate: 0 },
+    camera: {
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotate: 0,
+      focusX: null,
+      focusY: null,
+      pitch: null,
+      distance: null,
+    },
+    atmosphere: null,
+    postProcessing: {
+      bloom: null,
+      focal: null,
+      effects: {},
+    },
+    lights: [],
     vfx: [],
     transition: null,
     audio: { bgm: null, lastSfx: null },
@@ -158,7 +260,6 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
     if (!ev) continue;
     const isTarget = i === clamped;
 
-    // Reset transient single-step indicators before evaluating target step
     if (isTarget) {
       state.choice = null;
       state.transition = null;
@@ -169,12 +270,18 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
     switch (ev.type) {
       case 'mode':
         state.mode = ev.mode === 'live' ? 'live' : 'backdrop';
-        if (state.mode === 'live') state.backdropUrl = null;
+        if (state.mode === 'live') {
+          state.backdropUrl = null;
+          state.backdropOptions = null;
+        }
         break;
 
       case 'live3d':
         state.mode = ev.enabled ? 'live' : 'backdrop';
-        if (ev.enabled) state.backdropUrl = null;
+        if (ev.enabled) {
+          state.backdropUrl = null;
+          state.backdropOptions = null;
+        }
         break;
 
       case 'stagemode':
@@ -184,6 +291,7 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
       case 'backdrop': {
         const url = ev.url && String(ev.url).toLowerCase() !== 'none' ? ev.url : null;
         state.backdropUrl = url;
+        state.backdropOptions = url ? { ...(ev.options || {}) } : null;
         state.mode = url ? 'backdrop' : 'live';
         break;
       }
@@ -201,21 +309,67 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
       case 'sprite': {
         state.mode = 'live';
         const id = ev.targetId || 'actor';
-        const cur = state.actors[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
+        const cur = state.actors[id] || {
+          id,
+          x: 50,
+          y: 55,
+          mapX: mapWidth / 2,
+          mapY: mapHeight / 2,
+          mapZ: 0,
+          facing: 'S',
+          anim: 'idle',
+          visible: true,
+        };
         const { subcmd, params = [] } = ev;
         const next = { ...cur };
-        if (
+        if ((subcmd === 'path' || subcmd === 'spline') && params.length > 0) {
+          const pts = parseWaypointTokens(params);
+          if (pts.length > 0) {
+            state.actorPaths[id] = {
+              waypoints: pts,
+              ease: ev.args?.ease || 'smoothstep',
+              duration: Number(ev.args?.duration) || 1200,
+            };
+            const endPt = pts[pts.length - 1];
+            const prevPt = pts.length > 1 ? pts[pts.length - 2] : { x: cur.mapX, y: cur.mapY };
+            const dx = endPt.x - prevPt.x;
+            const dy = endPt.y - prevPt.y;
+            if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 1e-4) {
+              next.facing = dx > 0 ? 'E' : 'W';
+            } else if (Math.abs(dy) > 1e-4) {
+              next.facing = dy > 0 ? 'S' : 'N';
+            }
+            const projected = projectMapCoordsToStage(endPt.x, endPt.y, mapWidth, mapHeight);
+            next.x = projected.x;
+            next.y = projected.y;
+            next.mapX = endPt.x;
+            next.mapY = endPt.y;
+            if (Number.isFinite(endPt.z)) next.mapZ = endPt.z;
+            next.anim = 'walk';
+          }
+        } else if (
           (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
           params.length >= 2
         ) {
-          const projected = projectMapCoordsToStage(params[0], params[1], mapWidth, mapHeight);
+          const mx = Number(params[0]);
+          const my = Number(params[1]);
+          const projected = projectMapCoordsToStage(mx, my, mapWidth, mapHeight);
           next.x = projected.x;
           next.y = projected.y;
+          if (Number.isFinite(mx)) next.mapX = mx;
+          if (Number.isFinite(my)) next.mapY = my;
+          if (params[2] !== undefined && Number.isFinite(Number(params[2]))) {
+            next.mapZ = Number(params[2]);
+          }
           next.anim = subcmd === 'walk' ? 'walk' : 'idle';
         } else if (subcmd === 'face' && params[0]) {
           next.facing = params[0];
         } else if ((subcmd === 'animate' || subcmd === 'anim') && params[0]) {
           next.anim = params[0];
+        } else if (subcmd === 'hide') {
+          next.visible = false;
+        } else if (subcmd === 'show') {
+          next.visible = true;
         }
         state.actors[id] = next;
         break;
@@ -232,10 +386,119 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
         state.camera = reduceCameraCommand(state.camera, ev.subcmd, ev.params, ev.args);
         if (ev.subcmd === 'bind' || ev.subcmd === 'follow') {
           state.mode = 'live';
+        } else if (ev.subcmd === 'rail' || ev.subcmd === 'spline') {
+          const pts = parseWaypointTokens(ev.params || []);
+          if (pts.length > 0) {
+            state.cameraRail = {
+              waypoints: pts,
+              duration: Number(ev.args?.duration) || 1200,
+            };
+          }
         } else if (isTarget && ev.subcmd === 'focus') {
           state.banner = '🎯 Camera focus';
         }
         break;
+
+      case 'atmosphere': {
+        const base = resolveAtmosphereConfig(ev.preset);
+        state.atmosphere = {
+          ...(state.atmosphere || {}),
+          ...base,
+          ...(ev.args || {}),
+          preset: ev.preset || base?.preset || 'custom',
+        };
+        if (state.atmosphere.bloom !== undefined) {
+          state.postProcessing.bloom = {
+            enabled: Number(state.atmosphere.bloom) > 0,
+            intensity: Number(state.atmosphere.bloom),
+            threshold: Number(state.atmosphere.bloomThreshold ?? 0.68),
+            radius: Number(state.atmosphere.bloomRadius ?? 2.0),
+          };
+        }
+        if (state.atmosphere.focalBlur !== undefined) {
+          state.postProcessing.focal = {
+            enabled: Number(state.atmosphere.focalBlur) > 0,
+            focusY: Number(state.atmosphere.focalY ?? 0.5),
+            focusRange: Number(state.atmosphere.focalRange ?? 0.22),
+            blurAmount: Number(state.atmosphere.focalBlur ?? 1.4),
+          };
+        }
+        break;
+      }
+
+      case 'fog': {
+        const fogColor =
+          ev.args?.color !== undefined ? parseVec(ev.args.color, [0.08, 0.08, 0.16]) : undefined;
+        state.atmosphere = {
+          ...(state.atmosphere || {}),
+          fogEnabled: ev.enabled !== false,
+          ...(fogColor ? { fogColor } : {}),
+          ...(ev.args?.near !== undefined ? { fogNear: Number(ev.args.near) } : {}),
+          ...(ev.args?.far !== undefined ? { fogFar: Number(ev.args.far) } : {}),
+        };
+        break;
+      }
+
+      case 'skybox':
+        state.atmosphere = {
+          ...(state.atmosphere || {}),
+          skybox: ev.shader || 'cosmic',
+        };
+        break;
+
+      case 'bloom':
+        state.postProcessing.bloom =
+          ev.enabled === false
+            ? { enabled: false, intensity: 0 }
+            : {
+                enabled: true,
+                intensity: Number(ev.args?.intensity ?? 0.8),
+                threshold: Number(ev.args?.threshold ?? 0.65),
+                radius: Number(ev.args?.radius ?? 2.0),
+              };
+        break;
+
+      case 'focal':
+        state.postProcessing.focal =
+          ev.enabled === false
+            ? { enabled: false, blurAmount: 0 }
+            : {
+                enabled: true,
+                focusY: Number(ev.args?.y ?? ev.args?.focusY ?? 0.5),
+                focusRange: Number(ev.args?.range ?? ev.args?.focusRange ?? 0.22),
+                blurAmount: Number(ev.args?.blur ?? ev.args?.blurAmount ?? 1.8),
+                bokehBoost: Number(ev.args?.bokeh ?? ev.args?.bokehBoost ?? 0.5),
+              };
+        break;
+
+      case 'effect': {
+        const sub = String(ev.subcmd || '').toLowerCase();
+        if (sub === 'clear') {
+          state.postProcessing.effects = {};
+        } else if (sub === 'disable' || sub === 'off') {
+          const target = ev.params?.[0] || ev.args?.effect || ev.args?.name;
+          if (target) delete state.postProcessing.effects[target];
+        } else if (sub) {
+          state.postProcessing.effects[sub] = { ...(ev.args || {}), params: ev.params || [] };
+        }
+        break;
+      }
+
+      case 'light': {
+        const lid = String(ev.id || 'cutscene_light');
+        if (ev.subcmd === 'remove' || ev.subcmd === 'off') {
+          state.lights = state.lights.filter(l => l.id !== lid);
+        } else {
+          const pos = parseVec(ev.args?.pos ?? ev.args?.position, [mapWidth / 2, mapHeight / 2, 2]);
+          const color = parseVec(ev.args?.color, [1, 0.9, 0.7]);
+          const intensity = Number(ev.args?.intensity ?? ev.args?.density ?? 1.2);
+          const idx = state.lights.findIndex(l => l.id === lid);
+          const entry = { id: lid, position: pos, color, intensity, density: intensity };
+          if (idx >= 0) state.lights[idx] = { ...state.lights[idx], ...entry };
+          else state.lights.push(entry);
+        }
+        break;
+      }
 
       case 'transition': {
         const effect = String(ev.effect || ev.options?.effect || 'fade').toLowerCase();
@@ -247,6 +510,7 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
           effect === 'fade_out'
         ) {
           state.backdropUrl = null;
+          state.backdropOptions = null;
         } else if (effect === 'wipe') {
           state.portraitVisible = false;
           state.cutinVisible = false;
@@ -353,6 +617,10 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
 
 export default {
   evaluateCutsceneStateAt,
+  evaluateEasing,
+  parseWaypointTokens,
   projectMapCoordsToStage,
   reduceCameraCommand,
+  sampleMovementPath,
+  unprojectStageToMapCoords,
 };

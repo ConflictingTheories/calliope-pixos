@@ -1,5 +1,6 @@
 import { reportSaveOk } from '../saveStatus.js';
-import { saveVfxPayload, saveNewCutscene } from './cutsceneOpener.jsx';
+import { saveVfxPayload, saveNewCutscene, createCutsceneAssetLoader } from './cutsceneOpener.jsx';
+import { loadLiveSceneBundle } from '../../tools/cutscene-tool/liveSceneLoader.js';
 
 /**
  * Opens a `.vfx.json` file in the VFX & Skill Editor.
@@ -336,15 +337,31 @@ export function openContentRailTab(toolId, ctx) {
   }
 
   if (toolId === 'cutscene-tool') {
+    const firstPxcPath = Array.from(assetCatalog.byPath.keys())
+      .filter(p => p.endsWith('.pxc'))
+      .sort()[0];
+    if (firstPxcPath) {
+      const entry = findEntryByPath(firstPxcPath);
+      if (entry) {
+        openFileRef.current?.(entry);
+        return true;
+      }
+    }
+    const { getData, toDataUri, activeMapPath } = ctx;
+    const assetLoader = zip && getData && toDataUri ? createCutsceneAssetLoader({ zip, getData, toDataUri }) : null;
+    const loadMapById = zip && getData && toDataUri ? mapId => loadLiveSceneBundle(zip, mapId, getData, toDataUri) : null;
     openTab(
       'cutscene-tool',
       'Cutscene Editor',
       <CutsceneTool
         key="cutscene-tool"
         documentPath="cutscene-tool"
-        content={'# New SpritzCut Scene\nHERO: Ready for battle!\n'}
+        content={'# New SpritzCut Scene\n@mode live\nHERO: Ready for battle!\n'}
         fileExtension=".pxc"
         assets={assets}
+        assetLoader={assetLoader}
+        liveMapName={activeMapPath || null}
+        onSelectLiveMap={loadMapById}
         packageFiles={Array.from(assetCatalog.byPath.keys())}
         onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
         onRegisterUndoHandler={handler => bus.registerUndoHandler('cutscene-tool', handler)}

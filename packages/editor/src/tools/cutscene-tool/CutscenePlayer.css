@@ -302,6 +302,12 @@
   pointer-events: none;
 }
 
+.cutscene-player__hud-bar--right {
+  left: auto;
+  right: 12px;
+  top: 10px;
+}
+
 .cutscene-player__mode-pill {
   padding: 3px 8px;
   border-radius: 999px;
@@ -464,4 +470,107 @@
   background: rgba(30, 41, 59, 0.85);
   color: rgb(248, 250, 252);
   border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* Live Sprite Actors & Post-FX / Transition Overlays */
+@keyframes actorWalkBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.cutscene-player__actor--sprite {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.cutscene-player__sprite-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cutscene-player__sprite-img {
+  max-width: 64px;
+  max-height: 84px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+}
+
+.cutscene-player__sprite-img.is-flipped {
+  transform: scaleX(-1);
+}
+
+.cutscene-player__actor.is-walking .cutscene-player__sprite-img {
+  animation: actorWalkBob 0.36s ease-in-out infinite;
+}
+
+.cutscene-player__sprite-shadow {
+  width: 32px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.48);
+}
+
+.cutscene-player__sprite-tag {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-border-default);
+  font-size: 10px;
+  color: var(--px-text-primary);
+}
+
+.cutscene-player__focal-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  backdrop-filter: blur(var(--focal-blur, 2px));
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.85) 0%,
+    transparent calc(var(--focal-y, 50%) - 18%),
+    transparent calc(var(--focal-y, 50%) + 18%),
+    rgba(0, 0, 0, 0.85) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.85) 0%,
+    transparent calc(var(--focal-y, 50%) - 18%),
+    transparent calc(var(--focal-y, 50%) + 18%),
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+
+.cutscene-player__vignette-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  background: radial-gradient(circle at center, transparent 52%, var(--px-bg-overlay) 100%);
+}
+
+.cutscene-player__flash-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.cutscene-player__transition-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 21;
+  background: var(--px-bg-base);
+  opacity: 0.85;
 }

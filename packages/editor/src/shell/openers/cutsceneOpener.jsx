@@ -1,11 +1,12 @@
 import { reportSaveOk, reportSaveError } from '../saveStatus.js';
+import { loadLiveSceneBundle } from '../../tools/cutscene-tool/liveSceneLoader.js';
 
 /**
  * Creates cutscene asset loader.
  * @param {{ zip: JSZip, getData: any, toDataUri: any }} options - Options object.
  * @returns {Function}
  */
-function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
+export function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
   return async path => {
     try {
       const cleanPath = path.replace(/^data:/, '').replace(/^assets\//, '');
@@ -133,6 +134,9 @@ export async function openCutsceneToolEntry({
   const cutsceneContent = await getData(entry, true);
   const fileExtension = entry.name.match(/\.\w+$/)?.[0] || '.pxc';
   const assetLoader = createCutsceneAssetLoader({ zip, getData, toDataUri });
+  const liveScene =
+    (await loadLiveSceneBundle(zip, activeMapPath, getData, toDataUri)) || activeMapData || null;
+  const loadMapById = mapId => loadLiveSceneBundle(zip, mapId, getData, toDataUri);
 
   const cutsceneTabId = getEntryFullPath(entry);
   openTab(
@@ -144,8 +148,9 @@ export async function openCutsceneToolEntry({
       content={cutsceneContent}
       fileExtension={fileExtension}
       assetLoader={assetLoader}
-      liveMapData={activeMapData}
-      liveMapName={activeMapPath}
+      liveMapData={liveScene}
+      liveMapName={liveScene?.name || liveScene?.id || activeMapPath}
+      onSelectLiveMap={loadMapById}
       packageFiles={packageFiles}
       onOpenAsset={onOpenAsset}
       onRegisterUndoHandler={handler => bus?.registerUndoHandler?.(cutsceneTabId, handler)}

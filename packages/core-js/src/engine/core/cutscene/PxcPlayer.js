@@ -7,6 +7,7 @@ import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
 import { debug } from '../../utils/debugLogger.js';
 import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
+import { createSeededRng, resolveVfxValue, resolveVfxSpawnPoints } from '../vfx/vfxContext.js';
 // Re-exported so hosts that already depend on `PxcPlayer` can reach the pure
 // evaluator (projection/camera/state maths) without a second import path.
 export {
@@ -393,17 +394,27 @@ export default class PxcPlayer {
     return compileVfxToPxc(vfxDef);
   }
 
-  /** Play a `.vfx.json` timeline object directly. @param {object} vfxDef @returns {Promise<void>} */
-  async playVfxTimeline(vfxDef) {
+  /** Play a `.vfx.json` timeline object directly with optional runtime context (`caster`, `target`, `targets`, `damage`, `isCrit`, `element`, `vars`). @param {object} vfxDef @param {Record<string, any>} [runtimeContext={}] @returns {Promise<void>} */
+  async playVfxTimeline(vfxDef, runtimeContext = {}) {
     if (!vfxDef || typeof vfxDef !== 'object') return;
-    if (!Array.isArray(vfxDef.tracks) || vfxDef.tracks.length === 0) {
-      if (vfxDef.cutawayScript) {
-        await this.playCutsceneFile(vfxDef.cutawayScript);
-        return;
+    const targeting =
+      vfxDef.targeting && typeof vfxDef.targeting === 'object' ? vfxDef.targeting : {};
+    this._vfxContext = {
+      ...targeting,
+      ...(runtimeContext || {}),
+    };
+    try {
+      if (!Array.isArray(vfxDef.tracks) || vfxDef.tracks.length === 0) {
+        if (vfxDef.cutawayScript) {
+          await this.playCutsceneFile(vfxDef.cutawayScript);
+          return;
+        }
       }
+      const pxc = PxcPlayer.compileVfxToPxc(vfxDef);
+      await this.playCutscene(pxc);
+    } finally {
+      this._vfxContext = null;
     }
-    const pxc = PxcPlayer.compileVfxToPxc(vfxDef);
-    await this.playCutscene(pxc);
   }
 
   /** Play cutscene or `.vfx.json` timeline from file path (loads from zip/resources) @param {string} filePath - File path. @returns {Promise<void>} */
@@ -644,7 +655,35 @@ export default class PxcPlayer {
 
         const world = this.engine?.getContext?.()?.world || this.engine?.spritz?.world;
         const zone = world?.currentZone;
-        const targetId = event.targetId || event.args?.targetId || null;
+        const ctx = this._vfxContext || {};
+        const rawSeed = event.args?.seed;
+        const resolvedSeed =
+          rawSeed === 'random' || rawSeed === 'rnd'
+            ? Math.floor(Math.random() * 1_000_000)
+            : Number.isFinite(Number(rawSeed))
+              ? Number(rawSeed)
+              : undefined;
+        const rng = resolvedSeed !== undefined ? createSeededRng(resolvedSeed) : Math.random;
+        const resolvedPreset = String(
+          resolveVfxValue(event.preset, ctx, rng) || event.preset || 'spark'
+        );
+        const resolvedArgs = {};
+        for (const [k, v] of Object.entries(event.args || {})) {
+          resolvedArgs[k] =
+            k === 'seed' && resolvedSeed !== undefined
+              ? resolvedSeed
+              : resolveVfxValue(v, ctx, rng);
+        }
+        if (resolvedArgs.scaleJitter && Number(resolvedArgs.scaleJitter) > 0) {
+          const baseScale = Number(resolvedArgs.scale ?? 1);
+          const j = Number(resolvedArgs.scaleJitter);
+          resolvedArgs.scale = Math.max(
+            0.2,
+            Math.round((baseScale + (rng() - 0.5) * 2 * j) * 100) / 100
+          );
+        }
+
+        const targetId = resolveVfxValue(event.targetId || event.args?.targetId || null, ctx, rng);
         const hasCoords = Number.isFinite(event.x) && Number.isFinite(event.y);
         let wx = hasCoords ? event.x : undefined;
         let wy = hasCoords ? event.y : undefined;
@@ -658,6 +697,45 @@ export default class PxcPlayer {
             wz = (Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z) ?? 1;
           }
         }
+
+        const hasSpatialRouting = Boolean(
+          resolvedArgs.anchor ||
+          resolvedArgs.aoe ||
+          resolvedArgs.aoeShape ||
+          ctx.aoeShape ||
+          ctx.anchor
+        );
+        if (hasSpatialRouting && resolvedArgs.anchor !== 'screen') {
+          const spawnPoints = resolveVfxSpawnPoints(
+            {
+              ...resolvedArgs,
+              ...(Number.isFinite(wx) ? { x: wx } : {}),
+              ...(Number.isFinite(wy) ? { y: wy } : {}),
+              ...(Number.isFinite(wz) ? { z: wz } : {}),
+            },
+            ctx,
+            rng
+          );
+          for (const pt of spawnPoints) {
+            const firePoint = () => {
+              this.engine?.renderManager?.emitParticles?.({
+                preset: resolvedPreset,
+                position: [pt.x, pt.y, pt.z ?? 1],
+                ...resolvedArgs,
+              });
+              this.engine?.playPixelVfx?.(resolvedPreset, {
+                ...resolvedArgs,
+                x: pt.x,
+                y: pt.y,
+                z: pt.z ?? 1,
+              });
+            };
+            if (pt.delayMs > 0) setTimeout(firePoint, pt.delayMs);
+            else firePoint();
+          }
+          break;
+        }
+
         let particlePos;
         if (Number.isFinite(wx) && Number.isFinite(wy)) {
           particlePos = [wx, wy, Number.isFinite(wz) ? wz : 1];
@@ -671,12 +749,12 @@ export default class PxcPlayer {
             : [0, 0, 1];
         }
         this.engine?.renderManager?.emitParticles?.({
-          preset: event.preset,
+          preset: resolvedPreset,
           position: particlePos,
-          ...event.args,
+          ...resolvedArgs,
         });
 
-        const vfxOpts = { ...event.args };
+        const vfxOpts = { ...resolvedArgs };
         if (targetId) {
           vfxOpts.targetId = targetId;
         } else if (hasCoords) {
@@ -686,24 +764,43 @@ export default class PxcPlayer {
         } else {
           vfxOpts.space = 'screen';
         }
-        this.engine?.playPixelVfx?.(event.preset, vfxOpts);
+        this.engine?.playPixelVfx?.(resolvedPreset, vfxOpts);
         break;
       }
 
       case 'damage': {
         const world = this.engine?.getContext?.()?.world || this.engine?.spritz?.world;
         const zone = world?.currentZone;
-        let dx = event.x ?? 0;
-        let dy = event.y ?? 0;
-        if (event.targetId) {
-          const spr = zone?.getSpriteById?.(event.targetId) || world?.spriteDict?.[event.targetId];
+        const ctx = this._vfxContext || {};
+        const rng = Math.random;
+        const resolvedAmount = resolveVfxValue(event.amount ?? 0, ctx, rng);
+        const resolvedKind = String(resolveVfxValue(event.kind || 'damage', ctx, rng) || 'damage');
+        const anchor = String(event.args?.anchor || '').toLowerCase();
+
+        if (anchor === 'all_targets' && Array.isArray(ctx.targets) && ctx.targets.length > 0) {
+          for (const t of ctx.targets) {
+            const amt = t.damage !== undefined ? t.damage : resolvedAmount;
+            const kind = t.isCrit === true ? 'crit' : t.isCrit === false ? 'damage' : resolvedKind;
+            this.engine?.hud?.damagePopups?.spawn?.(t.x ?? 0, t.y ?? 0, amt, { type: kind });
+          }
+          break;
+        }
+
+        let dx = event.x ?? ctx.targetPos?.x ?? 0;
+        let dy = event.y ?? ctx.targetPos?.y ?? 0;
+        if (anchor === 'caster' && ctx.casterPos) {
+          dx = ctx.casterPos.x;
+          dy = ctx.casterPos.y;
+        } else if (event.targetId) {
+          const resolvedTid = resolveVfxValue(event.targetId, ctx, rng);
+          const spr = zone?.getSpriteById?.(resolvedTid) || world?.spriteDict?.[resolvedTid];
           if (spr?.pos) {
             dx = Array.isArray(spr.pos) ? spr.pos[0] : (spr.pos.x ?? dx);
             dy = Array.isArray(spr.pos) ? spr.pos[1] : (spr.pos.y ?? dy);
           }
         }
-        this.engine?.hud?.damagePopups?.spawn?.(dx, dy, event.amount ?? 0, {
-          type: event.kind || 'damage',
+        this.engine?.hud?.damagePopups?.spawn?.(dx, dy, resolvedAmount, {
+          type: resolvedKind,
         });
         break;
       }
@@ -1053,8 +1150,8 @@ export default class PxcPlayer {
 
     // Clear HUD backdrop & cached textbox
     if (this.engine?.hud) {
-      this.engine.hud.setBackdrop(null);
-      this.engine.hud.setCutouts([]);
+      this.engine.hud.setBackdrop?.(null);
+      this.engine.hud.setCutouts?.([]);
       this.engine.hud.clearTextboxCache?.();
     }
 

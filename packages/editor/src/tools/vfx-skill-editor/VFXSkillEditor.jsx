@@ -1,14 +1,29 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { Play, Pause, RotateCcw, ExternalLink } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  ExternalLink,
+  Dices,
+  Crosshair,
+  Link2,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import {
   DEFAULT_TRACKS,
   VFX_PRESETS,
   TIMELINE_LANES,
+  LANE_GROUPS,
+  VFX_ANCHOR_MODES,
+  VFX_AOE_SHAPES,
+  VFX_TRIGGER_HOOKS,
   compileTracksToPxc,
   parsePxcToTracks,
   parseBracketArgs,
   renderVfxPreviewFrame,
+  screenToIsoCell,
 } from './vfxTimelineUtils.js';
 
 export { compileTracksToPxc, parsePxcToTracks };
@@ -26,6 +41,13 @@ import VfxEffectLibraryPanel from './VfxEffectLibraryPanel.jsx';
 import './VFXSkillEditor.css';
 
 const EMPTY_FILES = [];
+
+const DEFAULT_TARGETING = {
+  anchor: 'target',
+  aoeShape: 'single',
+  aoeRadius: 1,
+  staggerMs: 55,
+};
 
 /**
  * @param {{ documentPath?: string, initialSkillName?: string, initialTracks?: Array<any>, initialPxcContent?: string, [key: string]: any }} props - Component props.
@@ -60,11 +82,22 @@ export default function VFXSkillEditor({
   }, [initialTracks, initialMetadata, parsedPxc]);
 
   const initialResolvedName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
+  const initialTargeting = useMemo(
+    () => ({ ...DEFAULT_TARGETING, ...(initialMetadata?.targeting || {}) }),
+    [initialMetadata]
+  );
+  const initialTriggers = useMemo(
+    () => (Array.isArray(initialMetadata?.triggers) ? initialMetadata.triggers : []),
+    [initialMetadata]
+  );
+
   const [selectedTrackId, setSelectedTrackId] = useState(null);
   const vfxHistory = useUndoHistory(
     {
       skillName: initialResolvedName,
       tracks: initialTracksResolved,
+      targeting: initialTargeting,
+      triggers: initialTriggers,
     },
     { maxHistory: 40, debounceMs: 300 }
   );
@@ -76,29 +109,45 @@ export default function VFXSkillEditor({
   } = vfxHistory;
   const skillName = vfxHistory.current.skillName;
   const tracks = vfxHistory.current.tracks;
+  const targeting = vfxHistory.current.targeting || DEFAULT_TARGETING;
+  const triggers = vfxHistory.current.triggers || [];
   const history = vfxHistory.entries;
   const historyIndex = vfxHistory.index;
+
   const [dirty, setDirty] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [rawMode, setRawMode] = useState(false);
   const [showDsl, setShowDsl] = useState(true);
   const [showLibrary, setShowLibrary] = useState(false);
+  const [showWiring, setShowWiring] = useState(false);
   const [libraryCategory, setLibraryCategory] = useState('all');
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
+
+  // Interactive stage & runtime simulator state
   const [previewCaster, setPreviewCaster] = useState('hero');
   const [casterCoord, setCasterCoord] = useState({ x: 2, y: 5 });
   const [targetCoord, setTargetCoord] = useState({ x: 5, y: 5 });
+  const [stageDragMode, setStageDragMode] = useState('target'); // 'target' | 'caster'
+  const [isDraggingStage, setIsDraggingStage] = useState(false);
+  const [simDamage, setSimDamage] = useState(1420);
+  const [simCrit, setSimCrit] = useState(false);
+  const [simMultiTarget, setSimMultiTarget] = useState(false);
+  const [simSeedRoll, setSimSeedRoll] = useState(101);
+  const [newTriggerHook, setNewTriggerHook] = useState('onSkillHit');
+  const [newTriggerSource, setNewTriggerSource] = useState('');
+
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const lastFrameRef = useRef(null);
 
-  // Re-sync editor state when switching VFX files or receiving updated props
   useEffect(() => {
     const nextName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
     resetVfxHistory({
       skillName: nextName,
       tracks: structuredClone(initialTracksResolved),
+      targeting: structuredClone(initialTargeting),
+      triggers: structuredClone(initialTriggers),
     });
     setSelectedTrackId(null);
     setDirty(false);
@@ -106,6 +155,8 @@ export default function VFXSkillEditor({
     documentPath,
     initialSkillName,
     initialTracksResolved,
+    initialTargeting,
+    initialTriggers,
     initialMetadata?.name,
     parsedPxc?.skillName,
     resetVfxHistory,
@@ -119,23 +170,34 @@ export default function VFXSkillEditor({
       id: baseMeta.id || skillName || 'vfx',
       name: skillName,
       durationMs: maxMs,
+      targeting,
+      triggers,
       tracks,
     };
-  }, [initialMetadata, skillName, tracks]);
+  }, [initialMetadata, skillName, targeting, triggers, tracks]);
 
   const commitState = useCallback(
-    (nextName, nextTracks, { debounced = false } = {}) => {
+    (nextName, nextTracks, { debounced = false, nextTargeting, nextTriggers } = {}) => {
       commitVfxHistory(
         {
           skillName: nextName,
           tracks: structuredClone(nextTracks),
+          targeting: structuredClone(nextTargeting ?? targeting),
+          triggers: structuredClone(nextTriggers ?? triggers),
         },
         { debounced }
       );
       setSaveError('');
       setDirty(true);
     },
-    [commitVfxHistory]
+    [commitVfxHistory, targeting, triggers]
+  );
+
+  const updateTargeting = useCallback(
+    patch => {
+      commitState(skillName, tracks, { nextTargeting: { ...targeting, ...patch } });
+    },
+    [commitState, skillName, tracks, targeting]
   );
 
   const undo = useCallback(() => {
@@ -295,17 +357,61 @@ export default function VFXSkillEditor({
       casterCoord,
       targetCoord,
       casterLabel: previewCaster || 'hero',
+      targeting,
+      runtimeContext: {
+        damage: simDamage,
+        isCrit: simCrit,
+        multiTarget: simMultiTarget,
+        seedRoll: simSeedRoll,
+      },
     });
-  }, [tracks, playheadMs, casterCoord, targetCoord, previewCaster]);
+  }, [
+    tracks,
+    playheadMs,
+    casterCoord,
+    targetCoord,
+    previewCaster,
+    targeting,
+    simDamage,
+    simCrit,
+    simMultiTarget,
+    simSeedRoll,
+  ]);
+
+  const applyStagePointer = useCallback(
+    e => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const cell = screenToIsoCell(px, py, canvas.width, canvas.height);
+      const mode = e.shiftKey ? 'caster' : stageDragMode;
+      if (mode === 'caster') setCasterCoord(cell);
+      else setTargetCoord(cell);
+    },
+    [stageDragMode]
+  );
+
+  const rollRandomSimulation = useCallback(() => {
+    const isCrit = Math.random() < 0.35;
+    const base = Math.round(650 + Math.random() * 1850);
+    setSimDamage(isCrit ? Math.round(base * 1.75) : base);
+    setSimCrit(isCrit);
+    setSimSeedRoll(Math.floor(Math.random() * 100_000));
+    setPlayheadMs(0);
+    setIsPlaying(true);
+  }, []);
 
   const addKeyframe = useCallback(
     command => {
       const DEFAULT_ARGS_BY_CMD = {
         '@hitstop': '120',
         '@timescale': '0.35 [duration=400]',
-        '@vfx': 'sparks [x=5] [y=5] [z=1] [count=36]',
+        '@vfx': `sparks [anchor=${targeting.anchor || 'target'}] [count=36] [seed=random]`,
         '@camera': 'zoom [distance=12] [pitch=24] [duration=350]',
-        '@damage': '999 [x=5] [y=5]',
+        '@damage': '$damage [anchor=target] [kind=$kind]',
         '@transition': 'bayer_fade [duration=600] [color=#090d1a] [direction=out]',
         '@audio': `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`,
         '@effect': 'flash 180',
@@ -315,7 +421,7 @@ export default function VFXSkillEditor({
         '@light': '[color=#fbbf24] [intensity=1.2]',
         '@skybox': 'twilight',
         '@script': `${scriptFiles[0] || 'scripts/skill.pxs'}`,
-        '@sprite': 'hero anim [name=skill]',
+        '@sprite': '$caster anim [name=skill]',
       };
       const nextTracks = [
         ...tracks,
@@ -323,30 +429,29 @@ export default function VFXSkillEditor({
           id: `t_${Date.now()}_${tracks.length}`,
           timeMs: playheadMs,
           command,
-          args: DEFAULT_ARGS_BY_CMD[command] ?? 'hero anim [name=skill]',
+          args: DEFAULT_ARGS_BY_CMD[command] ?? '$caster anim [name=skill]',
         },
       ];
       commitState(skillName, nextTracks);
     },
-    [playheadMs, tracks, skillName, commitState, audioFiles, scriptFiles]
+    [playheadMs, tracks, skillName, commitState, audioFiles, scriptFiles, targeting.anchor]
   );
 
-  // Insert a library effect (built-in definition or raw effect id) as an @vfx keyframe.
   const insertLibraryEffect = useCallback(
     (effectId, def = null) => {
-      const args = def
-        ? buildVfxArgs(def.id, { ...(def.overrides || {}), x: 5, y: 5, z: 1 })
-        : buildVfxArgs(effectId, { x: 5, y: 5, z: 1, count: 48 });
+      const baseArgs = def
+        ? buildVfxArgs(def.id, { ...(def.overrides || {}) })
+        : buildVfxArgs(effectId, { count: 48 });
+      const args = `${baseArgs} [anchor=${targeting.anchor || 'target'}] [seed=random]`;
       const nextTracks = [
         ...tracks,
         { id: `lib_${Date.now()}_${tracks.length}`, timeMs: playheadMs, command: '@vfx', args },
       ];
       commitState(skillName, nextTracks);
     },
-    [playheadMs, tracks, skillName, commitState]
+    [playheadMs, tracks, skillName, commitState, targeting.anchor]
   );
 
-  // Clone the selected @vfx keyframe into a new timeline track with a tinted palette.
   const cloneSelectedVfx = useCallback(() => {
     const step =
       tracks.find(t => t.id === selectedTrackId) || tracks.find(t => t.command === '@vfx');
@@ -359,21 +464,29 @@ export default function VFXSkillEditor({
       command: '@vfx',
       args: buildVfxArgs(kind, {
         ...parsed,
-        x: parsed.x ?? 5,
-        y: parsed.y ?? 5,
-        z: parsed.z ?? 1,
-        seed: (Number(parsed.seed) || 0) + 17,
+        seed: parsed.seed === 'random' ? 'random' : (Number(parsed.seed) || 0) + 17,
       }),
     };
     commitState(skillName, [...tracks, copy]);
     setSelectedTrackId(copy.id);
   }, [tracks, selectedTrackId, skillName, commitState]);
 
+  const handleAddTrigger = useCallback(() => {
+    const next = [
+      ...triggers,
+      {
+        id: `trg_${Date.now()}`,
+        hook: newTriggerHook,
+        sourceId: newTriggerSource.trim() || skillName.toLowerCase().replace(/\s+/g, '_'),
+      },
+    ];
+    commitState(skillName, tracks, { nextTriggers: next });
+    setNewTriggerSource('');
+  }, [triggers, newTriggerHook, newTriggerSource, skillName, tracks, commitState]);
+
   const libraryEffects = useMemo(() => {
     const defs = BUILTIN_VFX_DEFINITIONS;
-    const filtered =
-      libraryCategory === 'all' ? defs : defs.filter(d => d.category === libraryCategory);
-    return filtered;
+    return libraryCategory === 'all' ? defs : defs.filter(d => d.category === libraryCategory);
   }, [libraryCategory]);
 
   const libraryCategories = useMemo(
@@ -469,31 +582,6 @@ export default function VFXSkillEditor({
           >
             Export .pxc
           </Button>
-          {onSave && (
-            <Button
-              size="small"
-              variant="secondary"
-              title="Save this timeline as a new vfx/<name>.vfx.json file"
-              onClick={async () => {
-                const payload = buildSavePayload();
-                const slug =
-                  String(payload.name || 'effect')
-                    .toLowerCase()
-                    .replace(/[^a-z0-9_-]+/g, '_')
-                    .replace(/^_+|_+$/g, '') || 'effect';
-                try {
-                  await onSave({ ...payload, id: `vfx_${slug}`, newPath: `vfx/${slug}.vfx.json` });
-                  setSaveError('');
-                  setDirty(false);
-                  toast.success(`Saved vfx/${slug}.vfx.json`);
-                } catch (err) {
-                  setSaveError(err?.message || 'Failed to save new VFX file.');
-                }
-              }}
-            >
-              Save as new…
-            </Button>
-          )}
           {saveError && (
             <span role="alert" className="vfx-skill-editor__error">
               {saveError}
@@ -502,29 +590,27 @@ export default function VFXSkillEditor({
         </div>
       </div>
 
+      {/* Reorganized 5-Category Grouped Beat Bar */}
       <div className="vfx-skill-editor__subbar">
         <div className="vfx-skill-editor__keyframes-add">
-          <span className="vfx-skill-editor__subbar-label">Add keyframe</span>
-          {[
-            '@camera',
-            '@sprite',
-            '@vfx',
-            '@transition',
-            '@hitstop',
-            '@timescale',
-            '@damage',
-            '@audio',
-            '@effect',
-            '@atmosphere',
-            '@bloom',
-            '@focal',
-            '@light',
-            '@skybox',
-            '@script',
-          ].map(cmd => (
-            <Button key={cmd} size="small" variant="secondary" onClick={() => addKeyframe(cmd)}>
-              + {cmd}
-            </Button>
+          <span className="vfx-skill-editor__subbar-label">Add beat</span>
+          {LANE_GROUPS.map(group => (
+            <select
+              key={group.id}
+              aria-label={`Add ${group.label} beat`}
+              value=""
+              onChange={e => {
+                if (e.target.value) addKeyframe(e.target.value);
+              }}
+              className={`ps-input vfx-group-select vfx-group-select--${group.id}`}
+            >
+              <option value="">+ {group.label}…</option>
+              {group.commands.map(cmd => (
+                <option key={cmd} value={cmd}>
+                  {cmd}
+                </option>
+              ))}
+            </select>
           ))}
         </div>
         <div className="vfx-skill-editor__actions">
@@ -538,42 +624,20 @@ export default function VFXSkillEditor({
           </Button>
           <Button
             size="small"
+            variant={showWiring ? 'primary' : 'secondary'}
+            aria-pressed={showWiring}
+            onClick={() => setShowWiring(v => !v)}
+          >
+            <Link2 size={11} /> Wiring ({triggers.length})
+          </Button>
+          <Button
+            size="small"
             variant="ghost"
             onClick={cloneSelectedVfx}
-            title="Clone the selected @vfx keyframe with a new seed"
+            title="Clone selected @vfx keyframe"
           >
             Clone VFX
           </Button>
-          {onOpenAsset && companionPxc && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={() => onOpenAsset(companionPxc)}
-              title={`Open ${companionPxc}`}
-            >
-              <ExternalLink size={11} /> Cutaway .pxc
-            </Button>
-          )}
-          {onOpenAsset && hasSkillsDb && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={() => onOpenAsset('data/skills.json')}
-              title="Open Skills Database"
-            >
-              <ExternalLink size={11} /> Skills DB
-            </Button>
-          )}
-          {onOpenAsset && hasItemsDb && (
-            <Button
-              size="small"
-              variant="ghost"
-              onClick={() => onOpenAsset('data/items.json')}
-              title="Open Items Database"
-            >
-              <ExternalLink size={11} /> Items DB
-            </Button>
-          )}
           <Button
             size="small"
             variant={rawMode ? 'primary' : 'secondary'}
@@ -594,27 +658,104 @@ export default function VFXSkillEditor({
       </div>
 
       <div className="vfx-skill-editor__body">
-        {usedBy && usedBy.length > 0 && (
-          <div className="vfx-skill-editor__used-by">
-            <span className="vfx-skill-editor__used-by-label">Used by:</span>
-            {usedBy.map(ref => {
-              const refPath = typeof ref === 'string' ? ref : ref.path;
-              const refLabel = typeof ref === 'string' ? ref : ref.label || ref.path;
-              return (
-                <Button
-                  key={refPath}
-                  size="small"
-                  variant="ghost"
-                  disabled={!onOpenAsset}
-                  onClick={() => onOpenAsset?.(refPath)}
-                  title={`Open ${refPath}`}
-                >
-                  <ExternalLink size={11} /> {refLabel}
-                </Button>
-              );
-            })}
+        {showWiring && (
+          <div className="vfx-wiring-panel">
+            <div className="vfx-wiring-panel__head">
+              <strong>Trigger Wiring &amp; Spec Links</strong>
+              <div className="ps-row-xs">
+                {onOpenAsset && companionPxc && (
+                  <Button size="small" variant="ghost" onClick={() => onOpenAsset(companionPxc)}>
+                    <ExternalLink size={11} /> Cutaway .pxc
+                  </Button>
+                )}
+                {onOpenAsset && hasSkillsDb && (
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    onClick={() => onOpenAsset('data/skills.json')}
+                  >
+                    <ExternalLink size={11} /> Skills DB
+                  </Button>
+                )}
+                {onOpenAsset && hasItemsDb && (
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    onClick={() => onOpenAsset('data/items.json')}
+                  >
+                    <ExternalLink size={11} /> Items DB
+                  </Button>
+                )}
+              </div>
+            </div>
+            <div className="vfx-wiring-panel__add">
+              <select
+                aria-label="Trigger hook"
+                className="ps-input"
+                value={newTriggerHook}
+                onChange={e => setNewTriggerHook(e.target.value)}
+              >
+                {VFX_TRIGGER_HOOKS.map(h => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                aria-label="Trigger source ID"
+                className="ps-input"
+                placeholder="skill_id / item_id / zone_trigger"
+                value={newTriggerSource}
+                onChange={e => setNewTriggerSource(e.target.value)}
+              />
+              <Button size="small" variant="secondary" onClick={handleAddTrigger}>
+                <Plus size={11} /> Bind Trigger
+              </Button>
+            </div>
+            {triggers.length > 0 && (
+              <div className="vfx-wiring-panel__list">
+                {triggers.map(tr => (
+                  <span key={tr.id} className="vfx-wiring-chip">
+                    <code>{tr.hook}</code> → <strong>{tr.sourceId}</strong>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${tr.hook} trigger`}
+                      onClick={() =>
+                        commitState(skillName, tracks, {
+                          nextTriggers: triggers.filter(t => t.id !== tr.id),
+                        })
+                      }
+                    >
+                      <Trash2 size={10} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            {usedBy && usedBy.length > 0 && (
+              <div className="vfx-skill-editor__used-by">
+                <span className="vfx-skill-editor__used-by-label">Referenced by:</span>
+                {usedBy.map(ref => {
+                  const refPath = typeof ref === 'string' ? ref : ref.path;
+                  const refLabel = typeof ref === 'string' ? ref : ref.label || ref.path;
+                  return (
+                    <Button
+                      key={refPath}
+                      size="small"
+                      variant="ghost"
+                      disabled={!onOpenAsset}
+                      onClick={() => onOpenAsset?.(refPath)}
+                    >
+                      <ExternalLink size={11} /> {refLabel}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
+
         {showLibrary && (
           <VfxEffectLibraryPanel
             category={libraryCategory}
@@ -625,17 +766,99 @@ export default function VFXSkillEditor({
             onInsert={insertLibraryEffect}
           />
         )}
+
         <div className="vfx-skill-editor__stage-card">
           <div className="vfx-skill-editor__canvas-wrap">
             <canvas
               ref={canvasRef}
               width={560}
-              height={220}
-              aria-label="VFX Live Preview"
-              className="vfx-skill-editor__canvas"
+              height={230}
+              aria-label="VFX Live Preview — click or drag to position target or caster"
+              className="vfx-skill-editor__canvas vfx-skill-editor__canvas--interactive"
+              onPointerDown={e => {
+                setIsDraggingStage(true);
+                applyStagePointer(e);
+              }}
+              onPointerMove={e => {
+                if (isDraggingStage) applyStagePointer(e);
+              }}
+              onPointerUp={() => setIsDraggingStage(false)}
+              onPointerLeave={() => setIsDraggingStage(false)}
             />
           </div>
+
+          {/* Spatial Targeting, AoE & Interactive Stage Controls */}
           <div className="vfx-skill-editor__stage-bar">
+            <div className="ps-row-xs">
+              <Button
+                size="small"
+                variant={stageDragMode === 'target' ? 'primary' : 'secondary'}
+                onClick={() => setStageDragMode('target')}
+                title="Click/drag grid to move Target"
+              >
+                <Crosshair size={11} /> Target ({targetCoord.x},{targetCoord.y})
+              </Button>
+              <Button
+                size="small"
+                variant={stageDragMode === 'caster' ? 'primary' : 'secondary'}
+                onClick={() => setStageDragMode('caster')}
+                title="Click/drag grid to move Caster (or Shift+Click)"
+              >
+                <Crosshair size={11} /> Caster ({casterCoord.x},{casterCoord.y})
+              </Button>
+            </div>
+
+            <label className="ps-row-xs">
+              Anchor:
+              <select
+                aria-label="Default VFX anchor"
+                className="ps-input vfx-input--compact-120"
+                value={targeting.anchor || 'target'}
+                onChange={e => updateTargeting({ anchor: e.target.value })}
+              >
+                {VFX_ANCHOR_MODES.map(m => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="ps-row-xs">
+              AoE:
+              <select
+                aria-label="Default AoE shape"
+                className="ps-input vfx-input--compact-120"
+                value={targeting.aoeShape || 'single'}
+                onChange={e => updateTargeting({ aoeShape: e.target.value })}
+              >
+                {VFX_AOE_SHAPES.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {targeting.aoeShape !== 'single' && targeting.aoeShape !== 'all_targets' && (
+              <label className="vfx-skill-editor__coord-label">
+                Radius:
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  aria-label="AoE radius"
+                  value={targeting.aoeRadius ?? 1}
+                  onChange={e =>
+                    updateTargeting({
+                      aoeRadius: Math.max(1, Math.min(5, Number(e.target.value) || 1)),
+                    })
+                  }
+                  className="ps-input vfx-input--compact-42"
+                />
+              </label>
+            )}
+
             <label className="ps-row-xs">
               Caster:
               <select
@@ -645,93 +868,63 @@ export default function VFXSkillEditor({
                 onChange={e => setPreviewCaster(e.target.value)}
               >
                 <option value="hero">hero</option>
-                {characterIds.length > 0 && (
-                  <optgroup label="Characters">
-                    {characterIds
-                      .filter(id => id !== 'hero')
-                      .map(id => (
-                        <option key={`char-${id}`} value={id}>
-                          {id}
-                        </option>
-                      ))}
-                  </optgroup>
-                )}
-                {spriteIds.filter(id => id !== 'hero' && !characterIds.includes(id)).length > 0 && (
-                  <optgroup label="Sprites">
-                    {spriteIds
-                      .filter(id => id !== 'hero' && !characterIds.includes(id))
-                      .map(id => (
-                        <option key={`spr-${id}`} value={id}>
-                          {id}
-                        </option>
-                      ))}
-                  </optgroup>
-                )}
+                {characterIds
+                  .filter(id => id !== 'hero')
+                  .map(id => (
+                    <option key={`char-${id}`} value={id}>
+                      {id}
+                    </option>
+                  ))}
+                {spriteIds
+                  .filter(id => id !== 'hero' && !characterIds.includes(id))
+                  .map(id => (
+                    <option key={`spr-${id}`} value={id}>
+                      {id}
+                    </option>
+                  ))}
               </select>
             </label>
-            <label className="vfx-skill-editor__coord-label">
-              Caster XY:
-              <input
-                type="number"
-                min={0}
-                max={7}
-                aria-label="Preview caster X"
-                value={casterCoord.x}
-                onChange={e =>
-                  setCasterCoord(c => ({
-                    ...c,
-                    x: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
-                  }))
-                }
-                className="ps-input vfx-input--compact-42"
-              />
-              <input
-                type="number"
-                min={0}
-                max={7}
-                aria-label="Preview caster Y"
-                value={casterCoord.y}
-                onChange={e =>
-                  setCasterCoord(c => ({
-                    ...c,
-                    y: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
-                  }))
-                }
-                className="ps-input vfx-input--compact-42"
-              />
-            </label>
-            <label className="vfx-skill-editor__coord-label">
-              Target XY:
-              <input
-                type="number"
-                min={0}
-                max={7}
-                aria-label="Preview target X"
-                value={targetCoord.x}
-                onChange={e =>
-                  setTargetCoord(c => ({
-                    ...c,
-                    x: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
-                  }))
-                }
-                className="ps-input vfx-input--compact-42"
-              />
-              <input
-                type="number"
-                min={0}
-                max={7}
-                aria-label="Preview target Y"
-                value={targetCoord.y}
-                onChange={e =>
-                  setTargetCoord(c => ({
-                    ...c,
-                    y: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
-                  }))
-                }
-                className="ps-input vfx-input--compact-42"
-              />
-            </label>
           </div>
+
+          {/* Runtime Context Simulator Bar */}
+          <div className="vfx-sim-bar">
+            <span className="vfx-sim-bar__label">Runtime Sim:</span>
+            <label className="ps-row-xs">
+              $damage
+              <input
+                type="number"
+                aria-label="Simulated damage value"
+                value={simDamage}
+                onChange={e => setSimDamage(Number(e.target.value) || 0)}
+                className="ps-input vfx-input--compact-64"
+              />
+            </label>
+            <label className="vfx-skill-editor__check">
+              <input
+                type="checkbox"
+                checked={simCrit}
+                onChange={e => setSimCrit(e.target.checked)}
+              />
+              Crit
+            </label>
+            <label className="vfx-skill-editor__check">
+              <input
+                type="checkbox"
+                checked={simMultiTarget}
+                onChange={e => setSimMultiTarget(e.target.checked)}
+              />
+              Multi-Target (3×)
+            </label>
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={rollRandomSimulation}
+              title="Roll fresh random damage & RNG variation seed and replay"
+            >
+              <Dices size={12} /> Roll Random
+            </Button>
+          </div>
+
           <div className="vfx-skill-editor__transport">
             <Button
               size="small"
@@ -768,6 +961,7 @@ export default function VFXSkillEditor({
               className="ps-flex-1"
             />
           </div>
+
           {/* Visual multi-lane keyframe timeline */}
           <div className="vfx-skill-editor__timeline" aria-label="Visual keyframe timeline">
             {TIMELINE_LANES.filter(
@@ -808,9 +1002,33 @@ export default function VFXSkillEditor({
                         <button
                           key={step.id}
                           type="button"
-                          className={`vfx-skill-editor__kf-pill${isSel ? ' is-selected' : ''}`}
-                          style={{ left: `${pct}%`, background: lane.color }}
-                          title={`${step.command} @ ${step.timeMs}ms: ${step.args}`}
+                          className={`vfx-skill-editor__kf-pill vfx-kf-pill--${lane.group || 'vfx'}${isSel ? ' is-selected' : ''}`}
+                          style={{ left: `${pct}%` }}
+                          title={`${step.command} @ ${step.timeMs}ms (drag to retime): ${step.args}`}
+                          onPointerDown={e => {
+                            e.stopPropagation();
+                            const bar = e.currentTarget.parentElement;
+                            if (!bar) return;
+                            const rect = bar.getBoundingClientRect();
+                            setIsPlaying(false);
+                            setSelectedTrackId(step.id);
+                            const onMove = mv => {
+                              const nextPct = Math.max(0, Math.min(1, (mv.clientX - rect.left) / rect.width));
+                              const snappedMs = Math.round((nextPct * maxTimeMs) / 25) * 25;
+                              setPlayheadMs(snappedMs);
+                              commitState(
+                                skillName,
+                                tracks.map(t => (t.id === step.id ? { ...t, timeMs: snappedMs } : t)),
+                                { debounced: true }
+                              );
+                            };
+                            const onUp = () => {
+                              window.removeEventListener('pointermove', onMove);
+                              window.removeEventListener('pointerup', onUp);
+                            };
+                            window.addEventListener('pointermove', onMove);
+                            window.addEventListener('pointerup', onUp);
+                          }}
                           onClick={e => {
                             e.stopPropagation();
                             setIsPlaying(false);
