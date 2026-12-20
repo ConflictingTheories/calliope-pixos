@@ -290,6 +290,7 @@ export function MapDioramaOutliner({
             return (
               <div
                 key={layer.id}
+                data-layer={layer.id}
                 className={`map-diorama__layer${!isLayerVisible ? ' is-hidden' : ''}`}
                 role="treeitem"
                 aria-expanded={layer.supportsItems ? isExpanded : undefined}
@@ -312,11 +313,7 @@ export function MapDioramaOutliner({
                     <span className="map-diorama__chevron-spacer" aria-hidden="true" />
                   )}
 
-                  <span
-                    className="map-diorama__dot"
-                    style={{ background: layer.color }}
-                    aria-hidden="true"
-                  />
+                  <span className="map-diorama__dot" aria-hidden="true" />
                   <Icon size={12} aria-hidden="true" className="map-diorama__layer-icon" />
 
                   <button
@@ -356,7 +353,6 @@ export function MapDioramaOutliner({
                         <button
                           type="button"
                           className={`map-diorama__marker-btn${isMarkerVisible ? ' is-on' : ' is-off'}`}
-                          style={{ '--layer-color': layer.color }}
                           onClick={() => onToggleLayerMarkers(layer.id)}
                           aria-pressed={isMarkerVisible}
                           aria-label={`${isMarkerVisible ? 'Hide' : 'Show'} ${layer.label} markers`}

@@ -1483,11 +1483,40 @@
   flex-shrink: 0;
 }
 
+.map-diorama__layer[data-layer='tiles'] {
+  --layer-color: var(--color-brand-secondary);
+}
+
+.map-diorama__layer[data-layer='objects'] {
+  --layer-color: var(--color-info-text);
+}
+
+.map-diorama__layer[data-layer='sprites'] {
+  --layer-color: var(--color-success-text);
+}
+
+.map-diorama__layer[data-layer='portals'] {
+  --layer-color: var(--color-purple);
+}
+
+.map-diorama__layer[data-layer='animatedTiles'] {
+  --layer-color: var(--color-warning-text);
+}
+
+.map-diorama__layer[data-layer='lights'] {
+  --layer-color: var(--px-ember-bright);
+}
+
+.map-diorama__layer[data-layer='effects'] {
+  --layer-color: var(--color-brand-accent);
+}
+
 .map-diorama__dot {
   width: 7px;
   height: 7px;
   border-radius: 2px;
   flex-shrink: 0;
+  background: var(--layer-color, var(--color-brand-secondary));
 }
 
 .map-diorama__layer-icon {
