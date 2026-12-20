@@ -962,8 +962,11 @@ export function renderViewportFrame(
     if (info.uFogHeightFalloff) gl.uniform1f(info.uFogHeightFalloff, fogHeightFalloff);
   }
 
-  // Lights via canonical LightManager normalization (WebGL2 UBO single-upload or GLSL 1.00 fallback)
-  const activeLights = lightsEnabled && Array.isArray(lights) ? lights : [];
+  // Lights via canonical LightManager normalization (WebGL2 UBO single-upload or GLSL 1.00 fallback).
+  // Filter out `null` slots produced by index-preserving editor layer masking so hiding
+  // lights never passes null into normalizeZoneLight / UBO packing.
+  const activeLights =
+    lightsEnabled && Array.isArray(lights) ? lights.filter(l => l && typeof l === 'object') : [];
   const lightCount = Math.min(activeLights.length, MAX_VIEWPORT_LIGHTS);
   if (state.lightUbo) {
     uploadLightsToUbo(

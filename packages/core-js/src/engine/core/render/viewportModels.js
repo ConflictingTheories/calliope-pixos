@@ -351,6 +351,22 @@ export function renderSpritePreviewBillboard(
     return true;
   }
 
+  if (isSelected || isHovered) {
+    renderDebugMarker(
+      state,
+      gl,
+      info,
+      [x - 0.5, y - 0.5, z + 0.015],
+      isSelected ? [1.0, 0.88, 0.28] : [0.35, 0.88, 1.0],
+      {
+        size: 0.78,
+        height: 0.04,
+        alpha: isSelected ? 0.85 : 0.65,
+        unlit: true,
+      }
+    );
+  }
+
   const verts = [
     [bl, u0, v1],
     [br, u1, v1],
@@ -369,22 +385,6 @@ export function renderSpritePreviewBillboard(
     scratch.normals[i * 3 + 2] = 0.35;
     scratch.uvs[i * 2] = u;
     scratch.uvs[i * 2 + 1] = v;
-  }
-
-  if (isSelected || isHovered) {
-    renderDebugMarker(
-      state,
-      gl,
-      info,
-      [x - 0.5, y - 0.5, z + 0.015],
-      isSelected ? [1.0, 0.88, 0.28] : [0.35, 0.88, 1.0],
-      {
-        size: 0.78,
-        height: 0.04,
-        alpha: isSelected ? 0.85 : 0.65,
-        unlit: true,
-      }
-    );
   }
 
   if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);

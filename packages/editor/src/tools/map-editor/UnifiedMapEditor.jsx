@@ -24,6 +24,7 @@ import { MapSidebarPanel, MapViewportStatusBar } from './panels/MapSidebarPanel.
 import { MapEditorProvider } from './MapEditorContext.jsx';
 import {
   DEFAULT_LAYER_VISIBILITY,
+  DEFAULT_MARKER_VISIBILITY,
   buildVisibleSceneArrays,
   toggleSoloLayerVisibility,
   countHiddenSceneItems,
@@ -115,6 +116,9 @@ function UnifiedMapEditor({
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState('tools');
   const [layerVisibility, setLayerVisibility] = useState(() => ({ ...DEFAULT_LAYER_VISIBILITY }));
+  const [markerVisibility, setMarkerVisibility] = useState(() => ({
+    ...DEFAULT_MARKER_VISIBILITY,
+  }));
   const [hiddenEntityKeys, setHiddenEntityKeys] = useState(() => new Set());
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [gizmoMode, setGizmoMode] = useState('translate');
@@ -123,6 +127,10 @@ function UnifiedMapEditor({
 
   const toggleSceneLayer = useCallback(layerId => {
     setLayerVisibility(prev => ({ ...prev, [layerId]: prev[layerId] === false }));
+  }, []);
+
+  const toggleLayerMarkers = useCallback(layerId => {
+    setMarkerVisibility(prev => ({ ...prev, [layerId]: prev[layerId] === false }));
   }, []);
 
   const soloSceneLayer = useCallback(layerId => {
@@ -513,6 +521,7 @@ function UnifiedMapEditor({
           reverbZones: visibleScene.visibleReverbZones,
           modelMeshCache: pkg.modelMeshCacheRef.current,
           spritePreviewCache: pkg.spritePreviewCacheRef.current,
+          markerVisibility,
         },
         frameTimeSec
       );
@@ -529,6 +538,7 @@ function UnifiedMapEditor({
       geometry,
       tileset,
       visibleScene,
+      markerVisibility,
       lightsEnabled,
       viewFlags,
       heightHeatmap,
@@ -780,8 +790,10 @@ function UnifiedMapEditor({
               lights={lights}
               map={map}
               layerVisibility={layerVisibility}
+              markerVisibility={markerVisibility}
               hiddenEntityKeys={hiddenEntityKeys}
               toggleSceneLayer={toggleSceneLayer}
+              toggleLayerMarkers={toggleLayerMarkers}
               soloSceneLayer={soloSceneLayer}
               toggleSceneEntity={toggleSceneEntity}
               showAllSceneItems={showAllSceneItems}

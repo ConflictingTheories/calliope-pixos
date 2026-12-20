@@ -25,6 +25,7 @@ import {
   EyeOff,
   Grid3x3,
   Layers,
+  MapPin,
   Search,
   Sparkles,
   Sun,
@@ -32,7 +33,12 @@ import {
   Wand2,
 } from 'lucide-react';
 import { isPortalSprite } from '../render/mapWebGLRenderer.js';
-import { SCENE_LAYERS, makeEntityVisKey, countHiddenSceneItems } from '../model/sceneVisibility.js';
+import {
+  SCENE_LAYERS,
+  DEFAULT_MARKER_VISIBILITY,
+  makeEntityVisKey,
+  countHiddenSceneItems,
+} from '../model/sceneVisibility.js';
 
 const LAYER_ICONS = {
   tiles: Grid3x3,
@@ -82,8 +88,10 @@ export function MapDioramaOutliner({
   lights = [],
   map = null,
   layerVisibility,
+  markerVisibility = DEFAULT_MARKER_VISIBILITY,
   hiddenEntityKeys,
   onToggleLayer,
+  onToggleLayerMarkers = () => {},
   onSoloLayer,
   onToggleEntity,
   onShowAll,
@@ -340,6 +348,31 @@ export function MapDioramaOutliner({
                   >
                     S
                   </button>
+
+                  {layer.supportsMarkers ? (
+                    (() => {
+                      const isMarkerVisible = markerVisibility?.[layer.id] !== false;
+                      return (
+                        <button
+                          type="button"
+                          className={`map-diorama__marker-btn${isMarkerVisible ? ' is-on' : ' is-off'}`}
+                          style={{ '--layer-color': layer.color }}
+                          onClick={() => onToggleLayerMarkers(layer.id)}
+                          aria-pressed={isMarkerVisible}
+                          aria-label={`${isMarkerVisible ? 'Hide' : 'Show'} ${layer.label} markers`}
+                          title={
+                            isMarkerVisible
+                              ? `Hide ${layer.label} markers`
+                              : `Show ${layer.label} markers`
+                          }
+                        >
+                          <MapPin size={12} aria-hidden="true" />
+                        </button>
+                      );
+                    })()
+                  ) : (
+                    <span className="map-diorama__marker-spacer" aria-hidden="true" />
+                  )}
 
                   <button
                     type="button"

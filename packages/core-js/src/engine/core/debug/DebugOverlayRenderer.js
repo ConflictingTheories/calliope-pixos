@@ -25,6 +25,20 @@ export const GEO_COLOR_RGB = {
 };
 
 /**
+ * Per-layer 3D marker token colors matching the Scene & Layers outliner categories:
+ * objects (sky blue), sprites (emerald), portals (purple), animatedTiles (amber),
+ * lights (ember orange), effects (prism magenta).
+ */
+export const LAYER_MARKER_COLORS = {
+  objects: [0.35, 0.72, 1.0],
+  sprites: [0.24, 0.84, 0.5],
+  portals: [0.75, 0.48, 0.99],
+  animatedTiles: [0.98, 0.78, 0.24],
+  lights: [1.0, 0.54, 0.28],
+  effects: [0.88, 0.34, 0.99],
+};
+
+/**
  * Returns true if a sprite definition represents a zone portal.
  * @param {Record<string, any>} sprite
  * @returns {boolean}
@@ -118,6 +132,48 @@ export function buildUnitCube() {
 export const MARKER_CUBE = buildUnitCube();
 
 /**
+ * Faceted octahedral diamond token (24 vertices, 8 triangles) for crisp, readable
+ * 3D entity marker tokens (sprites, portals, lights, emitters, objects).
+ * Spans [-0.5, 0.5] on X/Y/Z with crisp per-face normals.
+ * @returns {{ positions: Float32Array, normals: Float32Array }}
+ */
+export function buildMarkerDiamond() {
+  const top = [0, 0, 0.5];
+  const bot = [0, 0, -0.5];
+  const ring = [
+    [0.5, 0, 0],
+    [0, 0.5, 0],
+    [-0.5, 0, 0],
+    [0, -0.5, 0],
+  ];
+  const tris = [
+    [ring[0], ring[1], top],
+    [ring[1], ring[2], top],
+    [ring[2], ring[3], top],
+    [ring[3], ring[0], top],
+    [ring[1], ring[0], bot],
+    [ring[2], ring[1], bot],
+    [ring[3], ring[2], bot],
+    [ring[0], ring[3], bot],
+  ];
+  const positions = [];
+  const normals = [];
+  for (const [a, b, c] of tris) {
+    const n = faceNormal(a, b, c);
+    for (const v of [a, b, c]) {
+      positions.push(v[0], v[1], v[2]);
+      normals.push(n[0], n[1], n[2]);
+    }
+  }
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+  };
+}
+
+export const MARKER_DIAMOND = buildMarkerDiamond();
+
+/**
  * Ensures dynamic scratch VBOs exist on `state.scratch` for the given GL context.
  * @param {Object} state
  * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
@@ -166,13 +222,14 @@ export function bindScratchTriangleBuffers(state, gl, info, positions, normals, 
 }
 
 /**
- * Draws a unit-cube marker anchored at cell corner (x, y, z) using the canonical shader.
+ * Draws a 3D marker (cube or faceted diamond token) centered on tile (x + 0.5, y + 0.5)
+ * resting at elevation z using the canonical shader.
  * @param {Object} state
  * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
  * @param {Object} info
  * @param {number[]} pos
  * @param {number[]} color
- * @param {{ size?: number, height?: number, alpha?: number, unlit?: boolean }} [sizeOpts]
+ * @param {{ size?: number, height?: number, alpha?: number, unlit?: boolean, shape?: 'cube'|'diamond', centered?: boolean }} [sizeOpts]
  */
 export function renderDebugMarker(state, gl, info, pos, color, sizeOpts = {}) {
   const [x = 0, y = 0, z = 0] = Array.isArray(pos) ? pos : [];
@@ -180,16 +237,18 @@ export function renderDebugMarker(state, gl, info, pos, color, sizeOpts = {}) {
   const height = sizeOpts?.height ?? 0.6;
   const alpha = sizeOpts?.alpha ?? 1.0;
   const unlit = Boolean(sizeOpts?.unlit);
+  const geom = sizeOpts?.shape === 'diamond' ? MARKER_DIAMOND : MARKER_CUBE;
+  const offsetXY = sizeOpts?.centered ? 0 : 0.5;
   const scratch = state.scratch;
-  const vCount = MARKER_CUBE.positions.length / 3;
+  const vCount = geom.positions.length / 3;
 
   for (let i = 0; i < vCount; i++) {
-    scratch.positions[i * 3] = MARKER_CUBE.positions[i * 3] * size + x + 0.5;
-    scratch.positions[i * 3 + 1] = MARKER_CUBE.positions[i * 3 + 1] * size + y + 0.5;
-    scratch.positions[i * 3 + 2] = MARKER_CUBE.positions[i * 3 + 2] * height + z + height / 2;
-    scratch.normals[i * 3] = MARKER_CUBE.normals[i * 3];
-    scratch.normals[i * 3 + 1] = MARKER_CUBE.normals[i * 3 + 1];
-    scratch.normals[i * 3 + 2] = MARKER_CUBE.normals[i * 3 + 2];
+    scratch.positions[i * 3] = geom.positions[i * 3] * size + x + offsetXY;
+    scratch.positions[i * 3 + 1] = geom.positions[i * 3 + 1] * size + y + offsetXY;
+    scratch.positions[i * 3 + 2] = geom.positions[i * 3 + 2] * height + z + height / 2;
+    scratch.normals[i * 3] = geom.normals[i * 3];
+    scratch.normals[i * 3 + 1] = geom.normals[i * 3 + 1];
+    scratch.normals[i * 3 + 2] = geom.normals[i * 3 + 2];
     scratch.uvs[i * 2] = 0;
     scratch.uvs[i * 2 + 1] = 0;
   }
@@ -372,7 +431,10 @@ export function renderEditorOverlays(
     reverbZones = [],
     modelMeshCache = null,
     spritePreviewCache = null,
+    markerVisibility = null,
   } = scene;
+
+  const showMarkers = layerKey => markerVisibility?.[layerKey] !== false;
 
   // Disable grid/heatmap while rendering overlay gizmos
   if (info.uShowGrid) gl.uniform1f(info.uShowGrid, 0.0);
@@ -438,26 +500,33 @@ export function renderEditorOverlays(
         west_wall: [-0.34, 0],
       };
       const [ox, oy] = snapOffsets[placementSnapPreset] || [0, 0];
-      const ghostColor =
-        editorMode === 'portals'
-          ? [0.75, 0.52, 0.99]
-          : editorMode === 'sprites'
-            ? [0.37, 0.83, 0.55]
-            : editorMode === 'objects'
-              ? [0.42, 0.66, 1.0]
-              : [1.0, 0.78, 0.35];
+      const ghostColor = LAYER_MARKER_COLORS[editorMode] || LAYER_MARKER_COLORS.lights;
       const ghostZ = Math.max(hz, Number(currentHeight) || 0);
       renderDebugMarker(
         state,
         gl,
         info,
-        [hoveredCell.x + ox, hoveredCell.y + oy, ghostZ + 0.04],
+        [hoveredCell.x + ox, hoveredCell.y + oy, ghostZ + 0.02],
         ghostColor,
         {
-          size: 0.42,
-          height: editorMode === 'lights' ? 0.5 : 0.78,
-          alpha: 0.46,
+          size: 0.46,
+          height: 0.03,
+          alpha: 0.45,
           unlit: true,
+        }
+      );
+      renderDebugMarker(
+        state,
+        gl,
+        info,
+        [hoveredCell.x + ox, hoveredCell.y + oy, ghostZ + 0.18],
+        ghostColor,
+        {
+          size: 0.3,
+          height: 0.42,
+          alpha: 0.65,
+          unlit: true,
+          shape: 'diamond',
         }
       );
     }
@@ -583,9 +652,99 @@ export function renderEditorOverlays(
     }
   };
 
+  const resolveMarkerPos = (pos, defaultZOffset = 0) => {
+    const rx = Array.isArray(pos) ? Number(pos[0]) || 0 : 0;
+    const ry = Array.isArray(pos) ? Number(pos[1]) || 0 : 0;
+    const hasExplicitZ =
+      Array.isArray(pos) && typeof pos[2] === 'number' && Number.isFinite(pos[2]);
+    let rz = hasExplicitZ ? pos[2] : 0;
+    if (!hasExplicitZ && cells.length > 0) {
+      const topZ = getEffectiveCellTopZ(
+        cells,
+        heights,
+        tiles,
+        geometry,
+        Math.floor(rx),
+        Math.floor(ry)
+      );
+      rz = topZ <= -1.99 ? 0 : topZ;
+    }
+    return [rx, ry, rz + defaultZOffset];
+  };
+
+  const renderEntityToken = (
+    pos,
+    color,
+    {
+      isSel = false,
+      isHov = false,
+      size = 0.3,
+      height = 0.42,
+      floatZ = 0.16,
+      groundPad = true,
+      unlit = false,
+      centered = false,
+    } = {}
+  ) => {
+    const basePos = resolveMarkerPos(pos, 0);
+    if (groundPad) {
+      renderDebugMarker(state, gl, info, [basePos[0], basePos[1], basePos[2] + 0.02], color, {
+        size: isSel ? 0.56 : isHov ? 0.5 : 0.42,
+        height: 0.03,
+        alpha: isSel ? 0.85 : isHov ? 0.7 : 0.45,
+        unlit: true,
+        centered,
+      });
+    }
+    renderDebugMarker(state, gl, info, [basePos[0], basePos[1], basePos[2] + floatZ], color, {
+      size: isSel ? size * 1.2 : isHov ? size * 1.12 : size,
+      height: isSel ? height * 1.2 : isHov ? height * 1.12 : height,
+      unlit: unlit || isSel || isHov,
+      shape: 'diamond',
+      centered,
+    });
+  };
+
+  const getSpriteVisualTop = (entity, spritePreview) => {
+    const defScale = Array.isArray(spritePreview?.scale) ? spritePreview.scale : [1, 1, 1];
+    const entScale = Array.isArray(entity?.scale)
+      ? entity.scale
+      : typeof entity?.scale === 'number'
+        ? [entity.scale, entity.scale, entity.scale]
+        : [1, 1, 1];
+    const sz =
+      (Number(defScale[2]) || Number(defScale[1]) || 1) *
+      (Number(entScale[2]) || Number(entScale[1]) || 1);
+    return Math.max(0.4, Math.min(4.0, 1.15 * sz));
+  };
+
+  const getModelVisualTop = (obj, mesh) => {
+    const norm = Number.isFinite(mesh?.normScale) && mesh.normScale > 0 ? mesh.normScale : 1;
+    const scaleArr = Array.isArray(obj?.scale)
+      ? obj.scale
+      : typeof obj?.scale === 'number'
+        ? [obj.scale, obj.scale, obj.scale]
+        : [1, 1, 1];
+    const b = mesh?.bounds;
+    let rawTop = 1.0;
+    if (b) {
+      if (mesh.modelSpace === 'y-up') {
+        rawTop = b.maxY > 0.05 ? b.maxY : Math.max(0.5, b.maxY - b.minY);
+        rawTop *= norm * (Number(scaleArr[1]) || 1);
+      } else {
+        rawTop = b.maxZ > 0.05 ? b.maxZ : Math.max(0.5, b.maxZ - b.minZ);
+        rawTop *= norm * (Number(scaleArr[2]) || 1);
+      }
+    } else {
+      rawTop = Math.max(0.6, norm * (Number(scaleArr[2]) || Number(scaleArr[1]) || 1));
+    }
+    return Math.max(0.45, Math.min(4.5, rawTop));
+  };
+
   sprites.forEach((sprite, idx) => {
     if (!sprite) return;
     const portal = isPortalSprite(sprite);
+    const layerKey = portal ? 'portals' : 'sprites';
     const isSel = selectedSprite === idx;
     const isHov =
       !isSel &&
@@ -600,25 +759,30 @@ export function renderEditorOverlays(
       spritePreview && typeof renderSpriteMesh === 'function'
         ? renderSpriteMesh(sprite, spritePreview, isSel, isHov)
         : false;
-    if (!renderedSprite) {
-      renderDebugMarker(
-        state,
-        gl,
-        info,
-        sprite.pos,
-        isSel
-          ? [1.0, 0.9, 0.35]
-          : isHov
-            ? [0.48, 0.92, 1.0]
-            : portal
-              ? [0.75, 0.52, 0.99]
-              : [0.37, 0.83, 0.55],
-        isSel || isHov
-          ? { size: 0.48, height: 0.9 }
-          : portal
-            ? { size: 0.42, height: 0.8 }
-            : undefined
-      );
+    if (showMarkers(layerKey)) {
+      const tokenColor = isSel
+        ? [1.0, 0.9, 0.32]
+        : isHov
+          ? [0.42, 0.92, 1.0]
+          : LAYER_MARKER_COLORS[layerKey];
+      if (renderedSprite) {
+        renderEntityToken(sprite.pos, tokenColor, {
+          isSel,
+          isHov,
+          size: portal ? 0.28 : 0.24,
+          height: portal ? 0.38 : 0.32,
+          floatZ: getSpriteVisualTop(sprite, spritePreview) + 0.16,
+          groundPad: false,
+          unlit: true,
+        });
+      } else {
+        renderEntityToken(sprite.pos, tokenColor, {
+          isSel,
+          isHov,
+          size: portal ? 0.34 : 0.3,
+          height: portal ? 0.48 : 0.42,
+        });
+      }
     }
   });
 
@@ -630,90 +794,147 @@ export function renderEditorOverlays(
       renderGroundShadow(obj.pos, isSel ? 0.62 : 0.52, false);
     }
     const previewMesh = modelMeshCache?.get(obj.type);
+    let renderedKind = null;
+    let spritePreview = null;
     if (previewMesh && previewMesh.vertexCount > 0 && typeof renderModelMesh === 'function') {
       renderModelMesh(obj, previewMesh, isSel, isHov);
-      return;
+      renderedKind = 'model';
+    } else {
+      spritePreview = spritePreviewCache?.get(obj?.type);
+      if (spritePreview && typeof renderSpriteMesh === 'function') {
+        if (renderSpriteMesh(obj, spritePreview, isSel, isHov)) {
+          renderedKind = 'sprite';
+        }
+      }
     }
-    const spritePreview = spritePreviewCache?.get(obj?.type);
-    const renderedSprite =
-      spritePreview && typeof renderSpriteMesh === 'function'
-        ? renderSpriteMesh(obj, spritePreview, isSel, isHov)
-        : false;
-    if (!renderedSprite) {
-      renderDebugMarker(
-        state,
-        gl,
-        info,
-        obj.pos,
-        isSel ? [1.0, 0.9, 0.35] : isHov ? [0.48, 0.92, 1.0] : [0.42, 0.66, 1.0],
-        isSel || isHov ? { size: 0.48, height: 0.9 } : undefined
-      );
+    if (showMarkers('objects')) {
+      const tokenColor = isSel
+        ? [1.0, 0.9, 0.32]
+        : isHov
+          ? [0.42, 0.92, 1.0]
+          : LAYER_MARKER_COLORS.objects;
+      if (renderedKind === 'model') {
+        renderEntityToken(obj.pos, tokenColor, {
+          isSel,
+          isHov,
+          size: 0.26,
+          height: 0.34,
+          floatZ: getModelVisualTop(obj, previewMesh) + 0.18,
+          groundPad: false,
+          unlit: true,
+        });
+      } else if (renderedKind === 'sprite') {
+        renderEntityToken(obj.pos, tokenColor, {
+          isSel,
+          isHov,
+          size: 0.24,
+          height: 0.32,
+          floatZ: getSpriteVisualTop(obj, spritePreview) + 0.16,
+          groundPad: false,
+          unlit: true,
+        });
+      } else {
+        renderEntityToken(obj.pos, tokenColor, { isSel, isHov, size: 0.32, height: 0.42 });
+      }
     }
   });
 
-  animatedTiles.forEach(tile => {
-    if (!tile) return;
-    renderDebugMarker(state, gl, info, tile.pos, [0.91, 0.78, 0.35]);
-  });
-
-  (emitters || []).forEach(em => {
-    const ep = Array.isArray(em.position)
-      ? em.position
-      : Array.isArray(em.pos)
-        ? em.pos
-        : [0, 0, 1];
-    renderDebugMarker(state, gl, info, ep, [0.28, 0.92, 0.84], { size: 0.34, height: 0.45 });
-  });
-
-  (decals || []).forEach(dec => {
-    if (!dec || typeof dec !== 'object') return;
-    const dp = Array.isArray(dec.pos) ? dec.pos : [0, 0, 0];
-    const col = Array.isArray(dec.color) ? dec.color : [0.45, 0.8, 1.0];
-    const is255 = col.some(c => typeof c === 'number' && c > 1);
-    const rgb = is255 ? [col[0] / 255, col[1] / 255, col[2] / 255] : col;
-    renderDebugMarker(state, gl, info, [dp[0] ?? 0, dp[1] ?? 0, (dp[2] ?? 0) + 0.02], rgb, {
-      size: Math.max(0.35, Number(dec.size) || 1.0),
-      height: 0.025,
-      alpha: Math.max(0.25, Math.min(0.85, Number(dec.opacity) || 0.7)),
-      unlit: true,
-    });
-  });
-
-  if (Array.isArray(triggerVolumes) && triggerVolumes.length > 0) {
-    triggerVolumes.forEach(vol => renderTriggerVolume(state, gl, info, vol));
-  }
-  if (Array.isArray(reverbZones) && reverbZones.length > 0) {
-    reverbZones.forEach(rz => {
-      const r = Math.max(1, Number(rz?.radius) || 4);
-      renderTriggerVolume(state, gl, info, {
-        x: (Number(rz?.x) || 0) - r,
-        y: (Number(rz?.y) || 0) - r,
-        w: r * 2,
-        h: r * 2,
-        color: [0.31, 0.8, 0.77, 0.24],
+  if (showMarkers('animatedTiles')) {
+    animatedTiles.forEach(tile => {
+      if (!tile) return;
+      renderEntityToken(tile.pos, LAYER_MARKER_COLORS.animatedTiles, {
+        size: 0.24,
+        height: 0.3,
+        floatZ: 0.14,
+        groundPad: true,
+        unlit: true,
       });
     });
   }
 
-  lights.forEach((light, idx) => {
-    if (!light) return;
-    const isSel = selectedLight === idx;
-    const isHov = !isSel && hoveredEntity?.kind === 'light' && hoveredEntity.index === idx;
-    renderDebugMarker(
-      state,
-      gl,
-      info,
-      Array.isArray(light.pos) ? light.pos : [0, 0, 0],
-      isSel
-        ? [1.0, 0.95, 0.45]
+  if (showMarkers('effects')) {
+    (emitters || []).forEach(em => {
+      const ep = Array.isArray(em.position)
+        ? em.position
+        : Array.isArray(em.pos)
+          ? em.pos
+          : [0, 0, 1];
+      const isFractional = !Number.isInteger(ep[0]) || !Number.isInteger(ep[1]);
+      renderEntityToken(ep, LAYER_MARKER_COLORS.effects, {
+        size: 0.24,
+        height: 0.32,
+        floatZ: 0,
+        groundPad: false,
+        unlit: true,
+        centered: isFractional,
+      });
+    });
+
+    (decals || []).forEach(dec => {
+      if (!dec || typeof dec !== 'object') return;
+      const dp = Array.isArray(dec.pos) ? dec.pos : [0, 0, 0];
+      const col = Array.isArray(dec.color) ? dec.color : LAYER_MARKER_COLORS.effects;
+      const is255 = col.some(c => typeof c === 'number' && c > 1);
+      const rgb = is255 ? [col[0] / 255, col[1] / 255, col[2] / 255] : col;
+      renderDebugMarker(state, gl, info, [dp[0] ?? 0, dp[1] ?? 0, (dp[2] ?? 0) + 0.02], rgb, {
+        size: Math.max(0.35, Number(dec.size) || 1.0),
+        height: 0.025,
+        alpha: Math.max(0.25, Math.min(0.85, Number(dec.opacity) || 0.7)),
+        unlit: true,
+      });
+    });
+
+    if (Array.isArray(triggerVolumes) && triggerVolumes.length > 0) {
+      triggerVolumes.forEach(vol =>
+        renderTriggerVolume(state, gl, info, vol, LAYER_MARKER_COLORS.effects)
+      );
+    }
+    if (Array.isArray(reverbZones) && reverbZones.length > 0) {
+      reverbZones.forEach(rz => {
+        const r = Math.max(1, Number(rz?.radius) || 4);
+        renderTriggerVolume(
+          state,
+          gl,
+          info,
+          {
+            x: (Number(rz?.x) || 0) - r,
+            y: (Number(rz?.y) || 0) - r,
+            w: r * 2,
+            h: r * 2,
+          },
+          LAYER_MARKER_COLORS.effects,
+          0.24
+        );
+      });
+    }
+  }
+
+  if (showMarkers('lights')) {
+    lights.forEach((light, idx) => {
+      if (!light) return;
+      const isSel = selectedLight === idx;
+      const isHov = !isSel && hoveredEntity?.kind === 'light' && hoveredEntity.index === idx;
+      const lp = Array.isArray(light.pos) ? light.pos : [0, 0, 0];
+      const isFractional = !Number.isInteger(lp[0]) || !Number.isInteger(lp[1]);
+      const tokenColor = isSel
+        ? [1.0, 0.96, 0.45]
         : isHov
-          ? [0.48, 0.92, 1.0]
+          ? [0.42, 0.92, 1.0]
           : light.enabled !== false
-            ? [1.0, 0.72, 0.42]
-            : [0.4, 0.4, 0.44],
-      isSel || isHov ? { size: 0.46, height: 0.85 } : undefined
-    );
-  });
+            ? LAYER_MARKER_COLORS.lights
+            : [0.42, 0.44, 0.48];
+      renderEntityToken(lp, tokenColor, {
+        isSel,
+        isHov,
+        size: 0.26,
+        height: 0.34,
+        floatZ: 0,
+        groundPad: false,
+        unlit: true,
+        centered: isFractional,
+      });
+    });
+  }
 }
 
 /**

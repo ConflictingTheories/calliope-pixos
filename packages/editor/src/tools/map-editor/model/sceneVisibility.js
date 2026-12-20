@@ -20,12 +20,14 @@ export const SCENE_LAYERS = [
     label: 'Tile Layer',
     color: 'var(--color-brand-secondary)',
     supportsItems: false,
+    supportsMarkers: false,
   },
   {
     id: 'objects',
     label: '3D Objects',
     color: 'var(--color-info-text)',
     supportsItems: true,
+    supportsMarkers: true,
     editorMode: 'objects',
   },
   {
@@ -33,6 +35,7 @@ export const SCENE_LAYERS = [
     label: 'Sprites',
     color: 'var(--color-success-text)',
     supportsItems: true,
+    supportsMarkers: true,
     editorMode: 'sprites',
   },
   {
@@ -40,6 +43,7 @@ export const SCENE_LAYERS = [
     label: 'Portals',
     color: 'var(--color-purple)',
     supportsItems: true,
+    supportsMarkers: true,
     editorMode: 'portals',
   },
   {
@@ -47,6 +51,7 @@ export const SCENE_LAYERS = [
     label: 'Animated Decor',
     color: 'var(--color-warning-text)',
     supportsItems: true,
+    supportsMarkers: true,
     editorMode: 'animatedTiles',
   },
   {
@@ -54,6 +59,7 @@ export const SCENE_LAYERS = [
     label: 'Lights',
     color: 'var(--px-ember-bright)',
     supportsItems: true,
+    supportsMarkers: true,
     editorMode: 'lights',
   },
   {
@@ -61,11 +67,21 @@ export const SCENE_LAYERS = [
     label: 'Effects & Volumes',
     color: 'var(--color-brand-accent)',
     supportsItems: false,
+    supportsMarkers: true,
   },
 ];
 
 export const DEFAULT_LAYER_VISIBILITY = Object.freeze({
   tiles: true,
+  objects: true,
+  sprites: true,
+  portals: true,
+  animatedTiles: true,
+  lights: true,
+  effects: true,
+});
+
+export const DEFAULT_MARKER_VISIBILITY = Object.freeze({
   objects: true,
   sprites: true,
   portals: true,

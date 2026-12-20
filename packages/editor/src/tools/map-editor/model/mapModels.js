@@ -255,6 +255,7 @@ function buildCanonicalPreviewMesh(
     uvs,
     vertexCount: vertCount,
     normScale,
+    bounds: { minX, maxX, minY, maxY, minZ, maxZ },
     modelSpace: 'y-up',
     format,
     ...(Array.isArray(submeshes) && submeshes.length > 0 ? { submeshes } : {}),

@@ -87,7 +87,8 @@ export function uploadLightsToUbo(
 ) {
   if (!uboState?.buffer) return;
   const { data, intView } = uboState;
-  const count = Math.min(Array.isArray(lights) ? lights.length : 0, MAX_UBO_LIGHTS);
+  const validLights = Array.isArray(lights) ? lights.filter(l => l && typeof l === 'object') : [];
+  const count = Math.min(validLights.length, MAX_UBO_LIGHTS);
 
   intView[0] = count;
   intView[1] = 0;
@@ -101,7 +102,7 @@ export function uploadLightsToUbo(
   const scatBase = 516;
 
   for (let i = 0; i < count; i += 1) {
-    const nl = normalizeLight(lights[i]);
+    const nl = normalizeLight(validLights[i]);
     const pos = Array.isArray(nl.pos)
       ? nl.pos
       : Array.isArray(nl.direction)

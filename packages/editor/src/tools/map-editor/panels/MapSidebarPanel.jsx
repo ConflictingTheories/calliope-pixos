@@ -22,8 +22,10 @@ export function MapSidebarPanel({
   lights,
   map,
   layerVisibility,
+  markerVisibility,
   hiddenEntityKeys,
   toggleSceneLayer,
+  toggleLayerMarkers,
   soloSceneLayer,
   toggleSceneEntity,
   showAllSceneItems,
@@ -96,8 +98,10 @@ export function MapSidebarPanel({
             lights={lights}
             map={map}
             layerVisibility={layerVisibility}
+            markerVisibility={markerVisibility}
             hiddenEntityKeys={hiddenEntityKeys}
             onToggleLayer={toggleSceneLayer}
+            onToggleLayerMarkers={toggleLayerMarkers}
             onSoloLayer={soloSceneLayer}
             onToggleEntity={toggleSceneEntity}
             onShowAll={showAllSceneItems}

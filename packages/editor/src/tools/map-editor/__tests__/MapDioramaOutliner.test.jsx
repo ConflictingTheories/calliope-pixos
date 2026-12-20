@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import {
   DEFAULT_LAYER_VISIBILITY,
+  DEFAULT_MARKER_VISIBILITY,
   makeEntityVisKey,
   buildVisibleSceneArrays,
   toggleSoloLayerVisibility,
@@ -80,6 +81,7 @@ describe('Map Editor Scene Visibility Model', () => {
 describe('MapDioramaOutliner UI', () => {
   it('toggles layers, solos layers, toggles individual objects, filters, and selects items', () => {
     const onToggleLayer = vi.fn();
+    const onToggleLayerMarkers = vi.fn();
     const onSoloLayer = vi.fn();
     const onToggleEntity = vi.fn();
     const onShowAll = vi.fn();
@@ -103,8 +105,10 @@ describe('MapDioramaOutliner UI', () => {
         lights={[]}
         map={{}}
         layerVisibility={{ ...DEFAULT_LAYER_VISIBILITY, sprites: false }}
+        markerVisibility={{ ...DEFAULT_MARKER_VISIBILITY, objects: false }}
         hiddenEntityKeys={new Set()}
         onToggleLayer={onToggleLayer}
+        onToggleLayerMarkers={onToggleLayerMarkers}
         onSoloLayer={onSoloLayer}
         onToggleEntity={onToggleEntity}
         onShowAll={onShowAll}
@@ -112,10 +116,17 @@ describe('MapDioramaOutliner UI', () => {
       />
     );
 
-    // Tile Layer is present as a whole-layer toggle (no individual tiles)
+    // Tile Layer is present as a whole-layer toggle (no individual tiles, no marker toggle)
     expect(screen.getByText('Tile Layer')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Tile Layer markers/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Hide Tile Layer' }));
     expect(onToggleLayer).toHaveBeenCalledWith('tiles');
+
+    // Marker toggles exist on all non-tile categories and call onToggleLayerMarkers
+    fireEvent.click(screen.getByRole('button', { name: 'Show 3D Objects markers' }));
+    expect(onToggleLayerMarkers).toHaveBeenCalledWith('objects');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Sprites markers' }));
+    expect(onToggleLayerMarkers).toHaveBeenCalledWith('sprites');
 
     // Solo button isolates 3D Objects
     fireEvent.click(screen.getByRole('button', { name: 'Solo 3D Objects' }));

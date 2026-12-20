@@ -280,7 +280,8 @@ export function lightTypeToCode(type = 'point') {
  * @param {object} l
  * @returns {object}
  */
-export function normalizeZoneLight(l = {}) {
+export function normalizeZoneLight(raw = {}) {
+  const l = raw && typeof raw === 'object' ? raw : {};
   const rawColor = Array.isArray(l.color) && l.color.length >= 3 ? l.color : [1, 1, 1];
   const color = rawColor.some(v => v > 1)
     ? rawColor.slice(0, 3).map(v => Number(v) / 255)
