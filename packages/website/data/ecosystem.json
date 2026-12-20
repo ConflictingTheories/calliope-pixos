@@ -5,7 +5,7 @@
       "date": "2026-12-15",
       "tag": "Release",
       "title": "Golden-Era Demo Overhaul, 3D Architectural Props & 3-Tier Creator Pipeline",
-      "summary": "All 8 flagship original Spritzes feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
+      "summary": "All 8 flagship original Cartridges feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
     },
     {
       "id": "ann-character-rig-v2",
@@ -19,13 +19,13 @@
       "date": "2026-12-05",
       "tag": "Ecosystem",
       "title": "PixoSpritz Game Gallery, Starter Asset Packs & Live Multiplayer",
-      "summary": "Play every Game Gallery .pxz world for free (including Lantern Plaza Online multiplayer) and download free starter .pxpack bundles for PixoSpritz Studio."
+      "summary": "Play every Pixoverse .pxz world for free (including Lantern Plaza Online multiplayer) and download free starter .pxpack bundles for PixoSpritz Studio."
     },
     {
       "id": "ann-spritz-spec",
       "date": "2026-11-28",
       "tag": "Spec",
-      "title": "Unified .pxz Spritz Package & State Database",
+      "title": "Unified .pxz Cartridge Spec & State Database",
       "summary": "Games, visual novels, interactive movies, dioramas, and puzzles are all unified .pxz spritz packages powered by StateRegistry and portable .pxa avatars."
     }
   ],
@@ -413,28 +413,10 @@
       "previewBadge": "Free · Script Module"
     },
     {
-      "id": "game-astral-sanctum",
-      "type": "game",
-      "title": "Astral Sanctum — Sovereign of the Eclipse",
-      "category": "JRPG Showcase Spritz",
-      "creatorId": "creator-studio",
-      "creatorName": "PixoSpritz Studio",
-      "universeId": "uni-aether-frontier",
-      "priceCents": 0,
-      "format": ".pxz",
-      "featured": true,
-      "tags": ["Flagship", "Fan Homage", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
-      "description": "Flagship 2.5HD & cinematic VFX showcase with 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders. Original fan-style homage — not affiliated with any existing game franchise.",
-      "manifestUrl": "/demos/astral-sanctum/manifest.json",
-      "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
-      "downloadPath": "/demos/astral-sanctum/astral-sanctum.pxz",
-      "previewBadge": "Flagship · VFX & Shaders"
-    },
-    {
       "id": "game-emberfall-haven",
       "type": "game",
       "title": "Emberfall Haven",
-      "category": "Fantasy RPG Spritz",
+      "category": "Fantasy RPG Cartridge",
       "creatorId": "creator-studio",
       "creatorName": "PixoSpritz Studio",
       "universeId": "uni-emberfall",
@@ -449,10 +431,28 @@
       "previewBadge": "Free Flagship"
     },
     {
+      "id": "game-verdant-sanctum",
+      "type": "game",
+      "title": "Verdant Sanctum",
+      "category": "Tactical RPG Cartridge",
+      "creatorId": "creator-collective",
+      "creatorName": "PixoSpritz Collective",
+      "universeId": "uni-verdant-isles",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["Tactics", "3D Garden", "Free"],
+      "description": "3D terraced garden and tactical RPG showcase featuring sunlit plateaus, a hidden bioluminescent grotto, and grid-based tactical battles.",
+      "manifestUrl": "/demos/verdant-sanctum/manifest.json",
+      "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
+      "downloadPath": "/demos/verdant-sanctum/verdant-sanctum.pxz",
+      "previewBadge": "Free Showcase"
+    },
+    {
       "id": "game-lantern-plaza-mp",
       "type": "game",
       "title": "Lantern Plaza Online (Multiplayer)",
-      "category": "Multiplayer Spritz",
+      "category": "Multiplayer Cartridge",
       "creatorId": "creator-studio",
       "creatorName": "PixoSpritz Studio",
       "universeId": "uni-emberfall",
@@ -470,7 +470,7 @@
       "id": "game-skyward-citadel",
       "type": "game",
       "title": "Skyward Citadel",
-      "category": "Action Platformer Spritz",
+      "category": "Action Platformer Cartridge",
       "creatorId": "creator-studio",
       "creatorName": "PixoSpritz Studio",
       "universeId": "uni-emberfall",
@@ -485,46 +485,10 @@
       "previewBadge": "Free Platformer"
     },
     {
-      "id": "game-verdant-sanctum",
-      "type": "game",
-      "title": "Verdant Sanctum",
-      "category": "Tactical RPG Spritz",
-      "creatorId": "creator-collective",
-      "creatorName": "PixoSpritz Collective",
-      "universeId": "uni-verdant-isles",
-      "priceCents": 0,
-      "format": ".pxz",
-      "featured": true,
-      "tags": ["Tactics", "3D Garden", "Free"],
-      "description": "3D terraced garden and tactical RPG showcase featuring sunlit plateaus, a hidden bioluminescent grotto, and grid-based tactical battles.",
-      "manifestUrl": "/demos/verdant-sanctum/manifest.json",
-      "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "downloadPath": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "previewBadge": "Free Showcase"
-    },
-    {
-      "id": "game-elemental-trials",
-      "type": "game",
-      "title": "The Elemental Trials",
-      "category": "Adventure Spritz",
-      "creatorId": "creator-studio",
-      "creatorName": "PixoSpritz Studio",
-      "universeId": "uni-emberfall",
-      "priceCents": 0,
-      "format": ".pxz",
-      "featured": false,
-      "tags": ["RPG", "Cutscenes", "Multi-Zone"],
-      "description": "Multi-zone adventure blending exploration, tactics, SpritzCut 2.0 cutscenes, custom shaders, and PixoScript world triggers.",
-      "manifestUrl": "/demos/example-spritz/manifest.json",
-      "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
-      "downloadPath": "/demos/example-spritz/elemental-trials.pxz",
-      "previewBadge": "Free Demo"
-    },
-    {
       "id": "game-aether-chronicles",
       "type": "game",
       "title": "Aether Chronicles: Eco Bastion",
-      "category": "Sci-Fantasy Spritz",
+      "category": "Sci-Fantasy Cartridge",
       "creatorId": "creator-starlight",
       "creatorName": "Starlight Guild",
       "universeId": "uni-aether-frontier",
@@ -555,20 +519,56 @@
       "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "downloadPath": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "previewBadge": "Free Mystery"
+    },
+    {
+      "id": "game-astral-sanctum",
+      "type": "game",
+      "title": "Astral Sanctum — Sovereign of the Eclipse",
+      "category": "JRPG Showcase Cartridge",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "uni-aether-frontier",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["Flagship", "Fan Homage", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
+      "description": "Flagship 2.5HD & cinematic VFX showcase with 128x128 boss & summon pixel art, overdrive-intensity cutaway cutscenes, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders. Original fan-style homage — not affiliated with any existing game franchise.",
+      "manifestUrl": "/demos/astral-sanctum/manifest.json",
+      "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
+      "downloadPath": "/demos/astral-sanctum/astral-sanctum.pxz",
+      "previewBadge": "Flagship · VFX & Shaders"
+    },
+    {
+      "id": "game-elemental-trials",
+      "type": "game",
+      "title": "The Elemental Trials",
+      "category": "Adventure Cartridge",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "uni-emberfall",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": false,
+      "tags": ["RPG", "Cutscenes", "Multi-Zone"],
+      "description": "Multi-zone adventure blending exploration, tactics, SpritzCut 2.0 cutscenes, custom shaders, and PixoScript world triggers.",
+      "manifestUrl": "/demos/example-spritz/manifest.json",
+      "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
+      "downloadPath": "/demos/example-spritz/elemental-trials.pxz",
+      "previewBadge": "Free Demo"
     }
   ],
   "productLoop": [
     {
       "step": "Play",
-      "summary": "Launch instant .pxz Spritzes in Console and carry your portable .pxa Avatar Memory Card across worlds."
+      "summary": "Launch instant .pxz Cartridges in Console and carry your portable .pxa Avatar Memory Card across worlds."
     },
     {
       "step": "Remix",
-      "summary": "Open any public Spritz or .pxpack bundle directly in PixoSpritz Studio to inspect, learn, and remix."
+      "summary": "Open any public Cartridge or .pxpack bundle directly in PixoSpritz Studio to inspect, learn, and remix."
     },
     {
       "step": "Publish",
-      "summary": "Ship verified .pxz Spritzes and .pxpack asset kits to the Gallery & Asset Library with zero-config web/desktop distribution."
+      "summary": "Ship verified .pxz Cartridges and .pxpack asset kits to the Pixoverse & Remix Kits with zero-config web/desktop distribution."
     }
   ],
   "creatorEconomy": {
@@ -591,7 +591,7 @@
       {
         "id": "paid-spritz",
         "label": "Paid & Supporter .pxz Releases",
-        "description": "Full commercial Spritzes or free worlds with optional supporter tips and Remix attribution."
+        "description": "Full commercial Cartridges or free worlds with optional supporter tips and Remix attribution."
       }
     ]
   }

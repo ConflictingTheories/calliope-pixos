@@ -103,9 +103,24 @@ const TEMPLATE_METADATA = {
       'Direct an opening SpritzCut (.pxc) cutscene',
     ],
   },
+  'tileset-lab': {
+    icon: '🧱',
+    tierOrder: 3,
+    genre: '2.5HD Diorama & Tileset Lab',
+    formatMode: 'game',
+    difficulty: 'beginner',
+    themePreset: 'classic-crystal',
+    tags: ['beginner', '2.5hd', 'tileset', 'diorama', 'stairs', 'lighting'],
+    teaches: ['Unified Tileset Studio', 'Walkable 3D Stairs & Cliffs', 'Terraced Diorama Lighting'],
+    learningGoals: [
+      'Sculpt 3D geometry bricks and walkable ramp stairs in Tileset Studio',
+      'Paint multi-elevation terraces with cliff faces and glowing lanterns',
+      'Playtest live height transitions and camera angles with Ctrl+T',
+    ],
+  },
   'dialogue-sequence': {
     icon: '💬',
-    tierOrder: 3,
+    tierOrder: 4,
     genre: 'Visual Novel / Narrative',
     formatMode: 'visual-novel',
     difficulty: 'beginner',
@@ -120,7 +135,7 @@ const TEMPLATE_METADATA = {
   },
   'cinema-short': {
     icon: '🎬',
-    tierOrder: 4,
+    tierOrder: 5,
     genre: 'Animated Film / Machinima',
     formatMode: 'cinema',
     difficulty: 'beginner',
@@ -135,7 +150,7 @@ const TEMPLATE_METADATA = {
   },
   'animated-podcast': {
     icon: '🎙️',
-    tierOrder: 5,
+    tierOrder: 6,
     genre: 'Animated Podcast / Audio Drama',
     formatMode: 'podcast',
     difficulty: 'beginner',
@@ -150,7 +165,7 @@ const TEMPLATE_METADATA = {
   },
   'pixel-art-challenge': {
     icon: '🎨',
-    tierOrder: 6,
+    tierOrder: 7,
     genre: 'Arcade Puzzle',
     formatMode: 'game',
     difficulty: 'intermediate',
@@ -165,7 +180,7 @@ const TEMPLATE_METADATA = {
   },
   'space-shooter': {
     icon: '🚀',
-    tierOrder: 7,
+    tierOrder: 8,
     genre: 'Sci-Fi Arcade',
     formatMode: 'game',
     difficulty: 'intermediate',
@@ -180,7 +195,7 @@ const TEMPLATE_METADATA = {
   },
   'action-platformer': {
     icon: '🏃',
-    tierOrder: 8,
+    tierOrder: 9,
     genre: '2.5HD Action-Platformer',
     formatMode: 'game',
     difficulty: 'intermediate',
@@ -195,7 +210,7 @@ const TEMPLATE_METADATA = {
   },
   'tactical-grid-rpg': {
     icon: '⚔️',
-    tierOrder: 9,
+    tierOrder: 10,
     genre: 'Tactical Strategy RPG',
     formatMode: 'game',
     difficulty: 'advanced',
@@ -210,7 +225,7 @@ const TEMPLATE_METADATA = {
   },
   'multiplayer-plaza': {
     icon: '🌐',
-    tierOrder: 10,
+    tierOrder: 11,
     genre: 'Multiplayer Social & Arena',
     formatMode: 'game',
     difficulty: 'advanced',
@@ -654,6 +669,260 @@ if (!templates.some(t => t.id === 'animated-podcast')) {
   });
 }
 
+// Add 11th starter template: 2.5HD Tileset & Diorama Lab
+if (!templates.some(t => t.id === 'tileset-lab')) {
+  const starter = templates.find(t => t.id === 'blank') || templates[0];
+  const basePng = Object.entries(starter.files || {}).find(([p]) => p.endsWith('.png'));
+  const tilesetPng = basePng ? basePng[1] : '';
+  const avatarPng =
+    Object.entries(starter.files || {}).find(
+      ([p]) => p.includes('avatar') && p.endsWith('.png')
+    )?.[1] || tilesetPng;
+
+  const baseTileset = starter.files['tilesets/starter/tileset.json'] || {
+    name: 'diorama',
+    src: 'textures/tileset.png',
+    tileSize: 16,
+    sheetSize: [64, 64],
+    textures: { FLOOR: [0, 0], STONE: [1, 0], CLIFF: [0, 1], LANTERN: [1, 1] },
+  };
+
+  const baseGeom = starter.files['tilesets/starter/geometry.json'] || {};
+  const dioramaGeometry = {
+    ...baseGeom,
+    FLOOR: baseGeom.FLOOR || {
+      type: 1,
+      vertices: [
+        [
+          [0, 0, 0],
+          [1, 0, 0],
+          [1, 1, 0],
+        ],
+        [
+          [0, 0, 0],
+          [1, 1, 0],
+          [0, 1, 0],
+        ],
+      ],
+      surfaces: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+        [
+          [0, 0],
+          [1, 1],
+          [0, 1],
+        ],
+      ],
+    },
+    STAIR_N: {
+      type: 2,
+      heightProfile: { mode: 'ramp', minZ: 0, maxZ: 1, dir: 'N' },
+      vertices: [
+        [
+          [0, 1, 0],
+          [1, 1, 0],
+          [1, 0, 1],
+        ],
+        [
+          [0, 1, 0],
+          [1, 0, 1],
+          [0, 0, 1],
+        ],
+      ],
+      surfaces: [
+        [
+          [0, 1],
+          [1, 1],
+          [1, 0],
+        ],
+        [
+          [0, 1],
+          [1, 0],
+          [0, 0],
+        ],
+      ],
+    },
+    STAIR_E: {
+      type: 2,
+      heightProfile: { mode: 'ramp', minZ: 0, maxZ: 1, dir: 'E' },
+      vertices: [
+        [
+          [0, 0, 0],
+          [1, 0, 1],
+          [1, 1, 1],
+        ],
+        [
+          [0, 0, 0],
+          [1, 1, 1],
+          [0, 1, 0],
+        ],
+      ],
+      surfaces: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+        [
+          [0, 0],
+          [1, 1],
+          [0, 1],
+        ],
+      ],
+    },
+  };
+
+  const baseTiles = starter.files['tilesets/starter/tiles.json'] || {};
+  const firstTexKey = Object.keys(baseTileset.textures || { FLOOR: [0, 0] })[0] || 'FLOOR';
+  const secondTexKey = Object.keys(baseTileset.textures || {})[1] || firstTexKey;
+  const dioramaTiles = {
+    ...baseTiles,
+    FLOOR: baseTiles.FLOOR || { geometry: 'FLOOR', texture: firstTexKey },
+    TERRACE: { geometry: 'FLOOR', texture: secondTexKey },
+    STAIR_N: { geometry: 'STAIR_N', texture: secondTexKey },
+    STAIR_E: { geometry: 'STAIR_E', texture: secondTexKey },
+  };
+
+  const labCells = Array.from({ length: 10 }, (_r, y) =>
+    Array.from({ length: 12 }, (_c, x) => {
+      if (y === 4 && (x === 5 || x === 6)) return 'STAIR_N';
+      if (x === 8 && (y === 6 || y === 7)) return 'STAIR_E';
+      if (y <= 3 || x >= 9) return 'TERRACE';
+      return 'FLOOR';
+    })
+  );
+  const labHeights = Array.from({ length: 10 }, (_r, y) =>
+    Array.from({ length: 12 }, (_c, x) => {
+      if (y <= 3 && x >= 9) return 2;
+      if (y <= 3 || x >= 9) return 1;
+      return 0;
+    })
+  );
+
+  const tilesetLabFiles = {
+    'manifest.json': {
+      title: '2.5HD Tileset & Diorama Lab',
+      version: '1.0.0',
+      description:
+        'A terraced 2.5HD diorama playground showcasing walkable ramp stairs, multi-elevation cliffs, lantern lighting, and the unified Tileset Studio.',
+      author: 'PixoSpritz Templates',
+      format: 'spritz',
+      formatVersion: '1.2.0',
+      genre: '2.5HD Diorama & Tileset Lab',
+      initialZones: ['terrace-lab'],
+      maps: ['terrace-lab'],
+      modes: ['explore'],
+      tilesets: ['diorama'],
+      sprites: ['avatar', 'architect'],
+      cutscenes: ['cutscenes/welcome.pxc'],
+      theme: { preset: 'classic-crystal' },
+      controls: {
+        move: 'WASD / Arrow Keys',
+        interact: 'Space / E',
+        menu: 'Esc / M',
+      },
+    },
+    'tilesets/diorama/tileset.json': {
+      ...baseTileset,
+      name: 'diorama',
+      sideTextures: { TERRACE: secondTexKey },
+    },
+    'tilesets/diorama/geometry.json': dioramaGeometry,
+    'tilesets/diorama/tiles.json': dioramaTiles,
+    'textures/tileset.png': tilesetPng,
+    'textures/sprites/avatar.png': avatarPng,
+    'sprites/avatar.json': {
+      type: 'sprite',
+      src: 'textures/sprites/avatar.png',
+      sheetSize: [128, 128],
+      tileSize: [32, 32],
+      hotspotOffset: [0, 0, 0],
+      defaultAnimation: 'idle',
+      frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+      animations: {
+        idle: {
+          frameTime: 220,
+          loop: true,
+          frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+        },
+      },
+    },
+    'sprites/architect.json': {
+      type: 'sprite',
+      src: 'textures/sprites/avatar.png',
+      sheetSize: [128, 128],
+      tileSize: [32, 32],
+      hotspotOffset: [0, 0, 0],
+      defaultAnimation: 'idle',
+      frames: { S: [[32, 0]], N: [[32, 32]], E: [[32, 64]], W: [[32, 96]] },
+      animations: {
+        idle: {
+          frameTime: 260,
+          loop: true,
+          frames: { S: [[32, 0]], N: [[32, 32]], E: [[32, 64]], W: [[32, 96]] },
+        },
+      },
+    },
+    'maps/terrace-lab/map.json': {
+      id: 'terrace-lab',
+      name: 'Terraced Diorama Lab',
+      bounds: [0, 0, 12, 10],
+      mode: 'explore',
+      tileset: 'diorama',
+      sprites: [
+        { id: 'avatar', type: 'avatar', pos: [5, 7, 0], bindCamera: true, facing: 'N' },
+        {
+          id: 'architect',
+          type: 'architect',
+          pos: [6, 2, 1],
+          facing: 'S',
+          trigger: 'scripts/architect.pxs',
+        },
+      ],
+      portals: [],
+      lights: [
+        {
+          id: 'warm_lantern',
+          pos: [5.5, 4, 2.5],
+          color: [1.0, 0.78, 0.42],
+          range: 11,
+          intensity: 1.35,
+        },
+        { id: 'sky_fill', pos: [9, 2, 7], color: [0.62, 0.84, 1.0], range: 18, intensity: 0.85 },
+      ],
+      objects: [],
+    },
+    'maps/terrace-lab/cells.json': labCells,
+    'maps/terrace-lab/heights.json': labHeights,
+    'modes/explore/mode.json': {
+      name: 'explore',
+      setup: 'setup.pxs',
+      update: 'update.pxs',
+    },
+    'modes/explore/setup.pxs':
+      "pixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset(); pixos.bind_camera('avatar'); pixos.show_banner('2.5HD TILESET LAB', '#36cef0', 1500); return {} end, teardown = function() end })\n",
+    'modes/explore/update.pxs':
+      'return function(time, params) local p = pixos.get_sprite_pos("avatar"); if not p then return end; local dx, dy = 0, 0; if pixos.input_down("right") or pixos.input_down("d") then dx = 0.08 end; if pixos.input_down("left") or pixos.input_down("a") then dx = -0.08 end; if pixos.input_down("down") or pixos.input_down("s") then dy = 0.08 end; if pixos.input_down("up") or pixos.input_down("w") then dy = -0.08 end; if dx ~= 0 or dy ~= 0 then pixos.move_sprite("avatar", dx, dy) end end\n',
+    'scripts/architect.pxs':
+      '-- Diorama Architect guide\npixos.play_pixel_vfx("sparkle", { count = 20 })\npixos.show_dialogue("Diorama Architect", "Climb the north or east stairs, then open tilesets/diorama/tileset.json in Tileset Studio to sculpt bricks, paint atlas cells, and preview live lighting!")\n',
+    'cutscenes/welcome.pxc':
+      '# 2.5HD Tileset Lab Intro\n@mode live\n@transition fade_in [duration=450]\n@camera pan [x=6,y=4,duration=900]\nARCHITECT: "Welcome to the 2.5HD Tileset Lab! Open Tileset Studio to customize every brick, ramp, and cliff texture."\n@end\n',
+  };
+
+  templates.push({
+    id: 'tileset-lab',
+    name: '2.5HD Tileset & Diorama Lab',
+    icon: '🧱',
+    difficulty: 'beginner',
+    description:
+      'Multi-elevation 2.5HD diorama playground with walkable ramp stairs, cliff textures, lantern lighting, and the unified Tileset Studio workflow.',
+    files: tilesetLabFiles,
+  });
+}
+
 // Re-run metadata normalization so newly added templates carry canonical genre, formatMode, tags & teaches
 const blankStarter = templates.find(t => t.id === 'blank');
 const blankTilesetPng =
@@ -671,6 +940,10 @@ const TEMPLATE_PALETTE_GRADES = {
   'animated-podcast': {
     tileset: [1.1, 1.02, 0.88],
     avatar: [1.12, 1.0, 0.86],
+  },
+  'tileset-lab': {
+    tileset: [0.92, 1.06, 1.12],
+    avatar: [0.94, 1.08, 1.1],
   },
 };
 

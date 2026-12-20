@@ -425,7 +425,7 @@
   "category": "beginner",
   "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
   "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"],
-  "tierOrder": 5,
+  "tierOrder": 6,
   "learningGoals": [
     "Cut between two speakers on a lit 2.5HD booth",
     "Author timed @subtitle captions and dialogue cues",

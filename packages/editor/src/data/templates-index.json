@@ -57,13 +57,35 @@
       "formatMode": "game"
     },
     {
+      "id": "tileset-lab",
+      "name": "2.5HD Tileset & Diorama Lab",
+      "icon": "🧱",
+      "difficulty": "beginner",
+      "description": "Multi-elevation 2.5HD diorama playground with walkable ramp stairs, cliff textures, lantern lighting, and the unified Tileset Studio workflow.",
+      "genre": "2.5HD Diorama & Tileset Lab",
+      "formatMode": "game",
+      "category": "beginner",
+      "teaches": [
+        "Unified Tileset Studio",
+        "Walkable 3D Stairs & Cliffs",
+        "Terraced Diorama Lighting"
+      ],
+      "tags": ["beginner", "2.5hd", "tileset", "diorama", "stairs", "lighting"],
+      "tierOrder": 3,
+      "learningGoals": [
+        "Sculpt 3D geometry bricks and walkable ramp stairs in Tileset Studio",
+        "Paint multi-elevation terraces with cliff faces and glowing lanterns",
+        "Playtest live height transitions and camera angles with Ctrl+T"
+      ]
+    },
+    {
       "id": "dialogue-sequence",
       "name": "Dialog Sequence",
       "description": "Branching NPC conversations with 16-bit portraits, warm lantern lighting, and SpritzCut cutscenes.",
       "difficulty": "beginner",
       "icon": "💬",
       "tags": ["beginner", "dialogue", "cutscene"],
-      "tierOrder": 3,
+      "tierOrder": 4,
       "learningGoals": [
         "Direct branching @choice dialogue in SpritzCut",
         "Stage portraits, camera pans, and VFX cues",
@@ -85,7 +107,7 @@
       "category": "beginner",
       "teaches": ["Live Camera Rails", "Atmospheric Fog & Bloom", "16:9 / 9:16 Video Export"],
       "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"],
-      "tierOrder": 4,
+      "tierOrder": 5,
       "learningGoals": [
         "Stage key and rim lights on a 2.5HD diorama set",
         "Choreograph @camera pans, zooms, and @vfx beats",
@@ -103,7 +125,7 @@
       "category": "beginner",
       "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
       "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"],
-      "tierOrder": 5,
+      "tierOrder": 6,
       "learningGoals": [
         "Cut between two speakers on a lit 2.5HD booth",
         "Author timed @subtitle captions and dialogue cues",
@@ -117,7 +139,7 @@
       "difficulty": "intermediate",
       "icon": "🎨",
       "tags": ["intermediate", "pixel-art", "sprites"],
-      "tierOrder": 6,
+      "tierOrder": 7,
       "learningGoals": [
         "Cycle 4-directional sprite animations in PixoScript",
         "Slice custom pixel tilesets and 3D block geometry",
@@ -135,7 +157,7 @@
       "difficulty": "intermediate",
       "icon": "🚀",
       "tags": ["intermediate", "arcade", "action"],
-      "tierOrder": 7,
+      "tierOrder": 8,
       "learningGoals": [
         "Build a custom Arcade game mode with cooldowns",
         "Manage projectiles, wave spawners, and hit VFX",
@@ -152,7 +174,7 @@
       "icon": "🏃",
       "difficulty": "intermediate",
       "description": "2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
-      "tierOrder": 8,
+      "tierOrder": 9,
       "learningGoals": [
         "Script 2.5HD jump and gravity physics in update.pxs",
         "Sculpt multi-elevation terrain ledges in Map Editor",
@@ -171,7 +193,7 @@
       "difficulty": "advanced",
       "icon": "⚔️",
       "tags": ["tactics", "rpg", "Tactical", "tile-effects"],
-      "tierOrder": 9,
+      "tierOrder": 10,
       "learningGoals": [
         "Orchestrate turn-based tactical movement and unit cycling",
         "Apply Geo Panel tile bonuses with modular helper scripts",
@@ -189,7 +211,7 @@
       "difficulty": "advanced",
       "icon": "🌐",
       "tags": ["multiplayer", "byoc", "trophies", "social", "network"],
-      "tierOrder": 10,
+      "tierOrder": 11,
       "learningGoals": [
         "Configure cloud multiplayer rooms in manifest.json",
         "Support Bring-Your-Own-Character (.pxa) travelers",

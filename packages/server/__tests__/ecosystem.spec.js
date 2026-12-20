@@ -218,7 +218,7 @@ describe('PixoSpritz Ecosystem API', () => {
 
     const store = await rawInvoke('/store.html');
     expect(store.status).toBe(200);
-    expect(store.text).toContain('PixoSpritz Asset Library');
+    expect(store.text).toContain('PixoSpritz Remix Kits');
 
     const games = await rawInvoke('/games.html');
     expect(games.status).toBe(200);

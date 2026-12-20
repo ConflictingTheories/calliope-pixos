@@ -31,25 +31,28 @@ export function loadTemplateById(templateId) {
 
   const key = `./templates/${templateId}.json`;
   const loader = templateModules[key];
-  const promise = loader
-    ? loader().then(mod => mod.default || mod)
-    : loadTemplatesData().then(
-        data => (data?.templates || []).find(t => t.id === templateId) || null
-      );
+  const promise = loader ? loader().then(mod => mod.default || mod) : Promise.resolve(null);
 
   cachedTemplateById.set(templateId, promise);
   return promise;
 }
 
 /**
- * Lazily loads the full starter template catalog (`templates.json`) in a separate
- * code-split chunk for backward compatibility. Prefer `loadTemplatesIndex()` +
- * `loadTemplateById(id)` to avoid downloading unused templates.
+ * Assembles the full starter template catalog from the individual code-split
+ * per-template JSON chunks (`./templates/*.json`), avoiding bundling a duplicate
+ * monolithic `templates.json` chunk into the editor build.
  * @returns {Promise<{ templates: Array<Record<string, any>>, categories: Array<Record<string, any>> }>}
  */
 export function loadTemplatesData() {
   if (!cachedTemplatesPromise) {
-    cachedTemplatesPromise = import('./templates.json').then(mod => mod.default || mod);
+    cachedTemplatesPromise = loadTemplatesIndex().then(async index => {
+      const entries = index?.templates || [];
+      const loaded = await Promise.all(entries.map(meta => loadTemplateById(meta.id)));
+      return {
+        categories: index?.categories || [],
+        templates: loaded.filter(Boolean),
+      };
+    });
   }
   return cachedTemplatesPromise;
 }

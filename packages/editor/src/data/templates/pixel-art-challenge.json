@@ -823,7 +823,7 @@
     "modes/explore/update.pxs": "-- ============================================================================\n-- Mode: Explore — Per-Frame Movement Loop\n-- Reads WASD / Arrow Keys, normalizes diagonal speed, and updates sprite\n-- position while preserving its current tile elevation (Z).\n-- ============================================================================\nlocal HERO_SPRITE_ID = \"hero\"\nlocal MOVE_SPEED = 0.08\nlocal DIAGONAL_NORM = 0.7071\n\nreturn function(time, params)\n  local heroPos = pixos.get_sprite_pos(HERO_SPRITE_ID)\n  if not heroPos then return end\n\n  local moveX, moveY = 0, 0\n  if pixos.input_down(\"right\") or pixos.input_down(\"d\") then moveX = moveX + 1 end\n  if pixos.input_down(\"left\") or pixos.input_down(\"a\") then moveX = moveX - 1 end\n  if pixos.input_down(\"down\") or pixos.input_down(\"s\") then moveY = moveY + 1 end\n  if pixos.input_down(\"up\") or pixos.input_down(\"w\") then moveY = moveY - 1 end\n\n  if moveX ~= 0 or moveY ~= 0 then\n    local step = (moveX ~= 0 and moveY ~= 0) and (MOVE_SPEED * DIAGONAL_NORM) or MOVE_SPEED\n    pixos.set_sprite_pos(\n      HERO_SPRITE_ID,\n      heroPos[1] + moveX * step,\n      heroPos[2] + moveY * step,\n      heroPos[3] or 0\n    )\n  end\nend\n",
     "data/flags.json": "[\n  {\n    \"id\": \"intro_complete\",\n    \"label\": \"Intro Complete\",\n    \"type\": \"boolean\",\n    \"defaultValue\": false\n  }\n]"
   },
-  "tierOrder": 6,
+  "tierOrder": 7,
   "learningGoals": [
     "Cycle 4-directional sprite animations in PixoScript",
     "Slice custom pixel tilesets and 3D block geometry",
