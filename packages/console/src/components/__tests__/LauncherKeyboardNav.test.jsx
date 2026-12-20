@@ -47,6 +47,7 @@ describe('Console LauncherView keyboard navigation', () => {
       />
     );
 
+    fireEvent.click(screen.getByRole('button', { name: /Browse Pixoverse/i }));
     const tablist = screen.getByRole('tablist', { name: 'Filter by genre' });
     fireEvent.keyDown(tablist, { key: 'ArrowRight' });
     expect(onSelectGenre).toHaveBeenCalledWith('RPG');

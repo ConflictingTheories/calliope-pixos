@@ -29,6 +29,7 @@ export default function PackImportPanel({
   hasProject = true,
   existingPaths = [],
   initialPack = null,
+  onEnsureProject = null,
   onWriteFiles,
   onManifestPatch,
 }) {
@@ -111,15 +112,18 @@ export default function PackImportPanel({
     });
 
   const handleImport = async () => {
-    if (!hasProject) {
+    const activePlan = plan;
+    if (!activePlan || !activePlan.writes.length) return;
+    if (!hasProject && !onEnsureProject) {
       setError('Open or create a project first before importing a PixoPack.');
       return;
     }
-    const activePlan = plan;
-    if (!activePlan || !activePlan.writes.length) return;
     setBusy(true);
     setError(null);
     try {
+      if (!hasProject && onEnsureProject) {
+        await onEnsureProject();
+      }
       const filesToWrite = {};
       for (const { from, to } of activePlan.writes) {
         const raw = pack.files.get(from);
@@ -264,16 +268,24 @@ export default function PackImportPanel({
           {!hasProject && (
             <div className="pack-import__feedback pack-import__feedback--warn">
               <AlertTriangle size={14} />
-              <span>Open or create a project first to import these assets into a package.</span>
+              <span>
+                {onEnsureProject
+                  ? 'No project is open yet — clicking below will create a fresh blank project and import these assets.'
+                  : 'Open or create a project first to import these assets into a package.'}
+              </span>
             </div>
           )}
 
           <Button
             variant="primary"
-            disabled={busy || !hasProject || !plan?.writes.length}
+            disabled={busy || (!hasProject && !onEnsureProject) || !plan?.writes.length}
             onClick={handleImport}
           >
-            {busy ? 'Importing…' : 'Import selected'}
+            {busy
+              ? 'Importing…'
+              : !hasProject && onEnsureProject
+                ? 'Create Blank Project & Import'
+                : 'Import selected'}
           </Button>
         </div>
       )}

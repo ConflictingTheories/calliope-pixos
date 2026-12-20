@@ -25,6 +25,7 @@ export default function AssetImportDialog({
   onClose,
   onWriteFiles,
   onManifestPatch,
+  onEnsureProject,
   onOpenAsset,
   hasProject = true,
   existingPaths = [],
@@ -184,6 +185,7 @@ export default function AssetImportDialog({
           hasProject={hasProject}
           existingPaths={existingPaths}
           initialPack={initialPack}
+          onEnsureProject={onEnsureProject}
           onWriteFiles={onWriteFiles}
           onManifestPatch={onManifestPatch}
         />

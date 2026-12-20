@@ -1,7 +1,18 @@
 /**
  * PixoSpritz IDE - Master Styles
- * Clean, professional dark theme
+ * Edge-to-edge Sky-Prism Studio shell
  */
+
+html,
+body,
+body > div {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg-base);
+}
 
 /* Controls & Inputs */
 button {

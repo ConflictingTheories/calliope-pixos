@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { AvatarBundleManager } from 'pixospritz-core';
 import {
   saveMountedCardToVault,
   clearMountedCardFromVault,
@@ -26,7 +27,9 @@ export function useMemoryCardVault({
   setShowSaveDrawer,
 }) {
   const [activeAvatarName, setActiveAvatarName] = useState(null);
+  const [cardName, setCardName] = useState(null);
   const [cardAvatars, setCardAvatars] = useState([]);
+  const [cardSaves, setCardSaves] = useState([]);
   const [activeAvatarId, setActiveAvatarId] = useState(null);
   const [saveSlots, setSaveSlots] = useState([]);
   const [saveNotice, setSaveNotice] = useState('');
@@ -34,6 +37,40 @@ export function useMemoryCardVault({
   const persistentAvatarBytesRef = useRef(null);
   const persistentAvatarNameRef = useRef(null);
   const cloudCardEtagRef = useRef(null);
+
+  /**
+   * Inspects raw `.pxa` bytes off-engine so the Console Launcher can immediately
+   * display the card's avatars and stored game saves before launching a cartridge.
+   */
+  const inspectCardBytes = useCallback(async (bytes, fallbackName = null) => {
+    if (!(bytes instanceof Uint8Array) || bytes.length === 0) return;
+    try {
+      const mgr = new AvatarBundleManager();
+      await mgr.loadFromBytes(bytes);
+      const avatars = typeof mgr.listAvatars === 'function' ? mgr.listAvatars() : [];
+      const saves = mgr.saves instanceof Map
+        ? Array.from(mgr.saves.entries()).map(([key, s]) => ({
+            key,
+            gameId: s?.gameId || key.split(':')[1] || 'unknown',
+            slot: s?.slot ?? s?.slotId ?? key.split(':')[2] ?? 0,
+            label: s?.label || s?.name || (s?.slot === 0 ? 'Autosave' : `Slot ${s?.slot ?? 1}`),
+            zone: s?.zone || s?.mapId || s?.currentZone || '',
+            savedAt: s?.savedAt || s?.timestamp || s?.updatedAt || null,
+          }))
+        : [];
+      setCardName(mgr.cardDoc?.name || fallbackName || 'PixoSpritz Memory Card');
+      setCardAvatars(avatars);
+      setCardSaves(saves);
+      setActiveAvatarId(mgr.activeAvatarId || mgr.avatarDoc?.id || null);
+      if (mgr.avatarDoc?.name) {
+        persistentAvatarNameRef.current = mgr.avatarDoc.name;
+        setActiveAvatarName(mgr.avatarDoc.name);
+      }
+    } catch {
+      // Best-effort inspection; keep fallback name
+      if (fallbackName) setCardName(fallbackName);
+    }
+  }, []);
 
   const refreshSaveSlots = useCallback(
     engineOverride => {
@@ -115,6 +152,7 @@ export function useMemoryCardVault({
       persistentAvatarNameRef.current = cleanName;
       setActiveAvatarName(cleanName);
       saveMountedCardToVault(bytes, { activeAvatarName: cleanName }).catch(() => {});
+      void inspectCardBytes(bytes, cleanName);
 
       const engine = engineRef.current;
       if (!engine?.loadByocAvatar) {
@@ -134,7 +172,9 @@ export function useMemoryCardVault({
     persistentAvatarBytesRef.current = null;
     persistentAvatarNameRef.current = null;
     setActiveAvatarName(null);
+    setCardName(null);
     setCardAvatars([]);
+    setCardSaves([]);
     setActiveAvatarId(null);
     clearMountedCardFromVault().catch(() => {});
     setLauncherNotice({

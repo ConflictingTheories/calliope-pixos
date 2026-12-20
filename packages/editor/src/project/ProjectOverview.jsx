@@ -50,13 +50,6 @@ export default function ProjectOverview({
   const [mapsData, setMapsData] = useState([]);
   const [allFiles, setAllFiles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [linkSourceMap, setLinkSourceMap] = useState('');
-  const [linkTargetMap, setLinkTargetMap] = useState('');
-  const [linkPortalId, setLinkPortalId] = useState('');
-  const [bidirectionalLink, setBidirectionalLink] = useState(true);
-  const [linkingBusy, setLinkingBusy] = useState(false);
-  const [graphLinkMode, setGraphLinkMode] = useState(false);
-  const [graphLinkFrom, setGraphLinkFrom] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -442,85 +435,6 @@ export default function ProjectOverview({
           </span>
         </div>
 
-        {onCreatePortalLink && mapsData.length > 0 && (
-          <div className="project-overview__portal-builder">
-            <strong className="project-overview__link-heading">Link Maps:</strong>
-            <select
-              aria-label="Source map"
-              value={linkSourceMap || mapsData[0]?.id || ''}
-              onChange={e => setLinkSourceMap(e.target.value)}
-            >
-              {mapsData.map(m => (
-                <option key={m.id} value={m.id}>
-                  From: {m.name || m.id}
-                </option>
-              ))}
-            </select>
-            <ArrowRight size={13} aria-hidden="true" />
-            <select
-              aria-label="Target map"
-              value={linkTargetMap || mapsData[Math.min(1, mapsData.length - 1)]?.id || ''}
-              onChange={e => setLinkTargetMap(e.target.value)}
-            >
-              {mapsData.map(m => (
-                <option key={m.id} value={m.id}>
-                  To: {m.name || m.id}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              aria-label="Portal ID"
-              value={linkPortalId}
-              onChange={e => setLinkPortalId(e.target.value)}
-              placeholder="Portal ID (optional)"
-              className="project-overview__link-input"
-            />
-            <label
-              className="project-overview__check-label"
-              title="Also create a matching return portal in the target map"
-            >
-              <input
-                type="checkbox"
-                checked={bidirectionalLink}
-                onChange={e => setBidirectionalLink(e.target.checked)}
-              />
-              Two-way
-            </label>
-            <Button
-              size="sm"
-              appearance="secondary"
-              disabled={linkingBusy}
-              onClick={async () => {
-                const src = linkSourceMap || mapsData[0]?.id;
-                const dst = linkTargetMap || mapsData[Math.min(1, mapsData.length - 1)]?.id;
-                if (!src || !dst) return;
-                setLinkingBusy(true);
-                try {
-                  await onCreatePortalLink({
-                    sourceMapId: src,
-                    targetMapId: dst,
-                    portalId: linkPortalId.trim() || `portal_to_${dst}`,
-                  });
-                  if (bidirectionalLink && src !== dst) {
-                    await onCreatePortalLink({
-                      sourceMapId: dst,
-                      targetMapId: src,
-                      portalId: `portal_to_${src}`,
-                    });
-                  }
-                  setLinkPortalId('');
-                } finally {
-                  setLinkingBusy(false);
-                }
-              }}
-            >
-              <Plus size={12} aria-hidden="true" />
-              Create Portal Link
-            </Button>
-          </div>
-        )}
-
         {mapsData.length > 0 &&
           (() => {
             const incomingCount = new Map(mapsData.map(m => [m.id, 0]));
@@ -617,25 +531,9 @@ export default function ProjectOverview({
               <div className="project-overview__topology">
                 <div className="project-overview__topology-head">
                   <span className="project-overview__topology-title">
-                    {graphLinkMode
-                      ? graphLinkFrom
-                        ? `Link mode: click destination map to link from “${graphLinkFrom}”`
-                        : 'Link mode: click source map node, then destination map node'
-                      : 'World Portal Graph (click a map to open, or click any edge to inspect its portal)'}
+                    World Portal Graph — click any map to open it, or click an edge to inspect its portal
                   </span>
                   <div className="project-overview__topology-legend">
-                    {onCreatePortalLink && mapsData.length > 1 && (
-                      <Button
-                        size="xs"
-                        appearance={graphLinkMode ? 'primary' : 'subtle'}
-                        onClick={() => {
-                          setGraphLinkMode(v => !v);
-                          setGraphLinkFrom(null);
-                        }}
-                      >
-                        {graphLinkMode ? 'Done Linking' : 'Link on Graph'}
-                      </Button>
-                    )}
                     <span>★ Entry</span>
                     <span>→ 2-way</span>
                     {oneWayCount > 0 && (
@@ -758,42 +656,13 @@ export default function ProjectOverview({
                     if (!pos) return null;
                     const isInit = initialZones.includes(m.id);
                     const isOrphan = orphanIds.has(m.id);
-                    const isLinkOrigin = graphLinkMode && graphLinkFrom === m.id;
+                    const isLinkOrigin = false;
                     return (
                       <g
                         key={m.id}
                         className={`project-overview__topo-node${isLinkOrigin ? ' is-link-origin' : ''}`}
                         transform={`translate(${pos.x}, ${pos.y})`}
-                        onClick={async () => {
-                          if (graphLinkMode && onCreatePortalLink) {
-                            if (!graphLinkFrom) {
-                              setGraphLinkFrom(m.id);
-                            } else if (graphLinkFrom === m.id) {
-                              setGraphLinkFrom(null);
-                            } else {
-                              setLinkingBusy(true);
-                              try {
-                                await onCreatePortalLink({
-                                  sourceMapId: graphLinkFrom,
-                                  targetMapId: m.id,
-                                  portalId: `portal_to_${m.id}`,
-                                });
-                                if (bidirectionalLink) {
-                                  await onCreatePortalLink({
-                                    sourceMapId: m.id,
-                                    targetMapId: graphLinkFrom,
-                                    portalId: `portal_to_${graphLinkFrom}`,
-                                  });
-                                }
-                              } finally {
-                                setLinkingBusy(false);
-                                setGraphLinkFrom(null);
-                              }
-                            }
-                            return;
-                          }
-                          onOpenMap?.(m.entry || m.path);
-                        }}
+                        onClick={() => onOpenMap?.(m.entry || m.path)}
                       >
                         <rect
                           width={nodeW}
@@ -971,6 +840,17 @@ export default function ProjectOverview({
                     >
                       Open in Editor
                     </Button>
+                    {onInspectPortal && (
+                      <Button
+                        size="sm"
+                        appearance="subtle"
+                        onClick={() => onInspectPortal(m.path, null)}
+                        title="Open this map in Portal placement mode to click a doorway tile"
+                      >
+                        <DoorOpen size={12} aria-hidden="true" />
+                        Place Portal
+                      </Button>
+                    )}
                     {onTestScene && (
                       <Button size="sm" appearance="ghost" onClick={() => onTestScene(m.id)}>
                         Play Map

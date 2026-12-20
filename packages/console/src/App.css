@@ -1646,3 +1646,778 @@
   display: inline-flex;
   align-items: center;
 }
+
+
+/* Sky-Prism Console Deck (Spatial Light-Mode Default + PS2 3D Cartridge Shelf + Crystal .pxa Hardware Bay) */
+
+[data-theme='light'] .App {
+  background-color: #d8eeff;
+  background-image:
+    radial-gradient(ellipse 58% 280px at 12% 100%, rgba(255, 255, 255, 0.96) 0%, transparent 72%),
+    radial-gradient(ellipse 64% 300px at 88% 98%, rgba(255, 255, 255, 0.95) 0%, transparent 72%),
+    radial-gradient(ellipse 42% 180px at 50% 96%, rgba(255, 255, 255, 0.85) 0%, transparent 70%),
+    radial-gradient(circle 420px at 16% 12%, rgba(255, 241, 184, 0.55) 0%, transparent 65%),
+    radial-gradient(circle 460px at 88% 18%, rgba(92, 228, 255, 0.32) 0%, transparent 65%),
+    linear-gradient(180deg, #74c4ff 0%, #aee0ff 28%, #dff3ff 64%, #f7fbff 100%);
+  background-attachment: fixed;
+  justify-content: flex-start;
+  padding: clamp(16px, 2.5vw, 28px);
+}
+
+.App {
+  justify-content: flex-start;
+  padding: clamp(16px, 2.5vw, 28px);
+}
+
+.launcher-shell--hub {
+  width: min(100%, 1340px);
+  padding: 0;
+  gap: 18px;
+}
+
+/* Top Floating Glassmorphic Sky-Prism Bar */
+.console-deck-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  box-shadow:
+    var(--px-block-bevel-dark),
+    0 12px 32px rgba(6, 10, 22, 0.36);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.console-deck-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--px-prism-beam);
+  pointer-events: none;
+}
+
+[data-theme='light'] .console-deck-header {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(238, 248, 255, 0.86));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 14px 36px rgba(17, 76, 148, 0.14);
+}
+
+.console-deck-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.console-deck-brand__emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, rgba(92, 228, 255, 0.24), rgba(11, 132, 216, 0.12));
+  border: 1px solid rgba(92, 228, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 8px 18px rgba(11, 132, 216, 0.18);
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .console-deck-brand__emblem {
+  background: linear-gradient(145deg, #ffffff, #d9f1ff);
+  border-color: rgba(11, 132, 216, 0.28);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    0 8px 20px rgba(11, 132, 216, 0.2);
+}
+
+.console-deck-brand__icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(17, 36, 72, 0.24));
+}
+
+.console-deck-brand__eyebrow {
+  font-family: var(--px-font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-brand-secondary);
+}
+
+.console-deck-brand__title {
+  margin: 1px 0 0;
+  font-family: var(--px-font-display, inherit);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+  line-height: 1.1;
+}
+
+.console-deck-brand__title span {
+  background: linear-gradient(95deg, #0b84d8, #10b981 55%, #a855f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.memcard-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.55);
+  flex-shrink: 0;
+}
+
+.memcard-led.is-inserted {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+}
+
+[data-theme='light'] .avatar-slot-pill {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(11, 132, 216, 0.24);
+  color: #0b5ea8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Two-Column Spatial Console Deck Grid */
+.console-deck-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(300px, 0.92fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .console-deck-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.console-stage-panel,
+.memcard-bay,
+.cartridge-slot-bay {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid var(--color-border-default);
+  background: linear-gradient(160deg, var(--color-bg-elevated), var(--color-bg-surface) 75%);
+  box-shadow:
+    var(--px-block-bevel-dark),
+    0 20px 48px rgba(6, 10, 22, 0.4);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.console-stage-panel {
+  padding: clamp(20px, 2.6vw, 28px);
+}
+
+.console-stage-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--px-prism-beam);
+  pointer-events: none;
+}
+
+[data-theme='light'] .console-stage-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(241, 249, 255, 0.9) 55%,
+    rgba(232, 245, 255, 0.88) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 22px 54px rgba(17, 76, 148, 0.14);
+}
+
+.console-stage-banner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+[data-theme='light'] .console-stage-banner {
+  border-bottom-color: rgba(11, 132, 216, 0.14);
+}
+
+.console-stage-kicker {
+  display: inline-block;
+  font-family: var(--px-font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--color-brand-secondary);
+  margin-bottom: 4px;
+}
+
+.shelf-title {
+  margin: 0;
+  font-family: var(--px-font-display, inherit);
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-text-primary);
+}
+
+.shelf-sub {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  max-width: 58ch;
+}
+
+.console-browse-btn {
+  padding: 9px 16px !important;
+  font-size: 12px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 16px rgba(11, 132, 216, 0.24);
+}
+
+/* PS2 Memory-Card-Style 3D Floating Cartridge Shelf */
+.ps2-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 18px;
+  perspective: 1100px;
+  padding: 6px 2px 10px;
+}
+
+.ps2-cartridge {
+  --cart-accent: #0b84d8;
+  --cart-tint: rgba(11, 132, 216, 0.14);
+  --cart-glow: rgba(11, 132, 216, 0.24);
+  --cart-beam: linear-gradient(90deg, #38bdf8, #0b84d8, #22d3ee);
+  transform-style: preserve-3d;
+  animation: ps2Float 5.4s ease-in-out var(--cart-delay, 0s) infinite;
+}
+
+.ps2-cartridge--foliage {
+  --cart-accent: #059669;
+  --cart-tint: rgba(16, 185, 129, 0.14);
+  --cart-glow: rgba(16, 185, 129, 0.24);
+  --cart-beam: linear-gradient(90deg, #34d399, #059669, #2dd4bf);
+}
+
+.ps2-cartridge--gold {
+  --cart-accent: #d97706;
+  --cart-tint: rgba(245, 158, 11, 0.14);
+  --cart-glow: rgba(245, 158, 11, 0.24);
+  --cart-beam: linear-gradient(90deg, #fcd34d, #f59e0b, #fb923c);
+}
+
+.ps2-cartridge--prism {
+  --cart-accent: #9333ea;
+  --cart-tint: rgba(168, 85, 247, 0.14);
+  --cart-glow: rgba(168, 85, 247, 0.25);
+  --cart-beam: linear-gradient(90deg, #c084fc, #a855f7, #ec4899);
+}
+
+.ps2-cartridge--cobalt {
+  --cart-accent: #2563eb;
+  --cart-tint: rgba(37, 99, 235, 0.14);
+  --cart-glow: rgba(37, 99, 235, 0.24);
+  --cart-beam: linear-gradient(90deg, #60a5fa, #2563eb, #38bdf8);
+}
+
+.ps2-cartridge--coral {
+  --cart-accent: #e11d48;
+  --cart-tint: rgba(244, 63, 94, 0.13);
+  --cart-glow: rgba(244, 63, 94, 0.22);
+  --cart-beam: linear-gradient(90deg, #fb7185, #e11d48, #f59e0b);
+}
+
+.ps2-cartridge__body {
+  position: relative;
+  width: 100%;
+  min-height: 186px;
+  padding: 20px 18px 16px;
+  border-radius: 18px 18px 14px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--cart-accent) 34%, var(--color-border-default));
+  background: linear-gradient(
+    155deg,
+    var(--cart-tint) 0%,
+    var(--color-bg-surface) 58%,
+    color-mix(in srgb, var(--cart-accent) 6%, var(--color-bg-surface)) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -3px 0 color-mix(in srgb, var(--cart-accent) 16%, transparent),
+    0 14px 28px rgba(17, 36, 72, 0.14);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  transform: rotateX(4deg) rotateY(-3deg);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+[data-theme='light'] .ps2-cartridge__body {
+  background: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--cart-accent) 12%, #ffffff) 0%,
+    #ffffff 54%,
+    color-mix(in srgb, var(--cart-accent) 7%, #f5faff) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 0 -4px 0 color-mix(in srgb, var(--cart-accent) 18%, transparent),
+    0 14px 30px rgba(17, 56, 114, 0.13);
+}
+
+.ps2-cartridge__body::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 65%
+  );
+  transform: translateX(-78%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ps2-cartridge__body:hover,
+.ps2-cartridge__body:focus-visible {
+  transform: translateY(-7px) rotateX(0deg) rotateY(0deg) scale(1.025);
+  border-color: var(--cart-accent);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -4px 0 color-mix(in srgb, var(--cart-accent) 28%, transparent),
+    0 24px 44px var(--cart-glow);
+}
+
+.ps2-cartridge__body:hover::after {
+  transform: translateX(78%);
+}
+
+.ps2-cartridge__prism {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: var(--cart-beam);
+}
+
+/* Tactile physical cartridge grip ridges in upper-right */
+.ps2-cartridge__grip {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0.4;
+}
+
+.ps2-cartridge__grip i {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cart-accent);
+}
+
+.ps2-cartridge__badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cart-accent) 14%, transparent);
+  font-family: var(--px-font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cart-accent);
+}
+
+.ps2-cartridge__title {
+  font-family: var(--px-font-display, inherit);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--color-text-primary);
+  padding-right: 22px;
+}
+
+.ps2-cartridge__desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.ps2-cartridge__footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--cart-accent) 22%, transparent);
+}
+
+.ps2-cartridge__meta {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ps2-cartridge__play {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cart-accent);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Right Hardware Dock */
+.console-hardware-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.memcard-bay,
+.cartridge-slot-bay {
+  padding: 20px;
+}
+
+[data-theme='light'] .memcard-bay {
+  background: linear-gradient(155deg, rgba(232, 247, 255, 0.94), rgba(255, 255, 255, 0.94));
+  border-color: rgba(11, 132, 216, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 16px 38px rgba(17, 76, 148, 0.12);
+}
+
+[data-theme='light'] .cartridge-slot-bay {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 16px 38px rgba(17, 76, 148, 0.11);
+}
+
+.memcard-bay::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #38bdf8, #a855f7);
+  pointer-events: none;
+}
+
+.memcard-bay__head {
+  margin-bottom: 14px;
+}
+
+.memcard-tray__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.memcard-crystal {
+  width: 30px;
+  height: 38px;
+  border-radius: 7px 7px 4px 4px;
+  background: linear-gradient(145deg, #67e8f9 0%, #0b84d8 52%, #a855f7 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    0 8px 18px rgba(11, 132, 216, 0.3);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.memcard-crystal::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.memcard-tray__title h2 {
+  margin: 0;
+  font-family: var(--px-font-display, inherit);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.memcard-bay__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.memcard-saves-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.memcard-save-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: 0 4px 12px rgba(17, 24, 44, 0.06);
+}
+
+[data-theme='light'] .memcard-save-block {
+  background: #ffffff;
+  border-color: rgba(11, 132, 216, 0.16);
+}
+
+.memcard-save-block__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--px-prism-beam);
+  flex-shrink: 0;
+  animation: ps2CubeSpin 7s ease-in-out infinite;
+}
+
+.memcard-save-block__meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.memcard-save-block__meta strong {
+  font-size: 13px;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memcard-save-block__meta span {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.memcard-bay__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.memcard-bay__empty-cta p,
+.memcard-tray__empty {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.cartridge-slot-bay .package-picker {
+  min-height: 76px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+}
+
+[data-theme='light'] .package-picker {
+  background: linear-gradient(145deg, #f0f9ff, #ffffff);
+  border: 1.5px dashed rgba(11, 132, 216, 0.42);
+}
+
+[data-theme='light'] .package-picker:hover,
+[data-theme='light'] .package-picker:focus-within {
+  background: #e3f4ff;
+  border-color: #0b84d8;
+}
+
+[data-theme='light'] .package-icon {
+  background: linear-gradient(145deg, #0b84d8, #38bdf8);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(11, 132, 216, 0.25);
+}
+
+/* Collapsible Horizontal Pixoverse Catalog Carousel */
+.hub-arcade--drawer {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.hub-arcade__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.hub-arcade__head h3 {
+  margin: 0;
+  font-family: var(--px-font-display, inherit);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.hub-arcade__head .hub-genre-pills {
+  margin-bottom: 0;
+}
+
+.hub-carousel {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 2px 12px;
+}
+
+.hub-carousel > .hub-cartridge {
+  flex: 0 0 268px;
+  scroll-snap-align: start;
+}
+
+[data-theme='light'] .hub-cartridge {
+  background: #ffffff;
+  border-color: rgba(11, 132, 216, 0.16);
+  box-shadow: 0 10px 24px rgba(17, 68, 132, 0.09);
+}
+
+[data-theme='light'] .hub-cartridge.is-featured {
+  background: linear-gradient(155deg, #ecf8ff, #ffffff 65%);
+  border-color: rgba(11, 132, 216, 0.36);
+}
+
+[data-theme='light'] .hub-pill {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(11, 132, 216, 0.2);
+  color: #355070;
+}
+
+[data-theme='light'] .hub-pill.is-active {
+  background: #0b84d8;
+  border-color: #0b84d8;
+  color: #ffffff;
+}
+
+/* Playing View Light-Mode Sky-Glass Console Bezel */
+[data-theme='light'] .console-frame {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(235, 246, 255, 0.94));
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 24px 60px rgba(17, 76, 148, 0.2);
+}
+
+[data-theme='light'] .console-header {
+  background: linear-gradient(135deg, rgba(236, 247, 255, 0.92), rgba(255, 255, 255, 0.9));
+  border-color: rgba(11, 132, 216, 0.16);
+}
+
+.console-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.console-title__icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.launcher-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+@keyframes ps2Float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ps2CubeSpin {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.06);
+  }
+}
+

@@ -235,7 +235,8 @@ export function useProjectLifecycle({
   // and batch importers. Uses O(depth) segment lookup instead of full-tree DFS.
   const rawWriteFile = useCallback(
     async (filePath, content, options = {}) => {
-      if (!zip) {
+      const targetZip = zip || sessionRef.current?.zip;
+      if (!targetZip) {
         throw new Error('Package filesystem not available');
       }
       const cleanPath = String(filePath || '').replace(/^\/+/, '');
@@ -245,7 +246,7 @@ export function useProjectLifecycle({
         throw new Error(`Invalid file path: ${filePath}`);
       }
 
-      let parentFolder = zip.root;
+      let parentFolder = targetZip.root;
       for (const seg of parts) {
         const existingDir = parentFolder.children?.find(c => c.directory && c.name === seg) || null;
         parentFolder = existingDir || (await parentFolder.addDirectory(seg));
@@ -253,7 +254,7 @@ export function useProjectLifecycle({
 
       const existingFile = parentFolder.getChildByName?.(fileName);
       if (existingFile && !existingFile.directory) {
-        await zip.remove(existingFile);
+        await targetZip.remove(existingFile);
       }
 
       const op = (async () => {
@@ -305,7 +306,8 @@ export function useProjectLifecycle({
    */
   const writeFilesBatch = useCallback(
     async filesMap => {
-      if (!zip) {
+      const targetZip = zip || sessionRef.current?.zip;
+      if (!targetZip) {
         throw new Error('Open or create a project before importing assets.');
       }
       const entries = Object.entries(filesMap || {});
@@ -334,7 +336,8 @@ export function useProjectLifecycle({
   // Public editor writeFile routes every direct write through SaveCoordinator + CommandBus.
   const writeFile = useCallback(
     async (filePath, content) => {
-      if (!zip) {
+      const targetZip = zip || sessionRef.current?.zip;
+      if (!targetZip) {
         throw new Error('Package filesystem not available');
       }
       const coord = toolCore.saveCoordinator;
@@ -1015,6 +1018,17 @@ export function useProjectLifecycle({
         resetTabsRef?.current?.();
         toolCore.store?.reset?.();
         setDirtyPaths([]);
+        sessionRef.current.zip = fs;
+        const nextManifest =
+          files['manifest.json'] && typeof files['manifest.json'] === 'object'
+            ? files['manifest.json']
+            : typeof files['manifest.json'] === 'string'
+              ? JSON.parse(files['manifest.json'])
+              : null;
+        if (nextManifest) {
+          manifestDataRef.current = nextManifest;
+          setManifestData(nextManifest);
+        }
         setZip(fs);
         toast?.(`Loaded template: ${template.name}`);
         setTimeout(() => {
@@ -1086,8 +1100,7 @@ export function useProjectLifecycle({
       const h = Array.isArray(prevCells) ? prevCells.length : map.bounds?.[3] || 10;
       const w = Array.isArray(prevCells?.[0]) ? prevCells[0].length : map.bounds?.[2] || 10;
       files[cellsPath] = Array.from({ length: h }, () => Array(w).fill('FLOOR'));
-      handleLoadTemplate({ ...starter, id: 'blank-workspace', name: 'Empty Zone', files });
-      return;
+      return await handleLoadTemplate({ ...starter, id: 'blank-workspace', name: 'Empty Zone', files });
     }
     const floorRow = Array(10).fill('FLOOR');
     const blank = {
@@ -1203,7 +1216,7 @@ export function useProjectLifecycle({
           '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
       },
     };
-    handleLoadTemplate(blank);
+    return await handleLoadTemplate(blank);
   }, [handleLoadTemplate, templates]);
 
   const handleImportBakedSprite = useCallback(

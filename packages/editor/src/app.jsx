@@ -62,12 +62,12 @@ const App = () => {
     document.documentElement.removeAttribute('app-loading');
   }, []);
 
-  // Theme & creator session preferences
+  // Theme & creator session preferences (defaults to sunlit Sky-Prism light mode)
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('pixospritz_theme') || 'dark';
+      return localStorage.getItem('pixospritz_theme') || 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
   useEffect(() => {

@@ -42,6 +42,7 @@ export function useMapViewportInteraction({
   cellCallbacksRef,
   findEntityAtCell,
   selectPickedEntity,
+  onOpenContextMenu = null,
 }) {
   const handleCellHover = useCallback(
     (screenX, screenY, camera, event) => {
@@ -170,6 +171,21 @@ export function useMapViewportInteraction({
       const x = cellCoords?.x ?? rayEntity?.x ?? 0;
       const y = cellCoords?.y ?? rayEntity?.y ?? 0;
       const isRight = event.button === 2 || event.type === 'contextmenu';
+      if (event.type === 'contextmenu' && onOpenContextMenu) {
+        const hitEntity = rayEntity || findEntityAtCell(x, y);
+        if (hitEntity) {
+          selectPickedEntity(hitEntity, hitEntity.x ?? x, hitEntity.y ?? y);
+        } else if (cellCoords) {
+          setSelectedCell(cellCoords);
+        }
+        onOpenContextMenu({
+          x: event.clientX ?? 240,
+          y: event.clientY ?? 240,
+          cell: cellCoords,
+          entity: hitEntity,
+        });
+        return;
+      }
       const forceSelect = currentTool === 'select' || event?.altKey || event?.metaKey;
       if (forceSelect) {
         selectPickedEntity(rayEntity || findEntityAtCell(x, y), x, y);
@@ -320,6 +336,7 @@ export function useMapViewportInteraction({
       cellCallbacksRef,
       findEntityAtCell,
       selectPickedEntity,
+      onOpenContextMenu,
     ]
   );
 

@@ -337,19 +337,22 @@ export function EditorModals({
         initialPack={modals.initialPack}
         hasProject={Boolean(zip)}
         existingPaths={existingPackagePaths}
+        onEnsureProject={handleCreateBlankProject}
         onClose={modals.closeAssetImport}
         onWriteFiles={async filesMap => {
-          if (!zip) {
-            throw new Error('Open or create a project before importing a PixoPack.');
+          if (!zip && !lifecycle.sessionRef?.current?.zip) {
+            await handleCreateBlankProject();
           }
           await writeFilesBatch(filesMap);
         }}
         onManifestPatch={async patchFn => {
-          if (!zip || !manifestData || typeof patchFn !== 'function') return;
-          const patch = patchFn(manifestData);
+          const activeManifest = manifestData || manifestDataRef.current;
+          if ((!zip && !lifecycle.sessionRef?.current?.zip) || !activeManifest || typeof patchFn !== 'function') return;
+          const patch = patchFn(activeManifest);
           if (patch && typeof patch === 'object') {
-            const next = { ...manifestData, ...patch };
+            const next = { ...activeManifest, ...patch };
             await writeFile('manifest.json', JSON.stringify(next, null, 2));
+            manifestDataRef.current = next;
             setManifestData(next);
           }
         }}

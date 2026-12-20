@@ -459,27 +459,26 @@ function EditorShellInner({
          ================================================================ */}
       <header className="editor-shell__header">
         <div className="editor-shell__brand">
-          <span className="editor-shell__brand__mark">Pixo</span>
-          <span className="editor-shell__brand__name">Spritz Studio</span>
+          <div className="editor-shell__brand__logo" title="PixoSpritz Studio">
+            <img
+              src="./brand-cube.png"
+              alt=""
+              className="editor-shell__brand__icon"
+              width="22"
+              height="22"
+              onError={e => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <span className="editor-shell__brand__name">PixoSpritz</span>
+          </div>
+          {manifest?.title && (
+            <span className="editor-shell__header__divider" aria-hidden="true" />
+          )}
           {manifest?.title && (
             <span className="editor-shell__brand__project" title={manifest.title}>
-              · {manifest.title}
+              {manifest.title}
             </span>
-          )}
-          {onToolChange && (
-            <select
-              aria-label="Studio format mode"
-              value={formatMode}
-              onChange={e => handleFormatModeChange(e.target.value)}
-              className="ps-input editor-shell__format-mode"
-              title="Switch Studio workspaces by 2.5HD format (Game, Visual Novel, Movie, Podcast)"
-            >
-              {FORMAT_MODES.map(m => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
           )}
         </div>
 
@@ -766,7 +765,7 @@ function EditorShellInner({
             onSelectWorkspace={onSelectWorkspace}
             assetsOpen={assetsOpen}
             onToggleAssets={handleAssetsVisibility}
-            formatMode={formatMode}
+            formatMode="game"
           />
         </nav>
 

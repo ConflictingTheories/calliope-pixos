@@ -77,6 +77,7 @@ export default class DamagePopupManager {
     this.popups = [];
     this.banner = null;
     this.comboBanner = null;
+    if (this.engine) this.engine._hudDirty = true;
   }
 
   /**
@@ -91,6 +92,7 @@ export default class DamagePopupManager {
       elapsed: 0,
       duration: 1600,
     };
+    if (this.engine) this.engine._hudDirty = true;
   }
 
   /**
@@ -106,6 +108,7 @@ export default class DamagePopupManager {
       elapsed: 0,
       duration: durationMs,
     };
+    if (this.engine) this.engine._hudDirty = true;
   }
 
   /**

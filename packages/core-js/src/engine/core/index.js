@@ -787,6 +787,8 @@ export default class GLEngine {
         this.debugHitboxes ||
         this.hud.activeElements?.size > 0 ||
         this.hud.damagePopups?.popups?.length > 0 ||
+        this.hud.damagePopups?.banner ||
+        this.hud.damagePopups?.comboBanner ||
         this.hud.inventoryUI?.visible ||
         this.hud.backdropImage ||
         this.hud.cutoutImages?.length > 0 ||

@@ -49,6 +49,57 @@ function getApiBase() {
  * @returns {JSX.Element}
  */
 function App() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('pixospritz_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('pixospritz_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+  const handleToggleTheme = useCallback(() => {
+    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const [recentCartridges, setRecentCartridges] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('pixospritz_recent_cartridges') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const recordRecentCartridge = useCallback(entry => {
+    if (!entry || (!entry.pxzUrl && !entry.manifest)) return;
+    setRecentCartridges(prev => {
+      const key = entry.pxzUrl || entry.manifest;
+      const next = [
+        {
+          id: entry.id || key,
+          title: entry.title || entry.label || entry.id || 'Cartridge',
+          genre: entry.genre || '2.5HD Cartridge',
+          pxzUrl: entry.pxzUrl || null,
+          manifest: entry.manifest || null,
+          lastPlayedAt: Date.now(),
+        },
+        ...prev.filter(item => (item.pxzUrl || item.manifest) !== key),
+      ].slice(0, 8);
+      try {
+        localStorage.setItem('pixospritz_recent_cartridges', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
   const [manifestInput, setManifestInput] = useState('');
   const [standaloneMode, setStandaloneMode] = useState(false);
   const [embedMode] = useState(() =>
@@ -86,7 +137,10 @@ function App() {
   const {
     activeAvatarName,
     setActiveAvatarName,
+    cardName,
     cardAvatars,
+    cardSaves,
+    inspectCardBytes,
     activeAvatarId,
     saveSlots,
     setSaveSlots,
@@ -201,6 +255,7 @@ function App() {
           persistentAvatarNameRef.current = rec.activeAvatarName;
           setActiveAvatarName(rec.activeAvatarName);
         }
+        void inspectCardBytes(rec.bytes, rec.name || rec.activeAvatarName || null);
       })
       .catch(() => {});
 
@@ -643,6 +698,12 @@ function App() {
 
       {phase === PHASE.READY && !manifestOk && (
         <LauncherView
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          cardName={cardName}
+          cardAvatars={cardAvatars}
+          cardSaves={cardSaves}
+          recentCartridges={recentCartridges}
           hubAvailable={hubAvailable}
           accountSession={accountSession}
           activeAvatarName={activeAvatarName}
@@ -659,8 +720,14 @@ function App() {
           onSelectGenre={setSelectedGenre}
           filteredCatalog={filteredCatalog}
           ownedSpritzIds={ownedSpritzIds}
-          onPlayRemote={loadRemotePackage}
-          onPlayManifest={loadManifest}
+          onPlayRemote={(url, item) => {
+            recordRecentCartridge({ ...(item || {}), pxzUrl: url });
+            return loadRemotePackage(url);
+          }}
+          onPlayManifest={(url, item) => {
+            recordRecentCartridge({ ...(item || {}), manifest: url });
+            return loadManifest(url);
+          }}
           onOpenEmbed={demo => {
             setCopiedEmbed(null);
             setEmbedModalItem(demo);

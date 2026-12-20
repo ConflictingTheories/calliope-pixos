@@ -133,6 +133,37 @@ export default function PlayingView({
   const moreWrapRef = useRef(null);
   const localEngineRef = useRef(null);
 
+  const refocusGameCanvas = useCallback(() => {
+    const active = document.activeElement;
+    if (active && typeof active.blur === 'function' && active.closest?.('.console-header, .embed-floating-controls')) {
+      active.blur();
+    }
+    const canvas = frameRef?.current?.querySelector?.('.screen-container canvas');
+    if (canvas && typeof canvas.focus === 'function') {
+      if (!canvas.hasAttribute('tabindex')) canvas.setAttribute('tabindex', '-1');
+      canvas.focus({ preventScroll: true });
+    }
+  }, [frameRef]);
+
+  // Prevent focused chrome buttons from intercepting Space/Enter/Arrow keys during gameplay
+  useEffect(() => {
+    const onKeyDownCapture = e => {
+      if (showMoreMenu || showTrophies || showSaveDrawer || showControls || showClipShare) return;
+      const active = document.activeElement;
+      if (!active) return;
+      const tag = active.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (active.closest?.('.console-header, .embed-floating-controls')) {
+        if ([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          active.blur();
+          refocusGameCanvas();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    return () => window.removeEventListener('keydown', onKeyDownCapture, true);
+  }, [showMoreMenu, showTrophies, showSaveDrawer, showControls, showClipShare, refocusGameCanvas]);
+
   // Auto-surface MediaTransportBar when a cartridge declares a non-game media format
   const mediaFormat = String(activeManifest?.format || activeManifest?.genre || '').toLowerCase();
   const isMediaCartridge =
@@ -418,8 +449,26 @@ export default function PlayingView({
       className={`console-frame${isChromeless ? ' is-standalone' : ''}${embedMode ? ' is-embed' : ''}${isFullscreen ? ' is-fullscreen' : ''}`}
     >
       {!embedMode && (
-        <div className="console-header">
+        <div
+          className="console-header"
+          onClick={e => {
+            const btn = e.target?.closest?.('button');
+            if (btn && !btn.getAttribute('aria-haspopup')) {
+              requestAnimationFrame(refocusGameCanvas);
+            }
+          }}
+        >
           <div className="console-title">
+            <img
+              src="./brand-cube.png"
+              alt=""
+              className="console-title__icon"
+              width="20"
+              height="20"
+              onError={e => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
             <span className="title-pixos">Pixo</span>
             <span className="title-spritz">Spritz</span>
             <span className="title-version">
