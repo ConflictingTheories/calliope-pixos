@@ -531,7 +531,8 @@ export default function ProjectOverview({
               <div className="project-overview__topology">
                 <div className="project-overview__topology-head">
                   <span className="project-overview__topology-title">
-                    World Portal Graph — click any map to open it, or click an edge to inspect its portal
+                    World Portal Graph — click any map to open it, or click an edge to inspect its
+                    portal
                   </span>
                   <div className="project-overview__topology-legend">
                     <span>★ Entry</span>

@@ -12,16 +12,15 @@ import { ShellInspectorPortal } from '@pixospritz/ui';
 import { useConfirm } from '../../shared/hooks/useConfirm.jsx';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useMachine } from '../../shared/hooks/useMachine.js';
-import { MapToolbar } from './panels/MapToolbar.jsx';
 import { MapTopBar } from './panels/MapTopBar.jsx';
 import { MapViewportBar } from './panels/MapViewportBar.jsx';
 import { MapCanvas } from './panels/MapCanvas.jsx';
 import { MapNoGridState, MapMissingTilesetState } from './panels/MapEmptyStates.jsx';
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
-import { MapDioramaOutliner } from './panels/MapDioramaOutliner.jsx';
 import { MapEntityInspector } from './panels/MapEntityInspector.jsx';
 import { MapTransformGizmo } from './panels/MapTransformGizmo.jsx';
 import { MapContextMenu } from './panels/MapContextMenu.jsx';
+import { MapSidebarPanel, MapViewportStatusBar } from './panels/MapSidebarPanel.jsx';
 import { MapEditorProvider } from './MapEditorContext.jsx';
 import {
   DEFAULT_LAYER_VISIBILITY,
@@ -29,21 +28,13 @@ import {
   toggleSoloLayerVisibility,
   countHiddenSceneItems,
 } from './model/sceneVisibility.js';
-import { ResizablePanel } from '../../shell/ResizablePanel.jsx';
 import {
   createEditorModeMachine,
   setEditorMode,
   createToolMachine,
-  setTool,
   createPaintingMachine,
-  paintToolChange,
 } from './mapEditorMachines.js';
-import {
-  buildMapSaveDocument,
-  mergeMapPortalsIntoSprites,
-  normalizeLight,
-  inBounds,
-} from './model/mapDocument.js';
+import { buildMapSaveDocument, parseIncomingMapContent, inBounds } from './model/mapDocument.js';
 import { applyProceduralZoneToEditor } from './model/proceduralZone.js';
 import { useMapHistory } from './hooks/useMapHistory.js';
 import { useMapPackageAssets } from './hooks/useMapPackageAssets.js';
@@ -51,6 +42,7 @@ import { useMapBrushTools } from './hooks/useMapBrushTools.js';
 import { useMapEntities } from './hooks/useMapEntities.js';
 import { useMapCommands } from './hooks/useMapCommands.js';
 import { useMapViewportInteraction } from './hooks/useMapViewportInteraction.js';
+import { useMapGizmoAndMenu } from './hooks/useMapGizmoAndMenu.js';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import {
   SKYBOX_PRESETS,
@@ -381,77 +373,27 @@ function UnifiedMapEditor({
   useEffect(() => {
     if (!content) return;
     try {
-      let parsedMap, parsedCells;
-      if (typeof content === 'string') {
-        const data = JSON.parse(content);
-        if (data.cells) {
-          parsedCells = data.cells;
-          parsedMap = data;
-        } else if (Array.isArray(data)) {
-          parsedCells = data;
-          parsedMap = { bounds: [0, 0, data[0]?.length || 0, data.length || 0] };
-        }
-      } else if (content.cells) {
-        parsedCells = content.cells;
-        parsedMap = content;
-      } else if (Array.isArray(content)) {
-        parsedCells = content;
-        parsedMap = { bounds: [0, 0, content[0]?.length || 0, content.length || 0] };
+      const parsed = parseIncomingMapContent(content);
+      setMap(parsed.parsedMap);
+      setCells(parsed.cells);
+      setSprites(parsed.sprites);
+      setObjects(parsed.objects);
+      if (parsed.parsedMap) setTriggers(parsed.triggers);
+      setLights(parsed.lights);
+      setAnimatedTiles(parsed.animatedTiles);
+      if (parsed.parsedCells?.length > 0) {
+        setNewMapWidth(parsed.parsedCells[0]?.length || 17);
+        setNewMapHeight(parsed.parsedCells.length || 19);
       }
-
-      let rawHeights;
-      let rawAttributes;
-      if (parsedMap) {
-        rawHeights = parsedMap.heights;
-        rawAttributes = parsedMap.attributes;
-        const metaOnly = { ...parsedMap };
-        for (const k of ['cells', 'heights', 'attributes']) delete metaOnly[k];
-        parsedMap = metaOnly;
-      }
-
-      setMap(parsedMap);
-      setCells(parsedCells || []);
-      setSprites(mergeMapPortalsIntoSprites(parsedMap));
-      setObjects(Array.isArray(parsedMap?.objects) ? parsedMap.objects : []);
-
-      const loadedTriggers = {
-        selectTrigger: parsedMap?.selectTrigger || '',
-        scripts: parsedMap?.scripts || [],
-      };
-      if (parsedMap) setTriggers(loadedTriggers);
-
-      const loadedLights = (
-        parsedMap?.lights && Array.isArray(parsedMap.lights) ? parsedMap.lights : []
-      ).map((light, idx) => normalizeLight(light, idx));
-      setLights(loadedLights);
-      setAnimatedTiles(Array.isArray(parsedMap?.animatedTiles) ? parsedMap.animatedTiles : []);
-
-      if (parsedCells && parsedCells.length > 0) {
-        setNewMapWidth(parsedCells[0]?.length || 17);
-        setNewMapHeight(parsedCells.length || 19);
-      }
-
-      const currentHeights = rawHeights
-        ? rawHeights
-        : parsedCells?.length > 0
-          ? parsedCells.map(row => row.map(() => 0))
-          : [];
-      setHeights(currentHeights);
-
-      const currentAttributes = rawAttributes
-        ? rawAttributes
-        : parsedCells?.length > 0
-          ? parsedCells.map(row => row.map(() => ({})))
-          : [];
-      setAttributes(currentAttributes);
-
-      if (parsedCells) {
-        pushHistory(parsedCells, currentHeights, currentAttributes, {
-          sprites: parsedMap?.sprites ?? [],
-          objects: parsedMap?.objects ?? [],
-          animatedTiles: parsedMap?.animatedTiles ?? [],
-          lights: loadedLights,
-          triggers: loadedTriggers,
+      setHeights(parsed.heights);
+      setAttributes(parsed.attributes);
+      if (parsed.parsedCells) {
+        pushHistory(parsed.parsedCells, parsed.heights, parsed.attributes, {
+          sprites: parsed.parsedMap?.sprites ?? [],
+          objects: parsed.parsedMap?.objects ?? [],
+          animatedTiles: parsed.parsedMap?.animatedTiles ?? [],
+          lights: parsed.lights,
+          triggers: parsed.triggers,
         });
       }
       setError(null);
@@ -644,213 +586,31 @@ function UnifiedMapEditor({
     [sprites]
   );
 
-  // Resolve active selected entity for the in-scene 3D Transform Gizmo
-  const activeGizmoTarget = useMemo(() => {
-    if (
-      (editorMode === 'sprites' || editorMode === 'portals') &&
-      entities.selectedSprite != null &&
-      sprites[entities.selectedSprite]
-    ) {
-      return {
-        entity: sprites[entities.selectedSprite],
-        kind: editorMode,
-        index: entities.selectedSprite,
-        update: entities.updateSprite,
-      };
-    }
-    if (
-      editorMode === 'objects' &&
-      entities.selectedObject != null &&
-      objects[entities.selectedObject]
-    ) {
-      return {
-        entity: objects[entities.selectedObject],
-        kind: 'objects',
-        index: entities.selectedObject,
-        update: entities.updateObject,
-      };
-    }
-    if (
-      editorMode === 'lights' &&
-      entities.selectedLight != null &&
-      lights[entities.selectedLight]
-    ) {
-      return {
-        entity: lights[entities.selectedLight],
-        kind: 'light',
-        index: entities.selectedLight,
-        update: entities.updateLight,
-      };
-    }
-    if (
-      editorMode === 'animatedTiles' &&
-      entities.selectedAnimatedTile != null &&
-      animatedTiles[entities.selectedAnimatedTile]
-    ) {
-      return {
-        entity: animatedTiles[entities.selectedAnimatedTile],
-        kind: 'animatedTile',
-        index: entities.selectedAnimatedTile,
-        update: entities.updateAnimatedTile,
-      };
-    }
-    return null;
-  }, [editorMode, entities, sprites, objects, lights, animatedTiles]);
-
-  // W / E / R shortcuts for in-scene 3D gizmo modes when an entity is selected
-  useEffect(() => {
-    if (!activeGizmoTarget) return undefined;
-    const onKey = e => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable)
-        return;
-      const k = e.key.toLowerCase();
-      if (k === 'w') {
-        setGizmoMode('translate');
-      } else if (k === 'e' && activeGizmoTarget.kind === 'objects') {
-        setGizmoMode('rotate');
-      } else if (k === 'r' && activeGizmoTarget.kind === 'objects') {
-        setGizmoMode('scale');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [activeGizmoTarget]);
-
-  const contextMenuActions = useMemo(
-    () => ({
-      setTransformMode: mode => setGizmoMode(mode),
-      pickTile: (cx, cy) => brush.pickCell(cx, cy),
-      placeSprite: (cx, cy) => {
-        setEditorMode(editorModeMachine, 'sprites');
-        entities.addSprite(cx, cy);
-      },
-      placePortal: (cx, cy) => {
-        setEditorMode(editorModeMachine, 'portals');
-        entities.addPortal(cx, cy);
-      },
-      placeObject: (cx, cy) => {
-        setEditorMode(editorModeMachine, 'objects');
-        entities.addObject(cx, cy);
-      },
-      placeLight: (cx, cy) => {
-        setEditorMode(editorModeMachine, 'lights');
-        entities.addLight(cx, cy);
-      },
-      addTriggerVolume: (cx, cy) => {
-        const cz = heights[cy]?.[cx] ?? 0;
-        const nextVol = {
-          id: `volume_${Date.now()}`,
-          shape: 'aabb',
-          min: [cx, cy, cz],
-          max: [cx + 2, cy + 2, cz + 2],
-          onEnter: '',
-          onExit: '',
-          onlyAvatar: true,
-        };
-        setMap(prev => ({
-          ...(prev || {}),
-          triggerVolumes: [...(prev?.triggerVolumes || []), nextVol],
-        }));
-        setEditorMode(editorModeMachine, 'triggers');
-        setDirty(true);
-        toast.success(`Added trigger volume at (${cx}, ${cy})`);
-      },
-      addCallbackScript: async hit => {
-        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`)
-          .replace(/[^a-z0-9_-]+/gi, '_')
-          .toLowerCase();
-        const scriptPath = `scripts/${cleanId}_interact.pxs`;
-        if (hit.kind === 'object') {
-          entities.updateObject(hit.index, { selectTrigger: scriptPath });
-        } else if (hit.kind === 'sprite' || hit.kind === 'portal') {
-          entities.updateSprite(hit.index, { selectTrigger: scriptPath });
-        }
-        if (onCreateAsset) {
-          try {
-            await onCreateAsset(scriptPath);
-          } catch {
-            onOpenAsset?.(scriptPath);
-          }
-        } else {
-          onOpenAsset?.(scriptPath);
-        }
-        toast.success(`Linked callback ${scriptPath}`);
-      },
-      attachCutscene: async hit => {
-        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`)
-          .replace(/[^a-z0-9_-]+/gi, '_')
-          .toLowerCase();
-        const pxcPath = `cutscenes/${cleanId}_scene.pxc`;
-        if (hit.kind === 'object') {
-          entities.updateObject(hit.index, { cutscene: pxcPath });
-        } else if (hit.kind === 'sprite' || hit.kind === 'portal') {
-          entities.updateSprite(hit.index, { cutscene: pxcPath });
-        }
-        if (onCreateAsset) {
-          try {
-            await onCreateAsset(pxcPath);
-          } catch {
-            onOpenAsset?.(pxcPath);
-          }
-        } else {
-          onOpenAsset?.(pxcPath);
-        }
-        toast.success(`Attached cutscene ${pxcPath}`);
-      },
-      applyZoneShader: () => {
-        setEditorMode(editorModeMachine, 'skybox');
-        setLeftPanelOpen(true);
-        setSidebarTab('tools');
-        toast.info('Opened Atmosphere, Skybox & Shaders panel for this zone.');
-      },
-      duplicateEntity: hit => {
-        if (hit.kind === 'object' && objects[hit.index]) {
-          const copy = structuredClone(objects[hit.index]);
-          copy.id = `${copy.id || 'obj'}_copy`;
-          copy.pos = [(copy.pos?.[0] ?? 0) + 1, copy.pos?.[1] ?? 0, copy.pos?.[2] ?? 0];
-          const next = [...objects, copy];
-          setObjects(next);
-          entities.setSelectedObject(next.length - 1);
-          pushHistory(cells, heights, attributes, { objects: next });
-        } else if (hit.kind === 'light' && lights[hit.index]) {
-          const copy = structuredClone(lights[hit.index]);
-          copy.id = `${copy.id || 'light'}_copy`;
-          copy.pos = [(copy.pos?.[0] ?? 0) + 1, copy.pos?.[1] ?? 0, copy.pos?.[2] ?? 0];
-          const next = [...lights, copy];
-          setLights(next);
-          entities.setSelectedLight(next.length - 1);
-          pushHistory(cells, heights, attributes, { lights: next });
-        } else if (sprites[hit.index]) {
-          const copy = structuredClone(sprites[hit.index]);
-          copy.id = `${copy.id || 'sprite'}_copy`;
-          copy.pos = [(copy.pos?.[0] ?? 0) + 1, copy.pos?.[1] ?? 0, copy.pos?.[2] ?? 0];
-          const next = [...sprites, copy];
-          setSprites(next);
-          entities.setSelectedSprite(next.length - 1);
-          pushHistory(cells, heights, attributes, { sprites: next });
-        }
-      },
-      deleteEntity: hit => {
-        entities.eraseEntityAtCell?.(hit);
-      },
-    }),
-    [
-      brush,
-      editorModeMachine,
-      entities,
-      heights,
-      cells,
-      attributes,
-      sprites,
-      objects,
-      lights,
-      onCreateAsset,
-      onOpenAsset,
-      toast,
-    ]
-  );
+  const { activeGizmoTarget, contextMenuActions } = useMapGizmoAndMenu({
+    editorMode,
+    editorModeMachine,
+    entities,
+    brush,
+    sprites,
+    setSprites,
+    objects,
+    setObjects,
+    lights,
+    setLights,
+    animatedTiles,
+    cells,
+    heights,
+    attributes,
+    setMap,
+    setDirty,
+    setGizmoMode,
+    setLeftPanelOpen,
+    setSidebarTab,
+    pushHistory,
+    onCreateAsset,
+    onOpenAsset,
+    toast,
+  });
 
   if (!cells.length) {
     const defaultTile = (tiles && Object.keys(tiles)[0]) || 'FLOOR';
@@ -1009,106 +769,47 @@ function UnifiedMapEditor({
 
         <div className="map-editor__workspace">
           {leftPanelOpen && (
-            <ResizablePanel
-              id="map-editor-sidebar"
-              initialWidth={268}
-              minWidth={220}
-              maxWidth={440}
-              handleSide="right"
-            >
-              <div className="map-editor__sidebar">
-                <div className="map-sidebar-tabs" role="tablist" aria-label="Map sidebar panels">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={sidebarTab === 'tools'}
-                    className={`map-sidebar-tabs__btn${sidebarTab === 'tools' ? ' is-active' : ''}`}
-                    onClick={() => setSidebarTab('tools')}
-                  >
-                    Tools
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={sidebarTab === 'scene'}
-                    className={`map-sidebar-tabs__btn${sidebarTab === 'scene' ? ' is-active' : ''}`}
-                    onClick={() => setSidebarTab('scene')}
-                  >
-                    <span>Scene &amp; Layers</span>
-                    {hiddenSceneCount > 0 && (
-                      <span
-                        className="map-sidebar-tabs__badge"
-                        title={`${hiddenSceneCount} hidden`}
-                      >
-                        {hiddenSceneCount}
-                      </span>
-                    )}
-                  </button>
-                </div>
-
-                {sidebarTab === 'scene' ? (
-                  <MapDioramaOutliner
-                    cells={cells}
-                    sprites={sprites}
-                    objects={objects}
-                    animatedTiles={animatedTiles}
-                    lights={lights}
-                    map={map}
-                    layerVisibility={layerVisibility}
-                    hiddenEntityKeys={hiddenEntityKeys}
-                    onToggleLayer={toggleSceneLayer}
-                    onSoloLayer={soloSceneLayer}
-                    onToggleEntity={toggleSceneEntity}
-                    onShowAll={showAllSceneItems}
-                    selectedSprite={entities.selectedSprite}
-                    selectedObject={entities.selectedObject}
-                    selectedAnimatedTile={entities.selectedAnimatedTile}
-                    selectedLight={entities.selectedLight}
-                    onSelectEntity={entities.selectPickedEntity}
-                  />
-                ) : (
-                  <>
-                    <details className="map-collapsible" open>
-                      <summary className="map-collapsible__summary">Tools &amp; Brush</summary>
-                      <MapToolbar
-                        editorMode={editorMode}
-                        currentTool={currentTool}
-                        onSelectTool={tool => {
-                          setTool(toolMachine, tool);
-                          paintToolChange(paintingMachine);
-                        }}
-                        selectedTile={selectedTile}
-                        onSelectTile={setSelectedTile}
-                        tileOptions={tileOptions}
-                        tiles={tiles}
-                        tileset={tileset}
-                        atlasImage={atlasImage}
-                        currentHeight={currentHeight}
-                        onHeightChange={setCurrentHeight}
-                        onInspectTile={name => setSelectedTile(name)}
-                        autotileEnabled={autotileEnabled}
-                        onToggleAutotile={setAutotileEnabled}
-                        preserveHeight={preserveHeight}
-                        onTogglePreserveHeight={setPreserveHeight}
-                        heightBrushOp={heightBrushOp}
-                        onHeightBrushOpChange={setHeightBrushOp}
-                        structureBrush={structureBrush}
-                        onStructureBrushChange={setStructureBrush}
-                        heightHeatmap={heightHeatmap}
-                        onToggleHeightHeatmap={setHeightHeatmap}
-                      />
-                    </details>
-
-                    <details className="map-collapsible" open>
-                      <summary className="map-collapsible__summary">
-                        Layer Properties &amp; Items
-                      </summary>
-                      <MapLayerInspector />
-                    </details>
-                  </>
-                )}
-              </div>
-            </ResizablePanel>
+            <MapSidebarPanel
+              sidebarTab={sidebarTab}
+              setSidebarTab={setSidebarTab}
+              hiddenSceneCount={hiddenSceneCount}
+              cells={cells}
+              sprites={sprites}
+              objects={objects}
+              animatedTiles={animatedTiles}
+              lights={lights}
+              map={map}
+              layerVisibility={layerVisibility}
+              hiddenEntityKeys={hiddenEntityKeys}
+              toggleSceneLayer={toggleSceneLayer}
+              soloSceneLayer={soloSceneLayer}
+              toggleSceneEntity={toggleSceneEntity}
+              showAllSceneItems={showAllSceneItems}
+              entities={entities}
+              editorMode={editorMode}
+              currentTool={currentTool}
+              toolMachine={toolMachine}
+              paintingMachine={paintingMachine}
+              selectedTile={selectedTile}
+              setSelectedTile={setSelectedTile}
+              tileOptions={tileOptions}
+              tiles={tiles}
+              tileset={tileset}
+              atlasImage={atlasImage}
+              currentHeight={currentHeight}
+              setCurrentHeight={setCurrentHeight}
+              autotileEnabled={autotileEnabled}
+              setAutotileEnabled={setAutotileEnabled}
+              preserveHeight={preserveHeight}
+              setPreserveHeight={setPreserveHeight}
+              heightBrushOp={heightBrushOp}
+              setHeightBrushOp={setHeightBrushOp}
+              structureBrush={structureBrush}
+              setStructureBrush={setStructureBrush}
+              heightHeatmap={heightHeatmap}
+              setHeightHeatmap={setHeightHeatmap}
+              layerInspector={<MapLayerInspector />}
+            />
           )}
 
           <div
@@ -1209,39 +910,16 @@ function UnifiedMapEditor({
               actions={contextMenuActions}
             />
 
-            <div className="map-editor__statusbar">
-              <div className="map-editor__toolbar-group">
-                <span>
-                  Hover:{' '}
-                  <strong>
-                    {hoveredEntity
-                      ? `${hoveredEntity.kind}: ${hoveredEntity.id || hoveredEntity.index} (${hoveredEntity.x}, ${hoveredEntity.y})`
-                      : hoveredCell
-                        ? `${hoveredCell.x}, ${hoveredCell.y}`
-                        : '—'}
-                  </strong>
-                </span>
-                <span className="map-editor__statusbar-sep" />
-                <span>
-                  Tool: <strong>{currentTool}</strong>
-                </span>
-                <span className="map-editor__statusbar-sep" />
-                <span>
-                  Brush:{' '}
-                  <strong>{editorMode === 'tiles' ? selectedTile || '—' : editorMode}</strong>
-                </span>
-                <span className="map-editor__statusbar-sep" />
-                <span>Z {currentHeight}</span>
-              </div>
-              <div className="map-editor__toolbar-group">
-                {isPainting && <span>Painting…</span>}
-                {dirty ? (
-                  <span className="map-editor__dirty">Unsaved changes</span>
-                ) : (
-                  <span>Saved</span>
-                )}
-              </div>
-            </div>
+            <MapViewportStatusBar
+              hoveredEntity={hoveredEntity}
+              hoveredCell={hoveredCell}
+              currentTool={currentTool}
+              editorMode={editorMode}
+              selectedTile={selectedTile}
+              currentHeight={currentHeight}
+              isPainting={isPainting}
+              dirty={dirty}
+            />
           </div>
 
           {hasActiveInspector && rightPanelOpen && (

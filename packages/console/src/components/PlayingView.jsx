@@ -135,7 +135,11 @@ export default function PlayingView({
 
   const refocusGameCanvas = useCallback(() => {
     const active = document.activeElement;
-    if (active && typeof active.blur === 'function' && active.closest?.('.console-header, .embed-floating-controls')) {
+    if (
+      active &&
+      typeof active.blur === 'function' &&
+      active.closest?.('.console-header, .embed-floating-controls')
+    ) {
       active.blur();
     }
     const canvas = frameRef?.current?.querySelector?.('.screen-container canvas');

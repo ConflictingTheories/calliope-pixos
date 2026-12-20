@@ -1,4 +1,3 @@
- 
 /**
  * @fileoverview Shared UI component primitives for the PixoSpritz ecosystem
  * (PixoSpritz Studio, Console, and web surfaces).

@@ -1100,7 +1100,12 @@ export function useProjectLifecycle({
       const h = Array.isArray(prevCells) ? prevCells.length : map.bounds?.[3] || 10;
       const w = Array.isArray(prevCells?.[0]) ? prevCells[0].length : map.bounds?.[2] || 10;
       files[cellsPath] = Array.from({ length: h }, () => Array(w).fill('FLOOR'));
-      return await handleLoadTemplate({ ...starter, id: 'blank-workspace', name: 'Empty Zone', files });
+      return await handleLoadTemplate({
+        ...starter,
+        id: 'blank-workspace',
+        name: 'Empty Zone',
+        files,
+      });
     }
     const floorRow = Array(10).fill('FLOOR');
     const blank = {

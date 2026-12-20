@@ -59,7 +59,11 @@ describe('Tauri v2 Desktop Bridge & Scaffold Parity', () => {
   it('marshals binary archives and saves cleanly via base64 + Tauri invoke', async () => {
     const invoke = vi.fn(async (cmd, args) => {
       if (cmd === 'read_local_file') {
-        return { path: args.filePath, name: 'haven.pxz', bytesBase64: toBase64(new Uint8Array([80, 75, 3, 4])) };
+        return {
+          path: args.filePath,
+          name: 'haven.pxz',
+          bytesBase64: toBase64(new Uint8Array([80, 75, 3, 4])),
+        };
       }
       if (cmd === 'get_bundled_game') {
         return { path: '/Applications/MyGame.app/Contents/Resources/game.pxz' };

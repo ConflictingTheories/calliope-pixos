@@ -1,0 +1,260 @@
+/*
+ * PixoSpritz — Copyright (c) 2020-2026 Kyle Derby MacInnis
+ * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
+ */
+
+import { useEffect, useMemo } from 'react';
+import { setEditorMode } from '../mapEditorMachines.js';
+
+/**
+ * Resolves the active 3D Transform Gizmo target, binds W/E/R transform hotkeys,
+ * and builds right-click context menu action handlers for UnifiedMapEditor.
+ */
+export function useMapGizmoAndMenu({
+  editorMode,
+  editorModeMachine,
+  entities,
+  brush,
+  sprites,
+  setSprites,
+  objects,
+  setObjects,
+  lights,
+  setLights,
+  animatedTiles,
+  cells,
+  heights,
+  attributes,
+  setMap,
+  setDirty,
+  setGizmoMode,
+  setLeftPanelOpen,
+  setSidebarTab,
+  pushHistory,
+  onCreateAsset,
+  onOpenAsset,
+  toast,
+}) {
+  const activeGizmoTarget = useMemo(() => {
+    if (
+      (editorMode === 'sprites' || editorMode === 'portals') &&
+      entities.selectedSprite != null &&
+      sprites[entities.selectedSprite]
+    ) {
+      return {
+        entity: sprites[entities.selectedSprite],
+        kind: editorMode,
+        index: entities.selectedSprite,
+        update: entities.updateSprite,
+      };
+    }
+    if (
+      editorMode === 'objects' &&
+      entities.selectedObject != null &&
+      objects[entities.selectedObject]
+    ) {
+      return {
+        entity: objects[entities.selectedObject],
+        kind: 'objects',
+        index: entities.selectedObject,
+        update: entities.updateObject,
+      };
+    }
+    if (
+      editorMode === 'lights' &&
+      entities.selectedLight != null &&
+      lights[entities.selectedLight]
+    ) {
+      return {
+        entity: lights[entities.selectedLight],
+        kind: 'light',
+        index: entities.selectedLight,
+        update: entities.updateLight,
+      };
+    }
+    if (
+      editorMode === 'animatedTiles' &&
+      entities.selectedAnimatedTile != null &&
+      animatedTiles[entities.selectedAnimatedTile]
+    ) {
+      return {
+        entity: animatedTiles[entities.selectedAnimatedTile],
+        kind: 'animatedTile',
+        index: entities.selectedAnimatedTile,
+        update: entities.updateAnimatedTile,
+      };
+    }
+    return null;
+  }, [editorMode, entities, sprites, objects, lights, animatedTiles]);
+
+  useEffect(() => {
+    if (!activeGizmoTarget) return undefined;
+    const onKey = e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        e.target?.isContentEditable
+      ) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'w') {
+        setGizmoMode('translate');
+      } else if (k === 'e' && activeGizmoTarget.kind === 'objects') {
+        setGizmoMode('rotate');
+      } else if (k === 'r' && activeGizmoTarget.kind === 'objects') {
+        setGizmoMode('scale');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeGizmoTarget, setGizmoMode]);
+
+  const contextMenuActions = useMemo(
+    () => ({
+      setTransformMode: mode => setGizmoMode(mode),
+      pickTile: (cx, cy) => brush.pickCell(cx, cy),
+      placeSprite: (cx, cy) => {
+        setEditorMode(editorModeMachine, 'sprites');
+        entities.addSprite(cx, cy);
+      },
+      placePortal: (cx, cy) => {
+        setEditorMode(editorModeMachine, 'portals');
+        entities.addPortal(cx, cy);
+      },
+      placeObject: (cx, cy) => {
+        setEditorMode(editorModeMachine, 'objects');
+        entities.addObject(cx, cy);
+      },
+      placeLight: (cx, cy) => {
+        setEditorMode(editorModeMachine, 'lights');
+        entities.addLight(cx, cy);
+      },
+      addTriggerVolume: (cx, cy) => {
+        const cz = heights[cy]?.[cx] ?? 0;
+        const nextVol = {
+          id: `volume_${Date.now()}`,
+          shape: 'aabb',
+          min: [cx, cy, cz],
+          max: [cx + 2, cy + 2, cz + 2],
+          onEnter: '',
+          onExit: '',
+          onlyAvatar: true,
+        };
+        setMap(prev => ({
+          ...(prev || {}),
+          triggerVolumes: [...(prev?.triggerVolumes || []), nextVol],
+        }));
+        setEditorMode(editorModeMachine, 'triggers');
+        setDirty(true);
+        toast.success(`Added trigger volume at (${cx}, ${cy})`);
+      },
+      addCallbackScript: async hit => {
+        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`)
+          .replace(/[^a-z0-9_-]+/gi, '_')
+          .toLowerCase();
+        const scriptPath = `scripts/${cleanId}_interact.pxs`;
+        if (hit.kind === 'object') {
+          entities.updateObject(hit.index, { selectTrigger: scriptPath });
+        } else if (hit.kind === 'sprite' || hit.kind === 'portal') {
+          entities.updateSprite(hit.index, { selectTrigger: scriptPath });
+        }
+        if (onCreateAsset) {
+          try {
+            await onCreateAsset(scriptPath);
+          } catch {
+            onOpenAsset?.(scriptPath);
+          }
+        } else {
+          onOpenAsset?.(scriptPath);
+        }
+        toast.success(`Linked callback ${scriptPath}`);
+      },
+      attachCutscene: async hit => {
+        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`)
+          .replace(/[^a-z0-9_-]+/gi, '_')
+          .toLowerCase();
+        const pxcPath = `cutscenes/${cleanId}_scene.pxc`;
+        if (hit.kind === 'object') {
+          entities.updateObject(hit.index, { cutscene: pxcPath });
+        } else if (hit.kind === 'sprite' || hit.kind === 'portal') {
+          entities.updateSprite(hit.index, { cutscene: pxcPath });
+        }
+        if (onCreateAsset) {
+          try {
+            await onCreateAsset(pxcPath);
+          } catch {
+            onOpenAsset?.(pxcPath);
+          }
+        } else {
+          onOpenAsset?.(pxcPath);
+        }
+        toast.success(`Attached cutscene ${pxcPath}`);
+      },
+      applyZoneShader: () => {
+        setEditorMode(editorModeMachine, 'skybox');
+        setLeftPanelOpen(true);
+        setSidebarTab('tools');
+        toast.info('Opened Atmosphere, Skybox & Shaders panel for this zone.');
+      },
+      duplicateEntity: hit => {
+        if (hit.kind === 'object' && objects[hit.index]) {
+          const copy = structuredClone(objects[hit.index]);
+          copy.id = `${copy.id || 'obj'}_copy`;
+          copy.pos = [(copy.pos?.[0] ?? 0) + 1, copy.pos?.[1] ?? 0, copy.pos?.[2] ?? 0];
+          const next = [...objects, copy];
+          setObjects(next);
+          entities.setSelectedObject(next.length - 1);
+          pushHistory(cells, heights, attributes, { objects: next });
+        } else if (hit.kind === 'light' && lights[hit.index]) {
+          const copy = structuredClone(lights[hit.index]);
+          copy.id = `${copy.id || 'light'}_copy`;
+          copy.pos = [(copy.pos?.[0] ?? 0) + 1, copy.pos?.[1] ?? 0, copy.pos?.[2] ?? 0];
+          const next = [...lights, copy];
+          setLights(next);
+          entities.setSelectedLight(next.length - 1);
+          pushHistory(cells, heights, attributes, { lights: next });
+        } else if (sprites[hit.index]) {
+          const copy = structuredClone(sprites[hit.index]);
+          copy.id = `${copy.id || 'sprite'}_copy`;
+          copy.pos = [(copy.pos?.[0] ?? 0) + 1, copy.pos?.[1] ?? 0, copy.pos?.[2] ?? 0];
+          const next = [...sprites, copy];
+          setSprites(next);
+          entities.setSelectedSprite(next.length - 1);
+          pushHistory(cells, heights, attributes, { sprites: next });
+        }
+      },
+      deleteEntity: hit => {
+        entities.eraseEntityAtCell?.(hit);
+      },
+    }),
+    [
+      brush,
+      editorModeMachine,
+      entities,
+      heights,
+      cells,
+      attributes,
+      sprites,
+      setSprites,
+      objects,
+      setObjects,
+      lights,
+      setLights,
+      setMap,
+      setDirty,
+      setGizmoMode,
+      setLeftPanelOpen,
+      setSidebarTab,
+      pushHistory,
+      onCreateAsset,
+      onOpenAsset,
+      toast,
+    ]
+  );
+
+  return { activeGizmoTarget, contextMenuActions };
+}

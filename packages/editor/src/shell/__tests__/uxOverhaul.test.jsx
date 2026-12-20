@@ -143,7 +143,7 @@ describe('UX Overhaul — World Overview unreachable-zone detection', () => {
     expect(screen.getByText(/1 unreachable zone/i)).toBeInTheDocument();
   });
 
-  it('supports direct graph click-to-link mode with two-way portal authoring', async () => {
+  it('opens the map in spatial Portal placement mode from map cards and navigates from graph nodes', async () => {
     const makeEntry = (name, fullName, obj) => ({
       name,
       fullName,
@@ -190,33 +190,21 @@ describe('UX Overhaul — World Overview unreachable-zone detection', () => {
         ],
       },
     };
-    const onCreatePortalLink = vi.fn().mockResolvedValue(undefined);
-    render(
-      <ProjectOverview zip={zip} onOpenMap={vi.fn()} onCreatePortalLink={onCreatePortalLink} />
-    );
+    const onOpenMap = vi.fn();
+    const onInspectPortal = vi.fn();
+    render(<ProjectOverview zip={zip} onOpenMap={onOpenMap} onInspectPortal={onInspectPortal} />);
 
-    const linkToggle = await screen.findByRole('button', { name: 'Link on Graph' });
-    fireEvent.click(linkToggle);
-    expect(screen.getByText(/Link mode: click source map node/i)).toBeInTheDocument();
+    const placeButtons = await screen.findAllByRole('button', { name: 'Place Portal' });
+    expect(placeButtons.length).toBe(2);
+    fireEvent.click(placeButtons[0]);
+    expect(onInspectPortal).toHaveBeenCalledWith('maps/town/map.json', null);
 
     const nodes = document.querySelectorAll('.project-overview__topo-node');
     expect(nodes.length).toBe(2);
-    fireEvent.click(nodes[0]);
     fireEvent.click(nodes[1]);
-
-    await waitFor(() => {
-      expect(onCreatePortalLink).toHaveBeenCalledTimes(2);
-    });
-    expect(onCreatePortalLink).toHaveBeenNthCalledWith(1, {
-      sourceMapId: 'town',
-      targetMapId: 'forest',
-      portalId: 'portal_to_forest',
-    });
-    expect(onCreatePortalLink).toHaveBeenNthCalledWith(2, {
-      sourceMapId: 'forest',
-      targetMapId: 'town',
-      portalId: 'portal_to_town',
-    });
+    expect(onOpenMap).toHaveBeenCalledWith(
+      expect.objectContaining({ fullName: 'maps/forest/map.json' })
+    );
   });
 });
 

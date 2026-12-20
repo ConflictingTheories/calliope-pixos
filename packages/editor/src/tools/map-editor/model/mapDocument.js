@@ -644,3 +644,73 @@ export function mergeMapPortalsIntoSprites(parsedMap) {
     });
   return [...baseSprites, ...synthesized];
 }
+
+/**
+ * Parses raw `content` passed to UnifiedMapEditor into normalized editor state slices.
+ * @param {string|Object|Array} content - Raw map JSON string, map object, or 2D cell array.
+ */
+export function parseIncomingMapContent(content) {
+  let parsedMap;
+  let parsedCells;
+  if (typeof content === 'string') {
+    const data = JSON.parse(content);
+    if (data.cells) {
+      parsedCells = data.cells;
+      parsedMap = data;
+    } else if (Array.isArray(data)) {
+      parsedCells = data;
+      parsedMap = { bounds: [0, 0, data[0]?.length || 0, data.length || 0] };
+    }
+  } else if (content.cells) {
+    parsedCells = content.cells;
+    parsedMap = content;
+  } else if (Array.isArray(content)) {
+    parsedCells = content;
+    parsedMap = { bounds: [0, 0, content[0]?.length || 0, content.length || 0] };
+  }
+
+  let rawHeights;
+  let rawAttributes;
+  if (parsedMap) {
+    rawHeights = parsedMap.heights;
+    rawAttributes = parsedMap.attributes;
+    const metaOnly = { ...parsedMap };
+    for (const k of ['cells', 'heights', 'attributes']) delete metaOnly[k];
+    parsedMap = metaOnly;
+  }
+
+  const cells = parsedCells || [];
+  const sprites = mergeMapPortalsIntoSprites(parsedMap);
+  const objects = Array.isArray(parsedMap?.objects) ? parsedMap.objects : [];
+  const triggers = {
+    selectTrigger: parsedMap?.selectTrigger || '',
+    scripts: parsedMap?.scripts || [],
+  };
+  const lights = (parsedMap?.lights && Array.isArray(parsedMap.lights) ? parsedMap.lights : []).map(
+    (light, idx) => normalizeLight(light, idx)
+  );
+  const animatedTiles = Array.isArray(parsedMap?.animatedTiles) ? parsedMap.animatedTiles : [];
+  const heights = rawHeights
+    ? rawHeights
+    : cells.length > 0
+      ? cells.map(row => row.map(() => 0))
+      : [];
+  const attributes = rawAttributes
+    ? rawAttributes
+    : cells.length > 0
+      ? cells.map(row => row.map(() => ({})))
+      : [];
+
+  return {
+    parsedMap,
+    parsedCells,
+    cells,
+    heights,
+    attributes,
+    sprites,
+    objects,
+    triggers,
+    lights,
+    animatedTiles,
+  };
+}

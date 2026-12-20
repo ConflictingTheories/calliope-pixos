@@ -783,20 +783,20 @@ export default class GLEngine {
     const flashAlphaPre = cePre?.getFlashColor?.()?.[3] ?? 0;
     const hudHas2DContent = Boolean(
       this.debug ||
-        this.debugHeightOverlay ||
-        this.debugHitboxes ||
-        this.hud.activeElements?.size > 0 ||
-        this.hud.damagePopups?.popups?.length > 0 ||
-        this.hud.damagePopups?.banner ||
-        this.hud.damagePopups?.comboBanner ||
-        this.hud.inventoryUI?.visible ||
-        this.hud.backdropImage ||
-        this.hud.cutoutImages?.length > 0 ||
-        this.hud._cachedTextbox ||
-        this.menuManager?.getActive?.() ||
-        this.pixelVfxRenderer?.activeEffects?.length > 0 ||
-        fadeAlphaPre > 0.001 ||
-        flashAlphaPre > 0.001
+      this.debugHeightOverlay ||
+      this.debugHitboxes ||
+      this.hud.activeElements?.size > 0 ||
+      this.hud.damagePopups?.popups?.length > 0 ||
+      this.hud.damagePopups?.banner ||
+      this.hud.damagePopups?.comboBanner ||
+      this.hud.inventoryUI?.visible ||
+      this.hud.backdropImage ||
+      this.hud.cutoutImages?.length > 0 ||
+      this.hud._cachedTextbox ||
+      this.menuManager?.getActive?.() ||
+      this.pixelVfxRenderer?.activeEffects?.length > 0 ||
+      fadeAlphaPre > 0.001 ||
+      flashAlphaPre > 0.001
     );
     if (hudHas2DContent || this._hudDirty) {
       this.hud.clearHud();

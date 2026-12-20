@@ -347,7 +347,12 @@ export function EditorModals({
         }}
         onManifestPatch={async patchFn => {
           const activeManifest = manifestData || manifestDataRef.current;
-          if ((!zip && !lifecycle.sessionRef?.current?.zip) || !activeManifest || typeof patchFn !== 'function') return;
+          if (
+            (!zip && !lifecycle.sessionRef?.current?.zip) ||
+            !activeManifest ||
+            typeof patchFn !== 'function'
+          )
+            return;
           const patch = patchFn(activeManifest);
           if (patch && typeof patch === 'object') {
             const next = { ...activeManifest, ...patch };
