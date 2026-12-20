@@ -1,3 +1,4 @@
+-- Lantern Plaza Mp — Entity Trigger: Beacon South
 if pixos.get_flag('lit_beacon_south') then
   pixos.ui.toast('South Beacon is already blazing!', { kind = 'info', durationMs = 1600 })
   return

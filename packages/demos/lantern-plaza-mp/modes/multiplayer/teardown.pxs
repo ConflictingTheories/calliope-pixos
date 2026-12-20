@@ -1,1 +1,2 @@
+-- Lantern Plaza Mp — Multiplayer Mode (Mode teardown & resource cleanup)
 pixos.hide_interaction_prompt()

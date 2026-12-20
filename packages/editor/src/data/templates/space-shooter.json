@@ -942,11 +942,11 @@
     "modes/arcade/update.pxs": "-- Arcade Shooter Update Loop\nreturn function(time, params)\n  local dt = (type(params) == \"table\" and params.dt) or 16.67\n  if ArcadeState.fireCooldown > 0 then\n    ArcadeState.fireCooldown = math.max(0, ArcadeState.fireCooldown - dt)\n  end\n\n  local dx, dy = 0, 0\n  if pixos.input_down(\"right\") or pixos.input_down(\"d\") then dx = ArcadeState.speed end\n  if pixos.input_down(\"left\") or pixos.input_down(\"a\") then dx = -ArcadeState.speed end\n  if pixos.input_down(\"up\") or pixos.input_down(\"w\") then dy = -ArcadeState.speed end\n  if pixos.input_down(\"down\") or pixos.input_down(\"s\") then dy = ArcadeState.speed end\n  if dx ~= 0 or dy ~= 0 then\n    pixos.move_sprite(\"player-ship\", dx, dy)\n  end\n\n  if ArcadeState.fireCooldown <= 0 and (pixos.input_pressed(\" \") or pixos.is_action_pressed(\"interact\")) then\n    ArcadeState.fireCooldown = 220\n    local pos = pixos.get_sprite_pos(\"player-ship\") or { 8, 14, 0 }\n    table.insert(ArcadeState.bolts, { x = pos[1], y = pos[2] - 0.8, vy = -0.35, life = 900 })\n    pixos.play_pixel_vfx(\"sparkle\", { x = pos[1], y = pos[2] - 0.5, count = 8 })\n  end\n\n  for i = #ArcadeState.bolts, 1, -1 do\n    local b = ArcadeState.bolts[i]\n    b.y = b.y + b.vy\n    b.life = b.life - dt\n    if b.life <= 0 or b.y < 0 then\n      table.remove(ArcadeState.bolts, i)\n    end\n  end\nend\n",
     "vfx/laser_burst.vfx.json": "{\n  \"id\": \"laser_burst\",\n  \"name\": \"Laser Burst\",\n  \"preset\": \"spark\",\n  \"durationMs\": 450,\n  \"tracks\": [\n    {\n      \"id\": \"l1\",\n      \"timeMs\": 0,\n      \"command\": \"@vfx\",\n      \"args\": \"spark [x=6] [y=6] [z=1] [count=24]\"\n    }\n  ]\n}"
   },
-  "tierOrder": 5,
+  "tierOrder": 7,
   "learningGoals": [
-    "Build a custom Arcade game mode",
-    "Manage projectiles, waves & hit VFX",
-    "Drive live score counters via pixos.ui"
+    "Build a custom Arcade game mode with cooldowns",
+    "Manage projectiles, wave spawners, and hit VFX",
+    "Track live arcade score via StateRegistry flags"
   ],
   "genre": "Sci-Fi Arcade",
   "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],

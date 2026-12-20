@@ -2,7 +2,7 @@
  * ---------------------------------------------------------------
  *       PixoSpritz – Editor – Demo & Cartridge Loader
  * ---------------------------------------------------------------
- * Unified demo catalog (all 8 shipped demos, including Balamb Garden & Astral Sanctum),
+ * Unified demo catalog (all 8 public original PixoSpritz showcase cartridges),
  * remote cartridge loader with URL scheme guards, and boot query
  * (`?demo=`, `?pxz=`, `?pack=`) orchestration extracted from `app.jsx`.
  */
@@ -15,7 +15,7 @@ import verdantSanctumPackageUrl from '../../../../demos/verdant-sanctum/verdant-
 import aetherChroniclesPackageUrl from '../../../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
- * Canonical catalog of all 8 shipped PixoSpritz demo cartridges.
+ * Canonical catalog of all 8 public original PixoSpritz demo cartridges.
  */
 export const DEMO_CATALOG = Object.freeze([
   {
@@ -62,24 +62,17 @@ export const DEMO_CATALOG = Object.freeze([
     bundled: false,
   },
   {
-    id: 'balamb-garden',
-    title: 'Balamb Garden',
-    fileName: 'balamb-garden.pxz',
-    url: '../demos/balamb-garden/balamb-garden.pxz',
-    bundled: false,
-  },
-  {
-    id: 'traverse-town',
-    title: 'Traverse Town',
-    fileName: 'traverse-town.pxz',
-    url: '../demos/traverse-town/traverse-town.pxz',
-    bundled: false,
-  },
-  {
     id: 'astral-sanctum',
     title: 'Astral Sanctum',
     fileName: 'astral-sanctum.pxz',
     url: '../demos/astral-sanctum/astral-sanctum.pxz',
+    bundled: false,
+  },
+  {
+    id: 'yuletide-nocturne',
+    title: 'Yuletide Nocturne',
+    fileName: 'yuletide-nocturne.pxz',
+    url: '../demos/yuletide-nocturne/yuletide-nocturne.pxz',
     bundled: false,
   },
 ]);

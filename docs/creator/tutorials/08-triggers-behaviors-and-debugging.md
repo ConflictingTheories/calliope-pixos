@@ -50,5 +50,5 @@ Consume menu choices inside your mode's `update.pxs` via `local picked = pixos.u
 ## Step 3 — Preflight Validation & Live Debugging
 
 1. Open **Playtest (`Ctrl+T`)** and check the **Preflight Validator** badge before exporting: it catches missing textures, broken portal targets, syntax errors in `.pxs`, and missing mode contracts (`pixos.register_mode` + `return function`).
-2. Use `pixos.log(...)` in PixoScript to stream structured diagnostics to the Studio Console panel.
-3. Run `npm run contracts && npm test` from the monorepo root to verify schema compliance, script parsing, and archive parity across every `.pxz` package.
+2. Use `pixos.log(...)` in PixoScript to stream structured diagnostics to the Studio Console panel while testing.
+3. Click **Export → Export `.pxz`** (or **Publish to Pixoverse**) once the Preflight Validator reports zero errors — Studio automatically verifies your manifest, maps, scripts, and archive integrity before packaging.

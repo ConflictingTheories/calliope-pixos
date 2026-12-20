@@ -1,3 +1,4 @@
+-- Emberfall Haven — Entity Trigger: Terrace Villager Talk
 pixos.play_sfx('audio/sfx/select.ogg')
 pixos.show_dialogue(
   'The old oak behind the battlement wall still stands strong. Keep your lantern raised if you head east toward the Viaduct!',

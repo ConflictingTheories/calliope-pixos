@@ -169,7 +169,7 @@ end
 
 ## Complete `pixos.*` API Reference
 
-The following bindings are exposed to PixoScript runtimes via `PixoScriptLibrary` and match Studio autocomplete (`packages/editor/src/shared/pixoscriptLanguage.js`).
+The following bindings are built into every PixoScript runtime and are available with live autocomplete inside **PixoSpritz Studio**.
 
 ### Audio
 

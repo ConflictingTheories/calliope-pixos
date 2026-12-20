@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MapToolbar } from '../panels/MapToolbar.jsx';
 import { MapViewportBar } from '../panels/MapViewportBar.jsx';
+import { MapCameraGizmo } from '../panels/MapCameraGizmo.jsx';
 import {
   GroupedEntityList,
   extractAssetFolder,
@@ -11,9 +12,9 @@ import {
 } from '../panels/GroupedEntityList.jsx';
 
 describe('Map Editor UI consistency', () => {
-  it('exposes Select, Place, Pick, and Erase tools in entity sub-modes (not just tiles)', () => {
+  it('exposes distinct Select, Place, Eyedrop, and Erase tools in entity sub-modes and consolidates inspect-only modes to Select', () => {
     const onSelectTool = vi.fn();
-    render(
+    const { rerender } = render(
       <MapToolbar
         editorMode="objects"
         currentTool="paint"
@@ -27,11 +28,51 @@ describe('Map Editor UI consistency', () => {
 
     expect(screen.getByRole('button', { name: /Select/i })).toBeVisible();
     expect(screen.getByRole('button', { name: /Place/i })).toBeVisible();
-    expect(screen.getByRole('button', { name: /Pick/i })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Eyedrop/i })).toBeVisible();
     expect(screen.getByRole('button', { name: /Erase/i })).toBeVisible();
 
-    fireEvent.click(screen.getByRole('button', { name: /Pick/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Eyedrop/i }));
     expect(onSelectTool).toHaveBeenCalledWith('pick');
+
+    rerender(
+      <MapToolbar
+        editorMode="attributes"
+        currentTool="select"
+        onSelectTool={onSelectTool}
+        selectedTile="FLOOR"
+        onSelectTile={() => {}}
+        currentHeight={0}
+        onHeightChange={() => {}}
+      />
+    );
+    expect(screen.getByRole('button', { name: /Select/i })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Eyedrop/i })).toBeNull();
+  });
+
+  it('renders graphical MapCameraGizmo quick controls for orbit, zoom, recenter, and 2D/3D', () => {
+    const onOrbitDelta = vi.fn();
+    const onSnapView = vi.fn();
+    const onZoom = vi.fn();
+    const onRecenter = vi.fn();
+    const onToggleViewMode = vi.fn();
+    render(
+      <MapCameraGizmo
+        viewMode="3D"
+        onOrbitDelta={onOrbitDelta}
+        onSnapView={onSnapView}
+        onZoom={onZoom}
+        onRecenter={onRecenter}
+        onToggleViewMode={onToggleViewMode}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Orbit camera left/i }));
+    expect(onOrbitDelta).toHaveBeenCalledWith(Math.PI / 4, 0);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(onZoom).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Recenter camera' }));
+    expect(onRecenter).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /Switch to 2D view/i }));
+    expect(onToggleViewMode).toHaveBeenCalledTimes(1);
   });
 
   it('includes all viewport preview toggles consistently in MapViewportBar', () => {

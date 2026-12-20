@@ -1,3 +1,4 @@
+-- Yuletide Nocturne — Entity Trigger: Clue Ribbon
 if not pixos.get_flag('clue_ribbon_found') then
   pixos.set_flag('clue_ribbon_found', true)
   pixos.play_sfx('audio/sfx/pickup.ogg')

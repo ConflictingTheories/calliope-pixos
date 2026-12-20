@@ -1,3 +1,4 @@
+-- Yuletide Nocturne — Entity Trigger: Sasquatch Encounter
 if pixos.get_flag('santa_rescued') then
   pixos.show_dialogue('Bramblefrost Sasquatch: Heh... first Christmas invite in three hundred winters! Meet you at the Workshop!', { speaker = 'Bramblefrost Sasquatch', portrait = 'textures/portraits/sasquatch.png' })
   return

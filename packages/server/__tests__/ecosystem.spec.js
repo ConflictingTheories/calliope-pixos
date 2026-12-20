@@ -79,7 +79,8 @@ describe('PixoSpritz Ecosystem API', () => {
     const gamesRes = await invokeRoute(router, { url: '/api/store/catalog?type=game' });
     expect(gamesRes.status).toBe(200);
     expect(gamesRes.json.items.some(i => i.id === 'game-emberfall-haven')).toBe(true);
-    expect(gamesRes.json.items.some(i => i.id === 'game-balamb-garden')).toBe(true);
+    expect(gamesRes.json.items.some(i => i.id === 'game-astral-sanctum')).toBe(true);
+    expect(gamesRes.json.items.some(i => i.id === 'game-balamb-garden')).toBe(false);
 
     const uniRes = await invokeRoute(router, { url: '/api/community/universes' });
     expect(uniRes.json.universes.length).toBeGreaterThanOrEqual(3);

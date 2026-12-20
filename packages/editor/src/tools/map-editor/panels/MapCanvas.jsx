@@ -37,7 +37,8 @@ function propsEqual(prev, next) {
     prev.onRender === next.onRender &&
     prev.onInit === next.onInit &&
     prev.onCellClick === next.onCellClick &&
-    prev.onCellHover === next.onCellHover
+    prev.onCellHover === next.onCellHover &&
+    prev.onCameraChange === next.onCameraChange
   );
 }
 
@@ -52,6 +53,7 @@ export const MapCanvas = React.memo(function MapCanvas({
   heights,
   cameraSeed,
   cameraPreset = null,
+  onCameraChange = null,
   paintDragEnabled = false,
   showGrid = true,
   onShowGridChange,
@@ -72,6 +74,7 @@ export const MapCanvas = React.memo(function MapCanvas({
         onInit={onInit}
         onCellClick={onCellClick}
         onCellHover={onCellHover}
+        onCameraChange={onCameraChange}
         viewMode={viewMode}
         showControls={false}
         initialCamera={cameraSeed}

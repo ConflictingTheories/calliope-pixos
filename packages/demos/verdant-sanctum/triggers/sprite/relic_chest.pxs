@@ -1,3 +1,4 @@
+-- Verdant Sanctum — Entity Trigger: Relic Chest
 if pixos.get_flag('sunblade_blessing') then
   pixos.show_dialogue("The chest's radiant sigil already rests within Aurelia's sword.", { speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png' })
   return

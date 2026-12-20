@@ -1201,24 +1201,67 @@ export function useProjectLifecycle({
           objects: [],
         },
         'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
+        'modes/explore/mode.json': {
+          name: 'explore',
+          setup: 'setup.pxs',
+          update: 'update.pxs',
+        },
         'modes/explore/setup.pxs':
-          '-- Explore mode setup\nfunction onStart()\n  pixos.set_flag("started", true)\nend\n',
+          '-- ============================================================================\n' +
+          '-- Mode: Explore — Setup\n' +
+          '-- Configures the 2.5HD camera, initializes starter flags, and opens the zone.\n' +
+          '-- ============================================================================\n' +
+          "pixos.register_mode('explore', {\n" +
+          '  picker = false,\n' +
+          '  setup = function()\n' +
+          '    pixos.set_flag("world_started", true)\n' +
+          '    pixos.camera_hd2d_preset()\n' +
+          '    pixos.show_banner("EMPTY ZONE — READY TO BUILD", "#36cef0", 1400)\n' +
+          '    return {}\n' +
+          '  end,\n' +
+          '  teardown = function() end,\n' +
+          '})\n',
         'modes/explore/update.pxs':
-          '-- Explore mode per-frame update\nfunction onUpdate(dt)\nend\n',
+          '-- ============================================================================\n' +
+          '-- Mode: Explore — Per-Frame Update\n' +
+          '-- Handles 8-directional movement when a player sprite exists in the zone.\n' +
+          '-- ============================================================================\n' +
+          'local MOVE_SPEED = 0.08\n' +
+          'local DIAGONAL_NORM = 0.7071\n\n' +
+          'return function(time, params)\n' +
+          '  local heroPos = pixos.get_sprite_pos("avatar") or pixos.get_sprite_pos("player")\n' +
+          '  if not heroPos then return end\n' +
+          '  local heroId = pixos.get_sprite_pos("avatar") and "avatar" or "player"\n\n' +
+          '  local moveX, moveY = 0, 0\n' +
+          '  if pixos.input_down("right") or pixos.input_down("d") then moveX = moveX + 1 end\n' +
+          '  if pixos.input_down("left") or pixos.input_down("a") then moveX = moveX - 1 end\n' +
+          '  if pixos.input_down("down") or pixos.input_down("s") then moveY = moveY + 1 end\n' +
+          '  if pixos.input_down("up") or pixos.input_down("w") then moveY = moveY - 1 end\n\n' +
+          '  if moveX ~= 0 or moveY ~= 0 then\n' +
+          '    local scale = (moveX ~= 0 and moveY ~= 0) and (MOVE_SPEED * DIAGONAL_NORM) or MOVE_SPEED\n' +
+          '    pixos.move_sprite(heroId, moveX * scale, moveY * scale)\n' +
+          '  end\n' +
+          'end\n',
         'menus.json': {
           menus: {
             pause: {
-              title: 'Paused',
+              title: 'PAUSE MENU',
               items: [
-                { id: 'resume', label: 'Resume', action: 'close_menu' },
-                { id: 'save', label: 'Save Game', action: 'save_game' },
+                { id: 'resume', label: 'Resume', action: 'resume' },
+                { id: 'save', label: 'Save / Load', action: 'open_saves' },
+                { id: 'controls', label: 'Controls', action: 'open_controls' },
               ],
             },
           },
         },
-        'cutscenes/intro.pxc': '# Intro Cutscene\nHERO: Ready to explore this world!\n',
+        'cutscenes/intro.pxc':
+          '# Opening Scene\n@transition fade_in [duration=400]\nHERO: "Ready to shape a brand-new PixoSpritz world!"\n@end\n',
         'scripts/main.pxs':
-          '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
+          '-- ============================================================================\n' +
+          '-- Main Entry Script\n' +
+          '-- Initializes world flags when the cartridge boots.\n' +
+          '-- ============================================================================\n' +
+          'pixos.set_flag("world_started", true)\n',
       },
     };
     return await handleLoadTemplate(blank);

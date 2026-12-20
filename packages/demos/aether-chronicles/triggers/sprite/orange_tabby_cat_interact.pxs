@@ -1,3 +1,4 @@
+-- Aether Chronicles — Entity Trigger: Orange Tabby Cat Interact
 pixos.play_sfx('audio/sfx/cat_meow_low.wav')
 pixos.play_sprite_anim('orange_tabby_cat', 'meow')
 local following = pixos.get_flag('ff8_tabby_follow')

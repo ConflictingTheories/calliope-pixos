@@ -74,84 +74,154 @@ function tintIndexedPngDataUri(dataUri, [rMul, gMul, bMul]) {
 
 const TEMPLATE_METADATA = {
   'hello-world': {
+    icon: '👋',
+    tierOrder: 1,
     genre: 'Interactive Diorama',
     formatMode: 'game',
     difficulty: 'beginner',
     themePreset: 'classic-crystal',
     tags: ['beginner', 'tutorial', 'starter', '2.5hd'],
     teaches: ['Zones & Tilemaps', 'Sprites & Camera', 'First Trigger'],
+    learningGoals: [
+      'Explore a 2.5HD zone in Studio Map Editor',
+      'Inspect and customize an NPC PixoScript trigger',
+      'Playtest live inside Studio with Ctrl+T',
+    ],
   },
   blank: {
+    icon: '📄',
+    tierOrder: 2,
     genre: 'Top-Down Adventure',
     formatMode: 'game',
     difficulty: 'beginner',
     themePreset: 'storybook-walnut',
     tags: ['beginner', 'blank', 'starter'],
     teaches: ['Multi-Zone Portals', 'Flags & Quests', 'NPC Dialogue'],
+    learningGoals: [
+      'Connect two zones with spatial portals',
+      'Track quest progress with StateRegistry flags',
+      'Direct an opening SpritzCut (.pxc) cutscene',
+    ],
   },
   'dialogue-sequence': {
+    icon: '💬',
+    tierOrder: 3,
     genre: 'Visual Novel / Narrative',
     formatMode: 'visual-novel',
     difficulty: 'beginner',
     themePreset: 'illuminated-parchment',
     tags: ['visual-novel', 'dialogue', 'cutscene', 'branching'],
     teaches: ['SpritzCut 2.0 (.pxc)', 'Branching Choices', 'Portraits & Camera Rails'],
+    learningGoals: [
+      'Direct branching @choice dialogue in SpritzCut',
+      'Stage portraits, camera pans, and VFX cues',
+      'Persist player choices in StateRegistry flags',
+    ],
   },
   'cinema-short': {
+    icon: '🎬',
+    tierOrder: 4,
     genre: 'Animated Film / Machinima',
     formatMode: 'cinema',
     difficulty: 'beginner',
     themePreset: 'obsidian-forge',
     tags: ['cinema', 'movie', 'machinima', 'cutscene', 'camera-rails', '2.5hd'],
     teaches: ['Live Camera Rails', 'Atmospheric Fog & Bloom', '16:9 / 9:16 Video Export'],
+    learningGoals: [
+      'Stage key and rim lights on a 2.5HD diorama set',
+      'Choreograph @camera pans, zooms, and @vfx beats',
+      'Export 16:9 or 9:16 video clips directly from Studio',
+    ],
   },
   'animated-podcast': {
+    icon: '🎙️',
+    tierOrder: 5,
     genre: 'Animated Podcast / Audio Drama',
     formatMode: 'podcast',
     difficulty: 'beginner',
     themePreset: 'storybook-walnut',
     tags: ['podcast', 'audio-drama', 'captions', 'subtitles', '9:16', '2.5hd'],
     teaches: ['Multi-Host Portrait Staging', '@subtitle Captions', 'Media Transport & Clips'],
+    learningGoals: [
+      'Cut between two speakers on a lit 2.5HD booth',
+      'Author timed @subtitle captions and dialogue cues',
+      'Render vertical 9:16 or widescreen 16:9 episodes',
+    ],
   },
   'pixel-art-challenge': {
+    icon: '🎨',
+    tierOrder: 6,
     genre: 'Arcade Puzzle',
     formatMode: 'game',
     difficulty: 'intermediate',
     themePreset: 'cobalt-filigree',
     tags: ['intermediate', 'pixel-art', 'sprites', 'vfx'],
-    teaches: ['Custom Pixel VFX', 'Timer & Score HUD', 'Tile Interactions'],
+    teaches: ['Custom Pixel VFX', 'Sprite Animations', 'Tile Interactions'],
+    learningGoals: [
+      'Cycle 4-directional sprite animations in PixoScript',
+      'Slice custom pixel tilesets and 3D block geometry',
+      'Layer dynamic lighting and pixel-art VFX bursts',
+    ],
   },
   'space-shooter': {
+    icon: '🚀',
+    tierOrder: 7,
     genre: 'Sci-Fi Arcade',
     formatMode: 'game',
     difficulty: 'intermediate',
     themePreset: 'holo-terminal',
     tags: ['intermediate', 'arcade', 'action', 'sci-fi'],
     teaches: ['Custom Game Modes', 'Projectiles & Waves', 'Dynamic Particles'],
+    learningGoals: [
+      'Build a custom Arcade game mode with cooldowns',
+      'Manage projectiles, wave spawners, and hit VFX',
+      'Track live arcade score via StateRegistry flags',
+    ],
   },
   'action-platformer': {
+    icon: '🏃',
+    tierOrder: 8,
     genre: '2.5HD Action-Platformer',
     formatMode: 'game',
     difficulty: 'intermediate',
     themePreset: 'cobalt-filigree',
     tags: ['intermediate', 'platformer', 'action', 'physics', '2.5hd'],
     teaches: ['Multi-Elevation Heights', 'Jump & Gravity Physics', 'Relic Pickups'],
+    learningGoals: [
+      'Script 2.5HD jump and gravity physics in update.pxs',
+      'Sculpt multi-elevation terrain ledges in Map Editor',
+      'Wire idempotent collectible pickups with VFX & HUD',
+    ],
   },
   'tactical-grid-rpg': {
+    icon: '⚔️',
+    tierOrder: 9,
     genre: 'Tactical Strategy RPG',
     formatMode: 'game',
     difficulty: 'advanced',
     themePreset: 'royal-velvet',
     tags: ['tactics', 'rpg', 'tile-effects', 'turn-based'],
     teaches: ['Turn Order & Grid Highlighting', 'Geo Panels', 'Battle & Explore Modes'],
+    learningGoals: [
+      'Orchestrate turn-based tactical movement and unit cycling',
+      'Apply Geo Panel tile bonuses with modular helper scripts',
+      'Combine RPG database stats with tactical battle modes',
+    ],
   },
   'multiplayer-plaza': {
+    icon: '🌐',
+    tierOrder: 10,
     genre: 'Multiplayer Social & Arena',
     formatMode: 'game',
     difficulty: 'advanced',
     themePreset: 'obsidian-forge',
     tags: ['multiplayer', 'byoc', 'trophies', 'social', 'network'],
-    teaches: ['WebSocket Zone Sync', 'Shared Beacons & Emotes', 'Co-op & Duel Modes'],
+    teaches: ['WebSocket Zone Sync', 'BYOC .pxa Avatars', 'Shared Trophies & Emotes'],
+    learningGoals: [
+      'Configure cloud multiplayer rooms in manifest.json',
+      'Support Bring-Your-Own-Character (.pxa) travelers',
+      'Award persistent player trophies and social emotes',
+    ],
   },
 };
 
@@ -619,7 +689,12 @@ for (const tmpl of templates) {
 
   const files = tmpl.files || {};
   for (const [p, doc] of Object.entries(files)) {
-    if (p.startsWith('tilesets/') && p.endsWith('/tileset.json') && doc && typeof doc === 'object') {
+    if (
+      p.startsWith('tilesets/') &&
+      p.endsWith('/tileset.json') &&
+      doc &&
+      typeof doc === 'object'
+    ) {
       const src = doc.src;
       const texPath = src && !src.startsWith('textures/') ? `textures/${src}` : src;
       if (src && !files[src] && !files[texPath] && files['textures/tileset.png']) {
@@ -669,6 +744,211 @@ for (const tmpl of templates) {
     }
   }
 }
+
+// Golden-example script polish pass: ensure every template has idiomatic,
+// well-commented, consistently named PixoScript & SpritzCut reference scripts.
+function buildGoldenExploreSetup(heroId, bannerTitle, bannerColor) {
+  return [
+    '-- ============================================================================',
+    `-- Mode: Explore — Setup (${bannerTitle})`,
+    '-- Registers the explore mode, configures the 2.5HD diorama camera, binds the',
+    '-- player sprite, and shows a brief welcoming banner.',
+    '-- ============================================================================',
+    "pixos.register_mode('explore', {",
+    '  picker = false,',
+    '  setup = function()',
+    '    pixos.camera_hd2d_preset()',
+    `    pixos.bind_camera("${heroId}")`,
+    `    pixos.show_banner("${bannerTitle}", "${bannerColor}", 1400)`,
+    '    return {}',
+    '  end,',
+    '  teardown = function() end,',
+    '})',
+    '',
+  ].join('\n');
+}
+
+function buildGoldenExploreUpdate(heroId, moveSpeed = 0.08) {
+  return [
+    '-- ============================================================================',
+    '-- Mode: Explore — Per-Frame Movement Loop',
+    '-- Reads WASD / Arrow Keys, normalizes diagonal speed, and updates sprite',
+    '-- position while preserving its current tile elevation (Z).',
+    '-- ============================================================================',
+    `local HERO_SPRITE_ID = "${heroId}"`,
+    `local MOVE_SPEED = ${moveSpeed}`,
+    'local DIAGONAL_NORM = 0.7071',
+    '',
+    'return function(time, params)',
+    '  local heroPos = pixos.get_sprite_pos(HERO_SPRITE_ID)',
+    '  if not heroPos then return end',
+    '',
+    '  local moveX, moveY = 0, 0',
+    '  if pixos.input_down("right") or pixos.input_down("d") then moveX = moveX + 1 end',
+    '  if pixos.input_down("left") or pixos.input_down("a") then moveX = moveX - 1 end',
+    '  if pixos.input_down("down") or pixos.input_down("s") then moveY = moveY + 1 end',
+    '  if pixos.input_down("up") or pixos.input_down("w") then moveY = moveY - 1 end',
+    '',
+    '  if moveX ~= 0 or moveY ~= 0 then',
+    '    local step = (moveX ~= 0 and moveY ~= 0) and (MOVE_SPEED * DIAGONAL_NORM) or MOVE_SPEED',
+    '    pixos.set_sprite_pos(',
+    '      HERO_SPRITE_ID,',
+    '      heroPos[1] + moveX * step,',
+    '      heroPos[2] + moveY * step,',
+    '      heroPos[3] or 0',
+    '    )',
+    '  end',
+    'end',
+    '',
+  ].join('\n');
+}
+
+const GOLDEN_TEMPLATE_SCRIPTS = {
+  'hello-world': {
+    'modes/explore/setup.pxs': buildGoldenExploreSetup('player', 'HELLO, WORLD!', '#22c55e'),
+    'modes/explore/update.pxs': buildGoldenExploreUpdate('player', 0.08),
+    'scripts/player.pxs': [
+      '-- ============================================================================',
+      '-- Player Spawn Greeting',
+      '-- Demonstrates triggering a timed HUD banner from a sprite script.',
+      '-- ============================================================================',
+      'pixos.show_banner("HELLO, WORLD!", "#22c55e", 1400)',
+      '',
+    ].join('\n'),
+    'scripts/guide.pxs': [
+      '-- ============================================================================',
+      '-- Village Guide NPC Trigger',
+      '-- Tracks whether you have spoken to the guide using StateRegistry flags.',
+      '-- ============================================================================',
+      'local greeted = pixos.get_flag("greeted_guide")',
+      'if not greeted then',
+      '  pixos.set_flag("greeted_guide", true)',
+      '  pixos.play_pixel_vfx("sparkle", { count = 18 })',
+      '  pixos.show_dialogue("Village Guide", "Hello, World! Welcome to PixoSpritz — try editing this trigger in Studio!")',
+      'else',
+      '  pixos.show_dialogue("Village Guide", "Press Ctrl+T anytime in Studio to playtest your edits live.")',
+      'end',
+      '',
+    ].join('\n'),
+  },
+  blank: {
+    'modes/explore/setup.pxs': buildGoldenExploreSetup('avatar', 'SUNLIT COURTYARD', '#36cef0'),
+    'modes/explore/update.pxs': buildGoldenExploreUpdate('avatar', 0.08),
+    'scripts/main.pxs': [
+      '-- ============================================================================',
+      '-- Starter Courtyard — Main Entry Script',
+      '-- Sets the initial world flag when the cartridge boots.',
+      '-- ============================================================================',
+      'pixos.set_flag("started", true)',
+      '',
+    ].join('\n'),
+    'scripts/zone/main_load.pxs': [
+      '-- ============================================================================',
+      '-- Zone Load Trigger: Sunlit Courtyard',
+      '-- Fires automatically whenever the player enters the courtyard zone.',
+      '-- ============================================================================',
+      'pixos.show_banner("SUNLIT COURTYARD", "#36cef0", 1200)',
+      '',
+    ].join('\n'),
+    'cutscenes/intro.pxc': [
+      '# Starter Courtyard — Opening Scene',
+      '@transition fade_in [duration=450]',
+      '@char Elder sprite=sprites/npc/elder.json',
+      'Elder: "Welcome to your new PixoSpritz world! Explore the courtyard or step through the portal to the crypt."',
+      '@end',
+      '',
+    ].join('\n'),
+  },
+  'dialogue-sequence': {
+    'modes/explore/setup.pxs': buildGoldenExploreSetup('player', 'TWILIGHT PLAZA', '#c084fc'),
+    'modes/explore/update.pxs': buildGoldenExploreUpdate('player', 0.08),
+    'scripts/npc-talk.pxs': [
+      '-- ============================================================================',
+      '-- Twilight Plaza NPC Trigger',
+      '-- Launches the branching SpritzCut 2.0 cutscene (`cutscenes/intro.pxc`).',
+      '-- ============================================================================',
+      'pixos.play_cutscene("cutscenes/intro.pxc")',
+      '',
+    ].join('\n'),
+  },
+  'pixel-art-challenge': {
+    'modes/explore/setup.pxs': buildGoldenExploreSetup('hero', 'PIXEL ART GALLERY', '#38bdf8'),
+    'modes/explore/update.pxs': buildGoldenExploreUpdate('hero', 0.08),
+    'scripts/animation-demo.pxs': [
+      '-- ============================================================================',
+      '-- Sprite Animation Showcase Trigger',
+      '-- Cycles the hero sprite between idle and walk animations with a sparkle burst.',
+      '-- ============================================================================',
+      'local isWalking = pixos.get_flag("demo_walk_active")',
+      'if isWalking then',
+      '  pixos.set_flag("demo_walk_active", false)',
+      '  pixos.play_sprite_anim("hero", "idle")',
+      '  pixos.show_banner("ANIMATION: IDLE", "#38bdf8", 1100)',
+      'else',
+      '  pixos.set_flag("demo_walk_active", true)',
+      '  pixos.play_sprite_anim("hero", "walk")',
+      '  pixos.play_pixel_vfx("sparkle", { count = 16 })',
+      '  pixos.show_banner("ANIMATION: WALK", "#52d68d", 1100)',
+      'end',
+      '',
+    ].join('\n'),
+  },
+  'multiplayer-plaza': {
+    'modes/explore/setup.pxs': buildGoldenExploreSetup(
+      'player',
+      'MULTIPLAYER SOCIAL PLAZA',
+      '#ffb82e'
+    ),
+    'modes/explore/update.pxs': buildGoldenExploreUpdate('player', 0.085),
+    'scripts/player.pxs': [
+      '-- ============================================================================',
+      '-- Multiplayer Traveler Greeting',
+      '-- Welcomes players joining with either the default hero or a BYOC .pxa avatar.',
+      '-- ============================================================================',
+      'pixos.show_banner("WELCOME TO THE PLAZA!", "#ffb82e", 1400)',
+      '',
+    ].join('\n'),
+    'scripts/guide.pxs': [
+      '-- ============================================================================',
+      '-- Multiplayer Plaza Guide Trigger',
+      '-- Awards the starter social trophy and explains BYOC portable avatars.',
+      '-- ============================================================================',
+      'pixos.unlock_trophy("plaza_greeter")',
+      'pixos.play_pixel_vfx("sparkle", { count = 20 })',
+      'pixos.show_dialogue("Plaza Guide", "Welcome to the Multiplayer Plaza! Bring any portable .pxa avatar and explore with friends.")',
+      '',
+    ].join('\n'),
+  },
+};
+
+for (const tmpl of templates) {
+  const overrides = GOLDEN_TEMPLATE_SCRIPTS[tmpl.id];
+  if (overrides && tmpl.files) {
+    for (const [filePath, scriptText] of Object.entries(overrides)) {
+      tmpl.files[filePath] = scriptText;
+    }
+  }
+  // Normalize legacy `cleanup =` key in action-platformer setup to canonical `teardown =`
+  if (
+    tmpl.id === 'action-platformer' &&
+    typeof tmpl.files?.['modes/platformer/setup.pxs'] === 'string'
+  ) {
+    tmpl.files['modes/platformer/setup.pxs'] = tmpl.files['modes/platformer/setup.pxs'].replace(
+      /\bcleanup\s*=/g,
+      'teardown ='
+    );
+  }
+  // Ensure every template metadata entry in templates-index.json carries canonical tierOrder & learningGoals
+  const meta = TEMPLATE_METADATA[tmpl.id];
+  if (meta) {
+    tmpl.icon = meta.icon;
+    tmpl.tierOrder = meta.tierOrder;
+    tmpl.learningGoals = meta.learningGoals;
+  }
+}
+
+// Sort templates by progressive tierOrder (1..10)
+templates.sort((a, b) => (a.tierOrder ?? 99) - (b.tierOrder ?? 99));
 
 // Validate every template before writing
 for (const tmpl of templates) {

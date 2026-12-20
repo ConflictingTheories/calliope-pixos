@@ -19,6 +19,7 @@ import { MapNoGridState, MapMissingTilesetState } from './panels/MapEmptyStates.
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
 import { MapEntityInspector } from './panels/MapEntityInspector.jsx';
 import { MapTransformGizmo } from './panels/MapTransformGizmo.jsx';
+import { MapCameraGizmo } from './panels/MapCameraGizmo.jsx';
 import { MapContextMenu } from './panels/MapContextMenu.jsx';
 import { MapSidebarPanel, MapViewportStatusBar } from './panels/MapSidebarPanel.jsx';
 import { MapEditorProvider } from './MapEditorContext.jsx';
@@ -107,6 +108,15 @@ function UnifiedMapEditor({
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('3D');
   const [cameraPreset, setCameraPreset] = useState(null);
+  const [cameraPose, setCameraPose] = useState({ angleX: ((90 - 42) * Math.PI) / 180, angleY: 0 });
+  const handleCameraChange = useCallback(cam => {
+    if (!cam) return;
+    setCameraPose(prev =>
+      Math.abs(prev.angleX - cam.angleX) < 0.005 && Math.abs(prev.angleY - cam.angleY) < 0.005
+        ? prev
+        : { angleX: cam.angleX, angleY: cam.angleY }
+    );
+  }, []);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState('tools');
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
@@ -823,6 +833,7 @@ function UnifiedMapEditor({
               onInit={handleWebGLInit}
               onCellClick={handleCellClick}
               onCellHover={handleCellHover}
+              onCameraChange={handleCameraChange}
               viewMode={viewMode}
               error={error}
               cells={cells}
@@ -841,6 +852,36 @@ function UnifiedMapEditor({
                     )?.bg || SKYBOX_PRESETS[0].bg
                   : null
               }
+            />
+
+            <MapCameraGizmo
+              cameraPose={cameraPose}
+              viewMode={viewMode}
+              onOrbitDelta={(deltaAngleY, deltaAngleX) => {
+                if (viewMode === '2D') setViewMode('3D');
+                setCameraPreset({ nonce: Date.now() + Math.random(), deltaAngleY, deltaAngleX });
+              }}
+              onSnapView={({ angleX, angleY, viewMode: nextMode }) => {
+                if (nextMode) setViewMode(nextMode);
+                setCameraPreset({ nonce: Date.now() + Math.random(), angleX, angleY });
+              }}
+              onZoom={zoomFactor =>
+                setCameraPreset({ nonce: Date.now() + Math.random(), zoomFactor })
+              }
+              onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
+              onToggleViewMode={() => {
+                if (viewMode === '3D') {
+                  setViewMode('2D');
+                } else {
+                  setViewMode('3D');
+                  setCameraPreset({
+                    nonce: Date.now(),
+                    angleX: ((90 - 42) * Math.PI) / 180,
+                    angleY: 0,
+                    distance: 25,
+                  });
+                }
+              }}
             />
 
             {activeGizmoTarget && (

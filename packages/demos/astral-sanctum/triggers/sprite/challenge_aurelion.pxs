@@ -1,3 +1,4 @@
+-- Astral Sanctum — Entity Trigger: Challenge Aurelion
 if pixos.get_flag('aurelion_defeated') then
   return
 end

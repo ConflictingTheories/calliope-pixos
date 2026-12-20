@@ -528,5 +528,11 @@
   "formatMode": "cinema",
   "category": "beginner",
   "teaches": ["Live Camera Rails", "Atmospheric Fog & Bloom", "16:9 / 9:16 Video Export"],
-  "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"]
+  "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"],
+  "tierOrder": 4,
+  "learningGoals": [
+    "Stage key and rim lights on a 2.5HD diorama set",
+    "Choreograph @camera pans, zooms, and @vfx beats",
+    "Export 16:9 or 9:16 video clips directly from Studio"
+  ]
 }

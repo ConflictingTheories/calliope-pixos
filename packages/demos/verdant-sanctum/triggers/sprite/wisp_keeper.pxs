@@ -1,3 +1,4 @@
+-- Verdant Sanctum — Entity Trigger: Wisp Keeper
 pixos.show_dialogue(
   "Few mortals solve the Sun-Dial harmony. Take the Sunblade Blessing from the northern altar — it will empower your blade against the Gilded Golem!",
   { speaker = 'Wisp Keeper', portrait = 'textures/portraits/wisp_keeper.png' }

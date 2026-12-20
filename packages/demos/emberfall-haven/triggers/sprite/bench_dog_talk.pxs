@@ -1,3 +1,4 @@
+-- Emberfall Haven — Entity Trigger: Bench Dog Talk
 pixos.play_sfx('audio/sfx/select.ogg')
 pixos.show_dialogue(
   '*Arf!* Pip wags his curled tail happily and nudges your lantern.',

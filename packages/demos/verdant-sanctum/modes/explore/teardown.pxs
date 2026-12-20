@@ -1,2 +1,3 @@
+-- Verdant Sanctum — Explore Mode (Mode teardown & resource cleanup)
 pixos.hide_interaction_prompt()
 pixos.hide_action_menu()

@@ -1,3 +1,4 @@
+-- Yuletide Nocturne — Entity Trigger: Jingle Talk
 pixos.play_sfx('audio/sfx/sleigh_bells.ogg')
 if pixos.get_flag('first_gift_received') then
   pixos.show_dialogue('Jingle: You saved Christmas AND look dashing in your Elf Costume! Don’t forget you can export your .pxa avatar anytime from the [Tab] Festive Wheel!', { speaker = 'Jingle', portrait = 'textures/portraits/jingle.png' })

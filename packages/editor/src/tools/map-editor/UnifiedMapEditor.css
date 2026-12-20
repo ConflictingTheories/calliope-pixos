@@ -1930,3 +1930,181 @@
   margin: 4px 6px;
   background: var(--color-border-subtle);
 }
+
+/* ==========================================================================
+ * Top-Right Graphical Camera Viewport Gizmo
+ * ========================================================================== */
+
+.map-camera-gizmo {
+  position: absolute;
+  top: 46px;
+  right: 12px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.map-camera-gizmo__orb {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-bg-elevated) 84%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  cursor: grab;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.map-camera-gizmo__orb:hover {
+  border-color: var(--color-brand-secondary);
+}
+
+.map-camera-gizmo__orb.is-orbiting {
+  cursor: grabbing;
+  border-color: var(--color-brand-secondary);
+  box-shadow: var(--shadow-lg);
+}
+
+.map-camera-gizmo__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-camera-gizmo__ring {
+  fill: none;
+  stroke: var(--color-border-subtle);
+  stroke-width: 1;
+}
+
+.map-camera-gizmo__axis {
+  cursor: pointer;
+}
+
+.map-camera-gizmo__axis line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.map-camera-gizmo__axis.is-neg line {
+  stroke-dasharray: 2 2;
+  opacity: 0.55;
+}
+
+.map-camera-gizmo__axis text {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  fill: var(--color-text-inverse);
+  pointer-events: none;
+}
+
+.map-camera-gizmo__axis[data-axis='posX'] line,
+.map-camera-gizmo__axis[data-axis='negX'] line {
+  stroke: var(--color-error);
+}
+
+.map-camera-gizmo__axis[data-axis='posX'] circle {
+  fill: var(--color-error);
+}
+
+.map-camera-gizmo__axis[data-axis='negX'] circle {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-error);
+  stroke-width: 1.5;
+}
+
+.map-camera-gizmo__axis[data-axis='posY'] line,
+.map-camera-gizmo__axis[data-axis='negY'] line {
+  stroke: var(--color-success);
+}
+
+.map-camera-gizmo__axis[data-axis='posY'] circle {
+  fill: var(--color-success);
+}
+
+.map-camera-gizmo__axis[data-axis='negY'] circle {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-success);
+  stroke-width: 1.5;
+}
+
+.map-camera-gizmo__axis[data-axis='posZ'] line,
+.map-camera-gizmo__axis[data-axis='negZ'] line {
+  stroke: var(--color-info);
+}
+
+.map-camera-gizmo__axis[data-axis='posZ'] circle {
+  fill: var(--color-info);
+}
+
+.map-camera-gizmo__axis[data-axis='negZ'] circle {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-info);
+  stroke-width: 1.5;
+}
+
+.map-camera-gizmo__hub {
+  fill: var(--color-bg-surface);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.map-camera-gizmo__hub:hover {
+  stroke: var(--color-brand-secondary);
+  fill: var(--color-brand-secondary-muted);
+}
+
+.map-camera-gizmo__controls {
+  display: grid;
+  grid-template-columns: repeat(2, 26px);
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+}
+
+.map-camera-gizmo__btn {
+  appearance: none;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.map-camera-gizmo__btn:hover {
+  background: var(--color-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+
+.map-camera-gizmo__btn--mode {
+  color: var(--color-brand-secondary);
+}

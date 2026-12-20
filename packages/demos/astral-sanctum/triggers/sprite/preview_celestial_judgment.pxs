@@ -1,2 +1,3 @@
+-- Astral Sanctum — Entity Trigger: Preview Celestial Judgment
 pixos.play_sfx('audio/sfx/sfx_summon.wav')
 pixos.play_cutscene('cutscenes/celestial_judgment.pxc')

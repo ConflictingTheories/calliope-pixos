@@ -6,7 +6,6 @@
   const WORLD_ART_BY_ID = {
     'game-aether-chronicles': 'assets/worlds/aether-chronicles.jpg',
     'game-astral-sanctum': 'assets/worlds/astral-sanctum.jpg',
-    'game-balamb-garden': 'assets/worlds/balamb-garden.jpg',
     'game-emberfall-haven': 'assets/worlds/emberfall-haven.jpg',
     'game-elemental-trials': 'assets/worlds/example-spritz.jpg',
     'game-lantern-plaza-mp': 'assets/worlds/lantern-plaza-mp.jpg',

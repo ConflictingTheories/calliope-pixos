@@ -13,26 +13,61 @@ import { drawTileThumbnail, primaryTextureForTile } from '../model/mapUi.js';
 import './MapToolbar.css';
 
 const TOOLS = [
-  { id: 'select', label: 'Select', glyph: '⌖', key: 'V' },
-  { id: 'paint', label: 'Paint', glyph: '✎', key: 'P' },
-  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E' },
-  { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
-  { id: 'fill', label: 'Fill', glyph: '▧', key: 'F' },
-  { id: 'rect', label: 'Rect', glyph: '▭', key: 'R' },
-  { id: 'line', label: 'Line', glyph: '╱', key: 'M' },
-  { id: 'height', label: 'Height', glyph: '▲', key: 'H' },
+  {
+    id: 'select',
+    label: 'Select',
+    glyph: '⌖',
+    key: 'V',
+    hint: 'Select & inspect any cell or entity (shows transform gizmo)',
+  },
+  { id: 'paint', label: 'Paint', glyph: '✎', key: 'P', hint: 'Paint the active tile brush' },
+  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E', hint: 'Clear tiles from cells' },
+  {
+    id: 'pick',
+    label: 'Eyedrop',
+    glyph: '💧',
+    key: 'I',
+    hint: 'Eyedropper — sample a tile from the map into your active brush',
+  },
+  { id: 'fill', label: 'Fill', glyph: '▧', key: 'F', hint: 'Flood-fill matching adjacent tiles' },
+  {
+    id: 'rect',
+    label: 'Rect',
+    glyph: '▭',
+    key: 'R',
+    hint: 'Click two corners to fill a rectangle',
+  },
+  { id: 'line', label: 'Line', glyph: '╱', key: 'M', hint: 'Click two cells to draw a line' },
+  { id: 'height', label: 'Height', glyph: '▲', key: 'H', hint: 'Sculpt elevation & structures' },
 ];
 
 const ENTITY_TOOLS = [
-  { id: 'select', label: 'Select', glyph: '⌖', key: 'V' },
-  { id: 'paint', label: 'Place', glyph: '✎', key: 'P' },
-  { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
-  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E' },
+  {
+    id: 'select',
+    label: 'Select',
+    glyph: '⌖',
+    key: 'V',
+    hint: 'Select & inspect an existing entity (moves with 3D gizmo)',
+  },
+  { id: 'paint', label: 'Place', glyph: '✎', key: 'P', hint: 'Place a new entity on click' },
+  {
+    id: 'pick',
+    label: 'Eyedrop',
+    glyph: '💧',
+    key: 'I',
+    hint: 'Eyedropper — sample an entity type & Z into the placement brush',
+  },
+  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E', hint: 'Remove an entity on click' },
 ];
 
 const INSPECT_ONLY_TOOLS = [
-  { id: 'select', label: 'Select', glyph: '⌖', key: 'V' },
-  { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
+  {
+    id: 'select',
+    label: 'Select',
+    glyph: '⌖',
+    key: 'V',
+    hint: 'Select & inspect any cell or entity',
+  },
 ];
 
 /**
@@ -140,7 +175,7 @@ export function MapToolbar({
             return (
               <Tooltip
                 key={tool.id}
-                text={`${tool.label} tool`}
+                text={tool.hint || `${tool.label} tool`}
                 shortcut={tool.key}
                 placement="bottom"
               >
@@ -148,7 +183,7 @@ export function MapToolbar({
                   type="button"
                   className={`map-segmented__btn${isActive ? ' is-active' : ''}`}
                   onClick={() => onSelectTool(tool.id)}
-                  title={`${tool.label} tool (${tool.key})`}
+                  title={`${tool.hint || tool.label} (${tool.key})`}
                   aria-pressed={isActive}
                 >
                   <span className="map-segmented__glyph" aria-hidden="true">

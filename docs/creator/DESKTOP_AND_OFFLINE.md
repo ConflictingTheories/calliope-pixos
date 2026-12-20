@@ -1,29 +1,24 @@
-# Desktop & Offline Play (Tauri v2 + PWA)
+# Desktop App & Offline Play
 
-PixoSpritz is built **local-first**: both **PixoSpritz Studio** and **PixoSpritz Console** work offline in modern browsers and as a lightweight native desktop application powered by **Tauri v2** (`packages/player-desktop`).
+PixoSpritz is built **local-first**: both **PixoSpritz Studio** and **PixoSpritz Console** work in your browser with your PixoSpritz account and as a lightweight native desktop application for macOS, Windows, and Linux.
 
-## 1. Tauri v2 Native Desktop App (`packages/player-desktop`)
+## 1. PixoSpritz Desktop App
 
-Compared to bundling Chromium in Electron (~150 MB+), Tauri v2 uses the OS native WebView (WKWebView on macOS, WebView2 on Windows, WebKitGTK on Linux) with a compiled Rust backend (`src-tauri/src/lib.rs`):
+Download the **PixoSpritz Desktop App** directly from your PixoSpritz account or the PixoSpritz homepage (`.dmg` for macOS, `.msi` / `.exe` for Windows, `.AppImage` / `.deb` for Linux):
 
-- **Drop-in `window.pixosDesktop` Bridge (`src/tauriBridge.js`)**: Exposes identical file-dialog, save-slot, `.pxa` avatar locker, multi-window, and fullscreen APIs across Tauri v2 and legacy Electron.
-- **OS File Associations**: Double-click `.pxz` cartridges, `.pxpack` asset kits, or `.pxa` avatars to open them directly in PixoSpritz Console or Studio.
-- **Authorized Local File Security**: Local file reads are strictly gated to paths selected via native dialogs or passed on launch; save slots and avatar IDs are sanitized against path traversal.
-
-### Building Native Desktop Installers
-
-1. Install Rust (`rustup`) and build the frontend bundle (`npm run build:site-bundle`).
-2. Run `npm run tauri:dev -w pixospritz-player-desktop` for local development or `npm run tauri:build -w pixospritz-player-desktop` to generate `.dmg`, `.msi`/`.exe`, or `.AppImage`/`.deb` packages.
+- **Native Performance & Lightweight Footprint**: Uses your operating system's native graphics and WebView stack for fast startup and crisp 2.5HD WebGL2 rendering.
+- **OS File Associations**: Double-click any `.pxz` Cartridge, `.pxpack` Asset Kit, or `.pxa` Memory Card Avatar on your computer to open it directly in **PixoSpritz Console** or **PixoSpritz Studio**.
+- **Works Completely Offline**: Author worlds, edit maps and scripts, playtest zones, and play downloaded cartridges with no internet connection required.
 
 ## 2. Offline Saves & Portable `.pxa` Memory Cards
 
-- **Local Saves**: Stored as JSON slots in the OS app-data `saves/` directory (`readSave`, `writeSave`, `listSaves`, `deleteSave`).
-- **Portable Avatars (`.pxa`)**: Stored in the OS app-data `avatars/` directory and optionally synced to Cloudflare R2 via the Edge Memory Card Locker (`/api/cards`) when online.
+- **Local Save Slots**: Your game saves are stored locally on your device so you can pick up right where you left off even while offline.
+- **Portable `.pxa` Memory Cards**: Keep your Bring-Your-Own-Character (BYOC) avatar and cross-world progress on your device, and optionally sync your Memory Card Locker to your **PixoSpritz account** whenever you're online.
 
-## 3. Standalone Cartridge Exports
+## 3. Exporting Cartridges from Studio
 
-From PixoSpritz Studio (**Export**), creators can package any `.pxz` cartridge as:
+From **PixoSpritz Studio** (**Export**), you can package any project as:
 
-- A portable `.pxz` archive playable in any web or desktop Console.
-- A self-contained HTML5 / itch.io web bundle.
-- A standalone desktop release by bundling `game.pxz` into the Tauri v2 resource directory.
+- A portable **`.pxz` Cartridge** ready to play in PixoSpritz Console (web or desktop) or publish to the **Pixoverse** via your Creator Portal.
+- A self-contained **Web / HTML5 bundle** for embedding on your own website or itch.io.
+- A **`.pxpack` Asset Kit** to share reusable tilesets, sprites, VFX, audio, or PixoScript modules with other creators.

@@ -26,7 +26,7 @@ All PixoSpritz Character Designer assets follow a formalized `48×64` (upscaled 
 
 ## Is PixoSpritz free to use — and do I own my games?
 
-Yes. You own **100% of your original `.pxz` worlds, pixel art, music, and PixoScript code**. PixoSpritz uses a two-tier license (`LICENSE` in the repository):
+Yes. You own **100% of your original `.pxz` Cartridges, pixel art, music, and PixoScript code**. PixoSpritz offers a creator-friendly two-tier license:
 
 - **Community Tier (Free — CC-BY-NC-SA-4.0):** Free for education, coursework, game jams, non-commercial projects, and individual non-profit artists.
 - **Commercial Tier (Paid):** Required when using the PixoSpritz engine or tools in for-profit products, commercial services, or paid client work.

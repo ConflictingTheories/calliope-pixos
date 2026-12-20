@@ -1,3 +1,4 @@
+-- Emberfall Haven — Entity Trigger: Vespera Duel
 if pixos.get_flag('spire_rekindled') then
   pixos.show_dialogue(
     'Warden Vespera: The Spire flame burns true once more. The Federated Portal to Verdant Sanctum stands open to you.',

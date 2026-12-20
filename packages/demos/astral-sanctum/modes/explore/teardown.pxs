@@ -1,3 +1,4 @@
+-- Astral Sanctum — Explore Mode (Mode teardown & resource cleanup)
 AstralState.menuOpen = false
 AstralState.walkTarget = nil
 pixos.hide_interaction_prompt()

@@ -1,1 +1,2 @@
+-- Emberfall Haven — Adventure Mode (Mode teardown & resource cleanup)
 pixos.hide_interaction_prompt()

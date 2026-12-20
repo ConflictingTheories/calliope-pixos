@@ -45,6 +45,8 @@ const LINK_REWRITES = [
   ['(../../packages/specs/SPRITZ_FORMAT.md)', '(SPRITZ_FORMAT.md)'],
   ['(creator/STUDIO_IDE.md)', '(STUDIO_IDE.md)'],
   ['(../creator/STUDIO_IDE.md)', '(STUDIO_IDE.md)'],
+  ['(creator/TUTORIALS.md)', '(TUTORIALS.md)'],
+  ['(../creator/TUTORIALS.md)', '(TUTORIALS.md)'],
   ['(readme.md)', '(TUTORIALS.md)'],
 ];
 

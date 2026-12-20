@@ -1,3 +1,4 @@
+-- Emberfall Haven — Entity Trigger: Federated Portal
 pixos.play_sfx('audio/sfx/chime.ogg')
 local choice = pixos.show_choice(
   'Federated Archway (pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace) — Cross into Verdant Sanctum?',

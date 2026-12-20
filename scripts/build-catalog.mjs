@@ -25,6 +25,12 @@ const repoRoot = resolve(__dirname, '..');
 const outPath = join(repoRoot, 'packages', 'website', 'catalog.json');
 const consoleCatalogPath = join(repoRoot, 'packages', 'console', 'public', 'demos', 'catalog.json');
 
+/**
+ * Demos retained in the repository for the creator's private library that must
+ * never be published to public catalogues (website, console, or Studio picker).
+ */
+export const PRIVATE_LIBRARY_DEMOS = new Set(['balamb-garden', 'traverse-town']);
+
 const GENRE_BY_DEMO = {
   'astral-sanctum': 'JRPG Showcase',
   'emberfall-haven': 'Fantasy RPG',
@@ -32,8 +38,6 @@ const GENRE_BY_DEMO = {
   'skyward-citadel': 'Platformer',
   'verdant-sanctum': 'Tactical RPG',
   'aether-chronicles': 'Sci-Fantasy',
-  'balamb-garden': 'JRPG',
-  'traverse-town': 'Action-JRPG Homage',
   'example-spritz': 'Adventure',
   'yuletide-nocturne': 'Festive JRPG Mystery',
 };
@@ -45,8 +49,6 @@ const FEATURED_DEMOS = new Set([
   'skyward-citadel',
   'verdant-sanctum',
   'aether-chronicles',
-  'balamb-garden',
-  'traverse-town',
   'yuletide-nocturne',
 ]);
 
@@ -158,7 +160,9 @@ function scanDemoCapabilities(dir, manifest) {
     hasCutscenes: false,
     hasVfx: false,
     hasCharacters: false,
-    hasMultiplayer: Boolean(manifest?.network?.enabled || manifest?.network?.wsUrl || manifest?.multiplayer),
+    hasMultiplayer: Boolean(
+      manifest?.network?.enabled || manifest?.network?.wsUrl || manifest?.multiplayer
+    ),
     hasSaveConfig: Boolean(manifest?.saveConfig),
   };
   const walk = cur => {
@@ -183,7 +187,13 @@ function scanDemoCapabilities(dir, manifest) {
 export function buildCatalog({ root = repoRoot } = {}) {
   const baseDemosDir = join(root, 'packages', 'demos');
   const entries = readdirSync(baseDemosDir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && e.name !== 'packs' && e.name !== 'avatars')
+    .filter(
+      e =>
+        e.isDirectory() &&
+        e.name !== 'packs' &&
+        e.name !== 'avatars' &&
+        !PRIVATE_LIBRARY_DEMOS.has(e.name)
+    )
     .map(e => e.name)
     .sort();
 
@@ -363,7 +373,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const matchesJson = (filePath, expectedStr) => {
       if (!existsSync(filePath)) return false;
       try {
-        return JSON.stringify(JSON.parse(readFileSync(filePath, 'utf8'))) === JSON.stringify(JSON.parse(expectedStr));
+        return (
+          JSON.stringify(JSON.parse(readFileSync(filePath, 'utf8'))) ===
+          JSON.stringify(JSON.parse(expectedStr))
+        );
       } catch {
         return false;
       }

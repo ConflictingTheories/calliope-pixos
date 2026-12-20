@@ -1,2 +1,3 @@
+-- Astral Sanctum — Entity Trigger: To Throne
 pixos.hide_interaction_prompt()
 pixos.transition_zone('sanctum_throne', 'dimension_crack', 650)

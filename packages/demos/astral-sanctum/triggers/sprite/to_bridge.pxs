@@ -1,2 +1,3 @@
+-- Astral Sanctum — Entity Trigger: To Bridge
 pixos.hide_interaction_prompt()
 pixos.transition_zone('astral_bridge', 'iris_wipe', 600)

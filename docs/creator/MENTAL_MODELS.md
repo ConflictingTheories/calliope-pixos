@@ -48,7 +48,7 @@ PixoSpritz Studio organizes its tools into seven always-visible workspaces in th
 
 - **World**: World Overview portal graph, 2.5D Map Editor (tiles, heights, portals, lights, entities), and Skybox & Atmosphere.
 - **Tiles**: Tileset Atlas, Tile Composer, and 3D Block Geometry.
-- **Chars**: Sprite & Animation Editor, Character Designer (modular `48×64` / 2× crisp `96×128` rigs; see `packages/specs/src/overlay-rig.js`), `.pxa` Avatar Viewer, 3D-to-2.5HD Sprite Baker, and 3D Model Previewer.
+- **Chars**: Sprite & Animation Editor, Character Designer (modular `48×64` / 2× crisp `96×128` rigs), `.pxa` Avatar Viewer, 3D-to-2.5HD Sprite Baker, and 3D Model Previewer.
 - **Story**: SpritzCut 2.0 Cutscene Director and VFX & Skill Timeline Editor.
 - **Systems**: State & World Database and Game Mode Editor.
 - **UI**: HUD & UI Theme Studio and Menu Editor.

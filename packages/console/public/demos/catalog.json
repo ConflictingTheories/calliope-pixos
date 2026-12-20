@@ -50,30 +50,6 @@
     ]
   },
   {
-    "id": "balamb-garden",
-    "packageKind": "spritz",
-    "title": "Balamb Garden — SeeD Exam",
-    "label": "Balamb Garden — SeeD Exam (Classic JRPG Academy & Trial)",
-    "author": "PixoSpritz",
-    "version": "1.0.0",
-    "genre": "Classic JRPG Academy & Trial",
-    "featured": true,
-    "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake featuring concentric main halls, 3D architectural landmarks, card-duel side games, summon spirits, and integrated Studio RPG assets. Non-commercial fan tribute — not affiliated with any existing game franchise.",
-    "manifest": "../demos/balamb-garden/manifest.json",
-    "pxzUrl": "../demos/balamb-garden/balamb-garden.pxz",
-    "zones": 4,
-    "uncompressedMB": 22.2,
-    "armReady": true,
-    "tags": [
-      "Classic JRPG Academy & Trial",
-      "explore",
-      "battle",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
-  },
-  {
     "id": "emberfall-haven",
     "packageKind": "spritz",
     "title": "Emberfall Haven: The Lantern Spire",
@@ -86,7 +62,7 @@
     "manifest": "../demos/emberfall-haven/manifest.json",
     "pxzUrl": "../demos/emberfall-haven/emberfall-haven.pxz",
     "zones": 3,
-    "uncompressedMB": 11.14,
+    "uncompressedMB": 11.15,
     "armReady": true,
     "tags": ["Mythic Lantern Action-RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
@@ -156,23 +132,6 @@
     "tags": ["2.5HD Action-Platformer", "platformer", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
-    "id": "traverse-town",
-    "packageKind": "spritz",
-    "title": "Traverse Town — The World Between",
-    "label": "Traverse Town — The World Between (Action-JRPG Homage)",
-    "author": "PixoSpritz",
-    "version": "1.1.0",
-    "genre": "Action-JRPG Homage",
-    "featured": true,
-    "description": "A 2.5HD painterly twilight diorama homage to Kingdom Hearts' Traverse Town: explore First District, Second District's Gizmo Fountain Plaza, Third District's Mystic Courtyard, and the Alleyway & Secret Waterway with 12 8-directional chibi sprites (Sora, Donald, Goofy, Riku, Kairi, Leon, Aerith, Cid, Shadow, Soldier, Red Nocturne & Guard Armor), full-scale European lantern architecture, reflective rain puddles, and 3-hero Active Turn Battle.",
-    "manifest": "../demos/traverse-town/manifest.json",
-    "pxzUrl": "../demos/traverse-town/traverse-town.pxz",
-    "zones": 5,
-    "uncompressedMB": 13.89,
-    "armReady": true,
-    "tags": ["Action-JRPG Homage", "explore", "battle", "Cutscenes", "Pixel VFX", "Characters"]
-  },
-  {
     "id": "verdant-sanctum",
     "packageKind": "spritz",
     "title": "Verdant Sanctum",
@@ -185,7 +144,7 @@
     "manifest": "../demos/verdant-sanctum/manifest.json",
     "pxzUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
     "zones": 3,
-    "uncompressedMB": 7.99,
+    "uncompressedMB": 8,
     "armReady": true,
     "tags": ["Botanical Tactical RPG", "explore", "tactics", "Cutscenes", "Pixel VFX", "Characters"]
   },

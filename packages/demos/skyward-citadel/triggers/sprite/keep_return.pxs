@@ -1,2 +1,3 @@
+-- Skyward Citadel — Entity Trigger: Keep Return
 pixos.load_zone('sunlit_keep')
 pixos.set_mode('platformer')

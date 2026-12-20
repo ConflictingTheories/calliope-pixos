@@ -4,43 +4,36 @@
 **Workspaces:** Chars · Code  
 **Goal:** Configure live WebSocket multiplayer, design a modular character in **Chars**, and export a portable `.pxa` BYOC avatar.
 
-## 1. Enable Multiplayer in `manifest.json`
+## 1. Enable Multiplayer in Project Settings
 
-Add a `network` block to `manifest.json` (see `packages/demos/lantern-plaza-mp` for a complete reference):
+Open **World → Project Settings → Multiplayer** (or edit `manifest.json` directly — open **Lantern Plaza Online** from the PixoSpritz Gallery and click **Remix in Studio** for a complete working reference):
 
 ```json
 "network": {
   "enabled": true,
-  "url": "ws://localhost:8080",
   "authority": "server",
   "maxPlayers": 16,
   "tickRate": 20
 }
 ```
 
-Start the local multiplayer server in a terminal:
-
-```bash
-npm run start:server
-```
-
-When two browser tabs open your `.pxz` in **PixoSpritz Console**, both players see live synchronized avatars, emotes, and shared zone events.
+When you publish your cartridge to your **PixoSpritz account** (or test a shared room link in **PixoSpritz Console**), PixoSpritz automatically provisions live cloud multiplayer rooms so players see synchronized avatars, emotes, and shared zone events with zero server setup.
 
 ## 2. Design a Modular Character in Chars
 
-1. Switch to **Chars -> Designer** (`character-builder`).
+1. Switch to **Chars → Designer** (`character-builder`).
 2. Layer **Body**, **Hair**, **Eyes**, **Outfit**, **Cloak**, and **Weapon** sheets onto the shared pixel grid.
-3. Preview idle and 4-directional walk cycles in **Chars -> .pxa Viewer**.
+3. Preview idle and 4-directional walk cycles in **Chars → .pxa Viewer**.
 
 ## 3. Export & Import a `.pxa` Universal Avatar
 
-1. Click **Export `.pxa` Avatar** — the engine bundles `avatar.json` plus all visual assets via `AvatarBundleManager` into a canonical `.pxa` archive.
-2. Open **PixoSpritz Console**, boot any BYOC-enabled spritz (for example, _Emberfall Haven_ or _Lantern Plaza Online_), and open **Saves & Avatar -> Load `.pxa` Avatar**.
+1. Click **Export `.pxa` Avatar** — Studio bundles `avatar.json` plus all visual layers into a portable `.pxa` Memory Card archive.
+2. Open **PixoSpritz Console** (online or in the desktop app), boot any BYOC-enabled Spritz (for example, _Emberfall Haven_ or _Lantern Plaza Online_), and insert your `.pxa` card in the **Memory Card Bay**.
 3. Your custom character enters the world while respecting the game's `manifest.byoc` policy (`base-only`, `universe`, `unrestricted`, or `custom`).
 
-## 4. Package Your Finished Spritz
+## 4. Package & Publish Your Finished Spritz
 
-Click **Export -> Export `.pxz`** in Studio. Your single `.pxz` cartridge runs in the Web Console (`packages/console`) and Electron Desktop Player (`packages/player-desktop`), while `packages/core-c` serves as a reference C / OpenGL ES / Lua 5.4 runtime.
+Click **Export → Export `.pxz`** in Studio (or publish straight to your **PixoSpritz Creator Portal**). Your single `.pxz` cartridge plays identically in **PixoSpritz Console** on the web and in the downloadable **PixoSpritz Desktop App**.
 
 ## Next Step
 

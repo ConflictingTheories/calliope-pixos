@@ -1,3 +1,4 @@
+-- Astral Sanctum — Zone Trigger: Astral Bridge Load
 pixos.play_bgm('audio/music/bgm_astral_sanctum.wav')
 pixos.set_skybox('cosmic')
 pixos.set_bloom(0.32, 0.76, 1.5)

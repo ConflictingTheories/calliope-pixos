@@ -1,3 +1,4 @@
+-- Verdant Sanctum — Entity Trigger: Grotto Portal
 if not pixos.get_flag('grotto_unlocked') then
   pixos.show_dialogue("Ancient vines seal the western portal. Perhaps the Grand Sun-Dial at the northern gazebo holds the key.", {
     speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png'

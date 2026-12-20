@@ -53,6 +53,7 @@ export default function WebGL3DCanvas({
   onInit,
   initialCamera = {},
   cameraPreset = null,
+  onCameraChange = null,
   onCellClick,
   onCellHover,
   paintDragEnabled = false,
@@ -100,7 +101,8 @@ export default function WebGL3DCanvas({
   const cameraRef = useRef(camera);
   useEffect(() => {
     cameraRef.current = camera;
-  }, [camera]);
+    onCameraChange?.(camera);
+  }, [camera, onCameraChange]);
 
   const viewModeRef = useRef(viewMode);
   useEffect(() => {
@@ -134,7 +136,29 @@ export default function WebGL3DCanvas({
 
   useEffect(() => {
     if (!cameraPreset || !cameraPreset.nonce) return;
-    setCamera(prev => ({ ...prev, ...cameraPreset }));
+    setCamera(prev => {
+      const next = { ...prev };
+      if (typeof cameraPreset.angleX === 'number') next.angleX = cameraPreset.angleX;
+      if (typeof cameraPreset.angleY === 'number') next.angleY = cameraPreset.angleY;
+      if (typeof cameraPreset.distance === 'number') next.distance = cameraPreset.distance;
+      if (typeof cameraPreset.centerX === 'number') next.centerX = cameraPreset.centerX;
+      if (typeof cameraPreset.centerY === 'number') next.centerY = cameraPreset.centerY;
+      if (typeof cameraPreset.centerZ === 'number') next.centerZ = cameraPreset.centerZ;
+      if (typeof cameraPreset.deltaAngleX === 'number') {
+        next.angleX = clamp(
+          next.angleX + cameraPreset.deltaAngleX,
+          MIN_PERSPECTIVE_TILT,
+          MAX_PERSPECTIVE_TILT
+        );
+      }
+      if (typeof cameraPreset.deltaAngleY === 'number') {
+        next.angleY = next.angleY + cameraPreset.deltaAngleY;
+      }
+      if (typeof cameraPreset.zoomFactor === 'number') {
+        next.distance = clamp(next.distance * cameraPreset.zoomFactor, MIN_DISTANCE, MAX_DISTANCE);
+      }
+      return next;
+    });
   }, [cameraPreset]);
 
   const scheduleRenderRef = useRef(() => {});

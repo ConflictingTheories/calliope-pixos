@@ -1,3 +1,4 @@
+-- Astral Sanctum — Battle Mode (Mode teardown & resource cleanup)
 pixos.hide_action_menu()
 pixos.hide_interaction_prompt()
 pixos.reset_hud()

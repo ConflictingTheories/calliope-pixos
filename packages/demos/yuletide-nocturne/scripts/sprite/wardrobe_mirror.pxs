@@ -1,3 +1,4 @@
+-- Yuletide Nocturne — Entity Trigger: Wardrobe Mirror
 pixos.play_sfx('audio/sfx/chime.ogg')
 if not pixos.get_flag('first_gift_received') then
   pixos.show_dialogue('Festive Wardrobe Mirror: A shimmering enchanted mirror for North Pole Elves. Rescue Santa to unlock your portable Elf Costume and Christmas Wish!', { speaker = 'Wardrobe Mirror', portrait = 'textures/portraits/pip.png' })

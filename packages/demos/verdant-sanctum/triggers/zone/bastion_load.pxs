@@ -1,2 +1,3 @@
+-- Verdant Sanctum — Zone Trigger: Bastion Load
 pixos.play_bgm('audio/music/bastion_tactics.ogg', { fadeIn = 0.6, loop = true })
 pixos.show_banner('ROSEWOOD BASTION — TACTICAL ENGAGEMENT', '#f5c451', 1800)

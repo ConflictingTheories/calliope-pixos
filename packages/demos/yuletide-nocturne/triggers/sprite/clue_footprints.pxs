@@ -1,3 +1,4 @@
+-- Yuletide Nocturne — Entity Trigger: Clue Footprints
 if not pixos.get_flag('clue_footprints_found') then
   pixos.set_flag('clue_footprints_found', true)
   pixos.play_sfx('audio/sfx/pickup.ogg')

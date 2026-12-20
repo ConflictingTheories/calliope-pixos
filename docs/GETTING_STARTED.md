@@ -4,7 +4,7 @@ Build your first game in 10 minutes.
 
 ## 1. Create a Project
 
-Open the PixoSpritz Studio (`npm run dev:editor`). Switch between creator workflows at any time using the top **Studio Workspaces** bar (**World | Tiles | Chars | Story | Systems | UI | Code**) or open any tool via the command palette (`Ctrl+K` / `Cmd+K`).
+Open **PixoSpritz Studio** online with your PixoSpritz account or launch the downloaded **PixoSpritz Studio** desktop app. Switch between creator workflows at any time using the top **Studio Workspaces** bar (**World | Tiles | Chars | Story | Systems | UI | Code**) or open any tool via the command palette (`Ctrl+K` / `Cmd+K`).
 
 Type "Project Settings" and hit Enter (or click the **Settings** icon in the rail, or **Project settings** in the shell overflow menu `⋮`). Fill in:
 
@@ -80,19 +80,21 @@ When ready, use **Export** (Ctrl+K → "Export") to write a single `.pxz` **Spri
 
 Start from a goal-shaped template in Studio (`Welcome → Start from a template`):
 
-| Tier             | Template                    | Genre                      | Teaches                                                            |
-| ---------------- | --------------------------- | -------------------------- | ------------------------------------------------------------------ |
-| **Beginner**     | `hello-world`               | Interactive Diorama        | Zones & Tilemaps, Sprites & Camera, First Trigger                  |
-| **Beginner**     | `blank` (Starter Courtyard) | Top-Down Adventure         | Multi-Zone Portals, Flags & Quests, NPC Dialogue                   |
-| **Beginner**     | `dialogue-sequence`         | Visual Novel / Narrative   | SpritzCut 2.0 (`.pxc`), Branching Choices, Portraits               |
-| **Intermediate** | `pixel-art-challenge`       | Arcade Puzzle              | Custom Pixel VFX, Timer & Score HUD, Tile Interactions             |
-| **Intermediate** | `space-shooter`             | Sci-Fi Arcade              | Custom Game Modes, Projectiles & Waves, Dynamic Particles          |
-| **Intermediate** | `action-platformer`         | 2.5HD Action-Platformer    | Multi-Elevation Heights, Jump & Gravity Physics, Relic Pickups     |
-| **Advanced**     | `tactical-grid-rpg`         | Tactical Strategy RPG      | Turn Order & Grid Highlighting, Geo Panels, Battle & Explore Modes |
-| **Advanced**     | `multiplayer-plaza`         | Multiplayer Social & Arena | WebSocket Zone Sync, Shared Beacons & Emotes, Co-op & Duel Modes   |
+| Tier             | Template                    | Genre                          | Teaches                                                            |
+| ---------------- | --------------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| **Beginner**     | `hello-world`               | Interactive Diorama            | Zones & Tilemaps, Sprites & Camera, First Trigger                  |
+| **Beginner**     | `blank` (Starter Courtyard) | Top-Down Adventure             | Multi-Zone Portals, Flags & Quests, NPC Dialogue                   |
+| **Beginner**     | `dialogue-sequence`         | Visual Novel / Narrative       | SpritzCut 2.0 (`.pxc`), Branching Choices, Portraits               |
+| **Beginner**     | `cinema-short`              | Animated Film / Machinima      | Live Camera Rails, Atmospheric Fog & Bloom, 16:9 / 9:16 Export     |
+| **Beginner**     | `animated-podcast`          | Animated Podcast / Audio Drama | Multi-Host Portrait Staging, `@subtitle` Captions, Clip Export     |
+| **Intermediate** | `pixel-art-challenge`       | Arcade Puzzle                  | Custom Pixel VFX, Sprite Animations, Tile Interactions             |
+| **Intermediate** | `space-shooter`             | Sci-Fi Arcade                  | Custom Game Modes, Projectiles & Waves, Dynamic Particles          |
+| **Intermediate** | `action-platformer`         | 2.5HD Action-Platformer        | Multi-Elevation Heights, Jump & Gravity Physics, Relic Pickups     |
+| **Advanced**     | `tactical-grid-rpg`         | Tactical Strategy RPG          | Turn Order & Grid Highlighting, Geo Panels, Battle & Explore Modes |
+| **Advanced**     | `multiplayer-plaza`         | Multiplayer Social & Arena     | Cloud Zone Sync, BYOC `.pxa` Avatars, Shared Trophies & Emotes     |
 
 ## Next Steps
 
 - Read the [PixoScript Reference](scripting/PIXOSCRIPT_REFERENCE.md) to add custom logic
 - Check the [Spritz Package Format Spec](../packages/specs/SPRITZ_FORMAT.md) for declarative behaviors (§10), portals (§9), and schemas
-- Explore the full [Studio IDE Guide](creator/STUDIO_IDE.md) and [Documentation Index](readme.md)
+- Explore the full [Studio IDE Guide](creator/STUDIO_IDE.md) and [Creator Tutorials](creator/TUTORIALS.md)

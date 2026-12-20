@@ -6,7 +6,7 @@
 
 ## 1. Start a New Spritz Project
 
-1. Open **PixoSpritz Studio** (`npm run dev:editor`) and click **New Project**.
+1. Open **PixoSpritz Studio** (online in your browser with your PixoSpritz account, or in the downloaded **PixoSpritz Studio** desktop app) and click **New Project** (or **New Blank Project**).
 2. Pick **Starter Courtyard** (or **Action Platformer** if you want rising ledges right away).
 3. Press **`Ctrl+K`** / **`Cmd+K`**, run **Project Settings**, and set:
    - **Title:** `Sunlit Courtyard`

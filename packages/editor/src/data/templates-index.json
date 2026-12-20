@@ -29,9 +29,9 @@
       "tags": ["beginner", "tutorial", "starter"],
       "tierOrder": 1,
       "learningGoals": [
-        "Navigate the World perspective",
-        "Edit a map and NPC trigger",
-        "Playtest live with Ctrl+T"
+        "Explore a 2.5HD zone in Studio Map Editor",
+        "Inspect and customize an NPC PixoScript trigger",
+        "Playtest live inside Studio with Ctrl+T"
       ],
       "genre": "Interactive Diorama",
       "teaches": ["Zones & Tilemaps", "Sprites & Camera", "First Trigger"],
@@ -41,15 +41,15 @@
     {
       "id": "blank",
       "name": "Starter Courtyard",
-      "description": "A ready-to-run 2.5HD courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
+      "description": "A ready-to-run 2.5D courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
       "difficulty": "beginner",
       "icon": "📄",
       "tags": ["beginner", "blank", "starter"],
       "tierOrder": 2,
       "learningGoals": [
-        "Connect two zones with portals",
-        "Author an opening SpritzCut (.pxc) cutscene",
-        "Configure HUD & save slots"
+        "Connect two zones with spatial portals",
+        "Track quest progress with StateRegistry flags",
+        "Direct an opening SpritzCut (.pxc) cutscene"
       ],
       "genre": "Top-Down Adventure",
       "teaches": ["Multi-Zone Portals", "Flags & Quests", "NPC Dialogue"],
@@ -65,14 +65,50 @@
       "tags": ["beginner", "dialogue", "cutscene"],
       "tierOrder": 3,
       "learningGoals": [
-        "Direct branching @choice dialogue",
-        "Stage portraits and @camera framing",
-        "Track story flags in StateRegistry"
+        "Direct branching @choice dialogue in SpritzCut",
+        "Stage portraits, camera pans, and VFX cues",
+        "Persist player choices in StateRegistry flags"
       ],
       "genre": "Visual Novel / Narrative",
       "teaches": ["SpritzCut 2.0 (.pxc)", "Branching Choices", "Portraits & Camera Rails"],
       "category": "beginner",
       "formatMode": "visual-novel"
+    },
+    {
+      "id": "cinema-short",
+      "name": "2.5HD Cinema Short",
+      "icon": "🎬",
+      "difficulty": "beginner",
+      "description": "Lantern-lit 2.5HD film stage with SpritzCut 2.0 live camera rails, dual key/rim lights, pixel VFX cues, and 16:9 / 9:16 capture framing.",
+      "genre": "Animated Film / Machinima",
+      "formatMode": "cinema",
+      "category": "beginner",
+      "teaches": ["Live Camera Rails", "Atmospheric Fog & Bloom", "16:9 / 9:16 Video Export"],
+      "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"],
+      "tierOrder": 4,
+      "learningGoals": [
+        "Stage key and rim lights on a 2.5HD diorama set",
+        "Choreograph @camera pans, zooms, and @vfx beats",
+        "Export 16:9 or 9:16 video clips directly from Studio"
+      ]
+    },
+    {
+      "id": "animated-podcast",
+      "name": "2.5HD Animated Podcast",
+      "icon": "🎙️",
+      "difficulty": "beginner",
+      "description": "Warm two-host 2.5HD diorama booth with speaker camera cuts, @subtitle captions, and ready-to-export 9:16 / 16:9 podcast episode framing.",
+      "genre": "Animated Podcast / Audio Drama",
+      "formatMode": "podcast",
+      "category": "beginner",
+      "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
+      "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"],
+      "tierOrder": 5,
+      "learningGoals": [
+        "Cut between two speakers on a lit 2.5HD booth",
+        "Author timed @subtitle captions and dialogue cues",
+        "Render vertical 9:16 or widescreen 16:9 episodes"
+      ]
     },
     {
       "id": "pixel-art-challenge",
@@ -81,14 +117,14 @@
       "difficulty": "intermediate",
       "icon": "🎨",
       "tags": ["intermediate", "pixel-art", "sprites"],
-      "tierOrder": 4,
+      "tierOrder": 6,
       "learningGoals": [
-        "Slice custom pixel tilesets & 3D blocks",
-        "Tune dynamic lighting, bloom & vignette",
-        "Layer ambient particle emitters"
+        "Cycle 4-directional sprite animations in PixoScript",
+        "Slice custom pixel tilesets and 3D block geometry",
+        "Layer dynamic lighting and pixel-art VFX bursts"
       ],
       "genre": "Arcade Puzzle",
-      "teaches": ["Custom Pixel VFX", "Timer & Score HUD", "Tile Interactions"],
+      "teaches": ["Custom Pixel VFX", "Sprite Animations", "Tile Interactions"],
       "category": "intermediate",
       "formatMode": "game"
     },
@@ -99,11 +135,11 @@
       "difficulty": "intermediate",
       "icon": "🚀",
       "tags": ["intermediate", "arcade", "action"],
-      "tierOrder": 5,
+      "tierOrder": 7,
       "learningGoals": [
-        "Build a custom Arcade game mode",
-        "Manage projectiles, waves & hit VFX",
-        "Drive live score counters via pixos.ui"
+        "Build a custom Arcade game mode with cooldowns",
+        "Manage projectiles, wave spawners, and hit VFX",
+        "Track live arcade score via StateRegistry flags"
       ],
       "genre": "Sci-Fi Arcade",
       "teaches": ["Custom Game Modes", "Projectiles & Waves", "Dynamic Particles"],
@@ -115,12 +151,12 @@
       "name": "Action Platformer",
       "icon": "🏃",
       "difficulty": "intermediate",
-      "description": "2.5HD multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
-      "tierOrder": 6,
+      "description": "2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
+      "tierOrder": 8,
       "learningGoals": [
-        "Script 2.5HD jump & gravity physics",
-        "Build multi-elevation terrain ledges",
-        "Wire collectible VFX & custom HUD"
+        "Script 2.5HD jump and gravity physics in update.pxs",
+        "Sculpt multi-elevation terrain ledges in Map Editor",
+        "Wire idempotent collectible pickups with VFX & HUD"
       ],
       "genre": "2.5HD Action-Platformer",
       "teaches": ["Multi-Elevation Heights", "Jump & Gravity Physics", "Relic Pickups"],
@@ -135,11 +171,11 @@
       "difficulty": "advanced",
       "icon": "⚔️",
       "tags": ["tactics", "rpg", "Tactical", "tile-effects"],
-      "tierOrder": 7,
+      "tierOrder": 9,
       "learningGoals": [
-        "Orchestrate turn-based tactical combat",
-        "Chain Geo Panel bonuses & skill VFX",
-        "Link RPG Database classes, skills & characters"
+        "Orchestrate turn-based tactical movement and unit cycling",
+        "Apply Geo Panel tile bonuses with modular helper scripts",
+        "Combine RPG database stats with tactical battle modes"
       ],
       "genre": "Tactical Strategy RPG",
       "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
@@ -151,43 +187,19 @@
       "name": "Multiplayer Social Plaza",
       "description": "A shared-world multiplayer plaza configured with WebSocket relay sync, BYOC .pxa portable avatars, and unlockable trophies.",
       "difficulty": "advanced",
-      "icon": "👋",
+      "icon": "🌐",
       "tags": ["multiplayer", "byoc", "trophies", "social", "network"],
-      "tierOrder": 1,
+      "tierOrder": 10,
       "learningGoals": [
-        "Navigate the World perspective",
-        "Edit a map and NPC trigger",
-        "Playtest live with Ctrl+T"
+        "Configure cloud multiplayer rooms in manifest.json",
+        "Support Bring-Your-Own-Character (.pxa) travelers",
+        "Award persistent player trophies and social emotes"
       ],
       "title": "Multiplayer Social Plaza",
       "category": "advanced",
       "genre": "Multiplayer Social & Arena",
-      "teaches": ["WebSocket Zone Sync", "Shared Beacons & Emotes", "Co-op & Duel Modes"],
+      "teaches": ["WebSocket Zone Sync", "BYOC .pxa Avatars", "Shared Trophies & Emotes"],
       "formatMode": "game"
-    },
-    {
-      "id": "cinema-short",
-      "name": "2.5HD Cinema Short",
-      "icon": "🎬",
-      "difficulty": "beginner",
-      "description": "Lantern-lit 2.5HD film stage with SpritzCut 2.0 live camera rails, dual key/rim lights, pixel VFX cues, and 16:9 / 9:16 capture framing.",
-      "genre": "Animated Film / Machinima",
-      "formatMode": "cinema",
-      "category": "beginner",
-      "teaches": ["Live Camera Rails", "Atmospheric Fog & Bloom", "16:9 / 9:16 Video Export"],
-      "tags": ["cinema", "movie", "machinima", "cutscene", "camera-rails", "2.5hd"]
-    },
-    {
-      "id": "animated-podcast",
-      "name": "2.5HD Animated Podcast",
-      "icon": "🎙️",
-      "difficulty": "beginner",
-      "description": "Warm two-host 2.5HD diorama booth with speaker camera cuts, @subtitle captions, and ready-to-export 9:16 / 16:9 podcast episode framing.",
-      "genre": "Animated Podcast / Audio Drama",
-      "formatMode": "podcast",
-      "category": "beginner",
-      "teaches": ["Multi-Host Portrait Staging", "@subtitle Captions", "Media Transport & Clips"],
-      "tags": ["podcast", "audio-drama", "captions", "subtitles", "9:16", "2.5hd"]
     }
   ]
 }

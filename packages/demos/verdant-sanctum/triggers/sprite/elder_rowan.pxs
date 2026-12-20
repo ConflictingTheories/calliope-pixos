@@ -1,3 +1,4 @@
+-- Verdant Sanctum — Entity Trigger: Elder Rowan
 pixos.show_dialogue(
   "Welcome to Verdant Sanctum, Aurelia. Turn the Grand Sun-Dial three times to awaken the secret Whispering Grotto to the west — or cross the eastern cedar bridge to reclaim Rosewood Bastion.",
   { speaker = 'Elder Rowan', portrait = 'textures/portraits/elder_rowan.png' }

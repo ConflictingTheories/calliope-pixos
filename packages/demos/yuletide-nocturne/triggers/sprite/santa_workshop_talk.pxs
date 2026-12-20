@@ -1,3 +1,4 @@
+-- Yuletide Nocturne — Entity Trigger: Santa Workshop Talk
 if not pixos.get_flag('santa_rescued') then
   pixos.show_dialogue('Santa’s hearth chair is empty! Find all 3 clues and ride the Sleigh to Frostfang Lair to rescue him.', { speaker = 'Empty Chair', portrait = 'textures/portraits/pip.png' })
   return

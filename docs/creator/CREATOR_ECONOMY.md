@@ -1,48 +1,37 @@
 # Creator Economy, Marketplace & Pixoverse Mechanics
 
-PixoSpritz is built around a transparent, creator-first Cloudflare Edge marketplace (Workers + D1 + R2 + Durable Objects) for **`.pxz` cartridges**, **`.pxpack` asset kits**, and **`.pxa` avatar bundles**.
+PixoSpritz is built around a transparent, creator-first marketplace for **`.pxz` Cartridges**, **`.pxpack` Asset Kits**, and **`.pxa` Memory Card Avatars**.
 
 ## Revenue Split (90 / 10)
 
-- **Creators receive 90%** of every paid marketplace sale (`creatorCents = totalCents - Math.round(totalCents * 0.1)`).
-- **PixoSpritz retains 10%** to fund hosting, R2 archive delivery, payment infrastructure, and platform development.
-- Free items (`priceCents: 0`) have no platform fee and generate immediate download links with no checkout step.
+- **Creators receive 90%** of every paid marketplace sale.
+- **PixoSpritz retains 10%** to fund global cloud hosting, fast archive delivery, payment processing, and platform development.
+- Free items (`$0`) have no platform fee and unlock instant downloads and 1-click play in PixoSpritz Console.
 
-## Publishing, Archive Validation & Ownership
+## Publishing, Verification & Ownership
 
-1. Sign in to the Creator Portal (`/creator`) or authenticate via `POST /api/auth/login`.
-2. Upload your `.pxz` or `.pxpack` archive via `POST /api/creator/upload` or create a listing via `POST /api/creator/listings` (supports semantic `version` and optional `remixOfId` lineage).
-3. Every uploaded archive passes zero-dependency Edge ZIP validation (`archiveValidator.js`) that rejects malformed ZIP headers, zip-slip path traversal (`../`, absolute paths), and zip-bomb payloads before writing to R2.
-4. Every listing is bound to the authenticated `creator_id` that created it. Updates (`PUT /api/creator/listings/:id`) and deletes (`DELETE /api/creator/listings/:id`) enforce strict creator ownership (`403` on mismatch).
+1. Sign in to your **PixoSpritz Account** and open the **Creator Portal**.
+2. Upload your `.pxz` Cartridge or `.pxpack` Asset Kit directly from the portal (or click **Publish** from inside PixoSpritz Studio), set your title, description, tags, version, and optional **Remix** lineage.
+3. Every uploaded archive passes automated pre-publish validation to verify manifest integrity, archive safety, and schema compliance before going live.
+4. Only the verified owner of a listing can edit, update releases, or unpublish it.
 
-## Reviews, Remix Lineage & Real Download Telemetry
+## Reviews, Remix Lineage & Creator Analytics
 
-- **Real Download Counts**: Redeeming a download token (`GET /api/downloads/:token`) atomically increments `catalog_items.download_count`, aggregated live in `GET /api/creator/dashboard`.
-- **1–5 Star Reviews & Ratings**: Players can post or update reviews via `POST /api/catalog/:id/reviews` and fetch them via `GET /api/catalog/:id/reviews`; aggregate `ratingAvg` and `ratingCount` are surfaced on every catalog item.
-- **Remix / Fork Lineage**: Cartridges published with `remixOfId` are indexed and discoverable via `GET /api/catalog/:id/remixes`.
+- **Download & Play Telemetry**: Track real downloads, plays, and revenue live from your **Creator Dashboard**.
+- **1–5 Star Reviews & Ratings**: Players can rate and review published Cartridges and Asset Kits, helping great worlds surface across the Pixoverse.
+- **Remix Attribution**: When creators remix an open Cartridge or pack, PixoSpritz automatically preserves Remix lineage so original authors always receive credit.
 
-## Checkout, Fulfillment & Downloads
+## Checkout, Payouts & Refunds
 
-1. Paid purchases create a pending order and redirect the buyer to **Stripe Checkout**.
-2. Fulfillment occurs **only** after a verified Stripe `checkout.session.completed` webhook confirms `payment_status` is `paid` (or `no_payment_required`) and `amount_total` matches the order total.
-3. Webhook events are deduplicated idempotently in `stripe_events` _after_ fulfillment completes, preventing both double-fulfillment and lost orders on transient failures.
-4. Fulfilled orders issue time-limited, atomic-counter download tokens (`GET /api/downloads/:token`, capped at `max_downloads`). Signed-in buyers can refresh expired download links via `POST /api/downloads/refresh`.
+1. Paid purchases use secure **Stripe Checkout**, delivering instant access to the buyer's PixoSpritz Library and download links.
+2. Connect your payout account in **Creator Portal → Payouts** via Stripe Connect to receive your 90% creator share.
+3. If an order is refunded, download access is automatically revoked and pending payouts are reconciled transparently in your dashboard.
 
-## Trust & Safety Moderation & Rate Limiting
+## Trust & Safety
 
-- **User Reports**: Authenticated users can report broken or abusive listings, reviews, universes, or users via `POST /api/moderation/reports`.
-- **Admin Moderation Queue**: Admins review open reports via `GET /api/admin/moderation/reports?status=open` (`X-Admin-Token`).
-- **Distributed Rate Limiting**: Write and auth endpoints use Cloudflare's native `RATE_LIMITER` binding when provisioned (falling back to a bounded isolate bucket in local dev).
+- Signed-in players and creators can report broken or abusive listings, reviews, or Shared Universes directly from any item page.
+- Automated rate limiting and moderation review keep the Pixoverse safe and reliable for everyone.
 
 ## Pixoverse Inter-Cartridge Portals
 
-Shared Universes (`/api/community/universes`) support registered inter-cartridge portals:
-
-- `GET /api/community/universes/:slug/portals` lists active `pxz://<universe>/<targetItemId>#<targetZoneId>` portals and allowed `transferKeys`.
-- `POST /api/community/universes/:slug/portals` registers a portal linking a source cartridge portal ID to a destination cartridge zone.
-
-## Payouts & Refunds
-
-- **Stripe Connect onboarding:** Creators connect a payout account via `POST /api/creator/stripe-connect` and inspect pending/disbursed balances at `GET /api/creator/payouts`.
-- **Payout recording:** Each paid order records a `pending` row in `creator_payouts` for the creator's 90% share.
-- **Refunds & chargebacks:** When Stripe delivers a `charge.refunded` webhook, the order is marked `refunded`, any un-disbursed `pending` payout rows for that order are marked `reversed`, and associated `download_tokens` are immediately revoked.
+**Shared Universes** support federated inter-cartridge portals (`pxz://<universe>/<cartridge>#<zone>`), allowing players to step through a portal in one creator's Cartridge and arrive in another world within the same Shared Universe — carrying their portable `.pxa` Memory Card Avatar and allowed universe state along with them.

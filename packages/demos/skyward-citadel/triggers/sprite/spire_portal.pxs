@@ -1,3 +1,4 @@
+-- Skyward Citadel — Entity Trigger: Spire Portal
 if not pixos.get_flag('sentinel_defeated') then
   pixos.show_dialogue("The Sky Spire gate is locked! Defeat the Iron Sentinel patrolling the central plaza to claim the Citadel Key.", {
     speaker = 'Hero', portrait = 'textures/portraits/hero.png'

@@ -60,11 +60,11 @@ Every effect renders on PixoSpritz's crisp pixel-art canvas (nearest-neighbor sc
 - **Impact Rings & Slashes**: `slash`, `explosion`, `impact`, `dash_blink`, `shockwave`, `ground_crack`
 - **Feedback & Celebration**: `shield_aura`, `confetti`, `star_shower`
 - **Pixel-Art Transitions**: `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`, `clock_wipe`, `vortex_swirl`, `glitch_tear`
-- **Camera, Shaders & Hit Feel**: Screen shake, hit-stop freeze frames, `focalShift` tilt-shift DOF, `radialBlur` anime speed lines, `chromaticAberration`, `bloom`, and cutaway zooms (see `packages/demos/astral-sanctum` for full working examples)
+- **Camera, Shaders & Hit Feel**: Screen shake, hit-stop freeze frames, `focalShift` tilt-shift DOF, `radialBlur` anime speed lines, `chromaticAberration`, `bloom`, and cutaway zooms (open **Astral Sanctum** from the Pixoverse Gallery and click **Remix in Studio** for full working examples)
 
 ### Designed Variants & Cloning
 
-The engine ships ready-made _designed variants_ of the base effects (registered from `packages/core-js/src/engine/core/vfx/builtinVfxDefinitions.js`) that re-skin a base effect through palette and timing overrides — `crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, and `jade_barrier`.
+PixoSpritz includes ready-made _designed variants_ of the base effects that re-skin a base effect through palette and timing overrides — `crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, and `jade_barrier`.
 
 Open the **Effect Library** in the VFX & Skill Editor to browse every effect by category and **+ Insert** one at the playhead. Use **Clone VFX** to duplicate a selected `@vfx` keyframe with a fresh seed (so its random shapes differ), and **Save as new…** to fork the timeline into its own `vfx/<name>.vfx.json`.
 

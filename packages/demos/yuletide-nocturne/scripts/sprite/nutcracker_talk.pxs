@@ -1,2 +1,3 @@
+-- Yuletide Nocturne — Entity Trigger: Nutcracker Talk
 pixos.play_sfx('audio/sfx/select.ogg')
 pixos.show_dialogue('Nutcracker Sentinel: At midnight I saw a towering horned silhouette leap off the Workshop roof with a bulging crimson sack—it bounded east toward the Sleigh Terrace, dropping fur near the pond!', { speaker = 'Nutcracker Sentinel', portrait = 'textures/portraits/nutcracker_guard.png' })

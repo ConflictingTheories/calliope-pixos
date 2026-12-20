@@ -5,7 +5,7 @@
       "date": "2026-12-15",
       "tag": "Release",
       "title": "Golden-Era Demo Overhaul, 3D Architectural Props & 3-Tier Creator Pipeline",
-      "summary": "All 9 flagship Spritzes now feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
+      "summary": "All 8 flagship original Spritzes feature structured start menus, multi-act SpritzCut 2.0 storytelling, 2.5HD lighting rigs, and curated 3D props—paired with Beginner-to-Advanced genre templates in PixoSpritz Studio."
     },
     {
       "id": "ann-character-rig-v2",
@@ -19,7 +19,7 @@
       "date": "2026-12-05",
       "tag": "Ecosystem",
       "title": "PixoSpritz Game Gallery, Starter Asset Packs & Live Multiplayer",
-      "summary": "Play every Game Gallery .pxz world for free (including Lantern Plaza Online multiplayer and the classic-JRPG academy tribute) and download free starter .pxpack bundles for PixoSpritz Studio."
+      "summary": "Play every Game Gallery .pxz world for free (including Lantern Plaza Online multiplayer) and download free starter .pxpack bundles for PixoSpritz Studio."
     },
     {
       "id": "ann-spritz-spec",
@@ -500,24 +500,6 @@
       "manifestUrl": "/demos/verdant-sanctum/manifest.json",
       "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
       "downloadPath": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "previewBadge": "Free Showcase"
-    },
-    {
-      "id": "game-balamb-garden",
-      "type": "game",
-      "title": "Balamb Garden",
-      "category": "JRPG Showcase Spritz",
-      "creatorId": "creator-studio",
-      "creatorName": "PixoSpritz Studio",
-      "universeId": "uni-aether-frontier",
-      "priceCents": 0,
-      "format": ".pxz",
-      "featured": true,
-      "tags": ["Fan Tribute", "JRPG", "2.5HD Diorama", "Cutscenes", "Free"],
-      "description": "A fan-made classic-JRPG academy tribute: sealed academy gardens, a misted peninsula overworld, and a fire cavern demake with concentric main halls, 3D landmarks, card-duel side games, and summon spirits. Non-commercial fan tribute — not affiliated with any existing game franchise.",
-      "manifestUrl": "/demos/balamb-garden/manifest.json",
-      "pxzUrl": "/demos/balamb-garden/balamb-garden.pxz",
-      "downloadPath": "/demos/balamb-garden/balamb-garden.pxz",
       "previewBadge": "Free Showcase"
     },
     {

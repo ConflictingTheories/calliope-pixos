@@ -1,3 +1,4 @@
+-- Skyward Citadel — Entity Trigger: Treasure Chest
 if pixos.get_flag('chest_opened') then
   pixos.show_dialogue("The Skyward Chest is empty.", { speaker = 'Hero', portrait = 'textures/portraits/hero.png' })
   return

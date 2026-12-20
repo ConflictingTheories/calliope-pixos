@@ -1,3 +1,4 @@
+-- Astral Sanctum — Entity Trigger: Orion Brief
 pixos.show_dialogue("Press [F] anytime to toggle 2.5HD Tilt-Shift Focal Blur, or press [M] to cycle Skybox Shaders and preview our Disgaea-intensity Overdrive VFX!", {
   speaker = 'Orion, Chronomage',
   portrait = 'textures/portraits/orion_chronomage.png'

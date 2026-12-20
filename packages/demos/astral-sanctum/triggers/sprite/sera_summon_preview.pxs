@@ -1,3 +1,4 @@
+-- Astral Sanctum — Entity Trigger: Sera Summon Preview
 pixos.show_dialogue("Inspect the Summoning Pedestal across the Starlight Bridge to channel Bahamut Astralis, or step through the Dimensional Rift to face Aurelion!", {
   speaker = 'Sera, Eidolon Summoner',
   portrait = 'textures/portraits/sera_summoner.png'

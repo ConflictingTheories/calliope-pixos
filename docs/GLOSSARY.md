@@ -1,40 +1,26 @@
 # PixoSpritz Canonical Glossary
 
-One noun per concept across PixoSpritz Studio, PixoSpritz Console, documentation, templates, error messages, and marketing copy.
+One clear term per concept across PixoSpritz Studio, PixoSpritz Console, documentation, and templates.
 
-| Canonical Term          | Definition                                                                                                                                                         | Retire / Avoid                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| **PixoSpritz**          | The platform and ecosystem                                                                                                                                         | Pixospritz, Pixos                                               |
-| **2.5HD**               | Crisp nearest-neighbor 2D pixel sprites staged inside real-time lit 3D tile dioramas with WebGL2 shadows, HDR bloom, volumetric fog, and tilt-shift depth of field | Using "2.5HD" without explaining the lit-pixel 3D diorama style |
-| **Pixoverse**           | The whole 2.5HD multiverse: every Spritz, Shared Universe, and .pxa avatar on PixoSpritz                                                                           | SVRN (as a public brand), "the metaverse"                       |
-| **PixoSpritz Studio**   | The browser/desktop authoring IDE                                                                                                                                  | Spritz Studio, Editor, IDE (alone)                              |
-| **Spritz (`.pxz`)**     | The portable archive file format containing a playable world                                                                                                       | pixozine (as file format), package (in user-facing copy)        |
-| **Cartridge**           | The human-friendly metaphor for a finished `.pxz` spritz                                                                                                           | Using "cartridge" as a file extension                           |
-| **PixoSpritz Console**  | The web player and hub launcher                                                                                                                                    | Online Console, Web Player                                      |
-| **PixoSpritz Player**   | The standalone desktop and handheld runtime                                                                                                                        | Console (for desktop), emulator                                 |
-| **PixoSpritz Hub**      | The upcoming online catalog and hosting surface                                                                                                                    | Storefront                                                      |
-| **Shared Universe**     | A curated lore-world inside the Pixoverse that multiple creators build within                                                                                      | Multiverse (as a Shared Universe synonym)                       |
-| **PixoScript (`.pxs`)** | The Lua-syntax scripting language for events, triggers, and modes                                                                                                  | PixosScript, raw Lua (when referring to `pixos.*` scripts)      |
-| **SpritzCut (`.pxc`)**  | The live-world cutscene DSL and visual timeline format                                                                                                             | Cutscene JSON                                                   |
-| **Avatar (`.pxa`)**     | A portable Bring-Your-Own-Character bundle that travels across worlds                                                                                              | Character zip                                                   |
-| **Zone / Map**          | A playable 2.5D/3D stage inside a spritz (`maps/<id>/`)                                                                                                            | Level, room (as schema term)                                    |
-| **Portal**              | A link between two zones inside a spritz, or a federated `pxz://` link to another world                                                                            | Warp, door trigger                                              |
-| **Mode**                | A scriptable gameplay loop (`modes/<name>/{setup,update,teardown}.pxs`)                                                                                            | Scene type, engine mode                                         |
-| **Tileset / Tile**      | A palette of 2.5D/3D geometry + texture blocks painted onto a zone grid                                                                                            | Spritesheet (for map tiles)                                     |
-
-| **Workspace** | One of the 7 Studio tool groups in the left rail (`World`, `Tiles`, `Chars`, `Story`, `Systems`, `UI`, `Code`) | Perspective (in user-facing copy) |
-| **Band** | Semantic grouping of Workspaces in the left rail (`Space`, `Play`, `Tech`) | Spatial / Narrative / Logic (in UI copy) |
-| **Perspective** | Internal legacy grouping (`world`, `story`, `craft`, `code`) retained for code compatibility | Exposing "Perspective" in user-facing UI or tutorials |
-| **Playtest** | Launching the active zone or full spritz directly from Studio (`Ctrl+T`) | Preview run, test mode |
-| **Asset** | Any file stored inside a `.pxz` spritz (map, sprite, tileset, script, audio, texture) | Resource blob |
-| **Document / Tab** | An open editor tab bound to a workspace tool or project file | Window, pane |
-| **Template** | A starter `.pxz` scaffold in Studio's New Project picker | Boilerplate, preset |
-| **Calliope** | Original monorepo and engineering organization name (`calliope-pixos`) | Using "Calliope" as the public product name |
-
-_Note on `pixozine`:_ Retired in user-facing copy in favor of **Spritz (`.pxz`)**, but retained as a supported legacy format alias in schema validation (`manifest.schema.json`), conformance fixtures, and MIME types (`application/x-pixozine+zip`) for backward compatibility.
-
-## Documentation Source of Truth
-
-- **Creator docs** live in `docs/creator/` and are synced directly into the website bundle via `packages/website/scripts/sync-docs.mjs`.
-- **Format specifications** live in `docs/specifications/` and `packages/specs/`.
-- **Engine & scripting references** live in `docs/scripting/` and `docs/internal/`.
+| Canonical Term           | Definition                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **PixoSpritz**           | The 2.5HD creation platform and ecosystem                                                                                                                          |
+| **2.5HD**                | Crisp nearest-neighbor 2D pixel sprites staged inside real-time lit 3D tile dioramas with WebGL2 shadows, HDR bloom, volumetric fog, and tilt-shift depth of field |
+| **Pixoverse**            | The shared 2.5HD world network: every published Cartridge, Shared Universe, and `.pxa` Memory Card Avatar on PixoSpritz                                            |
+| **PixoSpritz Studio**    | The browser and desktop authoring IDE for building worlds, art, cutscenes, and scripts                                                                             |
+| **Spritz (`.pxz`)**      | The portable archive file format containing a complete playable world                                                                                              |
+| **Cartridge**            | The human-friendly name for a finished `.pxz` Spritz ready to play or remix                                                                                        |
+| **PixoSpritz Console**   | The player deck for launching Cartridges, managing `.pxa` Memory Cards, and exploring the Pixoverse                                                                |
+| **Shared Universe**      | A curated lore-world inside the Pixoverse where multiple creators link Cartridges together                                                                         |
+| **Remix**                | Opening any public Cartridge or `.pxpack` Asset Kit in Studio to inspect, customize, and build upon it with attribution                                            |
+| **PixoScript (`.pxs`)**  | The Lua-syntax scripting language for events, triggers, and gameplay modes                                                                                         |
+| **SpritzCut (`.pxc`)**   | The live-world cutscene language and visual timeline editor                                                                                                        |
+| **Avatar (`.pxa`)**      | A portable Bring-Your-Own-Character (BYOC) Memory Card bundle that travels across worlds                                                                           |
+| **PixoPack (`.pxpack`)** | A reusable Asset Kit containing tilesets, sprites, VFX, audio, or script modules for Studio                                                                        |
+| **Zone / Map**           | A playable 2.5HD stage inside a Cartridge (`maps/<id>/`)                                                                                                           |
+| **Portal**               | A doorway linking two zones inside a Cartridge, or a federated `pxz://` link to another Cartridge                                                                  |
+| **Mode**                 | A scriptable gameplay loop (`modes/<name>/{setup,update,teardown}.pxs`)                                                                                            |
+| **Tileset / Tile**       | A palette of 2.5HD geometry and texture blocks painted onto a zone grid                                                                                            |
+| **Workspace**            | One of the 7 Studio tool groups in the left rail (`World`, `Tiles`, `Chars`, `Story`, `Systems`, `UI`, `Code`)                                                     |
+| **Playtest**             | Launching the active zone or full Cartridge directly inside Studio (`Ctrl+T`)                                                                                      |
+| **Template**             | A starter `.pxz` scaffold in Studio's New Project picker                                                                                                           |

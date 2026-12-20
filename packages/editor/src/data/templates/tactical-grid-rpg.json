@@ -1178,11 +1178,11 @@
     "characters/vanguard.json": "{\n  \"id\": \"vanguard\",\n  \"name\": \"Vanguard\",\n  \"classId\": \"vanguard\",\n  \"level\": 1,\n  \"sprite\": \"sprites/vanguard.json\",\n  \"stats\": {\n    \"hp\": 140,\n    \"maxHp\": 140,\n    \"mp\": 30,\n    \"maxMp\": 30,\n    \"atk\": 24,\n    \"def\": 20,\n    \"move\": 4,\n    \"jump\": 2\n  },\n  \"skills\": [\n    \"crimson_slash\"\n  ]\n}",
     "vfx/crimson_slash.vfx.json": "{\n  \"id\": \"crimson_slash\",\n  \"name\": \"Crimson Slash\",\n  \"preset\": \"fire\",\n  \"durationMs\": 900,\n  \"tracks\": [\n    {\n      \"id\": \"t1\",\n      \"timeMs\": 0,\n      \"command\": \"@camera\",\n      \"args\": \"zoom [distance=11] [duration=220]\"\n    },\n    {\n      \"id\": \"t2\",\n      \"timeMs\": 180,\n      \"command\": \"@vfx\",\n      \"args\": \"fire [x=5] [y=5] [z=1] [count=36]\"\n    },\n    {\n      \"id\": \"t3\",\n      \"timeMs\": 360,\n      \"command\": \"@camera\",\n      \"args\": \"shake [intensity=6] [duration=240]\"\n    }\n  ]\n}"
   },
-  "tierOrder": 7,
+  "tierOrder": 9,
   "learningGoals": [
-    "Orchestrate turn-based tactical combat",
-    "Chain Geo Panel bonuses & skill VFX",
-    "Link RPG Database classes, skills & characters"
+    "Orchestrate turn-based tactical movement and unit cycling",
+    "Apply Geo Panel tile bonuses with modular helper scripts",
+    "Combine RPG database stats with tactical battle modes"
   ],
   "genre": "Tactical Strategy RPG",
   "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],

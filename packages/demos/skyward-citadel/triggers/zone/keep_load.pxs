@@ -1,3 +1,4 @@
+-- Skyward Citadel — Zone Trigger: Keep Load
 pixos.play_bgm('audio/music/skyward_theme.ogg', { fadeIn = 0.6, loop = true })
 -- Phase 5 Spatial Reverb: subtle outdoor ambiance + echoing keep gate zone
 if pixos.set_reverb then pixos.set_reverb('outdoor', 0.14) end

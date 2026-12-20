@@ -1,3 +1,4 @@
+-- Emberfall Haven — Zone Trigger: Obsidian Sanctum Load
 pixos.stop_stems('haven_bgm', 0.8)
 pixos.play_bgm('audio/music/sanctum_boss.ogg', { fadeIn = 0.8, loop = true })
 if pixos.set_reverb then pixos.set_reverb('cathedral', 0.52) end

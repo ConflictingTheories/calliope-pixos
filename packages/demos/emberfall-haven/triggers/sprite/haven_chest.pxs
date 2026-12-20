@@ -1,3 +1,4 @@
+-- Emberfall Haven — Entity Trigger: Haven Chest
 if pixos.get_flag('haven_chest_opened') then
   pixos.show_dialogue('The Lantern Chest is empty.', { speaker = 'Soraia', portrait = 'textures/portraits/soraia.png' })
   return
