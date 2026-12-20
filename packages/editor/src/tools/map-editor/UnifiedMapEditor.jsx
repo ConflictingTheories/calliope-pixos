@@ -646,7 +646,11 @@ function UnifiedMapEditor({
 
   // Resolve active selected entity for the in-scene 3D Transform Gizmo
   const activeGizmoTarget = useMemo(() => {
-    if ((editorMode === 'sprites' || editorMode === 'portals') && entities.selectedSprite != null && sprites[entities.selectedSprite]) {
+    if (
+      (editorMode === 'sprites' || editorMode === 'portals') &&
+      entities.selectedSprite != null &&
+      sprites[entities.selectedSprite]
+    ) {
       return {
         entity: sprites[entities.selectedSprite],
         kind: editorMode,
@@ -654,7 +658,11 @@ function UnifiedMapEditor({
         update: entities.updateSprite,
       };
     }
-    if (editorMode === 'objects' && entities.selectedObject != null && objects[entities.selectedObject]) {
+    if (
+      editorMode === 'objects' &&
+      entities.selectedObject != null &&
+      objects[entities.selectedObject]
+    ) {
       return {
         entity: objects[entities.selectedObject],
         kind: 'objects',
@@ -662,7 +670,11 @@ function UnifiedMapEditor({
         update: entities.updateObject,
       };
     }
-    if (editorMode === 'lights' && entities.selectedLight != null && lights[entities.selectedLight]) {
+    if (
+      editorMode === 'lights' &&
+      entities.selectedLight != null &&
+      lights[entities.selectedLight]
+    ) {
       return {
         entity: lights[entities.selectedLight],
         kind: 'light',
@@ -670,7 +682,11 @@ function UnifiedMapEditor({
         update: entities.updateLight,
       };
     }
-    if (editorMode === 'animatedTiles' && entities.selectedAnimatedTile != null && animatedTiles[entities.selectedAnimatedTile]) {
+    if (
+      editorMode === 'animatedTiles' &&
+      entities.selectedAnimatedTile != null &&
+      animatedTiles[entities.selectedAnimatedTile]
+    ) {
       return {
         entity: animatedTiles[entities.selectedAnimatedTile],
         kind: 'animatedTile',
@@ -687,7 +703,8 @@ function UnifiedMapEditor({
     const onKey = e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable)
+        return;
       const k = e.key.toLowerCase();
       if (k === 'w') {
         setGizmoMode('translate');
@@ -741,7 +758,9 @@ function UnifiedMapEditor({
         toast.success(`Added trigger volume at (${cx}, ${cy})`);
       },
       addCallbackScript: async hit => {
-        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`).replace(/[^a-z0-9_-]+/gi, '_').toLowerCase();
+        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`)
+          .replace(/[^a-z0-9_-]+/gi, '_')
+          .toLowerCase();
         const scriptPath = `scripts/${cleanId}_interact.pxs`;
         if (hit.kind === 'object') {
           entities.updateObject(hit.index, { selectTrigger: scriptPath });
@@ -760,7 +779,9 @@ function UnifiedMapEditor({
         toast.success(`Linked callback ${scriptPath}`);
       },
       attachCutscene: async hit => {
-        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`).replace(/[^a-z0-9_-]+/gi, '_').toLowerCase();
+        const cleanId = String(hit.id || `${hit.kind}_${hit.index}`)
+          .replace(/[^a-z0-9_-]+/gi, '_')
+          .toLowerCase();
         const pxcPath = `cutscenes/${cleanId}_scene.pxc`;
         if (hit.kind === 'object') {
           entities.updateObject(hit.index, { cutscene: pxcPath });
@@ -815,7 +836,20 @@ function UnifiedMapEditor({
         entities.eraseEntityAtCell?.(hit);
       },
     }),
-    [brush, editorModeMachine, entities, heights, cells, attributes, sprites, objects, lights, onCreateAsset, onOpenAsset, toast]
+    [
+      brush,
+      editorModeMachine,
+      entities,
+      heights,
+      cells,
+      attributes,
+      sprites,
+      objects,
+      lights,
+      onCreateAsset,
+      onOpenAsset,
+      toast,
+    ]
   );
 
   if (!cells.length) {
@@ -943,7 +977,6 @@ function UnifiedMapEditor({
     onNewPortal,
   };
 
-
   return (
     <MapEditorProvider value={mapEditorContextValue}>
       <div className="map-editor" ref={rootRef}>
@@ -1038,37 +1071,38 @@ function UnifiedMapEditor({
                     <details className="map-collapsible" open>
                       <summary className="map-collapsible__summary">Tools &amp; Brush</summary>
                       <MapToolbar
-                      editorMode={editorMode}
-                      currentTool={currentTool}
-                      onSelectTool={tool => {
-                        setTool(toolMachine, tool);
-                        paintToolChange(paintingMachine);
-                      }}
-                      selectedTile={selectedTile}
-                      onSelectTile={setSelectedTile}
-                      tileOptions={tileOptions}
-                      tiles={tiles}
-                      tileset={tileset}
-                      atlasImage={atlasImage}
-                      currentHeight={currentHeight}
-                      onHeightChange={setCurrentHeight}
-                      onInspectTile={name => setSelectedTile(name)}
-                      autotileEnabled={autotileEnabled}
-                      onToggleAutotile={setAutotileEnabled}
-                      preserveHeight={preserveHeight}
-                      onTogglePreserveHeight={setPreserveHeight}
-                      heightBrushOp={heightBrushOp}
-                      onHeightBrushOpChange={setHeightBrushOp}
-                      structureBrush={structureBrush}
-                      onStructureBrushChange={setStructureBrush}
-                      heightHeatmap={heightHeatmap}
-                      onToggleHeightHeatmap={setHeightHeatmap}
-                    />
-
+                        editorMode={editorMode}
+                        currentTool={currentTool}
+                        onSelectTool={tool => {
+                          setTool(toolMachine, tool);
+                          paintToolChange(paintingMachine);
+                        }}
+                        selectedTile={selectedTile}
+                        onSelectTile={setSelectedTile}
+                        tileOptions={tileOptions}
+                        tiles={tiles}
+                        tileset={tileset}
+                        atlasImage={atlasImage}
+                        currentHeight={currentHeight}
+                        onHeightChange={setCurrentHeight}
+                        onInspectTile={name => setSelectedTile(name)}
+                        autotileEnabled={autotileEnabled}
+                        onToggleAutotile={setAutotileEnabled}
+                        preserveHeight={preserveHeight}
+                        onTogglePreserveHeight={setPreserveHeight}
+                        heightBrushOp={heightBrushOp}
+                        onHeightBrushOpChange={setHeightBrushOp}
+                        structureBrush={structureBrush}
+                        onStructureBrushChange={setStructureBrush}
+                        heightHeatmap={heightHeatmap}
+                        onToggleHeightHeatmap={setHeightHeatmap}
+                      />
                     </details>
 
                     <details className="map-collapsible" open>
-                      <summary className="map-collapsible__summary">Layer Properties &amp; Items</summary>
+                      <summary className="map-collapsible__summary">
+                        Layer Properties &amp; Items
+                      </summary>
                       <MapLayerInspector />
                     </details>
                   </>
@@ -1160,8 +1194,12 @@ function UnifiedMapEditor({
                 gizmoMode={gizmoMode}
                 onChangeGizmoMode={setGizmoMode}
                 cameraStateRef={cameraMatricesRef}
-                onTransformChange={patch => activeGizmoTarget.update(activeGizmoTarget.index, patch)}
-                onTransformCommit={patch => activeGizmoTarget.update(activeGizmoTarget.index, patch)}
+                onTransformChange={patch =>
+                  activeGizmoTarget.update(activeGizmoTarget.index, patch)
+                }
+                onTransformCommit={patch =>
+                  activeGizmoTarget.update(activeGizmoTarget.index, patch)
+                }
               />
             )}
 

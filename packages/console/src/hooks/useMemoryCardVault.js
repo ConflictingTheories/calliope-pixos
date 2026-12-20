@@ -48,16 +48,17 @@ export function useMemoryCardVault({
       const mgr = new AvatarBundleManager();
       await mgr.loadFromBytes(bytes);
       const avatars = typeof mgr.listAvatars === 'function' ? mgr.listAvatars() : [];
-      const saves = mgr.saves instanceof Map
-        ? Array.from(mgr.saves.entries()).map(([key, s]) => ({
-            key,
-            gameId: s?.gameId || key.split(':')[1] || 'unknown',
-            slot: s?.slot ?? s?.slotId ?? key.split(':')[2] ?? 0,
-            label: s?.label || s?.name || (s?.slot === 0 ? 'Autosave' : `Slot ${s?.slot ?? 1}`),
-            zone: s?.zone || s?.mapId || s?.currentZone || '',
-            savedAt: s?.savedAt || s?.timestamp || s?.updatedAt || null,
-          }))
-        : [];
+      const saves =
+        mgr.saves instanceof Map
+          ? Array.from(mgr.saves.entries()).map(([key, s]) => ({
+              key,
+              gameId: s?.gameId || key.split(':')[1] || 'unknown',
+              slot: s?.slot ?? s?.slotId ?? key.split(':')[2] ?? 0,
+              label: s?.label || s?.name || (s?.slot === 0 ? 'Autosave' : `Slot ${s?.slot ?? 1}`),
+              zone: s?.zone || s?.mapId || s?.currentZone || '',
+              savedAt: s?.savedAt || s?.timestamp || s?.updatedAt || null,
+            }))
+          : [];
       setCardName(mgr.cardDoc?.name || fallbackName || 'PixoSpritz Memory Card');
       setCardAvatars(avatars);
       setCardSaves(saves);
@@ -350,7 +351,9 @@ export function useMemoryCardVault({
   return {
     activeAvatarName,
     setActiveAvatarName,
+    cardName,
     cardAvatars,
+    cardSaves,
     activeAvatarId,
     saveSlots,
     setSaveSlots,
@@ -359,6 +362,7 @@ export function useMemoryCardVault({
     avatarInputRef,
     persistentAvatarBytesRef,
     persistentAvatarNameRef,
+    inspectCardBytes,
     refreshSaveSlots,
     applyAvatarToEngine,
     loadAvatarBytes,

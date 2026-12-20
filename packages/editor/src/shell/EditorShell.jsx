@@ -148,20 +148,6 @@ function EditorShellInner({
   const toolInspectorTitle = shellInspector?.toolInspectorTitle || null;
   const setInspectorSlotEl = shellInspector?.setSlotEl || null;
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [formatMode, setFormatMode] = useState(() => {
-    try {
-      const params =
-        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-      const requested = params?.get('format');
-      if (requested && FORMAT_MODES.some(m => m.id === requested)) {
-        localStorage.setItem('pixospritz_format_mode', requested);
-        return requested;
-      }
-      return localStorage.getItem('pixospritz_format_mode') || 'game';
-    } catch {
-      return 'game';
-    }
-  });
   const appliedUrlFormatRef = useRef(false);
   useEffect(() => {
     if (appliedUrlFormatRef.current || !onToolChange || typeof window === 'undefined') return;
@@ -171,21 +157,6 @@ function EditorShellInner({
       onToolChange(getDefaultToolForFormatMode(requested));
     }
   }, [onToolChange]);
-  const handleFormatModeChange = useCallback(
-    nextMode => {
-      setFormatMode(nextMode);
-      try {
-        localStorage.setItem('pixospritz_format_mode', nextMode);
-      } catch {
-        /* ignore storage errors */
-      }
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('pixospritz:format-mode', { detail: nextMode }));
-      }
-      onToolChange?.(getDefaultToolForFormatMode(nextMode));
-    },
-    [onToolChange]
-  );
   const [coachReplay, setCoachReplay] = useState(0);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
   const [isNarrow, setIsNarrow] = useState(
@@ -472,9 +443,7 @@ function EditorShellInner({
             />
             <span className="editor-shell__brand__name">PixoSpritz</span>
           </div>
-          {manifest?.title && (
-            <span className="editor-shell__header__divider" aria-hidden="true" />
-          )}
+          {manifest?.title && <span className="editor-shell__header__divider" aria-hidden="true" />}
           {manifest?.title && (
             <span className="editor-shell__brand__project" title={manifest.title}>
               {manifest.title}
@@ -490,7 +459,6 @@ function EditorShellInner({
                 className="editor-shell__workspace-tabs"
                 role="tablist"
                 aria-label={`${activeWorkspace.label} workspace tools`}
-                style={{ display: 'contents' }}
                 onKeyDown={e => {
                   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                   const tools = activeWorkspace.tools || [];

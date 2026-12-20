@@ -27,8 +27,8 @@ function projectWorldToScreen(worldPos, viewMatrix, projMatrix, width, height) {
   const ndcX = clip[0] / clip[3];
   const ndcY = clip[1] / clip[3];
   return {
-    x: ((ndcX + 1) * 0.5) * width,
-    y: ((1 - ndcY) * 0.5) * height,
+    x: (ndcX + 1) * 0.5 * width,
+    y: (1 - ndcY) * 0.5 * height,
   };
 }
 
@@ -71,11 +71,35 @@ export function MapTransformGizmo({
         const cx = (pos[0] ?? 0) + 0.5;
         const cy = (pos[1] ?? 0) + 0.5;
         const cz = (pos[2] ?? 0) + 0.45;
-        const origin = projectWorldToScreen([cx, cy, cz], cam.viewMatrix, cam.projectionMatrix, w, h);
+        const origin = projectWorldToScreen(
+          [cx, cy, cz],
+          cam.viewMatrix,
+          cam.projectionMatrix,
+          w,
+          h
+        );
         const axisLen = 1.15;
-        const xEnd = projectWorldToScreen([cx + axisLen, cy, cz], cam.viewMatrix, cam.projectionMatrix, w, h);
-        const yEnd = projectWorldToScreen([cx, cy + axisLen, cz], cam.viewMatrix, cam.projectionMatrix, w, h);
-        const zEnd = projectWorldToScreen([cx, cy, cz + axisLen], cam.viewMatrix, cam.projectionMatrix, w, h);
+        const xEnd = projectWorldToScreen(
+          [cx + axisLen, cy, cz],
+          cam.viewMatrix,
+          cam.projectionMatrix,
+          w,
+          h
+        );
+        const yEnd = projectWorldToScreen(
+          [cx, cy + axisLen, cz],
+          cam.viewMatrix,
+          cam.projectionMatrix,
+          w,
+          h
+        );
+        const zEnd = projectWorldToScreen(
+          [cx, cy, cz + axisLen],
+          cam.viewMatrix,
+          cam.projectionMatrix,
+          w,
+          h
+        );
         if (origin && xEnd && yEnd && zEnd) {
           setProj(prev => {
             if (
@@ -129,10 +153,18 @@ export function MapTransformGizmo({
         dirX: dx / pxPerUnit,
         dirY: dy / pxPerUnit,
         pxPerUnit,
-        xDirX: (proj.xEnd.x - proj.origin.x) / Math.max(24, Math.hypot(proj.xEnd.x - proj.origin.x, proj.xEnd.y - proj.origin.y)),
-        xDirY: (proj.xEnd.y - proj.origin.y) / Math.max(24, Math.hypot(proj.xEnd.x - proj.origin.x, proj.xEnd.y - proj.origin.y)),
-        yDirX: (proj.yEnd.x - proj.origin.x) / Math.max(24, Math.hypot(proj.yEnd.x - proj.origin.x, proj.yEnd.y - proj.origin.y)),
-        yDirY: (proj.yEnd.y - proj.origin.y) / Math.max(24, Math.hypot(proj.yEnd.x - proj.origin.x, proj.yEnd.y - proj.origin.y)),
+        xDirX:
+          (proj.xEnd.x - proj.origin.x) /
+          Math.max(24, Math.hypot(proj.xEnd.x - proj.origin.x, proj.xEnd.y - proj.origin.y)),
+        xDirY:
+          (proj.xEnd.y - proj.origin.y) /
+          Math.max(24, Math.hypot(proj.xEnd.x - proj.origin.x, proj.xEnd.y - proj.origin.y)),
+        yDirX:
+          (proj.yEnd.x - proj.origin.x) /
+          Math.max(24, Math.hypot(proj.yEnd.x - proj.origin.x, proj.yEnd.y - proj.origin.y)),
+        yDirY:
+          (proj.yEnd.y - proj.origin.y) /
+          Math.max(24, Math.hypot(proj.yEnd.x - proj.origin.x, proj.yEnd.y - proj.origin.y)),
         lastPatch: null,
       };
       setActiveAxis(axis);
@@ -280,8 +312,22 @@ export function MapTransformGizmo({
                 strokeWidth={activeAxis === 'x' ? 4 : 2.6}
                 strokeLinecap="round"
               />
-              <circle cx={proj.xEnd.x} cy={proj.xEnd.y} r={6} fill="#ef4444" stroke="#fff" strokeWidth={1.5} />
-              <text x={proj.xEnd.x + 9} y={proj.xEnd.y + 4} className="map-gizmo-label" fill="#ef4444">X</text>
+              <circle
+                cx={proj.xEnd.x}
+                cy={proj.xEnd.y}
+                r={6}
+                fill="#ef4444"
+                stroke="#fff"
+                strokeWidth={1.5}
+              />
+              <text
+                x={proj.xEnd.x + 9}
+                y={proj.xEnd.y + 4}
+                className="map-gizmo-label"
+                fill="#ef4444"
+              >
+                X
+              </text>
             </g>
 
             {/* Y Axis (Green) */}
@@ -295,8 +341,22 @@ export function MapTransformGizmo({
                 strokeWidth={activeAxis === 'y' ? 4 : 2.6}
                 strokeLinecap="round"
               />
-              <circle cx={proj.yEnd.x} cy={proj.yEnd.y} r={6} fill="#22c55e" stroke="#fff" strokeWidth={1.5} />
-              <text x={proj.yEnd.x + 9} y={proj.yEnd.y + 4} className="map-gizmo-label" fill="#22c55e">Y</text>
+              <circle
+                cx={proj.yEnd.x}
+                cy={proj.yEnd.y}
+                r={6}
+                fill="#22c55e"
+                stroke="#fff"
+                strokeWidth={1.5}
+              />
+              <text
+                x={proj.yEnd.x + 9}
+                y={proj.yEnd.y + 4}
+                className="map-gizmo-label"
+                fill="#22c55e"
+              >
+                Y
+              </text>
             </g>
 
             {/* Z Elevation Axis (Blue) */}
@@ -310,8 +370,22 @@ export function MapTransformGizmo({
                 strokeWidth={activeAxis === 'z' ? 4 : 2.6}
                 strokeLinecap="round"
               />
-              <circle cx={proj.zEnd.x} cy={proj.zEnd.y} r={6} fill="#3b82f6" stroke="#fff" strokeWidth={1.5} />
-              <text x={proj.zEnd.x + 9} y={proj.zEnd.y + 4} className="map-gizmo-label" fill="#3b82f6">Z</text>
+              <circle
+                cx={proj.zEnd.x}
+                cy={proj.zEnd.y}
+                r={6}
+                fill="#3b82f6"
+                stroke="#fff"
+                strokeWidth={1.5}
+              />
+              <text
+                x={proj.zEnd.x + 9}
+                y={proj.zEnd.y + 4}
+                className="map-gizmo-label"
+                fill="#3b82f6"
+              >
+                Z
+              </text>
             </g>
           </g>
         )}
@@ -328,8 +402,22 @@ export function MapTransformGizmo({
               strokeWidth={activeAxis === 'y' ? 4 : 2.6}
               strokeDasharray="6 3"
             />
-            <circle cx={proj.origin.x + 38} cy={proj.origin.y} r={6} fill="#ffb82e" stroke="#fff" strokeWidth={1.5} />
-            <text x={proj.origin.x + 48} y={proj.origin.y + 4} className="map-gizmo-label" fill="#00c8f0">↻ Drag</text>
+            <circle
+              cx={proj.origin.x + 38}
+              cy={proj.origin.y}
+              r={6}
+              fill="#ffb82e"
+              stroke="#fff"
+              strokeWidth={1.5}
+            />
+            <text
+              x={proj.origin.x + 48}
+              y={proj.origin.y + 4}
+              className="map-gizmo-label"
+              fill="#00c8f0"
+            >
+              ↻ Drag
+            </text>
           </g>
         )}
 
@@ -345,7 +433,14 @@ export function MapTransformGizmo({
               stroke="#ffb82e"
               strokeWidth={activeAxis === 'all' ? 3.5 : 2.4}
             />
-            <text x={proj.origin.x + 18} y={proj.origin.y + 4} className="map-gizmo-label" fill="#ffb82e">⤢ Scale</text>
+            <text
+              x={proj.origin.x + 18}
+              y={proj.origin.y + 4}
+              className="map-gizmo-label"
+              fill="#ffb82e"
+            >
+              ⤢ Scale
+            </text>
           </g>
         )}
       </svg>

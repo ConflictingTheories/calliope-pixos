@@ -130,7 +130,10 @@ export default function LauncherView({
 
         <div className="hub-header-actions">
           <div className="avatar-slot-pill" role="region" aria-label="Memory Card Slot">
-            <span className={`memcard-led${activeAvatarName ? ' is-inserted' : ''}`} aria-hidden="true" />
+            <span
+              className={`memcard-led${activeAvatarName ? ' is-inserted' : ''}`}
+              aria-hidden="true"
+            />
             {activeAvatarName ? (
               <>
                 <span className="avatar-slot-label" title="Inserted .pxa Memory Card">
@@ -257,7 +260,11 @@ export default function LauncherView({
 
           {/* PS2 Memory-Card-Style Floating 3D Cartridge Shelf */}
           {shelfItems.length > 0 && (
-            <div className="ps2-shelf" role="list" aria-label={hasRecent ? 'Recently Played' : 'Ready to Play'}>
+            <div
+              className="ps2-shelf"
+              role="list"
+              aria-label={hasRecent ? 'Recently Played' : 'Ready to Play'}
+            >
               {shelfItems.map((item, index) => {
                 const element = CARTRIDGE_ELEMENTS[index % CARTRIDGE_ELEMENTS.length];
                 return (
@@ -363,8 +370,7 @@ export default function LauncherView({
                   if (e.key === 'Home') nextIdx = 0;
                   else if (e.key === 'End') nextIdx = cards.length - 1;
                   else if (e.key === 'ArrowRight') nextIdx = (idx + 1) % cards.length;
-                  else if (e.key === 'ArrowLeft')
-                    nextIdx = (idx - 1 + cards.length) % cards.length;
+                  else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + cards.length) % cards.length;
                   const focusTarget = cards[nextIdx]?.querySelector('button, a');
                   if (focusTarget) {
                     e.preventDefault();
@@ -467,7 +473,9 @@ export default function LauncherView({
                 <span className="memcard-crystal" aria-hidden="true" />
                 <div>
                   <span className="console-stage-kicker">MEMORY CARD SLOT A</span>
-                  <h2>{activeAvatarName ? cardName || activeAvatarName : 'No .pxa Card Inserted'}</h2>
+                  <h2>
+                    {activeAvatarName ? cardName || activeAvatarName : 'No .pxa Card Inserted'}
+                  </h2>
                   <span className="memcard-bay__meta">
                     {activeAvatarName
                       ? `${cardAvatars.length || 1} hero${(cardAvatars.length || 1) === 1 ? '' : 'es'} · ${cardSaves.length} save${cardSaves.length === 1 ? '' : 's'}`

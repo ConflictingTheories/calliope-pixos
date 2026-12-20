@@ -249,7 +249,9 @@ pre code {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: background var(--transition), color var(--transition);
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
 .nav-links a:hover {
@@ -349,7 +351,9 @@ pre code {
   background: rgba(255, 255, 255, 0.94);
   color: var(--text-primary);
   border-color: rgba(23, 34, 59, 0.12);
-  box-shadow: var(--cloud-bevel), 0 6px 18px rgba(32, 92, 162, 0.08);
+  box-shadow:
+    var(--cloud-bevel),
+    0 6px 18px rgba(32, 92, 162, 0.08);
 }
 
 .btn-secondary:hover {
@@ -413,8 +417,13 @@ pre code {
 }
 
 @keyframes floatCube {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-7px); }
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
 }
 
 .carousel-controls {
@@ -437,7 +446,10 @@ pre code {
   place-items: center;
   cursor: pointer;
   box-shadow: var(--shadow-soft);
-  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+  transition:
+    transform var(--transition),
+    border-color var(--transition),
+    box-shadow var(--transition);
 }
 
 .carousel-btn:hover {
@@ -519,7 +531,9 @@ pre code {
   box-shadow:
     0 28px 68px rgba(22, 68, 128, 0.18),
     0 6px 18px rgba(23, 34, 59, 0.06);
-  transition: transform var(--transition), box-shadow var(--transition);
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition);
 }
 
 .sky-window:hover {
@@ -643,7 +657,10 @@ pre code {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--cloud-bevel), var(--shadow-soft);
   color: var(--text-primary);
-  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    border-color var(--transition);
 }
 
 .craft-tile:hover {
@@ -781,7 +798,9 @@ pre code {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--transition), color var(--transition);
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
 .code-proof__tab:hover {
@@ -841,8 +860,7 @@ pre code {
   border-radius: var(--radius-lg);
   text-align: center;
   background:
-    radial-gradient(ellipse 65% 85% at 50% 0%, rgba(169, 220, 255, 0.35), transparent 70%),
-    #ffffff;
+    radial-gradient(ellipse 65% 85% at 50% 0%, rgba(169, 220, 255, 0.35), transparent 70%), #ffffff;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--cloud-bevel), var(--shadow-soft);
 }
@@ -893,7 +911,10 @@ pre code {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--cloud-bevel), var(--shadow-soft);
   overflow: hidden;
-  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    border-color var(--transition);
 }
 
 .catalog-card:hover {
@@ -1138,7 +1159,9 @@ pre code {
   border: 1px solid var(--border-default);
   border-radius: 12px;
   padding: 9px 13px;
-  transition: border-color var(--transition), background var(--transition);
+  transition:
+    border-color var(--transition),
+    background var(--transition);
 }
 
 .input:focus,
@@ -1705,4 +1728,30 @@ pre code {
   .docs-article {
     padding: 22px;
   }
+}
+
+/* ---------- Semantic Page & Footer Utilities ---------- */
+
+.section--compact-top {
+  padding-top: 32px;
+}
+
+.section--min-tall {
+  min-height: 60vh;
+}
+
+.catalog-url-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 1 1 280px;
+}
+
+.site-footer__brand {
+  margin-bottom: 12px;
+}
+
+.site-footer__bottom--flush {
+  padding-top: 0;
+  border-top: 0;
 }
