@@ -8,34 +8,12 @@
   "genre": "Visual Novel",
   "description": "Flagship two-scene branching 2.5HD visual novel across a moonlit botanical glasshouse atrium and starlight observatory balcony. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 branching choices, persistent trust/mystery flags, full stage camera controls, and custom starlight_petals.pxfx.",
   "author": "PixoSpritz",
-  "tags": [
-    "Visual Novel",
-    "Branching Narrative",
-    "SpritzCut",
-    "Portraits",
-    "2.5HD",
-    "Multi-Scene"
-  ],
-  "initialZones": [
-    "conservatory_hall"
-  ],
-  "maps": [
-    "conservatory_hall",
-    "starlight_balcony",
-    "archive_chamber"
-  ],
-  "modes": [
-    "visual_novel"
-  ],
-  "tilesets": [
-    "garden"
-  ],
-  "sprites": [
-    "celeste",
-    "rowan",
-    "archivist",
-    "familiar_cat"
-  ],
+  "tags": ["Visual Novel", "Branching Narrative", "SpritzCut", "Portraits", "2.5HD", "Multi-Scene"],
+  "initialZones": ["conservatory_hall"],
+  "maps": ["conservatory_hall", "starlight_balcony", "archive_chamber"],
+  "modes": ["visual_novel"],
+  "tilesets": ["garden"],
+  "sprites": ["celeste", "rowan", "archivist", "familiar_cat"],
   "models": [
     "models/fountain-round-detail.obj",
     "models/bookcaseOpen.obj",
@@ -82,10 +60,7 @@
     "cutscenes/act2_confession.pxc",
     "cutscenes/act3_starlight_ending.pxc"
   ],
-  "vfx": [
-    "vfx/starlight_petals.pxfx",
-    "vfx/eclipse_chime.pxfx"
-  ],
+  "vfx": ["vfx/starlight_petals.pxfx", "vfx/eclipse_chime.pxfx"],
   "triggers": [
     "triggers/sprite/talk_rowan.pxs",
     "triggers/sprite/talk_archivist.pxs",

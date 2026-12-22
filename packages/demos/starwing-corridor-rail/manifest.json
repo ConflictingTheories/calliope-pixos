@@ -8,36 +8,13 @@
   "genre": "Rail Shooter",
   "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains.",
   "author": "PixoSpritz",
-  "tags": [
-    "Rail Shooter",
-    "Arcade",
-    "Sci-Fi",
-    "Action",
-    "VFX"
-  ],
-  "initialZones": [
-    "orbital_trench"
-  ],
-  "maps": [
-    "orbital_trench"
-  ],
-  "modes": [
-    "rail_shooter"
-  ],
-  "tilesets": [
-    "precursor"
-  ],
-  "sprites": [
-    "starwing",
-    "drone_1",
-    "drone_2",
-    "drone_3"
-  ],
-  "models": [
-    "models/corridor.obj",
-    "models/corridor_detailed.obj",
-    "models/craft_cargoA.obj"
-  ],
+  "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX"],
+  "initialZones": ["orbital_trench"],
+  "maps": ["orbital_trench"],
+  "modes": ["rail_shooter"],
+  "tilesets": ["precursor"],
+  "sprites": ["starwing", "drone_1", "drone_2", "drone_3"],
+  "models": ["models/corridor.obj", "models/corridor_detailed.obj", "models/craft_cargoA.obj"],
   "textures": [
     "textures/precursor_tiles.png",
     "textures/skybox.png",
@@ -46,15 +23,9 @@
     "textures/sprites/drone_2.png",
     "textures/sprites/drone_3.png"
   ],
-  "audio": [
-    "audio/music/trench_run.ogg",
-    "audio/sfx/laser.ogg",
-    "audio/sfx/boom.ogg"
-  ],
+  "audio": ["audio/music/trench_run.ogg", "audio/sfx/laser.ogg", "audio/sfx/boom.ogg"],
   "cutscenes": [],
-  "vfx": [
-    "vfx/plasma_burst.pxfx"
-  ],
+  "vfx": ["vfx/plasma_burst.pxfx"],
   "triggers": [
     "triggers/sprite/drone_1_talk.pxs",
     "triggers/sprite/drone_2_talk.pxs",

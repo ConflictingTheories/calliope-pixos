@@ -4,12 +4,7 @@
   "description": "Isometric tactical RPG arena with 16-bit unit sprites, Geo Panels, elevation pillars, and battle scripts.",
   "difficulty": "advanced",
   "icon": "⚔️",
-  "tags": [
-    "tactics",
-    "rpg",
-    "Tactical",
-    "tile-effects"
-  ],
+  "tags": ["tactics", "rpg", "Tactical", "tile-effects"],
   "files": {
     "manifest.json": {
       "title": "Netherworld Tactics",
@@ -18,24 +13,11 @@
       "author": "PixoSpritz",
       "format": "spritz",
       "formatVersion": "1.2.0",
-      "initialZones": [
-        "battle"
-      ],
-      "maps": [
-        "battle"
-      ],
-      "modes": [
-        "tactics"
-      ],
-      "tilesets": [
-        "netherworld_tactics"
-      ],
-      "sprites": [
-        "vanguard",
-        "ranger",
-        "scout",
-        "crystal"
-      ],
+      "initialZones": ["battle"],
+      "maps": ["battle"],
+      "modes": ["tactics"],
+      "tilesets": ["netherworld_tactics"],
+      "sprites": ["vanguard", "ranger", "scout", "crystal"],
       "textures": [
         "textures/netherworld_tiles.png",
         "textures/vanguard.png",
@@ -43,15 +25,9 @@
         "textures/scout.png",
         "textures/crystal.png"
       ],
-      "scripts": [
-        "scripts/tactics-battle.pxs",
-        "scripts/geo-panels.pxs"
-      ],
+      "scripts": ["scripts/tactics-battle.pxs", "scripts/geo-panels.pxs"],
       "settings": {
-        "resolution": [
-          1280,
-          720
-        ],
+        "resolution": [1280, 720],
         "fullscreen": false,
         "musicVolume": 0.7,
         "sfxVolume": 0.8,
@@ -121,49 +97,18 @@
     "tilesets/netherworld_tactics/tileset.json": {
       "name": "netherworld_tactics",
       "src": "netherworld_tiles.png",
-      "sheetSize": [
-        256,
-        256
-      ],
+      "sheetSize": [256, 256],
       "tileSize": 32,
-      "bgColor": [
-        20,
-        24,
-        38
-      ],
+      "bgColor": [20, 24, 38],
       "textures": {
-        "FLOOR": [
-          0,
-          0
-        ],
-        "COBBLE": [
-          1,
-          0
-        ],
-        "WALL": [
-          2,
-          0
-        ],
-        "WATER": [
-          3,
-          0
-        ],
-        "GEO_RED": [
-          4,
-          0
-        ],
-        "GEO_BLUE": [
-          5,
-          0
-        ],
-        "GEO_GOLD": [
-          6,
-          0
-        ],
-        "GEO_GREEN": [
-          7,
-          0
-        ]
+        "FLOOR": [0, 0],
+        "COBBLE": [1, 0],
+        "WALL": [2, 0],
+        "WATER": [3, 0],
+        "GEO_RED": [4, 0],
+        "GEO_BLUE": [5, 0],
+        "GEO_GOLD": [6, 0],
+        "GEO_GREEN": [7, 0]
       }
     },
     "tilesets/netherworld_tactics/geometry.json": {
@@ -171,68 +116,26 @@
         "type": 15,
         "vertices": [
           [
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              1,
-              1,
-              0
-            ],
-            [
-              1,
-              0,
-              0
-            ]
+            [0, 1, 0],
+            [1, 1, 0],
+            [1, 0, 0]
           ],
           [
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              1,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0
-            ]
+            [0, 1, 0],
+            [1, 0, 0],
+            [0, 0, 0]
           ]
         ],
         "surfaces": [
           [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              1,
-              0
-            ]
+            [0, 1],
+            [1, 1],
+            [1, 0]
           ],
           [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              0,
-              0
-            ]
+            [0, 1],
+            [1, 0],
+            [0, 0]
           ]
         ]
       },
@@ -240,68 +143,26 @@
         "type": 0,
         "vertices": [
           [
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              1,
-              1,
-              0
-            ],
-            [
-              1,
-              0,
-              0
-            ]
+            [0, 1, 0],
+            [1, 1, 0],
+            [1, 0, 0]
           ],
           [
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              1,
-              0,
-              0
-            ],
-            [
-              0,
-              0,
-              0
-            ]
+            [0, 1, 0],
+            [1, 0, 0],
+            [0, 0, 0]
           ]
         ],
         "surfaces": [
           [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              1,
-              0
-            ]
+            [0, 1],
+            [1, 1],
+            [1, 0]
           ],
           [
-            [
-              0,
-              1
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              0,
-              0
-            ]
+            [0, 1],
+            [1, 0],
+            [0, 0]
           ]
         ]
       },
@@ -309,68 +170,26 @@
         "type": 0,
         "vertices": [
           [
-            [
-              0,
-              0,
-              0
-            ],
-            [
-              1,
-              0,
-              0
-            ],
-            [
-              1,
-              0,
-              1
-            ]
+            [0, 0, 0],
+            [1, 0, 0],
+            [1, 0, 1]
           ],
           [
-            [
-              0,
-              0,
-              0
-            ],
-            [
-              1,
-              0,
-              1
-            ],
-            [
-              0,
-              0,
-              1
-            ]
+            [0, 0, 0],
+            [1, 0, 1],
+            [0, 0, 1]
           ]
         ],
         "surfaces": [
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              1,
-              1
-            ]
+            [0, 0],
+            [1, 0],
+            [1, 1]
           ],
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              1
-            ]
+            [0, 0],
+            [1, 1],
+            [0, 1]
           ]
         ]
       },
@@ -378,68 +197,26 @@
         "type": 0,
         "vertices": [
           [
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              1,
-              1,
-              0
-            ],
-            [
-              1,
-              1,
-              1
-            ]
+            [0, 1, 0],
+            [1, 1, 0],
+            [1, 1, 1]
           ],
           [
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              1,
-              1,
-              1
-            ],
-            [
-              0,
-              1,
-              1
-            ]
+            [0, 1, 0],
+            [1, 1, 1],
+            [0, 1, 1]
           ]
         ],
         "surfaces": [
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              1,
-              1
-            ]
+            [0, 0],
+            [1, 0],
+            [1, 1]
           ],
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              1
-            ]
+            [0, 0],
+            [1, 1],
+            [0, 1]
           ]
         ]
       },
@@ -447,68 +224,26 @@
         "type": 0,
         "vertices": [
           [
-            [
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              1,
-              0
-            ],
-            [
-              0,
-              1,
-              1
-            ]
+            [0, 0, 0],
+            [0, 1, 0],
+            [0, 1, 1]
           ],
           [
-            [
-              0,
-              0,
-              0
-            ],
-            [
-              0,
-              1,
-              1
-            ],
-            [
-              0,
-              0,
-              1
-            ]
+            [0, 0, 0],
+            [0, 1, 1],
+            [0, 0, 1]
           ]
         ],
         "surfaces": [
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              1,
-              1
-            ]
+            [0, 0],
+            [1, 0],
+            [1, 1]
           ],
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              1
-            ]
+            [0, 0],
+            [1, 1],
+            [0, 1]
           ]
         ]
       },
@@ -516,88 +251,34 @@
         "type": 0,
         "vertices": [
           [
-            [
-              1,
-              0,
-              0
-            ],
-            [
-              1,
-              1,
-              0
-            ],
-            [
-              1,
-              1,
-              1
-            ]
+            [1, 0, 0],
+            [1, 1, 0],
+            [1, 1, 1]
           ],
           [
-            [
-              1,
-              0,
-              0
-            ],
-            [
-              1,
-              1,
-              1
-            ],
-            [
-              1,
-              0,
-              1
-            ]
+            [1, 0, 0],
+            [1, 1, 1],
+            [1, 0, 1]
           ]
         ],
         "surfaces": [
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              0
-            ],
-            [
-              1,
-              1
-            ]
+            [0, 0],
+            [1, 0],
+            [1, 1]
           ],
           [
-            [
-              0,
-              0
-            ],
-            [
-              1,
-              1
-            ],
-            [
-              0,
-              1
-            ]
+            [0, 0],
+            [1, 1],
+            [0, 1]
           ]
         ]
       }
     },
     "tilesets/netherworld_tactics/tiles.json": {
-      "FLOOR": [
-        "FLAT",
-        "FLOOR",
-        0
-      ],
-      "COBBLE": [
-        "FLAT",
-        "COBBLE",
-        0
-      ],
-      "WATER": [
-        "FLAT_BLOCKED",
-        "WATER",
-        -0.25
-      ],
+      "FLOOR": ["FLAT", "FLOOR", 0],
+      "COBBLE": ["FLAT", "COBBLE", 0],
+      "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
       "WALL": [
         "WALL_T",
         "WALL",
@@ -632,52 +313,24 @@
         "GEO_GOLD",
         2
       ],
-      "GEO_RED": [
-        "FLAT",
-        "GEO_RED",
-        0
-      ],
-      "GEO_BLUE": [
-        "FLAT",
-        "GEO_BLUE",
-        0
-      ],
-      "GEO_GOLD": [
-        "FLAT",
-        "GEO_GOLD",
-        0
-      ],
-      "GEO_GREEN": [
-        "FLAT",
-        "GEO_GREEN",
-        0
-      ]
+      "GEO_RED": ["FLAT", "GEO_RED", 0],
+      "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+      "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+      "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
     },
     "textures/netherworld_tiles.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAAB/lBMVEXc1eSwpaDNquaTpeZgUKAkIjyiceJ6x95wnrny57I8RmRnntNCPFDPq3eIcVw9ToTHuaUvLWJ1ZchcUVxJPYeDaJ2X2OM6PYhBOT6ckH3sxH0SGDBGSXBQVHkmKExUWYZmaJBZZIwyNVhvdZY4O2U8QmmJiK9zeKaRlrRzhaqKeHByZnFQSodlWZJzZ6kdIkSPh46YhHWpl9CViMhvlreHebMcIDxmWm2vlXdyp8mtp89uWailinGGeoipmIrPt4yTl8iRpsl2tdJZdJmMt9G1pY+oprSReMuR1udYeKbLqO3Qtu5DPHCvtc57cniWorqLxtpPR1Zbha1pWVeEabSmidBsmcd2ZFgiHkPFq4WOacqt6PKCbWn357Gak5KNyuTIpnkHDSZ5gpraxJSz9vq1lueyp+bx+fqyh+ekmq7kx5Hp2akbHULt5/eq1+vGmO3Tx+9bYXyU5PHN+ftSa6Wyt+r8+c1zh8qmedZ1d8jT1u/Tx6vu1Jisyea7oXyuxtkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADNr3p3AAAAgHRSTlP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////xUHpOoAAIj4SURBVHja3f0HdxvH8i+KgpSs5Lgd/ve9x+7pnpyHg0TkRALMOckkJVJWzjlLtr/6raoekKCC997nnrPeWhe2GDAgMP3ryl0hx3SOD8Ng6sHVNwufhN80Db5xrjMbv8Hr6NVcN2x8IedapZrP5wP4l6/iIwzbTfqVnsrntya04cMwjn8wjp+cGD4Mx4SHwSU8TJMzU9JPbOLfPDZ+CPgWi+Fm4F+ULQJ+XI7YL1vBlQ1NwO1Kqc9IXJAwPv37nKkLIWIpOPwndJ1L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",
     "maps/battle/map.json": {
       "id": "battle",
       "name": "Crimson Battleground",
       "tileset": "netherworld_tactics",
-      "bounds": [
-        0,
-        0,
-        12,
-        10
-      ],
-      "tileSize": [
-        32,
-        32
-      ],
+      "bounds": [0, 0, 12, 10],
+      "tileSize": [32, 32],
       "mode": "tactics",
       "sprites": [
         {
           "id": "vanguard",
           "type": "vanguard",
-          "pos": [
-            4,
-            7,
-            0
-          ],
+          "pos": [4, 7, 0],
           "facing": "N",
           "team": "player",
           "bindCamera": true
@@ -685,43 +338,27 @@
         {
           "id": "ranger",
           "type": "ranger",
-          "pos": [
-            7,
-            7,
-            0
-          ],
+          "pos": [7, 7, 0],
           "facing": "N",
           "team": "player"
         },
         {
           "id": "scout_1",
           "type": "scout",
-          "pos": [
-            5,
-            2,
-            0
-          ],
+          "pos": [5, 2, 0],
           "facing": "S",
           "team": "enemy"
         },
         {
           "id": "geo_red",
           "type": "crystal",
-          "pos": [
-            3,
-            3,
-            0
-          ],
+          "pos": [3, 3, 0],
           "facing": "S"
         },
         {
           "id": "geo_blue",
           "type": "crystal",
-          "pos": [
-            8,
-            3,
-            0
-          ],
+          "pos": [8, 3, 0],
           "facing": "S"
         }
       ],
@@ -730,16 +367,8 @@
         {
           "id": "crimson_glow",
           "type": "point",
-          "pos": [
-            6,
-            5,
-            4
-          ],
-          "color": [
-            1,
-            0.45,
-            0.55
-          ],
+          "pos": [6, 5, 4],
+          "color": [1, 0.45, 0.55],
           "intensity": 1.3,
           "range": 10,
           "enabled": true
@@ -747,32 +376,16 @@
         {
           "id": "geo_light",
           "type": "point",
-          "pos": [
-            8,
-            3,
-            2
-          ],
-          "color": [
-            0.35,
-            0.65,
-            1
-          ],
+          "pos": [8, 3, 2],
+          "color": [0.35, 0.65, 1],
           "intensity": 1.1,
           "range": 5,
           "enabled": true
         },
         {
           "id": "hd2d_warm_lamp_w",
-          "pos": [
-            3.5,
-            5,
-            2.8
-          ],
-          "color": [
-            1,
-            0.62,
-            0.22
-          ],
+          "pos": [3.5, 5, 2.8],
+          "color": [1, 0.62, 0.22],
           "range": 7.5,
           "intensity": 2.4,
           "flicker": {
@@ -782,65 +395,30 @@
         },
         {
           "id": "hd2d_warm_lamp_e",
-          "pos": [
-            8.5,
-            5,
-            2.8
-          ],
-          "color": [
-            0.65,
-            0.84,
-            1
-          ],
+          "pos": [8.5, 5, 2.8],
+          "color": [0.65, 0.84, 1],
           "range": 7.5,
           "intensity": 1.8
         }
       ],
       "objects": [],
       "atmosphere": {
-        "sunDirection": [
-          -0.28,
-          0.54,
-          0.78
-        ],
-        "sunColor": [
-          0.95,
-          0.88,
-          0.76
-        ],
+        "sunDirection": [-0.28, 0.54, 0.78],
+        "sunColor": [0.95, 0.88, 0.76],
         "sunIntensity": 0.48,
-        "skyAmbient": [
-          0.22,
-          0.28,
-          0.4
-        ],
-        "groundAmbient": [
-          0.11,
-          0.13,
-          0.16
-        ],
-        "fogColor": [
-          0.14,
-          0.18,
-          0.28
-        ],
+        "skyAmbient": [0.22, 0.28, 0.4],
+        "groundAmbient": [0.11, 0.13, 0.16],
+        "fogColor": [0.14, 0.18, 0.28],
         "fogDensity": 0.007,
         "fogNear": 42,
         "fogFar": 115,
         "fogHeightFalloff": 0.2,
-        "rimLightColor": [
-          0.76,
-          0.84,
-          1
-        ],
+        "rimLightColor": [0.76, 0.84, 1],
         "rimLightStrength": 0.36,
         "bounceStrength": 0.15,
         "wetness": 0.24,
         "windStrength": 0.24,
-        "windDirection": [
-          1,
-          0.35
-        ],
+        "windDirection": [1, 0.35],
         "shadows": {
           "enabled": true,
           "softness": 0.55,
@@ -879,22 +457,14 @@
       "emitters": [
         {
           "id": "hd2d_fireflies",
-          "pos": [
-            6,
-            5,
-            1.6
-          ],
+          "pos": [6, 5, 1.6],
           "preset": "fireflies",
           "rate": 4,
           "relativeToZone": false
         },
         {
           "id": "hd2d_mist",
-          "pos": [
-            1.5,
-            8.5,
-            0.25
-          ],
+          "pos": [1.5, 8.5, 0.25],
           "preset": "mist",
           "rate": 9,
           "size": 1.6,
@@ -904,21 +474,10 @@
       "decals": [
         {
           "id": "hd2d_puddle",
-          "pos": [
-            6,
-            6,
-            0.01
-          ],
+          "pos": [6, 6, 0.01],
           "shape": "puddle",
-          "size": [
-            1.8,
-            1.3
-          ],
-          "color": [
-            0.92,
-            0.72,
-            0.34
-          ],
+          "size": [1.8, 1.3],
+          "color": [0.92, 0.72, 0.34],
           "opacity": 0.24,
           "wetness": 0.94
         }
@@ -1069,1397 +628,525 @@
     "sprites/vanguard.json": {
       "type": "avatar",
       "src": "vanguard.png",
-      "sheetSize": [
-        384,
-        1024
-      ],
-      "tileSize": [
-        96,
-        128
-      ],
+      "sheetSize": [384, 1024],
+      "tileSize": [96, 128],
       "state": "idle",
       "billboard": true,
       "castShadow": true,
       "receiveShadow": true,
-      "anchor": [
-        0.5,
-        0.92
-      ],
-      "hotspotOffset": [
-        0.5,
-        0.5,
-        0
-      ],
+      "anchor": [0.5, 0.92],
+      "hotspotOffset": [0.5, 0.5, 0],
       "drawOffset": {
-        "S": [
-          0,
-          0,
-          0
-        ],
-        "W": [
-          0,
-          0,
-          0
-        ],
-        "E": [
-          0,
-          0,
-          0
-        ],
-        "N": [
-          0,
-          0,
-          0
-        ]
+        "S": [0, 0, 0],
+        "W": [0, 0, 0],
+        "E": [0, 0, 0],
+        "N": [0, 0, 0]
       },
       "bindCamera": true,
       "enableSpeech": true,
       "frames": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            96,
-            0
-          ],
-          [
-            192,
-            0
-          ],
-          [
-            288,
-            0
-          ]
+          [0, 0],
+          [96, 0],
+          [192, 0],
+          [288, 0]
         ],
         "SW": [
-          [
-            0,
-            128
-          ],
-          [
-            96,
-            128
-          ],
-          [
-            192,
-            128
-          ],
-          [
-            288,
-            128
-          ]
+          [0, 128],
+          [96, 128],
+          [192, 128],
+          [288, 128]
         ],
         "W": [
-          [
-            0,
-            256
-          ],
-          [
-            96,
-            256
-          ],
-          [
-            192,
-            256
-          ],
-          [
-            288,
-            256
-          ]
+          [0, 256],
+          [96, 256],
+          [192, 256],
+          [288, 256]
         ],
         "NW": [
-          [
-            0,
-            384
-          ],
-          [
-            96,
-            384
-          ],
-          [
-            192,
-            384
-          ],
-          [
-            288,
-            384
-          ]
+          [0, 384],
+          [96, 384],
+          [192, 384],
+          [288, 384]
         ],
         "N": [
-          [
-            0,
-            512
-          ],
-          [
-            96,
-            512
-          ],
-          [
-            192,
-            512
-          ],
-          [
-            288,
-            512
-          ]
+          [0, 512],
+          [96, 512],
+          [192, 512],
+          [288, 512]
         ],
         "NE": [
-          [
-            0,
-            640
-          ],
-          [
-            96,
-            640
-          ],
-          [
-            192,
-            640
-          ],
-          [
-            288,
-            640
-          ]
+          [0, 640],
+          [96, 640],
+          [192, 640],
+          [288, 640]
         ],
         "E": [
-          [
-            0,
-            768
-          ],
-          [
-            96,
-            768
-          ],
-          [
-            192,
-            768
-          ],
-          [
-            288,
-            768
-          ]
+          [0, 768],
+          [96, 768],
+          [192, 768],
+          [288, 768]
         ],
         "SE": [
-          [
-            0,
-            896
-          ],
-          [
-            96,
-            896
-          ],
-          [
-            192,
-            896
-          ],
-          [
-            288,
-            896
-          ]
+          [0, 896],
+          [96, 896],
+          [192, 896],
+          [288, 896]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [
-            0,
-            2
-          ],
+          "frames": [0, 2],
           "speed": 2.5,
           "loop": true
         },
         "walk": {
-          "frames": [
-            0,
-            1,
-            2,
-            3
-          ],
+          "frames": [0, 1, 2, 3],
           "speed": 6,
           "loop": true
         },
         "interact": {
-          "frames": [
-            2,
-            0
-          ],
+          "frames": [2, 0],
           "speed": 6,
           "loop": false
         }
       },
-      "worldSize": [
-        1.15,
-        1.5
-      ],
+      "worldSize": [1.15, 1.5],
       "defaultAnimation": "idle",
       "directions": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            96,
-            0
-          ],
-          [
-            192,
-            0
-          ],
-          [
-            288,
-            0
-          ]
+          [0, 0],
+          [96, 0],
+          [192, 0],
+          [288, 0]
         ],
         "SW": [
-          [
-            0,
-            128
-          ],
-          [
-            96,
-            128
-          ],
-          [
-            192,
-            128
-          ],
-          [
-            288,
-            128
-          ]
+          [0, 128],
+          [96, 128],
+          [192, 128],
+          [288, 128]
         ],
         "W": [
-          [
-            0,
-            256
-          ],
-          [
-            96,
-            256
-          ],
-          [
-            192,
-            256
-          ],
-          [
-            288,
-            256
-          ]
+          [0, 256],
+          [96, 256],
+          [192, 256],
+          [288, 256]
         ],
         "NW": [
-          [
-            0,
-            384
-          ],
-          [
-            96,
-            384
-          ],
-          [
-            192,
-            384
-          ],
-          [
-            288,
-            384
-          ]
+          [0, 384],
+          [96, 384],
+          [192, 384],
+          [288, 384]
         ],
         "N": [
-          [
-            0,
-            512
-          ],
-          [
-            96,
-            512
-          ],
-          [
-            192,
-            512
-          ],
-          [
-            288,
-            512
-          ]
+          [0, 512],
+          [96, 512],
+          [192, 512],
+          [288, 512]
         ],
         "NE": [
-          [
-            0,
-            640
-          ],
-          [
-            96,
-            640
-          ],
-          [
-            192,
-            640
-          ],
-          [
-            288,
-            640
-          ]
+          [0, 640],
+          [96, 640],
+          [192, 640],
+          [288, 640]
         ],
         "E": [
-          [
-            0,
-            768
-          ],
-          [
-            96,
-            768
-          ],
-          [
-            192,
-            768
-          ],
-          [
-            288,
-            768
-          ]
+          [0, 768],
+          [96, 768],
+          [192, 768],
+          [288, 768]
         ],
         "SE": [
-          [
-            0,
-            896
-          ],
-          [
-            96,
-            896
-          ],
-          [
-            192,
-            896
-          ],
-          [
-            288,
-            896
-          ]
+          [0, 896],
+          [96, 896],
+          [192, 896],
+          [288, 896]
         ]
       },
       "mirrorDiagonals": false,
       "rigProfile": {
         "id": "hd2d_96x128_8dir",
-        "cellSize": [
-          96,
-          128
-        ],
+        "cellSize": [96, 128],
         "directions": 8,
         "framesPerClip": 4,
-        "anchor": [
-          0.5,
-          0.92
-        ]
+        "anchor": [0.5, 0.92]
       }
     },
     "sprites/ranger.json": {
       "type": "npc",
       "src": "ranger.png",
-      "sheetSize": [
-        384,
-        1024
-      ],
-      "tileSize": [
-        96,
-        128
-      ],
+      "sheetSize": [384, 1024],
+      "tileSize": [96, 128],
       "state": "idle",
       "billboard": true,
       "castShadow": true,
       "receiveShadow": true,
-      "anchor": [
-        0.5,
-        0.92
-      ],
-      "hotspotOffset": [
-        0.5,
-        0.5,
-        0
-      ],
+      "anchor": [0.5, 0.92],
+      "hotspotOffset": [0.5, 0.5, 0],
       "drawOffset": {
-        "S": [
-          0,
-          0,
-          0
-        ],
-        "W": [
-          0,
-          0,
-          0
-        ],
-        "E": [
-          0,
-          0,
-          0
-        ],
-        "N": [
-          0,
-          0,
-          0
-        ]
+        "S": [0, 0, 0],
+        "W": [0, 0, 0],
+        "E": [0, 0, 0],
+        "N": [0, 0, 0]
       },
       "bindCamera": false,
       "enableSpeech": true,
       "frames": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            96,
-            0
-          ],
-          [
-            192,
-            0
-          ],
-          [
-            288,
-            0
-          ]
+          [0, 0],
+          [96, 0],
+          [192, 0],
+          [288, 0]
         ],
         "SW": [
-          [
-            0,
-            128
-          ],
-          [
-            96,
-            128
-          ],
-          [
-            192,
-            128
-          ],
-          [
-            288,
-            128
-          ]
+          [0, 128],
+          [96, 128],
+          [192, 128],
+          [288, 128]
         ],
         "W": [
-          [
-            0,
-            256
-          ],
-          [
-            96,
-            256
-          ],
-          [
-            192,
-            256
-          ],
-          [
-            288,
-            256
-          ]
+          [0, 256],
+          [96, 256],
+          [192, 256],
+          [288, 256]
         ],
         "NW": [
-          [
-            0,
-            384
-          ],
-          [
-            96,
-            384
-          ],
-          [
-            192,
-            384
-          ],
-          [
-            288,
-            384
-          ]
+          [0, 384],
+          [96, 384],
+          [192, 384],
+          [288, 384]
         ],
         "N": [
-          [
-            0,
-            512
-          ],
-          [
-            96,
-            512
-          ],
-          [
-            192,
-            512
-          ],
-          [
-            288,
-            512
-          ]
+          [0, 512],
+          [96, 512],
+          [192, 512],
+          [288, 512]
         ],
         "NE": [
-          [
-            0,
-            640
-          ],
-          [
-            96,
-            640
-          ],
-          [
-            192,
-            640
-          ],
-          [
-            288,
-            640
-          ]
+          [0, 640],
+          [96, 640],
+          [192, 640],
+          [288, 640]
         ],
         "E": [
-          [
-            0,
-            768
-          ],
-          [
-            96,
-            768
-          ],
-          [
-            192,
-            768
-          ],
-          [
-            288,
-            768
-          ]
+          [0, 768],
+          [96, 768],
+          [192, 768],
+          [288, 768]
         ],
         "SE": [
-          [
-            0,
-            896
-          ],
-          [
-            96,
-            896
-          ],
-          [
-            192,
-            896
-          ],
-          [
-            288,
-            896
-          ]
+          [0, 896],
+          [96, 896],
+          [192, 896],
+          [288, 896]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [
-            0,
-            2
-          ],
+          "frames": [0, 2],
           "speed": 2.5,
           "loop": true
         },
         "walk": {
-          "frames": [
-            0,
-            1,
-            2,
-            3
-          ],
+          "frames": [0, 1, 2, 3],
           "speed": 6,
           "loop": true
         },
         "interact": {
-          "frames": [
-            2,
-            0
-          ],
+          "frames": [2, 0],
           "speed": 6,
           "loop": false
         }
       },
-      "worldSize": [
-        1.15,
-        1.5
-      ],
+      "worldSize": [1.15, 1.5],
       "defaultAnimation": "idle",
       "directions": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            96,
-            0
-          ],
-          [
-            192,
-            0
-          ],
-          [
-            288,
-            0
-          ]
+          [0, 0],
+          [96, 0],
+          [192, 0],
+          [288, 0]
         ],
         "SW": [
-          [
-            0,
-            128
-          ],
-          [
-            96,
-            128
-          ],
-          [
-            192,
-            128
-          ],
-          [
-            288,
-            128
-          ]
+          [0, 128],
+          [96, 128],
+          [192, 128],
+          [288, 128]
         ],
         "W": [
-          [
-            0,
-            256
-          ],
-          [
-            96,
-            256
-          ],
-          [
-            192,
-            256
-          ],
-          [
-            288,
-            256
-          ]
+          [0, 256],
+          [96, 256],
+          [192, 256],
+          [288, 256]
         ],
         "NW": [
-          [
-            0,
-            384
-          ],
-          [
-            96,
-            384
-          ],
-          [
-            192,
-            384
-          ],
-          [
-            288,
-            384
-          ]
+          [0, 384],
+          [96, 384],
+          [192, 384],
+          [288, 384]
         ],
         "N": [
-          [
-            0,
-            512
-          ],
-          [
-            96,
-            512
-          ],
-          [
-            192,
-            512
-          ],
-          [
-            288,
-            512
-          ]
+          [0, 512],
+          [96, 512],
+          [192, 512],
+          [288, 512]
         ],
         "NE": [
-          [
-            0,
-            640
-          ],
-          [
-            96,
-            640
-          ],
-          [
-            192,
-            640
-          ],
-          [
-            288,
-            640
-          ]
+          [0, 640],
+          [96, 640],
+          [192, 640],
+          [288, 640]
         ],
         "E": [
-          [
-            0,
-            768
-          ],
-          [
-            96,
-            768
-          ],
-          [
-            192,
-            768
-          ],
-          [
-            288,
-            768
-          ]
+          [0, 768],
+          [96, 768],
+          [192, 768],
+          [288, 768]
         ],
         "SE": [
-          [
-            0,
-            896
-          ],
-          [
-            96,
-            896
-          ],
-          [
-            192,
-            896
-          ],
-          [
-            288,
-            896
-          ]
+          [0, 896],
+          [96, 896],
+          [192, 896],
+          [288, 896]
         ]
       },
       "mirrorDiagonals": false,
       "rigProfile": {
         "id": "hd2d_96x128_8dir",
-        "cellSize": [
-          96,
-          128
-        ],
+        "cellSize": [96, 128],
         "directions": 8,
         "framesPerClip": 4,
-        "anchor": [
-          0.5,
-          0.92
-        ]
+        "anchor": [0.5, 0.92]
       }
     },
     "sprites/scout.json": {
       "type": "npc",
       "src": "scout.png",
-      "sheetSize": [
-        384,
-        1024
-      ],
-      "tileSize": [
-        96,
-        128
-      ],
+      "sheetSize": [384, 1024],
+      "tileSize": [96, 128],
       "state": "idle",
       "billboard": true,
       "castShadow": true,
       "receiveShadow": true,
-      "anchor": [
-        0.5,
-        0.92
-      ],
-      "hotspotOffset": [
-        0.5,
-        0.5,
-        0
-      ],
+      "anchor": [0.5, 0.92],
+      "hotspotOffset": [0.5, 0.5, 0],
       "drawOffset": {
-        "S": [
-          0,
-          0,
-          0
-        ],
-        "W": [
-          0,
-          0,
-          0
-        ],
-        "E": [
-          0,
-          0,
-          0
-        ],
-        "N": [
-          0,
-          0,
-          0
-        ]
+        "S": [0, 0, 0],
+        "W": [0, 0, 0],
+        "E": [0, 0, 0],
+        "N": [0, 0, 0]
       },
       "bindCamera": false,
       "enableSpeech": true,
       "frames": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            96,
-            0
-          ],
-          [
-            192,
-            0
-          ],
-          [
-            288,
-            0
-          ]
+          [0, 0],
+          [96, 0],
+          [192, 0],
+          [288, 0]
         ],
         "SW": [
-          [
-            0,
-            128
-          ],
-          [
-            96,
-            128
-          ],
-          [
-            192,
-            128
-          ],
-          [
-            288,
-            128
-          ]
+          [0, 128],
+          [96, 128],
+          [192, 128],
+          [288, 128]
         ],
         "W": [
-          [
-            0,
-            256
-          ],
-          [
-            96,
-            256
-          ],
-          [
-            192,
-            256
-          ],
-          [
-            288,
-            256
-          ]
+          [0, 256],
+          [96, 256],
+          [192, 256],
+          [288, 256]
         ],
         "NW": [
-          [
-            0,
-            384
-          ],
-          [
-            96,
-            384
-          ],
-          [
-            192,
-            384
-          ],
-          [
-            288,
-            384
-          ]
+          [0, 384],
+          [96, 384],
+          [192, 384],
+          [288, 384]
         ],
         "N": [
-          [
-            0,
-            512
-          ],
-          [
-            96,
-            512
-          ],
-          [
-            192,
-            512
-          ],
-          [
-            288,
-            512
-          ]
+          [0, 512],
+          [96, 512],
+          [192, 512],
+          [288, 512]
         ],
         "NE": [
-          [
-            0,
-            640
-          ],
-          [
-            96,
-            640
-          ],
-          [
-            192,
-            640
-          ],
-          [
-            288,
-            640
-          ]
+          [0, 640],
+          [96, 640],
+          [192, 640],
+          [288, 640]
         ],
         "E": [
-          [
-            0,
-            768
-          ],
-          [
-            96,
-            768
-          ],
-          [
-            192,
-            768
-          ],
-          [
-            288,
-            768
-          ]
+          [0, 768],
+          [96, 768],
+          [192, 768],
+          [288, 768]
         ],
         "SE": [
-          [
-            0,
-            896
-          ],
-          [
-            96,
-            896
-          ],
-          [
-            192,
-            896
-          ],
-          [
-            288,
-            896
-          ]
+          [0, 896],
+          [96, 896],
+          [192, 896],
+          [288, 896]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [
-            0,
-            2
-          ],
+          "frames": [0, 2],
           "speed": 2.5,
           "loop": true
         },
         "walk": {
-          "frames": [
-            0,
-            1,
-            2,
-            3
-          ],
+          "frames": [0, 1, 2, 3],
           "speed": 6,
           "loop": true
         },
         "interact": {
-          "frames": [
-            2,
-            0
-          ],
+          "frames": [2, 0],
           "speed": 6,
           "loop": false
         }
       },
-      "worldSize": [
-        1.15,
-        1.5
-      ],
+      "worldSize": [1.15, 1.5],
       "defaultAnimation": "idle",
       "directions": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            96,
-            0
-          ],
-          [
-            192,
-            0
-          ],
-          [
-            288,
-            0
-          ]
+          [0, 0],
+          [96, 0],
+          [192, 0],
+          [288, 0]
         ],
         "SW": [
-          [
-            0,
-            128
-          ],
-          [
-            96,
-            128
-          ],
-          [
-            192,
-            128
-          ],
-          [
-            288,
-            128
-          ]
+          [0, 128],
+          [96, 128],
+          [192, 128],
+          [288, 128]
         ],
         "W": [
-          [
-            0,
-            256
-          ],
-          [
-            96,
-            256
-          ],
-          [
-            192,
-            256
-          ],
-          [
-            288,
-            256
-          ]
+          [0, 256],
+          [96, 256],
+          [192, 256],
+          [288, 256]
         ],
         "NW": [
-          [
-            0,
-            384
-          ],
-          [
-            96,
-            384
-          ],
-          [
-            192,
-            384
-          ],
-          [
-            288,
-            384
-          ]
+          [0, 384],
+          [96, 384],
+          [192, 384],
+          [288, 384]
         ],
         "N": [
-          [
-            0,
-            512
-          ],
-          [
-            96,
-            512
-          ],
-          [
-            192,
-            512
-          ],
-          [
-            288,
-            512
-          ]
+          [0, 512],
+          [96, 512],
+          [192, 512],
+          [288, 512]
         ],
         "NE": [
-          [
-            0,
-            640
-          ],
-          [
-            96,
-            640
-          ],
-          [
-            192,
-            640
-          ],
-          [
-            288,
-            640
-          ]
+          [0, 640],
+          [96, 640],
+          [192, 640],
+          [288, 640]
         ],
         "E": [
-          [
-            0,
-            768
-          ],
-          [
-            96,
-            768
-          ],
-          [
-            192,
-            768
-          ],
-          [
-            288,
-            768
-          ]
+          [0, 768],
+          [96, 768],
+          [192, 768],
+          [288, 768]
         ],
         "SE": [
-          [
-            0,
-            896
-          ],
-          [
-            96,
-            896
-          ],
-          [
-            192,
-            896
-          ],
-          [
-            288,
-            896
-          ]
+          [0, 896],
+          [96, 896],
+          [192, 896],
+          [288, 896]
         ]
       },
       "mirrorDiagonals": false,
       "rigProfile": {
         "id": "hd2d_96x128_8dir",
-        "cellSize": [
-          96,
-          128
-        ],
+        "cellSize": [96, 128],
         "directions": 8,
         "framesPerClip": 4,
-        "anchor": [
-          0.5,
-          0.92
-        ]
+        "anchor": [0.5, 0.92]
       }
     },
     "sprites/crystal.json": {
       "type": "object",
       "src": "crystal.png",
-      "sheetSize": [
-        128,
-        192
-      ],
-      "tileSize": [
-        32,
-        48
-      ],
+      "sheetSize": [128, 192],
+      "tileSize": [32, 48],
       "state": "idle",
       "billboard": true,
       "castShadow": true,
       "receiveShadow": true,
-      "anchor": [
-        0.5,
-        0.92
-      ],
-      "hotspotOffset": [
-        0.5,
-        0.5,
-        0
-      ],
+      "anchor": [0.5, 0.92],
+      "hotspotOffset": [0.5, 0.5, 0],
       "drawOffset": {
-        "S": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "W": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "E": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "N": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "SE": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "SW": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "NE": [
-          -0.25,
-          -0.15,
-          0
-        ],
-        "NW": [
-          -0.25,
-          -0.15,
-          0
-        ]
+        "S": [-0.25, -0.15, 0],
+        "W": [-0.25, -0.15, 0],
+        "E": [-0.25, -0.15, 0],
+        "N": [-0.25, -0.15, 0],
+        "SE": [-0.25, -0.15, 0],
+        "SW": [-0.25, -0.15, 0],
+        "NE": [-0.25, -0.15, 0],
+        "NW": [-0.25, -0.15, 0]
       },
       "bindCamera": false,
       "enableSpeech": false,
       "frames": {
         "S": [
-          [
-            0,
-            0
-          ],
-          [
-            32,
-            0
-          ],
-          [
-            64,
-            0
-          ],
-          [
-            96,
-            0
-          ]
+          [0, 0],
+          [32, 0],
+          [64, 0],
+          [96, 0]
         ],
         "W": [
-          [
-            0,
-            48
-          ],
-          [
-            32,
-            48
-          ],
-          [
-            64,
-            48
-          ],
-          [
-            96,
-            48
-          ]
+          [0, 48],
+          [32, 48],
+          [64, 48],
+          [96, 48]
         ],
         "E": [
-          [
-            0,
-            96
-          ],
-          [
-            32,
-            96
-          ],
-          [
-            64,
-            96
-          ],
-          [
-            96,
-            96
-          ]
+          [0, 96],
+          [32, 96],
+          [64, 96],
+          [96, 96]
         ],
         "N": [
-          [
-            0,
-            144
-          ],
-          [
-            32,
-            144
-          ],
-          [
-            64,
-            144
-          ],
-          [
-            96,
-            144
-          ]
+          [0, 144],
+          [32, 144],
+          [64, 144],
+          [96, 144]
         ],
         "SE": [
-          [
-            0,
-            0
-          ],
-          [
-            32,
-            0
-          ],
-          [
-            64,
-            0
-          ],
-          [
-            96,
-            0
-          ]
+          [0, 0],
+          [32, 0],
+          [64, 0],
+          [96, 0]
         ],
         "SW": [
-          [
-            0,
-            0
-          ],
-          [
-            32,
-            0
-          ],
-          [
-            64,
-            0
-          ],
-          [
-            96,
-            0
-          ]
+          [0, 0],
+          [32, 0],
+          [64, 0],
+          [96, 0]
         ],
         "NE": [
-          [
-            0,
-            144
-          ],
-          [
-            32,
-            144
-          ],
-          [
-            64,
-            144
-          ],
-          [
-            96,
-            144
-          ]
+          [0, 144],
+          [32, 144],
+          [64, 144],
+          [96, 144]
         ],
         "NW": [
-          [
-            0,
-            144
-          ],
-          [
-            32,
-            144
-          ],
-          [
-            64,
-            144
-          ],
-          [
-            96,
-            144
-          ]
+          [0, 144],
+          [32, 144],
+          [64, 144],
+          [96, 144]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [
-            0,
-            2
-          ],
+          "frames": [0, 2],
           "speed": 2.5,
           "loop": true
         },
         "walk": {
-          "frames": [
-            0,
-            1,
-            2,
-            3
-          ],
+          "frames": [0, 1, 2, 3],
           "speed": 7,
           "loop": true
         }
@@ -2473,28 +1160,11 @@
       "name": "tactics",
       "camera": "isometric",
       "controls": {
-        "move_up": [
-          "w",
-          "ArrowUp"
-        ],
-        "move_down": [
-          "s",
-          "ArrowDown"
-        ],
-        "move_left": [
-          "a",
-          "ArrowLeft"
-        ],
-        "move_right": [
-          "d",
-          "ArrowRight"
-        ],
-        "interact": [
-          "k",
-          "e",
-          "Enter",
-          " "
-        ]
+        "move_up": ["w", "ArrowUp"],
+        "move_down": ["s", "ArrowDown"],
+        "move_left": ["a", "ArrowLeft"],
+        "move_right": ["d", "ArrowRight"],
+        "interact": ["k", "e", "Enter", " "]
       }
     },
     "modes/tactics/setup.pxs": "-- Tactics mode setup (aligned with maps/battle/map.json coordinates)\nTacticsState = {\n  cursorX = 4,\n  cursorY = 7,\n  turnIndex = 1,\n  selectedUnit = 1,\n  phase = 'select',\n  cooldown = 0,\n  units = {\n    { id = 'vanguard', name = 'Vanguard', gridX = 4, gridY = 7, ap = 3, team = 'player' },\n    { id = 'ranger', name = 'Ranger', gridX = 7, gridY = 7, ap = 3, team = 'player' },\n    { id = 'scout_1', name = 'Scout', gridX = 5, gridY = 2, ap = 3, team = 'enemy' },\n  },\n}\n\npixos.register_mode('tactics', {\n  picker = true,\n  setup = function()\n    pixos.camera_hd2d_preset()\n    pixos.bind_camera('vanguard')\n    pixos.set_flag('turn', 1)\n    return TacticsState\n  end,\n  teardown = function() end,\n})\n",
@@ -2515,11 +1185,7 @@
     "Combine RPG database stats with tactical battle modes"
   ],
   "genre": "Tactical Strategy RPG",
-  "teaches": [
-    "Turn Order & Grid Highlighting",
-    "Geo Panels",
-    "Battle & Explore Modes"
-  ],
+  "teaches": ["Turn Order & Grid Highlighting", "Geo Panels", "Battle & Explore Modes"],
   "category": "advanced",
   "formatMode": "game"
 }

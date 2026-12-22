@@ -8,31 +8,12 @@
   "genre": "Animated Podcast",
   "description": "Flagship 2.5HD animated podcast studio with two hosts, a guest, and a studio cat on a warm amber/cyan broadcast set. Features painterly 8-dir hosts, 160x160 portraits, reactive speaker camera cuts, live @subtitle captions, and soundwave_pulse.pxfx.",
   "author": "PixoSpritz",
-  "tags": [
-    "Podcast",
-    "Audio Drama",
-    "Subtitles",
-    "2.5HD",
-    "9:16 Ready"
-  ],
-  "initialZones": [
-    "broadcast_studio"
-  ],
-  "maps": [
-    "broadcast_studio"
-  ],
-  "modes": [
-    "podcast"
-  ],
-  "tilesets": [
-    "emberfall"
-  ],
-  "sprites": [
-    "host_maya",
-    "host_devon",
-    "guest_kairo",
-    "studio_cat"
-  ],
+  "tags": ["Podcast", "Audio Drama", "Subtitles", "2.5HD", "9:16 Ready"],
+  "initialZones": ["broadcast_studio"],
+  "maps": ["broadcast_studio"],
+  "modes": ["podcast"],
+  "tilesets": ["emberfall"],
+  "sprites": ["host_maya", "host_devon", "guest_kairo", "studio_cat"],
   "models": [
     "models/desk.obj",
     "models/chairDesk.obj",
@@ -57,19 +38,13 @@
     "models/Textures/diorama_foliage.png",
     "models/Textures/diorama_props.png"
   ],
-  "audio": [
-    "audio/music/lofi_bed.ogg",
-    "audio/sfx/ident.ogg",
-    "audio/sfx/cue.ogg"
-  ],
+  "audio": ["audio/music/lofi_bed.ogg", "audio/sfx/ident.ogg", "audio/sfx/cue.ogg"],
   "cutscenes": [
     "cutscenes/ep_01_intro.pxc",
     "cutscenes/ep_02_deepdive.pxc",
     "cutscenes/ep_03_qa.pxc"
   ],
-  "vfx": [
-    "vfx/soundwave_pulse.pxfx"
-  ],
+  "vfx": ["vfx/soundwave_pulse.pxfx"],
   "triggers": [
     "triggers/sprite/host_devon_talk.pxs",
     "triggers/sprite/guest_kairo_talk.pxs",

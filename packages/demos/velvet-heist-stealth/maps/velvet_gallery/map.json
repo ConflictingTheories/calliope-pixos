@@ -3,12 +3,7 @@
   "name": "Velvet Heist — Grand Sapphire Gallery",
   "mode": "stealth",
   "tileset": "emberfall",
-  "bounds": [
-    0,
-    0,
-    16,
-    12
-  ],
+  "bounds": [0, 0, 16, 12],
   "voidZ": -0.6,
   "skyboxTexture": "textures/skybox.png",
   "audioSrc": "audio/music/heist.ogg",
@@ -18,36 +13,13 @@
     "fogHeightFalloff": 0.2,
     "bounceStrength": 0.11,
     "windStrength": 0.22,
-    "windDirection": [
-      1,
-      0.35
-    ],
-    "sunDirection": [
-      -0.2,
-      0.4,
-      0.85
-    ],
-    "sunColor": [
-      0.46,
-      0.54,
-      0.92
-    ],
+    "windDirection": [1, 0.35],
+    "sunDirection": [-0.2, 0.4, 0.85],
+    "sunColor": [0.46, 0.54, 0.92],
     "sunIntensity": 0.22,
-    "skyAmbient": [
-      0.12,
-      0.1,
-      0.22
-    ],
-    "groundAmbient": [
-      0.06,
-      0.05,
-      0.1
-    ],
-    "fogColor": [
-      0.08,
-      0.06,
-      0.14
-    ],
+    "skyAmbient": [0.12, 0.1, 0.22],
+    "groundAmbient": [0.06, 0.05, 0.1],
+    "fogColor": [0.08, 0.06, 0.14],
     "fogDensity": 0.012,
     "shadows": {
       "enabled": true,
@@ -86,41 +58,19 @@
   "decals": [
     {
       "id": "velvet_gallery_puddle_c",
-      "pos": [
-        6.8,
-        7,
-        0.01
-      ],
+      "pos": [6.8, 7, 0.01],
       "shape": "puddle",
-      "size": [
-        2.1,
-        1.4
-      ],
-      "color": [
-        0.95,
-        0.72,
-        0.28
-      ],
+      "size": [2.1, 1.4],
+      "color": [0.95, 0.72, 0.28],
       "opacity": 0.3,
       "wetness": 0.96
     },
     {
       "id": "velvet_gallery_puddle_e",
-      "pos": [
-        10.4,
-        4.8,
-        0.01
-      ],
+      "pos": [10.4, 4.8, 0.01],
       "shape": "puddle",
-      "size": [
-        1.7,
-        1.2
-      ],
-      "color": [
-        0.42,
-        0.52,
-        0.72
-      ],
+      "size": [1.7, 1.2],
+      "color": [0.42, 0.52, 0.72],
       "opacity": 0.26,
       "wetness": 0.92
     }
@@ -129,22 +79,14 @@
     {
       "id": "phantom",
       "type": "phantom",
-      "pos": [
-        2,
-        6,
-        0
-      ],
+      "pos": [2, 6, 0],
       "bindCamera": true,
       "facing": "E"
     },
     {
       "id": "guard_a",
       "type": "guard_a",
-      "pos": [
-        6.5,
-        2.5,
-        0
-      ],
+      "pos": [6.5, 2.5, 0],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/guard_a_talk"
@@ -153,11 +95,7 @@
     {
       "id": "guard_b",
       "type": "guard_b",
-      "pos": [
-        11,
-        8.5,
-        0
-      ],
+      "pos": [11, 8.5, 0],
       "facing": "N",
       "scripts": {
         "onInteract": "sprite/guard_b_talk"
@@ -166,11 +104,7 @@
     {
       "id": "sapphire",
       "type": "sapphire",
-      "pos": [
-        13,
-        6,
-        0
-      ],
+      "pos": [13, 6, 0],
       "scripts": {
         "onInteract": "sprite/sapphire_talk"
       }
@@ -180,46 +114,22 @@
   "lights": [
     {
       "id": "vault_spot",
-      "pos": [
-        13,
-        6,
-        3.2
-      ],
-      "color": [
-        0.22,
-        0.84,
-        1
-      ],
+      "pos": [13, 6, 3.2],
+      "color": [0.22, 0.84, 1],
       "range": 9,
       "intensity": 1.5
     },
     {
       "id": "gallery_warm",
-      "pos": [
-        7.5,
-        6,
-        4
-      ],
-      "color": [
-        0.78,
-        0.56,
-        1
-      ],
+      "pos": [7.5, 6, 4],
+      "color": [0.78, 0.56, 1],
       "range": 12,
       "intensity": 0.9
     },
     {
       "id": "velvet_gallery_warm_fill",
-      "pos": [
-        8,
-        6,
-        3.8
-      ],
-      "color": [
-        1,
-        0.76,
-        0.44
-      ],
+      "pos": [8, 6, 3.8],
+      "color": [1, 0.76, 0.44],
       "range": 12,
       "intensity": 0.78,
       "flicker": {
@@ -232,26 +142,14 @@
     {
       "id": "velvet_gallery_ambient_motes",
       "preset": "embers",
-      "pos": [
-        8,
-        6,
-        1.4
-      ],
-      "area": [
-        10.4,
-        7.800000000000001,
-        2.4
-      ],
+      "pos": [8, 6, 1.4],
+      "area": [10.4, 7.800000000000001, 2.4],
       "rate": 4.2
     },
     {
       "id": "velvet_gallery_edge_mist",
       "preset": "mist",
-      "pos": [
-        3.2,
-        9.600000000000001,
-        0.4
-      ],
+      "pos": [3.2, 9.600000000000001, 0.4],
       "rate": 9,
       "size": 1.5
     }
@@ -260,91 +158,55 @@
     {
       "id": "pedestal",
       "type": "desk",
-      "pos": [
-        13,
-        6,
-        0
-      ],
+      "pos": [13, 6, 0],
       "scale": 0.9
     },
     {
       "id": "gallery_arch",
       "type": "diorama-stone-arch",
-      "pos": [
-        11.8,
-        6,
-        0
-      ],
+      "pos": [11.8, 6, 0],
       "scale": 1.15
     },
     {
       "id": "col_nw",
       "type": "column-large",
-      "pos": [
-        4.5,
-        2.5,
-        0
-      ],
+      "pos": [4.5, 2.5, 0],
       "scale": 1.1
     },
     {
       "id": "col_sw",
       "type": "column-large",
-      "pos": [
-        4.5,
-        9.2,
-        0
-      ],
+      "pos": [4.5, 9.2, 0],
       "scale": 1.1
     },
     {
       "id": "col_ne",
       "type": "column-large",
-      "pos": [
-        9,
-        2.5,
-        0
-      ],
+      "pos": [9, 2.5, 0],
       "scale": 1.1
     },
     {
       "id": "col_se",
       "type": "column-large",
-      "pos": [
-        9,
-        9.2,
-        0
-      ],
+      "pos": [9, 9.2, 0],
       "scale": 1.1
     },
     {
       "id": "case_n",
       "type": "bookcaseClosed",
-      "pos": [
-        7,
-        1.5,
-        0
-      ],
+      "pos": [7, 1.5, 0],
       "scale": 1.1
     },
     {
       "id": "bench_mid",
       "type": "diorama-bench",
-      "pos": [
-        7.5,
-        9.5,
-        0
-      ],
+      "pos": [7.5, 9.5, 0],
       "scale": 1
     },
     {
       "id": "lamp_w",
       "type": "detail-light-single",
-      "pos": [
-        3,
-        4.5,
-        0
-      ],
+      "pos": [3, 4.5, 0],
       "scale": 1
     }
   ]

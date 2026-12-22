@@ -8,32 +8,12 @@
   "genre": "Survival Horror",
   "description": "Flagship claustrophobic 2.5HD survival horror inside an abandoned hospital wing. Features heavy volumetric darkness fog, a dynamic facing flashlight cone with battery management, sanity drain, a haunted Thornstalker Apparition, and 3 Fuse Cells to power the exit.",
   "author": "PixoSpritz",
-  "tags": [
-    "Horror",
-    "Survival",
-    "Flashlight",
-    "Sanity",
-    "Fog"
-  ],
-  "initialZones": [
-    "ward_corridor"
-  ],
-  "maps": [
-    "ward_corridor"
-  ],
-  "modes": [
-    "survival_horror"
-  ],
-  "tilesets": [
-    "emberfall"
-  ],
-  "sprites": [
-    "survivor",
-    "apparition",
-    "fuse_1",
-    "fuse_2",
-    "fuse_3"
-  ],
+  "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog"],
+  "initialZones": ["ward_corridor"],
+  "maps": ["ward_corridor"],
+  "modes": ["survival_horror"],
+  "tilesets": ["emberfall"],
+  "sprites": ["survivor", "apparition", "fuse_1", "fuse_2", "fuse_3"],
   "models": [
     "models/bedSingle.obj",
     "models/cabinetBed.obj",
@@ -53,15 +33,9 @@
     "textures/sprites/fuse_3.png",
     "models/Textures/colormap.png"
   ],
-  "audio": [
-    "audio/music/ward_drone.ogg",
-    "audio/sfx/stalker.ogg",
-    "audio/sfx/click.ogg"
-  ],
+  "audio": ["audio/music/ward_drone.ogg", "audio/sfx/stalker.ogg", "audio/sfx/click.ogg"],
   "cutscenes": [],
-  "vfx": [
-    "vfx/static_dread.pxfx"
-  ],
+  "vfx": ["vfx/static_dread.pxfx"],
   "triggers": [
     "triggers/sprite/apparition_talk.pxs",
     "triggers/sprite/fuse_1_talk.pxs",

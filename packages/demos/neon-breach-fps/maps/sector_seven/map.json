@@ -3,12 +3,7 @@
   "name": "Neon Breach — Sector 7 Corridor",
   "mode": "fps",
   "tileset": "precursor",
-  "bounds": [
-    0,
-    0,
-    14,
-    14
-  ],
+  "bounds": [0, 0, 14, 14],
   "voidZ": -0.6,
   "skyboxTexture": "textures/skybox.png",
   "audioSrc": "audio/music/breach_beat.ogg",
@@ -18,42 +13,15 @@
     "fogHeightFalloff": 0.2,
     "bounceStrength": 0.11,
     "windStrength": 0.22,
-    "windDirection": [
-      1,
-      0.35
-    ],
-    "sunDirection": [
-      0,
-      0.3,
-      0.9
-    ],
-    "sunColor": [
-      0.32,
-      0.82,
-      1
-    ],
+    "windDirection": [1, 0.35],
+    "sunDirection": [0, 0.3, 0.9],
+    "sunColor": [0.32, 0.82, 1],
     "sunIntensity": 0.34,
-    "skyAmbient": [
-      0.12,
-      0.14,
-      0.28
-    ],
-    "groundAmbient": [
-      0.06,
-      0.06,
-      0.12
-    ],
-    "fogColor": [
-      0.04,
-      0.06,
-      0.14
-    ],
+    "skyAmbient": [0.12, 0.14, 0.28],
+    "groundAmbient": [0.06, 0.06, 0.12],
+    "fogColor": [0.04, 0.06, 0.14],
     "fogDensity": 0.025,
-    "rimLightColor": [
-      0.95,
-      0.28,
-      0.56
-    ],
+    "rimLightColor": [0.95, 0.28, 0.56],
     "rimLightStrength": 0.55,
     "shadows": {
       "enabled": true,
@@ -92,41 +60,19 @@
   "decals": [
     {
       "id": "sector_seven_puddle_c",
-      "pos": [
-        5.8,
-        8,
-        0.01
-      ],
+      "pos": [5.8, 8, 0.01],
       "shape": "puddle",
-      "size": [
-        2.1,
-        1.4
-      ],
-      "color": [
-        0.22,
-        0.85,
-        1
-      ],
+      "size": [2.1, 1.4],
+      "color": [0.22, 0.85, 1],
       "opacity": 0.3,
       "wetness": 0.96
     },
     {
       "id": "sector_seven_puddle_e",
-      "pos": [
-        9.4,
-        5.8,
-        0.01
-      ],
+      "pos": [9.4, 5.8, 0.01],
       "shape": "puddle",
-      "size": [
-        1.7,
-        1.2
-      ],
-      "color": [
-        1,
-        0.3,
-        0.7
-      ],
+      "size": [1.7, 1.2],
+      "color": [1, 0.3, 0.7],
       "opacity": 0.26,
       "wetness": 0.92
     }
@@ -135,22 +81,14 @@
     {
       "id": "fps_agent",
       "type": "fps_agent",
-      "pos": [
-        7,
-        11.2,
-        0
-      ],
+      "pos": [7, 11.2, 0],
       "bindCamera": true,
       "facing": "N"
     },
     {
       "id": "sec_drone_1",
       "type": "sec_drone_1",
-      "pos": [
-        4,
-        7,
-        0
-      ],
+      "pos": [4, 7, 0],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/sec_drone_1_talk"
@@ -159,11 +97,7 @@
     {
       "id": "sec_drone_2",
       "type": "sec_drone_2",
-      "pos": [
-        10,
-        7,
-        0
-      ],
+      "pos": [10, 7, 0],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/sec_drone_2_talk"
@@ -172,11 +106,7 @@
     {
       "id": "sec_drone_3",
       "type": "sec_drone_3",
-      "pos": [
-        7,
-        3.5,
-        0
-      ],
+      "pos": [7, 3.5, 0],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/sec_drone_3_talk"
@@ -187,16 +117,8 @@
   "lights": [
     {
       "id": "neon_n",
-      "pos": [
-        7,
-        3,
-        2.8
-      ],
-      "color": [
-        0.96,
-        0.25,
-        0.52
-      ],
+      "pos": [7, 3, 2.8],
+      "color": [0.96, 0.25, 0.52],
       "range": 13,
       "intensity": 1.55,
       "flicker": {
@@ -206,31 +128,15 @@
     },
     {
       "id": "neon_s",
-      "pos": [
-        7,
-        10,
-        2.8
-      ],
-      "color": [
-        0.16,
-        0.86,
-        1
-      ],
+      "pos": [7, 10, 2.8],
+      "color": [0.16, 0.86, 1],
       "range": 13,
       "intensity": 1.35
     },
     {
       "id": "sector_seven_warm_fill",
-      "pos": [
-        7,
-        7,
-        3.8
-      ],
-      "color": [
-        1,
-        0.42,
-        0.72
-      ],
+      "pos": [7, 7, 3.8],
+      "color": [1, 0.42, 0.72],
       "range": 11,
       "intensity": 0.78,
       "flicker": {
@@ -243,26 +149,14 @@
     {
       "id": "sector_seven_ambient_motes",
       "preset": "fireflies",
-      "pos": [
-        7,
-        7,
-        1.4
-      ],
-      "area": [
-        9.1,
-        9.1,
-        2.4
-      ],
+      "pos": [7, 7, 1.4],
+      "area": [9.1, 9.1, 2.4],
       "rate": 4.2
     },
     {
       "id": "sector_seven_edge_mist",
       "preset": "embers",
-      "pos": [
-        2.8000000000000003,
-        11.200000000000001,
-        0.4
-      ],
+      "pos": [2.8000000000000003, 11.200000000000001, 0.4],
       "rate": 5,
       "size": 1.5
     }
@@ -271,41 +165,25 @@
     {
       "id": "arch_n",
       "type": "corridor_detailed",
-      "pos": [
-        7,
-        2,
-        0
-      ],
+      "pos": [7, 2, 0],
       "scale": 1.3
     },
     {
       "id": "arch_w",
       "type": "corridor_corner",
-      "pos": [
-        2,
-        5,
-        0
-      ],
+      "pos": [2, 5, 0],
       "scale": 1.2
     },
     {
       "id": "arch_e",
       "type": "corridor_corner",
-      "pos": [
-        12,
-        5,
-        0
-      ],
+      "pos": [12, 5, 0],
       "scale": 1.2
     },
     {
       "id": "blaster_pickup",
       "type": "blaster-a",
-      "pos": [
-        7,
-        9.5,
-        0.5
-      ],
+      "pos": [7, 9.5, 0.5],
       "scale": 1.4
     }
   ]

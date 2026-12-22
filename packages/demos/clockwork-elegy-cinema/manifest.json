@@ -8,32 +8,12 @@
   "genre": "Animated Film",
   "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360° orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
   "author": "PixoSpritz",
-  "tags": [
-    "Cinema",
-    "Movie",
-    "Machinima",
-    "Camera Rails",
-    "2.5HD",
-    "VFX",
-    "Director Mode"
-  ],
-  "initialZones": [
-    "clocktower_viaduct"
-  ],
-  "maps": [
-    "clocktower_viaduct",
-    "clockwork_sanctum"
-  ],
-  "modes": [
-    "cinema"
-  ],
-  "tilesets": [
-    "emberfall"
-  ],
-  "sprites": [
-    "automaton",
-    "watchmaker"
-  ],
+  "tags": ["Cinema", "Movie", "Machinima", "Camera Rails", "2.5HD", "VFX", "Director Mode"],
+  "initialZones": ["clocktower_viaduct"],
+  "maps": ["clocktower_viaduct", "clockwork_sanctum"],
+  "modes": ["cinema"],
+  "tilesets": ["emberfall"],
+  "sprites": ["automaton", "watchmaker"],
   "models": [
     "models/diorama-lantern-tower.obj",
     "models/diorama-stone-arch.obj",
@@ -64,25 +44,15 @@
     "models/Textures/diorama_foliage.png",
     "models/Textures/diorama_props.png"
   ],
-  "audio": [
-    "audio/music/elegy_score.ogg",
-    "audio/sfx/chime_bell.ogg",
-    "audio/sfx/clock_pulse.ogg"
-  ],
+  "audio": ["audio/music/elegy_score.ogg", "audio/sfx/chime_bell.ogg", "audio/sfx/clock_pulse.ogg"],
   "cutscenes": [
     "cutscenes/opening_cinematic.pxc",
     "cutscenes/act1_overture.pxc",
     "cutscenes/act2_ascension.pxc",
     "cutscenes/act3_finale.pxc"
   ],
-  "vfx": [
-    "vfx/clockwork_pulse.pxfx",
-    "vfx/dawn_flare.pxfx"
-  ],
-  "triggers": [
-    "triggers/sprite/automaton_cue.pxs",
-    "triggers/sprite/watchmaker_cue.pxs"
-  ],
+  "vfx": ["vfx/clockwork_pulse.pxfx", "vfx/dawn_flare.pxfx"],
+  "triggers": ["triggers/sprite/automaton_cue.pxs", "triggers/sprite/watchmaker_cue.pxs"],
   "theme": {
     "preset": "obsidian-forge"
   },
