@@ -42,10 +42,7 @@ describe('JSZip-backed ZipFileSystem adapter', () => {
   });
 
   it('populates AssetCatalog (categories, children, entries, sidecars) from a real .pxz archive and cloned FS', async () => {
-    const pxzPath = path.resolve(
-      process.cwd(),
-      'packages/demos/verdant-sanctum/verdant-sanctum.pxz'
-    );
+    const pxzPath = path.resolve(process.cwd(), 'demos/verdant-sanctum/verdant-sanctum.pxz');
     const bytes = new Uint8Array(fsNode.readFileSync(pxzPath));
     const zip = createZipFileSystem();
     await zip.importUint8Array(bytes);

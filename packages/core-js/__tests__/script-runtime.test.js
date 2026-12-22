@@ -124,7 +124,7 @@ describe('PixoScript runtime integration', () => {
     interpreter.setScope({ _this: portal, subject: portal });
     interpreter.initLibrary();
     const script = fs.readFileSync(
-      new URL('../../demos/example-spritz/triggers/event/portal.pxs', import.meta.url),
+      new URL('../../../demos/example-spritz/triggers/event/portal.pxs', import.meta.url),
       'utf8'
     );
 
@@ -139,7 +139,7 @@ describe('PixoScript runtime integration', () => {
       ['setup', 'update', 'teardown'].map(name => [
         `modes/explore/${name}.pxs`,
         fs.readFileSync(
-          new URL(`../../demos/example-spritz/modes/explore/${name}.pxs`, import.meta.url),
+          new URL(`../../../demos/example-spritz/modes/explore/${name}.pxs`, import.meta.url),
           'utf8'
         ),
       ])

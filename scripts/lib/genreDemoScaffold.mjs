@@ -79,7 +79,7 @@ export function copyKenneyModel(demoDir, kitSubpath, objName, targetBaseName = n
 }
 
 export function copyRepoModel(repoRoot, demoDir, sourceDemo, modelFile, targetBaseName = null) {
-  const srcObj = path.join(repoRoot, 'packages', 'demos', sourceDemo, 'models', modelFile);
+  const srcObj = path.join(repoRoot, 'demos', sourceDemo, 'models', modelFile);
   if (!fs.existsSync(srcObj)) {
     throw new Error(`Missing repo model: ${srcObj}`);
   }
@@ -91,9 +91,9 @@ export function copyRepoModel(repoRoot, demoDir, sourceDemo, modelFile, targetBa
   if (fs.existsSync(srcMtl)) {
     fs.copyFileSync(srcMtl, path.join(destDir, outName.replace(/\.obj$/i, '.mtl')));
     copyMtlTextures(srcMtl, destDir, [
-      path.join(repoRoot, 'packages', 'demos', sourceDemo, 'models'),
-      path.join(repoRoot, 'packages', 'demos', sourceDemo),
-      path.join(repoRoot, 'packages', 'demos', 'emberfall-haven', 'models'),
+      path.join(repoRoot, 'demos', sourceDemo, 'models'),
+      path.join(repoRoot, 'demos', sourceDemo),
+      path.join(repoRoot, 'demos', 'emberfall-haven', 'models'),
     ]);
   }
   return `models/${outName}`;
@@ -141,7 +141,7 @@ function buildBillboard4DirSpriteJson(srcRelPath, cellSize = 96, worldSize = [1.
  * and OGG audio, then validates all JSON manifests/maps/sprites against PixoSpritz specs.
  */
 export function writeFlagshipDemoPackage(repoRoot, spec) {
-  const demoDir = path.join(repoRoot, 'packages', 'demos', spec.id);
+  const demoDir = path.join(repoRoot, 'demos', spec.id);
   fs.rmSync(demoDir, { recursive: true, force: true });
   ensureDir(demoDir);
 
@@ -166,14 +166,14 @@ export function writeFlagshipDemoPackage(repoRoot, spec) {
 
   // 3. Real HD-2D Tileset (copied + color-graded from emberfall / garden / precursor)
   const tsSpec = spec.tilesetSource;
-  const srcTsDir = path.join(repoRoot, 'packages', 'demos', tsSpec.demo, 'tilesets', tsSpec.name);
+  const srcTsDir = path.join(repoRoot, 'demos', tsSpec.demo, 'tilesets', tsSpec.name);
   const tsJson = JSON.parse(fs.readFileSync(path.join(srcTsDir, 'tileset.json'), 'utf8'));
   const geomJson = JSON.parse(fs.readFileSync(path.join(srcTsDir, 'geometry.json'), 'utf8'));
   const tilesJson = JSON.parse(fs.readFileSync(path.join(srcTsDir, 'tiles.json'), 'utf8'));
 
   const outTsName = spec.tilesetName || tsSpec.name;
   const srcTexName = path.basename(tsJson.src);
-  const srcTexPath = path.join(repoRoot, 'packages', 'demos', tsSpec.demo, 'textures', srcTexName);
+  const srcTexPath = path.join(repoRoot, 'demos', tsSpec.demo, 'textures', srcTexName);
   const outTexName = `${outTsName}_tiles.png`;
   const outTexRel = `textures/${outTexName}`;
   const outTexAbs = path.join(demoDir, outTexRel);
@@ -198,7 +198,7 @@ export function writeFlagshipDemoPackage(repoRoot, spec) {
   let skyboxRel = null;
   if (spec.skyboxSource) {
     skyboxRel = 'textures/skybox.png';
-    const srcSky = path.join(repoRoot, 'packages', 'demos', spec.skyboxSource.demo, 'textures', spec.skyboxSource.file);
+    const srcSky = path.join(repoRoot, 'demos', spec.skyboxSource.demo, 'textures', spec.skyboxSource.file);
     imageJobs.push({
       op: 'grade',
       src: srcSky,
@@ -213,7 +213,7 @@ export function writeFlagshipDemoPackage(repoRoot, spec) {
     ensureDir(path.join(demoDir, 'textures', 'backdrops'));
     for (const bd of spec.backdrops) {
       const bdRel = `textures/backdrops/${bd.name}`;
-      const srcBd = path.join(repoRoot, 'packages', 'demos', bd.demo, 'textures', bd.file);
+      const srcBd = path.join(repoRoot, 'demos', bd.demo, 'textures', bd.file);
       imageJobs.push({
         op: 'grade',
         src: srcBd,
@@ -252,7 +252,7 @@ export function writeFlagshipDemoPackage(repoRoot, spec) {
       spJson = buildBillboard4DirSpriteJson(`sprites/${sp.id}.png`, 96, sp.worldSize || [1.25, 1.25]);
     } else {
       // Real flagship 8-dir 96x128 character or painted prop copied + color-graded from repo demo
-      const srcDemoDir = path.join(repoRoot, 'packages', 'demos', sp.fromDemo);
+      const srcDemoDir = path.join(repoRoot, 'demos', sp.fromDemo);
       const srcSpJsonPath = path.join(srcDemoDir, 'sprites', `${sp.fromSprite}.json`);
       spJson = JSON.parse(fs.readFileSync(srcSpJsonPath, 'utf8'));
       const origTexRel = spJson.src.startsWith('textures/') ? spJson.src : `textures/${spJson.src}`;

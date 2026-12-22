@@ -327,12 +327,12 @@ describe('Cutscene Director Upgrades — Frustum, Playback Parity, Timeline Zoom
     };
 
     // 1. Opening rail from Clockwork Elegy opening_cinematic.pxc (untouched runtime behavior)
-    await handleCameraCommand(
-      mockPlayer,
-      'rail',
-      ['(1.2,5.5,1.2)', '(3.4,5.5,1.1)'],
-      { duration: 64, distance: 12.8, yaw: 24, pitch: 22 }
-    );
+    await handleCameraCommand(mockPlayer, 'rail', ['(1.2,5.5,1.2)', '(3.4,5.5,1.1)'], {
+      duration: 64,
+      distance: 12.8,
+      yaw: 24,
+      pitch: 22,
+    });
     const runtimeYawDeg = cam.getYawDeg();
     const runtimePitchDeg = cam.getPitchDeg();
     expect(cam.cameraDistance).toBeCloseTo(12.8, 1);
@@ -375,7 +375,7 @@ describe('Cutscene Director Upgrades — Frustum, Playback Parity, Timeline Zoom
   it('achieves bit-for-bit viewMatrix parity with untouched in-game CameraManager across the real Clockwork Elegy opening_cinematic.pxc', async () => {
     const pxcPath = path.resolve(
       path.dirname(new URL(import.meta.url).pathname),
-      '../../../../../demos/clockwork-elegy-cinema/cutscenes/opening_cinematic.pxc'
+      '../../../../../../demos/clockwork-elegy-cinema/cutscenes/opening_cinematic.pxc'
     );
     const scriptText = fs.readFileSync(pxcPath, 'utf8');
     const parsed = parsePxcScript(scriptText);
@@ -388,12 +388,12 @@ describe('Cutscene Director Upgrades — Frustum, Playback Parity, Timeline Zoom
       playbackMachine: { matches: () => true },
       wait: () => Promise.resolve(),
     };
-    await handleCameraCommand(
-      mockPlayer,
-      'rail',
-      ['(1.2,5.5,1.2)', '(3.4,5.5,1.1)'],
-      { duration: 64, distance: 12.8, yaw: 24, pitch: 22 }
-    );
+    await handleCameraCommand(mockPlayer, 'rail', ['(1.2,5.5,1.2)', '(3.4,5.5,1.1)'], {
+      duration: 64,
+      distance: 12.8,
+      yaw: 24,
+      pitch: 22,
+    });
     gameCam._setFocusPoint(1.2, 5.5, 1.2);
     gameCam._rebuildViewMatrix();
 
@@ -450,7 +450,7 @@ describe('Cutscene Director Upgrades — Frustum, Playback Parity, Timeline Zoom
   it('CutscenePlayer initializes Game Cam directly to the opening shot and switches zones on scrub', () => {
     const pxcPath = path.resolve(
       path.dirname(new URL(import.meta.url).pathname),
-      '../../../../../demos/clockwork-elegy-cinema/cutscenes/opening_cinematic.pxc'
+      '../../../../../../demos/clockwork-elegy-cinema/cutscenes/opening_cinematic.pxc'
     );
     const scriptText = fs.readFileSync(pxcPath, 'utf8');
     const parsed = parsePxcScript(scriptText);

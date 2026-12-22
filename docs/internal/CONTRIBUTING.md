@@ -17,7 +17,7 @@ npm run start:server    # WebSocket multiplayer & ecosystem server
 
 # Regenerating derived artifacts
 node scripts/build-templates.mjs   # Rebuild & validate editor templates.json
-node scripts/build-catalog.mjs     # Rebuild website/catalog.json from packages/demos
+node scripts/build-catalog.mjs     # Rebuild website/catalog.json from demos/
 
 # Verification & CI gates
 npm run format                     # Apply Prettier formatting

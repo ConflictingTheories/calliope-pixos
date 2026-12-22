@@ -8,6 +8,13 @@
  */
 
 import { useMemo, useState } from 'react';
+import { Code2, Eye, Gamepad2, Grid, Layout, Monitor, Smartphone } from 'lucide-react';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
+import { useToast } from '../../shared/components/Toast.jsx';
 import TacticalHudOverlay, { resolveHudLayout } from '@pixospritz/ui/runtime';
 
 const SAMPLE_PORTRAIT_URI =
@@ -147,6 +154,8 @@ export default function HudStagePreview({
   onToggleControllerPreview = null,
   activeZoneLabel = null,
 }) {
+  const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const [activeWidgets, setActiveWidgets] = useState(INITIAL_WIDGET_STATE);
   const [showSafeGrid, setShowSafeGrid] = useState(false);
   const [viewportPreset, setViewportPreset] = useState('16:9'); // '16:9' | '4:3' | 'mobile'
@@ -197,6 +206,9 @@ export default function HudStagePreview({
                   layoutEnabled ? '' : ' is-disabled-in-layout'
                 }`}
                 onClick={() => toggleWidget(w)}
+                onContextMenu={e =>
+                  openContextMenu(e, { kind: 'widget', widget: w, active, layoutEnabled })
+                }
               >
                 {w.label}
               </button>
@@ -261,6 +273,7 @@ export default function HudStagePreview({
         className={`ps-hud-stage${viewportPreset === '4:3' ? ' ps-hud-stage--4x3' : ''}${viewportPreset === 'mobile' ? ' ps-hud-stage--mobile' : ''}`}
         data-testid="hud-stage-viewport"
         data-aspect={viewportPreset}
+        onContextMenu={e => openContextMenu(e, { kind: 'stage' })}
       >
         <div className="ps-hud-stage-backdrop" aria-hidden="true">
           <div className="ps-hud-stage-floor-grid" />
@@ -286,6 +299,127 @@ export default function HudStagePreview({
           previewState={previewState}
         />
       </div>
+
+      {ctxMenu?.data &&
+        (() => {
+          const data = ctxMenu.data;
+          if (data.kind === 'widget') {
+            const { widget, active, layoutEnabled } = data;
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`HUD widget actions for ${widget.label}`}
+                header={{
+                  title: widget.label,
+                  subtitle: widget.layoutKey || widget.id,
+                  badge: layoutEnabled ? (active ? 'Shown' : 'Hidden') : 'Disabled',
+                  icon: <Layout size={13} />,
+                }}
+                items={[
+                  {
+                    id: 'toggle-w',
+                    label: active ? `Hide ${widget.label} Preview` : `Show ${widget.label} Preview`,
+                    icon: <Eye size={13} />,
+                    onClick: () => toggleWidget(widget),
+                  },
+                  {
+                    id: 'solo-w',
+                    label: `Solo ${widget.label}`,
+                    icon: <Layout size={13} />,
+                    onClick: () => {
+                      const solo = {};
+                      for (const w of WIDGET_TOGGLES) solo[w.id] = w.id === widget.id;
+                      setActiveWidgets(solo);
+                    },
+                  },
+                  {
+                    id: 'reset-w',
+                    label: 'Reset Preview Widgets',
+                    icon: <Grid size={13} />,
+                    onClick: () => setActiveWidgets(INITIAL_WIDGET_STATE),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          if (data.kind === 'stage') {
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel="HUD Stage Preview actions"
+                header={{
+                  title: 'HUD Stage Preview',
+                  subtitle: `${viewportPreset} · ${Math.round(resolvedLayout.scale * 100)}% scale`,
+                  badge: 'HUD',
+                  icon: <Monitor size={13} />,
+                }}
+                info={[
+                  { label: 'Safe Area', value: `${resolvedLayout.safeAreaPadding}px` },
+                  { label: 'Zone', value: activeZoneLabel || 'Default' },
+                ]}
+                items={[
+                  { type: 'section', label: 'Viewport Aspect' },
+                  {
+                    id: 'vp-16-9',
+                    label: '16:9 HD',
+                    icon: <Monitor size={13} />,
+                    active: viewportPreset === '16:9',
+                    onClick: () => setViewportPreset('16:9'),
+                  },
+                  {
+                    id: 'vp-4-3',
+                    label: '4:3 (640×480)',
+                    icon: <Monitor size={13} />,
+                    active: viewportPreset === '4:3',
+                    onClick: () => setViewportPreset('4:3'),
+                  },
+                  {
+                    id: 'vp-mobile',
+                    label: 'Mobile (19.5:9)',
+                    icon: <Smartphone size={13} />,
+                    active: viewportPreset === 'mobile',
+                    onClick: () => {
+                      setViewportPreset('mobile');
+                      if (!controllerVisible) toggleController();
+                    },
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'safe-guides',
+                    label: 'Safe Area Guides',
+                    icon: <Grid size={13} />,
+                    active: showSafeGrid,
+                    onClick: () => setShowSafeGrid(v => !v),
+                  },
+                  {
+                    id: 'ctrl-pad',
+                    label: 'Controller Pad Overlay',
+                    icon: <Gamepad2 size={13} />,
+                    active: controllerVisible,
+                    onClick: toggleController,
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'copy-hud-json',
+                    label: 'Copy HUD Layout JSON',
+                    icon: <Code2 size={13} />,
+                    onClick: () =>
+                      copyTextToClipboard(
+                        JSON.stringify(resolvedLayout, null, 2),
+                        toast,
+                        'Copied HUD layout JSON'
+                      ),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          return null;
+        })()}
     </div>
   );
 }

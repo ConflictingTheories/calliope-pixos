@@ -151,7 +151,7 @@ describe('Studio Audit Upgrades (Layout, Format Cohesion, HMR Parity, Spec Valid
     expect(container.querySelector('.cutscene-player__sprite-wrap')).toBeNull();
 
     // Open interactive Camera controls
-    fireEvent.click(getByRole('button', { name: /Camera/i }));
+    fireEvent.click(getByRole('button', { name: /^Camera$/i }));
 
     // Adjust Roll slider and verify native 3D camera roll updates without CSS transform distortion
     const rollSlider = getByRole('slider', { name: 'Camera roll' });
@@ -164,13 +164,13 @@ describe('Studio Audit Upgrades (Layout, Format Cohesion, HMR Parity, Spec Valid
     fireEvent.click(getByRole('button', { name: 'Zoom in' }));
 
     // Insert @camera keyframe into script
-    fireEvent.click(getByRole('button', { name: /\+ Keyframe/i }));
+    fireEvent.click(getByRole('button', { name: /Keyframe/i }));
     expect(onInsertDirective).toHaveBeenCalledTimes(1);
     expect(onInsertDirective.mock.calls[0][0]).toContain('@camera focus');
     expect(onInsertDirective.mock.calls[0][0]).toContain('@camera roll 18');
 
     // Reset camera clears roll
-    fireEvent.click(getByRole('button', { name: /Reset/i }));
+    fireEvent.click(getByRole('button', { name: /^Reset$/i }));
     expect(viewport.getAttribute('data-camera-roll')).toBe('0');
   });
 

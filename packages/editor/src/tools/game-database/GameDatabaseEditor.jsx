@@ -1,6 +1,7 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
+  Copy,
   Database,
   ExternalLink,
   Plus,
@@ -15,6 +16,11 @@ import { keymap } from '../../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToast } from '../../shared/components/Toast.jsx';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
 import './GameDatabaseEditor.css';
 
 const DEFAULT_STAT_KEYS = ['hp', 'sp', 'atk', 'def', 'int', 'res', 'hit', 'spd'];
@@ -791,6 +797,7 @@ export default function GameDatabaseEditor({
   onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const parsed = useMemo(() => {
     try {
       return typeof content === 'string' ? JSON.parse(content) : content;
@@ -1056,9 +1063,11 @@ export default function GameDatabaseEditor({
     setSelectedIndex(next.length - 1);
   };
 
-  const handleDuplicateRow = () => {
-    if (!selected) return;
-    const copy = structuredClone(selected);
+  const handleDuplicateRow = explicitIndex => {
+    const targetIdx = typeof explicitIndex === 'number' ? explicitIndex : selectedIndex;
+    const targetRow = safeRows[targetIdx];
+    if (!targetRow) return;
+    const copy = structuredClone(targetRow);
     const existingIds = new Set(safeRows.map(r => r?.id).filter(Boolean));
     const base = `${copy.id || 'entry'}_copy`;
     let candidate = base;
@@ -1070,17 +1079,19 @@ export default function GameDatabaseEditor({
     if (copy.name) copy.name = `${copy.name} (Copy)`;
     if (copy.title) copy.title = `${copy.title} (Copy)`;
     const next = [...safeRows];
-    next.splice(selectedIndex + 1, 0, copy);
+    next.splice(targetIdx + 1, 0, copy);
     commitRows(next);
-    setSelectedIndex(selectedIndex + 1);
+    setSelectedIndex(targetIdx + 1);
   };
 
-  const handleDeleteRow = () => {
-    if (!selected) return;
-    const label = selected.name || selected.title || selected.key || selected.id || 'entry';
-    const next = safeRows.filter((_, idx) => idx !== selectedIndex);
+  const handleDeleteRow = explicitIndex => {
+    const targetIdx = typeof explicitIndex === 'number' ? explicitIndex : selectedIndex;
+    const targetRow = safeRows[targetIdx];
+    if (!targetRow) return;
+    const label = targetRow.name || targetRow.title || targetRow.key || targetRow.id || 'entry';
+    const next = safeRows.filter((_, idx) => idx !== targetIdx);
     commitRows(next);
-    setSelectedIndex(Math.max(0, selectedIndex - 1));
+    setSelectedIndex(Math.max(0, targetIdx - 1));
     toast.info(`Deleted "${label}" — press Ctrl+Z to undo`);
   };
 
@@ -1724,6 +1735,7 @@ export default function GameDatabaseEditor({
                             type="button"
                             className={`game-db-editor__row${idx === selectedIndex ? ' is-selected' : ''}`}
                             onClick={() => setSelectedIndex(idx)}
+                            onContextMenu={e => openContextMenu(e, { row, idx, brokenCount })}
                           >
                             <span className="game-db-editor__row-inner">
                               {rowThumb && (
@@ -2041,6 +2053,86 @@ export default function GameDatabaseEditor({
           </div>
         }
       />
+
+      {ctxMenu?.data?.row &&
+        (() => {
+          const { row, idx, brokenCount } = ctxMenu.data;
+          const entryTitle = row.name || row.title || row.key || row.id || `Entry ${idx + 1}`;
+          const entryId = row.id || row.key || '';
+          const scriptSnippet =
+            tableKey === 'flags'
+              ? `pixos.get_flag("${entryId}")`
+              : tableKey === 'items'
+                ? `pixos.give_item("${entryId}", 1)`
+                : tableKey === 'skills'
+                  ? `pixos.use_skill("${entryId}")`
+                  : `"${entryId}"`;
+          return (
+            <ContextMenu
+              x={ctxMenu.x}
+              y={ctxMenu.y}
+              ariaLabel={`Database entry actions for ${entryTitle}`}
+              header={{
+                title: entryTitle,
+                subtitle: entryId || undefined,
+                badge: activeSchema.label,
+                icon: <Database size={13} />,
+              }}
+              info={[
+                { label: 'Row', value: `#${idx + 1} of ${safeRows.length}` },
+                ...(brokenCount > 0 ? [{ label: 'Broken Refs', value: `${brokenCount}` }] : []),
+              ]}
+              items={[
+                {
+                  id: 'select-entry',
+                  label: 'Select & Edit Entry',
+                  icon: <SlidersHorizontal size={13} />,
+                  onClick: () => setSelectedIndex(idx),
+                },
+                {
+                  id: 'dup-entry',
+                  label: 'Duplicate Entry',
+                  icon: <Copy size={13} />,
+                  shortcut: 'Ctrl+D',
+                  onClick: () => handleDuplicateRow(idx),
+                },
+                { type: 'separator' },
+                {
+                  id: 'copy-id',
+                  label: `Copy ID (${entryId || 'none'})`,
+                  icon: <Copy size={13} />,
+                  disabled: !entryId,
+                  onClick: () => copyTextToClipboard(entryId, toast, `Copied ${entryId}`),
+                },
+                {
+                  id: 'copy-pxs',
+                  label: 'Copy PixoScript Reference',
+                  icon: <Code2 size={13} />,
+                  disabled: !entryId,
+                  onClick: () =>
+                    copyTextToClipboard(scriptSnippet, toast, `Copied ${scriptSnippet}`),
+                },
+                {
+                  id: 'copy-json',
+                  label: 'Copy Entry JSON',
+                  icon: <Code2 size={13} />,
+                  onClick: () =>
+                    copyTextToClipboard(JSON.stringify(row, null, 2), toast, 'Copied entry JSON'),
+                },
+                { type: 'separator' },
+                {
+                  id: 'del-entry',
+                  label: 'Delete Entry',
+                  icon: <Trash2 size={13} />,
+                  shortcut: 'Del',
+                  danger: true,
+                  onClick: () => handleDeleteRow(idx),
+                },
+              ]}
+              onClose={closeContextMenu}
+            />
+          );
+        })()}
     </div>
   );
 }

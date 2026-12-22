@@ -1877,64 +1877,7 @@
   color: var(--color-brand-secondary);
 }
 
-.map-context-menu {
-  position: fixed;
-  z-index: 1200;
-  min-width: 224px;
-  padding: 6px;
-  border-radius: 11px;
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border-default);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.map-context-menu__header {
-  padding: 5px 9px 6px;
-  font-size: 11px;
-  color: var(--color-text-tertiary);
-  border-bottom: 1px solid var(--color-border-subtle);
-  margin-bottom: 3px;
-}
-
-.map-context-menu__header strong {
-  color: var(--color-text-primary);
-}
-
-.map-context-menu__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-
-.map-context-menu__item:hover {
-  background: var(--color-brand-secondary-muted);
-  color: var(--color-brand-secondary);
-}
-
-.map-context-menu__item--danger:hover {
-  background: var(--color-error-quiet);
-  color: var(--color-error-text);
-}
-
-.map-context-menu__sep {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--color-border-subtle);
-}
+/* Right-click context menu uses shared .ps-context-menu in shared/components/ContextMenu.css */
 
 /* ==========================================================================
  * Top-Right Graphical Camera Viewport Gizmo

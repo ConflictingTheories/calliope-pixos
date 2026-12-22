@@ -1,11 +1,11 @@
 # Cross-Platform Parity (`core-js` / `core-c` / Desktop)
 
-> **Status: Experimental / Frozen for v1.0** — `packages/core-js` (WebGL2 for browser and Electron desktop) is the canonical v1.0 runtime. Work on `packages/core-c` and native ARM handheld parity is frozen as experimental until web/desktop v1.0 ships.
+> **Status: Experimental / Frozen for v1.0** — `packages/core-js` (WebGL2 for browser and Tauri v2 desktop) is the canonical v1.0 runtime. Work on `packages/core-c` and native ARM handheld parity is frozen as experimental until web/desktop v1.0 ships.
 
 PixoSpritz targets three runtime environments from a single `.pxz` Spritz v1.2.0 cartridge:
 
 1. **WebGL2 Browser (`packages/core-js` + `packages/console`)** — canonical v1.0 runtime
-2. **Desktop Wrapper (`packages/player-desktop`, Electron + filesystem saves)** — canonical desktop wrapper over WebGL2
+2. **Desktop Wrapper (`packages/player-desktop`, Tauri v2 + filesystem saves)** — canonical desktop wrapper over WebGL2
 3. **Native C / OpenGL ES / Lua 5.4 (`packages/core-c`, macOS / Linux / ARM handhelds)** — experimental / frozen for v1.0
 
 ---

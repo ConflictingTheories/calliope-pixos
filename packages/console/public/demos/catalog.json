@@ -36,7 +36,7 @@
     "manifest": "../demos/ashen-cathedral-souls/manifest.json",
     "pxzUrl": "../demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
     "zones": 1,
-    "uncompressedMB": 1.94,
+    "uncompressedMB": 4.45,
     "armReady": true,
     "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina", "Pixel VFX"]
   },
@@ -79,7 +79,7 @@
     "manifest": "../demos/blackwood-asylum-horror/manifest.json",
     "pxzUrl": "../demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
     "zones": 1,
-    "uncompressedMB": 1.35,
+    "uncompressedMB": 1.31,
     "armReady": true,
     "tags": ["Horror", "Survival", "Flashlight", "Sanity", "Fog", "Pixel VFX"]
   },
@@ -92,11 +92,11 @@
     "version": "1.0.0",
     "genre": "Animated Film",
     "featured": true,
-    "description": "Flagship 2.5HD animated short film directed in SpritzCut 2.0 on a rain-slicked clocktower bridge. Showcases painterly 8-dir actors, sweeping camera rails, wet cobblestone speculars, lantern towers, rain & bloom, and custom clockwork_pulse.pxfx choreography.",
+    "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360° orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
     "manifest": "../demos/clockwork-elegy-cinema/manifest.json",
     "pxzUrl": "../demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
-    "zones": 1,
-    "uncompressedMB": 2.32,
+    "zones": 2,
+    "uncompressedMB": 5.13,
     "armReady": true,
     "tags": [
       "Cinema",
@@ -105,6 +105,7 @@
       "Camera Rails",
       "2.5HD",
       "VFX",
+      "Director Mode",
       "Cutscenes",
       "Pixel VFX"
     ]
@@ -122,7 +123,7 @@
     "manifest": "../demos/clockwork-manor-pnc/manifest.json",
     "pxzUrl": "../demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
     "zones": 1,
-    "uncompressedMB": 1.53,
+    "uncompressedMB": 4.03,
     "armReady": true,
     "tags": [
       "Point-n-Click",
@@ -188,7 +189,7 @@
     "manifest": "../demos/harborcrest-builder/manifest.json",
     "pxzUrl": "../demos/harborcrest-builder/harborcrest-builder.pxz",
     "zones": 1,
-    "uncompressedMB": 2.84,
+    "uncompressedMB": 5.28,
     "armReady": true,
     "tags": ["City Builder", "Strategy", "Economy", "Isometric", "Diorama", "Pixel VFX"]
   },
@@ -205,7 +206,7 @@
     "manifest": "../demos/horizon-drift-infinite/manifest.json",
     "pxzUrl": "../demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
     "zones": 1,
-    "uncompressedMB": 1.79,
+    "uncompressedMB": 4.21,
     "armReady": true,
     "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless", "Pixel VFX"]
   },
@@ -246,7 +247,7 @@
     "manifest": "../demos/maple-hearth-life/manifest.json",
     "pxzUrl": "../demos/maple-hearth-life/maple-hearth-life.pxz",
     "zones": 1,
-    "uncompressedMB": 1.97,
+    "uncompressedMB": 4.37,
     "armReady": true,
     "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD", "Pixel VFX"]
   },
@@ -263,7 +264,7 @@
     "manifest": "../demos/midnight-frequency-podcast/manifest.json",
     "pxzUrl": "../demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
     "zones": 1,
-    "uncompressedMB": 2.41,
+    "uncompressedMB": 4.9,
     "armReady": true,
     "tags": ["Podcast", "Audio Drama", "Subtitles", "2.5HD", "9:16 Ready", "Cutscenes", "Pixel VFX"]
   },
@@ -276,11 +277,11 @@
     "version": "1.0.0",
     "genre": "Visual Novel",
     "featured": true,
-    "description": "Flagship branching 2.5HD visual novel set inside a moonlit botanical glasshouse & starlight terrace. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 choices, koi pond diorama staging, trust/mystery meters, and custom starlight_petals.pxfx.",
+    "description": "Flagship two-scene branching 2.5HD visual novel across a moonlit botanical glasshouse atrium and starlight observatory balcony. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 branching choices, persistent trust/mystery flags, full stage camera controls, and custom starlight_petals.pxfx.",
     "manifest": "../demos/moonlit-conservatory-vn/manifest.json",
     "pxzUrl": "../demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
-    "zones": 1,
-    "uncompressedMB": 2.71,
+    "zones": 3,
+    "uncompressedMB": 6.14,
     "armReady": true,
     "tags": [
       "Visual Novel",
@@ -288,6 +289,7 @@
       "SpritzCut",
       "Portraits",
       "2.5HD",
+      "Multi-Scene",
       "Cutscenes",
       "Pixel VFX"
     ]
@@ -305,7 +307,7 @@
     "manifest": "../demos/neon-breach-fps/manifest.json",
     "pxzUrl": "../demos/neon-breach-fps/neon-breach-fps.pxz",
     "zones": 1,
-    "uncompressedMB": 2.11,
+    "uncompressedMB": 2.12,
     "armReady": true,
     "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan", "Pixel VFX"]
   },
@@ -322,7 +324,7 @@
     "manifest": "../demos/prism-sanctuary-puzzle/manifest.json",
     "pxzUrl": "../demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
     "zones": 1,
-    "uncompressedMB": 1.88,
+    "uncompressedMB": 4.3,
     "armReady": true,
     "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX", "Pixel VFX"]
   },
@@ -373,7 +375,7 @@
     "manifest": "../demos/velvet-heist-stealth/manifest.json",
     "pxzUrl": "../demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
     "zones": 1,
-    "uncompressedMB": 2.37,
+    "uncompressedMB": 4.89,
     "armReady": true,
     "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist", "Pixel VFX"]
   },

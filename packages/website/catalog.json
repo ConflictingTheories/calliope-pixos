@@ -31,15 +31,15 @@
       "initialZones": ["eco_sanctuary"],
       "zones": 2,
       "modes": ["explore", "tactics"],
-      "manifestUrl": "/packages/demos/aether-chronicles/manifest.json",
+      "manifestUrl": "/demos/aether-chronicles/manifest.json",
       "manifestSha256": "ebd22cb5cbf10b76394b86f8f5e0abe40265350eabe070cca6aa0d901fc552c4",
       "uncompressedMB": 6.18,
       "armReady": true,
-      "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
-      "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
+      "archiveUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
+      "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 5376440,
-      "archiveSha256": "13af8d0fec57eab2ad23ee061f8523546f7748baacf7874537602fcb57a16a27",
-      "sourcePath": "packages/demos/aether-chronicles"
+      "archiveSha256": "eed3d5a8043de2e04ab2b4d735c970d13237108ee25e155ccc7905397a8328dd",
+      "sourcePath": "demos/aether-chronicles"
     },
     {
       "id": "ashen-cathedral-souls",
@@ -62,15 +62,15 @@
       "initialZones": ["ashen_nave"],
       "zones": 1,
       "modes": ["souls_action"],
-      "manifestUrl": "/packages/demos/ashen-cathedral-souls/manifest.json",
-      "manifestSha256": "21bae34346bf470791b256f0db95bb2a76cae98ef861dd99c6013d574b796d2d",
-      "uncompressedMB": 1.94,
+      "manifestUrl": "/demos/ashen-cathedral-souls/manifest.json",
+      "manifestSha256": "16e20b0ff39c48168e01c281735fd4e85da5baf95244faa4b870a186d1d3fa34",
+      "uncompressedMB": 4.45,
       "armReady": true,
-      "archiveUrl": "/packages/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
-      "pxzUrl": "/packages/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
-      "archiveBytes": 1583643,
-      "archiveSha256": "a9bbd44d528b900ff8d92ef28461e0523dfeebe8dcbbdbb3934b3fdd316e1bd5",
-      "sourcePath": "packages/demos/ashen-cathedral-souls"
+      "archiveUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
+      "pxzUrl": "/demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz",
+      "archiveBytes": 4263282,
+      "archiveSha256": "0148baa34279506d62e59b133b3f1c60d0de7624a180c73ae8a269264bf12e35",
+      "sourcePath": "demos/ashen-cathedral-souls"
     },
     {
       "id": "astral-sanctum",
@@ -102,15 +102,15 @@
       "initialZones": ["astral_bridge"],
       "zones": 2,
       "modes": ["explore", "battle"],
-      "manifestUrl": "/packages/demos/astral-sanctum/manifest.json",
+      "manifestUrl": "/demos/astral-sanctum/manifest.json",
       "manifestSha256": "2fd233888e0bb44c4f8cdfffccf719103b6f82c4c83c4a02cf366b0f6e4b266c",
       "uncompressedMB": 7.35,
       "armReady": true,
-      "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
-      "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
+      "archiveUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
+      "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "archiveBytes": 6560860,
-      "archiveSha256": "ff8099b29bb9f656a5ea6281471b4ae8552127a3312ece947ddaa05bf7cf345b",
-      "sourcePath": "packages/demos/astral-sanctum"
+      "archiveSha256": "c0b05eff95ef9a83ff84cfd502654e578fe0e250a67736c971fdb2bb56f21868",
+      "sourcePath": "demos/astral-sanctum"
     },
     {
       "id": "blackwood-asylum-horror",
@@ -133,15 +133,15 @@
       "initialZones": ["ward_corridor"],
       "zones": 1,
       "modes": ["survival_horror"],
-      "manifestUrl": "/packages/demos/blackwood-asylum-horror/manifest.json",
-      "manifestSha256": "f1627c4c9e45c9bcba04d8d1a19e37d7d08554abb475673a7428ccfb6cfa16b2",
-      "uncompressedMB": 1.35,
+      "manifestUrl": "/demos/blackwood-asylum-horror/manifest.json",
+      "manifestSha256": "228c6275ebc25e97484ea4bf7dd3b41da440f138dbbde53549b7c3112f4ba120",
+      "uncompressedMB": 1.31,
       "armReady": true,
-      "archiveUrl": "/packages/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
-      "pxzUrl": "/packages/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
-      "archiveBytes": 1140919,
-      "archiveSha256": "0a27d4cdf60c0f942b62ea41c004807c3324a200248078ff75d91d09ecdb1515",
-      "sourcePath": "packages/demos/blackwood-asylum-horror"
+      "archiveUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
+      "pxzUrl": "/demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz",
+      "archiveBytes": 1152259,
+      "archiveSha256": "d51f4e70b37fc878bfd03b2eebe26e8aaafae05ee16d3d9fda379f067d30a9d2",
+      "sourcePath": "demos/blackwood-asylum-horror"
     },
     {
       "id": "clockwork-elegy-cinema",
@@ -149,7 +149,7 @@
       "title": "Clockwork Elegy",
       "version": "1.0.0",
       "specVersion": "1.2.0",
-      "description": "Flagship 2.5HD animated short film directed in SpritzCut 2.0 on a rain-slicked clocktower bridge. Showcases painterly 8-dir actors, sweeping camera rails, wet cobblestone speculars, lantern towers, rain & bloom, and custom clockwork_pulse.pxfx choreography.",
+      "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360° orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
       "author": "PixoSpritz",
       "genre": "Animated Film",
       "tags": [
@@ -159,6 +159,7 @@
         "Camera Rails",
         "2.5HD",
         "VFX",
+        "Director Mode",
         "Cutscenes",
         "Pixel VFX"
       ],
@@ -171,17 +172,17 @@
       },
       "featured": true,
       "initialZones": ["clocktower_viaduct"],
-      "zones": 1,
+      "zones": 2,
       "modes": ["cinema"],
-      "manifestUrl": "/packages/demos/clockwork-elegy-cinema/manifest.json",
-      "manifestSha256": "4b7f6f332febd4c227851c746b9050f5e81102634a3eb18492d991b811f285db",
-      "uncompressedMB": 2.32,
+      "manifestUrl": "/demos/clockwork-elegy-cinema/manifest.json",
+      "manifestSha256": "0f7e94ad3c207007bd5d395eac2a8d1ceeb0ec665662b9c1a2e9efcb9f8e54ad",
+      "uncompressedMB": 5.13,
       "armReady": true,
-      "archiveUrl": "/packages/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
-      "pxzUrl": "/packages/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
-      "archiveBytes": 1845478,
-      "archiveSha256": "67399605108effe5d6269b2ba0df33754253ef853908b741792dccd26371fe46",
-      "sourcePath": "packages/demos/clockwork-elegy-cinema"
+      "archiveUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
+      "pxzUrl": "/demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz",
+      "archiveBytes": 4579241,
+      "archiveSha256": "51948ea13a7a6672e5d3b031abd09abcbd56d33d11d5e10504fb25aa6cce75d9",
+      "sourcePath": "demos/clockwork-elegy-cinema"
     },
     {
       "id": "clockwork-manor-pnc",
@@ -212,15 +213,15 @@
       "initialZones": ["manor_study"],
       "zones": 1,
       "modes": ["point_and_click"],
-      "manifestUrl": "/packages/demos/clockwork-manor-pnc/manifest.json",
-      "manifestSha256": "3e737adcd7fbc0ecb372f8bb8bea40ae1f6753afbcc049c51af5cb67831e8230",
-      "uncompressedMB": 1.53,
+      "manifestUrl": "/demos/clockwork-manor-pnc/manifest.json",
+      "manifestSha256": "7672f82d4e4e749fdc60c7855398aa6732d3425b8cc269902b40dfbcef84f942",
+      "uncompressedMB": 4.03,
       "armReady": true,
-      "archiveUrl": "/packages/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
-      "pxzUrl": "/packages/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
-      "archiveBytes": 1329819,
-      "archiveSha256": "769a273c1d58135408ba81822678439ee0e27a342d7d6bc288d5f3726c4c1319",
-      "sourcePath": "packages/demos/clockwork-manor-pnc"
+      "archiveUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
+      "pxzUrl": "/demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz",
+      "archiveBytes": 4001048,
+      "archiveSha256": "77a6c9b1268bb561ea7a4982127b0bf343be8a86455859c5345743f0739f022e",
+      "sourcePath": "demos/clockwork-manor-pnc"
     },
     {
       "id": "emberfall-haven",
@@ -243,15 +244,15 @@
       "initialZones": ["lantern_square"],
       "zones": 3,
       "modes": ["adventure"],
-      "manifestUrl": "/packages/demos/emberfall-haven/manifest.json",
+      "manifestUrl": "/demos/emberfall-haven/manifest.json",
       "manifestSha256": "17fc7785d6dbeb453f1c105e1e9f47a52b6209c5e1b87b616d006b3e3e493abb",
       "uncompressedMB": 11.14,
       "armReady": true,
-      "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
+      "archiveUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
+      "pxzUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
       "archiveBytes": 9083629,
-      "archiveSha256": "3faa6b4e6e4d9a9b746841b4d6660dd4cceed2ea45078b7b8bd9b49657c404b3",
-      "sourcePath": "packages/demos/emberfall-haven"
+      "archiveSha256": "140214bd2d460dd73e4ffada620a26f14140cc277aba12d2f8fce430a308f8be",
+      "sourcePath": "demos/emberfall-haven"
     },
     {
       "id": "example-spritz",
@@ -281,15 +282,15 @@
       "initialZones": ["village-hub"],
       "zones": 15,
       "modes": ["explore", "fight", "tactics"],
-      "manifestUrl": "/packages/demos/example-spritz/manifest.json",
+      "manifestUrl": "/demos/example-spritz/manifest.json",
       "manifestSha256": "c38ff47117bd65ce981a5cf703cc3f6e4cd5ce0e4d38d30d4aab3e61e025bce9",
       "uncompressedMB": 16.09,
       "armReady": true,
-      "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
-      "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
+      "archiveUrl": "/demos/example-spritz/elemental-trials.pxz",
+      "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
       "archiveBytes": 13690956,
-      "archiveSha256": "437faed35a7997bea128bd74069efe667bd3bf33cb44f56fa34e2cd57d4ea311",
-      "sourcePath": "packages/demos/example-spritz"
+      "archiveSha256": "dde2d5120a8f93e5132b84a5b308a7394eb95a00084a0f6ebabb72f6b502e884",
+      "sourcePath": "demos/example-spritz"
     },
     {
       "id": "harborcrest-builder",
@@ -312,15 +313,15 @@
       "initialZones": ["harbor_peninsula"],
       "zones": 1,
       "modes": ["city_builder"],
-      "manifestUrl": "/packages/demos/harborcrest-builder/manifest.json",
-      "manifestSha256": "75d984b9454f2bc1a46cb6c17c86fd07e9bde5bb79f15edc8f1cc22a4fc75626",
-      "uncompressedMB": 2.84,
+      "manifestUrl": "/demos/harborcrest-builder/manifest.json",
+      "manifestSha256": "57867ba2081ad9cff6ea358cba57bd7ac9b202d944351a41ed7125f5fcbf93d8",
+      "uncompressedMB": 5.28,
       "armReady": true,
-      "archiveUrl": "/packages/demos/harborcrest-builder/harborcrest-builder.pxz",
-      "pxzUrl": "/packages/demos/harborcrest-builder/harborcrest-builder.pxz",
-      "archiveBytes": 1914014,
-      "archiveSha256": "ccde7e0eeb1fd2a2846ceecf5e285f5ad8201852be0f241e62d6f19d6c8f456d",
-      "sourcePath": "packages/demos/harborcrest-builder"
+      "archiveUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
+      "pxzUrl": "/demos/harborcrest-builder/harborcrest-builder.pxz",
+      "archiveBytes": 4606159,
+      "archiveSha256": "1c13fb0bf6b3187d01997ed5bffe4a39987af535b22ed19c482865e1284d778d",
+      "sourcePath": "demos/harborcrest-builder"
     },
     {
       "id": "horizon-drift-infinite",
@@ -343,15 +344,15 @@
       "initialZones": ["frontier_origin"],
       "zones": 1,
       "modes": ["infinite_world"],
-      "manifestUrl": "/packages/demos/horizon-drift-infinite/manifest.json",
-      "manifestSha256": "df7209dcd850e00f144d0a1ab3761a7943ac47616f22a303a6d295b7e3c2095e",
-      "uncompressedMB": 1.79,
+      "manifestUrl": "/demos/horizon-drift-infinite/manifest.json",
+      "manifestSha256": "9947e463dba279ead0a81e52a03d9130ea4905060b905c1896a1b86cdb3ed092",
+      "uncompressedMB": 4.21,
       "armReady": true,
-      "archiveUrl": "/packages/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
-      "pxzUrl": "/packages/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
-      "archiveBytes": 1510878,
-      "archiveSha256": "ff2fe8a0c8c1389012985258c64bd758ef300a8e3e288655285fd813251e38fe",
-      "sourcePath": "packages/demos/horizon-drift-infinite"
+      "archiveUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
+      "pxzUrl": "/demos/horizon-drift-infinite/horizon-drift-infinite.pxz",
+      "archiveBytes": 4190185,
+      "archiveSha256": "b1768c808745e7dd7c03c2d58d5776fefa97574a174c1ad6e9d5acda5b7e610f",
+      "sourcePath": "demos/horizon-drift-infinite"
     },
     {
       "id": "lantern-plaza-mp",
@@ -381,15 +382,15 @@
       "initialZones": ["plaza_hub"],
       "zones": 2,
       "modes": ["multiplayer"],
-      "manifestUrl": "/packages/demos/lantern-plaza-mp/manifest.json",
+      "manifestUrl": "/demos/lantern-plaza-mp/manifest.json",
       "manifestSha256": "8e7ae244c839d2154f8a2859ad4b615f4bfc704b003880de57ce55ab3c934bdc",
       "uncompressedMB": 5.25,
       "armReady": true,
-      "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
+      "archiveUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
+      "pxzUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 4499464,
-      "archiveSha256": "ac7be07dc8be2ffe5bdab08eb752c5a1e95847db85cb2cd91177ad549a4d7e0c",
-      "sourcePath": "packages/demos/lantern-plaza-mp"
+      "archiveSha256": "09bbc7ebaeebd98bf3df4cceccccf1ed13fc6c6a46bbc2027be20f30b9c648f0",
+      "sourcePath": "demos/lantern-plaza-mp"
     },
     {
       "id": "maple-hearth-life",
@@ -412,15 +413,15 @@
       "initialZones": ["hearth_cottage"],
       "zones": 1,
       "modes": ["life_sim"],
-      "manifestUrl": "/packages/demos/maple-hearth-life/manifest.json",
-      "manifestSha256": "470a682b4fab0eef26e4fed322ea3809a47d38a1a04561ae7b1f6eef67aca607",
-      "uncompressedMB": 1.97,
+      "manifestUrl": "/demos/maple-hearth-life/manifest.json",
+      "manifestSha256": "79495b1ffacfbfe794b9ebc7761bdbce2da39b407751a92bd76712326aa47cc3",
+      "uncompressedMB": 4.37,
       "armReady": true,
-      "archiveUrl": "/packages/demos/maple-hearth-life/maple-hearth-life.pxz",
-      "pxzUrl": "/packages/demos/maple-hearth-life/maple-hearth-life.pxz",
-      "archiveBytes": 1539219,
-      "archiveSha256": "4f1ebdf2f32904847bf5afd1d2971ac7318ac03783a8228f036e040d2500a05e",
-      "sourcePath": "packages/demos/maple-hearth-life"
+      "archiveUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
+      "pxzUrl": "/demos/maple-hearth-life/maple-hearth-life.pxz",
+      "archiveBytes": 4210963,
+      "archiveSha256": "72869454ed5df40ef4105eb8fabb68392133705d5fc6f6f3bb880af5e03c4d8e",
+      "sourcePath": "demos/maple-hearth-life"
     },
     {
       "id": "midnight-frequency-podcast",
@@ -451,15 +452,15 @@
       "initialZones": ["broadcast_studio"],
       "zones": 1,
       "modes": ["podcast"],
-      "manifestUrl": "/packages/demos/midnight-frequency-podcast/manifest.json",
-      "manifestSha256": "e99735081895ebc79fffc6b17443852c22a62c95c375c1fcaaab64f3f3e2983f",
-      "uncompressedMB": 2.41,
+      "manifestUrl": "/demos/midnight-frequency-podcast/manifest.json",
+      "manifestSha256": "4c7d77198fb02b4d3532bb130d0b89f84b78c3c70b2ff5aab4553a6eb34f5673",
+      "uncompressedMB": 4.9,
       "armReady": true,
-      "archiveUrl": "/packages/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
-      "pxzUrl": "/packages/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
-      "archiveBytes": 2266162,
-      "archiveSha256": "8c221e3c9fb338d8cb8986571c500f243731b648d368082ad898aaa91b3aa5b5",
-      "sourcePath": "packages/demos/midnight-frequency-podcast"
+      "archiveUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
+      "pxzUrl": "/demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz",
+      "archiveBytes": 4938337,
+      "archiveSha256": "428cddfe99742efa089689ae50207dfa722d34453e01cbd7b686a9c389dba7e0",
+      "sourcePath": "demos/midnight-frequency-podcast"
     },
     {
       "id": "moonlit-conservatory-vn",
@@ -467,7 +468,7 @@
       "title": "Moonlit Conservatory",
       "version": "1.0.0",
       "specVersion": "1.2.0",
-      "description": "Flagship branching 2.5HD visual novel set inside a moonlit botanical glasshouse & starlight terrace. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 choices, koi pond diorama staging, trust/mystery meters, and custom starlight_petals.pxfx.",
+      "description": "Flagship two-scene branching 2.5HD visual novel across a moonlit botanical glasshouse atrium and starlight observatory balcony. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 branching choices, persistent trust/mystery flags, full stage camera controls, and custom starlight_petals.pxfx.",
       "author": "PixoSpritz",
       "genre": "Visual Novel",
       "tags": [
@@ -476,6 +477,7 @@
         "SpritzCut",
         "Portraits",
         "2.5HD",
+        "Multi-Scene",
         "Cutscenes",
         "Pixel VFX"
       ],
@@ -488,17 +490,17 @@
       },
       "featured": true,
       "initialZones": ["conservatory_hall"],
-      "zones": 1,
+      "zones": 3,
       "modes": ["visual_novel"],
-      "manifestUrl": "/packages/demos/moonlit-conservatory-vn/manifest.json",
-      "manifestSha256": "191bf2f48963cdc43536171b9359dad467baca282131abc1b93ae20c18f3ae36",
-      "uncompressedMB": 2.71,
+      "manifestUrl": "/demos/moonlit-conservatory-vn/manifest.json",
+      "manifestSha256": "eb9cadb40f4a6c3770117cee45278f7c1e1f46d054290445c806455226884e6b",
+      "uncompressedMB": 6.14,
       "armReady": true,
-      "archiveUrl": "/packages/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
-      "pxzUrl": "/packages/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
-      "archiveBytes": 2300541,
-      "archiveSha256": "cd76b907ba6471d614be678067c3e828c902adcce9b84b059e5b0110f1517f05",
-      "sourcePath": "packages/demos/moonlit-conservatory-vn"
+      "archiveUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
+      "pxzUrl": "/demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz",
+      "archiveBytes": 5894734,
+      "archiveSha256": "32299b39c9bab02a55ce61d9750f2d0c968b1f42d780206c4e9a4eca89fe1480",
+      "sourcePath": "demos/moonlit-conservatory-vn"
     },
     {
       "id": "neon-breach-fps",
@@ -521,15 +523,15 @@
       "initialZones": ["sector_seven"],
       "zones": 1,
       "modes": ["fps"],
-      "manifestUrl": "/packages/demos/neon-breach-fps/manifest.json",
-      "manifestSha256": "800e29062eaa1a8aa4c26a347b32b43bccc900adfb7670483b85eb628ad86cb1",
-      "uncompressedMB": 2.11,
+      "manifestUrl": "/demos/neon-breach-fps/manifest.json",
+      "manifestSha256": "ca694eab4c78c791da1cffe77a33d56cedcf70c536f5a6f565ba15c2fe184aca",
+      "uncompressedMB": 2.12,
       "armReady": true,
-      "archiveUrl": "/packages/demos/neon-breach-fps/neon-breach-fps.pxz",
-      "pxzUrl": "/packages/demos/neon-breach-fps/neon-breach-fps.pxz",
-      "archiveBytes": 2088929,
-      "archiveSha256": "cc36b1e8758fa9f7cb47c02eedc0b05e6dbb97e870b287f43d39d13a62fc6632",
-      "sourcePath": "packages/demos/neon-breach-fps"
+      "archiveUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
+      "pxzUrl": "/demos/neon-breach-fps/neon-breach-fps.pxz",
+      "archiveBytes": 2099219,
+      "archiveSha256": "a932d125229196827ca4c26290615711e634ae58b9aabf43c63118217b14a1c2",
+      "sourcePath": "demos/neon-breach-fps"
     },
     {
       "id": "prism-sanctuary-puzzle",
@@ -552,15 +554,15 @@
       "initialZones": ["chamber_alpha"],
       "zones": 1,
       "modes": ["puzzle"],
-      "manifestUrl": "/packages/demos/prism-sanctuary-puzzle/manifest.json",
-      "manifestSha256": "849ec3ca14ceb43ded6d40163b77ff50604320ea367fd591ea50eb81200afec3",
-      "uncompressedMB": 1.88,
+      "manifestUrl": "/demos/prism-sanctuary-puzzle/manifest.json",
+      "manifestSha256": "1ddb33f671e61c01dff98b067527accc5377abddbf8b1eb149cff2e7455fae36",
+      "uncompressedMB": 4.3,
       "armReady": true,
-      "archiveUrl": "/packages/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
-      "pxzUrl": "/packages/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
-      "archiveBytes": 1494324,
-      "archiveSha256": "7990f3ef16df733111ed8ed848662a2ee9626a7b56ecd0ba7f0ff2e1c960966f",
-      "sourcePath": "packages/demos/prism-sanctuary-puzzle"
+      "archiveUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
+      "pxzUrl": "/demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz",
+      "archiveBytes": 4172374,
+      "archiveSha256": "b26142d42ab3745d71d3524664c397741ed2332f100e0c0499e9f0ad937743a9",
+      "sourcePath": "demos/prism-sanctuary-puzzle"
     },
     {
       "id": "skyward-citadel",
@@ -583,15 +585,15 @@
       "initialZones": ["sunlit_keep"],
       "zones": 2,
       "modes": ["platformer"],
-      "manifestUrl": "/packages/demos/skyward-citadel/manifest.json",
+      "manifestUrl": "/demos/skyward-citadel/manifest.json",
       "manifestSha256": "46932ad81ca14b255381955d252ece1b8461e00353229f9034e87d6a2a97a88e",
       "uncompressedMB": 6.59,
       "armReady": true,
-      "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
+      "archiveUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
+      "pxzUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
       "archiveBytes": 5280647,
-      "archiveSha256": "c417c2c4a108624639c35dabeb295da7d2ff9b96f62a1bdbbaabc71a68bd2cd1",
-      "sourcePath": "packages/demos/skyward-citadel"
+      "archiveSha256": "8b3b0a18595b7947381007f05cd06a736043a1fc513b1ab8d18744002cb39afe",
+      "sourcePath": "demos/skyward-citadel"
     },
     {
       "id": "starwing-corridor-rail",
@@ -614,15 +616,15 @@
       "initialZones": ["orbital_trench"],
       "zones": 1,
       "modes": ["rail_shooter"],
-      "manifestUrl": "/packages/demos/starwing-corridor-rail/manifest.json",
-      "manifestSha256": "2f5d617d8e839f45e55936f19a780b58bd6fb19ada6765494a6a67871e67b0b9",
+      "manifestUrl": "/demos/starwing-corridor-rail/manifest.json",
+      "manifestSha256": "50847afa2e759194cf5218d8b1934b7f42d289582371383229d80aae1f904b10",
       "uncompressedMB": 0.91,
       "armReady": true,
-      "archiveUrl": "/packages/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
-      "pxzUrl": "/packages/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
-      "archiveBytes": 851886,
-      "archiveSha256": "874243cd5199109f32e59bb150f8fc0625ee7063ac10b4b61653d6cd3581b94e",
-      "sourcePath": "packages/demos/starwing-corridor-rail"
+      "archiveUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
+      "pxzUrl": "/demos/starwing-corridor-rail/starwing-corridor-rail.pxz",
+      "archiveBytes": 853985,
+      "archiveSha256": "42d444782c3cc2e491fd0f2fb0c8e8c1cd709d6aa84a274e4ab93bf20fc01217",
+      "sourcePath": "demos/starwing-corridor-rail"
     },
     {
       "id": "velvet-heist-stealth",
@@ -645,15 +647,15 @@
       "initialZones": ["velvet_gallery"],
       "zones": 1,
       "modes": ["stealth"],
-      "manifestUrl": "/packages/demos/velvet-heist-stealth/manifest.json",
-      "manifestSha256": "25ee3541b294ec98a13661d9a131ecf85f6833c68ad0c83b017e6db16e2afc19",
-      "uncompressedMB": 2.37,
+      "manifestUrl": "/demos/velvet-heist-stealth/manifest.json",
+      "manifestSha256": "3b90a9fb7d3d3f99e0c76ba559d7361f1a78e3e56f532b9a4078a4b287c17269",
+      "uncompressedMB": 4.89,
       "armReady": true,
-      "archiveUrl": "/packages/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
-      "pxzUrl": "/packages/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
-      "archiveBytes": 2261394,
-      "archiveSha256": "904116f53d3977a37ef1cf021377b48ad9ecd8da711f091ba0c7849f9b7eb4b9",
-      "sourcePath": "packages/demos/velvet-heist-stealth"
+      "archiveUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
+      "pxzUrl": "/demos/velvet-heist-stealth/velvet-heist-stealth.pxz",
+      "archiveBytes": 4946530,
+      "archiveSha256": "0208524a58e09f46b9ce02df9043e75be98a549d519445c3b18ac538b08c3d84",
+      "sourcePath": "demos/velvet-heist-stealth"
     },
     {
       "id": "verdant-sanctum",
@@ -683,15 +685,15 @@
       "initialZones": ["sunlit_terrace"],
       "zones": 3,
       "modes": ["explore", "tactics"],
-      "manifestUrl": "/packages/demos/verdant-sanctum/manifest.json",
+      "manifestUrl": "/demos/verdant-sanctum/manifest.json",
       "manifestSha256": "bc7bd99a56687f49529b0d9566dad72447f05ee8e295fc559356e6cc29bad341",
       "uncompressedMB": 8,
       "armReady": true,
-      "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
+      "archiveUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
+      "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
       "archiveBytes": 6943713,
-      "archiveSha256": "a0b1d747a24dcf6a749af802dc55e5e37590782c4e893624827be9e36402d286",
-      "sourcePath": "packages/demos/verdant-sanctum"
+      "archiveSha256": "d6ea5d00e66cfbcb8188037782e42a9987a590f311bf323f89078138e0ae6e4f",
+      "sourcePath": "demos/verdant-sanctum"
     },
     {
       "id": "yuletide-nocturne",
@@ -714,15 +716,15 @@
       "initialZones": ["north_pole_square"],
       "zones": 4,
       "modes": ["adventure"],
-      "manifestUrl": "/packages/demos/yuletide-nocturne/manifest.json",
+      "manifestUrl": "/demos/yuletide-nocturne/manifest.json",
       "manifestSha256": "8d89299867a3118b7c5a9f23309276225fc573a7e8eec730c55b46db528ca254",
       "uncompressedMB": 9.1,
       "armReady": true,
-      "archiveUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
-      "pxzUrl": "/packages/demos/yuletide-nocturne/yuletide-nocturne.pxz",
+      "archiveUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
+      "pxzUrl": "/demos/yuletide-nocturne/yuletide-nocturne.pxz",
       "archiveBytes": 7425401,
-      "archiveSha256": "ffafbdc483a8dc4c544dc6e0e54043f81a16aadea57aaaa1305ffb52b857c2f5",
-      "sourcePath": "packages/demos/yuletide-nocturne"
+      "archiveSha256": "9ead8fc15cd4c04348794a32dff238bd0c9c346a414452e61b34e27b20aa1693",
+      "sourcePath": "demos/yuletide-nocturne"
     }
   ],
   "packs": [
@@ -733,7 +735,7 @@
       "description": "Weathered mossy monoliths, glowing cyan rune stones, cracked flagstones, shattered & intact fluted 3D columns, ruined arches, and crystal obelisks.",
       "format": ".pxpack",
       "archiveUrl": "/packs/ancient-colossus-ruins.pxpack",
-      "sourcePath": "packages/demos/packs/ancient-colossus-ruins"
+      "sourcePath": "demos/packs/ancient-colossus-ruins"
     },
     {
       "id": "celestial-sanctuary",
@@ -742,7 +744,7 @@
       "description": "Animated starfield void, floating astral flagstones, stained-glass mosaic medallions, luminous crystal spires, and arcane portal rings.",
       "format": ".pxpack",
       "archiveUrl": "/packs/celestial-sanctuary.pxpack",
-      "sourcePath": "packages/demos/packs/celestial-sanctuary"
+      "sourcePath": "demos/packs/celestial-sanctuary"
     },
     {
       "id": "hearth-chiptune-ost",
@@ -769,7 +771,7 @@
       "description": "Lush layered meadows, wildflower glades, dirt paths, vine-draped earthen cliffs, animated rivers, wooden & mossy stone bridges, and floating island geometry.",
       "format": ".pxpack",
       "archiveUrl": "/packs/jungle-mana-overworld.pxpack",
-      "sourcePath": "packages/demos/packs/jungle-mana-overworld"
+      "sourcePath": "demos/packs/jungle-mana-overworld"
     },
     {
       "id": "magitek-precursor-foundry",
@@ -778,7 +780,7 @@
       "description": "Riveted iron and rusted steel decking, grated vents, copper pipe networks, animated magitek fluid conduits, brass gears, and industrial catwalks.",
       "format": ".pxpack",
       "archiveUrl": "/packs/magitek-precursor-foundry.pxpack",
-      "sourcePath": "packages/demos/packs/magitek-precursor-foundry"
+      "sourcePath": "demos/packs/magitek-precursor-foundry"
     },
     {
       "id": "medieval-twilight-citadel",
@@ -787,7 +789,7 @@
       "description": "Gothic castle ashlar, checkerboard marble halls, luminous stained-glass lancets, animated brass clockwork gears, wrought-iron railings, and vaulted 3D arches.",
       "format": ".pxpack",
       "archiveUrl": "/packs/medieval-twilight-citadel.pxpack",
-      "sourcePath": "packages/demos/packs/medieval-twilight-citadel"
+      "sourcePath": "demos/packs/medieval-twilight-citadel"
     },
     {
       "id": "pixel-vfx-grimoire",
@@ -805,7 +807,7 @@
       "description": "Drop-in quest tracking: register, start, and complete quests with a HUD journal panel and toasts.",
       "format": ".pxpack",
       "archiveUrl": "/packs/quest-journal.pxpack",
-      "sourcePath": "packages/demos/packs/quest-journal"
+      "sourcePath": "demos/packs/quest-journal"
     },
     {
       "id": "rpg-props-interactables",
@@ -814,7 +816,7 @@
       "description": "Treasure chests (closed/open), glowing rune pads, animated torches, crates, barrels, doors, ladders, levers, and elemental crystal props with 3D geometry.",
       "format": ".pxpack",
       "archiveUrl": "/packs/rpg-props-interactables.pxpack",
-      "sourcePath": "packages/demos/packs/rpg-props-interactables"
+      "sourcePath": "demos/packs/rpg-props-interactables"
     },
     {
       "id": "space-opera-station",
@@ -823,7 +825,7 @@
       "description": "Brushed bulkhead plating, animated cyan energy conduits, viewport starfields, hex grates, airlocks, reactor consoles, and modular 3D catwalk geometry for sci-fi RPGs.",
       "format": ".pxpack",
       "archiveUrl": "/packs/space-opera-station.pxpack",
-      "sourcePath": "packages/demos/packs/space-opera-station"
+      "sourcePath": "demos/packs/space-opera-station"
     },
     {
       "id": "turn-battle",
@@ -832,7 +834,7 @@
       "description": "Genre-agnostic turn-based battle loop with skill data, HP/MP meters, and toasts.",
       "format": ".pxpack",
       "archiveUrl": "/packs/turn-battle.pxpack",
-      "sourcePath": "packages/demos/packs/turn-battle"
+      "sourcePath": "demos/packs/turn-battle"
     },
     {
       "id": "verdant-terrace-tiles",
@@ -859,7 +861,7 @@
       "description": "Day/night clock, calendar events, and crop growth driven by emitted world events.",
       "format": ".pxpack",
       "archiveUrl": "/packs/world-clock.pxpack",
-      "sourcePath": "packages/demos/packs/world-clock"
+      "sourcePath": "demos/packs/world-clock"
     }
   ]
 }

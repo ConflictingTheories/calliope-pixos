@@ -89,7 +89,7 @@ export default defineConfig(() => {
               }
             }
             const reqPath = new URL(req.url, 'http://localhost').pathname;
-            const demosRoot = path.resolve(__dirname, '../demos');
+            const demosRoot = path.resolve(__dirname, '../../demos');
             let rel = null;
             if (reqPath.startsWith('/packages/demos/')) {
               rel = decodeURIComponent(reqPath.slice('/packages/demos/'.length));
@@ -125,7 +125,7 @@ export default defineConfig(() => {
           });
         },
         closeBundle() {
-          const demosRoot = path.resolve(__dirname, '../demos');
+          const demosRoot = path.resolve(__dirname, '../../demos');
           const outDemos = path.resolve(__dirname, 'build/demos');
           if (!fs.existsSync(demosRoot)) return;
           const copyPxz = (srcDir, destDir) => {

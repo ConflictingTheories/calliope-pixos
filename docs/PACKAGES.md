@@ -46,10 +46,16 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 - WebSocket multiplayer, zone synchronization, and Ecosystem HTTP REST API server (`src/main.js`, `src/auth/`, `src/v2/`, `src/ecosystem/`).
 
+### `packages/edge` (`pixospritz-edge`)
+
+- Cloudflare Workers edge backend (D1 database, R2 archive storage, Stripe Connect payouts, and `ZoneRoomDO` Durable Objects for multiplayer rooms).
+
 ### `packages/website` (`pixospritz-website`)
 
 - Static marketing portal (`index.html`, `games.html`, `store.html`, `creator.html`, `docs.html`) and `packages/website/scripts/sync-docs.mjs` + `packages/website/scripts/assemble-site.mjs` pipeline bundling public creator Markdown docs into `packages/website/docs/`.
 
-### `packages/demos`
+## Top-Level Directories
 
-- Nine playable sample packages and `.pxz` archives (`yuletide-nocturne`, `emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `balamb-garden`, `skyward-citadel`, `example-spritz`).
+### `demos/`
+
+- Twenty-three playable showcase packages and `.pxz` archives (21 public catalog worlds including `yuletide-nocturne`, `emberfall-haven`, `astral-sanctum`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `skyward-citadel`, `example-spritz`, and 13 genre & media showcases, plus private library demos), along with `demos/packs/` (`.pxpack` source kits) and `demos/avatars/` (sample `.pxa` avatars).

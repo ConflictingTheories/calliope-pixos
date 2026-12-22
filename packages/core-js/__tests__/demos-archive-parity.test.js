@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
-const demosDir = path.join(repoRoot, 'packages', 'demos');
+const demosDir = path.join(repoRoot, 'demos');
 
 const ARCHIVE_OVERRIDES = {
   'example-spritz': 'elemental-trials.pxz',

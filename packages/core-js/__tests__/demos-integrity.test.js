@@ -96,55 +96,43 @@ async function verifyPxzArchive(archivePath) {
 
 describe('All Demo Packages Integrity & Script Parse Check', () => {
   it('validates astral-sanctum.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/astral-sanctum/astral-sanctum.pxz'));
+    await verifyPxzArchive(path.join(repoRoot, 'demos/astral-sanctum/astral-sanctum.pxz'));
   });
 
   it('validates balamb-garden.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/balamb-garden/balamb-garden.pxz'));
+    await verifyPxzArchive(path.join(repoRoot, 'demos/balamb-garden/balamb-garden.pxz'));
   });
 
   it('validates traverse-town.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/traverse-town/traverse-town.pxz'));
+    await verifyPxzArchive(path.join(repoRoot, 'demos/traverse-town/traverse-town.pxz'));
   });
 
   it('validates verdant-sanctum.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(
-      path.join(repoRoot, 'packages/demos/verdant-sanctum/verdant-sanctum.pxz')
-    );
+    await verifyPxzArchive(path.join(repoRoot, 'demos/verdant-sanctum/verdant-sanctum.pxz'));
   });
 
   it('validates aether-chronicles.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(
-      path.join(repoRoot, 'packages/demos/aether-chronicles/aether-chronicles.pxz')
-    );
+    await verifyPxzArchive(path.join(repoRoot, 'demos/aether-chronicles/aether-chronicles.pxz'));
   });
 
   it('validates emberfall-haven.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(
-      path.join(repoRoot, 'packages/demos/emberfall-haven/emberfall-haven.pxz')
-    );
+    await verifyPxzArchive(path.join(repoRoot, 'demos/emberfall-haven/emberfall-haven.pxz'));
   });
 
   it('validates skyward-citadel.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(
-      path.join(repoRoot, 'packages/demos/skyward-citadel/skyward-citadel.pxz')
-    );
+    await verifyPxzArchive(path.join(repoRoot, 'demos/skyward-citadel/skyward-citadel.pxz'));
   });
 
   it('validates yuletide-nocturne.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(
-      path.join(repoRoot, 'packages/demos/yuletide-nocturne/yuletide-nocturne.pxz')
-    );
+    await verifyPxzArchive(path.join(repoRoot, 'demos/yuletide-nocturne/yuletide-nocturne.pxz'));
   });
 
   it('validates lantern-plaza-mp.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(
-      path.join(repoRoot, 'packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz')
-    );
+    await verifyPxzArchive(path.join(repoRoot, 'demos/lantern-plaza-mp/lantern-plaza-mp.pxz'));
   });
 
   it('validates example-spritz source scripts, maps, battle triggers, and portals', () => {
-    const base = path.join(repoRoot, 'packages/demos/example-spritz');
+    const base = path.join(repoRoot, 'demos/example-spritz');
     const env = createEnv();
 
     const walkPxs = dir => {

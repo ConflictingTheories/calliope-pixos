@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parsePxcScript } from '../src/engine/core/cutscene/PxcParser.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEMOS_DIR = path.resolve(__dirname, '../../demos');
+const DEMOS_DIR = path.resolve(__dirname, '../../../demos');
 
 function readPxc(demoId, relPath) {
   return fs.readFileSync(path.join(DEMOS_DIR, demoId, relPath), 'utf8');

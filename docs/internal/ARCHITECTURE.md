@@ -12,7 +12,7 @@ packages/ui        (@pixospritz/ui shared design-system components)
         │
         ├──▶ packages/core-js          (WebGL2 engine, SpritzPlayer, PxcParser/PxcPlayer)
         │         ├──▶ packages/console        (Web .pxz player & catalog launcher)
-        │         │         └──▶ packages/player-desktop (Electron wrapper & bundler)
+        │         │         └──▶ packages/player-desktop (Tauri v2 wrapper & bundler)
         │         └──▶ packages/editor         (PixoSpritz Studio IDE)
         ├──▶ packages/core-c           (Native C / OpenGL ES / Lua 5.4 runtime)
         ├──▶ packages/server           (WebSocket multiplayer & ecosystem API)
@@ -21,8 +21,8 @@ packages/ui        (@pixospritz/ui shared design-system components)
 
 ## Single-Source Catalog & Ecosystem Data
 
-- `packages/demos/*` contains the 10 canonical playable showcase projects and their built `.pxz` archives.
-- `scripts/build-catalog.mjs` inspects `packages/demos/*/manifest.json` and writes `packages/website/catalog.json` (used by `packages/console` and `packages/website`).
+- `demos/*` (top-level beside `docs/`) contains the 23 playable showcase projects (21 public catalog worlds + 2 private library demos), `demos/packs/` asset kits, `demos/avatars/` sample `.pxa` files, and their built `.pxz` archives.
+- `scripts/build-catalog.mjs` inspects `demos/*/manifest.json` and writes `packages/website/catalog.json` (used by `packages/console` and `packages/website`).
 - `packages/website/data/ecosystem.json` is the canonical store for ecosystem listings, loaded directly by `packages/server/src/ecosystem/ecosystemStore.js`.
 - `scripts/build-templates.mjs` generates and schema-validates `packages/editor/src/data/templates.json`.
 - For full package-by-package responsibilities, see [`docs/PACKAGES.md`](../PACKAGES.md).

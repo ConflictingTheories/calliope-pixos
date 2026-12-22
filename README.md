@@ -14,10 +14,12 @@ A 2.5HD creative platform for games, visual novels, films, and audio stories —
 | [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (Space, Play & Tech studio workspaces)                                      |
 | [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                                              |
 | [`pixospritz-player-desktop`](./packages/player-desktop) | Tauri desktop wrapper & standalone game bundler                                                   |
+| [`@pixospritz/tokens`](./packages/tokens)                | Unified CSS design tokens (`tokens.css`) shared across Studio, Console & Website                  |
 | [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                                            |
 | [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                                                       |
+| [`pixospritz-edge`](./packages/edge)                     | Cloudflare Workers (D1 + R2 + Durable Objects) ecosystem & multiplayer backend                    |
 | [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                                               |
-| [`packages/demos`](./packages/demos)                     | Playable showcase packages (`example-spritz`, `aether-chronicles`, etc.)                          |
+| [`demos/`](./demos)                                      | Top-level playable showcase packages (23 `.pxz` worlds, 15 `.pxpack` kits & `.pxa` avatars)       |
 
 ## Quick Start
 
@@ -78,7 +80,7 @@ npm run verify
 
 ### PixoSpritz Studio (`packages/editor`)
 
-Organized around seven rail **Studio Workspaces** grouped into three bands (`Space`, `Play`, `Tech`) with live Playtest HMR, Git-ready Folder Workspaces, reusable Entity Prefabs, a 6-lane Cutscene Timeline, and a 40-frame Playtest Profiler:
+Organized around seven rail **Studio Workspaces** grouped into three bands (`Space`, `Play`, `Tech`) with live Playtest HMR, Git-ready Folder Workspaces, reusable Entity Prefabs, contextual right-click menus across every major tool, a 6-lane Cutscene Timeline, and a 40-frame Playtest Profiler:
 
 - **World & Tiles**: World & Zone linkage graph, 2.5D/3D Map Editor (`paint`, `erase`, `fill`, `rect`, `line`, `height`, sprites, portals, lights, skybox), Tileset Atlas, Tile Composer, 3D Block Geometry Editor, and 3D Model Previewer (`.glb`/`.gltf`/`.obj`).
 - **Chars, Story & Systems**: Character Builder & `.pxa` Avatar Archive Viewer, Sprite & Animation Editor, SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (classes, skills, items, statuses, flags, state schema), Game Modes (`setup.pxs` / `update.pxs`), and VFX/Skill Timeline Editor.

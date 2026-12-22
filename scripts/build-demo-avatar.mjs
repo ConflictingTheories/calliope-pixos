@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generates a spec-valid, deterministic demo `.pxa` Universal Avatar archive
- * (`packages/demos/avatars/lyra-dawnstrider.pxa`) with real pixel-art PNG assets,
+ * (`demos/avatars/lyra-dawnstrider.pxa`) with real pixel-art PNG assets,
  * canonical overlay layers, accumulated wardrobe/items/skills, and isolated
  * per-world save states for testing the `.pxa` Viewer & BYOC Simulator.
  */
@@ -18,7 +18,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const OUT_DIR = path.join(ROOT, 'packages', 'demos', 'avatars');
+const OUT_DIR = path.join(ROOT, 'demos', 'avatars');
 const OUT_FILE = path.join(OUT_DIR, 'lyra-dawnstrider.pxa');
 const DETERMINISTIC_DATE = new Date('2020-01-01T00:00:00.000Z');
 

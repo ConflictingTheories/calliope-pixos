@@ -18,12 +18,17 @@
  */
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, List, Palette, Settings, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Code2, Copy, List, Palette, Settings, Trash2, X } from 'lucide-react';
 import { Button, Input, Tabs, ToolInspectorLayout } from '@pixospritz/ui';
 import { keymap } from '../../shell/commands/keymap.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { useToast } from '../../shared/components/Toast.jsx';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
 import './menu-editor.css';
 
 /**
@@ -183,6 +188,7 @@ export default function MenuEditor({
   onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const effectiveTabId = tabId || documentPath;
   const {
     current: menus,
@@ -602,6 +608,7 @@ export default function MenuEditor({
                       setSelectedItem(0);
                       setPreviewSelection(0);
                     }}
+                    onContextMenu={e => openContextMenu(e, { kind: 'menu', id, menu: menus[id] })}
                   >
                     <span className="ps-menu-editor__rail-title">{menus[id].title || id}</span>
                     <small>{menus[id].items.length} items</small>
@@ -650,6 +657,7 @@ export default function MenuEditor({
                         <li
                           key={index}
                           className={`ps-menu-editor__item${index === selectedItem ? ' is-selected' : ''}`}
+                          onContextMenu={e => openContextMenu(e, { kind: 'item', row, index })}
                         >
                           <button
                             type="button"
@@ -974,6 +982,144 @@ export default function MenuEditor({
           </>
         }
       />
+
+      {ctxMenu?.data &&
+        (() => {
+          const data = ctxMenu.data;
+          if (data.kind === 'menu') {
+            const { id, menu: targetMenu } = data;
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`Menu actions for ${targetMenu.title || id}`}
+                header={{
+                  title: targetMenu.title || id,
+                  subtitle: id,
+                  badge: `${targetMenu.items?.length || 0} items`,
+                  icon: <List size={13} />,
+                }}
+                items={[
+                  {
+                    id: 'select-menu',
+                    label: 'Open Menu',
+                    icon: <List size={13} />,
+                    onClick: () => {
+                      setSelectedMenuId(id);
+                      setSelectedItem(0);
+                      setPreviewSelection(0);
+                    },
+                  },
+                  {
+                    id: 'dup-menu',
+                    label: 'Duplicate Menu',
+                    icon: <Copy size={13} />,
+                    onClick: () => {
+                      setSelectedMenuId(id);
+                      duplicateMenu();
+                    },
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'copy-menu-id',
+                    label: `Copy Menu ID (${id})`,
+                    icon: <Copy size={13} />,
+                    onClick: () => copyTextToClipboard(id, toast, `Copied ${id}`),
+                  },
+                  {
+                    id: 'copy-menu-pxs',
+                    label: 'Copy PixoScript Call',
+                    icon: <Code2 size={13} />,
+                    onClick: () =>
+                      copyTextToClipboard(
+                        `pixos.open_menu("${id}")`,
+                        toast,
+                        `Copied pixos.open_menu("${id}")`
+                      ),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'del-menu',
+                    label: 'Delete Menu',
+                    icon: <Trash2 size={13} />,
+                    danger: true,
+                    disabled: menuIds.length <= 1,
+                    onClick: () => {
+                      setSelectedMenuId(id);
+                      removeMenu();
+                    },
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          if (data.kind === 'item') {
+            const { row, index } = data;
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`Menu item actions for ${row.label || row.id}`}
+                header={{
+                  title: row.label || '(untitled)',
+                  subtitle: row.id || undefined,
+                  badge: `Item #${index + 1}`,
+                  icon: <List size={13} />,
+                }}
+                info={[{ label: 'Action', value: row.action || 'none' }]}
+                items={[
+                  {
+                    id: 'select-item',
+                    label: 'Select & Edit Item',
+                    icon: <Settings size={13} />,
+                    onClick: () => setSelectedItem(index),
+                  },
+                  {
+                    id: 'dup-item',
+                    label: 'Duplicate Item',
+                    icon: <Copy size={13} />,
+                    shortcut: 'Ctrl+D',
+                    onClick: () => duplicateItem(index),
+                  },
+                  {
+                    id: 'move-up',
+                    label: 'Move Up',
+                    icon: <ArrowUp size={13} />,
+                    disabled: index <= 0,
+                    onClick: () => moveItem(index, -1),
+                  },
+                  {
+                    id: 'move-down',
+                    label: 'Move Down',
+                    icon: <ArrowDown size={13} />,
+                    disabled: index >= (menu?.items?.length || 1) - 1,
+                    onClick: () => moveItem(index, 1),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'copy-item-json',
+                    label: 'Copy Item JSON',
+                    icon: <Code2 size={13} />,
+                    onClick: () =>
+                      copyTextToClipboard(JSON.stringify(row, null, 2), toast, 'Copied item JSON'),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'del-item',
+                    label: 'Remove Item',
+                    icon: <Trash2 size={13} />,
+                    shortcut: 'Del',
+                    danger: true,
+                    onClick: () => removeItem(index),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          return null;
+        })()}
     </div>
   );
 }

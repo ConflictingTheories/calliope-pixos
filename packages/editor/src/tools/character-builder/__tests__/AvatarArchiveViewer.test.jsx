@@ -205,8 +205,8 @@ describe('BYOC Editor Configuration & .pxa Avatar Viewer', () => {
     expect(screen.getByText(/Mode: full/)).toBeTruthy();
   });
 
-  it('loads the bundled demo packages/demos/avatars/lyra-dawnstrider.pxa cleanly', async () => {
-    const demoPath = path.resolve(process.cwd(), 'packages/demos/avatars/lyra-dawnstrider.pxa');
+  it('loads the bundled demo demos/avatars/lyra-dawnstrider.pxa cleanly', async () => {
+    const demoPath = path.resolve(process.cwd(), 'demos/avatars/lyra-dawnstrider.pxa');
     const demoBytes = new Uint8Array(fs.readFileSync(demoPath));
 
     render(

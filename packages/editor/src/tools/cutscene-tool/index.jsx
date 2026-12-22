@@ -544,6 +544,50 @@ function CutsceneTool({
     [events, selectedEventIndex, insertTemplate, pushHistorySnapshot]
   );
 
+  const handleDuplicateEvent = useCallback(
+    idx => {
+      if (idx < 0 || idx >= events.length) return;
+      const copy = structuredClone(events[idx]);
+      const next = [...events.slice(0, idx + 1), copy, ...events.slice(idx + 1)];
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
+      setSelectedEventIndex(idx + 1);
+      cutscenePlayerRef.current?.scrubToEvent?.(idx + 1);
+    },
+    [events, pushHistorySnapshot]
+  );
+
+  const handleDeleteEvent = useCallback(
+    idx => {
+      if (idx < 0 || idx >= events.length || events.length <= 1) return;
+      const next = events.filter((_, i) => i !== idx);
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
+      const nextIdx = Math.max(0, Math.min(idx, next.length - 1));
+      setSelectedEventIndex(nextIdx);
+      cutscenePlayerRef.current?.scrubToEvent?.(nextIdx);
+    },
+    [events, pushHistorySnapshot]
+  );
+
+  const handleMoveEvent = useCallback(
+    (idx, delta) => {
+      const target = idx + delta;
+      if (idx < 0 || idx >= events.length || target < 0 || target >= events.length) return;
+      const next = [...events];
+      const [item] = next.splice(idx, 1);
+      next.splice(target, 0, item);
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
+      setSelectedEventIndex(target);
+      cutscenePlayerRef.current?.scrubToEvent?.(target);
+    },
+    [events, pushHistorySnapshot]
+  );
+
   const scriptText = useMemo(() => {
     return editorMode === 'text' ? textContent : serializeEvents(events);
   }, [events, textContent, editorMode]);
@@ -812,6 +856,10 @@ function CutsceneTool({
             charsPerSec={speed}
             selectedEventIndex={selectedEventIndex}
             onSelectEvent={handleSelectEvent}
+            onDuplicateEvent={handleDuplicateEvent}
+            onDeleteEvent={handleDeleteEvent}
+            onMoveEvent={handleMoveEvent}
+            onInsertDirective={insertTemplate}
           />
         </div>
 

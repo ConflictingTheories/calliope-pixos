@@ -2,7 +2,7 @@
 /**
  * Builds deterministic, schema-valid `.pxpack` archives for all official
  * store asset listings in `packages/website/data/ecosystem.json` using real,
- * verified assets from `packages/demos/`.
+ * verified assets from `demos/`.
  *
  * Output directory: `packages/website/packs/<id>.pxpack`
  *
@@ -21,7 +21,7 @@ import { buildThemedPacks } from './build-themed-packs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
-const demosDir = join(repoRoot, 'packages', 'demos');
+const demosDir = join(repoRoot, 'demos');
 const outDir = join(repoRoot, 'packages', 'website', 'packs');
 
 function readDemoFile(demoId, relPath) {

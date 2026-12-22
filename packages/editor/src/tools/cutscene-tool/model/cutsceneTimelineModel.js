@@ -107,7 +107,10 @@ function formatClipLabel(ev) {
       return dist !== undefined ? `@camera ${sub} ${dist}d` : `@camera ${sub}`;
     }
     if (sub === 'zoom' && dist !== undefined) return `@camera zoom ${dist}`;
-    if ((sub === 'roll' || sub === 'pan' || sub === 'pitch' || sub === 'yaw') && angle !== undefined) {
+    if (
+      (sub === 'roll' || sub === 'pan' || sub === 'pitch' || sub === 'yaw') &&
+      angle !== undefined
+    ) {
       return `@camera ${sub} ${angle}`;
     }
     return `@camera ${ev.subcmd || ''}`.trim();

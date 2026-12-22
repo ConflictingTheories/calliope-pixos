@@ -1,6 +1,10 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
+  Clock,
+  Code,
   Play,
   Pause,
   RotateCcw,
@@ -13,6 +17,11 @@ import {
   Sparkles,
   Copy,
 } from 'lucide-react';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
 import {
   DEFAULT_TRACKS,
   VFX_PRESETS,
@@ -76,6 +85,7 @@ export default function VFXSkillEditor({
   onRegisterUndoHandler = null,
 }) {
   const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const parsedPxc = useMemo(
     () => (initialPxcContent ? parsePxcToTracks(initialPxcContent) : null),
     [initialPxcContent]
@@ -425,7 +435,7 @@ export default function VFXSkillEditor({
   }, []);
 
   const addKeyframe = useCallback(
-    command => {
+    (command, explicitTimeMs = null) => {
       const DEFAULT_ARGS_BY_CMD = {
         '@hitstop': '120',
         '@timescale': '0.35 [duration=400]',
@@ -445,7 +455,7 @@ export default function VFXSkillEditor({
       };
       const newStep = {
         id: `t_${Date.now()}_${tracks.length}`,
-        timeMs: playheadMs,
+        timeMs: explicitTimeMs !== null ? explicitTimeMs : playheadMs,
         command,
         args: DEFAULT_ARGS_BY_CMD[command] ?? '$caster anim [name=skill]',
       };
@@ -881,6 +891,7 @@ export default function VFXSkillEditor({
                 }}
                 onPointerUp={() => setIsDraggingStage(false)}
                 onPointerLeave={() => setIsDraggingStage(false)}
+                onContextMenu={e => openContextMenu(e, { kind: 'stage' })}
               />
             </div>
 
@@ -979,6 +990,17 @@ export default function VFXSkillEditor({
                         setIsPlaying(false);
                         setPlayheadMs(Math.round((pct * maxTimeMs) / 25) * 25);
                       }}
+                      onContextMenu={e => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                        const clickedMs = Math.round((pct * maxTimeMs) / 25) * 25;
+                        openContextMenu(e, {
+                          kind: 'lane',
+                          lane,
+                          clickedMs,
+                          count: laneSteps.length,
+                        });
+                      }}
                     >
                       <div
                         className="vfx-skill-editor__lane-playhead"
@@ -1032,6 +1054,10 @@ export default function VFXSkillEditor({
                               setSelectedTrackId(step.id);
                               setPlayheadMs(Number(step.timeMs) || 0);
                             }}
+                            onContextMenu={e => {
+                              const idx = tracks.findIndex(t => t.id === step.id);
+                              openContextMenu(e, { kind: 'step', step, idx });
+                            }}
                           >
                             {step.timeMs}ms
                           </button>
@@ -1067,6 +1093,7 @@ export default function VFXSkillEditor({
                       setSelectedTrackId(step.id);
                       setPlayheadMs(Number(step.timeMs) || 0);
                     }}
+                    onContextMenu={e => openContextMenu(e, { kind: 'step', step, idx })}
                     className={`vfx-skill-editor__cue-row${isSelected ? ' is-selected' : ''}${isPlayingAtPlayhead ? ' is-live' : ''}`}
                   >
                     <span className="vfx-skill-editor__cue-time">{step.timeMs}ms</span>
@@ -1361,6 +1388,246 @@ export default function VFXSkillEditor({
           ))}
         </datalist>
       )}
+
+      {ctxMenu?.data &&
+        (() => {
+          const data = ctxMenu.data;
+          if (data.kind === 'step') {
+            const { step, idx } = data;
+            const nudgeStep = delta => {
+              const nextMs = Math.max(0, (Number(step.timeMs) || 0) + delta);
+              commitState(
+                skillName,
+                tracks.map(t => (t.id === step.id ? { ...t, timeMs: nextMs } : t))
+              );
+              setPlayheadMs(nextMs);
+            };
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`Beat actions for ${step.command}`}
+                header={{
+                  title: step.command,
+                  subtitle: `Beat #${idx + 1}`,
+                  badge: `${step.timeMs}ms`,
+                  icon: <Sparkles size={13} />,
+                }}
+                info={[
+                  { label: 'Args', value: step.args || '—' },
+                  { label: 'Anchor', value: targeting.anchor || 'target' },
+                ]}
+                items={[
+                  {
+                    id: 'select-beat',
+                    label: 'Select & Scrub Here',
+                    icon: <Crosshair size={13} />,
+                    onClick: () => {
+                      setIsPlaying(false);
+                      setSelectedTrackId(step.id);
+                      setPlayheadMs(Number(step.timeMs) || 0);
+                    },
+                  },
+                  {
+                    id: 'dup-beat',
+                    label: 'Duplicate Beat (+100ms)',
+                    icon: <Copy size={13} />,
+                    shortcut: 'Ctrl+D',
+                    onClick: () => {
+                      const copy = {
+                        ...step,
+                        id: `t_${Date.now()}_${tracks.length}`,
+                        timeMs: (step.timeMs || 0) + 100,
+                      };
+                      const next = [...tracks];
+                      next.splice(idx + 1, 0, copy);
+                      commitState(skillName, next);
+                      setSelectedTrackId(copy.id);
+                    },
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'nudge-back',
+                    label: 'Nudge Earlier (−50ms)',
+                    icon: <ArrowLeft size={13} />,
+                    disabled: (step.timeMs || 0) <= 0,
+                    onClick: () => nudgeStep(-50),
+                  },
+                  {
+                    id: 'nudge-fwd',
+                    label: 'Nudge Later (+50ms)',
+                    icon: <ArrowRight size={13} />,
+                    onClick: () => nudgeStep(50),
+                  },
+                  {
+                    id: 'snap-playhead',
+                    label: `Snap to Playhead (${playheadMs}ms)`,
+                    icon: <Clock size={13} />,
+                    onClick: () =>
+                      commitState(
+                        skillName,
+                        tracks.map(t => (t.id === step.id ? { ...t, timeMs: playheadMs } : t))
+                      ),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'copy-cmd',
+                    label: 'Copy Beat Directive',
+                    icon: <Copy size={13} />,
+                    onClick: () =>
+                      copyTextToClipboard(
+                        `${step.command} ${step.args}`.trim(),
+                        toast,
+                        'Copied beat directive'
+                      ),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'del-beat',
+                    label: 'Delete Beat',
+                    icon: <Trash2 size={13} />,
+                    shortcut: 'Del',
+                    danger: true,
+                    onClick: () =>
+                      commitState(
+                        skillName,
+                        tracks.filter(t => t.id !== step.id)
+                      ),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          if (data.kind === 'lane') {
+            const { lane, clickedMs, count } = data;
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`${lane.label} lane actions`}
+                header={{
+                  title: `${lane.label} Lane`,
+                  subtitle: lane.cmd,
+                  badge: `${count} beats`,
+                  icon: <Sparkles size={13} />,
+                }}
+                info={[{ label: 'Cursor Time', value: `${clickedMs}ms` }]}
+                items={[
+                  {
+                    id: 'add-here',
+                    label: `Add ${lane.cmd} at ${clickedMs}ms`,
+                    icon: <Plus size={13} />,
+                    onClick: () => {
+                      setPlayheadMs(clickedMs);
+                      addKeyframe(lane.cmd, clickedMs);
+                    },
+                  },
+                  {
+                    id: 'seek-here',
+                    label: `Seek Playhead to ${clickedMs}ms`,
+                    icon: <Clock size={13} />,
+                    onClick: () => {
+                      setIsPlaying(false);
+                      setPlayheadMs(clickedMs);
+                    },
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'play-pause',
+                    label: isPlaying ? 'Pause Preview' : 'Play Preview',
+                    icon: isPlaying ? <Pause size={13} /> : <Play size={13} />,
+                    shortcut: 'Space',
+                    onClick: () => setIsPlaying(p => !p),
+                  },
+                  {
+                    id: 'reset-playhead',
+                    label: 'Reset Playhead (0ms)',
+                    icon: <RotateCcw size={13} />,
+                    onClick: () => {
+                      setIsPlaying(false);
+                      setPlayheadMs(0);
+                    },
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          if (data.kind === 'stage') {
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel="VFX Stage actions"
+                header={{
+                  title: skillName || 'VFX Stage',
+                  subtitle: `Caster (${casterCoord.x},${casterCoord.y}) → Target (${targetCoord.x},${targetCoord.y})`,
+                  badge: `${playheadMs}ms`,
+                  icon: <Sparkles size={13} />,
+                }}
+                info={[
+                  { label: 'AoE', value: targeting.aoeShape || 'single' },
+                  { label: 'Beats', value: `${tracks.length}` },
+                ]}
+                items={[
+                  {
+                    id: 'stage-play',
+                    label: isPlaying ? 'Pause Preview' : 'Play Preview',
+                    icon: isPlaying ? <Pause size={13} /> : <Play size={13} />,
+                    shortcut: 'Space',
+                    onClick: () => setIsPlaying(p => !p),
+                  },
+                  {
+                    id: 'stage-reset',
+                    label: 'Reset Playhead',
+                    icon: <RotateCcw size={13} />,
+                    onClick: () => {
+                      setIsPlaying(false);
+                      setPlayheadMs(0);
+                    },
+                  },
+                  {
+                    id: 'stage-roll',
+                    label: 'Roll Random Simulation',
+                    icon: <Dices size={13} />,
+                    onClick: rollRandomSimulation,
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'drag-target',
+                    label: 'Drag Mode: Target',
+                    icon: <Crosshair size={13} />,
+                    active: stageDragMode === 'target',
+                    onClick: () => setStageDragMode('target'),
+                  },
+                  {
+                    id: 'drag-caster',
+                    label: 'Drag Mode: Caster',
+                    icon: <Crosshair size={13} />,
+                    active: stageDragMode === 'caster',
+                    onClick: () => setStageDragMode('caster'),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'toggle-lib',
+                    label: showLibrary ? 'Hide Effect Library' : 'Open Effect Library',
+                    icon: <Sparkles size={13} />,
+                    onClick: () => setShowLibrary(v => !v),
+                  },
+                  {
+                    id: 'toggle-pxc',
+                    label: showDsl ? 'Hide .pxc Output' : 'Show .pxc Output',
+                    icon: <Code size={13} />,
+                    onClick: () => setShowDsl(v => !v),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          return null;
+        })()}
     </div>
   );
 }

@@ -5,7 +5,7 @@
  * `tileset.json`, `tiles.json`, `geometry.json`, and `pack.json`.
  *
  * Outputs:
- *   - Unpacked source packs in `packages/demos/packs/<id>/`
+ *   - Unpacked source packs in `demos/packs/<id>/`
  *   - Validated `.pxpack` archives in `packages/website/packs/<id>.pxpack`
  *
  * Usage: node scripts/build-themed-packs.mjs
@@ -18,7 +18,7 @@ import { PACK_FORMAT, PACK_FORMAT_VERSION, validatePackArchive } from '../packag
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
-const PACKS_SRC_DIR = path.join(REPO_ROOT, 'packages', 'demos', 'packs');
+const PACKS_SRC_DIR = path.join(REPO_ROOT, 'demos', 'packs');
 const PACKS_OUT_DIR = path.join(REPO_ROOT, 'packages', 'website', 'packs');
 const FIXED_DATE = new Date('2026-01-01T00:00:00.000Z');
 
@@ -1143,7 +1143,7 @@ export async function buildThemedPacks({
       );
     }
 
-    // 2. Write unpacked source directory in packages/demos/packs/<id>/
+    // 2. Write unpacked source directory in demos/packs/<id>/
     const packDir = path.join(srcRoot, theme.id);
     fs.mkdirSync(packDir, { recursive: true });
     fs.writeFileSync(path.join(packDir, 'pack.json'), packJsonStr, 'utf8');

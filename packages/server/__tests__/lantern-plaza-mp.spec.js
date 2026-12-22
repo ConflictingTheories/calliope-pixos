@@ -8,7 +8,7 @@ import ZoneHandler from '../src/v2/zoneHandler.js';
 import ClientManager from '../src/v2/clientManager.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEMO_DIR = path.resolve(__dirname, '../../demos/lantern-plaza-mp');
+const DEMO_DIR = path.resolve(__dirname, '../../../demos/lantern-plaza-mp');
 
 function createMockSocket() {
   return {

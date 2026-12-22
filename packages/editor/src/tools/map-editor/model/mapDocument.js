@@ -36,6 +36,24 @@ export function emptyMap(width = 16, height = 16) {
 }
 
 /**
+ * Create an initialized empty grid for a new map in the Map Editor.
+ * @param {number} width
+ * @param {number} height
+ * @param {string} [defaultTile='FLOOR']
+ */
+export function createEmptyMapGrid(width, height, defaultTile = 'FLOOR') {
+  const w = Math.max(1, width || 10);
+  const h = Math.max(1, height || 10);
+  return {
+    width: w,
+    height: h,
+    cells: Array.from({ length: h }, () => Array(w).fill(defaultTile)),
+    heights: Array.from({ length: h }, () => Array(w).fill(0)),
+    attributes: Array.from({ length: h }, () => Array.from({ length: w }, () => ({}))),
+  };
+}
+
+/**
  * Parse the `content` prop shapes accepted by UnifiedMapEditor into a
  * normalized MapDocument.  Never throws for malformed input — issues
  * are reported via validate().

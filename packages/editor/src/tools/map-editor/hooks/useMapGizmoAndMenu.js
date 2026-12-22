@@ -25,6 +25,7 @@ export function useMapGizmoAndMenu({
   cells,
   heights,
   attributes,
+  setAttributes,
   setMap,
   setDirty,
   setGizmoMode,
@@ -123,6 +124,18 @@ export function useMapGizmoAndMenu({
     () => ({
       setTransformMode: mode => setGizmoMode(mode),
       pickTile: (cx, cy) => brush.pickCell(cx, cy),
+      toggleCellBlocked: (cx, cy) => {
+        if (!setAttributes || !attributes?.[cy]) return;
+        const nextAttrs = structuredClone(attributes);
+        const cur = nextAttrs[cy][cx] || {};
+        const nextBlocked = !(cur.blocked || cur.solid);
+        nextAttrs[cy][cx] = { ...cur, blocked: nextBlocked };
+        setAttributes(nextAttrs);
+        pushHistory(cells, heights, nextAttrs);
+        toast.info(
+          nextBlocked ? `Marked (${cx}, ${cy}) blocked` : `Marked (${cx}, ${cy}) walkable`
+        );
+      },
       placeSprite: (cx, cy) => {
         setEditorMode(editorModeMachine, 'sprites');
         entities.addSprite(cx, cy);
@@ -244,6 +257,7 @@ export function useMapGizmoAndMenu({
       heights,
       cells,
       attributes,
+      setAttributes,
       sprites,
       setSprites,
       objects,

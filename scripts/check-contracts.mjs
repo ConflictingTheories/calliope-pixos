@@ -92,7 +92,7 @@ for (const dir of pkgDirs) {
 
 // First-party demo manifests and templates must not contain deprecated fields
 const DEPRECATED_MANIFEST_FIELDS = ['consoleVersion', 'supportedConsoleVersions', 'callbacks'];
-const demosDir = join(root, 'packages', 'demos');
+const demosDir = join(root, 'demos');
 if (existsSync(demosDir)) {
   for (const entry of readdirSync(demosDir, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name === 'packs' || entry.name === 'avatars') continue;

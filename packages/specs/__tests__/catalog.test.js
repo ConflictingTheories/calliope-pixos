@@ -20,7 +20,7 @@ describe('PixoSpritz Hub catalog.json generator', () => {
 
     for (const c of catalog.cartridges) {
       expect(c.title).toBeTruthy();
-      expect(c.manifestUrl).toBe(`/packages/demos/${c.id}/manifest.json`);
+      expect(c.manifestUrl).toBe(`/demos/${c.id}/manifest.json`);
       expect(c.manifestSha256).toMatch(/^[a-f0-9]{64}$/);
     }
   });

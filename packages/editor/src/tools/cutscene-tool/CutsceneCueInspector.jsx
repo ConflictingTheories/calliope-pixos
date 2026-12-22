@@ -115,7 +115,12 @@ export default function CutsceneCueInspector({
         return;
       }
       if (s === 'pan') {
-        if (args.x !== undefined || args.y !== undefined || overrides.x !== undefined || overrides.y !== undefined) {
+        if (
+          args.x !== undefined ||
+          args.y !== undefined ||
+          overrides.x !== undefined ||
+          overrides.y !== undefined
+        ) {
           const meta = serializeBracketMeta({ x: nX, y: nY, duration: nDur });
           onChangeCommand(`@camera pan ${meta}`);
         } else {
@@ -208,7 +213,9 @@ export default function CutsceneCueInspector({
         </div>
 
         <div className="cue-inspector__grid">
-          {(sub === 'focus' || sub === 'move' || (sub === 'pan' && (args.x !== undefined || args.y !== undefined))) && (
+          {(sub === 'focus' ||
+            sub === 'move' ||
+            (sub === 'pan' && (args.x !== undefined || args.y !== undefined))) && (
             <>
               <label className="cue-inspector__field">
                 <span>X</span>
@@ -230,7 +237,11 @@ export default function CutsceneCueInspector({
               </label>
             </>
           )}
-          {(sub === 'focus' || sub === 'rail' || sub === 'spline' || sub === 'zoom' || sub === 'orbit') && (
+          {(sub === 'focus' ||
+            sub === 'rail' ||
+            sub === 'spline' ||
+            sub === 'zoom' ||
+            sub === 'orbit') && (
             <label className="cue-inspector__field">
               <span>Dist ({distance})</span>
               <input
@@ -243,7 +254,12 @@ export default function CutsceneCueInspector({
               />
             </label>
           )}
-          {(sub === 'focus' || sub === 'rail' || sub === 'spline' || sub === 'zoom' || (sub === 'pan' && args.x === undefined && args.y === undefined) || sub === 'orbit') && (
+          {(sub === 'focus' ||
+            sub === 'rail' ||
+            sub === 'spline' ||
+            sub === 'zoom' ||
+            (sub === 'pan' && args.x === undefined && args.y === undefined) ||
+            sub === 'orbit') && (
             <label className="cue-inspector__field">
               <span>Yaw ({yaw}°)</span>
               <input
@@ -256,7 +272,11 @@ export default function CutsceneCueInspector({
               />
             </label>
           )}
-          {(sub === 'focus' || sub === 'rail' || sub === 'spline' || sub === 'zoom' || sub === 'orbit') && (
+          {(sub === 'focus' ||
+            sub === 'rail' ||
+            sub === 'spline' ||
+            sub === 'zoom' ||
+            sub === 'orbit') && (
             <label className="cue-inspector__field">
               <span>Pitch ({pitch}°)</span>
               <input

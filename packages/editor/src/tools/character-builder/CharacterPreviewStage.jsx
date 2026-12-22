@@ -1,5 +1,22 @@
-import { AlertTriangle, Download, Grid, Pause, Play, RefreshCw } from 'lucide-react';
+import {
+  AlertTriangle,
+  Code2,
+  Compass,
+  Copy,
+  Download,
+  Grid,
+  Pause,
+  Play,
+  RefreshCw,
+  User,
+} from 'lucide-react';
 import { Button } from '@pixospritz/ui';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
+import { useToast } from '../../shared/components/Toast.jsx';
 
 const COMPASS_ROWS = [
   ['NW', 'N', 'NE', 'E'],
@@ -42,6 +59,8 @@ export function CharacterPreviewStage({
   onExportPxa,
   onOpenAvatarHub,
 }) {
+  const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const spriteDims = baseSpriteDef?.tileSize
     ? `${baseSpriteDef.tileSize[0]}×${baseSpriteDef.tileSize[1]}`
     : null;
@@ -49,10 +68,19 @@ export function CharacterPreviewStage({
     Boolean(inGameMapSpritePath) &&
     inGameMapSpritePath !== (charData.sprite || '').trim().replace(/^\/+/, '');
 
+  const allDirs = COMPASS_ROWS.flat();
+  const cycleDirection = () => {
+    const idx = allDirs.indexOf(previewDir);
+    setPreviewDir?.(allDirs[(idx + 1) % allDirs.length]);
+  };
+
   return (
     <aside className="char-stage" aria-label="Character live preview">
       {/* Hero Sprite Showcase */}
-      <div className={`char-stage__viewport${showChecker ? ' px-checkerboard' : ''}`}>
+      <div
+        className={`char-stage__viewport${showChecker ? ' px-checkerboard' : ''}`}
+        onContextMenu={e => openContextMenu(e, { kind: 'stage' })}
+      >
         <canvas
           ref={canvasRef}
           className="char-stage__canvas"
@@ -192,6 +220,88 @@ export function CharacterPreviewStage({
           </Button>
         )}
       </div>
+
+      {ctxMenu && (
+        <ContextMenu
+          x={ctxMenu.x}
+          y={ctxMenu.y}
+          ariaLabel="Character preview actions"
+          header={{
+            title: charData.name || charData.id || 'Character',
+            subtitle: `Lv.${charData.level} · ${previewAnim} (${previewDir})`,
+            badge: spriteDims || 'Rig',
+            icon: <User size={13} />,
+          }}
+          info={[
+            { label: 'Zoom', value: `${previewZoom}×` },
+            { label: 'Sprite', value: charData.sprite || 'Modular' },
+          ]}
+          items={[
+            {
+              id: 'toggle-play',
+              label: previewPlaying ? 'Pause Animation' : 'Play Animation',
+              icon: previewPlaying ? <Pause size={13} /> : <Play size={13} />,
+              shortcut: 'Space',
+              onClick: () => setPreviewPlaying?.(p => !p),
+            },
+            {
+              id: 'cycle-dir',
+              label: 'Rotate Facing Direction',
+              icon: <Compass size={13} />,
+              onClick: cycleDirection,
+            },
+            {
+              id: 'toggle-grid',
+              label: 'Transparency Grid',
+              icon: <Grid size={13} />,
+              active: showChecker,
+              onClick: () => setShowChecker?.(v => !v),
+            },
+            {
+              id: 'randomize-look',
+              label: 'Randomize Modular Look',
+              icon: <RefreshCw size={13} />,
+              hidden: customizationMode === 'fixed' || !onRandomizeLook,
+              onClick: () => onRandomizeLook?.(),
+            },
+            { type: 'separator' },
+            {
+              id: 'copy-char-id',
+              label: `Copy ID (${charData.id || 'character'})`,
+              icon: <Copy size={13} />,
+              hidden: !charData.id,
+              onClick: () => copyTextToClipboard(charData.id, toast, `Copied ${charData.id}`),
+            },
+            {
+              id: 'copy-char-json',
+              label: 'Copy Character JSON',
+              icon: <Code2 size={13} />,
+              onClick: () =>
+                copyTextToClipboard(
+                  JSON.stringify(charData, null, 2),
+                  toast,
+                  'Copied character JSON'
+                ),
+            },
+            { type: 'separator' },
+            {
+              id: 'export-pxa',
+              label: 'Export .pxa Avatar',
+              icon: <Download size={13} />,
+              hidden: !onExportPxa,
+              onClick: () => onExportPxa?.(),
+            },
+            {
+              id: 'export-png',
+              label: 'Export Flattened PNG',
+              icon: <Download size={13} />,
+              hidden: !onExportFlattened,
+              onClick: () => onExportFlattened?.(),
+            },
+          ]}
+          onClose={closeContextMenu}
+        />
+      )}
     </aside>
   );
 }

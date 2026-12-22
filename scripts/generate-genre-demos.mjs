@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates all 13 flagship genre showcase demos under `packages/demos/<id>/`
+ * Generates all 13 flagship genre showcase demos under `demos/<id>/`
  * using genuine 1024x512 / 512x512 hand-painted HD-2D tilesets, 384x1024 8-dir (96x128)
  * painterly sprites, 160x160 illustrated portraits, Kenney CC0 3D models & 2D ships,
  * OGG audio, custom `.pxfx` VFX, and SpritzCut 2.0 `.pxc` cutscenes.

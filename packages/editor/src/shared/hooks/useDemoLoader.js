@@ -9,10 +9,10 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { loadPackFromUrl } from '../../core/packs/packLoader.js';
-import emberfallHavenPackageUrl from '../../../../demos/emberfall-haven/emberfall-haven.pxz?url';
-import skywardCitadelPackageUrl from '../../../../demos/skyward-citadel/skyward-citadel.pxz?url';
-import verdantSanctumPackageUrl from '../../../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
-import aetherChroniclesPackageUrl from '../../../../demos/aether-chronicles/aether-chronicles.pxz?url';
+import emberfallHavenPackageUrl from '../../../../../demos/emberfall-haven/emberfall-haven.pxz?url';
+import skywardCitadelPackageUrl from '../../../../../demos/skyward-citadel/skyward-citadel.pxz?url';
+import verdantSanctumPackageUrl from '../../../../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
+import aetherChroniclesPackageUrl from '../../../../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
  * Canonical catalog of all 8 public original PixoSpritz demo cartridges.

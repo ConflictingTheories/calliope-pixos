@@ -26,7 +26,7 @@
   background: rgba(15, 23, 42, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.25);
   color: rgba(203, 213, 225, 0.85);
-  font-size: 9.5px;
+  font-size: 10px;
   font-family: var(--px-font-mono);
   pointer-events: none;
   z-index: 16;
@@ -86,7 +86,7 @@
 
 .cutscene-director__view-btn.is-active {
   background: var(--px-brand-primary);
-  color: #06121f;
+  color: var(--color-on-brand-primary);
 }
 
 .cutscene-director__btn {
@@ -189,7 +189,7 @@
 
 .cutscene-director__fx-chip--cam {
   border-color: rgba(56, 189, 248, 0.55);
-  color: #bae6fd;
+  color: var(--color-info-text);
 }
 
 .cutscene-director__svg {
@@ -226,13 +226,13 @@
 
 .cutscene-director__frustum-frame {
   fill: rgba(56, 189, 248, 0.05);
-  stroke: #38bdf8;
+  stroke: var(--color-info);
   stroke-width: 0.65;
 }
 
 .cutscene-director__frustum-up {
-  fill: #fbbf24;
-  stroke: #0f172a;
+  fill: var(--color-brand-warm);
+  stroke: var(--color-bg-base);
   stroke-width: 0.2;
 }
 
@@ -243,8 +243,8 @@
 }
 
 .cutscene-director__frustum-eye {
-  fill: #fbbf24;
-  stroke: #0f172a;
+  fill: var(--color-brand-warm);
+  stroke: var(--color-bg-base);
   stroke-width: 0.35;
 }
 
@@ -257,9 +257,9 @@
   padding: 2px 6px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.9);
-  border: 1px solid #fbbf24;
-  color: #fde68a;
-  font-size: 9px;
+  border: 1px solid var(--color-brand-warm);
+  color: var(--color-warning-text);
+  font-size: 10px;
   font-weight: 700;
   font-family: var(--px-font-mono);
   pointer-events: none;
@@ -272,9 +272,9 @@
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  border: 1.5px solid #fbbf24;
+  border: 1.5px solid var(--color-brand-warm);
   background: rgba(15, 23, 42, 0.85);
-  color: #fde68a;
+  color: var(--color-warning-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -288,8 +288,8 @@
 .cutscene-director__cam-target-handle.is-dragging {
   cursor: grabbing;
   background: rgba(251, 191, 36, 0.25);
-  border-color: #ffffff;
-  color: #ffffff;
+  border-color: var(--color-text-primary);
+  color: var(--color-text-primary);
 }
 
 .cutscene-director__path-line {

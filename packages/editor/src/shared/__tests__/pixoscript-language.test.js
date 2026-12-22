@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { PIXOS_API } from '../pixoscriptLanguage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEMOS_DIR = path.resolve(__dirname, '../../../../demos');
+const DEMOS_DIR = path.resolve(__dirname, '../../../../../demos');
 
 function collectPxsFiles(dir) {
   const results = [];

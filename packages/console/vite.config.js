@@ -64,7 +64,7 @@ export default defineConfig({
     strictPort: Boolean(process.env.TAURI_ENV_PLATFORM),
     open: !process.env.TAURI_ENV_PLATFORM,
     fs: {
-      allow: ['..'],
+      allow: ['..', '../..'],
     },
   },
 
@@ -100,17 +100,24 @@ export default defineConfig({
             }
           }
           const packageRoot = path.resolve(__dirname, '..');
+          const demosRoot = path.resolve(__dirname, '../../demos');
+          let baseDir = packageRoot;
           let relativePath = null;
-          if (requestPath.startsWith('/spritz/')) {
-            relativePath = decodeURIComponent(requestPath.substring(8));
+          if (requestPath.startsWith('/spritz/demos/')) {
+            baseDir = demosRoot;
+            relativePath = decodeURIComponent(requestPath.slice('/spritz/demos/'.length));
           } else if (requestPath.startsWith('/packages/demos/')) {
-            relativePath = decodeURIComponent(requestPath.substring(10));
+            baseDir = demosRoot;
+            relativePath = decodeURIComponent(requestPath.slice('/packages/demos/'.length));
           } else if (requestPath.startsWith('/demos/')) {
-            relativePath = decodeURIComponent(requestPath.substring(1));
+            baseDir = demosRoot;
+            relativePath = decodeURIComponent(requestPath.slice('/demos/'.length));
+          } else if (requestPath.startsWith('/spritz/')) {
+            relativePath = decodeURIComponent(requestPath.slice('/spritz/'.length));
           }
           if (relativePath) {
-            const filePath = path.resolve(packageRoot, relativePath);
-            if (!filePath.startsWith(`${packageRoot}${path.sep}`)) {
+            const filePath = path.resolve(baseDir, relativePath);
+            if (!filePath.startsWith(`${baseDir}${path.sep}`)) {
               next();
               return;
             }

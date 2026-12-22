@@ -306,7 +306,11 @@ export async function loadLiveSceneBundle(zip, preferredMapPath, getData, toData
 
   // Load skyboxTexture (e.g. textures/skybox.png) so the cutscene stage shows the map's sky
   let skyboxTextureUrl = null;
-  if (typeof mapData.skyboxTexture === 'string' && mapData.skyboxTexture.trim() && typeof toDataUri === 'function') {
+  if (
+    typeof mapData.skyboxTexture === 'string' &&
+    mapData.skyboxTexture.trim() &&
+    typeof toDataUri === 'function'
+  ) {
     try {
       const cleanSky = mapData.skyboxTexture.trim().replace(/^\/+/, '');
       const packagePaths = allEntries.map(e => e.fullName || e.name);
@@ -319,7 +323,12 @@ export async function loadLiveSceneBundle(zip, preferredMapPath, getData, toData
         const skyBytes = await getData(resolvedSky, false);
         if (skyBytes && skyBytes.length) {
           const ext = cleanSky.split('.').pop().toLowerCase();
-          const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+          const mime =
+            ext === 'jpg' || ext === 'jpeg'
+              ? 'image/jpeg'
+              : ext === 'webp'
+                ? 'image/webp'
+                : 'image/png';
           skyboxTextureUrl = toDataUri(skyBytes, mime);
         }
       }

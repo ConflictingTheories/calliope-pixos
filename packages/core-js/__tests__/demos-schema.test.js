@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateMap, validateSprite } from 'pixospritz-specs';
 
-const demosDir = path.resolve('packages/demos');
+const demosDir = path.resolve('demos');
 
 /**
  * SPEC-01 — Demo map/sprite schema enforcement.

@@ -4,8 +4,8 @@
  * Serves:
  *   /editor/*            -> packages/editor/build (or siteDir/editor)
  *   /console/*           -> packages/console/build (or siteDir/console)
- *   /demos/*             -> packages/demos (or siteDir/demos)
- *   /packages/demos/*    -> packages/demos (legacy alias)
+ *   /demos/*             -> demos (or siteDir/demos)
+ *   /packages/demos/*    -> demos (legacy alias)
  *   /*                   -> packages/website (or siteDir)
  *
  * Supports clean URLs (/docs, /store, /games, /creator) and trailing-slash
@@ -127,9 +127,7 @@ export function createStaticHost(options = {}) {
   const consoleDir = siteDir
     ? path.resolve(siteDir, 'console')
     : path.resolve(REPO_ROOT, 'packages', 'console', 'build');
-  const demosDir = siteDir
-    ? path.resolve(siteDir, 'demos')
-    : path.resolve(REPO_ROOT, 'packages', 'demos');
+  const demosDir = siteDir ? path.resolve(siteDir, 'demos') : path.resolve(REPO_ROOT, 'demos');
 
   const consoleCatalogPath = siteDir
     ? path.resolve(siteDir, 'demos', 'catalog.json')

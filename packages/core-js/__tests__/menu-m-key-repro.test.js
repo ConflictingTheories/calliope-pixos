@@ -115,7 +115,7 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
         // ignore
       }
     }
-    await new Promise(r => setTimeout(r, 120));
+    await new Promise(r => setTimeout(r, 350));
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -123,12 +123,12 @@ describe('Field menu (M) & Battle menu (B) stay open E2E', () => {
   for (const demo of [
     {
       id: 'astral-sanctum',
-      path: '../../demos/astral-sanctum/astral-sanctum.pxz',
+      path: '../../../demos/astral-sanctum/astral-sanctum.pxz',
       battleTitle: 'LYRA',
     },
     {
       id: 'balamb-garden',
-      path: '../../demos/balamb-garden/balamb-garden.pxz',
+      path: '../../../demos/balamb-garden/balamb-garden.pxz',
       battleTitle: 'SQUALL',
     },
   ]) {

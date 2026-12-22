@@ -30,7 +30,12 @@ import {
   createToolMachine,
   createPaintingMachine,
 } from './mapEditorMachines.js';
-import { buildMapSaveDocument, parseIncomingMapContent, inBounds } from './model/mapDocument.js';
+import {
+  buildMapSaveDocument,
+  createEmptyMapGrid,
+  parseIncomingMapContent,
+  inBounds,
+} from './model/mapDocument.js';
 import { applyProceduralZoneToEditor } from './model/proceduralZone.js';
 import { useMapHistory } from './hooks/useMapHistory.js';
 import { useMapPackageAssets } from './hooks/useMapPackageAssets.js';
@@ -128,18 +133,8 @@ function UnifiedMapEditor({
   const [gizmoMode, setGizmoMode] = useState('translate');
   const [contextMenu, setContextMenu] = useState(null);
   const cameraMatricesRef = useRef({ projectionMatrix: null, viewMatrix: null });
-  const {
-    layerVisibility,
-    markerVisibility,
-    hiddenEntityKeys,
-    toggleSceneLayer,
-    toggleLayerMarkers,
-    soloSceneLayer,
-    toggleSceneEntity,
-    showAllSceneItems,
-    visibleScene,
-    hiddenSceneCount,
-  } = useMapSceneVisibility({ sprites, objects, animatedTiles, lights, map });
+  const sceneVisibility = useMapSceneVisibility({ sprites, objects, animatedTiles, lights, map });
+  const { markerVisibility, visibleScene, hiddenSceneCount } = sceneVisibility;
   const [selectedCell, setSelectedCell] = useState(null);
   const [atlasImage, setAtlasImage] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -570,6 +565,7 @@ function UnifiedMapEditor({
     cells,
     heights,
     attributes,
+    setAttributes,
     setMap,
     setDirty,
     setGizmoMode,
@@ -582,18 +578,13 @@ function UnifiedMapEditor({
   });
 
   if (!cells.length) {
-    const defaultTile = (tiles && Object.keys(tiles)[0]) || 'FLOOR';
     const createDefaultGrid = () => {
-      const w = Math.max(1, newMapWidth || 10);
-      const h = Math.max(1, newMapHeight || 10);
-      const nextCells = Array.from({ length: h }, () => Array(w).fill(defaultTile));
-      const nextHeights = Array.from({ length: h }, () => Array(w).fill(0));
-      const nextAttrs = Array.from({ length: h }, () => Array.from({ length: w }, () => ({})));
-      setCells(nextCells);
-      setHeights(nextHeights);
-      setAttributes(nextAttrs);
-      setMap(prev => ({ ...(prev || {}), bounds: [0, 0, w, h] }));
-      pushHistory(nextCells, nextHeights, nextAttrs);
+      const g = createEmptyMapGrid(newMapWidth, newMapHeight, Object.keys(tiles || {})[0]);
+      setCells(g.cells);
+      setHeights(g.heights);
+      setAttributes(g.attributes);
+      setMap(prev => ({ ...(prev || {}), bounds: [0, 0, g.width, g.height] }));
+      pushHistory(g.cells, g.heights, g.attributes);
     };
     return (
       <MapNoGridState
@@ -741,21 +732,13 @@ function UnifiedMapEditor({
             <MapSidebarPanel
               sidebarTab={sidebarTab}
               setSidebarTab={setSidebarTab}
-              hiddenSceneCount={hiddenSceneCount}
+              {...sceneVisibility}
               cells={cells}
               sprites={sprites}
               objects={objects}
               animatedTiles={animatedTiles}
               lights={lights}
               map={map}
-              layerVisibility={layerVisibility}
-              markerVisibility={markerVisibility}
-              hiddenEntityKeys={hiddenEntityKeys}
-              toggleSceneLayer={toggleSceneLayer}
-              toggleLayerMarkers={toggleLayerMarkers}
-              soloSceneLayer={soloSceneLayer}
-              toggleSceneEntity={toggleSceneEntity}
-              showAllSceneItems={showAllSceneItems}
               entities={entities}
               editorMode={editorMode}
               currentTool={currentTool}
@@ -887,12 +870,9 @@ function UnifiedMapEditor({
               }
               onRecenter={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
               onToggleViewMode={() => {
-                if (viewMode === '3D') {
-                  setViewMode('2D');
-                } else {
-                  setViewMode('3D');
-                  setCameraPreset({ nonce: Date.now(), ...VIEW_3D_PRESET });
-                }
+                const next = viewMode === '3D' ? '2D' : '3D';
+                setViewMode(next);
+                if (next === '3D') setCameraPreset({ nonce: Date.now(), ...VIEW_3D_PRESET });
               }}
             />
 
@@ -916,6 +896,12 @@ function UnifiedMapEditor({
               menu={contextMenu}
               onClose={() => setContextMenu(null)}
               actions={contextMenuActions}
+              cells={cells}
+              heights={heights}
+              attributes={attributes}
+              sprites={sprites}
+              objects={objects}
+              lights={lights}
             />
 
             <MapViewportStatusBar

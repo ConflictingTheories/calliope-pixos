@@ -1309,7 +1309,7 @@ const ALL_GENRE_DEMOS = [...MEDIA_NARRATIVE_DEMOS, ...ACTION_FRONTIER_DEMOS];
 for (const gs of GENRE_STARTER_SPECS) {
   const existingIdx = templates.findIndex(t => t.id === gs.tmplId);
   const demo = ALL_GENRE_DEMOS.find(d => d.id === gs.demoId);
-  const demoDir = path.join(REPO_ROOT, 'packages', 'demos', gs.demoId);
+  const demoDir = path.join(REPO_ROOT, 'demos', gs.demoId);
   if (!demo || !fs.existsSync(path.join(demoDir, 'manifest.json'))) continue;
   const demoManifest = JSON.parse(fs.readFileSync(path.join(demoDir, 'manifest.json'), 'utf8'));
   const tsName = demoManifest.tilesets[0];

@@ -242,7 +242,7 @@
   top: 2px;
   left: 3px;
   font-family: var(--px-font-mono);
-  font-size: 9px;
+  font-size: 10px;
   color: var(--px-text-tertiary);
   white-space: nowrap;
 }
@@ -323,7 +323,7 @@
 
 .cutscene-timeline__clip-dur {
   font-family: var(--px-font-mono);
-  font-size: 9px;
+  font-size: 10px;
   color: var(--px-text-tertiary);
   flex-shrink: 0;
 }

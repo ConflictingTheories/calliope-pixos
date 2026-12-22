@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  Crosshair,
+  Film,
   Maximize2,
   Minimize2,
+  Plus,
+  Trash2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -13,7 +20,22 @@ import {
   buildCutsceneTimeline,
   findEventIndexAtTime,
 } from './model/cutsceneTimelineModel.js';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
+import { useToast } from '../../shared/components/Toast.jsx';
 import './CutsceneTimelinePanel.css';
+
+const LANE_QUICK_DIRECTIVES = {
+  camera: { label: 'Insert Camera Focus', directive: '@camera focus [x=5,y=5,duration=400]' },
+  actors: { label: 'Insert Sprite Walk', directive: '@sprite hero walk 8 8 [duration=500]' },
+  dialogue: { label: 'Insert Dialogue Line', directive: 'HERO: New dialogue line.' },
+  audio: { label: 'Insert Audio SFX', directive: '@do playSfx [name=audio/sfx/impact.wav]' },
+  vfx: { label: 'Insert VFX Burst', directive: '@vfx fire [x=5] [y=5] [z=1] [count=48]' },
+  flow: { label: 'Insert Wait (500ms)', directive: 'wait 500' },
+};
 
 const MIN_TIMELINE_HEIGHT = 110;
 const DEFAULT_TIMELINE_HEIGHT = 155;
@@ -62,8 +84,14 @@ export default function CutsceneTimelinePanel({
   charsPerSec = 60,
   selectedEventIndex = null,
   onSelectEvent = null,
+  onDuplicateEvent = null,
+  onDeleteEvent = null,
+  onMoveEvent = null,
+  onInsertDirective = null,
   defaultOpen = true,
 }) {
+  const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const [open, setOpen] = useState(defaultOpen);
   const [panelHeight, setPanelHeight] = useState(DEFAULT_TIMELINE_HEIGHT);
   const [resizing, setResizing] = useState(false);
@@ -418,7 +446,13 @@ export default function CutsceneTimelinePanel({
                     {lane.label}
                   </span>
                   <div className="cutscene-timeline__track-scroll-slot">
-                    <div className="cutscene-timeline__track" style={zoomedWidthStyle}>
+                    <div
+                      className="cutscene-timeline__track"
+                      style={zoomedWidthStyle}
+                      onContextMenu={e =>
+                        openContextMenu(e, { kind: 'lane', lane, count: laneClips.length })
+                      }
+                    >
                       {selectedClip && (
                         <span
                           className="cutscene-timeline__playhead-line"
@@ -445,6 +479,15 @@ export default function CutsceneTimelinePanel({
                               width: `${Math.min(100 - leftPct, widthPct)}%`,
                             }}
                             onClick={() => onSelectEvent?.(clip.index)}
+                            onContextMenu={e =>
+                              openContextMenu(e, {
+                                kind: 'clip',
+                                lane,
+                                clip,
+                                startClock,
+                                endClock,
+                              })
+                            }
                           >
                             <span className="cutscene-timeline__clip-label">{clip.label}</span>
                             {zoom >= 2 && (
@@ -463,6 +506,143 @@ export default function CutsceneTimelinePanel({
           </div>
         </div>
       )}
+
+      {ctxMenu?.data &&
+        (() => {
+          const data = ctxMenu.data;
+          if (data.kind === 'clip') {
+            const { lane, clip, startClock, endClock } = data;
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`Cue actions for ${clip.label}`}
+                header={{
+                  title: clip.label,
+                  subtitle: `${startClock} → ${endClock}`,
+                  badge: lane.label,
+                  icon: <Film size={13} />,
+                }}
+                info={[
+                  { label: 'Cue #', value: `#${clip.index + 1} of ${events.length}` },
+                  { label: 'Duration', value: `${clip.durationMs}ms` },
+                  { label: 'Track', value: lane.label },
+                ]}
+                items={[
+                  {
+                    id: 'select-cue',
+                    label: 'Select & Scrub Here',
+                    icon: <Crosshair size={13} />,
+                    onClick: () => onSelectEvent?.(clip.index),
+                  },
+                  {
+                    id: 'dup-cue',
+                    label: 'Duplicate Cue',
+                    icon: <Copy size={13} />,
+                    hidden: !onDuplicateEvent,
+                    onClick: () => onDuplicateEvent?.(clip.index),
+                  },
+                  {
+                    id: 'move-earlier',
+                    label: 'Move Cue Earlier',
+                    icon: <ArrowLeft size={13} />,
+                    hidden: !onMoveEvent,
+                    disabled: clip.index <= 0,
+                    onClick: () => onMoveEvent?.(clip.index, -1),
+                  },
+                  {
+                    id: 'move-later',
+                    label: 'Move Cue Later',
+                    icon: <ArrowRight size={13} />,
+                    hidden: !onMoveEvent,
+                    disabled: clip.index >= events.length - 1,
+                    onClick: () => onMoveEvent?.(clip.index, 1),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'copy-cue',
+                    label: 'Copy Cue Label',
+                    icon: <Copy size={13} />,
+                    onClick: () => copyTextToClipboard(clip.label, toast, 'Copied cue label'),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'del-cue',
+                    label: 'Delete Cue',
+                    icon: <Trash2 size={13} />,
+                    shortcut: 'Del',
+                    danger: true,
+                    hidden: !onDeleteEvent,
+                    onClick: () => onDeleteEvent?.(clip.index),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          if (data.kind === 'lane') {
+            const { lane, count } = data;
+            const quick = LANE_QUICK_DIRECTIVES[lane.id];
+            return (
+              <ContextMenu
+                x={ctxMenu.x}
+                y={ctxMenu.y}
+                ariaLabel={`${lane.label} track actions`}
+                header={{
+                  title: `${lane.label} Track`,
+                  badge: `${count} cues`,
+                  icon: <Film size={13} />,
+                }}
+                info={[
+                  { label: 'Total Length', value: formatClock(timeline.totalMs) },
+                  { label: 'Zoom', value: `${zoom.toFixed(1)}x` },
+                ]}
+                items={[
+                  {
+                    id: 'insert-lane-cue',
+                    label: quick?.label || `Insert ${lane.label} Cue`,
+                    icon: <Plus size={13} />,
+                    hidden: !onInsertDirective || !quick,
+                    onClick: () => onInsertDirective?.(quick.directive),
+                  },
+                  { type: 'separator' },
+                  {
+                    id: 'zoom-in',
+                    label: 'Zoom In Timeline',
+                    icon: <ZoomIn size={13} />,
+                    disabled: zoom >= MAX_ZOOM,
+                    onClick: handleZoomIn,
+                  },
+                  {
+                    id: 'zoom-out',
+                    label: 'Zoom Out Timeline',
+                    icon: <ZoomOut size={13} />,
+                    disabled: zoom <= MIN_ZOOM,
+                    onClick: handleZoomOut,
+                  },
+                  {
+                    id: 'zoom-fit',
+                    label: 'Fit Timeline (1x)',
+                    icon: <Maximize2 size={13} />,
+                    disabled: zoom === 1,
+                    onClick: handleZoomReset,
+                  },
+                  {
+                    id: 'toggle-expand',
+                    label: isExpanded ? 'Compact Timeline Height' : 'Expand Timeline Height',
+                    icon: isExpanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />,
+                    onClick: () =>
+                      setPanelHeight(
+                        isExpanded ? DEFAULT_TIMELINE_HEIGHT : EXPANDED_TIMELINE_HEIGHT
+                      ),
+                  },
+                ]}
+                onClose={closeContextMenu}
+              />
+            );
+          }
+          return null;
+        })()}
     </section>
   );
 }

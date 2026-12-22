@@ -16,7 +16,10 @@ afterAll(() => vi.unstubAllGlobals());
 describe('Console Demos Integration', () => {
   it('validates the Verdant Sanctum flagship demo manifest without errors', () => {
     const raw = JSON.parse(
-      fs.readFileSync(new URL('../../demos/verdant-sanctum/manifest.json', import.meta.url), 'utf8')
+      fs.readFileSync(
+        new URL('../../../demos/verdant-sanctum/manifest.json', import.meta.url),
+        'utf8'
+      )
     );
     const prepared = SpritzPlayer.prepareManifest(raw);
     expect(prepared.manifest.title).toBe('Verdant Sanctum');
@@ -46,7 +49,7 @@ describe('Console Demos Integration', () => {
         ].includes(p),
       file: p => {
         if (p instanceof RegExp) return [];
-        const fileUrl = new URL(`../../demos/example-spritz/${p}`, import.meta.url);
+        const fileUrl = new URL(`../../../demos/example-spritz/${p}`, import.meta.url);
         if (!fs.existsSync(fileUrl)) return null;
         return { async: async () => fs.readFileSync(fileUrl, 'utf8') };
       },
@@ -187,7 +190,7 @@ describe('Console Demos Integration', () => {
     const JSZip = (await import('jszip')).default;
     const ObjHelper = (await import('../src/engine/utils/objHelper.js')).default;
     const pxzBytes = fs.readFileSync(
-      new URL('../../demos/skyward-citadel/skyward-citadel.pxz', import.meta.url)
+      new URL('../../../demos/skyward-citadel/skyward-citadel.pxz', import.meta.url)
     );
 
     const report = await SpritzPlayer.inspectArchive(pxzBytes);

@@ -2,7 +2,7 @@
 /**
  * Shared Demo Archive Builder (`npm run build:demos`).
  *
- * Packages every demo directory under `packages/demos/<id>/` that contains a
+ * Packages every demo directory under `demos/<id>/` that contains a
  * `manifest.json` into its `.pxz` archive so clean checkouts can run tests,
  * build the editor/console/website, and deploy without untracked artifacts.
  *
@@ -80,7 +80,7 @@ export async function buildDemoArchive(demoDir, id, { ifMissing = false } = {}) 
 }
 
 export async function buildAllDemos({ root = repoRoot, ifMissing = false } = {}) {
-  const baseDir = join(root, 'packages', 'demos');
+  const baseDir = join(root, 'demos');
   const demoIds = readdirSync(baseDir, { withFileTypes: true })
     .filter(
       e => e.isDirectory() && !['packs', 'avatars', '__tests__', 'node_modules'].includes(e.name)

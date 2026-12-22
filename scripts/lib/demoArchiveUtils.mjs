@@ -1,6 +1,6 @@
 /**
  * Shared file-writer, optional local asset importer, and deterministic `.pxz`
- * ZIP packer for PixoSpritz demo archive builders (`packages/demos/<id>/build-archive.mjs`).
+ * ZIP packer for PixoSpritz demo archive builders (`demos/<id>/build-archive.mjs`).
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -299,7 +299,7 @@ export function renderSpritePreviewBillboard(
   const quadH = Math.max(0.4, Math.min(4.5, baseH * sz));
   const halfW =
     worldSize && Number.isFinite(Number(worldSize[0])) && Number(worldSize[0]) > 0
-      ? (Math.max(0.35, Math.min(4.5, Number(worldSize[0]) * sx))) / 2
+      ? Math.max(0.35, Math.min(4.5, Number(worldSize[0]) * sx)) / 2
       : (quadH * aspect * Math.max(0.35, Math.min(4.0, sx))) / 2;
 
   let rx =

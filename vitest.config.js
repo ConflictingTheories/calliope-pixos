@@ -35,6 +35,7 @@ export default defineConfig({
       'packages/**/__tests__/**/*.{test,spec}.{js,jsx,ts,tsx}',
       'packages/**/tests/**/*.{test,spec}.{js,jsx,ts,tsx}',
       'packages/**/*.{test,spec}.{js,jsx,ts,tsx}',
+      'demos/**/__tests__/**/*.{test,spec}.{js,jsx,ts,tsx}',
     ],
 
     // Exclude patterns

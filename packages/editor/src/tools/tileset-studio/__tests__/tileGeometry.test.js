@@ -10,7 +10,7 @@ import {
   trianglesBounds,
 } from '../lib/tileGeometry.js';
 
-const DEMO = resolve(process.cwd(), 'packages/demos/example-spritz/tilesets/common');
+const DEMO = resolve(process.cwd(), 'demos/example-spritz/tilesets/common');
 const read = name => JSON.parse(readFileSync(resolve(DEMO, name), 'utf8'));
 
 const tileset = read('tileset.json');

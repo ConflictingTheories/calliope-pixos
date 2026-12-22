@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Formalizes all 9 engine demos under `packages/demos/` to enforce the
+ * Formalizes all 9 engine demos under `demos/` to enforce the
  * PixoSpritz 2.5D HD Visual Style & Universal Asset Spec Contract without
  * overwriting existing high-resolution hand-authored/painterly art.
  *
@@ -35,7 +35,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
-const DEMOS_DIR = path.join(REPO_ROOT, 'packages', 'demos');
+const DEMOS_DIR = path.join(REPO_ROOT, 'demos');
 
 const DEMO_STYLE_CONFIG = {
   'aether-chronicles': {

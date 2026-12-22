@@ -10,7 +10,7 @@
  *     assets/, css/, js/, data/, docs/
  *     editor/   <- copied from packages/editor/build (when built)
  *     console/  <- copied from packages/console/build (when built)
- *     demos/    <- copied from packages/demos
+ *     demos/    <- copied from demos
  */
 import {
   cpSync,
@@ -79,7 +79,7 @@ const APP_BUNDLES = [
     dest: resolve(distDir, 'console'),
     name: 'console',
   },
-  { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
+  { src: resolve(repoRoot, 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
 ];
 
 // Publish only built demo archives (.pxz/.pxpack) and their manifest.json metadata.

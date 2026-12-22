@@ -176,49 +176,52 @@ function createMock2DContext(canvas) {
 }
 
 const DEMO_ARCHIVES = [
-  { id: 'emberfall-haven', path: '../../demos/emberfall-haven/emberfall-haven.pxz' },
-  { id: 'skyward-citadel', path: '../../demos/skyward-citadel/skyward-citadel.pxz' },
-  { id: 'verdant-sanctum', path: '../../demos/verdant-sanctum/verdant-sanctum.pxz' },
-  { id: 'aether-chronicles', path: '../../demos/aether-chronicles/aether-chronicles.pxz' },
-  { id: 'lantern-plaza-mp', path: '../../demos/lantern-plaza-mp/lantern-plaza-mp.pxz' },
-  { id: 'example-spritz', path: '../../demos/example-spritz/elemental-trials.pxz' },
+  { id: 'emberfall-haven', path: '../../../demos/emberfall-haven/emberfall-haven.pxz' },
+  { id: 'skyward-citadel', path: '../../../demos/skyward-citadel/skyward-citadel.pxz' },
+  { id: 'verdant-sanctum', path: '../../../demos/verdant-sanctum/verdant-sanctum.pxz' },
+  { id: 'aether-chronicles', path: '../../../demos/aether-chronicles/aether-chronicles.pxz' },
+  { id: 'lantern-plaza-mp', path: '../../../demos/lantern-plaza-mp/lantern-plaza-mp.pxz' },
+  { id: 'example-spritz', path: '../../../demos/example-spritz/elemental-trials.pxz' },
   {
     id: 'moonlit-conservatory-vn',
-    path: '../../demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz',
+    path: '../../../demos/moonlit-conservatory-vn/moonlit-conservatory-vn.pxz',
   },
   {
     id: 'clockwork-elegy-cinema',
-    path: '../../demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz',
+    path: '../../../demos/clockwork-elegy-cinema/clockwork-elegy-cinema.pxz',
   },
   {
     id: 'midnight-frequency-podcast',
-    path: '../../demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz',
+    path: '../../../demos/midnight-frequency-podcast/midnight-frequency-podcast.pxz',
   },
-  { id: 'clockwork-manor-pnc', path: '../../demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz' },
+  { id: 'clockwork-manor-pnc', path: '../../../demos/clockwork-manor-pnc/clockwork-manor-pnc.pxz' },
   {
     id: 'prism-sanctuary-puzzle',
-    path: '../../demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz',
+    path: '../../../demos/prism-sanctuary-puzzle/prism-sanctuary-puzzle.pxz',
   },
-  { id: 'maple-hearth-life', path: '../../demos/maple-hearth-life/maple-hearth-life.pxz' },
-  { id: 'harborcrest-builder', path: '../../demos/harborcrest-builder/harborcrest-builder.pxz' },
+  { id: 'maple-hearth-life', path: '../../../demos/maple-hearth-life/maple-hearth-life.pxz' },
+  { id: 'harborcrest-builder', path: '../../../demos/harborcrest-builder/harborcrest-builder.pxz' },
   {
     id: 'ashen-cathedral-souls',
-    path: '../../demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz',
+    path: '../../../demos/ashen-cathedral-souls/ashen-cathedral-souls.pxz',
   },
   {
     id: 'blackwood-asylum-horror',
-    path: '../../demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz',
+    path: '../../../demos/blackwood-asylum-horror/blackwood-asylum-horror.pxz',
   },
-  { id: 'velvet-heist-stealth', path: '../../demos/velvet-heist-stealth/velvet-heist-stealth.pxz' },
+  {
+    id: 'velvet-heist-stealth',
+    path: '../../../demos/velvet-heist-stealth/velvet-heist-stealth.pxz',
+  },
   {
     id: 'horizon-drift-infinite',
-    path: '../../demos/horizon-drift-infinite/horizon-drift-infinite.pxz',
+    path: '../../../demos/horizon-drift-infinite/horizon-drift-infinite.pxz',
   },
   {
     id: 'starwing-corridor-rail',
-    path: '../../demos/starwing-corridor-rail/starwing-corridor-rail.pxz',
+    path: '../../../demos/starwing-corridor-rail/starwing-corridor-rail.pxz',
   },
-  { id: 'neon-breach-fps', path: '../../demos/neon-breach-fps/neon-breach-fps.pxz' },
+  { id: 'neon-breach-fps', path: '../../../demos/neon-breach-fps/neon-breach-fps.pxz' },
 ];
 
 describe('Console Demo Boot E2E (GLEngine.init + SpritzPlayer.loadValidatedZip)', () => {

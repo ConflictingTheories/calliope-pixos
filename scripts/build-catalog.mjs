@@ -2,7 +2,7 @@
 /**
  * PixoSpritz Hub Catalog Generator.
  *
- * Scans `packages/demos/<id>/manifest.json` and `packages/demos/packs/<id>/pack.json`
+ * Scans `demos/<id>/manifest.json` and `demos/packs/<id>/pack.json`
  * and produces a standardized `packages/website/catalog.json` feed consumable by
  * the Web Console, Desktop Player, Website, and handheld Wi-Fi Cartridge Browser.
  *
@@ -104,10 +104,10 @@ function resolveCatalogArchivePath(root, rawUrl) {
     return join(root, 'packages', 'website', val.slice(1));
   }
   if (val.startsWith('/demos/')) {
-    return join(root, 'packages', 'demos', val.slice('/demos/'.length));
+    return join(root, 'demos', val.slice('/demos/'.length));
   }
   if (val.startsWith('/packages/demos/')) {
-    return join(root, 'packages', 'demos', val.slice('/packages/demos/'.length));
+    return join(root, 'demos', val.slice('/packages/demos/'.length));
   }
   return join(root, 'packages', 'website', val.replace(/^\/+/, ''));
 }
@@ -211,7 +211,7 @@ function scanDemoCapabilities(dir, manifest) {
 }
 
 export function buildCatalog({ root = repoRoot } = {}) {
-  const baseDemosDir = join(root, 'packages', 'demos');
+  const baseDemosDir = join(root, 'demos');
   const entries = readdirSync(baseDemosDir, { withFileTypes: true })
     .filter(
       e =>
@@ -247,7 +247,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
       : [genre, ...(Array.isArray(manifest.modes) ? manifest.modes.slice(0, 2) : [])];
     const tags = Array.from(new Set([...baseTags, ...derivedTags]));
 
-    const archiveUrl = archive ? `/packages/demos/${id}/${archive.filename}` : undefined;
+    const archiveUrl = archive ? `/demos/${id}/${archive.filename}` : undefined;
 
     const listing = {
       id,
@@ -264,7 +264,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
       initialZones: Array.isArray(manifest.initialZones) ? manifest.initialZones : [],
       zones: Array.isArray(manifest.maps) ? manifest.maps.length : 1,
       modes: Array.isArray(manifest.modes) ? manifest.modes : [],
-      manifestUrl: `/packages/demos/${id}/manifest.json`,
+      manifestUrl: `/demos/${id}/manifest.json`,
       manifestSha256: sha256File(manifestPath),
       uncompressedMB,
       armReady,
@@ -276,7 +276,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
             archiveSha256: sha256File(archive.fullPath),
           }
         : {}),
-      sourcePath: `packages/demos/${id}`,
+      sourcePath: `demos/${id}`,
     };
 
     const listingCheck = validateCatalogListing(listing);
@@ -307,7 +307,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
           description: packMeta.description || '',
           format: '.pxpack',
           ...(existsSync(archivePath) ? { archiveUrl: `/packs/${packId}.pxpack` } : {}),
-          sourcePath: `packages/demos/packs/${entry.name}`,
+          sourcePath: `demos/packs/${entry.name}`,
         });
       } catch {
         // skip malformed pack
@@ -316,7 +316,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
   }
 
   // Include curated .pxpack archives declared in packages/website/data/ecosystem.json
-  // that do not have a separate source folder under packages/demos/packs/.
+  // that do not have a separate source folder under demos/packs/.
   const ecoPath = join(root, 'packages', 'website', 'data', 'ecosystem.json');
   if (existsSync(ecoPath)) {
     try {
@@ -365,8 +365,8 @@ export function buildConsoleCatalog(catalog) {
     genre: entry.genre,
     featured: Boolean(entry.featured),
     description: entry.description,
-    manifest: entry.manifestUrl.replace(/^\/packages\/demos\//, '../demos/'),
-    ...(entry.pxzUrl ? { pxzUrl: entry.pxzUrl.replace(/^\/packages\/demos\//, '../demos/') } : {}),
+    manifest: entry.manifestUrl.replace(/^\/(?:packages\/)?demos\//, '../demos/'),
+    ...(entry.pxzUrl ? { pxzUrl: entry.pxzUrl.replace(/^\/(?:packages\/)?demos\//, '../demos/') } : {}),
     zones: entry.zones || 1,
     uncompressedMB: entry.uncompressedMB,
     armReady: entry.armReady,

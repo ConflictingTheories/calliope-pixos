@@ -177,7 +177,7 @@ describe('2.5HD Tactical Engine & Core Systems', () => {
   });
 
   it('Verdant Sanctum flagship demo package contains all required maps, modes, sprites, tilesets, and cutscenes', () => {
-    const demoRoot = path.resolve(__dirname, '../../demos/verdant-sanctum');
+    const demoRoot = path.resolve(__dirname, '../../../demos/verdant-sanctum');
     const manifest = JSON.parse(fs.readFileSync(path.join(demoRoot, 'manifest.json'), 'utf8'));
     expect(manifest.maps).toEqual(['sunlit_terrace', 'whispering_grotto', 'rosewood_bastion']);
     expect(manifest.modes).toEqual(['explore', 'tactics']);
@@ -292,7 +292,7 @@ describe('2.5HD Tactical Engine & Core Systems', () => {
   });
 
   it('Verdant Sanctum 3D tileset geometry builds valid multi-triangle 3D meshes and passes archive inspection', async () => {
-    const demoRoot = path.resolve(__dirname, '../../demos/verdant-sanctum');
+    const demoRoot = path.resolve(__dirname, '../../../demos/verdant-sanctum');
     const geometry = JSON.parse(
       fs.readFileSync(path.join(demoRoot, 'tilesets/garden/geometry.json'), 'utf8')
     );

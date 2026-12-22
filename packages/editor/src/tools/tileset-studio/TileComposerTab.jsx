@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { Box, Copy, Layers, Play, Trash2 } from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
 import {
   AtlasTextureThumb,
@@ -14,6 +15,12 @@ import {
   parseTileComponents,
 } from './lib/TileEditorPreviews.jsx';
 import { normalizeIdentifier } from './tilesetBundle.js';
+import {
+  ContextMenu,
+  copyTextToClipboard,
+  useContextMenu,
+} from '../../shared/components/ContextMenu.jsx';
+import { useToast } from '../../shared/components/Toast.jsx';
 
 const FOOTSTEP_SURFACES = [
   '',
@@ -53,6 +60,8 @@ export function TileComposerTab({
   onTestInSandbox,
   onError,
 }) {
+  const toast = useToast();
+  const { menu: ctxMenu, openContextMenu, closeContextMenu } = useContextMenu();
   const [filter, setFilter] = useState('');
   const [newTileName, setNewTileName] = useState('');
   const [renameDraft, setRenameDraft] = useState(selectedTile || '');
@@ -182,6 +191,7 @@ export function TileComposerTab({
                 type="button"
                 className={`px-ts-list-item${name === selectedTile ? ' is-selected' : ''}`}
                 onClick={() => onSelectTile(name)}
+                onContextMenu={e => openContextMenu(e, { name, itemOrigin, firstTex, layers })}
               >
                 <span className="px-ts-row">
                   <TileRowThumb
@@ -526,6 +536,92 @@ export function TileComposerTab({
           </>
         ) : null}
       </aside>
+
+      {ctxMenu?.data?.name &&
+        (() => {
+          const { name, itemOrigin, firstTex, layers } = ctxMenu.data;
+          const rawTile = resolvedTiles[name] || [];
+          const firstGeom = rawTile[0] || '';
+          return (
+            <ContextMenu
+              x={ctxMenu.x}
+              y={ctxMenu.y}
+              ariaLabel={`Tile actions for ${name}`}
+              header={{
+                title: name,
+                subtitle: `${layers} layer${layers === 1 ? '' : 's'}`,
+                badge: itemOrigin || 'local',
+                icon: <Layers size={13} />,
+              }}
+              info={[
+                { label: 'Geometry', value: firstGeom || '—' },
+                { label: 'Texture', value: firstTex || '—' },
+              ]}
+              items={[
+                {
+                  id: 'select-tile',
+                  label: 'Select Tile',
+                  icon: <Layers size={13} />,
+                  onClick: () => onSelectTile(name),
+                },
+                {
+                  id: 'sandbox-tile',
+                  label: 'Test in 3D Sandbox',
+                  icon: <Play size={13} />,
+                  hidden: !onTestInSandbox,
+                  onClick: () => onTestInSandbox?.(name),
+                },
+                {
+                  id: 'dup-tile',
+                  label: 'Duplicate Tile',
+                  icon: <Copy size={13} />,
+                  shortcut: 'Ctrl+D',
+                  onClick: () => {
+                    let copyName = `${name}_COPY`;
+                    let n = 2;
+                    while (resolvedTiles[copyName]) copyName = `${name}_COPY_${n++}`;
+                    bundle.updateTiles(`Duplicate tile ${name}`, prev => ({
+                      ...prev,
+                      [copyName]: structuredClone(rawTile),
+                    }));
+                    onSelectTile(copyName);
+                  },
+                },
+                { type: 'separator' },
+                {
+                  id: 'jump-geom',
+                  label: `Inspect Geometry (${firstGeom})`,
+                  icon: <Box size={13} />,
+                  hidden: !firstGeom || !onJumpToGeometry,
+                  onClick: () => onJumpToGeometry?.(firstGeom),
+                },
+                {
+                  id: 'copy-tile-id',
+                  label: `Copy Tile ID (${name})`,
+                  icon: <Copy size={13} />,
+                  onClick: () => copyTextToClipboard(name, toast, `Copied ${name}`),
+                },
+                { type: 'separator' },
+                {
+                  id: 'del-tile',
+                  label: 'Delete Tile',
+                  icon: <Trash2 size={13} />,
+                  shortcut: 'Del',
+                  danger: true,
+                  disabled: itemOrigin === 'inherited',
+                  onClick: () => {
+                    bundle.updateTiles(`Delete tile ${name}`, prev => {
+                      const next = { ...prev };
+                      delete next[name];
+                      return next;
+                    });
+                  },
+                },
+              ]}
+              onClose={closeContextMenu}
+            />
+          );
+        })()}
     </section>
   );
 }

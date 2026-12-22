@@ -242,8 +242,67 @@ function ScriptEditor({
         editor.revealLineInCenter?.(ln);
         editor.setPosition?.({ lineNumber: ln, column: 1 });
       }
+      // Register PixoSpritz Studio contextual actions into Monaco's right-click menu.
+      if (typeof editor.addAction === 'function') {
+        editor.addAction({
+          id: 'pixospritz.save-script',
+          label: 'PixoSpritz: Save Script',
+          contextMenuGroupId: 'pixospritz',
+          contextMenuOrder: 1,
+          run: () => {
+            document.dispatchEvent(new CustomEvent('px:save-active'));
+          },
+        });
+        if (effectiveTabId) {
+          editor.addAction({
+            id: 'pixospritz.copy-script-path',
+            label: `PixoSpritz: Copy Path (${effectiveTabId})`,
+            contextMenuGroupId: 'pixospritz',
+            contextMenuOrder: 2,
+            run: () => {
+              navigator.clipboard?.writeText?.(effectiveTabId).catch(() => {});
+            },
+          });
+        }
+        if (lang === 'pixoscript' || String(effectiveTabId || '').endsWith('.pxs')) {
+          editor.addAction({
+            id: 'pixospritz.insert-bubble',
+            label: 'PixoSpritz: Insert Speech Bubble Snippet',
+            contextMenuGroupId: 'pixospritz',
+            contextMenuOrder: 3,
+            run: ed => {
+              const sel = ed.getSelection?.();
+              if (!sel) return;
+              ed.executeEdits('pixospritz-snippet', [
+                {
+                  range: sel,
+                  text: 'pixos.show_bubble("hero", "Hello!", 1500)\n',
+                  forceMoveMarkers: true,
+                },
+              ]);
+            },
+          });
+          editor.addAction({
+            id: 'pixospritz.insert-log',
+            label: 'PixoSpritz: Insert Debug Log',
+            contextMenuGroupId: 'pixospritz',
+            contextMenuOrder: 4,
+            run: ed => {
+              const sel = ed.getSelection?.();
+              if (!sel) return;
+              ed.executeEdits('pixospritz-snippet', [
+                {
+                  range: sel,
+                  text: 'pixos.log("[debug] ", value)\n',
+                  forceMoveMarkers: true,
+                },
+              ]);
+            },
+          });
+        }
+      }
     },
-    [editorThemeMode, runLint, initialLine]
+    [editorThemeMode, runLint, initialLine, effectiveTabId, lang]
   );
 
   useEffect(() => {

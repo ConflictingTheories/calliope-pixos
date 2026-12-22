@@ -259,7 +259,7 @@ describe('TacticalHudOverlay actionMenu key guard & Tab pass-through', () => {
 describe('Demo battle mode mappings prevent accidental exit', () => {
   for (const demoId of ['astral-sanctum', 'balamb-garden']) {
     it(`${demoId} battle mode maps switch_unit to Tab and does not map b/Escape to explore`, () => {
-      const modePath = path.resolve(__dirname, '../../demos', demoId, 'modes/battle/mode.json');
+      const modePath = path.resolve(__dirname, '../../../demos', demoId, 'modes/battle/mode.json');
       const mode = JSON.parse(fs.readFileSync(modePath, 'utf8'));
       expect(mode.mappings.switch_unit).toContain('Tab');
       expect(mode.mappings.explore).toBeUndefined();
