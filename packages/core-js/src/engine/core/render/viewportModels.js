@@ -291,8 +291,16 @@ export function renderSpritePreviewBillboard(
     (Number(defScale[2]) || Number(defScale[1]) || 1) *
     (Number(entScale[2]) || Number(entScale[1]) || 1);
   const aspect = Number.isFinite(spritePreview.aspectRatio) ? spritePreview.aspectRatio : 1.0;
-  const quadH = Math.max(0.4, Math.min(4.0, 1.15 * sz));
-  const halfW = (quadH * aspect * Math.max(0.35, Math.min(4.0, sx))) / 2;
+  const worldSize = Array.isArray(spritePreview.worldSize) ? spritePreview.worldSize : null;
+  const baseH =
+    worldSize && Number.isFinite(Number(worldSize[1])) && Number(worldSize[1]) > 0
+      ? Number(worldSize[1])
+      : 1.15;
+  const quadH = Math.max(0.4, Math.min(4.5, baseH * sz));
+  const halfW =
+    worldSize && Number.isFinite(Number(worldSize[0])) && Number(worldSize[0]) > 0
+      ? (Math.max(0.35, Math.min(4.5, Number(worldSize[0]) * sx))) / 2
+      : (quadH * aspect * Math.max(0.35, Math.min(4.0, sx))) / 2;
 
   let rx =
     Array.isArray(viewMatrix) || ArrayBuffer.isView(viewMatrix) ? Number(viewMatrix[0]) || 1 : 1;

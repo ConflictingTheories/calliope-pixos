@@ -11,7 +11,7 @@
  *    validation issues, and cross-asset links)
  */
 
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -26,6 +26,7 @@ import {
 import { Button } from '@pixospritz/ui';
 import { resolveToolForFile } from './toolRegistry.js';
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const TEXT_PREVIEW_RE = /\.(?:pxs|pxsl|pxfx|pxc|json|md|txt|glsl|vert|frag)$/i;
 const PIXEL_ART_RE = /\.(?:png|gif|bmp)$/i;
 
@@ -55,7 +56,7 @@ function EditorShellInspectorImpl({
   const snippetCacheRef = useRef(new Map());
 
   const prevHasToolInspectorRef = useRef(hasToolInspector);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const prev = prevHasToolInspectorRef.current;
     prevHasToolInspectorRef.current = hasToolInspector;
     if (!prev && hasToolInspector) {

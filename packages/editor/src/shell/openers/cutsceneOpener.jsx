@@ -101,6 +101,7 @@ export function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
         wav: 'audio/wav',
         ogg: 'audio/ogg',
         json: 'application/json',
+        pxfx: 'text/plain',
       };
       return toDataUri(data, mimeMap[ext] || 'application/octet-stream');
     } catch (err) {

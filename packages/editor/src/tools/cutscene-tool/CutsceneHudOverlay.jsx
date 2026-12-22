@@ -60,6 +60,7 @@ function CutsceneHudOverlay({
   cutinVisible,
   cutinSrc,
   sceneMode,
+  effectivePerspective = 'diorama',
   backdropSrc,
   zoneBanner,
   pendingChoice,
@@ -153,11 +154,16 @@ function CutsceneHudOverlay({
 
       <div className="cutscene-player__hud-bar cutscene-player__hud-bar--right">
         <span
-          className={`cutscene-player__mode-pill${isLive ? ' cutscene-player__mode-pill--live' : ''}`}
+          className={`cutscene-player__mode-pill${isLive ? ' cutscene-player__mode-pill--live' : ''}${playing ? ' cutscene-player__mode-pill--playing' : ''}`}
         >
           {isLive ? (
             <>
-              <Clapperboard size={11} aria-hidden="true" /> Live In-Scene · 2.5HD
+              <Clapperboard size={11} aria-hidden="true" />{' '}
+              {playing
+                ? 'Playing · Game Cam'
+                : effectivePerspective === 'game'
+                  ? 'Game Cam · 2.5HD'
+                  : 'Diorama · 2.5HD · Live In-Scene'}
             </>
           ) : (
             <>

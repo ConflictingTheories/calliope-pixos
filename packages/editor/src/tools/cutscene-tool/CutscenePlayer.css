@@ -753,6 +753,12 @@
   inset: 0;
   pointer-events: none;
   z-index: 21;
-  background: var(--px-bg-base);
-  opacity: 0.85;
+  background: #05070d;
+  will-change: opacity, clip-path, transform;
+}
+
+.cutscene-player__mode-pill--playing {
+  background: rgba(180, 83, 9, 0.88);
+  border-color: rgba(251, 191, 36, 0.9);
+  color: #fef3c7;
 }

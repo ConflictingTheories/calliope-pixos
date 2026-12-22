@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Clock, Drama, FileText, Keyboard, MessageSquare, Zap } from 'lucide-react';
+import CutsceneCueInspector from './CutsceneCueInspector.jsx';
 
 const EVENT_VISUALS = {
   dialogue: { Icon: MessageSquare, color: 'var(--color-text-primary)', label: 'Dialogue' },
@@ -94,6 +95,8 @@ export default function StoryboardEditor({
   portraitOptions,
   selectedIndex: controlledSelectedIndex = null,
   onSelectEvent,
+  onPreviewTransition = null,
+  onCaptureStageCamera = null,
 }) {
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -462,24 +465,14 @@ export default function StoryboardEditor({
 
         {ev.type === 'action' && (
           <div className="ps-col-sm">
-            {ACTION_COMMAND_GROUPS.map(({ group, items }) => (
-              <div key={group} className="ps-col-xs">
-                <span className="storyboard-cmd-group">{group}</span>
-                <div className="ps-row-xs ps-wrap">
-                  {items.map(({ label, cmd }) => (
-                    <button
-                      key={cmd}
-                      type="button"
-                      onClick={() => updateEvent(selectedIndex, 'command', cmd)}
-                      className="storyboard-cmd-btn"
-                      title={cmd}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+            <CutsceneCueInspector
+              command={ev.command || ''}
+              onChangeCommand={cmd =>
+                updateEvent(selectedIndex, 'command', cmd, { debounced: false })
+              }
+              onPreviewTransition={onPreviewTransition}
+              onCaptureStageCamera={onCaptureStageCamera}
+            />
             <input
               type="text"
               value={ev.command || ''}
@@ -487,6 +480,29 @@ export default function StoryboardEditor({
               placeholder="@command [param=value]"
               className="storyboard-field-input storyboard-field-input--mono"
             />
+            <details className="storyboard-presets-disclosure">
+              <summary className="storyboard-cmd-group">Replace With Preset Command</summary>
+              <div className="ps-col-xs" style={{ marginTop: 6 }}>
+                {ACTION_COMMAND_GROUPS.map(({ group, items }) => (
+                  <div key={group} className="ps-col-xs">
+                    <span className="storyboard-cmd-group">{group}</span>
+                    <div className="ps-row-xs ps-wrap">
+                      {items.map(({ label, cmd }) => (
+                        <button
+                          key={cmd}
+                          type="button"
+                          onClick={() => updateEvent(selectedIndex, 'command', cmd)}
+                          className="storyboard-cmd-btn"
+                          title={cmd}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </details>
           </div>
         )}
 

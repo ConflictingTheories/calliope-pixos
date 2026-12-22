@@ -41,26 +41,40 @@
 }
 
 .cutscene-tool__pane-header {
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-bg-elevated);
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.cutscene-tool__pane-header--compact {
+  padding: 5px 10px;
 }
 
 .cutscene-tool__pane-title {
   margin: 0;
   color: var(--color-text-primary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .cutscene-tool__stage-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cutscene-tool__maximize-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .cutscene-tool__speed-group {
@@ -777,4 +791,122 @@
   .cutscene-tool__asset-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Structured Quick-Apply Cue Inspector */
+.cue-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+}
+
+.cue-inspector__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cue-inspector__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.cue-inspector__action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--color-brand-secondary);
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-text-primary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cue-inspector__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.cue-inspector__sublabel {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  font-weight: 600;
+}
+
+.cue-inspector__chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.cue-inspector__chip:hover {
+  border-color: var(--color-brand-secondary);
+  color: var(--color-text-primary);
+}
+
+.cue-inspector__chip.is-active {
+  background: var(--color-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+  color: var(--color-text-primary);
+}
+
+.cue-inspector__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+.cue-inspector__field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}
+
+.cue-inspector__field input[type='number'],
+.cue-inspector__field select {
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-size: 11px;
+}
+
+.cue-inspector__field input[type='range'] {
+  width: 100%;
+  accent-color: var(--color-brand-secondary);
+}
+
+.storyboard-presets-disclosure {
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
+}
+
+.storyboard-presets-disclosure summary {
+  cursor: pointer;
+  user-select: none;
 }

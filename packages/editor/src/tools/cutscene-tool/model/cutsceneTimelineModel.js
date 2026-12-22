@@ -90,8 +90,46 @@ export function estimateEventDurationMs(ev, charsPerSec = 60) {
   return 250;
 }
 
+function formatClipLabel(ev) {
+  if (!ev) return '';
+  if (ev.type === 'dialogue' || ev.type === 'say') {
+    return `${ev.actor || 'Narrator'}: ${String(ev.text || '').slice(0, 28)}`;
+  }
+  if (ev.type === 'subtitle') {
+    return `"${String(ev.text || '').slice(0, 28)}"`;
+  }
+  if (ev.type === 'camera') {
+    const sub = String(ev.subcmd || '').toLowerCase();
+    const p0 = ev.params?.[0];
+    const dist = ev.args?.distance ?? (sub === 'zoom' ? p0 : undefined);
+    const angle = ev.args?.angle ?? ev.args?.roll ?? ev.args?.pitch ?? ev.args?.yaw ?? p0;
+    if (sub === 'rail' || sub === 'spline') {
+      return dist !== undefined ? `@camera ${sub} ${dist}d` : `@camera ${sub}`;
+    }
+    if (sub === 'zoom' && dist !== undefined) return `@camera zoom ${dist}`;
+    if ((sub === 'roll' || sub === 'pan' || sub === 'pitch' || sub === 'yaw') && angle !== undefined) {
+      return `@camera ${sub} ${angle}`;
+    }
+    return `@camera ${ev.subcmd || ''}`.trim();
+  }
+  if (ev.type === 'live3d') {
+    return `@live3d ${ev.enabled ? 'on' : 'off'}`;
+  }
+  if (ev.type === 'sprite') {
+    return `@sprite ${ev.targetId || ''} ${ev.subcmd || ''}`.trim();
+  }
+  if (ev.type === 'vfx') {
+    return `@vfx ${ev.preset || 'spark'}`;
+  }
+  return `@${ev.type}${ev.targetId ? ` ${ev.targetId}` : ''}`;
+}
+
 /**
  * Builds a multi-track timeline from parsed `.pxc` AST events.
+ * Expands `@parallel ... @endparallel` blocks concurrently onto their true lanes
+ * (plus a `∥ @parallel` group span in the Flow lane) so camera rails, rolls,
+ * pans, zooms, actor walks, and subtitles align with real playback timing.
+ *
  * @param {Array<object>} events
  * @param {{ charsPerSec?: number }} [opts]
  * @returns {{ totalMs: number, clips: Array<object>, lanes: Record<string, Array<object>> }}
@@ -105,22 +143,51 @@ export function buildCutsceneTimeline(events = [], opts = {}) {
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
     if (!ev) continue;
+
+    if (ev.type === 'parallel' && Array.isArray(ev.events) && ev.events.length > 0) {
+      let maxDur = 0;
+      for (const child of ev.events) {
+        if (!child) continue;
+        const childLane = getLaneForEvent(child);
+        const childDur = estimateEventDurationMs(child, charsPerSec);
+        maxDur = Math.max(maxDur, childDur);
+        const childClip = {
+          index: i,
+          lane: childLane,
+          type: child.type,
+          label: formatClipLabel(child),
+          startMs: cursorMs,
+          durationMs: childDur,
+          endMs: cursorMs + childDur,
+          parallel: true,
+        };
+        clips.push(childClip);
+        lanes[childLane].push(childClip);
+      }
+      const groupDur = Math.max(150, maxDur);
+      const groupClip = {
+        index: i,
+        lane: 'logic',
+        type: 'parallel',
+        label: `∥ @parallel (${ev.events.length})`,
+        startMs: cursorMs,
+        durationMs: groupDur,
+        endMs: cursorMs + groupDur,
+        parallel: true,
+      };
+      clips.push(groupClip);
+      lanes.logic.push(groupClip);
+      cursorMs += groupDur;
+      continue;
+    }
+
     const lane = getLaneForEvent(ev);
     const durationMs = estimateEventDurationMs(ev, charsPerSec);
-    const label =
-      ev.type === 'dialogue' || ev.type === 'say'
-        ? `${ev.actor || 'Narrator'}: ${String(ev.text || '').slice(0, 28)}`
-        : ev.type === 'camera'
-          ? `@camera ${ev.subcmd || ''}`.trim()
-          : ev.type === 'vfx'
-            ? `@vfx ${ev.preset || 'spark'}`
-            : `@${ev.type}${ev.targetId ? ` ${ev.targetId}` : ''}`;
-
     const clip = {
       index: i,
       lane,
       type: ev.type,
-      label,
+      label: formatClipLabel(ev),
       startMs: cursorMs,
       durationMs,
       endMs: cursorMs + durationMs,
@@ -132,6 +199,7 @@ export function buildCutsceneTimeline(events = [], opts = {}) {
     const isBlocking =
       ev.type === 'dialogue' ||
       ev.type === 'say' ||
+      (ev.type === 'subtitle' && Number(ev.duration) > 0) ||
       ev.type === 'wait' ||
       ev.type === 'choice' ||
       ev.type === 'transition' ||

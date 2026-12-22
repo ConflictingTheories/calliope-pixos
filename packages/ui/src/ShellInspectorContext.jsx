@@ -12,8 +12,18 @@
  *   rendered standalone (e.g., isolated unit tests).
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const ShellInspectorContext = createContext(null);
 const ShellInspectorScopeContext = createContext(true);
@@ -33,12 +43,18 @@ export function ShellInspectorProvider({ children }) {
   }, []);
 
   const registerPortal = useCallback((id, title) => {
+    const nextTitle = title || null;
     setPortals(prev => {
+      const existing = prev[prev.length - 1];
+      if (existing && existing.id === id && existing.title === nextTitle) return prev;
       const next = prev.filter(p => p.id !== id);
-      return [...next, { id, title: title || null }];
+      return [...next, { id, title: nextTitle }];
     });
     return () => {
-      setPortals(prev => prev.filter(p => p.id !== id));
+      setPortals(prev => {
+        if (!prev.some(p => p.id === id)) return prev;
+        return prev.filter(p => p.id !== id);
+      });
     };
   }, []);
 
@@ -100,7 +116,7 @@ export function ShellInspectorPortal({ title = null, children }) {
   const [portalId] = useState(() => `shell-inspector-portal-${nextPortalId++}`);
 
   const registerPortal = ctx?.registerPortal;
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!registerPortal || !isScopeActive) return undefined;
     return registerPortal(portalId, title);
   }, [registerPortal, isScopeActive, portalId, title]);

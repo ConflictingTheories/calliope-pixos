@@ -13,7 +13,7 @@
  * • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
  */
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -248,9 +248,11 @@ function EditorShellInner({
     };
   }, []);
 
+  const useIsoLayout = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
   const prevToolOwnsInspectorRef = useRef(toolOwnsInspector);
   const savedInspectorOpenBeforeOwnRef = useRef(null);
-  useEffect(() => {
+  useIsoLayout(() => {
     const wasOwned = prevToolOwnsInspectorRef.current;
     prevToolOwnsInspectorRef.current = toolOwnsInspector;
     if (!wasOwned && toolOwnsInspector) {
@@ -267,7 +269,7 @@ function EditorShellInner({
   }, [toolOwnsInspector, isNarrow, inspectorOpen]);
 
   const prevHasToolInspectorRef = useRef(false);
-  useEffect(() => {
+  useIsoLayout(() => {
     const prev = prevHasToolInspectorRef.current;
     prevHasToolInspectorRef.current = hasToolInspector;
     if (!prev && hasToolInspector && !toolOwnsInspector && !isNarrow) {
