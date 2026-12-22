@@ -5,57 +5,18 @@
   "classId": "lantern_keeper",
   "level": 3,
   "exp": 240,
-  "sprite": "sprites/hero_base.json",
+  "sprite": "sprites/soraia.json",
   "portraitSrc": "textures/portraits/soraia.png",
+  "customization": {
+    "mode": "fixed",
+    "allowNameChange": false
+  },
   "appearance": {
     "bodyType": "default",
     "skinTint": "#ffffff",
     "hairTint": "#ffffff",
     "eyeTint": "#ffffff",
-    "layers": [
-      {
-        "slot": "back",
-        "src": "sprites/overlays/back/back_cloak.png",
-        "spriteConfig": "sprites/overlays/back/back_cloak.json",
-        "tint": "#ffffff",
-        "visible": true
-      },
-      {
-        "slot": "eyes",
-        "src": "sprites/overlays/eyes/eyes_amber.png",
-        "spriteConfig": "sprites/overlays/eyes/eyes_amber.json",
-        "tint": "#ffffff",
-        "visible": true
-      },
-      {
-        "slot": "outfit",
-        "src": "sprites/overlays/outfit/outfit_keeper.png",
-        "spriteConfig": "sprites/overlays/outfit/outfit_keeper.json",
-        "tint": "#ffffff",
-        "visible": true
-      },
-      {
-        "slot": "hair",
-        "src": "sprites/overlays/hair/hair_crest.png",
-        "spriteConfig": "sprites/overlays/hair/hair_crest.json",
-        "tint": "#ffffff",
-        "visible": true
-      },
-      {
-        "slot": "hat",
-        "src": "sprites/overlays/hat/hat_circlet.png",
-        "spriteConfig": "sprites/overlays/hat/hat_circlet.json",
-        "tint": "#ffffff",
-        "visible": true
-      },
-      {
-        "slot": "weapon",
-        "src": "sprites/overlays/weapon/weapon_lantern.png",
-        "spriteConfig": "sprites/overlays/weapon/weapon_lantern.json",
-        "tint": "#ffffff",
-        "visible": true
-      }
-    ]
+    "layers": []
   },
   "stats": {
     "hp": 120,

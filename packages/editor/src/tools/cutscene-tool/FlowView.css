@@ -59,6 +59,20 @@
   background: var(--color-bg-surface);
 }
 
+.cutscene-flow__node.is-clickable {
+  cursor: pointer;
+}
+
+.cutscene-flow__node.is-clickable:hover {
+  border-color: var(--color-border-default);
+  background: var(--color-bg-elevated);
+}
+
+.cutscene-flow__node.is-active {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary-muted);
+}
+
 .cutscene-flow__node.is-label {
   border-left-color: var(--color-brand-warm);
 }
@@ -138,15 +152,22 @@
   gap: 4px;
 }
 
-.cutscene-flow__branches span {
+.cutscene-flow__branches span,
+.cutscene-flow__branches button {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 1px 7px;
   border-radius: 999px;
   border: 1px solid var(--color-border-subtle);
+  background: transparent;
   font-family: var(--font-mono);
   font-size: 10px;
+  cursor: pointer;
+}
+
+.cutscene-flow__branches button:disabled {
+  cursor: default;
 }
 
 .cutscene-flow__branches .is-ok {

@@ -12,6 +12,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  Check,
   FolderOpen,
   Globe,
   Keyboard,
@@ -26,12 +27,16 @@ import {
 } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
 import { isUiSfxEnabled, setUiSfxEnabled, playSaveChime } from '../shared/utils/uiSfx.js';
+import { FORMAT_MODES } from './perspectives.js';
+import { formatShortcut } from './commands/keymap.js';
 
 function EditorOverflowMenuImpl({
   zip,
   theme,
   showConsole,
   savedLayout,
+  formatMode = 'game',
+  onSelectFormatMode,
   onOpenPackage,
   onOpenGlobalSearch,
   onToggleConsole,
@@ -97,7 +102,9 @@ function EditorOverflowMenuImpl({
           aria-label="More editor actions"
           onKeyDown={e => {
             const items = Array.from(
-              e.currentTarget.querySelectorAll('[role="menuitem"]:not(:disabled)')
+              e.currentTarget.querySelectorAll(
+                '[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:disabled)'
+              )
             );
             if (items.length === 0) return;
             const idx = items.indexOf(document.activeElement);
@@ -130,7 +137,7 @@ function EditorOverflowMenuImpl({
               onClick={runAndClose(onOpenGlobalSearch)}
             >
               <Search size={13} aria-hidden="true" />
-              Search content (Ctrl+P)
+              Search content ({formatShortcut('Ctrl+P')})
             </Button>
           )}
           {onToggleConsole && (
@@ -228,32 +235,25 @@ function EditorOverflowMenuImpl({
             </Button>
           )}
           <span className="editor-shell__overflow-menu__label" role="presentation">
-            Workspace layout
+            Studio format ({formatShortcut('Ctrl+Shift+M')})
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            role="menuitem"
-            onClick={runAndClose(() => applyLayout('authoring'))}
-          >
-            Authoring (assets + inspector)
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            role="menuitem"
-            onClick={runAndClose(() => applyLayout('canvas'))}
-          >
-            Canvas (maximize the map)
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            role="menuitem"
-            onClick={runAndClose(() => applyLayout('debug'))}
-          >
-            Debug (console)
-          </Button>
+          {FORMAT_MODES.map(mode => {
+            const active = formatMode === mode.id;
+            return (
+              <Button
+                key={mode.id}
+                variant="ghost"
+                size="sm"
+                role="menuitemradio"
+                aria-checked={active}
+                title={mode.description}
+                onClick={runAndClose(() => onSelectFormatMode?.(mode.id))}
+              >
+                {active ? <Check size={13} aria-hidden="true" /> : <span style={{ width: 13 }} />}
+                {mode.label}
+              </Button>
+            );
+          })}
           <Button
             variant="ghost"
             size="sm"

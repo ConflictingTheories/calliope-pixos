@@ -36,10 +36,12 @@ import {
   buildTriangleWireframePositions,
   renderSpritePreviewBillboard,
   renderModelPreviewMesh,
+  renderViewportParticles3D,
 } from './viewportModels.js';
 import { syncViewportPostEffects, runViewportShadowPass } from './viewportShadowAndPost.js';
 import {
   buildViewportCameraMatrices,
+  projectWorldToScreenPercent,
   getGeometryMaxZ,
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
@@ -63,6 +65,7 @@ export {
   buildUnitCube,
   isPortalSprite,
   buildViewportCameraMatrices,
+  projectWorldToScreenPercent,
   getGeometryMaxZ,
   getEffectiveCellTopZ,
   emitMultiLevelStructure,
@@ -1125,6 +1128,11 @@ export function renderViewportFrame(
         options
       )
   );
+
+  // 3b. In-scene 3D particle VFX (rendered before post-processing so HDR bloom & DoF apply)
+  if (Array.isArray(scene.particles3D) && scene.particles3D.length > 0 && !wireframeEnabled) {
+    renderViewportParticles3D(state, gl, info, scene.particles3D, viewMatrix);
+  }
 
   // 4. Post-Processing Composite Pass (HDR ToneMap, Dual-Kawase Bloom, SSAO, DoF, FXAA, etc.)
   if (postActive) {

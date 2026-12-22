@@ -705,3 +705,48 @@
 .storyboard-field-input--italic {
   font-style: italic;
 }
+
+@media (max-width: 960px) {
+  .cutscene-tool {
+    overflow-y: auto;
+  }
+
+  .cutscene-tool__split {
+    flex-direction: column;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .cutscene-tool__pane {
+    flex: 0 0 auto !important;
+    width: 100%;
+  }
+
+  .cutscene-tool__pane--editor {
+    min-height: 360px;
+  }
+
+  .cutscene-tool__divider {
+    display: none;
+  }
+
+  .cutscene-tool__pane-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cutscene-tool__stage-controls {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cutscene-tool__quick-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cutscene-tool__asset-grid {
+    grid-template-columns: 1fr;
+  }
+}

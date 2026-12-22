@@ -11,8 +11,7 @@ import VFXSkillEditor from '../../tools/vfx-skill-editor/VFXSkillEditor.jsx';
 import { buildAssetCatalog } from '../useAssetCatalog.js';
 import AssetCatalog from '../AssetCatalog.jsx';
 import UnifiedMapEditor from '../../tools/map-editor/UnifiedMapEditor.jsx';
-import GeometryEditor3D from '../../tools/geometry-editor/GeometryEditor3D.jsx';
-import TilesetEditor from '../../tools/tileset-editor/TilesetEditor.jsx';
+
 import MenuEditor from '../../tools/menu-editor/MenuEditor.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
 
@@ -377,75 +376,9 @@ describe('Phase 3 — GameDatabaseEditor, VFXSkillEditor, AssetCatalog & Map Bui
       expect(screen.getByText('NEW_ARCH')).toBeInTheDocument();
     });
   });
-
-  it('supports 2.5D Rotate 90° Z, shape duplication, and undoable removal in GeometryEditor3D', () => {
-    const initial = JSON.stringify({
-      WALL_N: {
-        vertices: [
-          [
-            [0, 0, 0],
-            [1, 0, 0],
-            [1, 0, 1],
-          ],
-        ],
-        surfaces: [
-          [
-            [0, 0],
-            [1, 0],
-            [1, 1],
-          ],
-        ],
-        type: 1,
-      },
-    });
-    const onSave = vi.fn();
-    render(<GeometryEditor3D content={initial} onSave={onSave} />);
-
-    // Duplicate shape
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicate shape' }));
-    expect(screen.getByText('WALL_N_COPY')).toBeInTheDocument();
-
-    // Rotate 90° Z: (0,0,0)->(1,0,0), (1,0,0)->(1,1,0), (1,0,1)->(1,1,1)
-    fireEvent.click(screen.getByRole('button', { name: 'Rotate 90° Z' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save geometry' }));
-    expect(onSave).toHaveBeenCalledTimes(1);
-    const saved = onSave.mock.calls[0][0];
-    expect(saved.WALL_N_COPY.vertices[0]).toEqual([
-      [1, 0, 0],
-      [1, 1, 0],
-      [1, 1, 1],
-    ]);
-
-    // Remove duplicated shape and Undo it
-    fireEvent.click(screen.getByRole('button', { name: /Remove WALL_N_COPY/i }));
-    expect(screen.queryByText('WALL_N_COPY')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(screen.getByText('WALL_N_COPY')).toBeInTheDocument();
-  });
 });
 
-describe('Phase 5 — TilesetEditor, MenuEditor & VFXSkillEditor authoring polish', () => {
-  it('duplicates a texture mapping and supports undoable removal in TilesetEditor', () => {
-    const initial = JSON.stringify({
-      name: 'default',
-      tileSize: 16,
-      sheetSize: [64, 64],
-      textures: {
-        FLOOR: [0, 0],
-      },
-    });
-    render(<TilesetEditor content={initial} images={[]} onSave={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
-    expect(screen.getAllByText(/FLOOR_COPY/i).length).toBeGreaterThanOrEqual(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove mapping' }));
-    expect(screen.queryAllByText(/FLOOR_COPY/i)).toHaveLength(0);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(screen.getAllByText(/FLOOR_COPY/i).length).toBeGreaterThanOrEqual(1);
-  });
-
+describe('Phase 5 — MenuEditor & VFXSkillEditor authoring polish', () => {
   it('adds Pause preset, duplicates items, and duplicates menus in MenuEditor', () => {
     const initial = JSON.stringify({
       menus: {

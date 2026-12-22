@@ -48,6 +48,7 @@ const QUICK_INSERT_TEMPLATES = [
   { label: 'Live 3D', template: '@live3d on' },
   { label: 'Cam Zoom', template: '@camera zoom [distance=10] [duration=350]' },
   { label: 'Cam Focus', template: '@camera focus [x=5] [y=5] [duration=400]' },
+  { label: 'Cam Roll', template: '@camera roll 12 [duration=350]' },
   { label: 'Cam Rail', template: '@camera rail (4,6,0) (10,6,0) (14,9,0) [duration=1400]' },
   { label: 'Cam Shake', template: '@camera shake [intensity=6] [duration=300]' },
   { label: 'Atmosphere', template: '@atmosphere dusk [duration=600]' },
@@ -185,6 +186,7 @@ function CutsceneTool({
   }, []);
 
   const [textContent, setTextContent] = useState('');
+  const [selectedEventIndex, setSelectedEventIndex] = useState(null);
   const [exportAspect, setExportAspect] = useState('16:9');
   const [exportFormat, setExportFormat] = useState('auto');
   const [isExporting, setIsExporting] = useState(false);
@@ -194,6 +196,17 @@ function CutsceneTool({
   const containerRef = useRef(null);
   const cutscenePlayerRef = useRef(null);
   const initialLoadDone = useRef(false);
+  const exportResetTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (exportResetTimerRef.current) {
+        clearTimeout(exportResetTimerRef.current);
+        exportResetTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   const handleSplitMouseDown = useCallback(e => {
     e.preventDefault();
@@ -235,7 +248,9 @@ function CutsceneTool({
       });
       if (result?.success) {
         setExportProgress({ status: 'complete', progress: 100 });
-        setTimeout(() => {
+        if (exportResetTimerRef.current) clearTimeout(exportResetTimerRef.current);
+        exportResetTimerRef.current = setTimeout(() => {
+          exportResetTimerRef.current = null;
           setIsExporting(false);
           setExportProgress(null);
         }, 2000);
@@ -249,7 +264,7 @@ function CutsceneTool({
       setIsExporting(false);
       setExportProgress(null);
     }
-  }, []);
+  }, [exportAspect, exportFormat]);
 
   const pushHistorySnapshot = useCallback(
     (nextEvents, { debounced = false } = {}) => {
@@ -353,6 +368,7 @@ function CutsceneTool({
       }
 
       setEvents(parsed);
+      setSelectedEventIndex(null);
       resetHistory(parsed);
       setDirty(false);
       setError(null);
@@ -364,6 +380,7 @@ function CutsceneTool({
         { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
       ];
       setEvents(defaultEvents);
+      setSelectedEventIndex(null);
       resetHistory(defaultEvents);
       setDirty(false);
       initialLoadDone.current = true;
@@ -411,24 +428,50 @@ function CutsceneTool({
     [packageFiles]
   );
 
-  const insertTemplate = template => {
-    if (editorMode === 'text') {
-      const newText = textContent + (textContent.endsWith('\n') ? '' : '\n') + template + '\n';
-      setTextContent(newText);
-      try {
-        const parsed = parseDSLToEvents(newText);
-        setEvents(parsed);
-        pushHistorySnapshot(parsed);
-      } catch (err) {
-        console.warn('Parse error:', err);
-      }
-    } else {
-      const next = [...events, { type: 'action', command: template, speaker: '', content: '' }];
-      setEvents(next);
-      setTextContent(serializeEvents(next));
-      pushHistorySnapshot(next);
+  const handleSelectEvent = useCallback(idx => {
+    setSelectedEventIndex(idx);
+    if (idx !== null && idx !== undefined) {
+      cutscenePlayerRef.current?.scrubToEvent?.(idx);
     }
-  };
+  }, []);
+
+  const insertTemplate = useCallback(
+    template => {
+      const parsedInserted = parseDSLToEvents(template);
+      const toInsert =
+        parsedInserted.length > 0
+          ? parsedInserted
+          : [{ type: 'action', command: template, speaker: '', content: '' }];
+
+      if (editorMode === 'text') {
+        const newText = textContent + (textContent.endsWith('\n') ? '' : '\n') + template + '\n';
+        setTextContent(newText);
+        try {
+          const parsed = parseDSLToEvents(newText);
+          setEvents(parsed);
+          pushHistorySnapshot(parsed);
+          setSelectedEventIndex(Math.max(0, parsed.length - 1));
+        } catch (err) {
+          console.warn('Parse error:', err);
+        }
+        return;
+      }
+
+      const insertAt =
+        selectedEventIndex !== null && selectedEventIndex >= 0 && selectedEventIndex < events.length
+          ? selectedEventIndex + 1
+          : events.length;
+      const next = [...events.slice(0, insertAt), ...toInsert, ...events.slice(insertAt)];
+      const serialized = serializeEvents(next);
+      setEvents(next);
+      setTextContent(serialized);
+      pushHistorySnapshot(next);
+      const targetIdx = insertAt + toInsert.length - 1;
+      setSelectedEventIndex(targetIdx);
+      cutscenePlayerRef.current?.scrubToEvent?.(targetIdx);
+    },
+    [editorMode, textContent, events, selectedEventIndex, pushHistorySnapshot]
+  );
 
   const scriptText = useMemo(() => {
     return editorMode === 'text' ? textContent : serializeEvents(events);
@@ -477,7 +520,10 @@ function CutsceneTool({
               {mapIds.length > 0 && typeof onSelectLiveMap === 'function' && (
                 <select
                   aria-label="Live stage map"
-                  value={resolvedLiveMap?.id || ''}
+                  value={
+                    resolvedLiveMap?.id ||
+                    (mapIds.includes(resolvedLiveMapName) ? resolvedLiveMapName : '')
+                  }
                   onChange={async e => {
                     const id = e.target.value;
                     if (!id) return;
@@ -577,6 +623,7 @@ function CutsceneTool({
                 liveMapData={resolvedLiveMap}
                 liveMapName={resolvedLiveMapName}
                 onInsertDirective={insertTemplate}
+                onActiveEventChange={setSelectedEventIndex}
               />
             </div>
 
@@ -828,14 +875,19 @@ function CutsceneTool({
                   serializeEvents={serializeEvents}
                   pushHistorySnapshot={pushHistorySnapshot}
                   portraitOptions={portraitOptions}
-                  onSelectEvent={idx => cutscenePlayerRef.current?.scrubToEvent?.(idx)}
+                  selectedIndex={selectedEventIndex}
+                  onSelectEvent={handleSelectEvent}
                 />
               </div>
             )}
 
             {editorMode === 'flow' && (
               <div className="cutscene-tool__editor-slot">
-                <FlowView events={events} />
+                <FlowView
+                  events={events}
+                  selectedIndex={selectedEventIndex}
+                  onSelectEvent={handleSelectEvent}
+                />
               </div>
             )}
 

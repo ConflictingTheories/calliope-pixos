@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deriveWalkPolyFromVertices } from '../GeometryEditor3D.jsx';
+import { deriveWalkPolyFromVertices } from '../lib/geometryPresets.js';
 
 describe('deriveWalkPolyFromVertices', () => {
   it('extracts upward-facing triangles and ignores vertical walls', () => {

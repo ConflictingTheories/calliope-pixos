@@ -9,6 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { LAYER_LEGEND, getEditorModeLabel, getEditorModeHint } from '../model/mapUi.js';
+import { ATMOSPHERE_LOOK_PRESETS } from './atmospherePresets.js';
 
 /**
  * Renders the map editor viewport toolbar strip (view presets, Grid quick toggle,
@@ -42,6 +43,8 @@ export function MapViewportBar({
   onToggleHeightHeatmap,
   viewFlags,
   onToggleViewFlag,
+  activeLookPresetId = null,
+  onApplyLookPreset = null,
 }) {
   const [displayOpen, setDisplayOpen] = useState(false);
   const displayMenuRef = useRef(null);
@@ -189,6 +192,25 @@ export function MapViewportBar({
             </div>
           )}
         </div>
+        {onApplyLookPreset && (
+          <select
+            className="map-segmented__btn map-segmented__btn--compact map-editor__look-select"
+            aria-label="2.5HD Look Preset"
+            title="Apply a 1-click 2.5HD lighting, fog, and post-processing look preset"
+            value={activeLookPresetId || ''}
+            onChange={e => {
+              const preset = ATMOSPHERE_LOOK_PRESETS.find(p => p.id === e.target.value);
+              if (preset) onApplyLookPreset(preset);
+            }}
+          >
+            <option value="">Look: Custom…</option>
+            {ATMOSPHERE_LOOK_PRESETS.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        )}
         {hasActiveInspector && (
           <button
             type="button"

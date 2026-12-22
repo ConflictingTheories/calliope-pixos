@@ -12,7 +12,7 @@
 /**
  * Classifies a saved package path into its HMR reload category.
  * @param {string|null} filePath
- * @returns {'script'|'shader'|'cutscene'|'map'|'data'|'other'}
+ * @returns {'script'|'shader'|'cutscene'|'map'|'character'|'ui'|'data'|'other'}
  */
 export function classifyHmrPath(filePath) {
   const clean = String(filePath || '')
@@ -24,7 +24,17 @@ export function classifyHmrPath(filePath) {
     return 'shader';
   }
   if (clean.endsWith('.pxc')) return 'cutscene';
-  if (/^maps\/[^/]+\/(?:map|cells)\.json$/.test(clean)) return 'map';
+  if (/^maps\/[^/]+\/(?:map|cells|heights|attributes)\.json$/.test(clean)) return 'map';
+  if (/^characters\/[^/]+\.json$/.test(clean)) return 'character';
+  if (
+    clean === 'manifest.json' ||
+    clean === 'hud.json' ||
+    clean === 'menus.json' ||
+    /^ui\/.+\.json$/.test(clean) ||
+    /^menus\/.+\.json$/.test(clean)
+  ) {
+    return 'ui';
+  }
   if (clean.startsWith('data/') && clean.endsWith('.json')) return 'data';
   return 'other';
 }
@@ -118,10 +128,27 @@ export async function applyPlaytestHmrPatch(engine, runtimeZip, filePath = null,
           }
           if (parsed.postProcessing) {
             zone.postProcessing = parsed.postProcessing;
+            if (typeof zone.applyPostProcessing === 'function') {
+              zone.applyPostProcessing(parsed.postProcessing);
+            } else if (typeof engine.renderManager?.applyPostProcessing === 'function') {
+              engine.renderManager.applyPostProcessing(parsed.postProcessing);
+            }
           }
         } else if (cleanPath.endsWith('/cells.json') && Array.isArray(parsed?.cells)) {
           zone.cells = parsed.cells;
           zone.rebuildMeshes?.();
+        } else if (cleanPath.endsWith('/heights.json')) {
+          const nextHeights = Array.isArray(parsed) ? parsed : parsed?.heights;
+          if (Array.isArray(nextHeights)) {
+            zone.heights = nextHeights;
+            zone.rebuildMeshes?.();
+          }
+        } else if (cleanPath.endsWith('/attributes.json')) {
+          const nextAttrs = Array.isArray(parsed) ? parsed : parsed?.attributes;
+          if (Array.isArray(nextAttrs)) {
+            zone.attributes = nextAttrs;
+            zone.rebuildMeshes?.();
+          }
         }
       } catch {
         return { ok: false, kind, detail: `Invalid JSON in ${cleanPath}` };
@@ -129,6 +156,37 @@ export async function applyPlaytestHmrPatch(engine, runtimeZip, filePath = null,
     }
     engine._callbackManager?.emit?.('hmr:reloaded', { kind, path: cleanPath });
     return { ok: true, kind, detail: `Hot-reloaded map ${cleanPath}` };
+  }
+
+  if (kind === 'character') {
+    if (world?.characters?.loadFromZip) {
+      await world.characters.loadFromZip(runtimeZip);
+    } else if (engine.contentDatabase?.loadFromZip) {
+      await engine.contentDatabase.loadFromZip(runtimeZip);
+      engine.contentDatabase.hydrateEngine?.(engine, world);
+    }
+    engine._callbackManager?.emit?.('hmr:reloaded', { kind, path: cleanPath });
+    return { ok: true, kind, detail: `Hot-reloaded character ${cleanPath}` };
+  }
+
+  if (kind === 'ui' && cleanPath && content) {
+    try {
+      const parsed = JSON.parse(content);
+      if (cleanPath === 'manifest.json') {
+        if (parsed.theme) engine.uiManager?.applyTheme?.(parsed.theme);
+        if (parsed.hud) engine.uiManager?.applyHudLayout?.(parsed.hud);
+      } else if (cleanPath.endsWith('theme.json')) {
+        engine.uiManager?.applyTheme?.(parsed);
+      } else if (cleanPath === 'hud.json') {
+        engine.uiManager?.applyHudLayout?.(parsed);
+      } else if (cleanPath.includes('menu')) {
+        engine.menuManager?.loadMenus?.(parsed.menus || parsed);
+      }
+    } catch {
+      return { ok: false, kind, detail: `Invalid JSON in ${cleanPath}` };
+    }
+    engine._callbackManager?.emit?.('hmr:reloaded', { kind, path: cleanPath });
+    return { ok: true, kind, detail: `Hot-reloaded UI ${cleanPath}` };
   }
 
   if (kind === 'data') {

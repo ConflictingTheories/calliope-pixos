@@ -210,3 +210,77 @@
   border-color: var(--px-text-primary);
   color: var(--px-text-primary);
 }
+
+.cutscene-director-overlay.is-camera-mode {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.cutscene-director-overlay.is-camera-mode.is-panning {
+  cursor: grabbing;
+}
+
+.cutscene-director__cam-panel {
+  position: absolute;
+  top: 42px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 5px 8px;
+  border-radius: var(--px-radius-sm);
+  background: var(--px-bg-overlay);
+  border: 1px solid var(--px-border-default);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  z-index: 19;
+  font-size: 11px;
+  color: var(--px-text-primary);
+}
+
+.cutscene-director__cam-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cutscene-director__cam-label {
+  font-size: 10px;
+  color: var(--px-text-secondary);
+  white-space: nowrap;
+}
+
+.cutscene-director__cam-slider {
+  width: 66px;
+  accent-color: var(--px-brand-secondary);
+}
+
+.cutscene-director__cam-val {
+  min-width: 30px;
+  text-align: right;
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+  color: var(--px-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cutscene-director__cam-nudge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: var(--px-radius-xs);
+  border: 1px solid var(--px-border-default);
+  background: var(--px-bg-elevated);
+  color: var(--px-text-primary);
+  cursor: pointer;
+}
+
+.cutscene-director__cam-nudge:hover {
+  background: var(--px-bg-hover);
+  border-color: var(--px-brand-secondary);
+}

@@ -1,35 +1,24 @@
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Copy,
-  Crown,
-  Download,
-  Layers,
-  Pause,
-  Play,
-  Plus,
-  RefreshCw,
-  Save,
-  Shield,
-  Sliders,
-  Sparkles,
-  UserCheck,
-  UserCog,
-} from 'lucide-react';
-import { resolveLayerZOrder } from 'pixospritz-specs';
+import { Copy, Plus, Save, Sliders, UserCog } from 'lucide-react';
 import {
   CharacterSheet,
   resolveCharacterSchema,
 } from 'pixospritz-core/engine/core/character/index.js';
-import { compositeLayersToCanvas } from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
-import { Button, ShellInspectorPortal } from '@pixospritz/ui';
+import { Button } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
 import { readZipEntryData } from '../../shell/zipEntryData.js';
 import { buildAvatarDocumentFromSheet, exportAvatarArchive } from './exportAvatarBundle.js';
 import { getRoleMeta, inferCharacterRole, normalizePlayerConfig } from './characterModel.js';
-import { CastRosterSidebar } from './CastRosterSidebar.jsx';
+import {
+  buildPreviewDrawList,
+  renderCharacterPreviewToCanvas,
+  resolveBaseSpriteEntry,
+  resolvePreviewSpriteFrame,
+} from './characterPreviewRenderer.js';
+import { CharacterPreviewStage } from './CharacterPreviewStage.jsx';
 import { CharacterRolePanel } from './CharacterRolePanel.jsx';
 import { CharacterSchemaEditor } from './CharacterSchemaEditor.jsx';
 import { CharacterAppearanceTab } from './CharacterAppearanceTab.jsx';
@@ -39,7 +28,6 @@ import './CharacterBuilderTool.css';
 import { downloadBlob } from '../../shared/utils/downloadBlob.js';
 
 import {
-  DIRECTIONS,
   RANDOM_PALETTE,
   collectZipPaths,
   createDefaultCharacter,
@@ -83,16 +71,21 @@ export default function CharacterBuilderTool({
   const [skillsCatalog, setSkillsCatalog] = useState([]);
   const [rosterEntries, setRosterEntries] = useState([]);
   const [linkedMaps, setLinkedMaps] = useState([]);
+  const [inGameMapSpritePath, setInGameMapSpritePath] = useState('');
   const charHistory = useUndoHistory(
     createDefaultCharacter(resolveCharacterSchema('classic-rpg')),
     { debounceMs: 250 }
   );
   const charData = charHistory.current;
+  const resetCharHistory = charHistory.reset;
+  const commitCharHistory = charHistory.commit;
+  const charDataRef = useRef(charData);
+  charDataRef.current = charData;
   const setCharData = useCallback(
     next => {
-      charHistory.reset(typeof next === 'function' ? next(charHistory.current) : next);
+      resetCharHistory(typeof next === 'function' ? next(charDataRef.current) : next);
     },
-    [charHistory]
+    [resetCharHistory]
   );
 
   useToolUndoRegistration(onRegisterUndoHandler, {
@@ -119,9 +112,14 @@ export default function CharacterBuilderTool({
   const [previewAnim, setPreviewAnim] = useState('idle');
   const [previewFrame, setPreviewFrame] = useState(0);
   const [previewPlaying, setPreviewPlaying] = useState(true);
-  const [previewZoom, setPreviewZoom] = useState(2);
+  const [previewZoom, setPreviewZoom] = useState(1);
+  const [showChecker, setShowChecker] = useState(false);
   const previewCanvasRef = useRef(null);
   const imageCacheRef = useRef(new Map());
+
+  useEffect(() => {
+    imageCacheRef.current = new Map();
+  }, [zip]);
 
   const mutateSchema = useCallback(updater => {
     setSchema(prev => (typeof updater === 'function' ? updater(prev) : updater));
@@ -203,10 +201,11 @@ export default function CharacterBuilderTool({
       const targetSpriteStem = targetSprite.replace(/^sprites\//, '').replace(/\.json$/i, '');
       const mapPaths = allPackagePaths.filter(p => /^maps\/[^/]+\/map\.json$/i.test(p));
       const foundMaps = [];
+      let detectedMapSprite = '';
       for (const mp of mapPaths) {
         const mJson = await readZipJson(zip, mp);
         const spritesArr = Array.isArray(mJson?.sprites) ? mJson.sprites : [];
-        const matched = spritesArr.some(s => {
+        const matchedSprite = spritesArr.find(s => {
           const st = String(s?.type || '');
           const sid = String(s?.id || '');
           const cid = String(s?.characterId || '');
@@ -219,7 +218,13 @@ export default function CharacterBuilderTool({
             (targetSpriteStem && (st === targetSpriteStem || st === targetSprite))
           );
         });
-        if (matched) foundMaps.push({ id: mp.split('/')[1] || mp, path: mp });
+        if (matchedSprite) {
+          foundMaps.push({ id: mp.split('/')[1] || mp, path: mp });
+          if (!detectedMapSprite && matchedSprite.type) {
+            const resolvedMapEntry = resolveBaseSpriteEntry(matchedSprite.type, defs);
+            if (resolvedMapEntry) detectedMapSprite = resolvedMapEntry.path;
+          }
+        }
       }
 
       if (cancelled) return;
@@ -230,6 +235,7 @@ export default function CharacterBuilderTool({
       setSkillsCatalog(normalizedSkills);
       setRosterEntries(roster);
       setLinkedMaps(foundMaps);
+      setInGameMapSpritePath(detectedMapSprite);
       setSpriteDefs(defs);
       setSchemaDirty(false);
 
@@ -300,12 +306,11 @@ export default function CharacterBuilderTool({
   const derivedStats = useMemo(() => sheet.getDerivedStats(), [sheet]);
   const resolvedVisual = useMemo(() => sheet.resolveSpriteLayers(), [sheet]);
 
-  const baseSpriteDef = useMemo(() => {
-    if (!charData.sprite) return null;
-    if (spriteDefs[charData.sprite]) return spriteDefs[charData.sprite];
-    const byId = Object.entries(spriteDefs).find(([p]) => p === `sprites/${charData.sprite}.json`);
-    return byId ? byId[1] : null;
-  }, [charData.sprite, spriteDefs]);
+  const baseSpriteEntry = useMemo(
+    () => resolveBaseSpriteEntry(charData.sprite, spriteDefs),
+    [charData.sprite, spriteDefs]
+  );
+  const baseSpriteDef = baseSpriteEntry?.def || null;
 
   const availableSpriteChoices = useMemo(
     () => Object.entries(spriteDefs).map(([path, def]) => ({ path, def })),
@@ -317,18 +322,43 @@ export default function CharacterBuilderTool({
     return keys.length > 0 ? keys : ['idle', 'walk', 'attack'];
   }, [baseSpriteDef]);
 
+  useEffect(() => {
+    if (!availableAnimKeys.includes(previewAnim)) {
+      setPreviewAnim(availableAnimKeys[0] || 'idle');
+      setPreviewFrame(0);
+    }
+  }, [availableAnimKeys, previewAnim]);
+
+  const customizationMode =
+    charData.customization?.mode ||
+    ((charData.appearance?.layers || []).length > 0 ? 'modular' : 'fixed');
+
   const mutateChar = useCallback(
     updater => {
-      charHistory.commit(
+      commitCharHistory(
         prev => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }),
         { debounced: true }
       );
       setDirty(true);
     },
-    [charHistory]
+    [commitCharHistory]
   );
 
-  // Persist manifest.player updates
+  const handleSyncInGameSprite = useCallback(
+    targetSpritePath => {
+      mutateChar(prev => ({
+        ...prev,
+        sprite: targetSpritePath,
+        customization: {
+          ...(prev.customization || {}),
+          mode: 'fixed',
+        },
+      }));
+      toast.success(`Synced character sprite to ${targetSpritePath}`);
+    },
+    [mutateChar, toast]
+  );
+
   const handleSavePlayerConfig = useCallback(
     async nextPlayerBlock => {
       if (!zip || typeof writeFile !== 'function') {
@@ -398,133 +428,109 @@ export default function CharacterBuilderTool({
     [playerConfig, handleSavePlayerConfig]
   );
 
-  // Animation loop
   useEffect(() => {
-    if (!previewPlaying) return undefined;
+    if (!previewPlaying || viewMode !== 'character') return undefined;
     const animDef = baseSpriteDef?.animations?.[previewAnim];
     const frameTime = Number(animDef?.frameTime);
-    const fps = frameTime > 0 ? 1000 / frameTime : animDef?.speed || 6;
+    const fps = frameTime > 0 ? 1000 / frameTime : Number(animDef?.speed) || 4;
     const interval = Math.max(60, Math.round(1000 / fps));
     const timer = setInterval(() => {
-      setPreviewFrame(f => (f + 1) % 16);
+      setPreviewFrame(f => (f + 1) % 64);
     }, interval);
     return () => clearInterval(timer);
-  }, [previewPlaying, previewAnim, baseSpriteDef]);
+  }, [previewPlaying, previewAnim, baseSpriteDef, viewMode]);
 
-  // Draw composite paper-doll preview frame onto previewCanvasRef
   useEffect(() => {
+    if (viewMode !== 'character') return undefined;
     let cancelled = false;
     (async () => {
       const canvas = previewCanvasRef.current;
       if (!canvas) return;
-      const cellW = baseSpriteDef?.tileSize?.[0] || 96;
-      const cellH = baseSpriteDef?.tileSize?.[1] || 128;
 
-      const drawEntries = [];
-      const hasExplicitBody = resolvedVisual.layers.some(l => l.slot === 'body');
-
-      if (!hasExplicitBody && baseSpriteDef?.src) {
-        drawEntries.push({
-          slot: 'body',
-          src: baseSpriteDef.src,
-          spriteDef: baseSpriteDef,
-          tint: charData.appearance?.skinTint || '#ffffff',
-          z: resolveLayerZOrder('body', previewDir, 0),
-        });
-      }
-
-      for (const layer of resolvedVisual.layers) {
-        if (layer.visible === false) continue;
-        const matchedDef = layer.spriteConfig ? spriteDefs[layer.spriteConfig] : null;
-        const resolvedDef =
-          matchedDef || Object.values(spriteDefs).find(d => d.src === layer.src) || baseSpriteDef;
-        if (!layer.src) continue;
-        drawEntries.push({
-          ...layer,
-          spriteDef: resolvedDef,
-          z: resolveLayerZOrder(layer, previewDir, layer.zIndex),
-        });
-      }
-
-      drawEntries.sort((a, b) => a.z - b.z);
+      const drawEntries = buildPreviewDrawList({
+        charData,
+        baseSpriteDef,
+        spriteDefs,
+        resolvedVisual,
+        customizationMode,
+        dir: previewDir,
+      });
 
       const loadedLayers = [];
       for (const entry of drawEntries) {
         const img = await readZipImage(zip, entry.src, imageCacheRef.current);
         if (!img) continue;
         const def = entry.spriteDef || baseSpriteDef;
-        const dirMap = def?.frames || def?.directions || {};
-        const dirFrames = dirMap[previewDir] || dirMap.S || Object.values(dirMap)[0] || [[0, 0]];
-        const rawAnimFrames = def?.animations?.[previewAnim]?.frames;
-        const animFrames = Array.isArray(rawAnimFrames)
-          ? rawAnimFrames
-          : rawAnimFrames && typeof rawAnimFrames === 'object'
-            ? rawAnimFrames[previewDir] ||
-              rawAnimFrames.S ||
-              Object.values(rawAnimFrames)[0] ||
-              null
-            : null;
-        const frameIdx =
-          Array.isArray(animFrames) && animFrames.length > 0
-            ? animFrames[previewFrame % animFrames.length]
-            : previewFrame % Math.max(1, dirFrames.length);
-        const coord = Array.isArray(frameIdx)
-          ? frameIdx
-          : dirFrames[frameIdx % Math.max(1, dirFrames.length)] || [0, 0];
-        const tw = def?.tileSize?.[0] || cellW;
-        const th = def?.tileSize?.[1] || cellH;
-
+        const slice = resolvePreviewSpriteFrame(def, previewDir, previewAnim, previewFrame, {
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+        });
         loadedLayers.push({
           image: img,
           tint: entry.tint || '#ffffff',
           opacity: entry.opacity ?? 1,
           blend: entry.blend || 'normal',
-          sx: coord[0] || 0,
-          sy: coord[1] || 0,
-          sw: tw,
-          sh: th,
+          sx: slice.sx,
+          sy: slice.sy,
+          sw: slice.sw,
+          sh: slice.sh,
+          mirrorX: slice.mirrorX,
         });
       }
 
-      if (cancelled) return;
-      canvas.width = cellW;
-      canvas.height = cellH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.imageSmoothingEnabled = false;
-      ctx.clearRect(0, 0, cellW, cellH);
-
-      if (loadedLayers.length > 0) {
-        const composed = compositeLayersToCanvas(loadedLayers, cellW, cellH);
-        ctx.drawImage(composed, 0, 0);
-        if (resolvedVisual.tint) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'source-atop';
-          ctx.fillStyle = resolvedVisual.tint;
-          ctx.globalAlpha = 0.28;
-          ctx.fillRect(0, 0, cellW, cellH);
-          ctx.restore();
+      let emissiveLayer = null;
+      if (baseSpriteDef?.emissiveMapSrc && loadedLayers.length > 0) {
+        const emImg = await readZipImage(zip, baseSpriteDef.emissiveMapSrc, imageCacheRef.current);
+        if (emImg) {
+          const emSlice = resolvePreviewSpriteFrame(
+            baseSpriteDef,
+            previewDir,
+            previewAnim,
+            previewFrame,
+            {
+              width: emImg.naturalWidth || emImg.width,
+              height: emImg.naturalHeight || emImg.height,
+            }
+          );
+          emissiveLayer = {
+            image: emImg,
+            sx: emSlice.sx,
+            sy: emSlice.sy,
+            sw: emSlice.sw,
+            sh: emSlice.sh,
+            mirrorX: emSlice.mirrorX,
+            opacity: Math.min(1, Number(baseSpriteDef.emissiveStrength ?? 0.85)),
+          };
         }
-      } else {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-        ctx.fillRect(16, 16, cellW - 32, cellH - 32);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '11px monospace';
-        ctx.fillText('No sprite PNG', 18, cellH / 2);
       }
+
+      if (cancelled) return;
+      renderCharacterPreviewToCanvas(canvas, {
+        loadedLayers,
+        emissiveLayer,
+        baseSpriteDef,
+        statusTint: resolvedVisual.tint,
+        zoom: previewZoom,
+        showShadow: true,
+        stageWidth: 300,
+        stageHeight: 260,
+      });
     })();
     return () => {
       cancelled = true;
     };
   }, [
     zip,
+    viewMode,
     baseSpriteDef,
     spriteDefs,
     resolvedVisual,
-    charData.appearance?.skinTint,
+    customizationMode,
+    charData,
     previewDir,
     previewAnim,
     previewFrame,
+    previewZoom,
   ]);
 
   const setAppearanceLayer = useCallback(
@@ -586,14 +592,14 @@ export default function CharacterBuilderTool({
   const handleSimulateTickTurn = useCallback(() => {
     const temp = new CharacterSheet(charData, schema, itemMap);
     const { expired, ticks } = temp.tickTurn();
-    setCharData(temp.serialize());
+    charHistory.commit(temp.serialize(), { debounced: false });
     setDirty(true);
     if (ticks.length > 0 || expired.length > 0) {
       toast.info(`Ticked turn: ${ticks.length} effect tick(s), ${expired.length} expired`);
     } else {
       toast.info('Ticked turn (no timed effects active)');
     }
-  }, [charData, schema, itemMap, toast]);
+  }, [charData, schema, itemMap, charHistory, toast]);
 
   const handleRandomizeLook = useCallback(() => {
     const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -662,7 +668,8 @@ export default function CharacterBuilderTool({
         };
 
         const exportLayers = [];
-        const hasBody = (resolvedVisual.layers || []).some(l => l.slot === 'body');
+        const activeLayers = customizationMode === 'fixed' ? [] : resolvedVisual.layers || [];
+        const hasBody = activeLayers.some(l => l.slot === 'body');
         if (!hasBody && baseSpriteDef?.src) {
           const bytes = await readBytes(baseSpriteDef.src);
           if (bytes) {
@@ -676,7 +683,7 @@ export default function CharacterBuilderTool({
             });
           }
         }
-        for (const layer of resolvedVisual.layers || []) {
+        for (const layer of activeLayers) {
           if (!layer?.src || layer.visible === false) continue;
           const bytes = await readBytes(layer.src);
           if (!bytes) continue;
@@ -732,10 +739,18 @@ export default function CharacterBuilderTool({
         toast.error(`Failed to export .pxa avatar: ${err?.message || err}`);
       }
     },
-    [zip, resolvedVisual, baseSpriteDef, charData, skillsCatalog, onOpenAvatarHub, toast]
+    [
+      zip,
+      customizationMode,
+      resolvedVisual,
+      baseSpriteDef,
+      charData,
+      skillsCatalog,
+      onOpenAvatarHub,
+      toast,
+    ]
   );
 
-  // Explicit character lifecycle actions (New / Duplicate / Rename ID)
   const handleNewCharacter = useCallback(async () => {
     const existingIds = new Set(rosterEntries.map(r => r.id));
     let n = rosterEntries.length + 1;
@@ -764,6 +779,7 @@ export default function CharacterBuilderTool({
     onRefresh,
     onSelectCharacter,
     onOpenAsset,
+    setCharData,
     toast,
   ]);
 
@@ -789,7 +805,16 @@ export default function CharacterBuilderTool({
       setCharData(clone);
       setDirty(true);
     }
-  }, [rosterEntries, charData, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
+  }, [
+    rosterEntries,
+    charData,
+    writeFile,
+    onRefresh,
+    onSelectCharacter,
+    onOpenAsset,
+    setCharData,
+    toast,
+  ]);
 
   const handleCommitRenameId = useCallback(async () => {
     const cleanId = renameIdDraft.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -831,6 +856,7 @@ export default function CharacterBuilderTool({
     onRefresh,
     onSelectCharacter,
     onOpenAsset,
+    setCharData,
     toast,
   ]);
 
@@ -878,7 +904,7 @@ export default function CharacterBuilderTool({
     } catch (err) {
       toast.error(`Failed to save character: ${err?.message || err}`);
     }
-  }, [zip, charData, filePath, onSave, writeFile, onRefresh, toast]);
+  }, [zip, charData, filePath, rosterEntries, onSave, writeFile, onRefresh, toast]);
 
   const handleSaveSchemaOnly = useCallback(async () => {
     if (!zip) {
@@ -912,247 +938,110 @@ export default function CharacterBuilderTool({
     return tasks.length ? Promise.all(tasks) : undefined;
   });
 
-  const isDefaultAvatar = Boolean(
-    playerConfig.defaultCharacterId && charData.id === playerConfig.defaultCharacterId
-  );
-  const customizationMode =
-    charData.customization?.mode ||
-    ((charData.appearance?.layers || []).length > 0 ? 'modular' : 'fixed');
+  const currentRosterPath =
+    rosterEntries.find(r => r.path === (filePath || documentPath) || r.id === charData.id)?.path ||
+    '';
 
   return (
     <div className="char-builder">
-      <header className="char-builder__header">
-        <div className="char-builder__title">
-          <UserCog size={18} aria-hidden="true" />
-          <div>
-            <div className="char-builder__title-row">
-              <h2>
-                {viewMode === 'schema'
-                  ? 'Project Character Schema & Party Rules'
-                  : charData.name || charData.id || 'Character Designer'}
-              </h2>
-              {viewMode === 'character' && (
-                <>
-                  <span className={`char-badge char-badge--${roleMeta.group}`}>
-                    {roleMeta.label}
-                  </span>
-                  {isDefaultAvatar && (
-                    <span className="char-badge char-badge--leader">
-                      <Crown size={10} /> Default Avatar
-                    </span>
-                  )}
-                  {playerConfig.byocEnabled && isDefaultAvatar && (
-                    <span className="char-badge char-badge--byoc">BYOC .pxa Target</span>
-                  )}
-                </>
-              )}
-            </div>
-            <p>
-              {viewMode === 'schema'
-                ? 'Project-wide stats, equipment slots, party mode, and BYOC avatar binding.'
-                : `characters/${charData.id || 'hero'}.json · Lv.${charData.level}`}
-            </p>
-          </div>
-        </div>
-
-        {viewMode === 'character' && (
-          <div className="char-builder__tabs" role="tablist" aria-label="Character Editor Tabs">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'role'}
-              className={`char-builder__tab${activeTab === 'role' ? ' is-active' : ''}`}
-              onClick={() => setActiveTab('role')}
-            >
-              <UserCheck size={13} /> Role &amp; Avatar
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'appearance'}
-              className={`char-builder__tab${activeTab === 'appearance' ? ' is-active' : ''}`}
-              onClick={() => setActiveTab('appearance')}
-            >
-              <Layers size={13} /> Appearance &amp; Rig
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'equipment'}
-              className={`char-builder__tab${activeTab === 'equipment' ? ' is-active' : ''}`}
-              onClick={() => setActiveTab('equipment')}
-            >
-              <Shield size={13} /> Gear &amp; Inventory
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'status'}
-              className={`char-builder__tab${activeTab === 'status' ? ' is-active' : ''}`}
-              onClick={() => setActiveTab('status')}
-            >
-              <Sparkles size={13} /> Stats &amp; Statuses
-            </button>
-          </div>
-        )}
-
-        <div className="char-builder__save-bar">
-          <Button
-            size="small"
-            variant={viewMode === 'schema' ? 'primary' : 'ghost'}
-            onClick={() => setViewMode(m => (m === 'schema' ? 'character' : 'schema'))}
-            title="Edit project-wide character schema and player/party rules"
-          >
-            <Sliders size={13} /> Schema &amp; Party{schemaDirty ? '*' : ''}
-          </Button>
-          <Button
-            size="small"
-            variant="secondary"
-            onClick={handleNewCharacter}
-            title="New character file"
-          >
-            <Plus size={13} /> New
-          </Button>
-          {viewMode === 'character' && (
-            <>
-              <Button
-                size="small"
-                variant="secondary"
-                onClick={handleDuplicateCharacter}
-                title="Duplicate character"
-              >
-                <Copy size={13} /> Duplicate
-              </Button>
-              <Button
-                size="small"
-                variant={dirty ? 'primary' : 'secondary'}
-                onClick={handleSaveCharacter}
-              >
-                <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
-              </Button>
-            </>
-          )}
-        </div>
-      </header>
-
-      <div className="char-builder__body">
-        {/* Left Preview Stage + Grouped Cast Roster */}
-        <ShellInspectorPortal title="Character Preview">
-          <aside className="char-builder__preview-pane">
-            <div className="char-builder__stage px-checkerboard">
-              <canvas
-                ref={previewCanvasRef}
-                style={{
-                  width: (baseSpriteDef?.tileSize?.[0] || 96) * previewZoom,
-                  height: (baseSpriteDef?.tileSize?.[1] || 128) * previewZoom,
-                  imageRendering: 'pixelated',
-                }}
-                aria-label="Layered character preview"
-              />
-            </div>
-
-            <div className="char-builder__preview-controls">
-              <div className="char-builder__row">
-                <Button
-                  size="small"
-                  variant="ghost"
-                  onClick={() => setPreviewPlaying(p => !p)}
-                  title={previewPlaying ? 'Pause animation' : 'Play animation'}
-                >
-                  {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
-                </Button>
-                <select
-                  className="ps-input"
-                  aria-label="Preview animation"
-                  value={previewAnim}
-                  onChange={e => setPreviewAnim(e.target.value)}
-                >
-                  {availableAnimKeys.map(a => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="ps-input"
-                  aria-label="Preview direction"
-                  value={previewDir}
-                  onChange={e => setPreviewDir(e.target.value)}
-                >
-                  {DIRECTIONS.map(d => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="ps-input"
-                  aria-label="Preview zoom"
-                  value={previewZoom}
-                  onChange={e => setPreviewZoom(Number(e.target.value))}
-                >
-                  <option value={1}>1×</option>
-                  <option value={2}>2×</option>
-                  <option value={3}>3×</option>
-                </select>
-              </div>
-              <div className="char-builder__row char-builder__row--wrap">
-                {customizationMode !== 'fixed' && (
-                  <Button size="small" variant="secondary" onClick={handleRandomizeLook}>
-                    <RefreshCw size={12} /> Randomize
-                  </Button>
-                )}
-                <Button size="small" variant="ghost" onClick={handleExportFlattened}>
-                  <Download size={12} /> PNG
-                </Button>
-                <Button size="small" variant="primary" onClick={() => handleExportPxa()}>
-                  <Download size={12} /> Export .pxa
-                </Button>
-                {onOpenAvatarHub && (
-                  <Button
-                    size="small"
-                    variant="ghost"
-                    onClick={() => handleExportPxa({ openInHub: true })}
-                    title="Test this character in the Avatar & BYOC Hub"
-                  >
-                    BYOC Hub
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="char-builder__stats-summary">
-              <h4>
-                {charData.name} · Lv.{charData.level}
-              </h4>
-              <div className="char-builder__stat-grid">
-                {Object.entries(derivedStats).map(([k, v]) => (
-                  <div key={k} className="char-builder__stat-chip">
-                    <span>{k.toUpperCase()}</span>
-                    <strong>{v}</strong>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <CastRosterSidebar
-              rosterEntries={rosterEntries}
-              playerConfig={playerConfig}
-              currentPath={filePath || documentPath}
-              currentCharId={charData.id}
-              onSelectEntry={targetPath => {
+      {/* Compact Single-Row Top Bar */}
+      <header className="char-builder__bar">
+        <div className="char-builder__bar-left">
+          <UserCog size={15} className="char-builder__icon" aria-hidden="true" />
+          {viewMode === 'schema' ? (
+            <h2 className="char-builder__heading">Schema &amp; Party Rules</h2>
+          ) : rosterEntries.length > 0 ? (
+            <select
+              className="ps-input char-builder__switcher"
+              aria-label="Switch character"
+              value={currentRosterPath}
+              onChange={e => {
+                const targetPath = e.target.value;
+                if (!targetPath) return;
                 setViewMode('character');
                 if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
                 else onOpenAsset?.(targetPath);
               }}
-              onOpenProjectRules={() => setViewMode('schema')}
-              onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
-            />
-          </aside>
-        </ShellInspectorPortal>
+            >
+              {rosterEntries.map(entry => (
+                <option key={entry.path} value={entry.path}>
+                  {entry.name} (Lv.{entry.level})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <h2 className="char-builder__heading">
+              {charData.name || charData.id || 'Character Designer'}
+            </h2>
+          )}
+          <Button size="small" variant="ghost" onClick={handleNewCharacter} title="New character">
+            <Plus size={13} />
+          </Button>
+          {viewMode === 'character' && (
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={handleDuplicateCharacter}
+              title="Duplicate character"
+            >
+              <Copy size={13} />
+            </Button>
+          )}
+        </div>
 
-        {/* Right Editor Pane */}
-        <main className="char-builder__editor-pane">
+        <div className="char-builder__bar-right">
+          <Button
+            size="small"
+            variant={viewMode === 'schema' ? 'primary' : 'ghost'}
+            onClick={() => setViewMode(m => (m === 'schema' ? 'character' : 'schema'))}
+          >
+            <Sliders size={13} /> Schema &amp; Party{schemaDirty ? '*' : ''}
+          </Button>
+          {viewMode === 'character' && (
+            <Button
+              size="small"
+              variant={dirty ? 'primary' : 'secondary'}
+              onClick={handleSaveCharacter}
+            >
+              <Save size={13} /> {dirty ? 'Save*' : 'Save'}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {/* Spacious 2-Column Studio Body (or single column in Schema mode) */}
+      <div
+        className={`char-builder__body${viewMode === 'schema' ? ' char-builder__body--schema' : ''}`}
+      >
+        {viewMode === 'character' && (
+          <CharacterPreviewStage
+            canvasRef={previewCanvasRef}
+            charData={charData}
+            roleMeta={roleMeta}
+            baseSpriteDef={baseSpriteDef}
+            derivedStats={derivedStats}
+            customizationMode={customizationMode}
+            previewDir={previewDir}
+            setPreviewDir={setPreviewDir}
+            previewAnim={previewAnim}
+            setPreviewAnim={setPreviewAnim}
+            availableAnimKeys={availableAnimKeys}
+            previewPlaying={previewPlaying}
+            setPreviewPlaying={setPreviewPlaying}
+            previewZoom={previewZoom}
+            setPreviewZoom={setPreviewZoom}
+            showChecker={showChecker}
+            setShowChecker={setShowChecker}
+            inGameMapSpritePath={inGameMapSpritePath}
+            onSyncInGameSprite={handleSyncInGameSprite}
+            onRandomizeLook={handleRandomizeLook}
+            onExportFlattened={handleExportFlattened}
+            onExportPxa={handleExportPxa}
+            onOpenAvatarHub={onOpenAvatarHub}
+          />
+        )}
+
+        <main className="char-builder__workspace">
           {viewMode === 'schema' ? (
             <CharacterSchemaEditor
               schema={schema}
@@ -1169,68 +1058,90 @@ export default function CharacterBuilderTool({
             />
           ) : (
             <>
-              {activeTab === 'role' && (
-                <CharacterRolePanel
-                  charData={charData}
-                  playerConfig={playerConfig}
-                  linkedMaps={linkedMaps}
-                  onMutateChar={mutateChar}
-                  onUpdatePlayerConfig={handleQuickPlayerAction}
-                  onOpenProjectRules={() => setViewMode('schema')}
-                  onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
-                  onOpenAsset={onOpenAsset}
-                  toast={toast}
-                />
-              )}
+              <nav className="char-tabs" role="tablist" aria-label="Character Editor Tabs">
+                {[
+                  { id: 'role', label: 'Overview' },
+                  { id: 'appearance', label: 'Visuals' },
+                  { id: 'equipment', label: 'Gear' },
+                  { id: 'status', label: 'Stats & Skills' },
+                ].map(t => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === t.id}
+                    className={`char-tabs__btn${activeTab === t.id ? ' is-active' : ''}`}
+                    onClick={() => setActiveTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </nav>
 
-              {activeTab === 'appearance' && (
-                <CharacterAppearanceTab
-                  charData={charData}
-                  schema={schema}
-                  customizationMode={customizationMode}
-                  availableSpriteChoices={availableSpriteChoices}
-                  baseSpriteDef={baseSpriteDef}
-                  spriteDefs={spriteDefs}
-                  previewDir={previewDir}
-                  renamingId={renamingId}
-                  setRenamingId={setRenamingId}
-                  renameIdDraft={renameIdDraft}
-                  setRenameIdDraft={setRenameIdDraft}
-                  handleCommitRenameId={handleCommitRenameId}
-                  mutateChar={mutateChar}
-                  setAppearanceLayer={setAppearanceLayer}
-                  removeAppearanceLayer={removeAppearanceLayer}
-                  onOpenAsset={onOpenAsset}
-                  onOpenTool={onOpenTool}
-                />
-              )}
+              <div className="char-builder__scroll">
+                {activeTab === 'role' && (
+                  <CharacterRolePanel
+                    charData={charData}
+                    playerConfig={playerConfig}
+                    linkedMaps={linkedMaps}
+                    renamingId={renamingId}
+                    setRenamingId={setRenamingId}
+                    renameIdDraft={renameIdDraft}
+                    setRenameIdDraft={setRenameIdDraft}
+                    handleCommitRenameId={handleCommitRenameId}
+                    onMutateChar={mutateChar}
+                    onUpdatePlayerConfig={handleQuickPlayerAction}
+                    onOpenProjectRules={() => setViewMode('schema')}
+                    onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
+                    onOpenAsset={onOpenAsset}
+                    toast={toast}
+                  />
+                )}
 
-              {activeTab === 'equipment' && (
-                <CharacterEquipmentTab
-                  charData={charData}
-                  schema={schema}
-                  itemsCatalog={itemsCatalog}
-                  handleEquipSlot={handleEquipSlot}
-                  mutateChar={mutateChar}
-                  setViewMode={setViewMode}
-                  onOpenAsset={onOpenAsset}
-                />
-              )}
+                {activeTab === 'appearance' && (
+                  <CharacterAppearanceTab
+                    charData={charData}
+                    schema={schema}
+                    customizationMode={customizationMode}
+                    availableSpriteChoices={availableSpriteChoices}
+                    baseSpriteDef={baseSpriteDef}
+                    spriteDefs={spriteDefs}
+                    previewDir={previewDir}
+                    mutateChar={mutateChar}
+                    setAppearanceLayer={setAppearanceLayer}
+                    removeAppearanceLayer={removeAppearanceLayer}
+                    onOpenAsset={onOpenAsset}
+                    onOpenTool={onOpenTool}
+                  />
+                )}
 
-              {activeTab === 'status' && (
-                <CharacterStatusTab
-                  charData={charData}
-                  schema={schema}
-                  derivedStats={derivedStats}
-                  sheet={sheet}
-                  skillsCatalog={skillsCatalog}
-                  handleToggleSandboxStatus={handleToggleSandboxStatus}
-                  handleSimulateTickTurn={handleSimulateTickTurn}
-                  mutateChar={mutateChar}
-                  setViewMode={setViewMode}
-                  onOpenAsset={onOpenAsset}
-                />
-              )}
+                {activeTab === 'equipment' && (
+                  <CharacterEquipmentTab
+                    charData={charData}
+                    schema={schema}
+                    itemsCatalog={itemsCatalog}
+                    handleEquipSlot={handleEquipSlot}
+                    mutateChar={mutateChar}
+                    setViewMode={setViewMode}
+                    onOpenAsset={onOpenAsset}
+                  />
+                )}
+
+                {activeTab === 'status' && (
+                  <CharacterStatusTab
+                    charData={charData}
+                    schema={schema}
+                    derivedStats={derivedStats}
+                    sheet={sheet}
+                    skillsCatalog={skillsCatalog}
+                    handleToggleSandboxStatus={handleToggleSandboxStatus}
+                    handleSimulateTickTurn={handleSimulateTickTurn}
+                    mutateChar={mutateChar}
+                    setViewMode={setViewMode}
+                    onOpenAsset={onOpenAsset}
+                  />
+                )}
+              </div>
             </>
           )}
         </main>

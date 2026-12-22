@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { History, Redo, Undo } from 'lucide-react';
 import { Button } from '@pixospritz/ui';
+import { formatShortcut } from './commands/keymap.js';
 
 const MAX_VISIBLE_ENTRIES = 6;
 
@@ -156,7 +157,7 @@ export default function HistoryPopover({
           <div className="editor-shell__history-header">
             <strong>Edit History</strong>
             <span className="editor-shell__history-rule">
-              Ctrl+Z: Active Tool → Latest Global / Intent
+              {formatShortcut('Ctrl+Z')}: Active Tool → Latest Global / Intent
             </span>
           </div>
 

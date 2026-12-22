@@ -145,6 +145,8 @@ export function MapTransformGizmo({
       dragRef.current = {
         axis,
         mode: gizmoMode,
+        captureTarget: target,
+        pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
         startPos: [pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0],
@@ -233,9 +235,20 @@ export function MapTransformGizmo({
       onTransformChange?.(patch);
     };
 
+    const releaseCapture = d => {
+      if (d?.captureTarget?.hasPointerCapture?.(d.pointerId)) {
+        try {
+          d.captureTarget.releasePointerCapture(d.pointerId);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
     const onUp = () => {
       const d = dragRef.current;
       if (!d) return;
+      releaseCapture(d);
       const patch = d.lastPatch;
       dragRef.current = null;
       setActiveAxis(null);
@@ -243,11 +256,42 @@ export function MapTransformGizmo({
       if (patch) onTransformCommit?.(patch);
     };
 
+    const onCancel = () => {
+      const d = dragRef.current;
+      if (!d) return;
+      releaseCapture(d);
+      dragRef.current = null;
+      setActiveAxis(null);
+      setReadout(null);
+      if (d.lastPatch) {
+        const revert =
+          d.mode === 'rotate'
+            ? { rotation: d.startRot }
+            : d.mode === 'scale'
+              ? { scale: d.startScale }
+              : { pos: d.startPos };
+        onTransformChange?.(revert);
+      }
+    };
+
+    const onKeyDown = event => {
+      if (event.key === 'Escape' && dragRef.current) {
+        event.preventDefault();
+        onCancel();
+      }
+    };
+
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onCancel);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onCancel);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [onTransformChange, onTransformCommit]);
 

@@ -5,8 +5,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, InputNumber } from '@pixospritz/ui';
-import { CellSwatch, Tile3DPreview, paintChecker } from '../tileset-editor/TilesetPreviews.jsx';
-import { EMITTER_PRESETS, TERRAIN_FLAGS, clamp } from '../tileset-editor/tilesetModel.js';
+import { CellSwatch, Tile3DPreview, paintChecker } from './lib/TilesetPreviews.jsx';
+import { EMITTER_PRESETS, TERRAIN_FLAGS, clamp } from './lib/tilesetModel.js';
 
 function isCellOpaque(img, col, row, tileSize) {
   if (!img || typeof document === 'undefined') return true;

@@ -51,11 +51,56 @@ export function parseShortcut(shortcut) {
     .join('+');
 }
 
+/**
+ * Detect macOS/iOS platforms for rendering native modifier glyphs (⌘, ⇧, ⌥).
+ * @returns {boolean}
+ */
+export function isMacPlatform() {
+  if (typeof navigator === 'undefined') return false;
+  const platform = navigator.userAgentData?.platform || navigator.platform || '';
+  return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
+/**
+ * Format a shortcut label (e.g. "Ctrl+Shift+Z", "Ctrl+S") for the active OS.
+ * Returns macOS glyphs ("⇧⌘Z", "⌘S") on Apple platforms and standard
+ * "Ctrl+..." strings elsewhere.
+ * @param {string} shortcut
+ * @param {boolean} [mac]
+ * @returns {string}
+ */
+export function formatShortcut(shortcut, mac = isMacPlatform()) {
+  if (!shortcut || !mac) return shortcut;
+  const parts = String(shortcut)
+    .split('+')
+    .map(p => p.trim())
+    .filter(Boolean);
+  let hasCtrl = false;
+  let hasShift = false;
+  let hasAlt = false;
+  const keys = [];
+  for (const part of parts) {
+    const lower = part.toLowerCase();
+    if (lower === 'ctrl' || lower === 'cmd' || lower === 'meta' || lower === 'mod') {
+      hasCtrl = true;
+    } else if (lower === 'shift') {
+      hasShift = true;
+    } else if (lower === 'alt' || lower === 'option') {
+      hasAlt = true;
+    } else {
+      keys.push(part);
+    }
+  }
+  return `${hasAlt ? '⌥' : ''}${hasShift ? '⇧' : ''}${hasCtrl ? '⌘' : ''}${keys.join('+')}`;
+}
+
 const INPUT_ALLOWED_GLOBAL_CHORDS = new Set([
   'ctrl+s',
   'meta+s',
   'ctrl+shift+s',
   'meta+shift+s',
+  'ctrl+shift+m',
+  'meta+shift+m',
   'ctrl+k',
   'meta+k',
   'ctrl+p',

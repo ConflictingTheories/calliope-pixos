@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Lightbulb, X } from 'lucide-react';
 import { normalizeToolId } from './perspectives.js';
+import { formatShortcut } from './commands/keymap.js';
 import './ToolCoach.css';
 
 const STORAGE_KEY = 'pixospritz_coach_seen';
@@ -16,31 +17,23 @@ const TIPS = {
   },
   'map-editor': {
     title: 'Paint a zone',
-    body: 'Pick a tile, then click or drag on the map. Press 1–9 to switch modes and Ctrl+T to test the zone.',
+    body: `Pick a tile, then click or drag on the map. Press 1–9 to switch modes and ${formatShortcut('Ctrl+T')} to test the zone.`,
   },
   'sprite-editor': {
     title: 'Slice and animate',
     body: 'Open a sprite sheet, set the frame grid, then map frames to directions. Use Auto-Fill to cover 8 directions fast.',
   },
   'tileset-editor': {
-    title: 'Define the atlas',
-    body: 'Assign the texture sheet and name each tile. Its sibling tiles.json and geometry.json stay linked here.',
-  },
-  'tile-editor': {
-    title: 'Compose a tile',
-    body: 'A tile is geometry + texture + height. Start from a preset shape, then adjust the stack.',
-  },
-  'geometry-editor': {
-    title: 'Shape a 3D block',
-    body: 'Build the vertex surfaces once, then reuse the shape across many tiles. Keep faces facing the camera.',
+    title: 'Unified Tileset Studio',
+    body: 'Slice your atlas, shape 3D bricks, compose layered tiles, and test lighting in the 2.5HD Sandbox — all synced together.',
   },
   'script-editor': {
     title: 'Write PixoScript',
-    body: 'Hooks like onInteract and onStep are your entry points. Ctrl+K finds engine commands and open scripts.',
+    body: `Hooks like onInteract and onStep are your entry points. ${formatShortcut('Ctrl+K')} finds engine commands and open scripts.`,
   },
   'cutscene-tool': {
     title: 'Direct a scene',
-    body: 'Add dialogue and beats in visual mode, or edit SpritzCut text directly. Preview plays the scene in order.',
+    body: 'Write SpritzCut text, arrange beats in Visual mode, or map branches in Flow view. Preview plays live over your 2.5HD map.',
   },
   'mode-editor': {
     title: 'Define a ruleset',
@@ -55,8 +48,8 @@ const TIPS = {
     body: 'Flags, objects, items, factions and saves live here. Give entries stable ids; scripts read them by name.',
   },
   'character-builder': {
-    title: 'Assemble a character',
-    body: 'Stack rig layers (body, outfit, hair, weapon), preview the walk cycle, then export a portable .pxa avatar.',
+    title: 'Design a character',
+    body: 'Pick an archetype (Hero, Player Avatar, NPC, or Enemy), bind sprite art or modular rig layers, and export a portable .pxa.',
   },
   'avatar-viewer': {
     title: 'Inspect a .pxa avatar',

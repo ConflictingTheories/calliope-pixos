@@ -12,7 +12,7 @@
  * zoom in/out, recenter, and switch between 3D and 2D without memorizing keys.
  */
 
-import { useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { Crosshair, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react';
 
 const ISO_ELEVATION_RAD = ((90 - 42) * Math.PI) / 180;
@@ -84,6 +84,16 @@ export function MapCameraGizmo({
 }) {
   const dragRef = useRef(null);
   const [isOrbiting, setIsOrbiting] = useState(false);
+
+  useEffect(() => {
+    const resetOrbit = () => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      setIsOrbiting(false);
+    };
+    window.addEventListener('blur', resetOrbit);
+    return () => window.removeEventListener('blur', resetOrbit);
+  }, []);
 
   const angleX = viewMode === '2D' ? 0.01 : (cameraPose?.angleX ?? ISO_ELEVATION_RAD);
   const angleY = viewMode === '2D' ? 0 : (cameraPose?.angleY ?? 0);

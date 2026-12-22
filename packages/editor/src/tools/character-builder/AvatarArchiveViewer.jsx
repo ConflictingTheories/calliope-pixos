@@ -113,6 +113,16 @@ export default function AvatarArchiveViewer({
 
   useEffect(() => () => revokeUrls(), [revokeUrls]);
 
+  useEffect(() => {
+    const clearDrag = () => setIsDragging(false);
+    window.addEventListener('blur', clearDrag);
+    window.addEventListener('dragend', clearDrag);
+    return () => {
+      window.removeEventListener('blur', clearDrag);
+      window.removeEventListener('dragend', clearDrag);
+    };
+  }, []);
+
   const selectAvatarSlot = useCallback(slot => {
     if (!slot) return;
     setActiveSlotId(slot.id);

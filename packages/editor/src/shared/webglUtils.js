@@ -65,3 +65,42 @@ export function resizeCanvas(canvas, gl) {
   }
   return false;
 }
+
+/**
+ * Attach `webglcontextlost` and `webglcontextrestored` listeners to a canvas
+ * and return an unsubscribe cleanup function.
+ * @param {HTMLCanvasElement|null} canvas
+ * @param {Function} [onLost]
+ * @param {Function} [onRestored]
+ * @returns {() => void}
+ */
+export function attachContextLossHandlers(canvas, onLost, onRestored) {
+  if (!canvas || typeof canvas.addEventListener !== 'function') return () => {};
+  const handleLost = event => {
+    event.preventDefault();
+    onLost?.(event);
+  };
+  const handleRestored = event => {
+    onRestored?.(event);
+  };
+  canvas.addEventListener('webglcontextlost', handleLost, false);
+  canvas.addEventListener('webglcontextrestored', handleRestored, false);
+  return () => {
+    canvas.removeEventListener('webglcontextlost', handleLost, false);
+    canvas.removeEventListener('webglcontextrestored', handleRestored, false);
+  };
+}
+
+/**
+ * Explicitly release GPU resources for a WebGL context on unmount.
+ * @param {WebGL2RenderingContext|WebGLRenderingContext|null} gl
+ */
+export function releaseWebGLContext(gl) {
+  if (!gl || typeof gl.getExtension !== 'function') return;
+  try {
+    if (typeof gl.isContextLost === 'function' && gl.isContextLost()) return;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    // Non-fatal: browser may already have reclaimed the context
+  }
+}

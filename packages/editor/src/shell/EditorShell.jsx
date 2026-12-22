@@ -13,7 +13,7 @@
  * • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -45,11 +45,14 @@ import {
   FORMAT_MODES,
   STUDIO_WORKSPACES,
   getDefaultToolForFormatMode,
+  getFormatModeById,
   getWorkspaceForTool,
+  getWorkspacesForFormatMode,
   isWorkspaceToolId,
   normalizeToolId,
 } from './perspectives.js';
 import { getTool, resolveToolForFile } from './toolRegistry.js';
+import { formatShortcut } from './commands/keymap.js';
 import { ARM_MAX_PACKAGE_BYTES } from '../core/validation/preflightValidator.js';
 
 /**
@@ -148,15 +151,64 @@ function EditorShellInner({
   const toolInspectorTitle = shellInspector?.toolInspectorTitle || null;
   const setInspectorSlotEl = shellInspector?.setSlotEl || null;
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [formatMode, setFormatMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const requested = new URLSearchParams(window.location.search).get('format');
+      if (requested && FORMAT_MODES.some(m => m.id === requested)) return requested;
+    }
+    return 'game';
+  });
+  const handleSelectFormatMode = useCallback(
+    nextModeId => {
+      const mode = FORMAT_MODES.find(m => m.id === nextModeId);
+      if (!mode) return;
+      setFormatMode(mode.id);
+      const hidden = new Set(mode.hiddenTools || []);
+      const activeWs = getWorkspaceForTool(activeTool);
+      const isAllowed =
+        activeWs &&
+        mode.workspaces.includes(activeWs.id) &&
+        !hidden.has(normalizeToolId(activeTool));
+      if (!isAllowed && onToolChange) {
+        onToolChange(getDefaultToolForFormatMode(mode.id));
+      }
+      toast.info(`Studio format: ${mode.label}`);
+    },
+    [activeTool, onToolChange, toast]
+  );
   const appliedUrlFormatRef = useRef(false);
   useEffect(() => {
     if (appliedUrlFormatRef.current || !onToolChange || typeof window === 'undefined') return;
     const requested = new URLSearchParams(window.location.search).get('format');
     if (requested && FORMAT_MODES.some(m => m.id === requested)) {
       appliedUrlFormatRef.current = true;
+      setFormatMode(requested);
       onToolChange(getDefaultToolForFormatMode(requested));
     }
   }, [onToolChange]);
+  useEffect(() => {
+    const manifestFormat = manifest?.format;
+    if (manifestFormat && FORMAT_MODES.some(m => m.id === manifestFormat)) {
+      setFormatMode(manifestFormat);
+    }
+  }, [manifest?.format]);
+  useEffect(() => {
+    const onSetFormat = event => {
+      const nextId = event?.detail?.modeId;
+      if (nextId) handleSelectFormatMode(nextId);
+    };
+    const onCycleFormat = () => {
+      const idx = FORMAT_MODES.findIndex(m => m.id === formatMode);
+      const next = FORMAT_MODES[(idx + 1) % FORMAT_MODES.length];
+      if (next) handleSelectFormatMode(next.id);
+    };
+    document.addEventListener('px:set-format-mode', onSetFormat);
+    document.addEventListener('px:cycle-format-mode', onCycleFormat);
+    return () => {
+      document.removeEventListener('px:set-format-mode', onSetFormat);
+      document.removeEventListener('px:cycle-format-mode', onCycleFormat);
+    };
+  }, [formatMode, handleSelectFormatMode]);
   const [coachReplay, setCoachReplay] = useState(0);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
   const [isNarrow, setIsNarrow] = useState(
@@ -279,19 +331,7 @@ function EditorShellInner({
 
   const applyLayout = useCallback(
     layout => {
-      if (layout === 'authoring') {
-        onToggleAssets?.(true);
-        setInspectorOpen(true);
-        onToggleConsole?.(false);
-      } else if (layout === 'canvas') {
-        onToggleAssets?.(false);
-        setInspectorOpen(false);
-        onToggleConsole?.(false);
-      } else if (layout === 'debug') {
-        onToggleAssets?.(false);
-        setInspectorOpen(false);
-        onToggleConsole?.(true);
-      } else if (layout === 'saved' && savedLayout) {
+      if (layout === 'saved' && savedLayout) {
         onToggleAssets?.(Boolean(savedLayout.assetsOpen));
         setInspectorOpen(Boolean(savedLayout.inspectorOpen));
         onToggleConsole?.(Boolean(savedLayout.consoleOpen));
@@ -362,6 +402,16 @@ function EditorShellInner({
   );
 
   const tabDomId = useCallback(id => `editor-tab-${encodeURIComponent(id)}`, []);
+  const tabFocusRafRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (tabFocusRafRef.current != null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(tabFocusRafRef.current);
+      }
+    },
+    []
+  );
 
   const handleTabKeyDown = useCallback(
     (event, id) => {
@@ -376,7 +426,11 @@ function EditorShellInner({
       const target = tabs[next];
       if (!target) return;
       onSelectTab?.(target.id);
-      requestAnimationFrame(() => {
+      if (tabFocusRafRef.current != null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(tabFocusRafRef.current);
+      }
+      tabFocusRafRef.current = requestAnimationFrame(() => {
+        tabFocusRafRef.current = null;
         if (typeof document !== 'undefined') {
           document.getElementById(tabDomId(target.id))?.focus();
         }
@@ -411,13 +465,21 @@ function EditorShellInner({
   if (matchedWorkspace) {
     lastWorkspaceRef.current = matchedWorkspace;
   }
-  const activeWorkspace = matchedWorkspace || lastWorkspaceRef.current;
+  const baseActiveWorkspace = matchedWorkspace || lastWorkspaceRef.current;
+  const formatWorkspaces = getWorkspacesForFormatMode(formatMode);
+  const activeWorkspace =
+    formatWorkspaces.find(ws => ws.id === baseActiveWorkspace?.id) || baseActiveWorkspace;
+  const activeFormatMeta = getFormatModeById(formatMode);
   const canonicalActiveTool = normalizeToolId(activeTool);
-  const openToolIds = new Set(
-    tabs.flatMap(t => {
-      const resolved = resolveToolForFile(t.id);
-      return resolved ? [t.id, resolved.id] : [t.id];
-    })
+  const openToolIds = useMemo(
+    () =>
+      new Set(
+        tabs.flatMap(t => {
+          const resolved = resolveToolForFile(t.id);
+          return resolved ? [t.id, resolved.id] : [t.id];
+        })
+      ),
+    [tabs]
   );
 
   return (
@@ -460,16 +522,30 @@ function EditorShellInner({
                 role="tablist"
                 aria-label={`${activeWorkspace.label} workspace tools`}
                 onKeyDown={e => {
-                  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                  if (
+                    e.key !== 'ArrowLeft' &&
+                    e.key !== 'ArrowRight' &&
+                    e.key !== 'Home' &&
+                    e.key !== 'End'
+                  ) {
+                    return;
+                  }
                   const tools = activeWorkspace.tools || [];
                   if (tools.length === 0) return;
                   const idx = tools.findIndex(t => t.id === canonicalActiveTool);
-                  const nextIdx =
-                    e.key === 'ArrowRight'
-                      ? (idx + 1) % tools.length
-                      : (idx - 1 + tools.length) % tools.length;
+                  let nextIdx = idx;
+                  if (e.key === 'Home') nextIdx = 0;
+                  else if (e.key === 'End') nextIdx = tools.length - 1;
+                  else if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tools.length;
+                  else nextIdx = (idx - 1 + tools.length) % tools.length;
                   e.preventDefault();
-                  onToolChange(tools[nextIdx].id);
+                  const nextTool = tools[nextIdx];
+                  onToolChange(nextTool.id);
+                  if (typeof document !== 'undefined') {
+                    requestAnimationFrame(() => {
+                      document.getElementById(`editor-ws-tab-${nextTool.id}`)?.focus();
+                    });
+                  }
                 }}
               >
                 {activeWorkspace.tools.map((mode, idx) => {
@@ -483,6 +559,7 @@ function EditorShellInner({
                   return (
                     <button
                       key={mode.id}
+                      id={`editor-ws-tab-${mode.id}`}
                       type="button"
                       role="tab"
                       aria-selected={active}
@@ -515,13 +592,17 @@ function EditorShellInner({
           {(onPlay || onPlayGame) && (
             <div className="editor-shell__transport" role="group" aria-label="Play controls">
               {onPlay && (
-                <Tooltip text="Test the active zone" shortcut="Ctrl+T" placement="bottom">
+                <Tooltip
+                  text="Test the active zone"
+                  shortcut={formatShortcut('Ctrl+T')}
+                  placement="bottom"
+                >
                   <Button
                     variant="primary"
                     size="sm"
                     onClick={handlePlay}
                     disabled={!zip}
-                    title="Test the active zone (Ctrl+T)"
+                    title={`Test the active zone (${formatShortcut('Ctrl+T')})`}
                     aria-label="Test Zone"
                   >
                     <Play size={13} aria-hidden="true" />
@@ -549,7 +630,7 @@ function EditorShellInner({
           {onUndo && (
             <Tooltip
               text={undoLabel ? `Undo: ${undoLabel}` : 'Undo'}
-              shortcut="Ctrl+Z"
+              shortcut={formatShortcut('Ctrl+Z')}
               placement="bottom"
             >
               <Button
@@ -561,7 +642,11 @@ function EditorShellInner({
                   onUndo();
                 }}
                 disabled={!zip || !canUndo}
-                title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
+                title={
+                  undoLabel
+                    ? `Undo: ${undoLabel} (${formatShortcut('Ctrl+Z')})`
+                    : `Undo (${formatShortcut('Ctrl+Z')})`
+                }
                 aria-label={`Undo${undoLabel ? `: ${undoLabel}` : ''}`}
               >
                 <Undo size={14} aria-hidden="true" />
@@ -572,7 +657,7 @@ function EditorShellInner({
           {onRedo && (
             <Tooltip
               text={redoLabel ? `Redo: ${redoLabel}` : 'Redo'}
-              shortcut="Ctrl+Shift+Z"
+              shortcut={formatShortcut('Ctrl+Shift+Z')}
               placement="bottom"
             >
               <Button
@@ -584,7 +669,11 @@ function EditorShellInner({
                   onRedo();
                 }}
                 disabled={!zip || !canRedo}
-                title={redoLabel ? `Redo: ${redoLabel} (Ctrl+Shift+Z)` : 'Redo (Ctrl+Shift+Z)'}
+                title={
+                  redoLabel
+                    ? `Redo: ${redoLabel} (${formatShortcut('Ctrl+Shift+Z')})`
+                    : `Redo (${formatShortcut('Ctrl+Shift+Z')})`
+                }
                 aria-label={`Redo${redoLabel ? `: ${redoLabel}` : ''}`}
               >
                 <Redo size={14} aria-hidden="true" />
@@ -601,12 +690,16 @@ function EditorShellInner({
             />
           )}
           {onSave && (
-            <Tooltip text="Save active document" shortcut="Ctrl+S" placement="bottom">
+            <Tooltip
+              text="Save active document"
+              shortcut={formatShortcut('Ctrl+S')}
+              placement="bottom"
+            >
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleSave}
-                title="Save (Ctrl+S)"
+                title={`Save (${formatShortcut('Ctrl+S')})`}
                 disabled={!zip || !isDirty}
                 aria-label="Save"
               >
@@ -632,13 +725,17 @@ function EditorShellInner({
 
           <span className="editor-shell__header__divider" aria-hidden="true" />
           {onOpenCommandPalette && (
-            <Tooltip text="Command palette" shortcut="Ctrl+K" placement="bottom">
+            <Tooltip
+              text="Command palette"
+              shortcut={formatShortcut('Ctrl+K')}
+              placement="bottom"
+            >
               <Button
                 className="editor-shell__icon-btn editor-shell__action--secondary"
                 variant="ghost"
                 size="sm"
                 onClick={onOpenCommandPalette}
-                title="Command palette (Ctrl+K)"
+                title={`Command palette (${formatShortcut('Ctrl+K')})`}
                 aria-label="Open command palette"
               >
                 <Command size={14} aria-hidden="true" />
@@ -664,6 +761,8 @@ function EditorShellInner({
               theme={theme}
               showConsole={showConsole}
               savedLayout={savedLayout}
+              formatMode={formatMode}
+              onSelectFormatMode={handleSelectFormatMode}
               onOpenPackage={onOpenPackage}
               onOpenGlobalSearch={onOpenGlobalSearch}
               onToggleConsole={onToggleConsole}
@@ -733,7 +832,7 @@ function EditorShellInner({
             onSelectWorkspace={onSelectWorkspace}
             assetsOpen={assetsOpen}
             onToggleAssets={handleAssetsVisibility}
-            formatMode="game"
+            formatMode={formatMode}
           />
         </nav>
 
@@ -1013,6 +1112,21 @@ function EditorShellInner({
           )}
         </div>
         <div className="editor-shell__statusbar__group">
+          {onToolChange && (
+            <button
+              type="button"
+              className={`editor-shell__statusbar__btn${formatMode !== 'game' ? ' is-on' : ''}`}
+              onClick={() => {
+                const idx = FORMAT_MODES.findIndex(m => m.id === formatMode);
+                const next = FORMAT_MODES[(idx + 1) % FORMAT_MODES.length];
+                if (next) handleSelectFormatMode(next.id);
+              }}
+              title={`Studio format: ${activeFormatMeta.label} — ${activeFormatMeta.description} (click or press Ctrl+Shift+M to cycle)`}
+              aria-label={`Studio format: ${activeFormatMeta.label}. Click to cycle format mode.`}
+            >
+              Format: {activeFormatMeta.label}
+            </button>
+          )}
           {zip && (
             <button
               type="button"

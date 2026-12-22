@@ -29,10 +29,8 @@ vi.mock('../../monacoSetup.js', () => ({
 import CutscenePlayer from '../../tools/cutscene-tool/CutscenePlayer.jsx';
 import SkyboxEditor from '../../tools/skybox-editor/SkyboxEditor.jsx';
 import ShaderEditor from '../../tools/shader-editor/ShaderEditor.jsx';
-import GeometryEditor3D, {
-  buildParametricShape,
-} from '../../tools/geometry-editor/GeometryEditor3D.jsx';
-import TileEditor from '../../tools/tile-editor/index.jsx';
+import { buildParametricShape } from '../../tools/tileset-studio/lib/geometryPresets.js';
+import TilesetStudio from '../../tools/tileset-studio/TilesetStudio.jsx';
 
 describe('Studio UX & Workflow Regression Fixes', () => {
   it('CutscenePlayer keeps high-contrast dark stage, clean scrubber, and sized transport buttons independent of theme', () => {
@@ -112,7 +110,7 @@ describe('Studio UX & Workflow Regression Fixes', () => {
     expect(onSave).toHaveBeenCalled();
   });
 
-  it('GeometryEditor3D builds parametric box, ramp, and stepped shapes with auto UVs', () => {
+  it('buildParametricShape builds parametric box, ramp, and stepped shapes with auto UVs', () => {
     const box = buildParametricShape({
       mode: 'box',
       widthX: 0.5,
@@ -137,31 +135,20 @@ describe('Studio UX & Workflow Regression Fixes', () => {
     const steps = buildParametricShape({ mode: 'steps', steps: 4 });
     expect(steps.vertices.length).toBe(16);
     expect(steps.type).toBe(2);
-
-    render(
-      <GeometryEditor3D
-        content={JSON.stringify({ FLOOR: { vertices: [], surfaces: [], type: 15 } })}
-      />
-    );
-    expect(screen.getByLabelText('Parametric shape builder')).toBeTruthy();
-    expect(screen.getByLabelText('Collision type preset')).toBeTruthy();
   });
 
-  it('TileEditor generates missing tiles from atlas textures in one click', () => {
-    const onSave = vi.fn();
+  it('TilesetStudio renders unified Atlas, Geometry, and Tile Composer tabs', () => {
     render(
-      <TileEditor
-        content={JSON.stringify({ FLOOR: ['FLAT_ALL', 'FLOOR', 0] })}
-        geometryContent={JSON.stringify({ FLAT_ALL: { vertices: [], surfaces: [], type: 15 } })}
-        textureList={['FLOOR', 'WALL', 'WATER']}
-        onSave={onSave}
+      <TilesetStudio
+        initialTilesetText={JSON.stringify({ tileSize: 32, textures: { FLOOR: [0, 0] } })}
+        initialTilesText={JSON.stringify({ FLOOR: ['FLAT_ALL', 'FLOOR', 0] })}
+        initialGeometryText={JSON.stringify({ FLAT_ALL: { vertices: [], surfaces: [], type: 15 } })}
+        images={[]}
       />
     );
-
-    const genBtn = screen.getByText(/Generate 2 from Atlas/i);
-    expect(genBtn).toBeTruthy();
-    fireEvent.click(genBtn);
-    expect(screen.getAllByText('WALL').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('WATER').length).toBeGreaterThan(0);
+    expect(screen.getByRole('tab', { name: /Atlas & Materials/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Geometry Bricks/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Tile Composer/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /2\.5HD Sandbox/i })).toBeTruthy();
   });
 });

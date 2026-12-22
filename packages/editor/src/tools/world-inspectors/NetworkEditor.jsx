@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
@@ -20,6 +20,7 @@ const DEFAULT_NETWORK = {
   maxPlayers: 8,
   reconnect: true,
   reconnectIntervalMs: 3000,
+  chatEnabled: true,
 };
 
 /**
@@ -40,6 +41,27 @@ export default function NetworkEditor({
   const [testStatus, setTestStatus] = useState(null);
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
+  const testSocketRef = useRef(null);
+  const testTimerRef = useRef(null);
+
+  const cleanupTestSocket = useCallback(() => {
+    if (testTimerRef.current) {
+      clearTimeout(testTimerRef.current);
+      testTimerRef.current = null;
+    }
+    if (testSocketRef.current) {
+      try {
+        testSocketRef.current.onopen = null;
+        testSocketRef.current.onerror = null;
+        testSocketRef.current.close();
+      } catch {
+        // ignore close errors
+      }
+      testSocketRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => cleanupTestSocket, [cleanupTestSocket]);
 
   const resetHistory = history.reset;
   useEffect(() => {
@@ -48,6 +70,13 @@ export default function NetworkEditor({
     setError('');
     setDirty(false);
   }, [network, resetHistory]);
+
+  useEffect(() => {
+    if (!embedded) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: 'network-editor', dirty } })
+    );
+  }, [embedded, dirty]);
 
   useToolUndoRegistration(onRegisterUndoHandler, {
     scopeLabel: 'Network & Multiplayer',
@@ -72,6 +101,7 @@ export default function NetworkEditor({
   };
 
   const handleTestConnection = () => {
+    cleanupTestSocket();
     const url = (config.url || '').trim();
     if (!/^wss?:\/\/.+/i.test(url)) {
       setTestStatus({ ok: false, message: 'Enter a valid ws:// or wss:// WebSocket URL.' });
@@ -85,33 +115,30 @@ export default function NetworkEditor({
     setTestStatus({ ok: null, message: `Testing ${url}…` });
     try {
       const ws = new WebSocket(url);
-      const timer = setTimeout(() => {
-        try {
-          ws.close();
-        } catch {
-          // ignore
-        }
+      testSocketRef.current = ws;
+      testTimerRef.current = setTimeout(() => {
+        cleanupTestSocket();
         setTestStatus({
           ok: false,
           message: 'Timed out after 3s (server offline or unreachable).',
         });
       }, 3000);
       ws.onopen = () => {
-        clearTimeout(timer);
         const elapsed = Math.max(
           1,
           Math.round(
             (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt
           )
         );
-        ws.close();
+        cleanupTestSocket();
         setTestStatus({ ok: true, message: `Connected to ${url} (${elapsed} ms)` });
       };
       ws.onerror = () => {
-        clearTimeout(timer);
+        cleanupTestSocket();
         setTestStatus({ ok: false, message: `Could not reach ${url}` });
       };
     } catch (err) {
+      cleanupTestSocket();
       setTestStatus({ ok: false, message: err.message || 'Connection failed' });
     }
   };
@@ -200,7 +227,13 @@ export default function NetworkEditor({
         )}
       </Field>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: 12,
+        }}
+      >
         <Field label="Authority Mode" htmlFor="ps-net-authority">
           <select
             id="ps-net-authority"
@@ -228,7 +261,13 @@ export default function NetworkEditor({
         </Field>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+          gap: 12,
+        }}
+      >
         <Field label="Default Room" htmlFor="ps-net-room">
           <Input
             id="ps-net-room"
@@ -268,6 +307,16 @@ export default function NetworkEditor({
           onChange={e => update('reconnect', e.target.checked)}
         />
         Auto-reconnect on disconnect (every {config.reconnectIntervalMs}ms)
+      </label>
+
+      <label className="ps-checkbox">
+        <input
+          type="checkbox"
+          checked={config.chatEnabled !== false}
+          onChange={e => update('chatEnabled', e.target.checked)}
+        />
+        Enable live multiplayer Zone Chat (<code>pixos.open_chat</code> /{' '}
+        <code>pixos.send_chat</code>)
       </label>
 
       {error && <div className="ps-field-error">{error}</div>}

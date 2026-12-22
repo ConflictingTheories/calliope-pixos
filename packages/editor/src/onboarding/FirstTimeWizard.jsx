@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Button } from '@pixospritz/ui';
+import { formatShortcut } from '../shell/commands/keymap.js';
 import { createMachine } from '../shared/stateMachine.js';
 import { useMachine } from '../shared/hooks/useMachine.js';
 import './FirstTimeWizard.css';
@@ -125,10 +126,10 @@ export default function FirstTimeWizard({
               <b>P / E / I / F / R / M / H</b>: Paint, Erase, Pick, Fill, Rect, Line, Height
             </li>
             <li>
-              <b>G / L</b>: Toggle grid &amp; light gizmos · <b>Ctrl+C / Ctrl+V</b>: Copy cell
+              <b>G / L</b>: Toggle grid &amp; light gizmos · <b>{formatShortcut('Ctrl+C')} / {formatShortcut('Ctrl+V')}</b>: Copy cell
             </li>
             <li>
-              <b>Ctrl+Z / Ctrl+Shift+Z</b>: Undo &amp; redo strokes
+              <b>{formatShortcut('Ctrl+Z')} / {formatShortcut('Ctrl+Shift+Z')}</b>: Undo &amp; redo strokes
             </li>
           </ul>
         </>
@@ -146,7 +147,7 @@ export default function FirstTimeWizard({
             <li>Open World Overview or any map in the World perspective</li>
             <li>Paint terrain tiles or place an NPC / portal with a script hook</li>
             <li>
-              Press Play (<b>Ctrl+T</b>) to test your scene live in the runtime
+              Press Play (<b>{formatShortcut('Ctrl+T')}</b>) to test your scene live in the runtime
             </li>
           </ul>
         </>
@@ -157,7 +158,7 @@ export default function FirstTimeWizard({
       content: (
         <>
           <p>
-            Press <b>Ctrl+K</b> for the Command Palette or <b>Shift+?</b> anytime for the full
+            Press <b>{formatShortcut('Ctrl+K')}</b> for the Command Palette or <b>Shift+?</b> anytime for the full
             keyboard shortcut reference.
           </p>
           {onOpenShortcuts && (

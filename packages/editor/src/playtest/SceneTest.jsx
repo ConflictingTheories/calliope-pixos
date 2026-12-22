@@ -607,11 +607,20 @@ export default function SceneTest({
         const effectiveMapId = activeMapId || mapId;
         const effectiveMode = effectiveModeFromState;
 
+        const parseJsonFile = (rawText, fileLabel) => {
+          if (!rawText) return null;
+          try {
+            return JSON.parse(rawText);
+          } catch (err) {
+            throw new Error(`Invalid JSON in ${fileLabel}: ${err?.message || err}`);
+          }
+        };
+
         if (runtimeZip && scope === 'game') {
           const manifestText = parsedManifestDoc
             ? null
             : await readPackageText(runtimeZip, 'manifest.json');
-          const rawManifest = parsedManifestDoc || (manifestText ? JSON.parse(manifestText) : null);
+          const rawManifest = parsedManifestDoc || parseJsonFile(manifestText, 'manifest.json');
           if (!rawManifest) throw new Error('Package has no root manifest.json');
           const manifest = SpritzPlayer.prepareManifest(rawManifest).manifest;
           player.bundleGame = { zip: runtimeZip, manifest };
@@ -622,9 +631,9 @@ export default function SceneTest({
           if (!mapText) throw new Error(`Map not found: ${mapPath}`);
           const cellsText = await readPackageText(runtimeZip, cellsPath);
 
-          const mapJson = mapText ? JSON.parse(mapText) : null;
+          const mapJson = parseJsonFile(mapText, mapPath);
           if (mapJson && effectiveMode) mapJson.mode = effectiveMode;
-          const cellsJson = cellsText ? JSON.parse(cellsText) : null;
+          const cellsJson = parseJsonFile(cellsText, cellsPath);
           if (parsedManifestDoc) {
             player.manifest = parsedManifestDoc;
           }

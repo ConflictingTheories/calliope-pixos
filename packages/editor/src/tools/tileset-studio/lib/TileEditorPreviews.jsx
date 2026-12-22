@@ -4,7 +4,7 @@ import {
   trianglesBounds,
   makeIsoCamera,
   paintTileTriangles,
-} from '../tileset-editor/tileGeometry.js';
+} from './tileGeometry.js';
 
 /**
  * Parses a flat tile definition array into structured layer components

@@ -56,7 +56,7 @@
 
 .ps-btn-primary {
   background: var(--px-brand-primary, var(--px-brand-primary));
-  color: var(--px-text-inverse, var(--px-text-inverse));
+  color: var(--px-on-brand-primary, var(--px-text-inverse));
   border-color: var(--px-brand-primary, var(--px-brand-primary));
 }
 
@@ -405,7 +405,7 @@ textarea.ps-input {
 
 .ps-badge-primary {
   background: var(--px-brand-primary, var(--px-brand-primary));
-  color: var(--px-text-inverse, var(--px-text-inverse));
+  color: var(--px-on-brand-primary, var(--px-text-inverse));
 }
 
 .ps-badge-danger,

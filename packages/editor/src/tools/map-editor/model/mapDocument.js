@@ -653,20 +653,31 @@ export function parseIncomingMapContent(content) {
   let parsedMap;
   let parsedCells;
   if (typeof content === 'string') {
-    const data = JSON.parse(content);
-    if (data.cells) {
+    let data = null;
+    try {
+      data = JSON.parse(content);
+    } catch {
+      data = null;
+    }
+    if (data?.cells) {
       parsedCells = data.cells;
       parsedMap = data;
     } else if (Array.isArray(data)) {
       parsedCells = data;
       parsedMap = { bounds: [0, 0, data[0]?.length || 0, data.length || 0] };
+    } else {
+      parsedCells = [];
+      parsedMap = { bounds: [0, 0, 0, 0] };
     }
-  } else if (content.cells) {
+  } else if (content?.cells) {
     parsedCells = content.cells;
     parsedMap = content;
   } else if (Array.isArray(content)) {
     parsedCells = content;
     parsedMap = { bounds: [0, 0, content[0]?.length || 0, content.length || 0] };
+  } else {
+    parsedCells = [];
+    parsedMap = { bounds: [0, 0, 0, 0] };
   }
 
   let rawHeights;

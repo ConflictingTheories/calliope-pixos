@@ -1,22 +1,37 @@
-import { Copy, Crown, MapPin, ShieldCheck, Sparkles, UserCheck, Users } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Crown,
+  Edit3,
+  MapPin,
+  Sparkles,
+  Users,
+} from 'lucide-react';
 import { Button, Input } from '@pixospritz/ui';
 import {
+  CHARACTER_ARCHETYPES,
   CHARACTER_ROLES,
-  CUSTOMIZATION_MODES,
-  BYOC_TARGET_MODES,
   buildCharacterScriptSnippet,
+  getArchetypeForRole,
   getRoleMeta,
   inferCharacterRole,
 } from './characterModel.js';
 
 /**
- * @param {{ charData: Record<string, any>, playerConfig: Record<string, any>, linkedMaps: Array<any>, onMutateChar: Function, [key: string]: any }} props - Component props.
- * @returns {JSX.Element}
+ * Clean, flat Overview panel: Identity, Role segmented control, Party/Map links,
+ * and collapsible Advanced Flags & PixoScript.
  */
 export function CharacterRolePanel({
   charData,
   playerConfig,
   linkedMaps,
+  renamingId = false,
+  setRenamingId = null,
+  renameIdDraft = '',
+  setRenameIdDraft = null,
+  handleCommitRenameId = null,
   onMutateChar,
   onUpdatePlayerConfig,
   onOpenProjectRules,
@@ -24,18 +39,16 @@ export function CharacterRolePanel({
   onOpenAsset,
   toast,
 }) {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
   const effectiveRole = inferCharacterRole(charData, playerConfig);
   const roleMeta = getRoleMeta(effectiveRole);
+  const activeArchetype = getArchetypeForRole(effectiveRole);
+  const subRoles = CHARACTER_ROLES.filter(r => activeArchetype.roles.includes(r.id));
+
   const playability = {
     ...roleMeta.defaultPlayability,
     ...(charData.playability || {}),
-  };
-  const customization = {
-    mode:
-      charData.customization?.mode ||
-      ((charData.appearance?.layers || []).length > 0 ? 'modular' : 'fixed'),
-    allowNameChange: Boolean(charData.customization?.allowNameChange),
-    ...(charData.customization || {}),
   };
 
   const isDefaultAvatar = Boolean(
@@ -43,15 +56,6 @@ export function CharacterRolePanel({
   );
   const partyIdx = (playerConfig?.startingParty || []).indexOf(charData.id);
   const isInParty = partyIdx >= 0;
-  const byocTargetInfo =
-    BYOC_TARGET_MODES.find(m => m.id === playerConfig?.byocTarget) || BYOC_TARGET_MODES[0];
-
-  const isByocOverrideTarget =
-    playerConfig?.byocEnabled &&
-    playerConfig?.byocTarget !== 'disabled' &&
-    ((playerConfig.byocTarget === 'default_avatar' &&
-      (isDefaultAvatar || playability.avatarSlot)) ||
-      (playerConfig.byocTarget === 'active_leader' && partyIdx === 0));
 
   const handleSelectRole = nextRoleId => {
     const meta = getRoleMeta(nextRoleId);
@@ -79,28 +83,57 @@ export function CharacterRolePanel({
     }));
   };
 
-  const handleSetCustomizationMode = mode => {
-    onMutateChar(prev => ({
-      ...prev,
-      customization: {
-        ...customization,
-        mode,
-      },
-    }));
-  };
-
   const scriptSnippet = buildCharacterScriptSnippet(charData, playerConfig);
 
   return (
-    <div className="char-builder__section-stack">
-      {/* Core Identity */}
-      <section className="char-builder__card">
-        <div className="char-role__section-head">
-          <h3>Character Identity</h3>
-          <span className="char-scope-tag char-scope-tag--char">Per-Character</span>
+    <div className="char-pane">
+      {/* 1. Identity */}
+      <section className="char-section">
+        <div className="char-section__head">
+          <h4>Identity</h4>
+          <div className="char-id-inline">
+            {renamingId && setRenamingId && setRenameIdDraft && handleCommitRenameId ? (
+              <>
+                <Input
+                  value={renameIdDraft}
+                  onChange={e => setRenameIdDraft(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') handleCommitRenameId();
+                    if (e.key === 'Escape') setRenamingId(false);
+                  }}
+                  placeholder="hero_id"
+                />
+                <Button size="small" variant="primary" onClick={handleCommitRenameId}>
+                  Apply
+                </Button>
+                <Button size="small" variant="ghost" onClick={() => setRenamingId(false)}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="char-id-tag">
+                  ID: <code>{charData.id || 'hero'}</code>
+                </span>
+                {setRenamingId && setRenameIdDraft && (
+                  <button
+                    type="button"
+                    className="char-text-btn"
+                    onClick={() => {
+                      setRenameIdDraft(charData.id || '');
+                      setRenamingId(true);
+                    }}
+                  >
+                    <Edit3 size={11} /> Rename
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
-        <div className="char-builder__form-grid">
-          <label className="char-builder__field">
+
+        <div className="char-form-grid char-form-grid--2">
+          <label className="char-field">
             <span>Display Name</span>
             <Input
               value={charData.name || ''}
@@ -108,88 +141,99 @@ export function CharacterRolePanel({
               placeholder="Character Name"
             />
           </label>
-          <label className="char-builder__field">
-            <span>Class / Archetype</span>
+          <label className="char-field">
+            <span>
+              Class
+              {onOpenAsset && (
+                <button
+                  type="button"
+                  className="char-text-btn"
+                  onClick={() => onOpenAsset('data/classes.json')}
+                >
+                  Open DB
+                </button>
+              )}
+            </span>
             <Input
               value={charData.classId || ''}
               onChange={e => onMutateChar({ classId: e.target.value })}
-              placeholder="class_id"
+              placeholder="e.g. vanguard, mage"
             />
           </label>
         </div>
       </section>
 
-      {/* Live Project Binding & BYOC Banner */}
-      <section className="char-builder__card char-role__binding-card">
-        <div className="char-role__binding-head">
-          <div>
-            <h3>Player, Party &amp; BYOC (.pxa) Binding</h3>
-            <p className="char-builder__hint">
-              Shows how this character connects to the player controller, party leader, and portable{' '}
-              <code>.pxa</code> avatars in <code>manifest.json</code>.
-            </p>
-          </div>
-          <div className="char-builder__row">
-            <Button size="small" variant="ghost" onClick={onOpenProjectRules}>
-              Edit Party Rules
-            </Button>
+      {/* 2. Role */}
+      <section className="char-section">
+        <div className="char-section__head">
+          <h4>Role</h4>
+          {subRoles.length > 1 && (
+            <div className="char-subroles">
+              {subRoles.map(role => (
+                <button
+                  key={role.id}
+                  type="button"
+                  className={`char-chip-btn${effectiveRole === role.id ? ' is-active' : ''}`}
+                  onClick={() => handleSelectRole(role.id)}
+                >
+                  {role.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="char-seg" role="radiogroup" aria-label="Character archetype">
+          {CHARACTER_ARCHETYPES.map(arch => {
+            const active = activeArchetype.id === arch.id;
+            return (
+              <button
+                key={arch.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={`char-seg__btn${active ? ' is-active' : ''}`}
+                onClick={() => {
+                  if (!active) handleSelectRole(arch.defaultRole);
+                }}
+              >
+                {arch.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="char-hint">{activeArchetype.summary}</p>
+      </section>
+
+      {/* 3. Party & World */}
+      <section className="char-section">
+        <div className="char-section__head">
+          <h4>Party &amp; World</h4>
+          <div className="char-row">
+            <button type="button" className="char-text-btn" onClick={onOpenProjectRules}>
+              Party Rules
+            </button>
             {onOpenByocSettings && (
-              <Button size="small" variant="ghost" onClick={onOpenByocSettings}>
-                BYOC Settings
-              </Button>
+              <button type="button" className="char-text-btn" onClick={onOpenByocSettings}>
+                <Sparkles size={11} /> BYOC
+              </button>
             )}
           </div>
         </div>
 
-        <div className="char-role__status-strip">
-          <div className={`char-role__pill${isDefaultAvatar ? ' is-accent' : ''}`}>
-            <Crown size={13} />
-            <span>
-              {isDefaultAvatar
-                ? 'Default Player Avatar'
-                : `Default Avatar: ${playerConfig?.defaultCharacterId || 'None'}`}
-            </span>
-          </div>
-          <div className={`char-role__pill${isInParty ? ' is-accent' : ''}`}>
-            <Users size={13} />
-            <span>
-              {partyIdx === 0
-                ? 'Starting Party Leader (#1)'
-                : isInParty
-                  ? `Starting Party Follower (#${partyIdx + 1})`
-                  : 'Not in Starting Party'}
-            </span>
-          </div>
-          <div
-            className={`char-role__pill${
-              isByocOverrideTarget ? ' is-byoc' : playerConfig?.byocEnabled ? '' : ' is-muted'
-            }`}
-          >
-            <Sparkles size={13} />
-            <span>
-              {!playerConfig?.byocEnabled
-                ? 'BYOC (.pxa) Disabled in Project'
-                : isByocOverrideTarget
-                  ? `BYOC Active (${playerConfig.byocPolicy}) · .pxa overrides this character`
-                  : `BYOC Active (${playerConfig.byocPolicy}) · Target: ${byocTargetInfo.label}`}
-            </span>
-          </div>
-        </div>
-
         {onUpdatePlayerConfig && (
-          <div className="char-role__quick-actions">
+          <div className="char-row char-row--wrap">
             <Button
               size="small"
-              variant={isDefaultAvatar ? 'secondary' : 'primary'}
+              variant={isDefaultAvatar ? 'primary' : 'secondary'}
               disabled={isDefaultAvatar}
               onClick={() => onUpdatePlayerConfig({ setDefaultAvatar: charData.id })}
             >
-              <Crown size={12} />{' '}
-              {isDefaultAvatar ? 'Current Default Avatar' : 'Set as Default Player Avatar'}
+              <Crown size={12} /> {isDefaultAvatar ? 'Default Hero' : 'Set as Default Hero'}
             </Button>
             <Button
               size="small"
-              variant="secondary"
+              variant={isInParty ? 'primary' : 'secondary'}
               onClick={() =>
                 onUpdatePlayerConfig(
                   isInParty ? { removeFromParty: charData.id } : { addToParty: charData.id }
@@ -197,183 +241,97 @@ export function CharacterRolePanel({
               }
             >
               <Users size={12} />{' '}
-              {isInParty ? 'Remove from Starting Party' : 'Add to Starting Party'}
+              {partyIdx === 0
+                ? 'Party Leader (#1)'
+                : isInParty
+                  ? `Party Member (#${partyIdx + 1})`
+                  : 'Add to Party'}
             </Button>
+          </div>
+        )}
+
+        {linkedMaps.length > 0 && (
+          <div className="char-chips">
+            <span className="char-hint">
+              <MapPin size={11} /> Placed on:
+            </span>
+            {linkedMaps.map(m => (
+              <button
+                key={m.path}
+                type="button"
+                className="char-chip-btn"
+                onClick={() => onOpenAsset?.(m.path)}
+              >
+                {m.id}
+              </button>
+            ))}
           </div>
         )}
       </section>
 
-      {/* Cast Role Picker */}
-      <section className="char-builder__card">
-        <div className="char-role__section-head">
-          <h3>Cast Role</h3>
-          <span className="char-scope-tag char-scope-tag--char">Per-Character</span>
-        </div>
-        <p className="char-builder__hint">
-          Distinguish main protagonists, recruitable party members, switchable characters, and
-          default avatar slots from NPCs and enemies.
-        </p>
-        <div className="char-role__grid">
-          {CHARACTER_ROLES.map(role => {
-            const active = effectiveRole === role.id;
-            return (
-              <button
-                key={role.id}
-                type="button"
-                className={`char-role__option${active ? ' is-active' : ''}`}
-                onClick={() => handleSelectRole(role.id)}
-              >
-                <div className="char-role__option-top">
-                  <strong>{role.label}</strong>
-                  <span className={`char-badge char-badge--${role.group}`}>{role.shortLabel}</span>
-                </div>
-                <span>{role.description}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* 4. Collapsible Advanced */}
+      <section className="char-section char-section--last">
+        <button
+          type="button"
+          className="char-disclosure"
+          aria-expanded={showAdvanced}
+          onClick={() => setShowAdvanced(v => !v)}
+        >
+          {showAdvanced ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <span>Advanced Flags &amp; PixoScript</span>
+        </button>
 
-        <div className="char-role__flags">
-          <label className="char-builder__check">
-            <input
-              type="checkbox"
-              checked={Boolean(playability.canBeControlled)}
-              onChange={e => handleTogglePlayability('canBeControlled', e.target.checked)}
-            />
-            <span>Can be player-controlled</span>
-          </label>
-          <label className="char-builder__check">
-            <input
-              type="checkbox"
-              checked={Boolean(playability.canJoinParty)}
-              onChange={e => handleTogglePlayability('canJoinParty', e.target.checked)}
-            />
-            <span>Can join active party</span>
-          </label>
-          <label className="char-builder__check">
-            <input
-              type="checkbox"
-              checked={Boolean(playability.startsAsNpc)}
-              onChange={e => handleTogglePlayability('startsAsNpc', e.target.checked)}
-            />
-            <span>Starts as NPC (becomes playable via event/script)</span>
-          </label>
-          <label className="char-builder__check">
-            <input
-              type="checkbox"
-              checked={Boolean(playability.avatarSlot)}
-              onChange={e => handleTogglePlayability('avatarSlot', e.target.checked)}
-            />
-            <span>Acts as fallback Avatar / BYOC slot</span>
-          </label>
-        </div>
-      </section>
-
-      {/* Art & Player Customization Mode */}
-      <section className="char-builder__card">
-        <div className="char-role__section-head">
-          <h3>Art &amp; Runtime Customization Mode</h3>
-          <span className="char-scope-tag char-scope-tag--char">Per-Character</span>
-        </div>
-        <p className="char-builder__hint">
-          Modular overlays are optional—choose <strong>Fixed Creator Art</strong> for bespoke
-          sprites or baked 3D characters, or enable swappable outfits/modular layers for player
-          customization.
-        </p>
-        <div className="char-role__grid char-role__grid--2">
-          {CUSTOMIZATION_MODES.map(mode => {
-            const active = customization.mode === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                className={`char-role__option${active ? ' is-active' : ''}`}
-                onClick={() => handleSetCustomizationMode(mode.id)}
-              >
-                <strong>{mode.label}</strong>
-                <span>{mode.description}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="char-role__flags">
-          <label className="char-builder__check">
-            <input
-              type="checkbox"
-              checked={Boolean(customization.allowNameChange)}
-              onChange={e =>
-                onMutateChar(prev => ({
-                  ...prev,
-                  customization: { ...customization, allowNameChange: e.target.checked },
-                }))
-              }
-            />
-            <span>Allow player to rename this character in-game</span>
-          </label>
-        </div>
-      </section>
-
-      {/* Map & Script Identification */}
-      <section className="char-builder__card">
-        <div className="char-role__section-head">
-          <h3>Map &amp; Script Identification</h3>
-          <Button
-            size="small"
-            variant="ghost"
-            onClick={() => {
-              navigator.clipboard?.writeText?.(scriptSnippet);
-              toast?.success?.('Copied PixoScript character binding snippet');
-            }}
-          >
-            <Copy size={12} /> Copy PixoScript
-          </Button>
-        </div>
-        <div className="char-role__id-guide">
-          <div>
-            <MapPin size={13} />
-            <span>
-              In the <strong>Map Editor</strong>, place a sprite with{' '}
-              <code>
-                {isDefaultAvatar || playability.avatarSlot
-                  ? 'Actor Role: Player Avatar Spawn'
-                  : `Actor Role: Character / NPC (${charData.id})`}
-              </code>
-              .
-            </span>
-          </div>
-          <div>
-            <UserCheck size={13} />
-            <span>
-              Any map NPC linked to <code>{charData.id}</code> can be promoted to the playable
-              leader or recruited into the party at runtime without hardcoding.
-            </span>
-          </div>
-          {playerConfig?.byocEnabled && (
-            <div>
-              <ShieldCheck size={13} />
-              <span>
-                When a player loads a <code>.pxa</code> avatar, the engine enforces{' '}
-                <code>manifest.byoc.policy = &ldquo;{playerConfig.byocPolicy}&rdquo;</code> and
-                falls back to <code>{playerConfig.defaultCharacterId || charData.id}</code> if no
-                avatar is loaded.
-              </span>
+        {showAdvanced && (
+          <div className="char-disclosure__body">
+            <div className="char-flags">
+              <label className="char-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(playability.canBeControlled)}
+                  onChange={e => handleTogglePlayability('canBeControlled', e.target.checked)}
+                />
+                <span>Player-controllable</span>
+              </label>
+              <label className="char-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(playability.canJoinParty)}
+                  onChange={e => handleTogglePlayability('canJoinParty', e.target.checked)}
+                />
+                <span>Can join party</span>
+              </label>
+              <label className="char-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(playability.startsAsNpc)}
+                  onChange={e => handleTogglePlayability('startsAsNpc', e.target.checked)}
+                />
+                <span>Starts as NPC</span>
+              </label>
+              <label className="char-check">
+                <input
+                  type="checkbox"
+                  checked={Boolean(playability.avatarSlot)}
+                  onChange={e => handleTogglePlayability('avatarSlot', e.target.checked)}
+                />
+                <span>Fallback BYOC slot</span>
+              </label>
             </div>
-          )}
-        </div>
-        <pre className="char-role__code">{scriptSnippet}</pre>
 
-        {linkedMaps.length > 0 && (
-          <div className="char-builder__chips">
-            {linkedMaps.map(m => (
-              <Button
-                key={m.path}
-                size="small"
-                variant="ghost"
-                onClick={() => onOpenAsset?.(m.path)}
+            <div className="char-section__head">
+              <span className="char-hint">PixoScript Snippet</span>
+              <button
+                type="button"
+                className="char-text-btn"
+                onClick={() => {
+                  navigator.clipboard?.writeText?.(scriptSnippet);
+                  toast?.success?.('Copied PixoScript snippet');
+                }}
               >
-                Map: {m.id}
-              </Button>
-            ))}
+                <Copy size={11} /> Copy
+              </button>
+            </div>
+            <pre className="char-code">{scriptSnippet}</pre>
           </div>
         )}
       </section>

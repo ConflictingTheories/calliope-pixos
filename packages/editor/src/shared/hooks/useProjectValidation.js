@@ -76,19 +76,30 @@ export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
     if (!zip) {
       runIdRef.current += 1;
       setValidationReport(null);
-      return;
+      return undefined;
     }
-    void validatePackage();
+    const timer = setTimeout(() => {
+      void validatePackage();
+    }, 250);
+    return () => clearTimeout(timer);
   }, [zip, manifestData, validatePackage, dirtyPaths]);
 
-  // Re-run unified validation immediately whenever any file is persisted to the package.
+  // Re-run unified validation after any file is persisted to the package (debounced).
   useEffect(() => {
     if (!zip || typeof document === 'undefined') return undefined;
+    let timer = null;
     const onFileSaved = () => {
-      void validatePackage();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        void validatePackage();
+      }, 250);
     };
     document.addEventListener('px:package-file-saved', onFileSaved);
-    return () => document.removeEventListener('px:package-file-saved', onFileSaved);
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('px:package-file-saved', onFileSaved);
+    };
   }, [zip, validatePackage]);
 
   return {

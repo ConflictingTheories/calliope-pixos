@@ -8,12 +8,13 @@ import { Button } from '@pixospritz/ui';
 import {
   buildViewportCameraMatrices,
   createViewportState,
+  createViewportTextureFromImage,
   disposeViewportState,
   initViewportProgram,
   loadViewportAtlasTexture,
   renderViewportFrame,
 } from 'pixospritz-core/engine/core/render/UnifiedViewportRenderer.js';
-import { TileRowThumb } from '../tile-editor/TileEditorPreviews.jsx';
+import { TileRowThumb } from './lib/TileEditorPreviews.jsx';
 
 const SANDBOX_SIZE = 5;
 
@@ -77,13 +78,6 @@ function makeInitialHeights(terraced) {
  * Tab 4 — Live 2.5HD Diorama Sandbox (powered by canonical `UnifiedViewportRenderer`)
  * + Interactive 5×5 Tile Painter & Height Sculptor + Unified Cross-File Diagnostics.
  *
- * Fixes:
- *  - Uses ResizeObserver + devicePixelRatio so the WebGL aspect ratio always matches
- *    the rendered box (zero squishing or distortion).
- *  - Triggers immediate re-render when the atlas texture finishes loading (`atlasTick`)
- *    and on layout settle (`sizeTick`) so the diorama renders immediately on mount.
- *  - Interactive drag-to-orbit + scroll-to-zoom + click-to-paint/sculpt 5×5 cells.
- *
  * @param {{
  *   bundle: import('./tilesetBundle.js').TilesetBundle,
  *   selectedTile: string,
@@ -124,7 +118,7 @@ export function DioramaSandboxTab({
   useEffect(() => {
     if (selectedTile && tileNames.includes(selectedTile)) {
       setBrushTile(selectedTile);
-    } else if (!brushTile && tileNames[0]) {
+    } else if ((!brushTile || !tileNames.includes(brushTile)) && tileNames[0]) {
       setBrushTile(tileNames[0]);
     }
   }, [selectedTile, tileNames, brushTile]);
@@ -171,7 +165,22 @@ export function DioramaSandboxTab({
     return undefined;
   }, []);
 
-  // Initialize WebGL2 program once; texture swaps happen in the dedicated atlasSrc effect
+  // Non-passive wheel listener so scroll-to-zoom never scrolls the parent pane or logs passive warnings
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const onWheel = e => {
+      e.preventDefault();
+      setCameraState(c => ({
+        ...c,
+        distance: Math.max(5, Math.min(20, c.distance * (e.deltaY > 0 ? 1.08 : 0.92))),
+      }));
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, []);
+
+  // Initialize WebGL2 program once
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -192,11 +201,27 @@ export function DioramaSandboxTab({
     };
   }, []);
 
+  // Upload atlas texture immediately when atlasImage is already loaded, or fall back to async atlasSrc
   useEffect(() => {
+    if (!webglReady) return undefined;
     const state = glStateRef.current;
-    if (!state || !atlasSrc) return undefined;
+    if (!state?.gl) return undefined;
+
+    if (atlasImage && (atlasImage.naturalWidth || atlasImage.width) > 0) {
+      if (state.texture) state.gl.deleteTexture(state.texture);
+      state.texture = createViewportTextureFromImage(state.gl, atlasImage);
+      state.atlasSize = [
+        atlasImage.naturalWidth || atlasImage.width,
+        atlasImage.naturalHeight || atlasImage.height,
+      ];
+      state.staticMesh.deps = null;
+      setAtlasTick(t => t + 1);
+      return undefined;
+    }
+
+    if (!atlasSrc) return undefined;
     return loadViewportAtlasTexture(state, atlasSrc, () => setAtlasTick(t => t + 1));
-  }, [atlasSrc, webglReady]);
+  }, [atlasImage, atlasSrc, webglReady]);
 
   // Render live 2.5HD frame whenever camera, atlas, layout size, lighting, or painted cells change
   useEffect(() => {
@@ -365,14 +390,13 @@ export function DioramaSandboxTab({
                 e.currentTarget.releasePointerCapture(e.pointerId);
               }
             }}
-            onWheel={e => {
-              e.preventDefault();
-              setCameraState(c => ({
-                ...c,
-                distance: Math.max(5, Math.min(20, c.distance * (e.deltaY > 0 ? 1.08 : 0.92))),
-              }));
-            }}
           />
+          {!primaryTile && (
+            <div className="px-ts-sandbox-empty">
+              Add at least one composite tile in <strong>2. Tile Composer</strong> to preview the
+              5×5 diorama.
+            </div>
+          )}
         </div>
       </div>
 
@@ -421,17 +445,26 @@ export function DioramaSandboxTab({
 
           <div className="px-ts-mini-grid" role="grid" aria-label="5 by 5 diorama cell painter">
             {cells.map((row, y) =>
-              row.map((tileName, x) => (
-                <button
-                  key={`${x},${y}`}
-                  type="button"
-                  className="px-ts-mini-cell"
-                  title={`(${x},${y}) ${tileName} · Z=${customHeights[y]?.[x] ?? 0}`}
-                  onClick={() => applyCellBrush(x, y)}
-                >
-                  <span className="px-ts-mini-cell__z">{customHeights[y]?.[x] ?? 0}</span>
-                </button>
-              ))
+              row.map((tileName, x) => {
+                const firstTex = resolvedTiles[tileName]?.[1];
+                return (
+                  <button
+                    key={`${x},${y}`}
+                    type="button"
+                    className={`px-ts-mini-cell${tileName === primaryTile ? ' is-primary' : ''}`}
+                    title={`(${x},${y}) ${tileName || 'Empty'} · Z=${customHeights[y]?.[x] ?? 0}`}
+                    aria-label={`Cell ${x},${y}: ${tileName || 'Empty'}, height ${customHeights[y]?.[x] ?? 0}`}
+                    onClick={() => applyCellBrush(x, y)}
+                  >
+                    <TileRowThumb
+                      atlasImage={atlasImage}
+                      tilesetData={resolvedTileset}
+                      textureName={firstTex}
+                    />
+                    <span className="px-ts-mini-cell__z">{customHeights[y]?.[x] ?? 0}</span>
+                  </button>
+                );
+              })
             )}
           </div>
 

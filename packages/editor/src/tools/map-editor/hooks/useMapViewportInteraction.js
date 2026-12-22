@@ -6,7 +6,7 @@
  * tiles/objects/sprites/lights, and entity/tile click dispatch.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { paintStart, paintMove, paintEnd } from '../mapEditorMachines.js';
 import { pickViewportTarget } from '../render/mapWebGLRenderer.js';
 
@@ -44,6 +44,18 @@ export function useMapViewportInteraction({
   selectPickedEntity,
   onOpenContextMenu = null,
 }) {
+  // Safety teardown: prevent stuck paint strokes if window loses focus mid-drag.
+  useEffect(() => {
+    const endActiveStroke = () => {
+      if (paintingMachine.matches('painting') || strokeActiveRef.current) {
+        strokeActiveRef.current = false;
+        paintEnd(paintingMachine);
+      }
+    };
+    window.addEventListener('blur', endActiveStroke);
+    return () => window.removeEventListener('blur', endActiveStroke);
+  }, [paintingMachine, strokeActiveRef]);
+
   const handleCellHover = useCallback(
     (screenX, screenY, camera, event) => {
       if (!cells.length) return false;

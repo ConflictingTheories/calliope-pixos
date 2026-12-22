@@ -316,33 +316,41 @@ export default function ShaderEditor({
     return () => observer.disconnect();
   }, []);
 
+  const loadTokenRef = useRef(0);
+
+  const resetHistory = history.reset;
   const loadShader = useCallback(
     async candidate => {
+      const token = ++loadTokenRef.current;
       const normalized = normalizeShader(candidate);
+      const nextName = normalized?.name || 'custom-shader';
       setEditing(normalized);
       setSelectedPath(normalized?.path || '');
-      setName(normalized?.name || 'custom-shader');
       setDirty(false);
       if (!normalized?.path || !readShader) {
-        setSource(normalized?.source || DEFAULT_SOURCE);
+        resetHistory({ name: nextName, source: normalized?.source || DEFAULT_SOURCE });
+        setLoading(false);
         return;
       }
 
+      resetHistory({ name: nextName, source: normalized?.source || DEFAULT_SOURCE });
       setLoading(true);
       try {
         const contents = await readShader(normalized.path);
-        setSource(contents || DEFAULT_SOURCE);
+        if (token !== loadTokenRef.current) return;
+        resetHistory({ name: nextName, source: contents || DEFAULT_SOURCE });
       } catch (error) {
-        setSource('');
+        if (token !== loadTokenRef.current) return;
+        resetHistory({ name: nextName, source: '' });
         setPreviewStatus({
           state: 'error',
           message: `Could not open ${normalized.path}: ${error.message}`,
         });
       } finally {
-        setLoading(false);
+        if (token === loadTokenRef.current) setLoading(false);
       }
     },
-    [readShader]
+    [readShader, resetHistory]
   );
 
   useEffect(() => {
@@ -350,9 +358,15 @@ export default function ShaderEditor({
   }, [loadShader, shader]);
 
   useEffect(() => {
+    if (viewMode === 'code') {
+      previewRef.current?.destroy();
+      previewRef.current = null;
+      return undefined;
+    }
     const timer = setTimeout(() => {
       previewRef.current?.destroy();
       previewRef.current = null;
+      if (!canvasRef.current) return;
       setPreviewStatus({ state: 'compiling', message: 'Transpiling and compiling…' });
 
       try {
@@ -377,7 +391,7 @@ export default function ShaderEditor({
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [source]);
+  }, [source, viewMode]);
 
   useEffect(
     () => () => {

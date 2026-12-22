@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { keymap } from './commands/keymap.js';
 import { commands } from './commands/commands.js';
+import { FORMAT_MODES } from './perspectives.js';
 import { isToolAvailable } from './toolRegistry.js';
 
 /**
@@ -333,6 +334,27 @@ export function useShellCommands({
             }),
           ]
         : []),
+      commands.register({
+        id: 'shell.cycle-format-mode',
+        title: 'Cycle Studio Format Mode (Game / Visual Novel / Movie / Podcast)',
+        group: 'shell',
+        shortcut: 'ctrl+shift+m',
+        run: () => {
+          document.dispatchEvent(new CustomEvent('px:cycle-format-mode'));
+        },
+      }),
+      ...FORMAT_MODES.map(mode =>
+        commands.register({
+          id: `shell.format-mode.${mode.id}`,
+          title: `Format Mode: ${mode.label}`,
+          group: 'shell',
+          run: () => {
+            document.dispatchEvent(
+              new CustomEvent('px:set-format-mode', { detail: { modeId: mode.id } })
+            );
+          },
+        })
+      ),
       commands.register({
         id: 'shell.shortcuts',
         title: 'Keyboard shortcuts',

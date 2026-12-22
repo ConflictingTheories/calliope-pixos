@@ -905,10 +905,13 @@ export class AIService {
       // Fetch remote URL and convert to base64 so callers keep one contract
       const img = await fetch(item.url);
       const buf = await img.arrayBuffer();
-      let binary = '';
       const bytes = new Uint8Array(buf);
-      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-      return btoa(binary);
+      const CHUNK = 0x8000;
+      const parts = [];
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK)));
+      }
+      return btoa(parts.join(''));
     }
     throw new Error('Local image endpoint returned an unexpected response shape.');
   }

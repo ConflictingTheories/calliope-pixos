@@ -1,22 +1,27 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 
 const DEFAULT_MAX_HISTORY = 100;
 
 /**
- * Clones value.
+ * Clones value safely, falling back to JSON round-trip (or original reference)
+ * if `structuredClone` encounters non-cloneable values like functions or DOM nodes.
  * @param {*} value - Value.
- * @returns {Record<string, any>|undefined}
+ * @returns {*}
  */
 function cloneValue(value) {
-  if (value === undefined) return undefined;
+  if (value === undefined || value === null || typeof value !== 'object') return value;
   if (typeof globalThis.structuredClone === 'function') {
     try {
       return globalThis.structuredClone(value);
     } catch {
-      // Fallback for non-cloneable values
+      // Fall through to JSON fallback for non-cloneable properties
     }
   }
-  return structuredClone(value);
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    return value;
+  }
 }
 
 /**
@@ -210,18 +215,24 @@ export function useUndoHistory(initialValue, options = {}) {
     return cloneValue(nextState.entries[nextState.index]);
   }, [applyAction, clearDebounce]);
 
-  return {
-    current,
-    entries: state.entries,
-    index: state.index,
-    canUndo: state.hasDraft || state.index > 0,
-    canRedo: !state.hasDraft && state.index < state.entries.length - 1,
-    commit,
-    reset,
-    undo,
-    redo,
-    flushPending,
-  };
+  const canUndo = state.hasDraft || state.index > 0;
+  const canRedo = !state.hasDraft && state.index < state.entries.length - 1;
+
+  return useMemo(
+    () => ({
+      current,
+      entries: state.entries,
+      index: state.index,
+      canUndo,
+      canRedo,
+      commit,
+      reset,
+      undo,
+      redo,
+      flushPending,
+    }),
+    [current, state.entries, state.index, canUndo, canRedo, commit, reset, undo, redo, flushPending]
+  );
 }
 
 export default useUndoHistory;

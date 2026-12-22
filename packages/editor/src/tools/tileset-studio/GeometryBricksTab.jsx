@@ -13,9 +13,9 @@ import {
   buildParametricShape,
   deriveWalkPolyFromVertices,
   roundCoord,
-} from '../geometry-editor/geometryPresets.js';
-import { GeometryPreview } from '../geometry-editor/GeometryPreviews.jsx';
-import { GeometryShapeThumb } from '../tile-editor/TileEditorPreviews.jsx';
+} from './lib/geometryPresets.js';
+import { GeometryPreview } from './lib/GeometryPreviews.jsx';
+import { GeometryShapeThumb } from './lib/TileEditorPreviews.jsx';
 import { InteractiveUvEditor } from './InteractiveUvEditor.jsx';
 import { normalizeIdentifier } from './tilesetBundle.js';
 

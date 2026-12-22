@@ -12,7 +12,7 @@
 import { downloadBlob } from '../shared/utils/downloadBlob.js';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import JSZip from 'jszip';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Cpu } from 'lucide-react';
 import { Button, Field, Input, Modal, ProgressBar, Radio, RadioGroup } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
@@ -117,6 +117,7 @@ export function ExportDialog({
   }, [open, zip]);
   const activeReport = validationReport || standalonePreflight;
   const activeIssues = activeReport?.issues || [];
+  const armCompat = activeReport?.stats?.armCompat || null;
   const effectiveErrors = activeReport
     ? typeof activeReport.errorCount === 'number'
       ? activeReport.errorCount
@@ -375,6 +376,33 @@ export function ExportDialog({
             </label>
           )}
         </div>
+
+        {armCompat && (
+          <div
+            className={`export-dialog__arm-card${armCompat.compatible ? '' : ' export-dialog__arm-card--warn'}`}
+          >
+            <div className="export-dialog__preflight-head">
+              <Cpu size={14} aria-hidden="true" />
+              <span>
+                <strong>RG353V ARM Handheld:</strong>{' '}
+                {armCompat.compatible
+                  ? armCompat.notes.length > 0
+                    ? 'Compatible (with core-c fallbacks)'
+                    : '100% Native Ready'
+                  : 'Exceeds RG353V budget'}
+              </span>
+            </div>
+            {armCompat.notes.length > 0 && (
+              <ul className="export-dialog__issue-list">
+                {armCompat.notes.map((note, idx) => (
+                  <li key={idx} className="export-dialog__issue-item">
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <Field label="File name" htmlFor="export-filename" className="export-dialog__field-flush">
           <Input

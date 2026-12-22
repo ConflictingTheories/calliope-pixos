@@ -826,6 +826,18 @@ function UnifiedMapEditor({
               onToggleHeightHeatmap={() => setHeightHeatmap(v => !v)}
               viewFlags={viewFlags}
               onToggleViewFlag={toggleViewFlag}
+              activeLookPresetId={map?.lookPresetId || ''}
+              onApplyLookPreset={preset => {
+                setMap(prev => ({
+                  ...(prev || {}),
+                  lookPresetId: preset.id,
+                  atmosphere: structuredClone(preset.atmosphere),
+                  postProcessing: structuredClone(preset.postProcessing),
+                }));
+                setViewFlags(prev => ({ ...prev, atmosphere: true, shadows: true }));
+                setDirty(true);
+                toast?.info?.(`Applied 2.5HD Look: ${preset.label}`);
+              }}
             />
 
             <MapCanvas

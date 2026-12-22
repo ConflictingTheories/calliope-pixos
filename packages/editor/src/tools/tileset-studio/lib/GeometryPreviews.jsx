@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@pixospritz/ui';
-import {
-  buildTileTriangles,
-  makeIsoCamera,
-  paintTileTriangles,
-} from '../tileset-editor/tileGeometry.js';
+import { buildTileTriangles, makeIsoCamera, paintTileTriangles } from './tileGeometry.js';
 import { CAMERA_PRESETS, pointInTriangle2D } from './geometryPresets.js';
 
 /**

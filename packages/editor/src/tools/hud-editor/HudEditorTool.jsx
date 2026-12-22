@@ -15,7 +15,7 @@ import {
   resolveHudLayout,
   stripThemePresetMeta,
 } from '@pixospritz/ui/runtime';
-import { Button, ShellInspectorPortal } from '@pixospritz/ui';
+import { Button } from '@pixospritz/ui';
 import { useShellSave } from '../../shared/hooks/useShellSave.js';
 import { useUndoHistory } from '../../shared/hooks/useUndoHistory.js';
 import { useToolUndoRegistration } from '../../shared/hooks/useToolUndoRegistration.js';
@@ -84,19 +84,21 @@ export default function HudEditorTool({
     },
   });
 
-  useEffect(() => {
-    setLiveManifest(manifest);
-    history.reset({
-      theme: stripThemePresetMeta(manifest?.theme),
-      hud: resolveHudLayout(manifest?.hud),
-    });
-    setPreviewOverride(null);
-    setPreviewZoneName(null);
-    setDirty(false);
-  }, [manifest]);
-
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+
+  useEffect(() => {
+    setLiveManifest(manifest);
+    if (!dirtyRef.current) {
+      history.reset({
+        theme: stripThemePresetMeta(manifest?.theme),
+        hud: resolveHudLayout(manifest?.hud),
+      });
+      setPreviewOverride(null);
+      setPreviewZoneName(null);
+      setDirty(false);
+    }
+  }, [manifest]);
 
   // Keep synchronized when another tool (e.g. MenuEditor quick theme) saves manifest.json
   // without discarding unsaved local HUD edits.
@@ -159,6 +161,12 @@ export default function HudEditorTool({
       setSaving(false);
     }
   }, [onSaveManifest, onSaveUiTheme, themeDraft, hudDraft, liveManifest, toast]);
+
+  useEffect(() => {
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: tabId, dirty } })
+    );
+  }, [tabId, dirty]);
 
   useShellSave(tabId, handleSave, { dirty });
 
@@ -247,62 +255,60 @@ export default function HudEditorTool({
       </header>
 
       <div className="ps-hud-studio-body">
-        <ShellInspectorPortal title="HUD & Theme">
-          <aside className="ps-hud-studio-sidebar">
-            <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={inspectorTab === 'theme'}
-                className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
-                onClick={() => setInspectorTab('theme')}
-              >
-                Theme &amp; Ornaments
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={inspectorTab === 'layout'}
-                className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
-                onClick={() => setInspectorTab('layout')}
-              >
-                HUD Layout &amp; Zones
-              </button>
-            </div>
+        <aside className="ps-hud-studio-sidebar">
+          <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inspectorTab === 'theme'}
+              className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
+              onClick={() => setInspectorTab('theme')}
+            >
+              Theme &amp; Ornaments
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inspectorTab === 'layout'}
+              className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
+              onClick={() => setInspectorTab('layout')}
+            >
+              HUD Layout &amp; Zones
+            </button>
+          </div>
 
-            <div className="ps-hud-studio-scroll">
-              {inspectorTab === 'theme' ? (
-                <ThemeControlsPanel
-                  value={themeDraft}
-                  onChange={next => {
-                    setThemeDraft(next);
+          <div className="ps-hud-studio-scroll">
+            {inspectorTab === 'theme' ? (
+              <ThemeControlsPanel
+                value={themeDraft}
+                onChange={next => {
+                  setThemeDraft(next);
+                  setPreviewOverride(null);
+                  setPreviewZoneName(null);
+                  setDirty(true);
+                }}
+              />
+            ) : (
+              <HudLayoutPanel
+                layout={hudDraft}
+                availableMaps={liveManifest?.maps || []}
+                onChange={next => {
+                  setHudDraft(next);
+                  setDirty(true);
+                }}
+                onPreviewZoneTheme={(presetId, zoneId) => {
+                  if (!presetId) {
                     setPreviewOverride(null);
                     setPreviewZoneName(null);
-                    setDirty(true);
-                  }}
-                />
-              ) : (
-                <HudLayoutPanel
-                  layout={hudDraft}
-                  availableMaps={liveManifest?.maps || []}
-                  onChange={next => {
-                    setHudDraft(next);
-                    setDirty(true);
-                  }}
-                  onPreviewZoneTheme={(presetId, zoneId) => {
-                    if (!presetId) {
-                      setPreviewOverride(null);
-                      setPreviewZoneName(null);
-                    } else {
-                      setPreviewOverride(stripThemePresetMeta(presetId));
-                      setPreviewZoneName(zoneId);
-                    }
-                  }}
-                />
-              )}
-            </div>
-          </aside>
-        </ShellInspectorPortal>
+                  } else {
+                    setPreviewOverride(stripThemePresetMeta(presetId));
+                    setPreviewZoneName(zoneId);
+                  }
+                }}
+              />
+            )}
+          </div>
+        </aside>
 
         <main className="ps-hud-studio-main" aria-label="HUD live stage preview">
           <HudStagePreview

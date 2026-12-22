@@ -3,7 +3,7 @@
  * Dual-licensed: CC-BY-NC-SA-4.0 (non-commercial) or commercial license. See LICENSE.
  */
 
-import { validateManifest } from 'pixospritz-specs/validator';
+import { validateCharacter, validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import { ALL_KNOWN_TRANSITIONS } from 'pixospritz-core/engine/core/render/TransitionManager.js';
 
@@ -384,6 +384,13 @@ export async function runPreflightValidation(zipOrFiles) {
     'shake',
     'zoom',
     'pan',
+    'move',
+    'roll',
+    'pitch',
+    'yaw',
+    'orbit',
+    'tilt',
+    'rotate',
     'pop',
     'bind',
     'follow',
@@ -421,14 +428,107 @@ export async function runPreflightValidation(zipOrFiles) {
     });
   }
 
-  // 3. ARM Handheld Texture & Memory Budget Checks
+  // 2d. Spec-Backed Character, Sprite & Tileset Asset Integrity Checks
+  const resolveAssetExists = ref => {
+    if (!ref || typeof ref !== 'string') return true;
+    const clean = ref.replace(/^\/+/, '');
+    if (/^(?:https?:|data:)/i.test(clean)) return true;
+    return (
+      fileSet.has(clean) ||
+      fileSet.has(`textures/${clean}`) ||
+      fileSet.has(`sprites/${clean}`) ||
+      fileSet.has(`images/${clean}`)
+    );
+  };
+
+  for (const path of files) {
+    if (/^characters\/[^/]+\.json$/i.test(path)) {
+      try {
+        const charDoc = JSON.parse((await reader.readText(path)) || '{}');
+        const charRes = validateCharacter(charDoc, { reportUnknownFields: false });
+        for (const i of charRes.issues) {
+          issues.push({ ...i, filePath: path });
+        }
+        const spriteRef = charDoc.sprite || charDoc.baseSprite;
+        if (spriteRef && typeof spriteRef === 'string') {
+          const cleanSp = spriteRef.replace(/^\/+/, '').replace(/\.json$/i, '');
+          const candidates = [
+            `${cleanSp}.json`,
+            `sprites/${cleanSp}.json`,
+            cleanSp.startsWith('sprites/') ? `${cleanSp}.json` : `sprites/${cleanSp}.json`,
+          ];
+          if (!candidates.some(c => fileSet.has(c))) {
+            issues.push({
+              code: 'missing-character-sprite',
+              severity: 'warning',
+              filePath: path,
+              message: `Character "${charDoc.id || path}" references missing sprite "${spriteRef}"`,
+            });
+          }
+        }
+      } catch (err) {
+        issues.push({
+          code: 'invalid-character-json',
+          severity: 'error',
+          filePath: path,
+          message: `${path} is not valid JSON: ${err.message}`,
+        });
+      }
+    } else if (/^sprites\/.+\.json$/i.test(path)) {
+      try {
+        const spDoc = JSON.parse((await reader.readText(path)) || '{}');
+        if (spDoc.src && !resolveAssetExists(spDoc.src)) {
+          issues.push({
+            code: 'missing-sprite-sheet',
+            severity: 'warning',
+            filePath: path,
+            message: `Sprite "${path}" references missing sheet image "${spDoc.src}"`,
+          });
+        }
+      } catch (err) {
+        issues.push({
+          code: 'invalid-sprite-json',
+          severity: 'error',
+          filePath: path,
+          message: `${path} is not valid JSON: ${err.message}`,
+        });
+      }
+    } else if (/^tilesets\/[^/]+\/tileset\.json$/i.test(path)) {
+      try {
+        const tsDoc = JSON.parse((await reader.readText(path)) || '{}');
+        const texRef = tsDoc.image || tsDoc.src || tsDoc.texture;
+        if (texRef && !resolveAssetExists(texRef)) {
+          issues.push({
+            code: 'missing-tileset-texture',
+            severity: 'warning',
+            filePath: path,
+            message: `Tileset "${path}" references missing texture "${texRef}"`,
+          });
+        }
+      } catch (err) {
+        issues.push({
+          code: 'invalid-tileset-json',
+          severity: 'error',
+          filePath: path,
+          message: `${path} is not valid JSON: ${err.message}`,
+        });
+      }
+    }
+  }
+
+  // 3. ARM Handheld (Anbernic RG353V / core-c) Texture, Memory & Feature Parity Checks
   let totalBytes = 0;
   let oversizedTextures = 0;
+  let customShaders = 0;
   for (const path of files) {
+    const lowerPath = path.toLowerCase();
+    if (/\.(pxsl|glsl|frag|vert)$/.test(lowerPath)) {
+      customShaders += 1;
+    }
     const bytes = await reader.readBytes(path);
     if (!bytes) continue;
     totalBytes += bytes.byteLength;
-    if (path.toLowerCase().endsWith('.png')) {
+    if (lowerPath.endsWith('.png')) {
       const dims = readPngDimensions(bytes);
       if (dims && (dims.width > ARM_MAX_TEXTURE_DIM || dims.height > ARM_MAX_TEXTURE_DIM)) {
         oversizedTextures += 1;
@@ -442,13 +542,33 @@ export async function runPreflightValidation(zipOrFiles) {
     }
   }
 
-  if (totalBytes > ARM_MAX_PACKAGE_BYTES) {
+  const packageWithinBudget = totalBytes <= ARM_MAX_PACKAGE_BYTES;
+  if (!packageWithinBudget) {
     issues.push({
       code: 'arm-memory-budget',
       severity: 'warning',
       filePath: 'manifest.json',
       message: `Uncompressed package size (${(totalBytes / (1024 * 1024)).toFixed(1)} MB) exceeds 64 MB ARM handheld budget`,
     });
+  }
+
+  const byocEnabled = Boolean(manifest?.byoc?.enabled);
+  const armNotes = [];
+  if (!packageWithinBudget) {
+    armNotes.push('Package exceeds 64 MB RG353V cartridge RAM budget.');
+  }
+  if (oversizedTextures > 0) {
+    armNotes.push(
+      `${oversizedTextures} texture(s) exceed ${ARM_MAX_TEXTURE_DIM}×${ARM_MAX_TEXTURE_DIM} Mali-G52 atlas limit.`
+    );
+  }
+  if (customShaders > 0) {
+    armNotes.push(
+      `${customShaders} custom .pxsl/GLSL shader(s) will fall back to built-in OpenGL ES shaders on core-c.`
+    );
+  }
+  if (byocEnabled) {
+    armNotes.push('BYOC (.pxa) avatars are web/desktop v1.0; core-c uses the default hero sprite.');
   }
 
   const errors = issues.filter(i => i.severity === 'error').length;
@@ -463,6 +583,14 @@ export async function runPreflightValidation(zipOrFiles) {
       fileCount: files.length,
       totalBytes,
       oversizedTextures,
+      armCompat: {
+        compatible: packageWithinBudget && oversizedTextures === 0,
+        packageWithinBudget,
+        oversizedTextures,
+        customShaders,
+        byocEnabled,
+        notes: armNotes,
+      },
     },
   };
 }

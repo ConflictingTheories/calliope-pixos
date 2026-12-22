@@ -12,7 +12,7 @@ import {
   TileRowThumb,
   componentsToArray,
   parseTileComponents,
-} from '../tile-editor/TileEditorPreviews.jsx';
+} from './lib/TileEditorPreviews.jsx';
 import { normalizeIdentifier } from './tilesetBundle.js';
 
 const FOOTSTEP_SURFACES = [

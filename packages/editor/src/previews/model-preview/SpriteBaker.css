@@ -435,7 +435,7 @@
 }
 
 .sprite-baker__error {
-  color: var(--color-danger-text);
+  color: var(--color-error-text);
   font-size: 11px;
 }
 

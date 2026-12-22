@@ -164,4 +164,32 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
     const modeWarnings = res.issues.filter(i => i.code === 'legacy-mode-contract');
     expect(modeWarnings.length).toBe(2);
   });
+
+  it('reports ARM RG353V (core-c) parity summary in stats.armCompat', async () => {
+    const armFiles = new Map([
+      [
+        'manifest.json',
+        JSON.stringify({
+          formatVersion: '1.2.0',
+          title: 'RG353V Parity Test',
+          version: '1.0.0',
+          maps: ['town'],
+          initialZones: ['town'],
+          byoc: { enabled: true, policy: 'base-only' },
+        }),
+      ],
+      ['maps/town/map.json', JSON.stringify({})],
+      ['maps/town/cells.json', '[]'],
+      ['shaders/aurora.pxsl', '@shader "Aurora"'],
+      ['textures/atlas.png', makeFakePng(512, 512)],
+    ]);
+
+    const res = await runPreflightValidation(armFiles);
+    expect(res.stats.armCompat.compatible).toBe(true);
+    expect(res.stats.armCompat.packageWithinBudget).toBe(true);
+    expect(res.stats.armCompat.oversizedTextures).toBe(0);
+    expect(res.stats.armCompat.customShaders).toBe(1);
+    expect(res.stats.armCompat.byocEnabled).toBe(true);
+    expect(res.stats.armCompat.notes.length).toBe(2);
+  });
 });

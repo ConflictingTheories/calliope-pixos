@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Clock, Drama, FileText, Keyboard, MessageSquare, Zap } from 'lucide-react';
 
 const EVENT_VISUALS = {
@@ -92,12 +92,19 @@ export default function StoryboardEditor({
   serializeEvents,
   pushHistorySnapshot,
   portraitOptions,
+  selectedIndex: controlledSelectedIndex = null,
   onSelectEvent,
 }) {
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
-  const [selectedIndex, setSelectedIndex] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(controlledSelectedIndex);
   const [showAddMenu, setShowAddMenu] = useState(false);
+
+  useEffect(() => {
+    if (controlledSelectedIndex !== null && controlledSelectedIndex !== undefined) {
+      setSelectedIndex(controlledSelectedIndex);
+    }
+  }, [controlledSelectedIndex]);
 
   const selectIndex = useCallback(
     idx => {
@@ -120,23 +127,31 @@ export default function StoryboardEditor({
   const eventsRef = useRef(events);
   eventsRef.current = events;
 
-  const updateEvent = useCallback(
-    (index, field, value, options = {}) => {
+  const updateEventFields = useCallback(
+    (index, patch, options = {}) => {
       const next = (eventsRef.current || []).map((ev, i) => {
-        if (i === index) {
-          if (field === 'meta') {
-            return { ...ev, meta: { ...ev.meta, ...value } };
-          }
-          return { ...ev, [field]: value };
+        if (i !== index) return ev;
+        if (patch.meta) {
+          return { ...ev, ...patch, meta: { ...ev.meta, ...patch.meta } };
         }
-        return ev;
+        return { ...ev, ...patch };
       });
+      eventsRef.current = next;
       setEvents(next);
       setTextContent(serializeEvents(next));
-      const isTextField = field === 'speaker' || field === 'content' || field === 'command';
-      pushHistorySnapshot(next, { debounced: options.debounced ?? isTextField });
+      pushHistorySnapshot(next, { debounced: Boolean(options.debounced) });
     },
     [setEvents, setTextContent, serializeEvents, pushHistorySnapshot]
+  );
+
+  const updateEvent = useCallback(
+    (index, field, value, options = {}) => {
+      const isTextField = field === 'speaker' || field === 'content' || field === 'command';
+      updateEventFields(index, field === 'meta' ? { meta: value } : { [field]: value }, {
+        debounced: options.debounced ?? isTextField,
+      });
+    },
+    [updateEventFields]
   );
 
   const addEvent = useCallback(
@@ -405,19 +420,18 @@ export default function StoryboardEditor({
             <div className="ps-row-sm">
               <button
                 onClick={() => {
-                  updateEvent(selectedIndex, 'duration', ev.duration || 1);
-                  updateEvent(
-                    selectedIndex,
-                    'command',
-                    `wait ${Math.round((ev.duration || 1) * 1000)}`
-                  );
+                  const dur = ev.duration || 1;
+                  updateEventFields(selectedIndex, {
+                    duration: dur,
+                    command: `wait ${Math.round(dur * 1000)}`,
+                  });
                 }}
                 className={`storyboard-wait-btn ${!ev.command?.includes('waitInput') ? 'storyboard-wait-btn--active' : ''}`}
               >
                 <Clock size={12} aria-hidden="true" /> Timed Wait
               </button>
               <button
-                onClick={() => updateEvent(selectedIndex, 'command', 'waitInput')}
+                onClick={() => updateEventFields(selectedIndex, { command: 'waitInput' })}
                 className={`storyboard-wait-btn ${ev.command?.includes('waitInput') ? 'storyboard-wait-btn--active' : ''}`}
               >
                 <Keyboard size={12} aria-hidden="true" /> Wait for Input
@@ -433,8 +447,10 @@ export default function StoryboardEditor({
                   value={ev.duration || 1}
                   onChange={e => {
                     const dur = parseFloat(e.target.value);
-                    updateEvent(selectedIndex, 'duration', dur);
-                    updateEvent(selectedIndex, 'command', `wait ${Math.round(dur * 1000)}`);
+                    updateEventFields(selectedIndex, {
+                      duration: dur,
+                      command: `wait ${Math.round(dur * 1000)}`,
+                    });
                   }}
                   className="ps-flex-1"
                 />

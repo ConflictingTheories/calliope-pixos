@@ -14,6 +14,51 @@ export const ENGINE_ATMOSPHERE_PRESETS = Object.entries(ATMOSPHERE_PRESETS).map(
 
 export const ATMOSPHERE_LOOK_PRESETS = [
   {
+    id: 'sky_prism_25hd',
+    label: 'Sky-Prism 2.5HD',
+    swatch: 'linear-gradient(135deg, #2794ff 0%, #5ce4ff 48%, #ffb82e 100%)',
+    atmosphere: {
+      sunColor: [1.0, 0.96, 0.86],
+      sunIntensity: 1.32,
+      sunDirection: [0.48, -0.52, 0.7],
+      skyAmbient: [0.68, 0.84, 1.0],
+      groundAmbient: [0.34, 0.4, 0.48],
+      rimLightStrength: 0.42,
+      rimLightColor: [0.45, 0.9, 1.0],
+      fogColor: [0.58, 0.82, 0.98],
+      fogDensity: 0.18,
+      fogHeightFalloff: 0.42,
+      shadows: {
+        enabled: true,
+        spriteShadowMode: 'directional',
+        strength: 0.54,
+        softness: 1.5,
+        castFromTerrain: true,
+        castFromObjects: true,
+        castFromSprites: true,
+      },
+    },
+    postProcessing: {
+      bloom: { enabled: true, threshold: 0.72, intensity: 0.5, radius: 2.1 },
+      focalShift: {
+        enabled: true,
+        focusY: 0.5,
+        focusRange: 0.24,
+        blurAmount: 1.45,
+        bokehBoost: 0.6,
+        tiltAngle: 0.0,
+      },
+      colorGrade: {
+        enabled: true,
+        exposure: 1.06,
+        contrast: 1.08,
+        saturation: 1.18,
+        tint: [0.98, 1.0, 1.04],
+      },
+      vignette: { enabled: true, intensity: 0.18, softness: 0.72 },
+    },
+  },
+  {
     id: 'hd2d_sunlit',
     label: '2.5HD Sunlit',
     swatch: 'linear-gradient(135deg, #6ba3e8 0%, #f5deb3 55%, #5b7f4b 100%)',

@@ -130,3 +130,25 @@
   padding: 2px 8px;
   font-size: var(--text-sm, 12px);
 }
+
+@media (max-width: 900px) {
+  .script-editor__workspace {
+    flex-direction: column;
+  }
+
+  .script-editor__visual-pane.is-split {
+    flex: 1 1 50%;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .script-editor__code-pane {
+    min-height: 220px;
+  }
+
+  .script-editor__footer-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

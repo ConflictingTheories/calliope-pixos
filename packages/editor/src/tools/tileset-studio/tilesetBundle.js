@@ -23,7 +23,7 @@ import {
   normalizeExtendsList,
   resolveExtendsWithProvenance,
 } from 'pixospritz-core/engine/utils/extendsMerge.js';
-import { renameTextureInTileset } from '../tileset-editor/tilesetModel.js';
+import { renameTextureInTileset } from './lib/tilesetModel.js';
 
 /**
  * Unwraps either a raw geometry dictionary or a `{ geometry: {...}, ...meta }` wrapper.

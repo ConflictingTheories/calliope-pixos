@@ -211,11 +211,12 @@ function nodeTitle(node) {
 }
 
 /**
- * @param {{ events?: Array<any> }} props - Component props.
+ * @param {{ events?: Array<any>, selectedIndex?: number | null, onSelectEvent?: (index: number) => void }} props - Component props.
  * @returns {JSX.Element}
  */
-export default function FlowView({ events = [] }) {
+export default function FlowView({ events = [], selectedIndex = null, onSelectEvent = null }) {
   const { nodes, branchCount, missingCount, unreachableCount } = buildFlow(events);
+  const nodeById = new Map(nodes.map(n => [n.id, n]));
 
   return (
     <div className="cutscene-flow" aria-label="Cutscene flow">
@@ -233,12 +234,17 @@ export default function FlowView({ events = [] }) {
         <ol className="cutscene-flow__list">
           {nodes.map((node, i) => {
             const Icon = KIND_ICON[node.kind] || Zap;
+            const endIndex =
+              node.kind === 'dialogue' ? node.index + (node.count || 1) - 1 : node.index;
+            const isActive =
+              selectedIndex !== null && selectedIndex >= node.index && selectedIndex <= endIndex;
             return (
               <li
                 key={node.id}
+                onClick={() => onSelectEvent?.(node.index)}
                 className={`cutscene-flow__node is-${node.kind}${
                   node.unreachable ? ' is-unreachable' : ''
-                }`}
+                }${isActive ? ' is-active' : ''}${onSelectEvent ? ' is-clickable' : ''}`}
               >
                 <span className="cutscene-flow__index">{i + 1}</span>
                 <div className="cutscene-flow__body">
@@ -256,21 +262,30 @@ export default function FlowView({ events = [] }) {
                   </div>
                   {node.resolved?.length > 0 && (
                     <div className="cutscene-flow__branches">
-                      {node.resolved.map(target => (
-                        <span
-                          key={target.name}
-                          className={target.nodeId ? 'is-ok' : 'is-missing'}
-                          title={
-                            target.nodeId
-                              ? `Jump to ${target.name}`
-                              : `No @label ${target.name} exists`
-                          }
-                        >
-                          <ArrowRight size={11} aria-hidden="true" />
-                          {target.name}
-                          {!target.nodeId && ' (missing)'}
-                        </span>
-                      ))}
+                      {node.resolved.map(target => {
+                        const targetNode = target.nodeId ? nodeById.get(target.nodeId) : null;
+                        return (
+                          <button
+                            key={target.name}
+                            type="button"
+                            disabled={!targetNode || !onSelectEvent}
+                            onClick={e => {
+                              e.stopPropagation();
+                              if (targetNode) onSelectEvent?.(targetNode.index);
+                            }}
+                            className={target.nodeId ? 'is-ok' : 'is-missing'}
+                            title={
+                              target.nodeId
+                                ? `Jump to @label ${target.name}`
+                                : `No @label ${target.name} exists`
+                            }
+                          >
+                            <ArrowRight size={11} aria-hidden="true" />
+                            {target.name}
+                            {!target.nodeId && ' (missing)'}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

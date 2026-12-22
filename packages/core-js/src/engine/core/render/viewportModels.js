@@ -310,7 +310,9 @@ export function renderSpritePreviewBillboard(
   const ny = -rx;
 
   const dirKey = FACING_TO_DIR[entity?.facing] || 'S';
-  const uv = spritePreview.uvByDir?.[dirKey] || spritePreview.defaultUv || [0, 0, 1, 1];
+  const uv = (Array.isArray(entity?.uv) && entity.uv.length === 4 ? entity.uv : null) ||
+    spritePreview.uvByDir?.[dirKey] ||
+    spritePreview.defaultUv || [0, 0, 1, 1];
   const [u0, v0, u1, v1] = uv;
 
   const bl = [x - rx * halfW, y - ry * halfW, z];
@@ -733,4 +735,105 @@ export function renderModelPreviewMesh(
   if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
   if (info.uSpecular) gl.uniform3f?.(info.uSpecular, 0.18, 0.18, 0.18);
   if (info.uSpecularExponent) gl.uniform1f?.(info.uSpecularExponent, 24.0);
+}
+
+/**
+ * Renders 3D camera-facing billboard particles directly inside the WebGL2 scene
+ * (depth-tested against terrain and actors, non-depth-writing, with optional
+ * additive blending so HDR bloom and fog apply naturally).
+ * @param {Record<string, any>} state
+ * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
+ * @param {Record<string, any>} info
+ * @param {Array<{ pos: [number, number, number], size?: number, color?: [number, number, number], alpha?: number, additive?: boolean }>} particles
+ * @param {Float32Array|number[]} viewMatrix
+ */
+export function renderViewportParticles3D(state, gl, info, particles, viewMatrix) {
+  if (!Array.isArray(particles) || particles.length === 0 || !state?.scratch) return;
+
+  const hasMat = Array.isArray(viewMatrix) || ArrayBuffer.isView(viewMatrix);
+  let rx = hasMat ? Number(viewMatrix[0]) || 1 : 1;
+  let ry = hasMat ? Number(viewMatrix[4]) || 0 : 0;
+  let rz = hasMat ? Number(viewMatrix[8]) || 0 : 0;
+  const rLen = Math.hypot(rx, ry, rz) || 1;
+  rx /= rLen;
+  ry /= rLen;
+  rz /= rLen;
+
+  let ux = hasMat ? Number(viewMatrix[1]) || 0 : 0;
+  let uy = hasMat ? Number(viewMatrix[5]) || 0 : 0;
+  let uz = hasMat ? Number(viewMatrix[9]) || 1 : 1;
+  const uLen = Math.hypot(ux, uy, uz) || 1;
+  ux /= uLen;
+  uy /= uLen;
+  uz /= uLen;
+
+  if (info.uModelMatrix) gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
+  if (info.uNormalMatrix) gl.uniformMatrix3fv?.(info.uNormalMatrix, false, IDENTITY_3);
+  if (info.scale) gl.uniform3f(info.scale, 1.0, 1.0, 1.0);
+  if (info.useSampler) gl.uniform1f(info.useSampler, 0.0);
+  if (info.uIsBillboard) gl.uniform1f(info.uIsBillboard, 1.0);
+  if (info.uUnlit) gl.uniform1f(info.uUnlit, 1.0);
+
+  gl.depthMask?.(false);
+  const scratch = state.scratch;
+  const SRC_ALPHA = gl.SRC_ALPHA ?? 770;
+  const ONE = gl.ONE ?? 1;
+  const ONE_MINUS_SRC_ALPHA = gl.ONE_MINUS_SRC_ALPHA ?? 771;
+  let currentAdditive = false;
+
+  for (let p = 0; p < particles.length; p++) {
+    const pt = particles[p];
+    if (!pt || !Array.isArray(pt.pos)) continue;
+    const alpha = Math.max(0, Math.min(1, Number(pt.alpha ?? 1)));
+    if (alpha <= 0.005) continue;
+    const half = Math.max(0.02, Number(pt.size ?? 0.14) * 0.5);
+    const cx = Number(pt.pos[0]) || 0;
+    const cy = Number(pt.pos[1]) || 0;
+    const cz = Number(pt.pos[2]) || 0;
+    const col = Array.isArray(pt.color) ? pt.color : [1, 0.9, 0.4];
+
+    const wantAdditive = Boolean(pt.additive);
+    if (wantAdditive !== currentAdditive) {
+      gl.blendFunc?.(SRC_ALPHA, wantAdditive ? ONE : ONE_MINUS_SRC_ALPHA);
+      currentAdditive = wantAdditive;
+    }
+
+    const bl = [cx - rx * half - ux * half, cy - ry * half - uy * half, cz - rz * half - uz * half];
+    const br = [cx + rx * half - ux * half, cy + ry * half - uy * half, cz + rz * half - uz * half];
+    const tr = [cx + rx * half + ux * half, cy + ry * half + uy * half, cz + rz * half + uz * half];
+    const tl = [cx - rx * half + ux * half, cy - ry * half + uy * half, cz - rz * half + uz * half];
+    const verts = [bl, br, tr, bl, tr, tl];
+
+    for (let i = 0; i < 6; i++) {
+      scratch.positions[i * 3] = verts[i][0];
+      scratch.positions[i * 3 + 1] = verts[i][1];
+      scratch.positions[i * 3 + 2] = verts[i][2];
+      scratch.normals[i * 3] = 0;
+      scratch.normals[i * 3 + 1] = 0;
+      scratch.normals[i * 3 + 2] = 1;
+      scratch.uvs[i * 2] = 0;
+      scratch.uvs[i * 2 + 1] = 0;
+    }
+
+    if (info.uDiffuse) gl.uniform3f?.(info.uDiffuse, col[0] ?? 1, col[1] ?? 1, col[2] ?? 1);
+    if (info.colorMultiplier) gl.uniform4f?.(info.colorMultiplier, 1.0, 1.0, 1.0, alpha);
+
+    bindScratchTriangleBuffers(
+      state,
+      gl,
+      info,
+      scratch.positions.subarray(0, 18),
+      scratch.normals.subarray(0, 18),
+      scratch.uvs.subarray(0, 12)
+    );
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  if (currentAdditive) {
+    gl.blendFunc?.(SRC_ALPHA, ONE_MINUS_SRC_ALPHA);
+  }
+  gl.depthMask?.(true);
+  if (info.colorMultiplier) gl.uniform4f?.(info.colorMultiplier, 1.0, 1.0, 1.0, 1.0);
+  if (info.uIsBillboard) gl.uniform1f(info.uIsBillboard, 0.0);
+  if (info.uUnlit) gl.uniform1f(info.uUnlit, 0.0);
 }

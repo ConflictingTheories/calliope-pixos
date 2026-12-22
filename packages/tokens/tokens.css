@@ -7,25 +7,29 @@
  * Airy sunlit sky & cloud-expansion + tactile modular elemental blocks
  * (cobblestone, foliage, water-glass) + deep chiaroscuro shadows +
  * luminescent cyan / solar-gold / arcane-magenta prism energy.
+ *
+ * Palette direction: The bright, luminous Website Sky-Prism palette is the
+ * canonical anchor; Studio dark & light themes inherit its vibrancy so the
+ * Website, Console, and Studio feel unmistakably unified.
  * ========================================================================== */
 
 :root {
-  /* Core Neutral Surfaces (Twilight Workshop / Studio Default) */
-  --px-bg-base: #0c101c;
-  --px-bg-surface: #121728;
-  --px-bg-elevated: #181f34;
-  --px-bg-hover: #1f2842;
-  --px-bg-active: #273252;
-  --px-bg-inverse: #f4f7fc;
-  --px-bg-overlay: rgba(11, 16, 30, 0.78);
-  --px-bg-subtle: rgba(255, 255, 255, 0.05);
-  --px-bg-muted: rgba(255, 255, 255, 0.09);
+  /* Core Neutral Surfaces (Luminous Twilight Indigo — derived from Website Stage Ink) */
+  --px-bg-base: #101729;
+  --px-bg-surface: #162038;
+  --px-bg-elevated: #1e2b4a;
+  --px-bg-hover: #26365c;
+  --px-bg-active: #2f426e;
+  --px-bg-inverse: #fbfdff;
+  --px-bg-overlay: rgba(16, 23, 41, 0.78);
+  --px-bg-subtle: rgba(255, 255, 255, 0.06);
+  --px-bg-muted: rgba(255, 255, 255, 0.11);
 
   /* Text Hierarchy */
-  --px-text-primary: #f2f5fc;
-  --px-text-secondary: #a5b0c8;
-  --px-text-tertiary: #7e8aa6;
-  --px-text-inverse: #11182c;
+  --px-text-primary: #f4f8ff;
+  --px-text-secondary: #b5c4df;
+  --px-text-tertiary: #8799bc;
+  --px-text-inverse: #0e172a;
 
   /* Sky-Prism Diorama Leitmotif — Atmospheric Sky & Cloud Expansion */
   --px-sky-zenith: #2e93f5;
@@ -43,9 +47,9 @@
   --px-stone-shadow: #283047;
   --px-foliage: #2fb36d;
   --px-foliage-bright: #52d68d;
-  --px-foliage-muted: rgba(47, 179, 109, 0.14);
+  --px-foliage-muted: rgba(47, 179, 109, 0.16);
   --px-water-glass: #36cef0;
-  --px-water-glass-muted: rgba(54, 206, 240, 0.16);
+  --px-water-glass-muted: rgba(54, 206, 240, 0.18);
   --px-shadow-ink: #11182c;
   --px-shadow-deep: #182340;
 
@@ -84,7 +88,7 @@
   );
   --px-deck-shadow-light: inset 0 1px 0 rgba(255, 255, 255, 1), 0 20px 50px rgba(17, 76, 148, 0.14);
 
-  /* Website Sky-Prism Surface, Gradient & Syntax Tokens */
+  /* Website Sky-Prism Surface, Gradient & Syntax Tokens (Canonical Anchor) */
   --px-web-white: #ffffff;
   --px-web-canvas: #fbfdff;
   --px-web-ink: #f6faff;
@@ -155,47 +159,66 @@
   --px-block-shadow: 0 14px 32px rgba(17, 24, 44, 0.13), 0 3px 8px rgba(17, 24, 44, 0.07);
   --px-block-shadow-lift: 0 22px 44px rgba(17, 24, 44, 0.19), 0 4px 12px rgba(0, 200, 240, 0.16);
 
-  /* Brand & Accents (Studio keeps primary crisp; Sky-Prism accents for signals) */
-  --px-brand-primary: #eef2fa;
-  --px-brand-primary-hover: #ffffff;
-  --px-brand-primary-active: #d5deef;
-  --px-brand-primary-muted: rgba(238, 242, 250, 0.12);
-  --px-brand-secondary: #36cef0;
-  --px-brand-secondary-hover: #5ce0ff;
-  --px-brand-secondary-muted: rgba(54, 206, 240, 0.15);
+  /* Brand & Accents (Aligned to Website's Bright Sky-Prism Blue / Cyan / Foliage / Gold / Magenta) */
+  --px-brand-primary: #5cc4ff;
+  --px-brand-primary-hover: #7cd2ff;
+  --px-brand-primary-active: #38b2f8;
+  --px-brand-primary-muted: rgba(92, 196, 255, 0.2);
+  --px-on-brand-primary: #0e172a;
+  --px-text-on-accent: #ffffff;
+  --px-brand-secondary: #00c8f0;
+  --px-brand-secondary-hover: #5ce4ff;
+  --px-brand-secondary-muted: rgba(0, 200, 240, 0.18);
   --px-brand-accent: #e056fd;
-  --px-brand-accent-muted: rgba(224, 86, 253, 0.15);
+  --px-brand-accent-muted: rgba(224, 86, 253, 0.18);
   --px-brand-warm: #ffb82e;
-  --px-brand-warm-muted: rgba(255, 184, 46, 0.16);
+  --px-brand-warm-muted: rgba(255, 184, 46, 0.18);
   --px-ember: #ff6b3d;
   --px-ember-bright: #ff8a63;
-  --px-ember-muted: rgba(255, 107, 61, 0.15);
-  --px-gold: #f5b942;
-  --px-gold-bright: #ffd36e;
-  --px-gold-muted: rgba(245, 185, 66, 0.15);
-  --px-purple: #c084fc;
-  --px-purple-text: #d8b4fe;
-  --px-cta-gradient: linear-gradient(135deg, #1d8cf8 0%, #00b8e6 100%);
-  --px-cta-gradient-hover: linear-gradient(135deg, #2e9aff 0%, #19ccf5 100%);
+  --px-ember-muted: rgba(255, 107, 61, 0.16);
+  --px-gold: #ffb82e;
+  --px-gold-bright: #ffd76a;
+  --px-gold-muted: rgba(255, 184, 46, 0.18);
+  --px-purple: #d946ef;
+  --px-purple-text: #f0abfc;
+  --px-cta-gradient: linear-gradient(135deg, #2794ff 0%, #00bde8 100%);
+  --px-cta-gradient-hover: linear-gradient(135deg, #3aa3ff 0%, #19ccf5 100%);
+
+  /* Named Swatch Palette (Sky-Prism Harmonized) */
+  --px-palette-red: #f43f5e;
+  --px-palette-red-hover: #fb7185;
+  --px-palette-orange: #ff6b3d;
+  --px-palette-orange-hover: #ff8a63;
+  --px-palette-yellow: #ffb82e;
+  --px-palette-yellow-hover: #ffd76a;
+  --px-palette-green: #2fb36d;
+  --px-palette-green-hover: #52d68d;
+  --px-palette-cyan: #00c8f0;
+  --px-palette-cyan-hover: #5ce4ff;
+  --px-palette-blue: #2794ff;
+  --px-palette-blue-hover: #5db4ff;
+  --px-palette-violet: #d946ef;
+  --px-palette-violet-hover: #f07aff;
+  --px-on-yellow: #13203b;
 
   /* Borders */
-  --px-border-subtle: rgba(255, 255, 255, 0.08);
-  --px-border-default: rgba(255, 255, 255, 0.14);
-  --px-border-strong: rgba(255, 255, 255, 0.24);
+  --px-border-subtle: rgba(169, 220, 255, 0.11);
+  --px-border-default: rgba(169, 220, 255, 0.18);
+  --px-border-strong: rgba(169, 220, 255, 0.3);
 
-  /* Semantic Signal Colors */
+  /* Semantic Signal Colors (Brightened to Match Website Sky-Prism) */
   --px-success: #2fb36d;
-  --px-success-quiet: rgba(47, 179, 109, 0.15);
-  --px-success-text: #52d68d;
-  --px-warning: #f59e0b;
-  --px-warning-quiet: rgba(245, 158, 11, 0.15);
-  --px-warning-text: #fcd34d;
-  --px-error: #ef4444;
+  --px-success-quiet: rgba(47, 179, 109, 0.18);
+  --px-success-text: #6ee798;
+  --px-warning: #ffb82e;
+  --px-warning-quiet: rgba(255, 184, 46, 0.18);
+  --px-warning-text: #ffd76a;
+  --px-error: #f43f5e;
   --px-error-dark: #dc2626;
-  --px-error-quiet: rgba(239, 68, 68, 0.15);
-  --px-error-text: #fca5a5;
-  --px-info: #2e93f5;
-  --px-info-quiet: rgba(46, 147, 245, 0.15);
+  --px-error-quiet: rgba(244, 63, 94, 0.18);
+  --px-error-text: #fda4af;
+  --px-info: #2794ff;
+  --px-info-quiet: rgba(39, 148, 255, 0.18);
   --px-info-text: #7cc6ff;
 
   /* Typography */
@@ -210,10 +233,10 @@
   --px-radius-sm: 7px;
   --px-radius-md: 11px;
   --px-radius-lg: 16px;
-  --px-shadow-sm: 0 2px 8px rgba(10, 15, 30, 0.22);
-  --px-shadow-md: 0 10px 28px rgba(10, 15, 30, 0.36);
-  --px-shadow-lg: 0 20px 48px rgba(10, 15, 30, 0.5);
-  --px-focus-ring: 0 0 0 2px rgba(0, 200, 240, 0.35);
+  --px-shadow-sm: 0 2px 8px rgba(10, 18, 36, 0.24);
+  --px-shadow-md: 0 10px 28px rgba(10, 18, 36, 0.36);
+  --px-shadow-lg: 0 20px 48px rgba(10, 18, 36, 0.48);
+  --px-focus-ring: 0 0 0 2px rgba(0, 200, 240, 0.42);
 
   /* Motion */
   --px-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -223,71 +246,72 @@
 }
 
 [data-theme='light'] {
-  /* Core Neutral Surfaces (Sunlit Cloud & Paper Palette) */
-  --px-bg-base: #f2f7fc;
+  /* Core Neutral Surfaces (Sunlit Website Canvas & Cloud Palette) */
+  --px-bg-base: #f6faff;
   --px-bg-surface: #ffffff;
-  --px-bg-elevated: #e8f1fa;
-  --px-bg-hover: #dde9f6;
-  --px-bg-active: #cfe0f2;
-  --px-bg-inverse: #11182c;
-  --px-bg-overlay: rgba(17, 24, 44, 0.48);
-  --px-bg-subtle: rgba(17, 24, 44, 0.04);
-  --px-bg-muted: rgba(17, 24, 44, 0.07);
+  --px-bg-elevated: #edf5ff;
+  --px-bg-hover: #e6f2ff;
+  --px-bg-active: #d9ecff;
+  --px-bg-inverse: #13203b;
+  --px-bg-overlay: rgba(23, 34, 59, 0.45);
+  --px-bg-subtle: rgba(23, 34, 59, 0.04);
+  --px-bg-muted: rgba(23, 34, 59, 0.08);
 
-  /* Text Hierarchy (Chiaroscuro Deep Indigo Ink) */
-  --px-text-primary: #11182c;
-  --px-text-secondary: #3e4b66;
-  --px-text-tertiary: #61708f;
+  /* Text Hierarchy (Matching Website Ink) */
+  --px-text-primary: #17223b;
+  --px-text-secondary: #4a5b7c;
+  --px-text-tertiary: #5d6e8f;
   --px-text-inverse: #ffffff;
 
-  /* Brand & Accents */
-  --px-brand-primary: #11182c;
-  --px-brand-primary-hover: #000000;
-  --px-brand-primary-active: #253252;
-  --px-brand-primary-muted: rgba(17, 24, 44, 0.09);
-  --px-brand-secondary: #0284c7;
-  --px-brand-secondary-hover: #0369a1;
-  --px-brand-secondary-muted: rgba(2, 132, 199, 0.11);
-  --px-brand-accent: #c026d3;
-  --px-brand-accent-muted: rgba(192, 38, 211, 0.11);
-  --px-brand-warm: #d97706;
-  --px-brand-warm-muted: rgba(217, 119, 6, 0.12);
+  /* Brand & Accents (Vibrant Sky-Prism Light) */
+  --px-brand-primary: #05589e;
+  --px-brand-primary-hover: #0b73c2;
+  --px-brand-primary-active: #054c8a;
+  --px-brand-primary-muted: rgba(7, 94, 168, 0.14);
+  --px-on-brand-primary: #ffffff;
+  --px-brand-secondary: #0b84d8;
+  --px-brand-secondary-hover: #0b84d8;
+  --px-brand-secondary-muted: rgba(0, 168, 232, 0.14);
+  --px-brand-accent: #c032e6;
+  --px-brand-accent-muted: rgba(192, 50, 230, 0.12);
+  --px-brand-warm: #f29d16;
+  --px-brand-warm-muted: rgba(242, 157, 22, 0.14);
   --px-ember: #ea580c;
   --px-ember-bright: #f97316;
   --px-ember-muted: rgba(234, 88, 12, 0.12);
-  --px-gold: #b45309;
-  --px-gold-bright: #d97706;
-  --px-gold-muted: rgba(180, 83, 9, 0.12);
-  --px-purple: #9333ea;
-  --px-purple-text: #7e22ce;
-  --px-cta-gradient: linear-gradient(135deg, #1d8cf8 0%, #00b4d8 100%);
-  --px-cta-gradient-hover: linear-gradient(135deg, #0b7ae8 0%, #009ec2 100%);
+  --px-gold: #c87d00;
+  --px-gold-bright: #f29d16;
+  --px-gold-muted: rgba(200, 125, 0, 0.14);
+  --px-purple: #b638e6;
+  --px-purple-text: #86198f;
+  --px-cta-gradient: linear-gradient(135deg, #2794ff 0%, #00bde8 100%);
+  --px-cta-gradient-hover: linear-gradient(135deg, #1684f2 0%, #00a7d1 100%);
 
   /* Borders */
-  --px-border-subtle: rgba(17, 24, 44, 0.09);
-  --px-border-default: rgba(17, 24, 44, 0.15);
-  --px-border-strong: rgba(17, 24, 44, 0.26);
+  --px-border-subtle: rgba(23, 34, 59, 0.08);
+  --px-border-default: rgba(23, 34, 59, 0.14);
+  --px-border-strong: rgba(23, 34, 59, 0.24);
 
   /* Semantic Signal Colors */
-  --px-success: #16a34a;
-  --px-success-quiet: rgba(22, 163, 74, 0.12);
-  --px-success-text: #15803d;
-  --px-warning: #d97706;
-  --px-warning-quiet: rgba(217, 119, 6, 0.12);
-  --px-warning-text: #b45309;
+  --px-success: #22a85f;
+  --px-success-quiet: rgba(34, 168, 95, 0.13);
+  --px-success-text: #167c46;
+  --px-warning: #f29d16;
+  --px-warning-quiet: rgba(242, 157, 22, 0.14);
+  --px-warning-text: #a85f00;
   --px-error: #dc2626;
   --px-error-dark: #b91c1c;
   --px-error-quiet: rgba(220, 38, 38, 0.12);
   --px-error-text: #b91c1c;
-  --px-info: #0284c7;
-  --px-info-quiet: rgba(2, 132, 199, 0.12);
-  --px-info-text: #0369a1;
+  --px-info: #0b84d8;
+  --px-info-quiet: rgba(11, 132, 216, 0.14);
+  --px-info-text: #0b6eb8;
 
   /* Shadows */
-  --px-shadow-sm: 0 3px 8px rgba(17, 24, 44, 0.08);
-  --px-shadow-md: 0 12px 28px rgba(17, 24, 44, 0.13);
-  --px-shadow-lg: 0 22px 44px rgba(17, 24, 44, 0.18);
-  --px-focus-ring: 0 0 0 2px rgba(2, 132, 199, 0.28);
+  --px-shadow-sm: 0 3px 10px rgba(32, 92, 162, 0.08);
+  --px-shadow-md: 0 12px 28px rgba(32, 92, 162, 0.12);
+  --px-shadow-lg: 0 22px 44px rgba(32, 92, 162, 0.16);
+  --px-focus-ring: 0 0 0 2px rgba(0, 189, 232, 0.32);
 }
 
 @media (prefers-reduced-motion: reduce) {

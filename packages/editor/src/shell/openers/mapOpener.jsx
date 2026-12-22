@@ -92,8 +92,15 @@ export async function openMapEditorEntry({
       const heightsFile = allEntries.find(e => (e.fullName || e.name) === `${mapDir}heights.json`);
       if (heightsFile) {
         hadHeightsFile = true;
-        const heightsContent = await getData(heightsFile, true);
-        if (heightsContent) heightsData = JSON.parse(heightsContent);
+        try {
+          const heightsContent = await getData(heightsFile, true);
+          if (heightsContent) heightsData = JSON.parse(heightsContent);
+        } catch (err) {
+          console.warn(
+            `[mapOpener] Ignoring malformed ${mapDir}heights.json:`,
+            err?.message || err
+          );
+        }
       }
 
       const attributesFile = allEntries.find(
@@ -101,9 +108,17 @@ export async function openMapEditorEntry({
       );
       if (attributesFile) {
         hadAttributesFile = true;
-        const attrContent = await getData(attributesFile, true);
-        if (attrContent) {
-          const parsedAttr = JSON.parse(attrContent);
+        let parsedAttr = null;
+        try {
+          const attrContent = await getData(attributesFile, true);
+          if (attrContent) parsedAttr = JSON.parse(attrContent);
+        } catch (err) {
+          console.warn(
+            `[mapOpener] Ignoring malformed ${mapDir}attributes.json:`,
+            err?.message || err
+          );
+        }
+        if (parsedAttr) {
           if (Array.isArray(parsedAttr)) {
             attributesData = parsedAttr;
           } else if (parsedAttr && Array.isArray(parsedAttr.cells)) {

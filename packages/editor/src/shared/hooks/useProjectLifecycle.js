@@ -490,10 +490,41 @@ export function useProjectLifecycle({
     };
   }, [modals?.portalEditorOpen, zip, manifestData, readPackageText]);
 
+  const assetBlobUrlsRef = useRef([]);
+  const buildAssetRunRef = useRef(0);
+  const templateOpenTimerRef = useRef(null);
+
+  useEffect(
+    () => () => {
+      if (templateOpenTimerRef.current) {
+        clearTimeout(templateOpenTimerRef.current);
+        templateOpenTimerRef.current = null;
+      }
+    },
+    []
+  );
+
+  const revokeAssetBlobUrls = useCallback(() => {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      for (const url of assetBlobUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    assetBlobUrlsRef.current = [];
+  }, []);
+
+  useEffect(() => () => revokeAssetBlobUrls(), [revokeAssetBlobUrls]);
+
   const buildAssetList = useCallback(
     async zipFs => {
+      const runId = ++buildAssetRunRef.current;
       const allEntries = getZipEntries(zipFs);
       if (!zipFs || allEntries.length === 0) {
+        revokeAssetBlobUrls();
         setAssets([]);
         return;
       }
@@ -507,43 +538,100 @@ export function useProjectLifecycle({
         }
         return parts.join('/');
       };
-      const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'bmp'];
+      const imageExts = new Set(['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp']);
+      const imageEntries = allEntries.filter(
+        entry => !entry.directory && imageExts.has(entry.name.split('.').pop().toLowerCase())
+      );
+      const canUseBlobUrl =
+        typeof URL !== 'undefined' &&
+        typeof URL.createObjectURL === 'function' &&
+        typeof Blob !== 'undefined';
+
       const list = [];
-      const promises = [];
-      for (const entry of allEntries) {
-        if (entry.directory) continue;
-        const ext = entry.name.split('.').pop().toLowerCase();
-        if (imageExts.includes(ext)) {
-          promises.push(
-            getData(entry, false).then(bin => {
+      const createdUrls = [];
+      const CHUNK_SIZE = 8;
+
+      for (let i = 0; i < imageEntries.length; i += CHUNK_SIZE) {
+        if (runId !== buildAssetRunRef.current) {
+          if (canUseBlobUrl) {
+            for (const u of createdUrls) {
+              try {
+                URL.revokeObjectURL(u);
+              } catch {
+                /* ignore */
+              }
+            }
+          }
+          return;
+        }
+        const chunk = imageEntries.slice(i, i + CHUNK_SIZE);
+        const chunkItems = await Promise.all(
+          chunk.map(async entry => {
+            try {
+              const bin = await getData(entry, false);
+              if (!bin) return null;
+              const ext = entry.name.split('.').pop().toLowerCase();
               const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-              const uri = toDataUri(bin, mime);
-              list.push({ name: entry.name, path: pathOf(entry), uri });
-            })
-          );
+              let uri;
+              if (canUseBlobUrl) {
+                const blob = bin instanceof Blob ? bin : new Blob([bin], { type: mime });
+                uri = URL.createObjectURL(blob);
+                createdUrls.push(uri);
+              } else {
+                uri = toDataUri(bin, mime);
+              }
+              return { name: entry.name, path: pathOf(entry), uri };
+            } catch {
+              return null;
+            }
+          })
+        );
+        for (const item of chunkItems) {
+          if (item) list.push(item);
+        }
+        // Yield to keep the UI responsive and progressively paint thumbnails
+        if (i + CHUNK_SIZE < imageEntries.length) {
+          await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
-      await Promise.all(promises);
+
+      if (runId !== buildAssetRunRef.current) {
+        if (canUseBlobUrl) {
+          for (const u of createdUrls) {
+            try {
+              URL.revokeObjectURL(u);
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+        return;
+      }
+
+      revokeAssetBlobUrls();
+      assetBlobUrlsRef.current = createdUrls;
       setAssets(list);
     },
-    [getData, toDataUri]
+    [getData, toDataUri, revokeAssetBlobUrls]
   );
 
   useEffect(() => {
     if (zip) {
       buildAssetList(zip);
     } else {
+      revokeAssetBlobUrls();
       setAssets([]);
     }
-  }, [zip, buildAssetList]);
+  }, [zip, buildAssetList, revokeAssetBlobUrls]);
 
-  // Load manifest.json and project-log.json whenever zip changes.
+  // Load manifest.json and project-log.json whenever zip changes (guarded against stale async races).
   useEffect(() => {
     if (!zip) {
       setManifestData(null);
       setUpdateLog([]);
-      return;
+      return undefined;
     }
+    let cancelled = false;
     const manifestEntry = findEntryByPath('manifest.json');
     if (manifestEntry) {
       (async () => {
@@ -551,7 +639,7 @@ export function useProjectLifecycle({
           const txt = manifestEntry.getText
             ? await manifestEntry.getText()
             : await manifestEntry.async('string');
-          setManifestData(JSON.parse(txt));
+          if (!cancelled) setManifestData(JSON.parse(txt));
         } catch (e) {
           console.warn('Failed to parse manifest.json:', e);
         }
@@ -563,15 +651,18 @@ export function useProjectLifecycle({
         try {
           const txt = await getData(logEntry, true);
           const parsed = JSON.parse(txt || '[]');
-          setUpdateLog(Array.isArray(parsed) ? parsed : []);
+          if (!cancelled) setUpdateLog(Array.isArray(parsed) ? parsed : []);
         } catch (e) {
           console.warn('Failed to parse project-log.json:', e);
-          setUpdateLog([]);
+          if (!cancelled) setUpdateLog([]);
         }
       })();
     } else {
       setUpdateLog([]);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [zip, findEntryByPath, getData]);
 
   const handleSaveManifest = useCallback(
@@ -1032,19 +1123,26 @@ export function useProjectLifecycle({
         toolCore.store?.reset?.();
         setDirtyPaths([]);
         sessionRef.current.zip = fs;
-        const nextManifest =
-          files['manifest.json'] && typeof files['manifest.json'] === 'object'
-            ? files['manifest.json']
-            : typeof files['manifest.json'] === 'string'
-              ? JSON.parse(files['manifest.json'])
-              : null;
+        let nextManifest = null;
+        if (files['manifest.json'] && typeof files['manifest.json'] === 'object') {
+          nextManifest = files['manifest.json'];
+        } else if (typeof files['manifest.json'] === 'string') {
+          try {
+            nextManifest = JSON.parse(files['manifest.json']);
+          } catch {
+            nextManifest = null;
+          }
+        }
         if (nextManifest) {
           manifestDataRef.current = nextManifest;
           setManifestData(nextManifest);
         }
         setZip(fs);
         toast?.(`Loaded template: ${template.name}`);
-        setTimeout(() => {
+        if (templateOpenTimerRef.current) clearTimeout(templateOpenTimerRef.current);
+        templateOpenTimerRef.current = setTimeout(() => {
+          templateOpenTimerRef.current = null;
+          if (sessionRef.current.zip !== fs) return;
           const firstMap =
             Object.keys(files).find(p => p.startsWith('maps/') && p.endsWith('/map.json')) ||
             Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));

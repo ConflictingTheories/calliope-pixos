@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHARACTER_ARCHETYPES,
+  buildCharacterLinkSummary,
   buildCharacterScriptSnippet,
+  getArchetypeForRole,
   groupRosterByRole,
   inferCharacterRole,
   normalizePlayerConfig,
@@ -81,5 +84,34 @@ describe('characterModel (formalized cast roles, party & BYOC helpers)', () => {
     );
     expect(snippet).toContain('swap_party_leader("kael")');
     expect(snippet).toContain('apply_byoc_avatar()');
+  });
+
+  it('codifies all 7 roles into 4 clear archetypes and builds a 3-node link summary', () => {
+    expect(CHARACTER_ARCHETYPES.map(a => a.id)).toEqual(['playable', 'avatar', 'npc', 'enemy']);
+    expect(getArchetypeForRole('protagonist').id).toBe('playable');
+    expect(getArchetypeForRole('party_member').id).toBe('playable');
+    expect(getArchetypeForRole('avatar_template').id).toBe('avatar');
+    expect(getArchetypeForRole('npc').id).toBe('npc');
+    expect(getArchetypeForRole('boss').id).toBe('enemy');
+
+    const cfg = normalizePlayerConfig(
+      {
+        byoc: { enabled: true, policy: 'universe' },
+        player: { defaultCharacterId: 'soraia', startingParty: ['soraia', 'kael'] },
+      },
+      sampleRoster
+    );
+    const summary = buildCharacterLinkSummary(
+      {
+        id: 'soraia',
+        sprite: 'sprites/soraia.json',
+        appearance: { layers: [{ slot: 'hair', src: 'textures/hair.png' }] },
+      },
+      cfg,
+      [{ id: 'town', path: 'maps/town/map.json' }]
+    );
+    expect(summary.art).toBe('soraia + 1 layer');
+    expect(summary.role).toContain('Default Hero');
+    expect(summary.world).toBe('1 map · BYOC (universe)');
   });
 });

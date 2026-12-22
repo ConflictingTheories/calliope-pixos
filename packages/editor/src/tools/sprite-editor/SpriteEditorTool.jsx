@@ -9,23 +9,24 @@
  * through `resolveAsset` and saves execute through `CommandBus`.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import SpriteEditor from './index.jsx';
 import { useRepositoryDocument } from '../../shared/hooks/useRepositoryDocument.js';
 
 /**
- * Encodes binary image bytes as a base64 data URI.
+ * Encodes binary image bytes as a base64 data URI using chunked conversion.
  * @param {Uint8Array|ArrayBuffer} bytes - Raw image bytes.
  * @param {string} mime - MIME type string.
  * @returns {string}
  */
 function bytesToDataUri(bytes, mime) {
-  let binary = '';
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  const parts = [];
+  for (let i = 0; i < arr.length; i += chunk) {
+    parts.push(String.fromCharCode.apply(null, arr.subarray(i, i + chunk)));
   }
-  return `data:${mime};base64,${btoa(binary)}`;
+  return `data:${mime};base64,${btoa(parts.join(''))}`;
 }
 
 /**
@@ -41,6 +42,23 @@ export function SpriteEditorTool({ documentPath, core, bytes, text, initialProps
     bytes,
     text,
   });
+
+  const blobUrlsRef = useRef(new Set());
+  useEffect(() => {
+    const urls = blobUrlsRef.current;
+    return () => {
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        for (const u of urls) {
+          try {
+            URL.revokeObjectURL(u);
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+      urls.clear();
+    };
+  }, [documentPath]);
 
   const assetHelpers = useMemo(
     () => ({
@@ -58,7 +76,17 @@ export function SpriteEditorTool({ documentPath, core, bytes, text, initialProps
         if (!match) throw new Error(`Spritesheet image not found: ${src}`);
         const imgBytes = await resolveAsset.read(match);
         const ext = match.split('.').pop().toLowerCase();
-        return bytesToDataUri(imgBytes, `image/${ext === 'jpg' ? 'jpeg' : ext}`);
+        const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+        if (
+          typeof URL !== 'undefined' &&
+          typeof URL.createObjectURL === 'function' &&
+          typeof Blob !== 'undefined'
+        ) {
+          const url = URL.createObjectURL(new Blob([imgBytes], { type: mime }));
+          blobUrlsRef.current.add(url);
+          return url;
+        }
+        return bytesToDataUri(imgBytes, mime);
       },
     }),
     [resolveAsset]

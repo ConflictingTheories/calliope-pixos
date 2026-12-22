@@ -122,8 +122,9 @@ export default function TilesetStudio({
   // Sync from authoritative package state when another tool saves a related tileset/parent file
   useEffect(() => {
     if (typeof onReloadBundle !== 'function') return undefined;
+    let cancelled = false;
     const onExternalSave = async e => {
-      if (savingSelfRef.current || bundle.isDirty) return;
+      if (savingSelfRef.current || bundleRef.current?.isDirty) return;
       const detail = e?.detail || {};
       const paths =
         Array.isArray(detail.paths) && detail.paths.length > 0
@@ -145,7 +146,7 @@ export default function TilesetStudio({
       if (!touchesTileset) return;
       try {
         const fresh = await onReloadBundle(detail.zip || null);
-        if (!fresh) return;
+        if (cancelled || !fresh || bundleRef.current?.isDirty) return;
         bundleRef.current = new TilesetBundle({
           dirPath: bundle.dirPath,
           tileset: fresh.tileset,
@@ -159,7 +160,10 @@ export default function TilesetStudio({
       }
     };
     document.addEventListener('px:package-file-saved', onExternalSave);
-    return () => document.removeEventListener('px:package-file-saved', onExternalSave);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('px:package-file-saved', onExternalSave);
+    };
   }, [bundle, onReloadBundle]);
 
   const handleSave = useCallback(async () => {
@@ -181,6 +185,12 @@ export default function TilesetStudio({
   }, [bundle, onSaveFiles, toast]);
 
   const saveId = documentPath || `tileset-studio::${bundle.dirPath}`;
+  useEffect(() => {
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: saveId, dirty: bundle.isDirty } })
+    );
+  }, [saveId, bundle.isDirty]);
+
   useShellSave(saveId, () => (bundle.isDirty ? handleSave() : undefined), {
     dirty: bundle.isDirty,
   });

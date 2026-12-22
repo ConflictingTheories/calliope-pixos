@@ -122,12 +122,18 @@ describe('EditorShell interactions', () => {
     expect(screen.getByText('Cartridge: 2 KB / 64 MB')).toBeVisible();
   });
 
-  it('applies built-in workspace layouts from the overflow menu', () => {
+  it('switches Studio format modes from the overflow menu and via hotkey command event', () => {
     const callbacks = renderShell();
     fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Canvas (maximize the map)' }));
-    expect(callbacks.onToggleAssets).toHaveBeenCalledWith(false);
-    expect(callbacks.onToggleConsole).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Visual Novel' }));
+    expect(callbacks.onToolChange).toHaveBeenCalledWith('cutscene-tool');
+
+    document.dispatchEvent(new CustomEvent('px:cycle-format-mode'));
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Movie' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 
   it('saves and restores a custom workspace layout', () => {

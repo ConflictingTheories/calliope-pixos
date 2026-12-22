@@ -4,7 +4,7 @@ import {
   parseTiledXml,
   parseAtlasJson,
   importThirdPartyTileset,
-} from '../tilesetImporters.js';
+} from '../lib/tilesetImporters.js';
 
 describe('tilesetImporters', () => {
   it('slices an entire sheet grid while preserving occupied cells', () => {

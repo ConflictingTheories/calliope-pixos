@@ -9,6 +9,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, FileCode2, FileText, Clapperboard, Map as MapIcon } from 'lucide-react';
 import { Modal } from '@pixospritz/ui';
+import { formatShortcut } from './commands/keymap.js';
 import './GlobalSearchModal.css';
 
 const SEARCHABLE_EXTS = ['.pxs', '.pxc', '.pxsl', '.json', '.lua', '.txt', '.js', '.tile'];
@@ -162,7 +163,7 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
 
   return (
     <Modal
-      title="Search Project Content (Ctrl+P)"
+      title={`Search Project Content (${formatShortcut('Ctrl+P')})`}
       onClose={onClose}
       modalStyle={{ width: 'min(100%, 560px)' }}
     >

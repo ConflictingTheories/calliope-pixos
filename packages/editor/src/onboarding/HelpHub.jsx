@@ -1,4 +1,5 @@
 import { Button, Modal } from '@pixospritz/ui';
+import { formatShortcut } from '../shell/commands/keymap.js';
 import './HelpHub.css';
 
 const CORE_CONCEPTS = [
@@ -63,7 +64,7 @@ const WHATS_NEW = [
     'World, Tiles, Chars, Story, Systems, UI & Code are always visible on the left rail with hover flyouts and quick mode switching in the top bar.',
   ],
   [
-    'Global search (Ctrl+P)',
+    `Global search (${formatShortcut('Ctrl+P')})`,
     'Find dialogue, flags, functions and file names across the whole package.',
   ],
   [

@@ -1,5 +1,3 @@
-import { Button } from '@pixospritz/ui';
-
 export function CharacterEquipmentTab({
   charData,
   schema,
@@ -10,42 +8,45 @@ export function CharacterEquipmentTab({
   onOpenAsset,
 }) {
   return (
-    <div className="char-builder__section-stack">
-      <section className="char-builder__card">
-        <div className="char-role__section-head">
-          <h3>Equipped Gear (Live Stat &amp; Visual Sync)</h3>
-          <div className="char-builder__row">
-            <Button size="small" variant="ghost" onClick={() => setViewMode('schema')}>
+    <div className="char-pane">
+      <section className="char-section">
+        <div className="char-section__head">
+          <h4>Equipped Gear</h4>
+          <div className="char-row">
+            <button type="button" className="char-text-btn" onClick={() => setViewMode('schema')}>
               Edit Slots
-            </Button>
+            </button>
             {onOpenAsset && (
               <>
-                <Button size="small" variant="ghost" onClick={() => onOpenAsset('data/items.json')}>
+                <button
+                  type="button"
+                  className="char-text-btn"
+                  onClick={() => onOpenAsset('data/items.json')}
+                >
                   Items DB
-                </Button>
-                <Button
-                  size="small"
-                  variant="ghost"
+                </button>
+                <button
+                  type="button"
+                  className="char-text-btn"
                   onClick={() => onOpenAsset('data/outfits.json')}
                 >
                   Outfits DB
-                </Button>
+                </button>
               </>
             )}
           </div>
         </div>
-        <div className="char-builder__layers-list">
+
+        <div className="char-list">
           {(schema.equipmentSlots || []).map(slotDef => {
             const equippedRaw = charData.equipment?.[slotDef.id];
             const equippedId =
               typeof equippedRaw === 'string' ? equippedRaw : equippedRaw?.id || '';
             return (
-              <div key={slotDef.id} className="char-builder__equip-row">
-                <div>
+              <div key={slotDef.id} className="char-equip-row">
+                <div className="char-layer-meta">
                   <strong>{slotDef.label || slotDef.id}</strong>
-                  <div className="char-builder__hint">
-                    Visual slot: <code>{slotDef.visualSlot || slotDef.id}</code>
-                  </div>
+                  <span>{slotDef.visualSlot || slotDef.id}</span>
                 </div>
                 <select
                   className="ps-input"
@@ -64,45 +65,44 @@ export function CharacterEquipmentTab({
             );
           })}
         </div>
+
         {itemsCatalog.length === 0 && (
-          <p className="char-builder__hint">
-            Add items with <code>equipSlot</code> &amp; <code>overlayLayer</code> in{' '}
-            <code>data/items.json</code> via the Game Database Editor to equip them here.
+          <p className="char-hint">
+            Add equippable items in <code>data/items.json</code> to equip them here.
           </p>
         )}
       </section>
 
-      <section className="char-builder__card">
-        <h3>Starting Inventory</h3>
-        <div className="char-builder__row">
-          <select
-            className="ps-input"
-            aria-label="Add item to starting inventory"
-            defaultValue=""
-            onChange={e => {
-              const val = e.target.value;
-              if (!val) return;
-              mutateChar(prev => ({
-                ...prev,
-                inventory: [...(prev.inventory || []), { id: val, quantity: 1 }],
-              }));
-              e.target.value = '';
-            }}
-          >
-            <option value="">+ Add item from catalog…</option>
-            {itemsCatalog.map(item => (
-              <option key={item.id} value={item.id}>
-                {item.name || item.id}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="char-builder__chips">
+      <section className="char-section char-section--last">
+        <h4>Starting Inventory</h4>
+        <select
+          className="ps-input char-select-compact"
+          aria-label="Add item to starting inventory"
+          defaultValue=""
+          onChange={e => {
+            const val = e.target.value;
+            if (!val) return;
+            mutateChar(prev => ({
+              ...prev,
+              inventory: [...(prev.inventory || []), { id: val, quantity: 1 }],
+            }));
+            e.target.value = '';
+          }}
+        >
+          <option value="">+ Add item from catalog…</option>
+          {itemsCatalog.map(item => (
+            <option key={item.id} value={item.id}>
+              {item.name || item.id}
+            </option>
+          ))}
+        </select>
+
+        <div className="char-chips">
           {(charData.inventory || []).map((entry, idx) => {
             const id = typeof entry === 'string' ? entry : entry.id;
             const qty = typeof entry === 'object' ? (entry.quantity ?? 1) : 1;
             return (
-              <span key={`${id}-${idx}`} className="char-builder__chip">
+              <span key={`${id}-${idx}`} className="char-chip">
                 {id} ×{qty}
                 <button
                   type="button"

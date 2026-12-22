@@ -27,13 +27,12 @@
  * BRAND
  * ============================================================ */
 :root {
-  /* Primary — achromatic, high contrast on dark surfaces.
-     Primary buttons render near-white with dark text. */
+  /* Primary — bright Sky-Prism blue/cyan inherited from Website palette */
   --color-brand-primary: var(--px-brand-primary);
   --color-brand-primary-hover: var(--px-brand-primary-hover);
   --color-brand-primary-active: var(--px-brand-primary-active);
   --color-brand-primary-muted: var(--px-brand-primary-muted);
-  --color-on-brand-primary: var(--px-text-inverse);
+  --color-on-brand-primary: var(--px-on-brand-primary);
 
   /* Chromatic accents — secondary use only (signal, delight) */
   --color-brand-secondary: var(--px-brand-secondary); /* teal */
@@ -123,23 +122,23 @@
   --color-purple-text: var(--px-purple-text);
   --color-bg-selected: var(--color-brand-secondary-muted);
 
-  /* Named semantic swatch tokens (for Button/Badge/Tag palette variants) */
-  --color-palette-red: #e53935;
-  --color-palette-red-hover: #ef5350;
-  --color-palette-orange: #fb8c00;
-  --color-palette-orange-hover: #ffa726;
-  --color-palette-yellow: #fdd835;
-  --color-palette-yellow-hover: #ffeb3b;
-  --color-palette-green: #43a047;
-  --color-palette-green-hover: #66bb6a;
-  --color-palette-cyan: #00acc1;
-  --color-palette-cyan-hover: #26c6da;
-  --color-palette-blue: #1e88e5;
-  --color-palette-blue-hover: #42a5f5;
-  --color-palette-violet: #8e24aa;
-  --color-palette-violet-hover: #ab47bc;
-  --color-on-yellow: #111118;
-  --color-shadow-ink: #000000;
+  /* Named semantic swatch tokens (harmonized to @pixospritz/tokens Sky-Prism palette) */
+  --color-palette-red: var(--px-palette-red);
+  --color-palette-red-hover: var(--px-palette-red-hover);
+  --color-palette-orange: var(--px-palette-orange);
+  --color-palette-orange-hover: var(--px-palette-orange-hover);
+  --color-palette-yellow: var(--px-palette-yellow);
+  --color-palette-yellow-hover: var(--px-palette-yellow-hover);
+  --color-palette-green: var(--px-palette-green);
+  --color-palette-green-hover: var(--px-palette-green-hover);
+  --color-palette-cyan: var(--px-palette-cyan);
+  --color-palette-cyan-hover: var(--px-palette-cyan-hover);
+  --color-palette-blue: var(--px-palette-blue);
+  --color-palette-blue-hover: var(--px-palette-blue-hover);
+  --color-palette-violet: var(--px-palette-violet);
+  --color-palette-violet-hover: var(--px-palette-violet-hover);
+  --color-on-yellow: var(--px-on-yellow);
+  --color-shadow-ink: var(--px-shadow-ink);
 
   /* Legacy status names */
   --status-success: var(--color-success);
@@ -336,7 +335,7 @@
   --color-brand-primary-hover: var(--px-brand-primary-hover);
   --color-brand-primary-active: var(--px-brand-primary-active);
   --color-brand-primary-muted: var(--px-brand-primary-muted);
-  --color-on-brand-primary: var(--px-text-inverse);
+  --color-on-brand-primary: var(--px-on-brand-primary);
   --color-brand-secondary: var(--px-brand-secondary);
   --color-brand-secondary-hover: var(--px-brand-secondary-hover);
   --color-bg-base: var(--px-bg-base);

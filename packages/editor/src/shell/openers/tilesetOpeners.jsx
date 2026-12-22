@@ -242,7 +242,7 @@ export async function openTileEditorEntry(opts) {
   return openTilesetStudioEntry({
     ...opts,
     initialTab: 'tiles',
-    TilesetStudio: opts.TilesetStudio || opts.TilesetEditor || opts.TileEditorTool,
+    TilesetStudio: opts.TilesetStudio,
     bus: opts.bus || opts.toolCore?.bus,
   });
 }
@@ -252,7 +252,7 @@ export async function openGeometryEditorEntry(opts) {
   return openTilesetStudioEntry({
     ...opts,
     initialTab: 'geometry',
-    TilesetStudio: opts.TilesetStudio || opts.GeometryEditor3D,
+    TilesetStudio: opts.TilesetStudio,
   });
 }
 
@@ -261,6 +261,6 @@ export async function openTilesetEditorEntry(opts) {
   return openTilesetStudioEntry({
     ...opts,
     initialTab: 'atlas',
-    TilesetStudio: opts.TilesetStudio || opts.TilesetEditor,
+    TilesetStudio: opts.TilesetStudio,
   });
 }

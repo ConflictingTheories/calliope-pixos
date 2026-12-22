@@ -237,25 +237,28 @@ function AIGenerator({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [results]);
 
-  // Handle countdown for rate limiting
+  // Handle countdown for rate limiting (update once per second change instead of 60fps rAF)
   useEffect(() => {
     if (status?.phase === 'rate-limited' && status?.retryInfo?.delayMs) {
       const endTime = Date.now() + status.retryInfo.delayMs;
 
       const updateCountdown = () => {
         const remaining = Math.max(0, endTime - Date.now());
-        setCountdown(Math.ceil(remaining / 1000));
-
-        if (remaining > 0) {
-          countdownRef.current = requestAnimationFrame(updateCountdown);
+        const nextSec = Math.ceil(remaining / 1000);
+        setCountdown(prev => (prev === nextSec ? prev : nextSec));
+        if (remaining <= 0 && countdownRef.current) {
+          clearInterval(countdownRef.current);
+          countdownRef.current = null;
         }
       };
 
       updateCountdown();
+      countdownRef.current = setInterval(updateCountdown, 250);
 
       return () => {
         if (countdownRef.current) {
-          cancelAnimationFrame(countdownRef.current);
+          clearInterval(countdownRef.current);
+          countdownRef.current = null;
         }
       };
     } else {

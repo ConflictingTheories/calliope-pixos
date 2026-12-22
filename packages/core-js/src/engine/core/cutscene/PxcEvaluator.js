@@ -74,7 +74,7 @@ export function unprojectStageToMapCoords(stageX, stageY, mapWidth = 20, mapHeig
  * @returns {{ x: number, y: number, scale: number, rotate: number, focusX?: number|null, focusY?: number|null, pitch?: number|null, distance?: number|null }}
  */
 export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
-  const base = current || { x: 0, y: 0, scale: 1, rotate: 0 };
+  const base = current || { x: 0, y: 0, scale: 1, rotate: 0, roll: 0, yaw: 0 };
   const cmd = String(subcmd || '').toLowerCase();
 
   if (cmd === 'pop' || cmd === 'reset') {
@@ -83,6 +83,8 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
       y: 0,
       scale: 1,
       rotate: 0,
+      roll: 0,
+      yaw: 0,
       focusX: null,
       focusY: null,
       pitch: null,
@@ -92,23 +94,92 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
   if (cmd === 'zoom') {
     const dist = Number(params[0] ?? args.distance ?? 10);
     const safeDist = Math.max(1, Number.isFinite(dist) ? dist : 10);
-    const scale = Math.max(0.5, Math.min(2, 10 / safeDist));
+    const scale = Math.max(0.5, Math.min(2.5, 10 / safeDist));
     return {
       ...base,
       scale,
       distance: safeDist,
       ...(args.pitch !== undefined ? { pitch: Number(args.pitch) } : {}),
+      ...(args.yaw !== undefined ? { yaw: Number(args.yaw) } : {}),
+      ...(args.roll !== undefined
+        ? {
+            roll: Math.max(-45, Math.min(45, Number(args.roll) || 0)),
+            rotate: Math.max(-45, Math.min(45, Number(args.roll) || 0)),
+          }
+        : {}),
     };
   }
   if (cmd === 'pan') {
     const deg = Number(params[0] ?? args.yaw ?? 0);
-    const offset = Number.isFinite(deg) ? Math.max(-240, Math.min(240, deg * 1.5)) : 0;
-    return { ...base, x: offset };
+    const safeDeg = Number.isFinite(deg) ? deg : 0;
+    const offset = Math.max(-240, Math.min(240, safeDeg * 1.5));
+    return {
+      ...base,
+      x: offset,
+      yaw: safeDeg,
+      ...(args.y !== undefined && Number.isFinite(Number(args.y)) ? { y: Number(args.y) } : {}),
+    };
+  }
+  if (cmd === 'move') {
+    const fx = Number(params[0] ?? args.x);
+    const fy = Number(params[1] ?? args.y);
+    if (Number.isFinite(fx) && Number.isFinite(fy)) {
+      return {
+        ...base,
+        focusX: fx,
+        focusY: fy,
+        x: Math.max(-240, Math.min(240, (fx - 8) * 6)),
+        y: Math.max(-180, Math.min(180, -(fy - 6) * 6)),
+      };
+    }
+    return base;
+  }
+  if (cmd === 'roll') {
+    const deg = Number(params[0] ?? args.angle ?? args.roll ?? 0);
+    const clamped = Number.isFinite(deg) ? Math.max(-45, Math.min(45, deg)) : 0;
+    return { ...base, roll: clamped, rotate: clamped };
+  }
+  if (cmd === 'pitch') {
+    const deg = Number(params[0] ?? args.angle ?? args.pitch ?? 42);
+    const clamped = Number.isFinite(deg) ? Math.max(10, Math.min(82, deg)) : 42;
+    return { ...base, pitch: clamped };
+  }
+  if (cmd === 'yaw' || cmd === 'orbit') {
+    const yawDeg = Number(params[0] ?? args.yaw ?? base.yaw ?? 0);
+    const pitchDeg =
+      params[1] !== undefined
+        ? Number(params[1])
+        : args.pitch !== undefined
+          ? Number(args.pitch)
+          : base.pitch;
+    const rollDeg = args.roll !== undefined ? Number(args.roll) : base.roll;
+    const dist = args.distance !== undefined ? Number(args.distance) : base.distance;
+    return {
+      ...base,
+      yaw: Number.isFinite(yawDeg) ? yawDeg : base.yaw || 0,
+      ...(Number.isFinite(pitchDeg) ? { pitch: Math.max(10, Math.min(82, pitchDeg)) } : {}),
+      ...(Number.isFinite(rollDeg)
+        ? {
+            roll: Math.max(-45, Math.min(45, rollDeg)),
+            rotate: Math.max(-45, Math.min(45, rollDeg)),
+          }
+        : {}),
+      ...(Number.isFinite(dist) && dist > 0
+        ? { distance: dist, scale: Math.max(0.5, Math.min(2.5, 10 / dist)) }
+        : {}),
+    };
   }
   if (cmd === 'tilt' || cmd === 'rotate') {
-    const deg = Number(params[0] ?? args.angle ?? args.pitch ?? 0);
-    const rotate = Number.isFinite(deg) ? Math.max(-25, Math.min(25, deg * 0.25)) : 0;
-    return { ...base, rotate, ...(Number.isFinite(deg) ? { pitch: deg } : {}) };
+    const deg = Number(params[0] ?? args.angle ?? args.roll ?? args.pitch ?? 0);
+    const clamped = Number.isFinite(deg) ? Math.max(-45, Math.min(45, deg)) : 0;
+    return {
+      ...base,
+      roll: clamped,
+      rotate: clamped,
+      ...(args.pitch !== undefined && Number.isFinite(Number(args.pitch))
+        ? { pitch: Math.max(10, Math.min(82, Number(args.pitch))) }
+        : {}),
+    };
   }
   if (cmd === 'focus') {
     const rawTarget = args.target ?? params[0];
@@ -126,19 +197,34 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
     }
     const dist = args.distance !== undefined ? Number(args.distance) : base.distance;
     const scale =
-      Number.isFinite(dist) && dist > 0 ? Math.max(0.5, Math.min(2, 10 / dist)) : base.scale;
+      Number.isFinite(dist) && dist > 0 ? Math.max(0.5, Math.min(2.5, 10 / dist)) : base.scale;
+    const extraAngles = {
+      ...(args.yaw !== undefined && Number.isFinite(Number(args.yaw))
+        ? { yaw: Number(args.yaw) }
+        : {}),
+      ...(args.pitch !== undefined && Number.isFinite(Number(args.pitch))
+        ? { pitch: Math.max(10, Math.min(82, Number(args.pitch))) }
+        : {}),
+      ...(args.roll !== undefined && Number.isFinite(Number(args.roll))
+        ? {
+            roll: Math.max(-45, Math.min(45, Number(args.roll))),
+            rotate: Math.max(-45, Math.min(45, Number(args.roll))),
+          }
+        : {}),
+    };
     if (Number.isFinite(fx) && Number.isFinite(fy)) {
       return {
         ...base,
+        ...extraAngles,
         scale,
         distance: Number.isFinite(dist) ? dist : base.distance,
         focusX: fx,
         focusY: fy,
-        x: Math.max(-180, Math.min(180, (fx - 8) * 6)),
-        y: Math.max(-120, Math.min(120, -(fy - 6) * 6)),
+        x: Math.max(-240, Math.min(240, (fx - 8) * 6)),
+        y: Math.max(-180, Math.min(180, -(fy - 6) * 6)),
       };
     }
-    return { ...base, scale };
+    return { ...base, ...extraAngles, scale };
   }
   if (cmd === 'rail' || cmd === 'spline') {
     const pts = parseWaypointTokens(params);
@@ -146,15 +232,15 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
       const last = pts[pts.length - 1];
       const dist = args.distance !== undefined ? Number(args.distance) : base.distance;
       const scale =
-        Number.isFinite(dist) && dist > 0 ? Math.max(0.5, Math.min(2, 10 / dist)) : base.scale;
+        Number.isFinite(dist) && dist > 0 ? Math.max(0.5, Math.min(2.5, 10 / dist)) : base.scale;
       return {
         ...base,
         scale,
         distance: Number.isFinite(dist) ? dist : base.distance,
         focusX: last.x,
         focusY: last.y,
-        x: Math.max(-180, Math.min(180, (last.x - 8) * 6)),
-        y: Math.max(-120, Math.min(120, -(last.y - 6) * 6)),
+        x: Math.max(-240, Math.min(240, (last.x - 8) * 6)),
+        y: Math.max(-180, Math.min(180, -(last.y - 6) * 6)),
       };
     }
     return base;
@@ -170,8 +256,8 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
         ...base,
         focusX: coords[0],
         focusY: coords[1],
-        x: Math.max(-180, Math.min(180, (coords[0] - 8) * 6)),
-        y: Math.max(-120, Math.min(120, -(coords[1] - 6) * 6)),
+        x: Math.max(-240, Math.min(240, (coords[0] - 8) * 6)),
+        y: Math.max(-180, Math.min(180, -(coords[1] - 6) * 6)),
       };
     }
   }

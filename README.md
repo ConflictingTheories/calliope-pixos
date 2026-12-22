@@ -13,7 +13,7 @@ A 2.5HD creative platform for games, visual novels, films, and audio stories —
 | [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance                           |
 | [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (Space, Play & Tech studio workspaces)                                      |
 | [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                                              |
-| [`pixospritz-player-desktop`](./packages/player-desktop) | Electron desktop wrapper & standalone game bundler                                                |
+| [`pixospritz-player-desktop`](./packages/player-desktop) | Tauri desktop wrapper & standalone game bundler                                                   |
 | [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                                            |
 | [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                                                       |
 | [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                                               |

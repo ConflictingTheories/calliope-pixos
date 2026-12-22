@@ -8,7 +8,7 @@ import {
   buildTileTriangles,
   makeIsoCamera,
   trianglesBounds,
-} from '../tileGeometry.js';
+} from '../lib/tileGeometry.js';
 
 const DEMO = resolve(process.cwd(), 'packages/demos/example-spritz/tilesets/common');
 const read = name => JSON.parse(readFileSync(resolve(DEMO, name), 'utf8'));

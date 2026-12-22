@@ -1251,6 +1251,11 @@
   color: var(--color-brand-secondary);
 }
 
+.map-editor__look-select {
+  cursor: pointer;
+  max-width: 148px;
+}
+
 .map-editor__display-menu {
   position: relative;
   display: inline-flex;

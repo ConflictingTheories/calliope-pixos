@@ -5,27 +5,16 @@
   "classId": "artificer",
   "level": 8,
   "exp": 0,
-  "sprite": "sprites/hero_base.json",
+  "sprite": "sprites/orin.json",
   "portraitSrc": "textures/portraits/orin.png",
+  "customization": {
+    "mode": "fixed",
+    "allowNameChange": false
+  },
   "appearance": {
     "bodyType": "default",
     "skinTint": "#ffffff",
-    "layers": [
-      {
-        "slot": "outfit",
-        "src": "sprites/overlays/outfit/outfit_scholar.png",
-        "spriteConfig": "sprites/overlays/outfit/outfit_scholar.json",
-        "tint": "#ffffff",
-        "visible": true
-      },
-      {
-        "slot": "hat",
-        "src": "sprites/overlays/hat/hat_hood.png",
-        "spriteConfig": "sprites/overlays/hat/hat_hood.json",
-        "tint": "#ffffff",
-        "visible": true
-      }
-    ]
+    "layers": []
   },
   "stats": {
     "hp": 90,

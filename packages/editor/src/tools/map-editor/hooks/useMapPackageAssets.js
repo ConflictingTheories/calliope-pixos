@@ -22,6 +22,34 @@ import {
 import { isPortalSprite } from '../render/mapWebGLRenderer.js';
 
 /**
+ * Creates a zero-copy object URL for binary texture bytes (avoiding main-thread base64
+ * encoding on large tileset atlases and sprite sheets), tracking it for revocation.
+ * Falls back to chunked base64 data URI when `URL.createObjectURL` is unavailable.
+ * @param {Uint8Array|ArrayBuffer} bytes
+ * @param {string} mime
+ * @param {Set<string>} [trackedUrls]
+ * @returns {string}
+ */
+function bytesToPreviewUrl(bytes, mime, trackedUrls = null) {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (
+    typeof URL !== 'undefined' &&
+    typeof URL.createObjectURL === 'function' &&
+    typeof Blob !== 'undefined'
+  ) {
+    const url = URL.createObjectURL(new Blob([arr], { type: mime }));
+    trackedUrls?.add(url);
+    return url;
+  }
+  const CHUNK = 0x8000;
+  const parts = [];
+  for (let i = 0; i < arr.length; i += CHUNK) {
+    parts.push(String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK)));
+  }
+  return `data:${mime};base64,${btoa(parts.join(''))}`;
+}
+
+/**
  * Reads ZIP text safe.
  * @param {JSZip} zip - ZIP.
  * @param {string} targetPath - Target path.
@@ -109,6 +137,23 @@ export function useMapPackageAssets({
   const [packageVersion, setPackageVersion] = useState(0);
   const activeZipRef = useRef(zip);
   activeZipRef.current = zip || activeZipRef.current;
+  const blobUrlsRef = useRef(new Set());
+  const reloadSeqRef = useRef(0);
+
+  const revokeTrackedBlobUrls = useCallback(() => {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      for (const url of blobUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    blobUrlsRef.current.clear();
+  }, []);
+
+  useEffect(() => () => revokeTrackedBlobUrls(), [revokeTrackedBlobUrls]);
 
   const onDefaultObjectTypeRef = useRef(onDefaultObjectType);
   onDefaultObjectTypeRef.current = onDefaultObjectType;
@@ -118,9 +163,10 @@ export function useMapPackageAssets({
       const liveZip = zipOverride || activeZipRef.current || zip;
       const tsName = targetTilesetName || map?.tileset || propTileset?.name;
       if (!liveZip || !tsName) return;
+      const seq = ++reloadSeqRef.current;
       try {
         const resolved = await loadTilesetWithExtends(liveZip, tsName, readZipEntryData);
-        if (!resolved) return;
+        if (!resolved || seq !== reloadSeqRef.current) return;
         // Emit fresh object references so React memos (tileOptions) and WebGL terrain VBO caches invalidate immediately
         setLiveTileset({ ...resolved });
         setLiveGeometry({ ...(resolved.geometry || {}) });
@@ -149,13 +195,11 @@ export function useMapPackageAssets({
           const texMatch = resolvedPath ? allEntries.find(e => e.path === resolvedPath) : null;
           if (texMatch) {
             const bytes = await readZipEntryData(texMatch.entry, false);
+            if (seq !== reloadSeqRef.current) return;
             if (bytes && bytes.length) {
               const ext = resolvedPath.split('.').pop().toLowerCase();
               const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-              let binary = '';
-              const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-              for (let i = 0; i < arr.length; i++) binary += String.fromCharCode(arr[i]);
-              setLiveTextureAtlas(`data:${mime};base64,${btoa(binary)}`);
+              setLiveTextureAtlas(bytesToPreviewUrl(bytes, mime, blobUrlsRef.current));
             }
           }
         }
@@ -398,13 +442,7 @@ export function useMapPackageAssets({
                       : ext === 'webp'
                         ? 'image/webp'
                         : 'image/png';
-                  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-                  const CHUNK = 0x8000;
-                  const parts = [];
-                  for (let i = 0; i < arr.length; i += CHUNK) {
-                    parts.push(String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK)));
-                  }
-                  const dataUrl = `data:${mime};base64,${btoa(parts.join(''))}`;
+                  const dataUrl = bytesToPreviewUrl(bytes, mime, blobUrlsRef.current);
                   uriCache.set(rawUri, dataUrl);
                   sub.textureDataUrl = dataUrl;
                 }
@@ -557,13 +595,7 @@ export function useMapPackageAssets({
                     : ext === 'webp'
                       ? 'image/webp'
                       : 'image/png';
-                const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-                const CHUNK = 0x8000;
-                const parts = [];
-                for (let i = 0; i < arr.length; i += CHUNK) {
-                  parts.push(String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK)));
-                }
-                textureDataUrl = `data:${mime};base64,${btoa(parts.join(''))}`;
+                textureDataUrl = bytesToPreviewUrl(bytes, mime, blobUrlsRef.current);
               }
             }
           }

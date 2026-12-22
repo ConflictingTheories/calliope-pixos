@@ -170,6 +170,92 @@ export const BYOC_TARGET_MODES = [
   },
 ];
 
+export const CHARACTER_ARCHETYPES = [
+  {
+    id: 'playable',
+    label: 'Playable Hero',
+    shortLabel: 'Hero',
+    defaultRole: 'protagonist',
+    roles: ['protagonist', 'party_member', 'playable'],
+    summary: 'Player-controlled lead, party companion, or story-switchable hero.',
+    howItLinks: 'Assigned in manifest.json → player (default hero or starting party).',
+  },
+  {
+    id: 'avatar',
+    label: 'Player Avatar (.pxa)',
+    shortLabel: 'Avatar',
+    defaultRole: 'avatar_template',
+    roles: ['avatar_template'],
+    summary: 'Customizable hero or fallback slot overridden by portable .pxa BYOC avatars.',
+    howItLinks: 'Used as the fallback hero when players bring a .pxa avatar.',
+  },
+  {
+    id: 'npc',
+    label: 'NPC / Cast',
+    shortLabel: 'NPC',
+    defaultRole: 'npc',
+    roles: ['npc'],
+    summary: 'Townsperson, merchant, quest giver, or cutscene actor.',
+    howItLinks: 'Placed on maps as an Actor sprite; can be promoted via PixoScript.',
+  },
+  {
+    id: 'enemy',
+    label: 'Enemy / Boss',
+    shortLabel: 'Enemy',
+    defaultRole: 'enemy',
+    roles: ['enemy', 'boss'],
+    summary: 'Hostile combatant or major dungeon/story boss encounter.',
+    howItLinks: 'Referenced by battle/tactics modes and encounter tables.',
+  },
+];
+
+/**
+ * Maps any of the 7 underlying role IDs to one of the 4 simplified creator archetypes.
+ * @param {string} roleId - Role ID.
+ * @returns {typeof CHARACTER_ARCHETYPES[number]}
+ */
+export function getArchetypeForRole(roleId) {
+  return (
+    CHARACTER_ARCHETYPES.find(a => a.roles.includes(roleId)) ||
+    CHARACTER_ARCHETYPES.find(a => a.id === 'npc')
+  );
+}
+
+/**
+ * Builds a concise 3-node link summary (Art -> Role/Party -> World/BYOC)
+ * so creators can see at a glance how a character connects across the project.
+ * @param {Record<string, any>} [charData]
+ * @param {Record<string, any>|null} [playerConfig]
+ * @param {Array<{ id: string, path: string }>} [linkedMaps]
+ * @returns {{ art: string, role: string, world: string }}
+ */
+export function buildCharacterLinkSummary(charData = {}, playerConfig = null, linkedMaps = []) {
+  const roleId = inferCharacterRole(charData, playerConfig);
+  const roleMeta = getRoleMeta(roleId);
+  const spritePath = charData?.sprite || '';
+  const layerCount = (charData?.appearance?.layers || []).filter(l => l?.src).length;
+  const art = spritePath
+    ? `${spritePath.replace(/^sprites\//, '').replace(/\.json$/i, '')}${layerCount > 0 ? ` + ${layerCount} layer${layerCount === 1 ? '' : 's'}` : ''}`
+    : 'No base sprite assigned';
+
+  const isDefault = Boolean(
+    playerConfig?.defaultCharacterId && charData?.id === playerConfig.defaultCharacterId
+  );
+  const partyIdx = (playerConfig?.startingParty || []).indexOf(charData?.id);
+  let role = roleMeta.label;
+  if (isDefault) role = `${roleMeta.shortLabel} · Default Hero`;
+  else if (partyIdx === 0) role = `${roleMeta.shortLabel} · Party Leader`;
+  else if (partyIdx > 0) role = `${roleMeta.shortLabel} · Party #${partyIdx + 1}`;
+
+  const mapCount = Array.isArray(linkedMaps) ? linkedMaps.length : 0;
+  const worldParts = [];
+  worldParts.push(mapCount > 0 ? `${mapCount} map${mapCount === 1 ? '' : 's'}` : 'Not on maps yet');
+  if (playerConfig?.byocEnabled && (isDefault || charData?.playability?.avatarSlot)) {
+    worldParts.push(`BYOC (${playerConfig.byocPolicy})`);
+  }
+  return { art, role, world: worldParts.join(' · ') };
+}
+
 /**
  * Gets role meta.
  * @param {string} roleId - Role ID.

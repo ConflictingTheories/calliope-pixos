@@ -5,42 +5,15 @@
   "classId": "courier",
   "level": 5,
   "exp": 420,
-  "sprite": "sprites/hero_base.json",
+  "sprite": "sprites/noel.json",
   "portraitSrc": "textures/portraits/noel.png",
+  "customization": {
+    "mode": "fixed",
+    "allowNameChange": false
+  },
   "appearance": {
     "bodyType": "default",
-    "layers": [
-      {
-        "slot": "back",
-        "src": "sprites/overlays/back/back_holly_cape.png",
-        "spriteConfig": "sprites/overlays/back/back_holly_cape.json",
-        "visible": true
-      },
-      {
-        "slot": "eyes",
-        "src": "sprites/overlays/eyes/eyes_starlight.png",
-        "spriteConfig": "sprites/overlays/eyes/eyes_starlight.json",
-        "visible": true
-      },
-      {
-        "slot": "outfit",
-        "src": "sprites/overlays/outfit/outfit_winter_coat.png",
-        "spriteConfig": "sprites/overlays/outfit/outfit_winter_coat.json",
-        "visible": true
-      },
-      {
-        "slot": "hair",
-        "src": "sprites/overlays/hair/hair_frost_crest.png",
-        "spriteConfig": "sprites/overlays/hair/hair_frost_crest.json",
-        "visible": true
-      },
-      {
-        "slot": "hat",
-        "src": "sprites/overlays/hat/hat_winter_beanie.png",
-        "spriteConfig": "sprites/overlays/hat/hat_winter_beanie.json",
-        "visible": true
-      }
-    ]
+    "layers": []
   },
   "stats": {
     "hp": 120,

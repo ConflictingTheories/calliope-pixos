@@ -12,7 +12,7 @@ import {
   trianglesBounds,
 } from './tileGeometry.js';
 
-import { paintChecker } from '../../shared/utils/paintChecker.js';
+import { paintChecker } from '../../../shared/utils/paintChecker.js';
 
 export { paintChecker };
 

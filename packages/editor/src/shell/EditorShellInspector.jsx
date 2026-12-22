@@ -115,7 +115,7 @@ function EditorShellInspectorImpl({
             <>
               {selectedThumb && (
                 <div className="editor-shell__inspector__preview px-checkerboard">
-                  <img src={selectedThumb} alt={selectedAsset.name} />
+                  <img src={selectedThumb} alt={selectedAsset.name} decoding="async" />
                 </div>
               )}
 

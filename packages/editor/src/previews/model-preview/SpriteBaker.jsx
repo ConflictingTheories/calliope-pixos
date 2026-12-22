@@ -33,7 +33,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { CANONICAL_LAYER_SLOTS } from 'pixospritz-specs';
-import { Button, Input, InputNumber, ShellInspectorPortal } from '@pixospritz/ui';
+import { Button, Input, InputNumber } from '@pixospritz/ui';
 import { useToast } from '../../shared/components/Toast.jsx';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import {
@@ -824,112 +824,172 @@ export default function SpriteBaker({
 
       <div className="sprite-baker__body">
         {/* Left Configuration Column */}
-        <ShellInspectorPortal title="3D Baker Controls">
-          <aside className="sprite-baker__controls">
-            {activeTab === 'browser' && (
-              <section className="sprite-baker__card">
-                <h3>1. 3D Character Source</h3>
+        <aside className="sprite-baker__controls">
+          {activeTab === 'browser' && (
+            <section className="sprite-baker__card">
+              <h3>1. 3D Character Source</h3>
+              <div className="sprite-baker__row">
+                <Button variant="secondary" size="sm" onClick={() => modelFileRef.current?.click()}>
+                  <Upload size={13} /> Load .glb / .gltf / .obj
+                </Button>
+                <span className="sprite-baker__filename">{modelName || 'No model loaded yet'}</span>
+              </div>
+              <input
+                ref={modelFileRef}
+                type="file"
+                accept=".glb,.gltf,.obj,.mtl,.png,.jpg,.jpeg,.webp"
+                multiple
+                hidden
+                onChange={e => {
+                  const files = e.target.files;
+                  if (files?.length) handleLoadModelFiles(files);
+                  e.target.value = '';
+                }}
+              />
+              {parsedAsset && (
                 <div className="sprite-baker__row">
                   <Button
-                    variant="secondary"
+                    variant={needsExternalTexture ? 'primary' : 'ghost'}
                     size="sm"
-                    onClick={() => modelFileRef.current?.click()}
+                    onClick={() => textureFileRef.current?.click()}
                   >
-                    <Upload size={13} /> Load .glb / .gltf / .obj
+                    <ImageIcon size={13} />{' '}
+                    {attachedTextures.length > 0 ? 'Change Texture' : 'Attach Texture'}
                   </Button>
                   <span className="sprite-baker__filename">
-                    {modelName || 'No model loaded yet'}
+                    {attachedTextures.length > 0
+                      ? attachedTextures.join(', ')
+                      : needsExternalTexture
+                        ? `Needs: ${externalTextureHints.join(', ')}`
+                        : 'Embedded / vertex color'}
                   </span>
+                  <input
+                    ref={textureFileRef}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,image/*"
+                    hidden
+                    onChange={e => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) handleAttachTexture(f);
+                    }}
+                  />
                 </div>
-                <input
-                  ref={modelFileRef}
-                  type="file"
-                  accept=".glb,.gltf,.obj,.mtl,.png,.jpg,.jpeg,.webp"
-                  multiple
-                  hidden
-                  onChange={e => {
-                    const files = e.target.files;
-                    if (files?.length) handleLoadModelFiles(files);
-                    e.target.value = '';
-                  }}
+              )}
+              <label className="sprite-baker__field">
+                <span>Sprite ID</span>
+                <Input
+                  value={spriteId}
+                  onChange={e => setSpriteId(e.target.value)}
+                  placeholder="e.g. knight_hero"
                 />
-                {parsedAsset && (
+              </label>
+              {parsedAsset && (
+                <div className="sprite-baker__modular-box">
+                  <div className="sprite-baker__row sprite-baker__row--between">
+                    <strong>Modular 3D Overlays</strong>
+                    <div className="sprite-baker__presets">
+                      <button
+                        type="button"
+                        className={`sprite-baker__pill${bakeMode === 'single' ? ' is-active' : ''}`}
+                        onClick={() => setBakeMode('single')}
+                      >
+                        Single Sheet
+                      </button>
+                      <button
+                        type="button"
+                        className={`sprite-baker__pill${bakeMode === 'modular' ? ' is-active' : ''}`}
+                        onClick={() => setBakeMode('modular')}
+                      >
+                        Modular Layers
+                      </button>
+                    </div>
+                  </div>
+
+                  {meshNodes.length > 0 && (
+                    <div className="sprite-baker__parts-list">
+                      {meshNodes.map(node => (
+                        <div key={node.index} className="sprite-baker__part-row">
+                          <label className="sprite-baker__check">
+                            <input
+                              type="checkbox"
+                              checked={node.enabled}
+                              onChange={() => toggleMeshNode(node.index)}
+                            />
+                            <span>{node.name}</span>
+                          </label>
+                          <select
+                            className="ps-input"
+                            aria-label={`Layer slot for ${node.name}`}
+                            value={node.slot}
+                            onChange={e => setMeshNodeSlot(node.index, e.target.value)}
+                          >
+                            {CANONICAL_LAYER_SLOTS.map(s => (
+                              <option key={s.id} value={s.id}>
+                                {s.id}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="sprite-baker__row">
                     <Button
-                      variant={needsExternalTexture ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => textureFileRef.current?.click()}
+                      size="xs"
+                      variant="secondary"
+                      onClick={() => attachmentFileRef.current?.click()}
                     >
-                      <ImageIcon size={13} />{' '}
-                      {attachedTextures.length > 0 ? 'Change Texture' : 'Attach Texture'}
+                      <Plus size={12} /> Attach 3D Equipment / Hair (.glb/.obj)
                     </Button>
-                    <span className="sprite-baker__filename">
-                      {attachedTextures.length > 0
-                        ? attachedTextures.join(', ')
-                        : needsExternalTexture
-                          ? `Needs: ${externalTextureHints.join(', ')}`
-                          : 'Embedded / vertex color'}
-                    </span>
                     <input
-                      ref={textureFileRef}
+                      ref={attachmentFileRef}
                       type="file"
-                      accept=".png,.jpg,.jpeg,.webp,image/*"
+                      accept=".glb,.gltf,.obj"
                       hidden
                       onChange={e => {
                         const f = e.target.files?.[0];
                         e.target.value = '';
-                        if (f) handleAttachTexture(f);
+                        if (f) handleAttach3DPart(f);
                       }}
                     />
                   </div>
-                )}
-                <label className="sprite-baker__field">
-                  <span>Sprite ID</span>
-                  <Input
-                    value={spriteId}
-                    onChange={e => setSpriteId(e.target.value)}
-                    placeholder="e.g. knight_hero"
-                  />
-                </label>
-                {parsedAsset && (
-                  <div className="sprite-baker__modular-box">
-                    <div className="sprite-baker__row sprite-baker__row--between">
-                      <strong>Modular 3D Overlays</strong>
-                      <div className="sprite-baker__presets">
-                        <button
-                          type="button"
-                          className={`sprite-baker__pill${bakeMode === 'single' ? ' is-active' : ''}`}
-                          onClick={() => setBakeMode('single')}
-                        >
-                          Single Sheet
-                        </button>
-                        <button
-                          type="button"
-                          className={`sprite-baker__pill${bakeMode === 'modular' ? ' is-active' : ''}`}
-                          onClick={() => setBakeMode('modular')}
-                        >
-                          Modular Layers
-                        </button>
-                      </div>
-                    </div>
 
-                    {meshNodes.length > 0 && (
-                      <div className="sprite-baker__parts-list">
-                        {meshNodes.map(node => (
-                          <div key={node.index} className="sprite-baker__part-row">
+                  {attachments.length > 0 && (
+                    <div className="sprite-baker__parts-list">
+                      {attachments.map(att => (
+                        <div key={att.id} className="sprite-baker__att-row">
+                          <div className="sprite-baker__row sprite-baker__row--between">
                             <label className="sprite-baker__check">
                               <input
                                 type="checkbox"
-                                checked={node.enabled}
-                                onChange={() => toggleMeshNode(node.index)}
+                                checked={att.visible}
+                                onChange={e =>
+                                  handleUpdateAttachment(att.id, { visible: e.target.checked })
+                                }
                               />
-                              <span>{node.name}</span>
+                              <span>
+                                {att.id} <em>({att.mode})</em>
+                              </span>
                             </label>
+                            <button
+                              type="button"
+                              className="sprite-baker__pill"
+                              onClick={() => handleRemoveAttachment(att.id)}
+                              title="Remove attachment"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          </div>
+                          <div className="sprite-baker__att-controls">
                             <select
                               className="ps-input"
-                              aria-label={`Layer slot for ${node.name}`}
-                              value={node.slot}
-                              onChange={e => setMeshNodeSlot(node.index, e.target.value)}
+                              aria-label={`Slot for ${att.id}`}
+                              value={att.slot}
+                              onChange={e =>
+                                handleUpdateAttachment(att.id, { slot: e.target.value })
+                              }
                             >
                               {CANONICAL_LAYER_SLOTS.map(s => (
                                 <option key={s.id} value={s.id}>
@@ -937,401 +997,328 @@ export default function SpriteBaker({
                                 </option>
                               ))}
                             </select>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="sprite-baker__row">
-                      <Button
-                        size="xs"
-                        variant="secondary"
-                        onClick={() => attachmentFileRef.current?.click()}
-                      >
-                        <Plus size={12} /> Attach 3D Equipment / Hair (.glb/.obj)
-                      </Button>
-                      <input
-                        ref={attachmentFileRef}
-                        type="file"
-                        accept=".glb,.gltf,.obj"
-                        hidden
-                        onChange={e => {
-                          const f = e.target.files?.[0];
-                          e.target.value = '';
-                          if (f) handleAttach3DPart(f);
-                        }}
-                      />
-                    </div>
-
-                    {attachments.length > 0 && (
-                      <div className="sprite-baker__parts-list">
-                        {attachments.map(att => (
-                          <div key={att.id} className="sprite-baker__att-row">
-                            <div className="sprite-baker__row sprite-baker__row--between">
-                              <label className="sprite-baker__check">
-                                <input
-                                  type="checkbox"
-                                  checked={att.visible}
-                                  onChange={e =>
-                                    handleUpdateAttachment(att.id, { visible: e.target.checked })
-                                  }
-                                />
-                                <span>
-                                  {att.id} <em>({att.mode})</em>
-                                </span>
-                              </label>
-                              <button
-                                type="button"
-                                className="sprite-baker__pill"
-                                onClick={() => handleRemoveAttachment(att.id)}
-                                title="Remove attachment"
-                              >
-                                <Trash2 size={11} />
-                              </button>
-                            </div>
-                            <div className="sprite-baker__att-controls">
+                            {att.mode === 'bone' && rigBones.length > 0 && (
                               <select
                                 className="ps-input"
-                                aria-label={`Slot for ${att.id}`}
-                                value={att.slot}
+                                aria-label={`Bone socket for ${att.id}`}
+                                value={att.attachBoneIndex}
                                 onChange={e =>
-                                  handleUpdateAttachment(att.id, { slot: e.target.value })
+                                  handleUpdateAttachment(att.id, {
+                                    attachBoneIndex: Number(e.target.value),
+                                  })
                                 }
                               >
-                                {CANONICAL_LAYER_SLOTS.map(s => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.id}
+                                <option value={-1}>Origin</option>
+                                {rigBones.map(b => (
+                                  <option key={b.index} value={b.index}>
+                                    {b.name}
                                   </option>
                                 ))}
                               </select>
-                              {att.mode === 'bone' && rigBones.length > 0 && (
-                                <select
-                                  className="ps-input"
-                                  aria-label={`Bone socket for ${att.id}`}
-                                  value={att.attachBoneIndex}
-                                  onChange={e =>
-                                    handleUpdateAttachment(att.id, {
-                                      attachBoneIndex: Number(e.target.value),
-                                    })
-                                  }
-                                >
-                                  <option value={-1}>Origin</option>
-                                  {rigBones.map(b => (
-                                    <option key={b.index} value={b.index}>
-                                      {b.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                            </div>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {activeTab === 'blender' && (
-              <section className="sprite-baker__card">
-                <h3>1. Blender Source (.blend / .fbx)</h3>
-                <label className="sprite-baker__field">
-                  <span>Sprite ID</span>
-                  <Input
-                    value={spriteId}
-                    onChange={e => setSpriteId(e.target.value)}
-                    placeholder="hero"
-                  />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Blend file path</span>
-                  <Input
-                    value={blendFile}
-                    onChange={e => setBlendFile(e.target.value)}
-                    placeholder="characterMedium.blend"
-                  />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Actions (comma-separated, blank = all)</span>
-                  <Input
-                    value={blenderActions}
-                    onChange={e => setBlenderActions(e.target.value)}
-                    placeholder="Idle,Walk,Attack"
-                  />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Output folder</span>
-                  <Input
-                    value={blenderOutDir}
-                    onChange={e => setBlenderOutDir(e.target.value)}
-                    placeholder="./baked_sprites"
-                  />
-                </label>
-              </section>
-            )}
-
-            {activeTab === 'import' && (
-              <section className="sprite-baker__card">
-                <h3>Import Blender / External Sprite Sheet</h3>
-                <label className="sprite-baker__field">
-                  <span>Sprite ID</span>
-                  <Input
-                    value={spriteId}
-                    onChange={e => setSpriteId(e.target.value)}
-                    placeholder="hero"
-                  />
-                </label>
-                <div className="sprite-baker__row">
-                  <Button size="sm" onClick={() => importPngRef.current?.click()}>
-                    <Upload size={13} /> Pick PNG Sheet
-                  </Button>
-                  <span className="sprite-baker__filename">
-                    {importPngFile?.name || 'Required (.png)'}
-                  </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <input
-                  ref={importPngRef}
-                  type="file"
-                  accept=".png,image/png"
-                  hidden
-                  onChange={e => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) {
-                      setImportPngFile(f);
-                      if (!spriteId || spriteId === 'hero_3d')
-                        setSpriteId(sanitizeSpriteId(f.name));
-                    }
-                  }}
-                />
-                <div className="sprite-baker__row">
-                  <Button size="sm" variant="ghost" onClick={() => importJsonRef.current?.click()}>
-                    <Upload size={13} /> Pick JSON (optional)
-                  </Button>
-                  <span className="sprite-baker__filename">
-                    {importJsonFile?.name || 'Auto-generated if omitted'}
-                  </span>
-                </div>
-                <input
-                  ref={importJsonRef}
-                  type="file"
-                  accept=".json,application/json"
-                  hidden
-                  onChange={e => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) setImportJsonFile(f);
-                  }}
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!importPngFile || !hasPackage}
-                  onClick={handleImportExternalPair}
-                >
-                  <CheckCircle2 size={14} /> Import into Package (.pxz)
-                </Button>
-              </section>
-            )}
-
-            <section className="sprite-baker__card">
-              <h3>2. Resolution &amp; Turntable</h3>
-              <div className="sprite-baker__presets">
-                {BAKER_SIZE_PRESETS.map(p => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    className={`sprite-baker__pill${
-                      cellWidth === p.w && cellHeight === p.h ? ' is-active' : ''
-                    }`}
-                    onClick={() => {
-                      setCellWidth(p.w);
-                      setCellHeight(p.h);
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <div className="sprite-baker__grid-2">
-                <label className="sprite-baker__field">
-                  <span>Cell Width (px)</span>
-                  <InputNumber min={16} max={512} value={cellWidth} onChange={setCellWidth} />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Cell Height (px)</span>
-                  <InputNumber min={16} max={512} value={cellHeight} onChange={setCellHeight} />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Directions</span>
-                  <select
-                    className="ps-input"
-                    value={dirCount}
-                    onChange={e => setDirCount(Number(e.target.value))}
-                  >
-                    <option value={4}>4 Directions (S/W/E/N)</option>
-                    <option value={8}>8 Directions (45° turntable)</option>
-                  </select>
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Frames / Clip (N)</span>
-                  <InputNumber min={1} max={16} value={framesPerClip} onChange={setFramesPerClip} />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Playback FPS</span>
-                  <InputNumber min={1} max={30} value={fps} onChange={setFps} />
-                </label>
-                <label className="sprite-baker__field">
-                  <span>Camera Pitch (°)</span>
-                  <InputNumber min={0} max={75} value={pitchDeg} onChange={setPitchDeg} />
-                </label>
-              </div>
+              )}
             </section>
+          )}
 
-            {activeTab === 'browser' && availableClips.length > 0 && (
-              <section className="sprite-baker__card">
-                <h3>
-                  <Film size={13} /> Animations ({selectedClips.length}/{availableClips.length})
-                </h3>
-                <div className="sprite-baker__presets">
-                  <button
-                    type="button"
-                    className="sprite-baker__pill"
-                    onClick={() => setSelectedClips(selectCoreRpgClips(availableClips, 6))}
-                  >
-                    Core RPG
-                  </button>
-                  <button
-                    type="button"
-                    className="sprite-baker__pill"
-                    onClick={() => setSelectedClips([...availableClips])}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    className="sprite-baker__pill"
-                    onClick={() => setSelectedClips([])}
-                  >
-                    None
-                  </button>
-                </div>
-                <div className="sprite-baker__clips">
-                  {availableClips.map(clip => {
-                    const checked = selectedClips.includes(clip);
-                    const mapped = mapClipToCanonicalAction(clip);
-                    return (
-                      <label
-                        key={clip}
-                        className="sprite-baker__check"
-                        onClick={() => setPreviewClip(clip)}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleClip(clip)}
-                        />
-                        <span>
-                          {clip}
-                          {mapped && mapped.action !== clip.toLowerCase() ? (
-                            <em className="sprite-baker__clip-alias">→ {mapped.action}</em>
-                          ) : null}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
+          {activeTab === 'blender' && (
             <section className="sprite-baker__card">
-              <h3>
-                <Layers size={13} /> 3. 2.5HD Pixelation &amp; Outline Filter
-              </h3>
-              <div className="sprite-baker__checks">
-                <label className="sprite-baker__check">
-                  <input
-                    type="checkbox"
-                    checked={pixelate}
-                    onChange={e => setPixelate(e.target.checked)}
-                  />
-                  <span>Crisp Pixelation (nearest-neighbor + sharp alpha)</span>
-                </label>
-                <label className="sprite-baker__check">
-                  <input
-                    type="checkbox"
-                    checked={outline}
-                    onChange={e => setOutline(e.target.checked)}
-                  />
-                  <span>1px Dark Ink Silhouette Outline</span>
-                </label>
-                <label className="sprite-baker__check">
-                  <input
-                    type="checkbox"
-                    checked={groundShadow}
-                    onChange={e => setGroundShadow(e.target.checked)}
-                  />
-                  <span>Ambient Ground Shadow</span>
-                </label>
-              </div>
+              <h3>1. Blender Source (.blend / .fbx)</h3>
               <label className="sprite-baker__field">
-                <span>Cel / Palette Quantization</span>
-                <select
-                  className="ps-input"
-                  value={posterizeLevels}
-                  onChange={e => setPosterizeLevels(Number(e.target.value))}
-                >
-                  <option value={0}>Off (Full 24-bit color)</option>
-                  <option value={8}>8 levels (Retro PS1)</option>
-                  <option value={12}>12 levels (Stylized 2.5HD)</option>
-                  <option value={16}>16 levels (Painterly 2.5HD)</option>
-                  <option value={24}>24 levels (Subtle Cel)</option>
-                </select>
+                <span>Sprite ID</span>
+                <Input
+                  value={spriteId}
+                  onChange={e => setSpriteId(e.target.value)}
+                  placeholder="hero"
+                />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Blend file path</span>
+                <Input
+                  value={blendFile}
+                  onChange={e => setBlendFile(e.target.value)}
+                  placeholder="characterMedium.blend"
+                />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Actions (comma-separated, blank = all)</span>
+                <Input
+                  value={blenderActions}
+                  onChange={e => setBlenderActions(e.target.value)}
+                  placeholder="Idle,Walk,Attack"
+                />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Output folder</span>
+                <Input
+                  value={blenderOutDir}
+                  onChange={e => setBlenderOutDir(e.target.value)}
+                  placeholder="./baked_sprites"
+                />
               </label>
             </section>
+          )}
 
-            {activeTab === 'browser' && (
-              <div className="sprite-baker__actions">
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={handleBake}
-                  disabled={baking || !parsedAsset}
-                  loading={baking}
-                >
-                  <Play size={14} />{' '}
-                  {baking && progress
-                    ? `Baking ${progress.step}/${progress.total} (${progress.dir})…`
-                    : `Bake Sprite Sheet (${sheetSummary.width}×${sheetSummary.height}px)`}
+          {activeTab === 'import' && (
+            <section className="sprite-baker__card">
+              <h3>Import Blender / External Sprite Sheet</h3>
+              <label className="sprite-baker__field">
+                <span>Sprite ID</span>
+                <Input
+                  value={spriteId}
+                  onChange={e => setSpriteId(e.target.value)}
+                  placeholder="hero"
+                />
+              </label>
+              <div className="sprite-baker__row">
+                <Button size="sm" onClick={() => importPngRef.current?.click()}>
+                  <Upload size={13} /> Pick PNG Sheet
                 </Button>
-                {bakedCanvas && (
-                  <div className="sprite-baker__row">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      disabled={!hasPackage}
-                      onClick={handleImportToPackage}
-                      title={
-                        hasPackage
-                          ? 'Save baked sprite / modular layers into active .pxz'
-                          : 'Open a package first to import directly'
-                      }
-                    >
-                      <CheckCircle2 size={14} />{' '}
-                      {bakedLayerResults.length > 1
-                        ? `Import All ${bakedLayerResults.length} Layers`
-                        : 'Import into Package'}
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={handleDownloadOutputs}>
-                      <Download size={14} /> Download PNG + JSON + PXS
-                    </Button>
-                  </div>
-                )}
+                <span className="sprite-baker__filename">
+                  {importPngFile?.name || 'Required (.png)'}
+                </span>
               </div>
-            )}
-          </aside>
-        </ShellInspectorPortal>
+              <input
+                ref={importPngRef}
+                type="file"
+                accept=".png,image/png"
+                hidden
+                onChange={e => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) {
+                    setImportPngFile(f);
+                    if (!spriteId || spriteId === 'hero_3d') setSpriteId(sanitizeSpriteId(f.name));
+                  }
+                }}
+              />
+              <div className="sprite-baker__row">
+                <Button size="sm" variant="ghost" onClick={() => importJsonRef.current?.click()}>
+                  <Upload size={13} /> Pick JSON (optional)
+                </Button>
+                <span className="sprite-baker__filename">
+                  {importJsonFile?.name || 'Auto-generated if omitted'}
+                </span>
+              </div>
+              <input
+                ref={importJsonRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={e => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) setImportJsonFile(f);
+                }}
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!importPngFile || !hasPackage}
+                onClick={handleImportExternalPair}
+              >
+                <CheckCircle2 size={14} /> Import into Package (.pxz)
+              </Button>
+            </section>
+          )}
+
+          <section className="sprite-baker__card">
+            <h3>2. Resolution &amp; Turntable</h3>
+            <div className="sprite-baker__presets">
+              {BAKER_SIZE_PRESETS.map(p => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className={`sprite-baker__pill${
+                    cellWidth === p.w && cellHeight === p.h ? ' is-active' : ''
+                  }`}
+                  onClick={() => {
+                    setCellWidth(p.w);
+                    setCellHeight(p.h);
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="sprite-baker__grid-2">
+              <label className="sprite-baker__field">
+                <span>Cell Width (px)</span>
+                <InputNumber min={16} max={512} value={cellWidth} onChange={setCellWidth} />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Cell Height (px)</span>
+                <InputNumber min={16} max={512} value={cellHeight} onChange={setCellHeight} />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Directions</span>
+                <select
+                  className="ps-input"
+                  value={dirCount}
+                  onChange={e => setDirCount(Number(e.target.value))}
+                >
+                  <option value={4}>4 Directions (S/W/E/N)</option>
+                  <option value={8}>8 Directions (45° turntable)</option>
+                </select>
+              </label>
+              <label className="sprite-baker__field">
+                <span>Frames / Clip (N)</span>
+                <InputNumber min={1} max={16} value={framesPerClip} onChange={setFramesPerClip} />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Playback FPS</span>
+                <InputNumber min={1} max={30} value={fps} onChange={setFps} />
+              </label>
+              <label className="sprite-baker__field">
+                <span>Camera Pitch (°)</span>
+                <InputNumber min={0} max={75} value={pitchDeg} onChange={setPitchDeg} />
+              </label>
+            </div>
+          </section>
+
+          {activeTab === 'browser' && availableClips.length > 0 && (
+            <section className="sprite-baker__card">
+              <h3>
+                <Film size={13} /> Animations ({selectedClips.length}/{availableClips.length})
+              </h3>
+              <div className="sprite-baker__presets">
+                <button
+                  type="button"
+                  className="sprite-baker__pill"
+                  onClick={() => setSelectedClips(selectCoreRpgClips(availableClips, 6))}
+                >
+                  Core RPG
+                </button>
+                <button
+                  type="button"
+                  className="sprite-baker__pill"
+                  onClick={() => setSelectedClips([...availableClips])}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  className="sprite-baker__pill"
+                  onClick={() => setSelectedClips([])}
+                >
+                  None
+                </button>
+              </div>
+              <div className="sprite-baker__clips">
+                {availableClips.map(clip => {
+                  const checked = selectedClips.includes(clip);
+                  const mapped = mapClipToCanonicalAction(clip);
+                  return (
+                    <label
+                      key={clip}
+                      className="sprite-baker__check"
+                      onClick={() => setPreviewClip(clip)}
+                    >
+                      <input type="checkbox" checked={checked} onChange={() => toggleClip(clip)} />
+                      <span>
+                        {clip}
+                        {mapped && mapped.action !== clip.toLowerCase() ? (
+                          <em className="sprite-baker__clip-alias">→ {mapped.action}</em>
+                        ) : null}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <section className="sprite-baker__card">
+            <h3>
+              <Layers size={13} /> 3. 2.5HD Pixelation &amp; Outline Filter
+            </h3>
+            <div className="sprite-baker__checks">
+              <label className="sprite-baker__check">
+                <input
+                  type="checkbox"
+                  checked={pixelate}
+                  onChange={e => setPixelate(e.target.checked)}
+                />
+                <span>Crisp Pixelation (nearest-neighbor + sharp alpha)</span>
+              </label>
+              <label className="sprite-baker__check">
+                <input
+                  type="checkbox"
+                  checked={outline}
+                  onChange={e => setOutline(e.target.checked)}
+                />
+                <span>1px Dark Ink Silhouette Outline</span>
+              </label>
+              <label className="sprite-baker__check">
+                <input
+                  type="checkbox"
+                  checked={groundShadow}
+                  onChange={e => setGroundShadow(e.target.checked)}
+                />
+                <span>Ambient Ground Shadow</span>
+              </label>
+            </div>
+            <label className="sprite-baker__field">
+              <span>Cel / Palette Quantization</span>
+              <select
+                className="ps-input"
+                value={posterizeLevels}
+                onChange={e => setPosterizeLevels(Number(e.target.value))}
+              >
+                <option value={0}>Off (Full 24-bit color)</option>
+                <option value={8}>8 levels (Retro PS1)</option>
+                <option value={12}>12 levels (Stylized 2.5HD)</option>
+                <option value={16}>16 levels (Painterly 2.5HD)</option>
+                <option value={24}>24 levels (Subtle Cel)</option>
+              </select>
+            </label>
+          </section>
+
+          {activeTab === 'browser' && (
+            <div className="sprite-baker__actions">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={handleBake}
+                disabled={baking || !parsedAsset}
+                loading={baking}
+              >
+                <Play size={14} />{' '}
+                {baking && progress
+                  ? `Baking ${progress.step}/${progress.total} (${progress.dir})…`
+                  : `Bake Sprite Sheet (${sheetSummary.width}×${sheetSummary.height}px)`}
+              </Button>
+              {bakedCanvas && (
+                <div className="sprite-baker__row">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={!hasPackage}
+                    onClick={handleImportToPackage}
+                    title={
+                      hasPackage
+                        ? 'Save baked sprite / modular layers into active .pxz'
+                        : 'Open a package first to import directly'
+                    }
+                  >
+                    <CheckCircle2 size={14} />{' '}
+                    {bakedLayerResults.length > 1
+                      ? `Import All ${bakedLayerResults.length} Layers`
+                      : 'Import into Package'}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleDownloadOutputs}>
+                    <Download size={14} /> Download PNG + JSON + PXS
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </aside>
 
         {/* Right Live Stage */}
         <main className="sprite-baker__stage">
