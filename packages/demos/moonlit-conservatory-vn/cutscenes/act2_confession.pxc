@@ -1,10 +1,70 @@
 # Moonlit Conservatory — Act II: The Eclipse Ledger
-@mode live
-@camera pan [x=7.5,y=2.2,duration=900]
-@subtitle "ACT II · The Eclipse Ledger"
+# Transitions to Set II (archive_chamber), warm candlelight backdrop plate -> clean live pacing & cut-ins.
 @char Archivist portrait=textures/portraits/archivist.png
 @char Celeste portrait=textures/portraits/celeste.png
-Archivist: "Every petal in this dome records a memory of the city below. Read the final page aloud."
+@char Rowan portrait=textures/portraits/rowan.png
+@backdrop textures/backdrops/bg_archive_candle.png [fadeIn=600]
+@transition fade_in [duration=800]
+@wait 450
+@subtitle "ACT II · The Eclipse Ledger" [duration=2400]
+@subtitle clear
+@wait 550
+@transition fade_out [duration=600]
+@mode live
+@zone archive_chamber [effect=fade,duration=950]
+@sprite celeste teleport 6.5 8.4 0
+@sprite rowan teleport 8.2 8.4 0
+@sprite archivist teleport 6.8 2.6 0
+@sprite celeste animate idle
+@sprite rowan animate idle
+@sprite archivist animate idle
+@wait 700
+@parallel
+@camera rail (6.8,8.2,0.6) (6.8,4.8,0.8) [duration=2100,distance=10.4,yaw=-10,pitch=40]
+@sprite celeste walk 6.6 5.8 [duration=1700,anim=walk]
+@sprite archivist walk 6.8 3.6 [duration=1400,lookAt=celeste]
+@endparallel
+@wait 550
+*Archivist: [position=right,expression=somber] "Every glasshouse keeps specimens. This one keeps nights the city couldn't bear to lose."
+@wait 350
+@emotion Celeste quiet
+Celeste: "My mother's entries stop three winters ago—right beside a pressed orchid petal. What happened to the pages after?"
+@wait 350
+@emotion Archivist calm
+Archivist: "They haven't dried yet. Turn the brass clasp if you want to know what the conservatory remembers next."
+@wait 500
+? Read tonight's entry beside Rowan -> tonight_entry
+? Break the wax seal on the final page -> sealed_entry
+
+@label tonight_entry
+@wait 550
+@sprite rowan walk 7.6 5.6 [duration=1200,lookAt=celeste]
+@wait 400
+@vfx vfx/starlight_petals.pxfx [target=celeste]
+@sfx audio/sfx/choice.ogg
+@wait 400
+*Celeste: [position=left,expression=moved] "Our names are written in twin silver ink—standing beneath the balcony lantern before the bell ever rang."
+@wait 350
+@emotion Rowan warm
+Rowan: "Maybe the ledger isn't trapping us, Celeste. Maybe it's reminding us we chose to stay."
+@set vn_clue tonight
+@goto act2_end
+
+@label sealed_entry
+@wait 500
+@effect flash [color=0.95,0.82,1,duration=360]
+@camera shake 0.25 500
 @vfx portal_ring [target=archivist]
-Celeste: "Wait... this handwriting is mine—dated a year from tonight."
+@sfx audio/sfx/chime.ogg
+@wait 550
+*Celeste: [position=left,expression=stunned] "This handwriting... the slant on every capital letter is mine. It's dated a year from tonight."
+@wait 350
+@emotion Archivist solemn
+Archivist: "Now you understand why the latch opened for you. You decide whether this night ends in light or silence."
+@set vn_clue sealed
+@goto act2_end
+
+@label act2_end
+@wait 600
+@transition fade_out [duration=800]
 @end

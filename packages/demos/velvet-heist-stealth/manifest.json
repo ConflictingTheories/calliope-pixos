@@ -1,4 +1,5 @@
 {
+  "id": "velvet-heist-stealth",
   "title": "Velvet Heist",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,12 +8,31 @@
   "genre": "Tactical Stealth",
   "description": "Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highlighted vision cones, shadow alcoves, distraction coin tosses, and a Star Sapphire vault extraction.",
   "author": "PixoSpritz",
-  "tags": ["Stealth", "Vision Cones", "Patrol AI", "Distraction", "Heist"],
-  "initialZones": ["velvet_gallery"],
-  "maps": ["velvet_gallery"],
-  "modes": ["stealth"],
-  "tilesets": ["emberfall"],
-  "sprites": ["phantom", "guard_a", "guard_b", "sapphire"],
+  "tags": [
+    "Stealth",
+    "Vision Cones",
+    "Patrol AI",
+    "Distraction",
+    "Heist"
+  ],
+  "initialZones": [
+    "velvet_gallery"
+  ],
+  "maps": [
+    "velvet_gallery"
+  ],
+  "modes": [
+    "stealth"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
+  "sprites": [
+    "phantom",
+    "guard_a",
+    "guard_b",
+    "sapphire"
+  ],
   "models": [
     "models/desk.obj",
     "models/bookcaseClosed.obj",
@@ -30,12 +50,27 @@
     "textures/portraits/guard_a.png",
     "textures/sprites/guard_b.png",
     "textures/portraits/guard_b.png",
-    "textures/sprites/sapphire.png"
+    "textures/sprites/sapphire.png",
+    "models/Textures/colormap.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png",
+    "models/Textures/metal.png"
   ],
-  "audio": ["audio/music/heist.ogg", "audio/sfx/coin.ogg", "audio/sfx/alarm.ogg"],
+  "audio": [
+    "audio/music/heist.ogg",
+    "audio/sfx/coin.ogg",
+    "audio/sfx/alarm.ogg"
+  ],
   "cutscenes": [],
-  "vfx": ["vfx/coin_ping.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/coin_ping.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/guard_a_talk.pxs",
+    "triggers/sprite/guard_b_talk.pxs",
+    "triggers/sprite/sapphire_talk.pxs"
+  ],
   "theme": {
     "preset": "royal-velvet"
   },

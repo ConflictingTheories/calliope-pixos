@@ -1,4 +1,5 @@
 {
+  "id": "prism-sanctuary-puzzle",
   "title": "Prism Sanctuary",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,12 +8,30 @@
   "genre": "Spatial Puzzle",
   "description": "Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Eclipse Crystals onto glowing Azure/Emerald Geo Pads with full undo stack, reset, and prismatic beam VFX.",
   "author": "PixoSpritz",
-  "tags": ["Puzzle", "Sokoban", "Spatial", "Undo", "VFX"],
-  "initialZones": ["chamber_alpha"],
-  "maps": ["chamber_alpha"],
-  "modes": ["puzzle"],
-  "tilesets": ["garden"],
-  "sprites": ["seeker", "prism_a", "prism_b"],
+  "tags": [
+    "Puzzle",
+    "Sokoban",
+    "Spatial",
+    "Undo",
+    "VFX"
+  ],
+  "initialZones": [
+    "chamber_alpha"
+  ],
+  "maps": [
+    "chamber_alpha"
+  ],
+  "modes": [
+    "puzzle"
+  ],
+  "tilesets": [
+    "garden"
+  ],
+  "sprites": [
+    "seeker",
+    "prism_a",
+    "prism_b"
+  ],
   "models": [
     "models/flag-banner-short.obj",
     "models/column-large.obj",
@@ -26,12 +45,25 @@
     "textures/sprites/seeker.png",
     "textures/portraits/seeker.png",
     "textures/sprites/prism_a.png",
-    "textures/sprites/prism_b.png"
+    "textures/sprites/prism_b.png",
+    "models/Textures/colormap.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
-  "audio": ["audio/music/sanctuary.ogg", "audio/sfx/push.ogg", "audio/sfx/lock.ogg"],
+  "audio": [
+    "audio/music/sanctuary.ogg",
+    "audio/sfx/push.ogg",
+    "audio/sfx/lock.ogg"
+  ],
   "cutscenes": [],
-  "vfx": ["vfx/prism_resonance.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/prism_resonance.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/prism_a_talk.pxs",
+    "triggers/sprite/prism_b_talk.pxs"
+  ],
   "theme": {
     "preset": "classic-crystal"
   },

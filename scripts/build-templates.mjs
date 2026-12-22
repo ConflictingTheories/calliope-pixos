@@ -1247,6 +1247,10 @@ for (const gs of GENRE_STARTER_SPECS) {
   const geomJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'geometry.json'), 'utf8'));
   const tilesJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tiles.json'), 'utf8'));
   const texFile = `textures/${path.basename(tsJson.src)}`;
+  const modeUpdatePath = path.join(demoDir, 'modes', demo.modeName, 'update.pxs');
+  const modeUpdateText = fs.existsSync(modeUpdatePath)
+    ? fs.readFileSync(modeUpdatePath, 'utf8')
+    : demo.modeUpdate;
   const files = {
     [`tilesets/${tsName}/tileset.json`]: tsJson,
     [`tilesets/${tsName}/geometry.json`]: geomJson,
@@ -1254,7 +1258,7 @@ for (const gs of GENRE_STARTER_SPECS) {
     [texFile]: `data:image/png;base64,${fs.readFileSync(path.join(demoDir, texFile)).toString('base64')}`,
     [`modes/${demo.modeName}/mode.json`]: { name: demo.modeName, setup: 'setup.pxs', update: 'update.pxs' },
     [`modes/${demo.modeName}/setup.pxs`]: demo.modeSetup,
-    [`modes/${demo.modeName}/update.pxs`]: demo.modeUpdate,
+    [`modes/${demo.modeName}/update.pxs`]: modeUpdateText,
   };
   for (const sp of demo.sprites || []) {
     const spJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'sprites', `${sp.id}.json`), 'utf8'));
@@ -1262,9 +1266,43 @@ for (const gs of GENRE_STARTER_SPECS) {
     files[spTexRel] = `data:image/png;base64,${fs.readFileSync(path.join(demoDir, spTexRel)).toString('base64')}`;
     files[`sprites/${sp.id}.json`] = spJson;
   }
+  const embeddedModels = [];
+  const modelsDir = path.join(demoDir, 'models');
+  if (fs.existsSync(modelsDir)) {
+    const usedObjNames = new Set();
+    for (const z of demo.zones || []) {
+      const zMapRaw = JSON.parse(fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8'));
+      for (const obj of zMapRaw.objects || []) {
+        const rawSrc = obj.src || obj.model;
+        if (rawSrc) usedObjNames.add(path.basename(rawSrc));
+      }
+    }
+    const usedTextures = new Set();
+    for (const objFile of usedObjNames) {
+      const absObj = path.join(modelsDir, objFile);
+      if (!fs.existsSync(absObj)) continue;
+      files[`models/${objFile}`] = fs.readFileSync(absObj, 'utf8');
+      embeddedModels.push(`models/${objFile}`);
+      const mtlFile = objFile.replace(/\.obj$/i, '.mtl');
+      const absMtl = path.join(modelsDir, mtlFile);
+      if (fs.existsSync(absMtl)) {
+        const mtlText = fs.readFileSync(absMtl, 'utf8');
+        files[`models/${mtlFile}`] = mtlText;
+        for (const line of mtlText.split(/\r?\n/)) {
+          const m = line.match(/^\s*map_Kd\s+(.+)$/i);
+          if (m) usedTextures.add(m[1].trim().replace(/\\/g, '/'));
+        }
+      }
+    }
+    for (const texRef of usedTextures) {
+      const absTex = path.join(modelsDir, texRef);
+      if (fs.existsSync(absTex) && absTex.toLowerCase().endsWith('.png')) {
+        files[`models/${texRef}`] = `data:image/png;base64,${fs.readFileSync(absTex).toString('base64')}`;
+      }
+    }
+  }
   for (const z of demo.zones || []) {
     const zMap = JSON.parse(fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8'));
-    zMap.objects = [];
     delete zMap.audioSrc;
     delete zMap.skyboxTexture;
     files[`maps/${z.id}/map.json`] = zMap;
@@ -1275,6 +1313,7 @@ for (const gs of GENRE_STARTER_SPECS) {
     files[rp] = content;
   }
   files['manifest.json'] = {
+    id: gs.tmplId,
     title: `${demo.title} Starter`,
     version: '1.0.0',
     format: 'spritz',
@@ -1288,6 +1327,7 @@ for (const gs of GENRE_STARTER_SPECS) {
     modes: [demo.modeName],
     tilesets: [tsName],
     sprites: (demo.sprites || []).map(s => s.id),
+    ...(embeddedModels.length > 0 ? { models: embeddedModels } : {}),
     theme: { preset: demo.themePreset || 'classic-crystal' },
     saveConfig: { enabled: true, slots: 3, autosave: true },
     controls: demo.controls,

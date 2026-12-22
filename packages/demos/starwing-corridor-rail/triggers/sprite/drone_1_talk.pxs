@@ -1,0 +1,9 @@
+-- Interactive trigger for Drone 1 (Starwing Trench)
+local seen = pixos.get_flag("met_drone_1")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_drone_1", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Drone 1", "Starwing Trench: Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboard")

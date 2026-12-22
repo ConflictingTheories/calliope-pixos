@@ -1,0 +1,10 @@
+; PixoFX (.pxfx) — Dawn Horizon Flare
+FX "dawn_flare"
+CATEGORY magic
+DURATION 1.30
+SEED 908
+PALETTE #ffffff #fef08a #fb923c #f43f5e
+
+PHASE 0.00 1.00 front
+  RING  x=0 y=-4 rx=8..54 ry=4..22 col=1 glow=2 thick=2 ease=out
+  SPARK n=18 x=0 y=-8 r=10..34 arm=3..1 col=0..2 glow=1

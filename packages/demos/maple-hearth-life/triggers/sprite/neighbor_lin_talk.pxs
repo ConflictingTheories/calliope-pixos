@@ -1,0 +1,9 @@
+-- Interactive trigger for Neighbor Lin (Maple Hearth)
+local seen = pixos.get_flag("met_neighbor_lin")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_neighbor_lin", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Neighbor Lin", "Maple Hearth: Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time ")

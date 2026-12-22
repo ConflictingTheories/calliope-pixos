@@ -1,0 +1,9 @@
+-- Interactive trigger for Waystone (Horizon Drift)
+local seen = pixos.get_flag("met_waystone")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_waystone", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Waystone", "Horizon Drift: Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming acro")

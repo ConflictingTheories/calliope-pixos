@@ -1,4 +1,5 @@
 {
+  "id": "neon-breach-fps",
   "title": "Neon Breach FPS",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,13 +8,36 @@
   "genre": "First-Person Shooter",
   "description": "Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Space Shooter Redux security drones & Sentinel boss, yaw turning & strafing, hitscan blaster fire with muzzle_flash.pxfx, and reload.",
   "author": "PixoSpritz",
-  "tags": ["FPS", "First-Person", "Shooter", "Sci-Fi", "Hitscan"],
-  "initialZones": ["sector_seven"],
-  "maps": ["sector_seven"],
-  "modes": ["fps"],
-  "tilesets": ["precursor"],
-  "sprites": ["fps_agent", "sec_drone_1", "sec_drone_2", "sec_drone_3"],
-  "models": ["models/corridor_detailed.obj", "models/corridor_corner.obj", "models/blaster-a.obj"],
+  "tags": [
+    "FPS",
+    "First-Person",
+    "Shooter",
+    "Sci-Fi",
+    "Hitscan"
+  ],
+  "initialZones": [
+    "sector_seven"
+  ],
+  "maps": [
+    "sector_seven"
+  ],
+  "modes": [
+    "fps"
+  ],
+  "tilesets": [
+    "precursor"
+  ],
+  "sprites": [
+    "fps_agent",
+    "sec_drone_1",
+    "sec_drone_2",
+    "sec_drone_3"
+  ],
+  "models": [
+    "models/corridor_detailed.obj",
+    "models/corridor_corner.obj",
+    "models/blaster-a.obj"
+  ],
   "textures": [
     "textures/precursor_tiles.png",
     "textures/skybox.png",
@@ -22,7 +46,8 @@
     "textures/sprites/sec_drone_1.png",
     "textures/sprites/sec_drone_2.png",
     "textures/sprites/sec_drone_3.png",
-    "textures/portraits/sec_drone_3.png"
+    "textures/portraits/sec_drone_3.png",
+    "models/Textures/colormap.png"
   ],
   "audio": [
     "audio/music/breach_beat.ogg",
@@ -31,8 +56,14 @@
     "audio/sfx/reload.ogg"
   ],
   "cutscenes": [],
-  "vfx": ["vfx/muzzle_flash.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/muzzle_flash.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/sec_drone_1_talk.pxs",
+    "triggers/sprite/sec_drone_2_talk.pxs",
+    "triggers/sprite/sec_drone_3_talk.pxs"
+  ],
   "theme": {
     "preset": "holo-terminal"
   },

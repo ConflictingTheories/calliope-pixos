@@ -3,17 +3,51 @@
   "name": "Horizon Drift — Origin (0, 0)",
   "mode": "infinite_world",
   "tileset": "garden",
-  "bounds": [0, 0, 16, 16],
+  "bounds": [
+    0,
+    0,
+    16,
+    16
+  ],
   "voidZ": -0.6,
   "skyboxTexture": "textures/skybox.png",
   "audioSrc": "audio/music/frontier.ogg",
   "atmosphere": {
-    "sunDirection": [0.35, 0.55, 0.75],
-    "sunColor": [1, 0.95, 0.85],
+    "fogNear": 34,
+    "fogFar": 96,
+    "fogHeightFalloff": 0.2,
+    "bounceStrength": 0.16,
+    "windStrength": 0.22,
+    "windDirection": [
+      1,
+      0.35
+    ],
+    "sunDirection": [
+      0.35,
+      0.55,
+      0.75
+    ],
+    "sunColor": [
+      1,
+      0.95,
+      0.85
+    ],
     "sunIntensity": 0.58,
-    "skyAmbient": [0.32, 0.44, 0.58],
-    "groundAmbient": [0.16, 0.2, 0.14],
-    "fogColor": [0.55, 0.72, 0.86],
+    "skyAmbient": [
+      0.32,
+      0.44,
+      0.58
+    ],
+    "groundAmbient": [
+      0.16,
+      0.2,
+      0.14
+    ],
+    "fogColor": [
+      0.55,
+      0.72,
+      0.86
+    ],
     "fogDensity": 0.008,
     "shadows": {
       "enabled": true,
@@ -22,90 +56,279 @@
       "resolution": 1024
     }
   },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.52,
+      "intensity": 0.68,
+      "radius": 2.6
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.44,
+      "radius": 2.1,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.1,
+      "contrast": 1.2,
+      "saturation": 1.22
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.36,
+      "softness": 0.56
+    }
+  },
+  "decals": [
+    {
+      "id": "frontier_origin_puddle_c",
+      "pos": [
+        6.8,
+        9,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2.1,
+        1.4
+      ],
+      "color": [
+        0.95,
+        0.72,
+        0.28
+      ],
+      "opacity": 0.22,
+      "wetness": 0.96
+    },
+    {
+      "id": "frontier_origin_puddle_e",
+      "pos": [
+        10.4,
+        6.8,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        1.7,
+        1.2
+      ],
+      "color": [
+        0.42,
+        0.52,
+        0.72
+      ],
+      "opacity": 0.18,
+      "wetness": 0.92
+    }
+  ],
   "sprites": [
     {
       "id": "drifter",
       "type": "drifter",
-      "pos": [8, 10.5, 1],
+      "pos": [
+        8,
+        10.5,
+        1
+      ],
       "bindCamera": true,
       "facing": "N"
     },
     {
       "id": "waystone",
       "type": "waystone",
-      "pos": [8, 8, 1]
+      "pos": [
+        8,
+        8,
+        1
+      ],
+      "scripts": {
+        "onInteract": "sprite/waystone_talk"
+      }
     }
   ],
   "portals": [],
   "lights": [
     {
       "id": "shrine_light",
-      "pos": [8, 8, 3.2],
-      "color": [0.32, 0.88, 1],
+      "pos": [
+        8,
+        8,
+        3.2
+      ],
+      "color": [
+        0.32,
+        0.88,
+        1
+      ],
       "range": 14,
       "intensity": 1.35
+    },
+    {
+      "id": "frontier_origin_rim_light",
+      "pos": [
+        14,
+        2,
+        6.5
+      ],
+      "color": [
+        0.52,
+        0.72,
+        1
+      ],
+      "range": 16,
+      "intensity": 0.85
+    },
+    {
+      "id": "frontier_origin_warm_fill",
+      "pos": [
+        8,
+        8,
+        3.8
+      ],
+      "color": [
+        1,
+        0.76,
+        0.44
+      ],
+      "range": 12,
+      "intensity": 0.78,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.05
+      }
     }
   ],
-  "emitters": [],
+  "emitters": [
+    {
+      "id": "frontier_origin_ambient_motes",
+      "preset": "fireflies",
+      "pos": [
+        8,
+        8,
+        1.4
+      ],
+      "area": [
+        10.4,
+        10.4,
+        2.4
+      ],
+      "rate": 4.2
+    },
+    {
+      "id": "frontier_origin_edge_mist",
+      "preset": "mist",
+      "pos": [
+        3.2,
+        12.8,
+        0.4
+      ],
+      "rate": 9,
+      "size": 1.5
+    }
+  ],
   "objects": [
     {
       "id": "origin_shrine",
       "type": "altar-stone",
-      "pos": [8, 8, 1],
+      "pos": [
+        8,
+        8,
+        1
+      ],
       "scale": 1.05
     },
     {
       "id": "arch_n",
       "type": "diorama-stone-arch",
-      "pos": [8, 3.5, 1],
+      "pos": [
+        8,
+        3.5,
+        1
+      ],
       "scale": 1.15
     },
     {
       "id": "tree_nw",
       "type": "diorama-oak-tree",
-      "pos": [3.5, 3.5, 1],
+      "pos": [
+        3.5,
+        3.5,
+        1
+      ],
       "scale": 1.15
     },
     {
       "id": "tree_ne",
       "type": "diorama-oak-tree",
-      "pos": [12.5, 3.5, 1],
+      "pos": [
+        12.5,
+        3.5,
+        1
+      ],
       "scale": 1.15
     },
     {
       "id": "tree_sw",
       "type": "diorama-oak-tree",
-      "pos": [3.5, 12.5, 1],
+      "pos": [
+        3.5,
+        12.5,
+        1
+      ],
       "scale": 1.1
     },
     {
       "id": "tree_se",
       "type": "diorama-oak-tree",
-      "pos": [12.5, 12.5, 1],
+      "pos": [
+        12.5,
+        12.5,
+        1
+      ],
       "scale": 1.1
     },
     {
       "id": "crag_w",
       "type": "diorama-rock-crag",
-      "pos": [2.5, 8, 1],
+      "pos": [
+        2.5,
+        8,
+        1
+      ],
       "scale": 1
     },
     {
       "id": "crag_e",
       "type": "diorama-rock-crag",
-      "pos": [13.5, 8, 1],
+      "pos": [
+        13.5,
+        8,
+        1
+      ],
       "scale": 1
     },
     {
       "id": "bush_1",
       "type": "diorama-bush",
-      "pos": [5.5, 5.5, 1],
+      "pos": [
+        5.5,
+        5.5,
+        1
+      ],
       "scale": 1
     },
     {
       "id": "bush_2",
       "type": "diorama-bush",
-      "pos": [10.5, 10.5, 1],
+      "pos": [
+        10.5,
+        10.5,
+        1
+      ],
       "scale": 1
     }
   ]

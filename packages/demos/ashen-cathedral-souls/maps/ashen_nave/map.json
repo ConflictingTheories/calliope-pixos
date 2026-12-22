@@ -3,19 +3,57 @@
   "name": "Ashen Cathedral — Ruined Nave",
   "mode": "souls_action",
   "tileset": "emberfall",
-  "bounds": [0, 0, 16, 14],
+  "bounds": [
+    0,
+    0,
+    16,
+    14
+  ],
   "voidZ": -0.6,
   "skyboxTexture": "textures/skybox.png",
   "audioSrc": "audio/music/cathedral_boss.ogg",
   "atmosphere": {
-    "sunDirection": [-0.3, 0.35, 0.75],
-    "sunColor": [0.88, 0.42, 0.28],
+    "fogNear": 14,
+    "fogFar": 48,
+    "fogHeightFalloff": 0.2,
+    "bounceStrength": 0.11,
+    "windStrength": 0.22,
+    "windDirection": [
+      1,
+      0.35
+    ],
+    "sunDirection": [
+      -0.3,
+      0.35,
+      0.75
+    ],
+    "sunColor": [
+      0.88,
+      0.42,
+      0.28
+    ],
     "sunIntensity": 0.2,
-    "skyAmbient": [0.1, 0.08, 0.14],
-    "groundAmbient": [0.05, 0.04, 0.06],
-    "fogColor": [0.07, 0.05, 0.09],
+    "skyAmbient": [
+      0.1,
+      0.08,
+      0.14
+    ],
+    "groundAmbient": [
+      0.05,
+      0.04,
+      0.06
+    ],
+    "fogColor": [
+      0.07,
+      0.05,
+      0.09
+    ],
     "fogDensity": 0.02,
-    "rimLightColor": [1, 0.52, 0.22],
+    "rimLightColor": [
+      1,
+      0.52,
+      0.22
+    ],
     "rimLightStrength": 0.56,
     "wetness": 0.4,
     "shadows": {
@@ -25,46 +63,165 @@
       "resolution": 1024
     }
   },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.45,
+      "intensity": 0.78,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.56,
+      "radius": 2.4,
+      "bias": 0.08,
+      "maxDistance": 5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.02,
+      "contrast": 1.3,
+      "saturation": 1.12
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.58,
+      "softness": 0.46
+    }
+  },
+  "decals": [
+    {
+      "id": "ashen_nave_puddle_c",
+      "pos": [
+        6.8,
+        8,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2.1,
+        1.4
+      ],
+      "color": [
+        0.65,
+        0.22,
+        0.2
+      ],
+      "opacity": 0.3,
+      "wetness": 0.96
+    },
+    {
+      "id": "ashen_nave_puddle_e",
+      "pos": [
+        10.4,
+        5.8,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        1.7,
+        1.2
+      ],
+      "color": [
+        0.42,
+        0.52,
+        0.72
+      ],
+      "opacity": 0.26,
+      "wetness": 0.92
+    }
+  ],
   "sprites": [
     {
       "id": "ashen_knight",
       "type": "ashen_knight",
-      "pos": [7.5, 11, 0],
+      "pos": [
+        7.5,
+        11,
+        0
+      ],
       "bindCamera": true,
       "facing": "N"
     },
     {
       "id": "bonfire",
       "type": "bonfire",
-      "pos": [3.2, 10.5, 0]
+      "pos": [
+        3.2,
+        10.5,
+        0
+      ],
+      "scripts": {
+        "onInteract": "sprite/bonfire_talk"
+      }
     },
     {
       "id": "hollow_prelate",
       "type": "hollow_prelate",
-      "pos": [7.5, 4.5, 0],
-      "facing": "S"
+      "pos": [
+        7.5,
+        4.5,
+        0
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/hollow_prelate_talk"
+      }
     }
   ],
   "portals": [],
   "lights": [
     {
       "id": "bonfire_glow",
-      "pos": [3.2, 10.5, 2],
-      "color": [1, 0.56, 0.18],
+      "pos": [
+        3.2,
+        10.5,
+        2
+      ],
+      "color": [
+        1,
+        0.56,
+        0.18
+      ],
       "range": 10,
-      "intensity": 1.6
+      "intensity": 1.6,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.07
+      }
     },
     {
       "id": "altar_cinder",
-      "pos": [7.5, 2.2, 3.8],
-      "color": [1, 0.34, 0.24],
+      "pos": [
+        7.5,
+        2.2,
+        3.8
+      ],
+      "color": [
+        1,
+        0.34,
+        0.24
+      ],
       "range": 13,
-      "intensity": 1.35
+      "intensity": 1.35,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.07
+      }
     },
     {
       "id": "nave_rim",
-      "pos": [12.5, 6, 4],
-      "color": [0.55, 0.45, 0.85],
+      "pos": [
+        12.5,
+        6,
+        4
+      ],
+      "color": [
+        0.55,
+        0.45,
+        0.85
+      ],
       "range": 12,
       "intensity": 0.7
     }
@@ -72,70 +229,125 @@
   "emitters": [
     {
       "id": "bonfire_embers",
-      "pos": [3.2, 10.5, 1],
+      "pos": [
+        3.2,
+        10.5,
+        1
+      ],
       "preset": "embers",
       "rate": 18
+    },
+    {
+      "id": "ashen_nave_edge_mist",
+      "preset": "mist",
+      "pos": [
+        3.2,
+        11.200000000000001,
+        0.4
+      ],
+      "rate": 9,
+      "size": 1.5
     }
   ],
   "objects": [
     {
       "id": "nave_altar",
       "type": "altar-stone",
-      "pos": [7.5, 1.4, 1],
+      "pos": [
+        7.5,
+        1.4,
+        1
+      ],
       "scale": 1.3
     },
     {
       "id": "nave_arch",
       "type": "diorama-stone-arch",
-      "pos": [7.5, 3.2, 0.5],
+      "pos": [
+        7.5,
+        3.2,
+        0.5
+      ],
       "scale": 1.3
     },
     {
       "id": "col_1",
       "type": "column-large",
-      "pos": [3.5, 4.5, 0],
+      "pos": [
+        3.5,
+        4.5,
+        0
+      ],
       "scale": 1.2
     },
     {
       "id": "col_2",
       "type": "column-large",
-      "pos": [11.5, 4.5, 0],
+      "pos": [
+        11.5,
+        4.5,
+        0
+      ],
       "scale": 1.2
     },
     {
       "id": "col_3",
       "type": "column-large",
-      "pos": [3.5, 8, 0],
+      "pos": [
+        3.5,
+        8,
+        0
+      ],
       "scale": 1.2
     },
     {
       "id": "col_4",
       "type": "column-large",
-      "pos": [11.5, 8, 0],
+      "pos": [
+        11.5,
+        8,
+        0
+      ],
       "scale": 1.2
     },
     {
       "id": "crypt_w",
       "type": "crypt-a",
-      "pos": [2, 2.2, 1],
+      "pos": [
+        2,
+        2.2,
+        1
+      ],
       "scale": 1
     },
     {
       "id": "crypt_e",
       "type": "crypt-a",
-      "pos": [13, 2.2, 1],
+      "pos": [
+        13,
+        2.2,
+        1
+      ],
       "scale": 1
     },
     {
       "id": "coffin_se",
       "type": "coffin-old",
-      "pos": [12.2, 10.5, 0],
+      "pos": [
+        12.2,
+        10.5,
+        0
+      ],
       "scale": 1.1
     },
     {
       "id": "crag_sw",
       "type": "diorama-rock-crag",
-      "pos": [2, 11.8, 0],
+      "pos": [
+        2,
+        11.8,
+        0
+      ],
       "scale": 1
     }
   ]

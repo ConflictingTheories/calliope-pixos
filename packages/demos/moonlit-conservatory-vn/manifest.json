@@ -1,32 +1,63 @@
 {
+  "id": "moonlit-conservatory-vn",
   "title": "Moonlit Conservatory",
   "version": "1.0.0",
   "format": "spritz",
   "kind": "visual-novel",
   "formatVersion": "1.2.0",
   "genre": "Visual Novel",
-  "description": "Flagship branching 2.5HD visual novel set inside a moonlit botanical glasshouse & starlight terrace. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 choices, koi pond diorama staging, trust/mystery meters, and custom starlight_petals.pxfx.",
+  "description": "Flagship two-scene branching 2.5HD visual novel across a moonlit botanical glasshouse atrium and starlight observatory balcony. Features 8-dir painterly characters, 160x160 illustrated portraits, multi-act SpritzCut 2.0 branching choices, persistent trust/mystery flags, full stage camera controls, and custom starlight_petals.pxfx.",
   "author": "PixoSpritz",
-  "tags": ["Visual Novel", "Branching Narrative", "SpritzCut", "Portraits", "2.5HD"],
-  "initialZones": ["conservatory_hall"],
-  "maps": ["conservatory_hall"],
-  "modes": ["visual_novel"],
-  "tilesets": ["garden"],
-  "sprites": ["celeste", "rowan", "archivist", "familiar_cat"],
+  "tags": [
+    "Visual Novel",
+    "Branching Narrative",
+    "SpritzCut",
+    "Portraits",
+    "2.5HD",
+    "Multi-Scene"
+  ],
+  "initialZones": [
+    "conservatory_hall"
+  ],
+  "maps": [
+    "conservatory_hall",
+    "starlight_balcony",
+    "archive_chamber"
+  ],
+  "modes": [
+    "visual_novel"
+  ],
+  "tilesets": [
+    "garden"
+  ],
+  "sprites": [
+    "celeste",
+    "rowan",
+    "archivist",
+    "familiar_cat"
+  ],
   "models": [
     "models/fountain-round-detail.obj",
     "models/bookcaseOpen.obj",
+    "models/bookcaseClosed.obj",
     "models/chairCushion.obj",
     "models/desk.obj",
+    "models/lampRoundTable.obj",
     "models/lantern.obj",
+    "models/column-large.obj",
     "models/diorama-stone-arch.obj",
     "models/diorama-bench.obj",
+    "models/diorama-parapet.obj",
     "models/diorama-bush.obj",
-    "models/diorama-oak-tree.obj"
+    "models/diorama-oak-tree.obj",
+    "models/diorama-streetlamp.obj"
   ],
   "textures": [
     "textures/garden_tiles.png",
     "textures/skybox.png",
+    "textures/backdrops/bg_glasshouse_night.png",
+    "textures/backdrops/bg_archive_candle.png",
+    "textures/backdrops/bg_eclipse_dawn.png",
     "textures/sprites/celeste.png",
     "textures/portraits/celeste.png",
     "textures/sprites/rowan.png",
@@ -34,16 +65,32 @@
     "textures/sprites/archivist.png",
     "textures/portraits/archivist.png",
     "textures/sprites/familiar_cat.png",
-    "textures/portraits/familiar_cat.png"
+    "textures/portraits/familiar_cat.png",
+    "models/Textures/colormap.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
-  "audio": ["audio/music/conservatory.ogg", "audio/sfx/choice.ogg", "audio/sfx/page.ogg"],
+  "audio": [
+    "audio/music/conservatory.ogg",
+    "audio/sfx/choice.ogg",
+    "audio/sfx/page.ogg",
+    "audio/sfx/chime.ogg"
+  ],
   "cutscenes": [
     "cutscenes/act1_arrival.pxc",
     "cutscenes/act2_confession.pxc",
     "cutscenes/act3_starlight_ending.pxc"
   ],
-  "vfx": ["vfx/starlight_petals.pxfx"],
-  "triggers": ["triggers/talk_rowan.pxs", "triggers/talk_archivist.pxs"],
+  "vfx": [
+    "vfx/starlight_petals.pxfx",
+    "vfx/eclipse_chime.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/talk_rowan.pxs",
+    "triggers/sprite/talk_archivist.pxs",
+    "triggers/sprite/pet_cat.pxs"
+  ],
   "theme": {
     "preset": "illuminated-parchment"
   },
@@ -53,9 +100,11 @@
     "autosave": true
   },
   "controls": {
-    "advance": "Space / Enter",
+    "advance": "Space / Enter (Replay / Advance)",
     "chapters": "1 / 2 / 3 (Jump Act)",
-    "camera": "C (Toggle Stage Angle)",
+    "scene": "B (Toggle Atrium / Balcony)",
+    "camera": "C (Shot) · Q/E (Orbit) · Z/X (Zoom)",
+    "walk": "WASD / Arrows (Explore Stage)",
     "menu": "Esc"
   },
   "menus": {
@@ -98,7 +147,12 @@
     {
       "id": "vn_starlight",
       "title": "Starlight Vow",
-      "description": "Reach the Starlight Finale of Moonlit Conservatory."
+      "description": "Open the dome in the Starlight Vow ending."
+    },
+    {
+      "id": "vn_eclipse",
+      "title": "Sealed Eclipse",
+      "description": "Preserve the secret in the Sealed Eclipse ending."
     }
   ]
 }

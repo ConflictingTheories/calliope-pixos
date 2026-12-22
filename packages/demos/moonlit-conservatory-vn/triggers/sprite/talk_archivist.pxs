@@ -1,0 +1,3 @@
+VN.mystery = math.min(100, (VN.mystery or 20) + 25)
+pixos.set_flag('vn_mystery', VN.mystery)
+pixos.play_cutscene('cutscenes/act3_starlight_ending.pxc')

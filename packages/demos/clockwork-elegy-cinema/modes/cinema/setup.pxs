@@ -1,25 +1,90 @@
--- Clockwork Elegy — 2.5HD Animated Film Transport
-Cinema = Cinema or { act = 1, lens = 0 }
+-- Clockwork Elegy — 90-Second FF VI Homage Opening Cinematic + Director Mode
+Cinema = Cinema or {
+  act = 0,
+  lens = 0,
+  mood = 0,
+  setIdx = 0,
+  dof = true,
+  slowMo = false,
+  pendingIntro = false,
+  hudShown = false,
+}
+
+local LENS_NAMES = { 'Wide 35mm', 'Automaton OTS', 'Watchmaker CU', 'High Crane', 'Low Heroic' }
+local MOOD_NAMES = { 'Rainy Noir', 'Golden Hour', 'Eclipse Dusk' }
+
+function cinema_apply_lens(dur)
+  local d = dur or 650
+  if Cinema.lens == 0 then
+    pixos.camera_set_angle(18, 22, 10.6, d); pixos.camera_focus(8.0, 5.5, 1.0)
+  elseif Cinema.lens == 1 then
+    pixos.camera_set_angle(-24, 30, 8.8, d); pixos.camera_focus(4.5, 5.5, 1.1)
+  elseif Cinema.lens == 2 then
+    pixos.camera_set_angle(24, 30, 8.8, d); pixos.camera_focus(11.5, 5.5, 1.1)
+  elseif Cinema.lens == 3 then
+    pixos.camera_set_angle(0, 48, 16.5, d); pixos.camera_focus(8.0, 5.5, 1.0)
+  else
+    pixos.camera_set_angle(12, 28, 9.4, d); pixos.camera_focus(8.0, 4.8, 1.4)
+  end
+end
+
+function cinema_apply_mood()
+  if Cinema.mood == 0 then
+    pixos.set_atmosphere({ sunColor = { 0.92, 0.56, 0.34 }, sunIntensity = 0.22, fogColor = { 0.08, 0.09, 0.16 }, fogDensity = 0.015 })
+    pixos.set_bloom({ intensity = 0.62, threshold = 0.62 })
+  elseif Cinema.mood == 1 then
+    pixos.set_atmosphere({ sunColor = { 1.0, 0.78, 0.42 }, sunIntensity = 0.58, fogColor = { 0.42, 0.28, 0.22 }, fogDensity = 0.008 })
+    pixos.set_bloom({ intensity = 0.72, threshold = 0.56 })
+  else
+    pixos.set_atmosphere({ sunColor = { 0.68, 0.52, 1.0 }, sunIntensity = 0.26, fogColor = { 0.08, 0.06, 0.18 }, fogDensity = 0.018 })
+    pixos.set_bloom({ intensity = 0.85, threshold = 0.48 })
+  end
+end
+
+function cinema_apply_dof()
+  if Cinema.dof then
+    pixos.set_focal_shift({ focusY = 0.5, focusRange = 0.28, blurAmount = 1.6, bokehBoost = 1.1 })
+  else
+    pixos.set_focal_shift(false)
+  end
+end
+
+function cinema_hide_hud()
+  if pixos.ui and pixos.ui.remove then
+    pcall(function() pixos.ui.remove('cinema_bar') end)
+  elseif pixos.ui and pixos.ui.panel then
+    pixos.ui.panel('cinema_bar', { title = '', lines = {} })
+  end
+  Cinema.hudShown = false
+end
 
 function cinema_hud()
+  local lensLabel = LENS_NAMES[(Cinema.lens % 5) + 1]
+  local moodLabel = MOOD_NAMES[(Cinema.mood % 3) + 1]
+  local setLabel = Cinema.setIdx == 0 and 'Rain Viaduct' or 'Pendulum Sanctum'
+  local actLabel = Cinema.act == 0 and 'OPENING' or ('ACT ' .. tostring(Cinema.act))
   pixos.ui.panel('cinema_bar', {
-    title = 'CLOCKWORK ELEGY · 2.5HD SHORT FILM',
+    title = 'CLOCKWORK ELEGY · ' .. actLabel .. ' · ' .. setLabel .. ' · ' .. lensLabel,
     lines = {
-      'Reel Act ' .. tostring(Cinema.act) .. ' of 3  |  [1/2/3] Select Act',
-      '[Space] Replay Reel  |  [C] Camera Lens  |  Export in SpritzCut'
+      '[WASD] Pan  [Q/E] Orbit  [R/F] Tilt  [Z/X] Zoom  [C] Lens  [H] Reset',
+      '[0] 90s Film  [1/2/3] Act  [B] Set  [G] ' .. moodLabel .. '  [V] DOF:' .. (Cinema.dof and 'ON' or 'OFF') .. '  [T] ' .. (Cinema.slowMo and '0.35x' or '1.0x')
     }
   })
+  Cinema.hudShown = true
 end
 
 pixos.register_mode('cinema', {
   picker = false,
   setup = function()
-    pixos.camera_set_angle(18, 21, 10.5, 0)
-    pixos.set_bloom({ intensity = 0.55, threshold = 0.68 })
-    pixos.set_focal_shift(0.5, 0.28, 1.6)
+    cinema_apply_lens(0)
+    cinema_apply_mood()
+    cinema_apply_dof()
     pixos.play_bgm('audio/music/elegy_score.ogg', { volume = 0.72 })
-    cinema_hud()
-    pixos.play_cutscene('cutscenes/act1_overture.pxc')
+    if not pixos.get_flag('cinema_intro_seen') then
+      Cinema.pendingIntro = true
+    else
+      cinema_hud()
+    end
     return {}
   end,
   teardown = function() end,

@@ -1,0 +1,9 @@
+-- Interactive trigger for Sec Drone 3 (Neon Breach FPS)
+local seen = pixos.get_flag("met_sec_drone_3")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_sec_drone_3", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Sec Drone 3", "Neon Breach FPS: Flagship eye-level First-Person Shooter inside a neon Precursor cyber-corridor facility with Space Kit arches, Kenney Sp")

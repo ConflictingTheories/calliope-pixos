@@ -1,17 +1,149 @@
+local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
+
+local _PIXOS_AMBIENT = {
+  { id = 'watchmaker', homeX = nil, homeY = nil, tx = nil, ty = nil, wait = 600, radius = 1.2, speed = 0.018, pauseMin = 1800, pauseMax = 3400, lookAtId = 'automaton', moodVfx = nil, moodCool = 4500 }
+}
+local function _pixos_face_toward(id, fx, fy, tx, ty)
+  local dx, dy = tx - fx, ty - fy
+  if math.abs(dx) < 0.05 and math.abs(dy) < 0.05 then return end
+  local ax, ay = math.abs(dx), math.abs(dy)
+  local ns = ay > ax * 0.4142 and (dy > 0 and 'S' or 'N') or ''
+  local ew = ax > ay * 0.4142 and (dx > 0 and 'E' or 'W') or ''
+  if (ns ~= '' or ew ~= '') and pixos.set_sprite_facing then
+    pixos.set_sprite_facing(id, ns .. ew)
+  end
+end
+local function _pixos_tick_npcs()
+  if _pixos_locked() then return end
+  if pixos.is_cutscene_playing and pixos.is_cutscene_playing() then return end
+  for _, n in ipairs(_PIXOS_AMBIENT) do
+    local p = pixos.get_sprite_pos and pixos.get_sprite_pos(n.id)
+    if p then
+      local cx, cy = p[1], p[2]
+      if not n.homeX then n.homeX, n.homeY = cx, cy end
+      if n.moodCool > 0 then n.moodCool = math.max(0, n.moodCool - 16.67) end
+      local nearPlayer = false
+      if n.lookAtId then
+        local lp = pixos.get_sprite_pos and pixos.get_sprite_pos(n.lookAtId)
+        if lp then
+          local d = math.sqrt((lp[1] - cx) ^ 2 + (lp[2] - cy) ^ 2)
+          if d < 2.35 then
+            nearPlayer = true
+            _pixos_face_toward(n.id, cx, cy, lp[1], lp[2])
+            if n.moodVfx and n.moodCool <= 0 then
+              n.moodCool = 6500
+              if pixos.play_pixel_vfx then pixos.play_pixel_vfx(n.moodVfx, { targetId = n.id, count = 8 }) end
+            end
+          end
+        end
+      end
+      if not nearPlayer then
+        if n.wait > 0 then
+          n.wait = math.max(0, n.wait - 16.67)
+          if n.wait == 0 then
+            local ang = math.random() * 6.28318
+            local rad = (0.35 + math.random() * 0.65) * n.radius
+            local candX = n.homeX + math.cos(ang) * rad
+            local candY = n.homeY + math.sin(ang) * rad
+            if not pixos.can_walk or pixos.can_walk(candX, candY, n.id) then
+              n.tx, n.ty = candX, candY
+            else
+              n.wait = 700
+            end
+          end
+        elseif n.tx and n.ty then
+          local dx, dy = n.tx - cx, n.ty - cy
+          local dist = math.sqrt(dx * dx + dy * dy)
+          if dist < 0.14 then
+            n.tx, n.ty = nil, nil
+            n.wait = n.pauseMin + math.random() * (n.pauseMax - n.pauseMin)
+            if pixos.play_sprite_anim then pixos.play_sprite_anim(n.id, 'idle') end
+          else
+            local sx = (dx / dist) * n.speed
+            local sy = (dy / dist) * n.speed
+            if not pixos.can_walk or pixos.can_walk(cx + sx, cy + sy, n.id) then
+              pixos.move_sprite(n.id, sx, sy)
+            else
+              n.tx, n.ty = nil, nil
+              n.wait = 600
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 return function(time, params)
-  if pixos.input_pressed('1') then
-    Cinema.act = 1; cinema_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc')
+  _pixos_tick_npcs()
+  if _pixos_locked() then return end
+
+  -- Roll the 90-second opening cinematic once Start Menu is dismissed
+  if Cinema.pendingIntro then
+    Cinema.pendingIntro = false
+    pixos.set_flag('cinema_intro_seen', true)
+    Cinema.act = 0
+    cinema_hide_hud()
+    pixos.play_cutscene('cutscenes/opening_cinematic.pxc')
+    return
+  end
+
+  -- Keep full viewport uncluttered while film reel is playing
+  local playing = pixos.is_cutscene_playing and pixos.is_cutscene_playing()
+  if playing then
+    if Cinema.hudShown then cinema_hide_hud() end
+    return
+  end
+
+  -- Show director bar once the prologue opens for interactive camera control
+  if not Cinema.hudShown then
+    cinema_hud()
+  end
+
+  -- Full real-time Director Camera Controls
+  local panSpeed = 0.14
+  if pixos.input_down('right') or pixos.input_down('d') then pixos.camera_pan(panSpeed, 0) end
+  if pixos.input_down('left') or pixos.input_down('a') then pixos.camera_pan(-panSpeed, 0) end
+  if pixos.input_down('down') or pixos.input_down('s') then pixos.camera_pan(0, panSpeed) end
+  if pixos.input_down('up') or pixos.input_down('w') then pixos.camera_pan(0, -panSpeed) end
+  if pixos.input_down('q') then pixos.camera_orbit(-1.8, 0) end
+  if pixos.input_down('e') then pixos.camera_orbit(1.8, 0) end
+  if pixos.input_down('r') then pixos.camera_orbit(0, 1.1) end
+  if pixos.input_down('f') then pixos.camera_orbit(0, -1.1) end
+  if pixos.input_down('z') then pixos.camera_zoom(-0.24) end
+  if pixos.input_down('x') then pixos.camera_zoom(0.24) end
+
+  if pixos.input_pressed('0') then
+    Cinema.act = 0; cinema_hide_hud(); pixos.play_cutscene('cutscenes/opening_cinematic.pxc')
+  elseif pixos.input_pressed('1') then
+    Cinema.act = 1; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act1_overture.pxc')
   elseif pixos.input_pressed('2') then
-    Cinema.act = 2; cinema_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc')
+    Cinema.act = 2; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act2_ascension.pxc')
   elseif pixos.input_pressed('3') then
-    Cinema.act = 3; cinema_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc')
+    Cinema.act = 3; cinema_hide_hud(); pixos.play_cutscene('cutscenes/act3_finale.pxc')
+  elseif pixos.input_pressed('b') then
+    Cinema.setIdx = (Cinema.setIdx + 1) % 2
+    local z = Cinema.setIdx == 0 and 'clocktower_viaduct' or 'clockwork_sanctum'
+    pixos.open_zone(z)
+    pixos.play_sfx('audio/sfx/chime_bell.ogg')
+    pixos.show_banner(Cinema.setIdx == 0 and 'SET I: RAIN VIADUCT' or 'SET II: PENDULUM SANCTUM', '#f59e0b', 1300)
+    cinema_hud()
   elseif pixos.input_pressed('c') then
-    Cinema.lens = (Cinema.lens + 1) % 3
-    if Cinema.lens == 0 then pixos.camera_set_angle(18, 21, 10.5, 650)
-    elseif Cinema.lens == 1 then pixos.camera_set_angle(-32, 16, 7.8, 650)
-    else pixos.camera_set_angle(0, 44, 15.5, 650) end
+    Cinema.lens = (Cinema.lens + 1) % 5; cinema_apply_lens(650); cinema_hud()
+  elseif pixos.input_pressed('h') then
+    Cinema.lens = 0; pixos.camera_reset(450); cinema_apply_lens(450); cinema_hud()
+  elseif pixos.input_pressed('v') then
+    Cinema.dof = not Cinema.dof; cinema_apply_dof(); cinema_hud()
+  elseif pixos.input_pressed('g') then
+    Cinema.mood = (Cinema.mood + 1) % 3; cinema_apply_mood(); cinema_hud()
+  elseif pixos.input_pressed('t') then
+    Cinema.slowMo = not Cinema.slowMo
+    pixos.set_time_scale(Cinema.slowMo and 0.35 or 1.0, 0)
+    cinema_hud()
   elseif pixos.input_pressed('space') then
-    local f = Cinema.act == 1 and 'cutscenes/act1_overture.pxc' or (Cinema.act == 2 and 'cutscenes/act2_ascension.pxc' or 'cutscenes/act3_finale.pxc')
-    pixos.play_cutscene(f)
+    local f = Cinema.act == 0 and 'cutscenes/opening_cinematic.pxc'
+      or (Cinema.act == 1 and 'cutscenes/act1_overture.pxc'
+      or (Cinema.act == 2 and 'cutscenes/act2_ascension.pxc' or 'cutscenes/act3_finale.pxc'))
+    cinema_hide_hud(); pixos.play_cutscene(f)
   end
 end

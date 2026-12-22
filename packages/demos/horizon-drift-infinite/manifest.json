@@ -1,4 +1,5 @@
 {
+  "id": "horizon-drift-infinite",
   "title": "Horizon Drift",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,12 +8,29 @@
   "genre": "Infinite World",
   "description": "Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming across seeded biomes (Emerald Meadow, Amber Canyon, Crystal Tundra, Ember Wastes) with dynamic atmosphere shifts and Waystone Shrines.",
   "author": "PixoSpritz",
-  "tags": ["Infinite World", "Procedural", "Biomes", "Exploration", "Endless"],
-  "initialZones": ["frontier_origin"],
-  "maps": ["frontier_origin"],
-  "modes": ["infinite_world"],
-  "tilesets": ["garden"],
-  "sprites": ["drifter", "waystone"],
+  "tags": [
+    "Infinite World",
+    "Procedural",
+    "Biomes",
+    "Exploration",
+    "Endless"
+  ],
+  "initialZones": [
+    "frontier_origin"
+  ],
+  "maps": [
+    "frontier_origin"
+  ],
+  "modes": [
+    "infinite_world"
+  ],
+  "tilesets": [
+    "garden"
+  ],
+  "sprites": [
+    "drifter",
+    "waystone"
+  ],
   "models": [
     "models/bridge_stone.obj",
     "models/altar-stone.obj",
@@ -26,12 +44,23 @@
     "textures/skybox.png",
     "textures/sprites/drifter.png",
     "textures/portraits/drifter.png",
-    "textures/sprites/waystone.png"
+    "textures/sprites/waystone.png",
+    "models/Textures/colormap.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
-  "audio": ["audio/music/frontier.ogg", "audio/sfx/waystone.ogg"],
+  "audio": [
+    "audio/music/frontier.ogg",
+    "audio/sfx/waystone.ogg"
+  ],
   "cutscenes": [],
-  "vfx": ["vfx/waystone_beacon.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/waystone_beacon.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/waystone_talk.pxs"
+  ],
   "theme": {
     "preset": "classic-crystal"
   },

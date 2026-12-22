@@ -1,4 +1,6 @@
+local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
 return function(time, params)
+  if _pixos_locked() then return end
   if Horror.escaped then return end
   local pos = pixos.get_sprite_pos('survivor')
   if not pos then return end

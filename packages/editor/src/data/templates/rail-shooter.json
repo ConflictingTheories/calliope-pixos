@@ -7,34 +7,103 @@
   "difficulty": "intermediate",
   "category": "intermediate",
   "tierOrder": 20,
-  "tags": ["Rail Shooter", "Arcade", "Sci-Fi", "Action", "VFX"],
-  "teaches": ["Chase-Cam Trench Framing", "Wave Interception & Combos", "Barrel Roll Shield"],
-  "learningGoals": ["Chase-Cam Trench Framing", "Wave Interception & Combos", "Barrel Roll Shield"],
+  "tags": [
+    "Rail Shooter",
+    "Arcade",
+    "Sci-Fi",
+    "Action",
+    "VFX"
+  ],
+  "teaches": [
+    "Chase-Cam Trench Framing",
+    "Wave Interception & Combos",
+    "Barrel Roll Shield"
+  ],
+  "learningGoals": [
+    "Chase-Cam Trench Framing",
+    "Wave Interception & Combos",
+    "Barrel Roll Shield"
+  ],
   "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains.",
   "files": {
     "tilesets/precursor/tileset.json": {
       "name": "precursor",
       "src": "precursor_tiles.png",
-      "sheetSize": [512, 512],
+      "sheetSize": [
+        512,
+        512
+      ],
       "tileSize": 32,
-      "bgColor": [18, 22, 40],
+      "bgColor": [
+        18,
+        22,
+        40
+      ],
       "textures": {
-        "GRASS": [0, 0],
-        "FLOWER": [1, 0],
-        "COBBLE": [2, 0],
-        "PRECURSOR": [3, 0],
-        "MOSS_WALL": [4, 0],
-        "CLIFF": [5, 0],
-        "BRIDGE": [6, 0],
-        "WATER": [7, 0],
-        "ECO_BLUE": [8, 0],
-        "ECO_GOLD": [9, 0],
-        "GEO_RED": [10, 0],
-        "GEO_BLUE": [11, 0],
-        "MARBLE": [12, 0],
-        "LAVA": [13, 0],
-        "RUNE_PAD": [14, 0],
-        "GOLD_TRIM": [15, 0]
+        "GRASS": [
+          0,
+          0
+        ],
+        "FLOWER": [
+          1,
+          0
+        ],
+        "COBBLE": [
+          2,
+          0
+        ],
+        "PRECURSOR": [
+          3,
+          0
+        ],
+        "MOSS_WALL": [
+          4,
+          0
+        ],
+        "CLIFF": [
+          5,
+          0
+        ],
+        "BRIDGE": [
+          6,
+          0
+        ],
+        "WATER": [
+          7,
+          0
+        ],
+        "ECO_BLUE": [
+          8,
+          0
+        ],
+        "ECO_GOLD": [
+          9,
+          0
+        ],
+        "GEO_RED": [
+          10,
+          0
+        ],
+        "GEO_BLUE": [
+          11,
+          0
+        ],
+        "MARBLE": [
+          12,
+          0
+        ],
+        "LAVA": [
+          13,
+          0
+        ],
+        "RUNE_PAD": [
+          14,
+          0
+        ],
+        "GOLD_TRIM": [
+          15,
+          0
+        ]
       }
     },
     "tilesets/precursor/geometry.json": {
@@ -42,26 +111,68 @@
         "type": 15,
         "vertices": [
           [
-            [0, 1, 0],
-            [1, 1, 0],
-            [1, 0, 0]
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
           ],
           [
-            [0, 1, 0],
-            [1, 0, 0],
-            [0, 0, 0]
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
           ]
         ],
         "surfaces": [
           [
-            [0, 1],
-            [1, 1],
-            [1, 0]
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
           ],
           [
-            [0, 1],
-            [1, 0],
-            [0, 0]
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
           ]
         ]
       },
@@ -69,26 +180,68 @@
         "type": 0,
         "vertices": [
           [
-            [0, 1, 0],
-            [1, 1, 0],
-            [1, 0, 0]
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ]
           ],
           [
-            [0, 1, 0],
-            [1, 0, 0],
-            [0, 0, 0]
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
           ]
         ],
         "surfaces": [
           [
-            [0, 1],
-            [1, 1],
-            [1, 0]
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
           ],
           [
-            [0, 1],
-            [1, 0],
-            [0, 0]
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
           ]
         ]
       },
@@ -96,26 +249,68 @@
         "type": 0,
         "vertices": [
           [
-            [0, 0, 0],
-            [1, 0, 0],
-            [1, 0, 1]
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1
+            ]
           ],
           [
-            [0, 0, 0],
-            [1, 0, 1],
-            [0, 0, 1]
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              1
+            ]
           ]
         ],
         "surfaces": [
           [
-            [0, 0],
-            [1, 0],
-            [1, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
           ],
           [
-            [0, 0],
-            [1, 1],
-            [0, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
           ]
         ]
       },
@@ -123,26 +318,68 @@
         "type": 0,
         "vertices": [
           [
-            [0, 1, 0],
-            [1, 1, 0],
-            [1, 1, 1]
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
           ],
           [
-            [0, 1, 0],
-            [1, 1, 1],
-            [0, 1, 1]
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              1
+            ]
           ]
         ],
         "surfaces": [
           [
-            [0, 0],
-            [1, 0],
-            [1, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
           ],
           [
-            [0, 0],
-            [1, 1],
-            [0, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
           ]
         ]
       },
@@ -150,26 +387,68 @@
         "type": 0,
         "vertices": [
           [
-            [0, 0, 0],
-            [0, 1, 0],
-            [0, 1, 1]
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ]
           ],
           [
-            [0, 0, 0],
-            [0, 1, 1],
-            [0, 0, 1]
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              1
+            ]
           ]
         ],
         "surfaces": [
           [
-            [0, 0],
-            [1, 0],
-            [1, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
           ],
           [
-            [0, 0],
-            [1, 1],
-            [0, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
           ]
         ]
       },
@@ -177,44 +456,138 @@
         "type": 0,
         "vertices": [
           [
-            [1, 0, 0],
-            [1, 1, 0],
-            [1, 1, 1]
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
           ],
           [
-            [1, 0, 0],
-            [1, 1, 1],
-            [1, 0, 1]
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ]
           ]
         ],
         "surfaces": [
           [
-            [0, 0],
-            [1, 0],
-            [1, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
           ],
           [
-            [0, 0],
-            [1, 1],
-            [0, 1]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
           ]
         ]
       }
     },
     "tilesets/precursor/tiles.json": {
-      "GRASS": ["FLAT", "GRASS", 0],
-      "FLOWER": ["FLAT", "FLOWER", 0],
-      "COBBLE": ["FLAT", "COBBLE", 0],
-      "PRECURSOR": ["FLAT", "PRECURSOR", 0],
-      "BRIDGE": ["FLAT", "BRIDGE", 0],
-      "WATER": ["FLAT_BLOCKED", "WATER", -0.3],
-      "ECO_BLUE": ["FLAT", "ECO_BLUE", 0],
-      "ECO_GOLD": ["FLAT", "ECO_GOLD", 0],
-      "GEO_RED": ["FLAT", "GEO_RED", 0],
-      "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
-      "MARBLE": ["FLAT", "MARBLE", 0],
-      "LAVA": ["FLAT_BLOCKED", "LAVA", -0.3],
-      "RUNE_PAD": ["FLAT", "RUNE_PAD", 0],
+      "GRASS": [
+        "FLAT",
+        "GRASS",
+        0
+      ],
+      "FLOWER": [
+        "FLAT",
+        "FLOWER",
+        0
+      ],
+      "COBBLE": [
+        "FLAT",
+        "COBBLE",
+        0
+      ],
+      "PRECURSOR": [
+        "FLAT",
+        "PRECURSOR",
+        0
+      ],
+      "BRIDGE": [
+        "FLAT",
+        "BRIDGE",
+        0
+      ],
+      "WATER": [
+        "FLAT_BLOCKED",
+        "WATER",
+        -0.3
+      ],
+      "ECO_BLUE": [
+        "FLAT",
+        "ECO_BLUE",
+        0
+      ],
+      "ECO_GOLD": [
+        "FLAT",
+        "ECO_GOLD",
+        0
+      ],
+      "GEO_RED": [
+        "FLAT",
+        "GEO_RED",
+        0
+      ],
+      "GEO_BLUE": [
+        "FLAT",
+        "GEO_BLUE",
+        0
+      ],
+      "MARBLE": [
+        "FLAT",
+        "MARBLE",
+        0
+      ],
+      "LAVA": [
+        "FLAT_BLOCKED",
+        "LAVA",
+        -0.3
+      ],
+      "RUNE_PAD": [
+        "FLAT",
+        "RUNE_PAD",
+        0
+      ],
       "WALL": [
         "WALL_T",
         "MOSS_WALL",
@@ -274,57 +647,136 @@
       "update": "update.pxs"
     },
     "modes/rail_shooter/setup.pxs": "-- Starwing Trench — 2.5HD On-Rails Arcade Shooter\nRail = Rail or {\n  shipX = 6, shipY = 17.5, shield = 100, score = 0, combo = 0,\n  fireCool = 0, rollTimer = 0,\n  drones = {\n    { id = 'drone_1', x = 4, y = 4, spd = 0.095 },\n    { id = 'drone_2', x = 6, y = 1.5, spd = 0.115 },\n    { id = 'drone_3', x = 8, y = 6, spd = 0.09 },\n  }\n}\n\nfunction rail_hud()\n  pixos.ui.meter('shield', { label = 'Deflector Shield', value = math.floor(Rail.shield), max = 100, color = '#22d3ee' })\n  pixos.ui.counter('score', { label = 'Score', value = Rail.score, icon = '★' })\n  pixos.ui.panel('rail_bar', {\n    title = 'STARWING TRENCH · ON-RAILS SORTIE',\n    lines = {\n      '[A/D / Left/Right] Bank Starfighter  |  [Space] Fire Plasma Blasters',\n      '[Shift] Barrel Roll Shield  |  Intercept incoming drone waves!'\n    }\n  })\nend\n\npixos.register_mode('rail_shooter', {\n  picker = false,\n  setup = function()\n    pixos.camera_set_angle(0, 18, 8.8, 0)\n    pixos.bind_camera('starwing')\n    pixos.set_bloom({ intensity = 0.6, threshold = 0.65 })\n    pixos.play_bgm('audio/music/trench_run.ogg', { volume = 0.55 })\n    rail_hud()\n    return {}\n  end,\n  teardown = function() end,\n})\n",
-    "modes/rail_shooter/update.pxs": "return function(time, params)\n  local dt = 16.67\n  if Rail.fireCool > 0 then Rail.fireCool = Rail.fireCool - dt end\n  if Rail.rollTimer > 0 then Rail.rollTimer = Rail.rollTimer - dt end\n\n  if pixos.input_down('left') or pixos.input_down('a') then Rail.shipX = math.max(2.4, Rail.shipX - 0.15) end\n  if pixos.input_down('right') or pixos.input_down('d') then Rail.shipX = math.min(9.6, Rail.shipX + 0.15) end\n  if pixos.input_down('up') or pixos.input_down('w') then Rail.shipY = math.max(14.5, Rail.shipY - 0.08) end\n  if pixos.input_down('down') or pixos.input_down('s') then Rail.shipY = math.min(19.0, Rail.shipY + 0.08) end\n  pixos.set_sprite_pos('starwing', Rail.shipX, Rail.shipY, 1)\n\n  if pixos.input_pressed('shift') and Rail.rollTimer <= 0 then\n    Rail.rollTimer = 380; pixos.play_pixel_vfx('shield_aura', { targetId = 'starwing' })\n  end\n\n  if pixos.input_pressed('space') and Rail.fireCool <= 0 then\n    Rail.fireCool = 150\n    pixos.play_sfx('audio/sfx/laser.ogg')\n    pixos.play_pixel_vfx('vfx/plasma_burst.pxfx', { targetId = 'starwing' })\n    for _, d in ipairs(Rail.drones) do\n      if math.abs(d.x - Rail.shipX) < 1.4 and d.y < Rail.shipY and d.y > 1 then\n        Rail.score = Rail.score + 250; Rail.combo = Rail.combo + 1\n        pixos.play_sfx('audio/sfx/boom.ogg')\n        pixos.play_pixel_vfx('explosion', { targetId = d.id })\n        pixos.show_combo(Rail.combo, 'INTERCEPT!')\n        d.y = 1.5; d.x = 3 + ((Rail.score / 250 * 3) % 6)\n        rail_hud()\n      end\n    end\n  end\n\n  for _, d in ipairs(Rail.drones) do\n    d.y = d.y + d.spd\n    if math.abs(d.x - Rail.shipX) < 1.05 and math.abs(d.y - Rail.shipY) < 1.05 then\n      if Rail.rollTimer <= 0 then\n        Rail.shield = math.max(0, Rail.shield - 18); Rail.combo = 0\n        pixos.screen_shake(0.32, 220)\n        if Rail.shield <= 0 then\n          Rail.shield = 100; Rail.score = 0\n          pixos.show_banner('SHIELD BREACHED — REBOOTING SORTIE', '#f43f5e', 1600)\n        end\n        rail_hud()\n      end\n      d.y = 1.5\n    elseif d.y > 20.0 then\n      d.y = 1.5; d.x = 2.8 + ((d.x * 3.7 + 1.3) % 6.4)\n    end\n    pixos.set_sprite_pos(d.id, d.x, d.y, 1)\n  end\nend\n",
+    "modes/rail_shooter/update.pxs": "local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, \"isPaused\")) or (pixos.is_input_locked and pixos.is_input_locked()) end\nreturn function(time, params)\n  if _pixos_locked() then return end\n  local dt = 16.67\n  if Rail.fireCool > 0 then Rail.fireCool = Rail.fireCool - dt end\n  if Rail.rollTimer > 0 then Rail.rollTimer = Rail.rollTimer - dt end\n\n  if pixos.input_down('left') or pixos.input_down('a') then Rail.shipX = math.max(2.4, Rail.shipX - 0.15) end\n  if pixos.input_down('right') or pixos.input_down('d') then Rail.shipX = math.min(9.6, Rail.shipX + 0.15) end\n  if pixos.input_down('up') or pixos.input_down('w') then Rail.shipY = math.max(14.5, Rail.shipY - 0.08) end\n  if pixos.input_down('down') or pixos.input_down('s') then Rail.shipY = math.min(19.0, Rail.shipY + 0.08) end\n  pixos.set_sprite_pos('starwing', Rail.shipX, Rail.shipY, 1)\n\n  if pixos.input_pressed('shift') and Rail.rollTimer <= 0 then\n    Rail.rollTimer = 380; pixos.play_pixel_vfx('shield_aura', { targetId = 'starwing' })\n  end\n\n  if pixos.input_pressed('space') and Rail.fireCool <= 0 then\n    Rail.fireCool = 150\n    pixos.play_sfx('audio/sfx/laser.ogg')\n    pixos.play_pixel_vfx('vfx/plasma_burst.pxfx', { targetId = 'starwing' })\n    for _, d in ipairs(Rail.drones) do\n      if math.abs(d.x - Rail.shipX) < 1.4 and d.y < Rail.shipY and d.y > 1 then\n        Rail.score = Rail.score + 250; Rail.combo = Rail.combo + 1\n        pixos.play_sfx('audio/sfx/boom.ogg')\n        pixos.play_pixel_vfx('explosion', { targetId = d.id })\n        pixos.show_combo(Rail.combo, 'INTERCEPT!')\n        d.y = 1.5; d.x = 3 + ((Rail.score / 250 * 3) % 6)\n        rail_hud()\n      end\n    end\n  end\n\n  for _, d in ipairs(Rail.drones) do\n    d.y = d.y + d.spd\n    if math.abs(d.x - Rail.shipX) < 1.05 and math.abs(d.y - Rail.shipY) < 1.05 then\n      if Rail.rollTimer <= 0 then\n        Rail.shield = math.max(0, Rail.shield - 18); Rail.combo = 0\n        pixos.screen_shake(0.32, 220)\n        if Rail.shield <= 0 then\n          Rail.shield = 100; Rail.score = 0\n          pixos.show_banner('SHIELD BREACHED — REBOOTING SORTIE', '#f43f5e', 1600)\n        end\n        rail_hud()\n      end\n      d.y = 1.5\n    elseif d.y > 20.0 then\n      d.y = 1.5; d.x = 2.8 + ((d.x * 3.7 + 1.3) % 6.4)\n    end\n    pixos.set_sprite_pos(d.id, d.x, d.y, 1)\n  end\nend\n",
     "textures/sprites/starwing.png": "data:image/png;base64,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",
     "sprites/starwing.json": {
       "type": "sprite",
       "src": "sprites/starwing.png",
-      "sheetSize": [384, 384],
-      "tileSize": [96, 96],
-      "worldSize": [1.5, 1.5],
+      "sheetSize": [
+        384,
+        384
+      ],
+      "tileSize": [
+        96,
+        96
+      ],
+      "worldSize": [
+        1.5,
+        1.5
+      ],
       "billboard": true,
-      "anchor": [0.5, 0.85],
-      "hotspotOffset": [0.5, 0.5, 0],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "hotspotOffset": [
+        0.5,
+        0.5,
+        0
+      ],
       "defaultAnimation": "idle",
       "frames": {
         "S": [
-          [0, 0],
-          [96, 0],
-          [192, 0],
-          [288, 0]
+          [
+            0,
+            0
+          ],
+          [
+            96,
+            0
+          ],
+          [
+            192,
+            0
+          ],
+          [
+            288,
+            0
+          ]
         ],
         "N": [
-          [0, 96],
-          [96, 96],
-          [192, 96],
-          [288, 96]
+          [
+            0,
+            96
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            192,
+            96
+          ],
+          [
+            288,
+            96
+          ]
         ],
         "E": [
-          [0, 192],
-          [96, 192],
-          [192, 192],
-          [288, 192]
+          [
+            0,
+            192
+          ],
+          [
+            96,
+            192
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            288,
+            192
+          ]
         ],
         "W": [
-          [0, 288],
-          [96, 288],
-          [192, 288],
-          [288, 288]
+          [
+            0,
+            288
+          ],
+          [
+            96,
+            288
+          ],
+          [
+            192,
+            288
+          ],
+          [
+            288,
+            288
+          ]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 6,
           "loop": true
         },
         "walk": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 10,
           "loop": true
         },
         "attack": {
-          "frames": [2, 3, 1, 0],
+          "frames": [
+            2,
+            3,
+            1,
+            0
+          ],
           "speed": 14,
           "loop": false
         }
@@ -334,52 +786,131 @@
     "sprites/drone_1.json": {
       "type": "sprite",
       "src": "sprites/drone_1.png",
-      "sheetSize": [384, 384],
-      "tileSize": [96, 96],
-      "worldSize": [1.3, 1.3],
+      "sheetSize": [
+        384,
+        384
+      ],
+      "tileSize": [
+        96,
+        96
+      ],
+      "worldSize": [
+        1.3,
+        1.3
+      ],
       "billboard": true,
-      "anchor": [0.5, 0.85],
-      "hotspotOffset": [0.5, 0.5, 0],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "hotspotOffset": [
+        0.5,
+        0.5,
+        0
+      ],
       "defaultAnimation": "idle",
       "frames": {
         "S": [
-          [0, 0],
-          [96, 0],
-          [192, 0],
-          [288, 0]
+          [
+            0,
+            0
+          ],
+          [
+            96,
+            0
+          ],
+          [
+            192,
+            0
+          ],
+          [
+            288,
+            0
+          ]
         ],
         "N": [
-          [0, 96],
-          [96, 96],
-          [192, 96],
-          [288, 96]
+          [
+            0,
+            96
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            192,
+            96
+          ],
+          [
+            288,
+            96
+          ]
         ],
         "E": [
-          [0, 192],
-          [96, 192],
-          [192, 192],
-          [288, 192]
+          [
+            0,
+            192
+          ],
+          [
+            96,
+            192
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            288,
+            192
+          ]
         ],
         "W": [
-          [0, 288],
-          [96, 288],
-          [192, 288],
-          [288, 288]
+          [
+            0,
+            288
+          ],
+          [
+            96,
+            288
+          ],
+          [
+            192,
+            288
+          ],
+          [
+            288,
+            288
+          ]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 6,
           "loop": true
         },
         "walk": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 10,
           "loop": true
         },
         "attack": {
-          "frames": [2, 3, 1, 0],
+          "frames": [
+            2,
+            3,
+            1,
+            0
+          ],
           "speed": 14,
           "loop": false
         }
@@ -389,52 +920,131 @@
     "sprites/drone_2.json": {
       "type": "sprite",
       "src": "sprites/drone_2.png",
-      "sheetSize": [384, 384],
-      "tileSize": [96, 96],
-      "worldSize": [1.3, 1.3],
+      "sheetSize": [
+        384,
+        384
+      ],
+      "tileSize": [
+        96,
+        96
+      ],
+      "worldSize": [
+        1.3,
+        1.3
+      ],
       "billboard": true,
-      "anchor": [0.5, 0.85],
-      "hotspotOffset": [0.5, 0.5, 0],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "hotspotOffset": [
+        0.5,
+        0.5,
+        0
+      ],
       "defaultAnimation": "idle",
       "frames": {
         "S": [
-          [0, 0],
-          [96, 0],
-          [192, 0],
-          [288, 0]
+          [
+            0,
+            0
+          ],
+          [
+            96,
+            0
+          ],
+          [
+            192,
+            0
+          ],
+          [
+            288,
+            0
+          ]
         ],
         "N": [
-          [0, 96],
-          [96, 96],
-          [192, 96],
-          [288, 96]
+          [
+            0,
+            96
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            192,
+            96
+          ],
+          [
+            288,
+            96
+          ]
         ],
         "E": [
-          [0, 192],
-          [96, 192],
-          [192, 192],
-          [288, 192]
+          [
+            0,
+            192
+          ],
+          [
+            96,
+            192
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            288,
+            192
+          ]
         ],
         "W": [
-          [0, 288],
-          [96, 288],
-          [192, 288],
-          [288, 288]
+          [
+            0,
+            288
+          ],
+          [
+            96,
+            288
+          ],
+          [
+            192,
+            288
+          ],
+          [
+            288,
+            288
+          ]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 6,
           "loop": true
         },
         "walk": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 10,
           "loop": true
         },
         "attack": {
-          "frames": [2, 3, 1, 0],
+          "frames": [
+            2,
+            3,
+            1,
+            0
+          ],
           "speed": 14,
           "loop": false
         }
@@ -444,52 +1054,131 @@
     "sprites/drone_3.json": {
       "type": "sprite",
       "src": "sprites/drone_3.png",
-      "sheetSize": [384, 384],
-      "tileSize": [96, 96],
-      "worldSize": [1.3, 1.3],
+      "sheetSize": [
+        384,
+        384
+      ],
+      "tileSize": [
+        96,
+        96
+      ],
+      "worldSize": [
+        1.3,
+        1.3
+      ],
       "billboard": true,
-      "anchor": [0.5, 0.85],
-      "hotspotOffset": [0.5, 0.5, 0],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "hotspotOffset": [
+        0.5,
+        0.5,
+        0
+      ],
       "defaultAnimation": "idle",
       "frames": {
         "S": [
-          [0, 0],
-          [96, 0],
-          [192, 0],
-          [288, 0]
+          [
+            0,
+            0
+          ],
+          [
+            96,
+            0
+          ],
+          [
+            192,
+            0
+          ],
+          [
+            288,
+            0
+          ]
         ],
         "N": [
-          [0, 96],
-          [96, 96],
-          [192, 96],
-          [288, 96]
+          [
+            0,
+            96
+          ],
+          [
+            96,
+            96
+          ],
+          [
+            192,
+            96
+          ],
+          [
+            288,
+            96
+          ]
         ],
         "E": [
-          [0, 192],
-          [96, 192],
-          [192, 192],
-          [288, 192]
+          [
+            0,
+            192
+          ],
+          [
+            96,
+            192
+          ],
+          [
+            192,
+            192
+          ],
+          [
+            288,
+            192
+          ]
         ],
         "W": [
-          [0, 288],
-          [96, 288],
-          [192, 288],
-          [288, 288]
+          [
+            0,
+            288
+          ],
+          [
+            96,
+            288
+          ],
+          [
+            192,
+            288
+          ],
+          [
+            288,
+            288
+          ]
         ]
       },
       "animations": {
         "idle": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 6,
           "loop": true
         },
         "walk": {
-          "frames": [0, 1, 2, 3],
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
           "speed": 10,
           "loop": true
         },
         "attack": {
-          "frames": [2, 3, 1, 0],
+          "frames": [
+            2,
+            3,
+            1,
+            0
+          ],
           "speed": 14,
           "loop": false
         }
@@ -500,65 +1189,336 @@
       "name": "Starwing Trench — Sector Alpha",
       "mode": "rail_shooter",
       "tileset": "precursor",
-      "bounds": [0, 0, 12, 22],
+      "bounds": [
+        0,
+        0,
+        12,
+        22
+      ],
       "voidZ": -0.6,
       "atmosphere": {
-        "sunDirection": [0.1, 0.3, 0.9],
-        "sunColor": [0.42, 0.85, 1],
+        "fogNear": 34,
+        "fogFar": 96,
+        "fogHeightFalloff": 0.2,
+        "bounceStrength": 0.11,
+        "windStrength": 0.22,
+        "windDirection": [
+          1,
+          0.35
+        ],
+        "sunDirection": [
+          0.1,
+          0.3,
+          0.9
+        ],
+        "sunColor": [
+          0.42,
+          0.85,
+          1
+        ],
         "sunIntensity": 0.38,
-        "skyAmbient": [0.1, 0.14, 0.24],
-        "groundAmbient": [0.05, 0.06, 0.12],
-        "fogColor": [0.04, 0.06, 0.14],
+        "skyAmbient": [
+          0.1,
+          0.14,
+          0.24
+        ],
+        "groundAmbient": [
+          0.05,
+          0.06,
+          0.12
+        ],
+        "fogColor": [
+          0.04,
+          0.06,
+          0.14
+        ],
         "fogDensity": 0.016,
-        "rimLightColor": [0.18, 0.88, 1],
-        "rimLightStrength": 0.6
+        "rimLightColor": [
+          0.18,
+          0.88,
+          1
+        ],
+        "rimLightStrength": 0.6,
+        "shadows": {
+          "enabled": true,
+          "softness": 0.55,
+          "bias": 0.0045,
+          "resolution": 1024
+        }
       },
+      "postProcessing": {
+        "bloom": {
+          "enabled": true,
+          "threshold": 0.42,
+          "intensity": 0.88,
+          "radius": 3.2
+        },
+        "ssao": {
+          "enabled": true,
+          "intensity": 0.44,
+          "radius": 2,
+          "bias": 0.08,
+          "maxDistance": 4.2
+        },
+        "toneMap": {
+          "enabled": true,
+          "mode": "aces",
+          "exposure": 1.12,
+          "contrast": 1.28,
+          "saturation": 1.34
+        },
+        "vignette": {
+          "enabled": true,
+          "intensity": 0.46,
+          "softness": 0.5
+        }
+      },
+      "decals": [
+        {
+          "id": "orbital_trench_puddle_c",
+          "pos": [
+            4.8,
+            12,
+            0.01
+          ],
+          "shape": "puddle",
+          "size": [
+            2.1,
+            1.4
+          ],
+          "color": [
+            0.22,
+            0.85,
+            1
+          ],
+          "opacity": 0.3,
+          "wetness": 0.96
+        },
+        {
+          "id": "orbital_trench_puddle_e",
+          "pos": [
+            8.4,
+            9.8,
+            0.01
+          ],
+          "shape": "puddle",
+          "size": [
+            1.7,
+            1.2
+          ],
+          "color": [
+            1,
+            0.3,
+            0.7
+          ],
+          "opacity": 0.26,
+          "wetness": 0.92
+        }
+      ],
       "sprites": [
         {
           "id": "starwing",
           "type": "starwing",
-          "pos": [6, 17.5, 1],
+          "pos": [
+            6,
+            17.5,
+            1
+          ],
           "bindCamera": true,
           "facing": "N"
         },
         {
           "id": "drone_1",
           "type": "drone_1",
-          "pos": [4, 4, 1],
-          "facing": "S"
+          "pos": [
+            4,
+            4,
+            1
+          ],
+          "facing": "S",
+          "scripts": {
+            "onInteract": "sprite/drone_1_talk"
+          }
         },
         {
           "id": "drone_2",
           "type": "drone_2",
-          "pos": [6, 2, 1],
-          "facing": "S"
+          "pos": [
+            6,
+            2,
+            1
+          ],
+          "facing": "S",
+          "scripts": {
+            "onInteract": "sprite/drone_2_talk"
+          }
         },
         {
           "id": "drone_3",
           "type": "drone_3",
-          "pos": [8, 5, 1],
-          "facing": "S"
+          "pos": [
+            8,
+            5,
+            1
+          ],
+          "facing": "S",
+          "scripts": {
+            "onInteract": "sprite/drone_3_talk"
+          }
         }
       ],
       "portals": [],
       "lights": [
         {
           "id": "trench_cyan",
-          "pos": [6, 11, 4.5],
-          "color": [0.22, 0.88, 1],
+          "pos": [
+            6,
+            11,
+            4.5
+          ],
+          "color": [
+            0.22,
+            0.88,
+            1
+          ],
           "range": 20,
           "intensity": 1.4
         },
         {
           "id": "trench_far",
-          "pos": [6, 4, 4.5],
-          "color": [0.95, 0.32, 0.55],
+          "pos": [
+            6,
+            4,
+            4.5
+          ],
+          "color": [
+            0.95,
+            0.32,
+            0.55
+          ],
           "range": 16,
           "intensity": 1.1
+        },
+        {
+          "id": "orbital_trench_warm_fill",
+          "pos": [
+            6,
+            11,
+            3.8
+          ],
+          "color": [
+            1,
+            0.42,
+            0.72
+          ],
+          "range": 17,
+          "intensity": 0.78,
+          "flicker": {
+            "speed": 0.1,
+            "amount": 0.05
+          }
         }
       ],
-      "emitters": [],
-      "objects": []
+      "emitters": [
+        {
+          "id": "orbital_trench_ambient_motes",
+          "preset": "fireflies",
+          "pos": [
+            6,
+            11,
+            1.4
+          ],
+          "area": [
+            7.800000000000001,
+            14.3,
+            2.4
+          ],
+          "rate": 4.2
+        },
+        {
+          "id": "orbital_trench_edge_mist",
+          "preset": "embers",
+          "pos": [
+            2.4000000000000004,
+            17.6,
+            0.4
+          ],
+          "rate": 5,
+          "size": 1.5
+        }
+      ],
+      "objects": [
+        {
+          "id": "wall_l1",
+          "type": "corridor",
+          "pos": [
+            1,
+            5,
+            2
+          ],
+          "scale": 1.5
+        },
+        {
+          "id": "wall_l2",
+          "type": "corridor_detailed",
+          "pos": [
+            1,
+            11,
+            2
+          ],
+          "scale": 1.5
+        },
+        {
+          "id": "wall_l3",
+          "type": "corridor",
+          "pos": [
+            1,
+            17,
+            2
+          ],
+          "scale": 1.5
+        },
+        {
+          "id": "wall_r1",
+          "type": "corridor",
+          "pos": [
+            10,
+            5,
+            2
+          ],
+          "scale": 1.5
+        },
+        {
+          "id": "wall_r2",
+          "type": "corridor_detailed",
+          "pos": [
+            10,
+            11,
+            2
+          ],
+          "scale": 1.5
+        },
+        {
+          "id": "wall_r3",
+          "type": "corridor",
+          "pos": [
+            10,
+            17,
+            2
+          ],
+          "scale": 1.5
+        },
+        {
+          "id": "cruiser_bg",
+          "type": "craft_cargoA",
+          "pos": [
+            6,
+            1.5,
+            3
+          ],
+          "scale": 1.8
+        }
+      ]
     },
     "maps/orbital_trench/cells.json": [
       [
@@ -871,31 +1831,318 @@
       ]
     ],
     "maps/orbital_trench/heights.json": [
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2],
-      [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2]
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2
+      ]
     ],
     "vfx/plasma_burst.pxfx": "; PixoFX (.pxfx) — Starfighter Twin Plasma Bolt\nFX \"plasma_burst\"\nCATEGORY combat\nDURATION 0.35\nSEED 404\nPALETTE #ffffff #22d3ee #3b82f6\n\nPHASE 0.00 1.00 front\n  BEAM  x0=-4 y0=-4 x1=-4 y1=-56 w=2 col=1 glow=1\n  BEAM  x0=4 y0=-4 x1=4 y1=-56 w=2 col=1 glow=1\n  FLASH x=0 y=-6 r=4..1 col=0 glow=1\n",
     "manifest.json": {
+      "id": "rail-shooter",
       "title": "Starwing Trench Starter",
       "version": "1.0.0",
       "format": "spritz",
@@ -904,11 +2151,24 @@
       "genre": "Rail Shooter",
       "description": "Flagship 2.5HD on-rails trench shooter featuring high-res Kenney Space Shooter Redux starfighter & interceptor billboards flying through a metallic Precursor canyon lined with Space Kit corridors, twin plasma blasters, barrel-roll shield, and combo chains.",
       "author": "PixoSpritz Templates",
-      "initialZones": ["orbital_trench"],
-      "maps": ["orbital_trench"],
-      "modes": ["rail_shooter"],
-      "tilesets": ["precursor"],
-      "sprites": ["starwing", "drone_1", "drone_2", "drone_3"],
+      "initialZones": [
+        "orbital_trench"
+      ],
+      "maps": [
+        "orbital_trench"
+      ],
+      "modes": [
+        "rail_shooter"
+      ],
+      "tilesets": [
+        "precursor"
+      ],
+      "sprites": [
+        "starwing",
+        "drone_1",
+        "drone_2",
+        "drone_3"
+      ],
       "theme": {
         "preset": "holo-terminal"
       },

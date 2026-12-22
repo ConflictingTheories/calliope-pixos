@@ -1,4 +1,5 @@
 {
+  "id": "ashen-cathedral-souls",
   "title": "Ashen Cathedral",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,12 +8,30 @@
   "genre": "Souls-Lite Action RPG",
   "description": "Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollow Prelate boss, stamina-managed light/heavy swings, i-frame dodge rolls, Ember Flask healing at a glowing Brazier Bonfire, and telegraphed boss strikes.",
   "author": "PixoSpritz",
-  "tags": ["Souls-Lite", "Action RPG", "Boss Fight", "Dodge Roll", "Stamina"],
-  "initialZones": ["ashen_nave"],
-  "maps": ["ashen_nave"],
-  "modes": ["souls_action"],
-  "tilesets": ["emberfall"],
-  "sprites": ["ashen_knight", "hollow_prelate", "bonfire"],
+  "tags": [
+    "Souls-Lite",
+    "Action RPG",
+    "Boss Fight",
+    "Dodge Roll",
+    "Stamina"
+  ],
+  "initialZones": [
+    "ashen_nave"
+  ],
+  "maps": [
+    "ashen_nave"
+  ],
+  "modes": [
+    "souls_action"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
+  "sprites": [
+    "ashen_knight",
+    "hollow_prelate",
+    "bonfire"
+  ],
   "models": [
     "models/altar-stone.obj",
     "models/column-large.obj",
@@ -29,7 +48,11 @@
     "textures/portraits/ashen_knight.png",
     "textures/sprites/hollow_prelate.png",
     "textures/portraits/hollow_prelate.png",
-    "textures/sprites/bonfire.png"
+    "textures/sprites/bonfire.png",
+    "models/Textures/colormap.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
   "audio": [
     "audio/music/cathedral_boss.ogg",
@@ -38,8 +61,13 @@
     "audio/sfx/roll.ogg"
   ],
   "cutscenes": [],
-  "vfx": ["vfx/boss_telegraph.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/boss_telegraph.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/bonfire_talk.pxs",
+    "triggers/sprite/hollow_prelate_talk.pxs"
+  ],
   "theme": {
     "preset": "obsidian-forge"
   },

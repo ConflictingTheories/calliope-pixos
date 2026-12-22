@@ -1,0 +1,4 @@
+VN.trust = math.min(100, (VN.trust or 50) + 5)
+pixos.set_flag('vn_trust', VN.trust)
+pixos.play_pixel_vfx('sparkle', { count = 16 })
+pixos.show_dialogue('Conservatory Cat', 'Purrs softly beneath the falling starlight petals. (+5 Trust)')

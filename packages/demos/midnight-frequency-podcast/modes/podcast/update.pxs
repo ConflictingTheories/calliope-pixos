@@ -1,4 +1,82 @@
+local function _pixos_locked() local _w = pixos.get_world and pixos.get_world(); return (_w and pixos.from(_w, "isPaused")) or (pixos.is_input_locked and pixos.is_input_locked()) end
+
+local _PIXOS_AMBIENT = {
+  { id = 'studio_cat', homeX = nil, homeY = nil, tx = nil, ty = nil, wait = 350, radius = 1.6, speed = 0.022, pauseMin = 1200, pauseMax = 2600, lookAtId = 'host_maya', moodVfx = 'sparkle', moodCool = 4500 }
+}
+local function _pixos_face_toward(id, fx, fy, tx, ty)
+  local dx, dy = tx - fx, ty - fy
+  if math.abs(dx) < 0.05 and math.abs(dy) < 0.05 then return end
+  local ax, ay = math.abs(dx), math.abs(dy)
+  local ns = ay > ax * 0.4142 and (dy > 0 and 'S' or 'N') or ''
+  local ew = ax > ay * 0.4142 and (dx > 0 and 'E' or 'W') or ''
+  if (ns ~= '' or ew ~= '') and pixos.set_sprite_facing then
+    pixos.set_sprite_facing(id, ns .. ew)
+  end
+end
+local function _pixos_tick_npcs()
+  if _pixos_locked() then return end
+  if pixos.is_cutscene_playing and pixos.is_cutscene_playing() then return end
+  for _, n in ipairs(_PIXOS_AMBIENT) do
+    local p = pixos.get_sprite_pos and pixos.get_sprite_pos(n.id)
+    if p then
+      local cx, cy = p[1], p[2]
+      if not n.homeX then n.homeX, n.homeY = cx, cy end
+      if n.moodCool > 0 then n.moodCool = math.max(0, n.moodCool - 16.67) end
+      local nearPlayer = false
+      if n.lookAtId then
+        local lp = pixos.get_sprite_pos and pixos.get_sprite_pos(n.lookAtId)
+        if lp then
+          local d = math.sqrt((lp[1] - cx) ^ 2 + (lp[2] - cy) ^ 2)
+          if d < 2.35 then
+            nearPlayer = true
+            _pixos_face_toward(n.id, cx, cy, lp[1], lp[2])
+            if n.moodVfx and n.moodCool <= 0 then
+              n.moodCool = 6500
+              if pixos.play_pixel_vfx then pixos.play_pixel_vfx(n.moodVfx, { targetId = n.id, count = 8 }) end
+            end
+          end
+        end
+      end
+      if not nearPlayer then
+        if n.wait > 0 then
+          n.wait = math.max(0, n.wait - 16.67)
+          if n.wait == 0 then
+            local ang = math.random() * 6.28318
+            local rad = (0.35 + math.random() * 0.65) * n.radius
+            local candX = n.homeX + math.cos(ang) * rad
+            local candY = n.homeY + math.sin(ang) * rad
+            if not pixos.can_walk or pixos.can_walk(candX, candY, n.id) then
+              n.tx, n.ty = candX, candY
+            else
+              n.wait = 700
+            end
+          end
+        elseif n.tx and n.ty then
+          local dx, dy = n.tx - cx, n.ty - cy
+          local dist = math.sqrt(dx * dx + dy * dy)
+          if dist < 0.14 then
+            n.tx, n.ty = nil, nil
+            n.wait = n.pauseMin + math.random() * (n.pauseMax - n.pauseMin)
+            if pixos.play_sprite_anim then pixos.play_sprite_anim(n.id, 'idle') end
+          else
+            local sx = (dx / dist) * n.speed
+            local sy = (dy / dist) * n.speed
+            if not pixos.can_walk or pixos.can_walk(cx + sx, cy + sy, n.id) then
+              pixos.move_sprite(n.id, sx, sy)
+            else
+              n.tx, n.ty = nil, nil
+              n.wait = 600
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 return function(time, params)
+  _pixos_tick_npcs()
+  if _pixos_locked() then return end
   if pixos.input_pressed('1') then
     Pod.seg = 1; pixos.play_sfx('audio/sfx/cue.ogg'); pod_hud(); pixos.play_cutscene('cutscenes/ep_01_intro.pxc')
   elseif pixos.input_pressed('2') then

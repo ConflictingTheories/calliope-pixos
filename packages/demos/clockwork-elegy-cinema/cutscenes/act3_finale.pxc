@@ -1,7 +1,9 @@
 # Clockwork Elegy — Act III: Dawn Over the Viaduct
 @mode live
 @camera pan [x=8,y=5.5,duration=1400]
-@subtitle "ACT III · Dawn Over the Viaduct"
+@subtitle "ACT III · Dawn Over the Viaduct" [duration=2000]
+@subtitle clear
+@vfx vfx/dawn_flare.pxfx [target=automaton]
 @vfx holy_beam [target=automaton]
 @vfx sparkle [target=watchmaker]
 Automaton: "The clocktower turns again. Goodbye, old friend."

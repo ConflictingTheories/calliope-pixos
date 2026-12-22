@@ -1,0 +1,9 @@
+-- Interactive trigger for Host Devon (Midnight Frequency)
+local seen = pixos.get_flag("met_host_devon")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_host_devon", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Host Devon", "Midnight Frequency: Flagship 2.5HD animated podcast studio with two hosts, a guest, and a studio cat on a warm amber/cyan broadcast set. Fea")

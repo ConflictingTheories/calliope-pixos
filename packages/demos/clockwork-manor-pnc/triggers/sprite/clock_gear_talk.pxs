@@ -1,0 +1,9 @@
+-- Interactive trigger for Clock Gear (Clockwork Manor)
+local seen = pixos.get_flag("met_clock_gear")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_clock_gear", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Clock Gear", "Clockwork Manor: Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* clic")

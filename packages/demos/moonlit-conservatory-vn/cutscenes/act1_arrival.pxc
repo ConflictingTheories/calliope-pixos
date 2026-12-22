@@ -1,24 +1,81 @@
-# Moonlit Conservatory — Act I: The Glasshouse Bell
-@mode live
-@transition fade_in [duration=700]
-@camera pan [x=7.5,y=7.2,duration=900]
-@subtitle "ACT I · The Glasshouse Bell"
+# Moonlit Conservatory — Act I: The Unlatched Dome
+# Paced with clean pauses so HUD overlays, backdrops & cut-ins clear before camera rails move.
 @char Celeste portrait=textures/portraits/celeste.png
 @char Rowan portrait=textures/portraits/rowan.png
+@char Archivist portrait=textures/portraits/archivist.png
+@backdrop textures/backdrops/bg_glasshouse_night.png [fadeIn=600]
+@transition fade_in [duration=800]
+@wait 450
+@subtitle "ACT I · The Unlatched Dome" [duration=2400]
+@subtitle clear
+@wait 500
+*Celeste: [position=left,expression=surprised] "Two chimes past midnight. The glasshouse bell hasn't rung twice since the night my mother vanished."
+@wait 450
+@transition fade_out [duration=600]
+@mode live
+@zone conservatory_hall [effect=fade,duration=900]
+@sprite celeste teleport 7.0 10.2 0
+@sprite rowan teleport 9.4 8.0 0
+@sprite celeste animate idle
+@sprite rowan animate idle
+@wait 700
+@parallel
+@camera rail (7.5,9.6,0.6) (7.5,7.6,0.7) [duration=2200,distance=10.8,yaw=14,pitch=40]
+@sprite celeste walk 6.2 7.5 [duration=2000,anim=walk]
+@sprite rowan walk 8.6 7.5 [duration=1600,lookAt=celeste]
+@endparallel
+@wait 550
 @vfx vfx/starlight_petals.pxfx [target=celeste]
-Celeste: "The astronomical bell rang twice past midnight. You said the Starlight Orchid only blooms on an eclipse."
-@camera pan [x=9.5,y=7.5,duration=700]
-Rowan: "Look at the fountain terrace. Someone unlatched the glass dome before either of us arrived."
-? How do you respond to Rowan?
-  -> "Trust Rowan and inspect the Starlight Orchid together" => @goto trust_path
-  -> "Climb the north terrace to question the Archivist" => @goto archivist_path
+@wait 400
+@emotion Rowan concerned
+Rowan: "Don't look at the rafters—look at the brass latch on the north stair. Someone opened the dome from inside."
+@wait 350
+@emotion Celeste serious
+Celeste: "The Starlight Orchid only blooms during an eclipse. If the roof is open early, the memory frost will spill across the city."
+@wait 400
+*Rowan: [position=right,expression=gentle] "I saw lantern light moving along the upper arch a minute before you arrived. Don't climb up there alone."
+@wait 500
+? Confide in Rowan and walk to the Starlight Orchid together -> orchid_path
+? Stride up the north stair alone to confront the Archivist -> terrace_path
 
-@label trust_path
-@vfx sparkle [target=rowan]
-Rowan: "Thank you, Celeste. Whatever the glasshouse is keeping, we'll face it together."
-@end
+@label orchid_path
+@wait 550
+@vfx vfx/eclipse_chime.pxfx [target=rowan]
+@sfx audio/sfx/choice.ogg
+@wait 450
+*Rowan: [position=right,expression=relieved] "Thank you for trusting me, Celeste. Look—a silver thread is tangled in the petals, leading straight to the Archive."
+@wait 600
+@parallel
+@sprite celeste walk 7.0 5.4 [duration=1700,anim=walk]
+@sprite rowan walk 8.1 5.4 [duration=1700,anim=walk]
+@camera focus 7.5,5.2,0.8 [duration=1500,distance=9.4,yaw=-12,pitch=38]
+@endparallel
+@wait 500
+@emotion Celeste determined
+Celeste: "Then we go together. Nobody rewrites tonight without both of us watching."
+@set vn_route orchid
+@goto act1_end
 
-@label archivist_path
-@camera pan [x=7.5,y=2.2,duration=850]
-Archivist: "Sharp eyes, apprentice. The dome was never forced—it opened for you."
+@label terrace_path
+@wait 550
+@sfx audio/sfx/page.ogg
+@wait 400
+@parallel
+@sprite celeste walk 7.5 3.6 [duration=1800,anim=walk]
+@camera focus 7.5,2.8,1.0 [duration=1600,distance=9.0,yaw=16,pitch=38]
+@endparallel
+@wait 500
+*Archivist: [position=right,expression=calm] "Sharp footsteps for a midnight intruder, Celeste. You needn't hide behind the columns."
+@wait 350
+@emotion Celeste sharp
+Celeste: "The dome wasn't forced. Who gave you the key to the eclipse lock?"
+@wait 350
+@emotion Archivist knowing
+Archivist: "No one forced it. The latch recognized the person it was built to wait for."
+@set vn_route terrace
+@goto act1_end
+
+@label act1_end
+@wait 600
+@transition fade_out [duration=800]
 @end

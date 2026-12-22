@@ -1,0 +1,387 @@
+{
+  "id": "archive_chamber",
+  "name": "Moonlit Conservatory — Eclipse Archive Chamber",
+  "mode": "visual_novel",
+  "tileset": "garden",
+  "bounds": [
+    0,
+    0,
+    14,
+    12
+  ],
+  "voidZ": -0.6,
+  "skyboxTexture": "textures/skybox.png",
+  "audioSrc": "audio/music/conservatory.ogg",
+  "atmosphere": {
+    "fogNear": 20,
+    "fogFar": 74,
+    "fogHeightFalloff": 0.22,
+    "bounceStrength": 0.18,
+    "windStrength": 0.08,
+    "windDirection": [
+      1,
+      0
+    ],
+    "sunDirection": [
+      0.15,
+      0.38,
+      0.9
+    ],
+    "sunColor": [
+      1,
+      0.72,
+      0.42
+    ],
+    "sunIntensity": 0.24,
+    "skyAmbient": [
+      0.18,
+      0.13,
+      0.16
+    ],
+    "groundAmbient": [
+      0.09,
+      0.06,
+      0.05
+    ],
+    "fogColor": [
+      0.11,
+      0.07,
+      0.1
+    ],
+    "fogDensity": 0.013,
+    "rimLightColor": [
+      1,
+      0.68,
+      0.32
+    ],
+    "rimLightStrength": 0.56,
+    "wetness": 0.18,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.58,
+      "bias": 0.004,
+      "resolution": 1024
+    }
+  },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.46,
+      "intensity": 0.78,
+      "radius": 3
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.52,
+      "radius": 2.3,
+      "bias": 0.08,
+      "maxDistance": 4.8
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.08,
+      "contrast": 1.24,
+      "saturation": 1.2
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.48,
+      "softness": 0.5
+    }
+  },
+  "decals": [
+    {
+      "id": "archive_chamber_puddle_c",
+      "pos": [
+        5.8,
+        7,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2.1,
+        1.4
+      ],
+      "color": [
+        0.95,
+        0.72,
+        0.28
+      ],
+      "opacity": 0.22,
+      "wetness": 0.96
+    },
+    {
+      "id": "archive_chamber_puddle_e",
+      "pos": [
+        9.4,
+        4.8,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        1.7,
+        1.2
+      ],
+      "color": [
+        0.42,
+        0.52,
+        0.72
+      ],
+      "opacity": 0.18,
+      "wetness": 0.92
+    }
+  ],
+  "sprites": [
+    {
+      "id": "celeste",
+      "type": "celeste",
+      "pos": [
+        6.5,
+        8.8,
+        0
+      ],
+      "bindCamera": true,
+      "facing": "N"
+    },
+    {
+      "id": "rowan",
+      "type": "rowan",
+      "pos": [
+        8.4,
+        8.8,
+        0
+      ],
+      "facing": "N",
+      "scripts": {
+        "onInteract": "sprite/talk_rowan"
+      }
+    },
+    {
+      "id": "archivist",
+      "type": "archivist",
+      "pos": [
+        6.8,
+        3,
+        0
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/talk_archivist"
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "to_atrium",
+      "pos": [
+        6.8,
+        10.6,
+        0
+      ],
+      "targetMap": "conservatory_hall",
+      "targetPortal": "to_balcony",
+      "transition": "fade"
+    },
+    {
+      "id": "to_balcony_upper",
+      "pos": [
+        6.8,
+        1.8,
+        1
+      ],
+      "targetMap": "starlight_balcony",
+      "targetPortal": "from_atrium",
+      "transition": "fade"
+    }
+  ],
+  "lights": [
+    {
+      "id": "candle_key",
+      "pos": [
+        6.8,
+        4.4,
+        3.2
+      ],
+      "color": [
+        1,
+        0.72,
+        0.36
+      ],
+      "range": 13,
+      "intensity": 1.55,
+      "flicker": {
+        "speed": 0.12,
+        "amount": 0.07
+      }
+    },
+    {
+      "id": "archive_lamp_w",
+      "pos": [
+        3.2,
+        5.8,
+        2.8
+      ],
+      "color": [
+        1,
+        0.66,
+        0.3
+      ],
+      "range": 10,
+      "intensity": 1.25,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.06
+      }
+    },
+    {
+      "id": "archive_lamp_e",
+      "pos": [
+        10.4,
+        5.8,
+        2.8
+      ],
+      "color": [
+        0.82,
+        0.56,
+        1
+      ],
+      "range": 10,
+      "intensity": 1.1
+    }
+  ],
+  "emitters": [
+    {
+      "id": "archive_embers",
+      "pos": [
+        6.8,
+        5.2,
+        1.8
+      ],
+      "preset": "embers",
+      "rate": 10
+    },
+    {
+      "id": "archive_motes",
+      "pos": [
+        6.8,
+        6.2,
+        2.2
+      ],
+      "preset": "fireflies",
+      "rate": 12
+    }
+  ],
+  "objects": [
+    {
+      "id": "arch_shelf_w1",
+      "type": "bookcaseOpen",
+      "pos": [
+        2.8,
+        2.4,
+        1
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "arch_shelf_w2",
+      "type": "bookcaseClosed",
+      "pos": [
+        4.6,
+        2.4,
+        1
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "arch_shelf_e1",
+      "type": "bookcaseOpen",
+      "pos": [
+        9,
+        2.4,
+        1
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "arch_shelf_e2",
+      "type": "bookcaseClosed",
+      "pos": [
+        10.8,
+        2.4,
+        1
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "arch_desk_c",
+      "type": "desk",
+      "pos": [
+        6.8,
+        4.2,
+        0
+      ],
+      "scale": 1.18
+    },
+    {
+      "id": "arch_lamp_c",
+      "type": "lampRoundTable",
+      "pos": [
+        6,
+        4.1,
+        0
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "arch_chair_c",
+      "type": "chairCushion",
+      "pos": [
+        8,
+        4.4,
+        0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "arch_col_w",
+      "type": "column-large",
+      "pos": [
+        2.4,
+        4.4,
+        0
+      ],
+      "scale": 1.1
+    },
+    {
+      "id": "arch_col_e",
+      "type": "column-large",
+      "pos": [
+        11.2,
+        4.4,
+        0
+      ],
+      "scale": 1.1
+    },
+    {
+      "id": "arch_lantern_w",
+      "type": "lantern",
+      "pos": [
+        3.2,
+        5.8,
+        0
+      ],
+      "scale": 1.2
+    },
+    {
+      "id": "arch_lantern_e",
+      "type": "lantern",
+      "pos": [
+        10.4,
+        5.8,
+        0
+      ],
+      "scale": 1.2
+    }
+  ]
+}

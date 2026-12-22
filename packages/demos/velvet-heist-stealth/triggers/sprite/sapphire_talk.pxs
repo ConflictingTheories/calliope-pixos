@@ -1,0 +1,9 @@
+-- Interactive trigger for Sapphire (Velvet Heist)
+local seen = pixos.get_flag("met_sapphire")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_sapphire", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Sapphire", "Velvet Heist: Flagship moonlit museum stealth infiltration with painterly Phantom Thief & armored Sentinel guards, live floor-highligh")

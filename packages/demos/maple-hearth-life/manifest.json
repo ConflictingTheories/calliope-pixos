@@ -1,4 +1,5 @@
 {
+  "id": "maple-hearth-life",
   "title": "Maple Hearth",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,12 +8,30 @@
   "genre": "Life Sim",
   "description": "Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time Needs meters (Energy, Hunger, Fun, Social), furniture routines, and dynamic Dawn/Day/Dusk/Night atmosphere lighting.",
   "author": "PixoSpritz",
-  "tags": ["Life Sim", "Sims-Like", "Cozy", "Day-Night Cycle", "Needs HUD"],
-  "initialZones": ["hearth_cottage"],
-  "maps": ["hearth_cottage"],
-  "modes": ["life_sim"],
-  "tilesets": ["garden"],
-  "sprites": ["resident", "neighbor_lin", "hearth_cat"],
+  "tags": [
+    "Life Sim",
+    "Sims-Like",
+    "Cozy",
+    "Day-Night Cycle",
+    "Needs HUD"
+  ],
+  "initialZones": [
+    "hearth_cottage"
+  ],
+  "maps": [
+    "hearth_cottage"
+  ],
+  "modes": [
+    "life_sim"
+  ],
+  "tilesets": [
+    "garden"
+  ],
+  "sprites": [
+    "resident",
+    "neighbor_lin",
+    "hearth_cat"
+  ],
   "models": [
     "models/bedDouble.obj",
     "models/bookcaseOpen.obj",
@@ -31,12 +50,23 @@
     "textures/sprites/resident.png",
     "textures/sprites/neighbor_lin.png",
     "textures/sprites/hearth_cat.png",
-    "textures/portraits/hearth_cat.png"
+    "textures/portraits/hearth_cat.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
-  "audio": ["audio/music/cozy_day.ogg", "audio/sfx/happy.ogg"],
+  "audio": [
+    "audio/music/cozy_day.ogg",
+    "audio/sfx/happy.ogg"
+  ],
   "cutscenes": [],
-  "vfx": ["vfx/cozy_hearts.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/cozy_hearts.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/neighbor_lin_talk.pxs",
+    "triggers/sprite/hearth_cat_talk.pxs"
+  ],
   "theme": {
     "preset": "illuminated-parchment"
   },

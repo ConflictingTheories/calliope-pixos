@@ -1,0 +1,9 @@
+-- Interactive trigger for Prism B (Prism Sanctuary)
+local seen = pixos.get_flag("met_prism_b")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_prism_b", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Prism B", "Prism Sanctuary: Flagship 2.5HD spatial crystal-pushing puzzle set in a sunlit marble temple surrounded by koi channels. Push painted Ecl")

@@ -1,9 +1,64 @@
-# Moonlit Conservatory — Act III: Starlight Vow
+# Moonlit Conservatory — Act III: The Last Bell
+# Transitions to Set III (starlight_balcony) with deliberate pacing, cut-ins, eclipse backdrop climax & 2 endings.
+@char Celeste portrait=textures/portraits/celeste.png
+@char Rowan portrait=textures/portraits/rowan.png
+@char Archivist portrait=textures/portraits/archivist.png
+@backdrop textures/backdrops/bg_eclipse_dawn.png [fadeIn=650]
+@transition fade_in [duration=800]
+@wait 450
+@subtitle "ACT III · The Last Bell" [duration=2400]
+@subtitle clear
+@wait 550
+@transition fade_out [duration=600]
 @mode live
-@camera zoom 13 [duration=1000]
-@subtitle "FINALE · Starlight Vow"
+@zone starlight_balcony [effect=fade,duration=1000]
+@sprite celeste teleport 5.4 8.2 1
+@sprite rowan teleport 8.4 8.2 1
+@sprite celeste animate idle
+@sprite rowan animate idle
+@wait 700
+@parallel
+@camera rail (6.8,8.6,1.0) (6.8,4.8,1.2) [duration=2400,distance=11.4,yaw=0,pitch=40]
+@sprite celeste walk 5.8 5.2 [duration=1900,anim=walk]
+@sprite rowan walk 7.8 5.2 [duration=1900,anim=walk]
+@endparallel
+@wait 600
+*Archivist: [position=right,expression=solemn] "The eclipse reaches totality in seconds. Open the dome, and every forgotten memory pours into the sky above the city."
+@wait 400
+*Rowan: [position=left,expression=hopeful] "Or close the ledger, keep the glasshouse intact, and let the world wake up without knowing what it lost."
+@wait 500
+? Open the dome and share the starlight with the city -> ending_starlight
+? Close the ledger and seal the eclipse forever -> ending_sealed
+
+@label ending_starlight
+@wait 500
+@effect flash [color=0.92,0.86,1,duration=420]
+@camera shake 0.3 600
 @vfx vfx/starlight_petals.pxfx [target=celeste]
-@vfx holy_beam [target=archivist]
-Celeste: "Then open the dome to the stars. Some stories are meant to be remembered forward."
-Rowan: "And I'll be right beside you when dawn reaches the glass."
+@vfx holy_beam [target=rowan]
+@sfx audio/sfx/chime.ogg
+@wait 650
+*Celeste: [position=left,expression=radiant] "Open the dome. Some memories aren't meant to be locked under glass—they're meant to be lived forward."
+@wait 600
+@backdrop textures/backdrops/bg_eclipse_dawn.png [fadeIn=700]
+@wait 500
+@subtitle "ENDING I · Starlight Vow" [duration=3800]
+@subtitle clear
+@wait 500
+@set vn_starlight true
+@end
+
+@label ending_sealed
+@wait 500
+@vfx vfx/eclipse_chime.pxfx [target=celeste]
+@sfx audio/sfx/page.ogg
+@wait 600
+*Celeste: [position=left,expression=resolved] "Close the clasp. If the city forgets this pain, it can begin tomorrow light enough to hope again."
+@wait 600
+@backdrop textures/backdrops/bg_glasshouse_night.png [fadeIn=700]
+@wait 500
+@subtitle "ENDING II · Sealed Eclipse" [duration=3800]
+@subtitle clear
+@wait 500
+@set vn_eclipse true
 @end

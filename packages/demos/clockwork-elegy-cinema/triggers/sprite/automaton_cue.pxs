@@ -1,0 +1,3 @@
+pixos.play_pixel_vfx('vfx/clockwork_pulse.pxfx', { targetId = 'automaton' })
+pixos.play_sfx('audio/sfx/clock_pulse.ogg')
+pixos.show_dialogue('Automaton', 'Use [WASD] to pan, [Q/E] to orbit, [R/F] to tilt, [Z/X] to zoom, [C] for lens presets, [G] for lighting moods, and [V] for DOF bokeh.')

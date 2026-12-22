@@ -1,0 +1,9 @@
+-- Interactive trigger for Hollow Prelate (Ashen Cathedral)
+local seen = pixos.get_flag("met_hollow_prelate")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_hollow_prelate", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Hollow Prelate", "Ashen Cathedral: Flagship gothic 2.5HD souls-lite boss duel inside a ruined cathedral nave. Features painterly 8-dir Ashen Knight & Hollo")

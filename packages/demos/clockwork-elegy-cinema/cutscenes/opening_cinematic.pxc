@@ -1,0 +1,108 @@
+# Clockwork Elegy — 90-Second Opening Cinematic (Homage to FF VI)
+# Uses real PxcPlayer choreography: @camera rail (Catmull-Rom), @camera pan <yaw>, @camera zoom,
+# @live3d orbit, @camera shake, @effect flash, @atmosphere, and @parallel @sprite walking/behaviors.
+@mode live
+@music play audio/music/elegy_score.ogg
+@sprite automaton teleport 1.8 5.5 1
+@sprite watchmaker teleport 2.4 6.4 1
+@sprite automaton face E
+@sprite watchmaker face E
+@sprite automaton animate idle
+@sprite watchmaker animate idle
+@transition fade_in [duration=2400]
+
+# 0:00 - 0:10 · Opening Horizon — Original Low Dramatic Angle with Immediate Walking
+@parallel
+@camera rail (1.2,5.5,1.2) (3.4,5.5,1.1) [duration=7600,distance=12.8,yaw=24,pitch=22]
+@sprite automaton walk 3.6 5.5 [duration=7400,anim=walk]
+@sprite watchmaker walk 4.2 6.3 [duration=7400,anim=walk]
+@subtitle "Long ago, the great clocks of the Iron Valley fell silent..." [duration=4800]
+@endparallel
+@wait 1800
+
+# 0:10 - 0:28 · THE MARCH — Automaton & Watchmaker continue side-by-side along the lantern viaduct
+@parallel
+@camera rail (3.4,5.5,1.0) (5.8,5.5,1.0) [duration=9000,distance=10.6,yaw=14,pitch=20]
+@sprite automaton walk 5.4 5.5 [duration=8600,anim=walk]
+@sprite watchmaker walk 5.9 6.3 [duration=8600,anim=walk]
+@subtitle "CLOCKWORK ELEGY" [duration=4400]
+@endparallel
+@parallel
+@camera rail (5.8,5.5,1.0) (8.2,5.5,1.0) [duration=9000,distance=9.8,yaw=-12,pitch=18]
+@sprite automaton walk 7.4 5.5 [duration=8200,anim=walk]
+@sprite watchmaker walk 8.6 6.2 [duration=8200,anim=walk]
+@subtitle "A PixoSpritz 2.5HD Original — Directed in SpritzCut 2.0" [duration=4600]
+@endparallel
+
+# 0:28 - 0:46 · Pause Beneath the Stone Archway · Credits & Subtle Character Behaviors
+@sprite automaton face E
+@sprite watchmaker face W
+@parallel
+@camera pan -24 [duration=4400]
+@subtitle "Featuring — The Gilded Automaton" [duration=4400]
+@endparallel
+@parallel
+@sprite watchmaker walk 8.1 5.6 [duration=3400,lookAt=automaton]
+@subtitle "And — Orin, Last Watchmaker of the Viaduct" [duration=4600]
+@endparallel
+@parallel
+@camera pan 18 [duration=4400]
+@subtitle "Music — Sad Descent (Elegy in D Minor)" [duration=4400]
+@endparallel
+@parallel
+@camera rail (8.0,5.5,1.0) (8.0,4.8,1.2) [duration=4600,distance=10.4,yaw=8,pitch=24]
+@subtitle "Art & 3D Sets — Kenney CC0 & PixoSpritz Diorama" [duration=4600]
+@endparallel
+
+# 0:46 - 1:04 · Tension Builds — Tower Spire Awakens + Brief Live3D Orbit Sweep
+@sprite watchmaker face N
+@sprite automaton face N
+@sfx audio/sfx/chime_bell.ogg
+@vfx vfx/clockwork_pulse.pxfx [target=automaton]
+@parallel
+@camera zoom 11.2 [yaw=10,pitch=16,duration=4600]
+@subtitle "Every pendulum in the valley kept one final promise." [duration=4800]
+@endparallel
+@live3d on
+@subtitle "Tonight, the mainspring answers a forgotten name." [duration=4800]
+@vfx lightning [target=automaton]
+@sfx audio/sfx/clock_pulse.ogg
+@effect flash [color=0.85,0.92,1,duration=320]
+@camera shake 0.35 650
+@subtitle "Wait—do you hear it? The spire is waking!" [duration=4600]
+@live3d off
+@wait 2600
+
+# 1:04 - 1:20 · Dramatic Climax — The Hour of Resonance & Walk Into the Archway
+@atmosphere sunset [duration=1600]
+@effect flash [color=1,0.92,0.72,duration=460]
+@camera shake 0.45 900
+@vfx vfx/dawn_flare.pxfx [target=automaton]
+@vfx holy_beam [target=automaton]
+@vfx vfx/clockwork_pulse.pxfx [target=watchmaker]
+@sfx audio/sfx/chime_bell.ogg
+@subtitle "THE HOUR OF RESONANCE" [duration=4400]
+@parallel
+@sprite automaton walk 8.0 3.7 [duration=5200,anim=walk]
+@sprite watchmaker walk 8.7 4.2 [duration=5200,anim=walk]
+@camera rail (8.0,5.2,1.1) (8.0,3.8,1.3) [duration=5400,distance=9.6,yaw=0,pitch=18]
+@subtitle "Across the rain-slick stone, the lantern towers ignite one by one." [duration=5000]
+@endparallel
+@subtitle "Dawn breaks over the Clocktower Viaduct." [duration=4400]
+@wait 2000
+
+# 1:20 - 1:30 · Transition Into the Playable Prologue Scene
+@transition fade_out [duration=1600]
+@wait 1200
+@zone clockwork_sanctum [effect=fade,duration=1600]
+@sprite automaton teleport 6.8 6.8 1
+@sprite watchmaker teleport 6.8 8.6 0
+@parallel
+@sprite automaton walk 6.8 5.2 [duration=2800,anim=walk]
+@sprite watchmaker walk 6.8 7.2 [duration=2800,anim=walk]
+@camera rail (6.8,7.2,0.8) (6.8,5.6,1.0) [duration=3200,distance=10.6,yaw=18,pitch=24]
+@subtitle "PROLOGUE · The Brass Pendulum Sanctum" [duration=3600]
+@endparallel
+@subtitle "Director Mode Unlocked — WASD Pan · Q/E Orbit · Z/X Zoom · C Lens" [duration=2800]
+@subtitle clear
+@end

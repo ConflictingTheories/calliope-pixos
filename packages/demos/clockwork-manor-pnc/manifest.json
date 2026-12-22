@@ -1,4 +1,5 @@
 {
+  "id": "clockwork-manor-pnc",
   "title": "Clockwork Manor",
   "version": "1.0.0",
   "format": "spritz",
@@ -7,12 +8,31 @@
   "genre": "Point-n-Click Adventure",
   "description": "Flagship point-and-click detective mystery in a richly furnished Victorian manor study. Powered by tile picking, A* click-to-walk pathfinding, hotspot highlights, painted clue props, inventory combination, and a hidden bookcase vault.",
   "author": "PixoSpritz",
-  "tags": ["Point-n-Click", "Adventure", "Mystery", "Inventory", "Pathfinding"],
-  "initialZones": ["manor_study"],
-  "maps": ["manor_study"],
-  "modes": ["point_and_click"],
-  "tilesets": ["emberfall"],
-  "sprites": ["detective", "desk_clue", "clock_gear", "secret_shelf"],
+  "tags": [
+    "Point-n-Click",
+    "Adventure",
+    "Mystery",
+    "Inventory",
+    "Pathfinding"
+  ],
+  "initialZones": [
+    "manor_study"
+  ],
+  "maps": [
+    "manor_study"
+  ],
+  "modes": [
+    "point_and_click"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
+  "sprites": [
+    "detective",
+    "desk_clue",
+    "clock_gear",
+    "secret_shelf"
+  ],
   "models": [
     "models/bookcaseClosed.obj",
     "models/bookcaseOpen.obj",
@@ -30,7 +50,10 @@
     "textures/portraits/detective.png",
     "textures/sprites/desk_clue.png",
     "textures/sprites/clock_gear.png",
-    "textures/sprites/secret_shelf.png"
+    "textures/sprites/secret_shelf.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
   "audio": [
     "audio/music/manor_mystery.ogg",
@@ -38,9 +61,17 @@
     "audio/sfx/vault_open.ogg",
     "audio/sfx/step.ogg"
   ],
-  "cutscenes": ["cutscenes/manor_intro.pxc"],
-  "vfx": ["vfx/clue_glint.pxfx"],
-  "triggers": [],
+  "cutscenes": [
+    "cutscenes/manor_intro.pxc"
+  ],
+  "vfx": [
+    "vfx/clue_glint.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/desk_clue_talk.pxs",
+    "triggers/sprite/clock_gear_talk.pxs",
+    "triggers/sprite/secret_shelf_talk.pxs"
+  ],
   "theme": {
     "preset": "storybook-walnut"
   },

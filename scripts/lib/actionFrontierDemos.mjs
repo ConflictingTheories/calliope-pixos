@@ -81,13 +81,13 @@ export const ACTION_FRONTIER_DEMOS = [
           shadows: { enabled: true, softness: 0.6, bias: 0.004, resolution: 1024 },
         },
         cells: grid(16, 14, (x, y) => {
-          if (x === 0 || y === 0 || x === 15 || y === 13) return 'CASTLE_WALL';
+          if (x === 0 || y === 0 || x === 15) return 'CASTLE_WALL';
           if ((x === 7 || x === 8) && y === 3) return 'STAIR_N';
           if (x >= 7 && x <= 8) return 'SANCTUM_FLOOR';
           if (y <= 2) return 'MARBLE_PLAZA';
           return (x + y) % 2 === 0 ? 'COBBLESTONE' : 'COBBLESTONE_MOSS';
         }),
-        heights: grid(16, 14, (x, y) => (x === 0 || y === 0 || x === 15 || y === 13 ? 2 : y <= 2 ? 1 : 0)),
+        heights: grid(16, 14, (x, y) => (x === 0 || y === 0 || x === 15 ? 2 : y <= 2 ? 1 : 0)),
         sprites: [
           { id: 'ashen_knight', type: 'ashen_knight', pos: [7.5, 11, 0], bindCamera: true, facing: 'N' },
           { id: 'bonfire', type: 'bonfire', pos: [3.2, 10.5, 0] },
@@ -151,6 +151,7 @@ pixos.register_mode('souls_action', {
 })
 `,
     modeUpdate: `return function(time, params)
+  if _pixos_locked() then return end
   local pos = pixos.get_sprite_pos('ashen_knight')
   if not pos then return end
   local px, py = pos[1], pos[2]
@@ -333,12 +334,12 @@ PHASE 0.00 1.00 back
           wetness: 0.55,
         },
         cells: grid(16, 12, (x, y) => {
-          if (x === 0 || y === 0 || x === 15 || y === 11) return 'CASTLE_WALL';
+          if (x === 0 || y === 0 || x === 15) return 'CASTLE_WALL';
           if (x === 14 && y === 6) return 'RUNE_PAD';
           if ((x === 6 && y <= 5) || (x === 10 && y >= 6)) return 'CASTLE_WALL';
           return (x + y) % 2 === 0 ? 'COBBLESTONE_WET' : 'SANCTUM_FLOOR';
         }),
-        heights: grid(16, 12, (x, y) => (x === 0 || y === 0 || x === 15 || y === 11 ? 2 : 0)),
+        heights: grid(16, 12, (x, y) => (x === 0 || y === 0 || x === 15 ? 2 : 0)),
         sprites: [
           { id: 'survivor', type: 'survivor', pos: [2, 6, 0], bindCamera: true, facing: 'E' },
           { id: 'apparition', type: 'apparition', pos: [12, 2.5, 0], facing: 'W' },
@@ -349,6 +350,7 @@ PHASE 0.00 1.00 back
         lights: [
           { id: 'flashlight', pos: [3.5, 6, 1.5], color: [1.0, 0.96, 0.82], range: 8.5, intensity: 1.95 },
           { id: 'exit_beacon', pos: [14, 6, 2], color: [0.15, 0.9, 0.4], range: 6, intensity: 0.85 },
+          { id: 'emergency_flicker', pos: [8, 5, 3.2], color: [0.95, 0.22, 0.2], range: 8.5, intensity: 0.72, flicker: { speed: 0.28, amount: 0.35 } },
         ],
         objects: [
           { id: 'ward_bed_1', type: 'bedSingle', pos: [2, 1.8, 0], scale: 1.05 },
@@ -395,6 +397,7 @@ pixos.register_mode('survival_horror', {
 })
 `,
     modeUpdate: `return function(time, params)
+  if _pixos_locked() then return end
   if Horror.escaped then return end
   local pos = pixos.get_sprite_pos('survivor')
   if not pos then return end
@@ -535,13 +538,13 @@ PHASE 0.00 1.00 front
           shadows: { enabled: true, softness: 0.55, bias: 0.004, resolution: 1024 },
         },
         cells: grid(16, 12, (x, y) => {
-          if (x === 0 || y === 0 || x === 15 || y === 11) return 'CASTLE_WALL';
+          if (x === 0 || y === 0 || x === 15) return 'CASTLE_WALL';
           if ((x === 3 && y === 3) || (x === 3 && y === 8) || (x === 10 && y === 8)) return 'SANCTUM_FLOOR';
           if (x === 13 && y === 6) return 'RUNE_PAD';
           if (x >= 5 && x <= 10 && y >= 5 && y <= 6) return 'MARBLE_PLAZA';
           return 'COBBLESTONE';
         }),
-        heights: grid(16, 12, (x, y) => (x === 0 || y === 0 || x === 15 || y === 11 ? 2 : 0)),
+        heights: grid(16, 12, (x, y) => (x === 0 || y === 0 || x === 15 ? 2 : 0)),
         sprites: [
           { id: 'phantom', type: 'phantom', pos: [2, 6, 0], bindCamera: true, facing: 'E' },
           { id: 'guard_a', type: 'guard_a', pos: [6.5, 2.5, 0], facing: 'S' },
@@ -600,6 +603,7 @@ pixos.register_mode('stealth', {
 })
 `,
     modeUpdate: `return function(time, params)
+  if _pixos_locked() then return end
   if Stealth.won then return end
   local pos = pixos.get_sprite_pos('phantom')
   if not pos then return end
@@ -830,6 +834,7 @@ pixos.register_mode('infinite_world', {
 })
 `,
     modeUpdate: `return function(time, params)
+  if _pixos_locked() then return end
   local pos = pixos.get_sprite_pos('drifter')
   if not pos then return end
   local px, py = pos[1], pos[2]
@@ -1002,6 +1007,7 @@ pixos.register_mode('rail_shooter', {
 })
 `,
     modeUpdate: `return function(time, params)
+  if _pixos_locked() then return end
   local dt = 16.67
   if Rail.fireCool > 0 then Rail.fireCool = Rail.fireCool - dt end
   if Rail.rollTimer > 0 then Rail.rollTimer = Rail.rollTimer - dt end
@@ -1201,6 +1207,7 @@ pixos.register_mode('fps', {
 })
 `,
     modeUpdate: `return function(time, params)
+  if _pixos_locked() then return end
   local pos = pixos.get_sprite_pos('fps_agent')
   if not pos then return end
   local px, py = pos[1], pos[2]

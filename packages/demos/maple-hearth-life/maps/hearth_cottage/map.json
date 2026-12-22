@@ -3,17 +3,51 @@
   "name": "Maple Hearth — Cozy Cottage & Garden",
   "mode": "life_sim",
   "tileset": "garden",
-  "bounds": [0, 0, 16, 12],
+  "bounds": [
+    0,
+    0,
+    16,
+    12
+  ],
   "voidZ": -0.6,
   "skyboxTexture": "textures/skybox.png",
   "audioSrc": "audio/music/cozy_day.ogg",
   "atmosphere": {
-    "sunDirection": [0.35, 0.55, 0.75],
-    "sunColor": [1, 0.94, 0.82],
+    "fogNear": 34,
+    "fogFar": 96,
+    "fogHeightFalloff": 0.2,
+    "bounceStrength": 0.16,
+    "windStrength": 0.22,
+    "windDirection": [
+      1,
+      0.35
+    ],
+    "sunDirection": [
+      0.35,
+      0.55,
+      0.75
+    ],
+    "sunColor": [
+      1,
+      0.94,
+      0.82
+    ],
     "sunIntensity": 0.58,
-    "skyAmbient": [0.34, 0.42, 0.52],
-    "groundAmbient": [0.16, 0.18, 0.14],
-    "fogColor": [0.58, 0.72, 0.84],
+    "skyAmbient": [
+      0.34,
+      0.42,
+      0.52
+    ],
+    "groundAmbient": [
+      0.16,
+      0.18,
+      0.14
+    ],
+    "fogColor": [
+      0.58,
+      0.72,
+      0.84
+    ],
     "fogDensity": 0.005,
     "shadows": {
       "enabled": true,
@@ -22,116 +56,317 @@
       "resolution": 1024
     }
   },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.52,
+      "intensity": 0.68,
+      "radius": 2.6
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.44,
+      "radius": 2.1,
+      "bias": 0.08,
+      "maxDistance": 4.5
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.1,
+      "contrast": 1.2,
+      "saturation": 1.22
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.36,
+      "softness": 0.56
+    }
+  },
+  "decals": [
+    {
+      "id": "hearth_cottage_puddle_c",
+      "pos": [
+        6.8,
+        7,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2.1,
+        1.4
+      ],
+      "color": [
+        0.95,
+        0.72,
+        0.28
+      ],
+      "opacity": 0.22,
+      "wetness": 0.96
+    },
+    {
+      "id": "hearth_cottage_puddle_e",
+      "pos": [
+        10.4,
+        4.8,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        1.7,
+        1.2
+      ],
+      "color": [
+        0.42,
+        0.52,
+        0.72
+      ],
+      "opacity": 0.18,
+      "wetness": 0.92
+    }
+  ],
   "sprites": [
     {
       "id": "resident",
       "type": "resident",
-      "pos": [5, 5, 0],
+      "pos": [
+        5,
+        5,
+        0
+      ],
       "bindCamera": true,
       "facing": "S"
     },
     {
       "id": "neighbor_lin",
       "type": "neighbor_lin",
-      "pos": [12, 5, 0],
-      "facing": "W"
+      "pos": [
+        12,
+        5,
+        0
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/neighbor_lin_talk"
+      }
     },
     {
       "id": "hearth_cat",
       "type": "hearth_cat",
-      "pos": [6.2, 6.2, 0],
-      "facing": "E"
+      "pos": [
+        6.2,
+        6.2,
+        0
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/hearth_cat_talk"
+      }
     }
   ],
   "portals": [],
   "lights": [
     {
       "id": "cottage_warm",
-      "pos": [5, 4.5, 3.2],
-      "color": [1, 0.86, 0.62],
+      "pos": [
+        5,
+        4.5,
+        3.2
+      ],
+      "color": [
+        1,
+        0.86,
+        0.62
+      ],
       "range": 13,
       "intensity": 1.3
     },
     {
       "id": "garden_lantern",
-      "pos": [11.5, 4.5, 3],
-      "color": [1, 0.82, 0.48],
+      "pos": [
+        11.5,
+        4.5,
+        3
+      ],
+      "color": [
+        1,
+        0.82,
+        0.48
+      ],
       "range": 10,
-      "intensity": 1
+      "intensity": 1,
+      "flicker": {
+        "speed": 0.11,
+        "amount": 0.07
+      }
+    },
+    {
+      "id": "hearth_cottage_warm_fill",
+      "pos": [
+        8,
+        6,
+        3.8
+      ],
+      "color": [
+        1,
+        0.76,
+        0.44
+      ],
+      "range": 12,
+      "intensity": 0.78,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.05
+      }
     }
   ],
-  "emitters": [],
+  "emitters": [
+    {
+      "id": "hearth_cottage_ambient_motes",
+      "preset": "fireflies",
+      "pos": [
+        8,
+        6,
+        1.4
+      ],
+      "area": [
+        10.4,
+        7.800000000000001,
+        2.4
+      ],
+      "rate": 4.2
+    },
+    {
+      "id": "hearth_cottage_edge_mist",
+      "preset": "mist",
+      "pos": [
+        3.2,
+        9.600000000000001,
+        0.4
+      ],
+      "rate": 9,
+      "size": 1.5
+    }
+  ],
   "objects": [
     {
       "id": "cottage_bed",
       "type": "bedDouble",
-      "pos": [2.6, 2.6, 0],
+      "pos": [
+        2.6,
+        2.6,
+        0
+      ],
       "scale": 1.15
     },
     {
       "id": "cottage_books",
       "type": "bookcaseOpen",
-      "pos": [6.8, 2.2, 0],
+      "pos": [
+        6.8,
+        2.2,
+        0
+      ],
       "scale": 1.15
     },
     {
       "id": "cottage_kitchen",
       "type": "desk",
-      "pos": [2.6, 6.6, 0],
+      "pos": [
+        2.6,
+        6.6,
+        0
+      ],
       "scale": 1.15
     },
     {
       "id": "cottage_chair",
       "type": "chairCushion",
-      "pos": [6.6, 6.4, 0],
+      "pos": [
+        6.6,
+        6.4,
+        0
+      ],
       "scale": 1.1
     },
     {
       "id": "cottage_lamp",
       "type": "lampRoundTable",
-      "pos": [4.2, 2.2, 0],
+      "pos": [
+        4.2,
+        2.2,
+        0
+      ],
       "scale": 1.1
     },
     {
       "id": "tree_ne",
       "type": "diorama-oak-tree",
-      "pos": [13.5, 2.2, 0],
+      "pos": [
+        13.5,
+        2.2,
+        0
+      ],
       "scale": 1.15
     },
     {
       "id": "tree_sw",
       "type": "diorama-oak-tree",
-      "pos": [2.5, 10.2, 0],
+      "pos": [
+        2.5,
+        10.2,
+        0
+      ],
       "scale": 1.05
     },
     {
       "id": "garden_fountain",
       "type": "diorama-fountain",
-      "pos": [11, 2.6, 0],
+      "pos": [
+        11,
+        2.6,
+        0
+      ],
       "scale": 0.9
     },
     {
       "id": "garden_bench",
       "type": "diorama-bench",
-      "pos": [10.5, 7.2, 0],
+      "pos": [
+        10.5,
+        7.2,
+        0
+      ],
       "scale": 1
     },
     {
       "id": "fence_1",
       "type": "diorama-fence",
-      "pos": [10, 9.5, 0],
+      "pos": [
+        10,
+        9.5,
+        0
+      ],
       "scale": 1
     },
     {
       "id": "bush_1",
       "type": "diorama-bush",
-      "pos": [9.5, 2, 0],
+      "pos": [
+        9.5,
+        2,
+        0
+      ],
       "scale": 1
     },
     {
       "id": "bush_2",
       "type": "diorama-bush",
-      "pos": [14, 6.5, 0],
+      "pos": [
+        14,
+        6.5,
+        0
+      ],
       "scale": 1
     }
   ]

@@ -1,0 +1,9 @@
+-- Interactive trigger for Harbor Vendor (Harborcrest Builder)
+local seen = pixos.get_flag("met_harbor_vendor")
+local count = pixos.get_flag("interactions_count") or 0
+if not seen then
+  pixos.set_flag("met_harbor_vendor", true)
+  pixos.set_flag("interactions_count", count + 1)
+  pixos.play_pixel_vfx("sparkle", { count = 18 })
+end
+pixos.show_dialogue("Harbor Vendor", "Harborcrest Builder: Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market st")

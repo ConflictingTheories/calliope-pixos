@@ -3,107 +3,335 @@
   "name": "Starwing Trench — Sector Alpha",
   "mode": "rail_shooter",
   "tileset": "precursor",
-  "bounds": [0, 0, 12, 22],
+  "bounds": [
+    0,
+    0,
+    12,
+    22
+  ],
   "voidZ": -0.6,
   "skyboxTexture": "textures/skybox.png",
   "audioSrc": "audio/music/trench_run.ogg",
   "atmosphere": {
-    "sunDirection": [0.1, 0.3, 0.9],
-    "sunColor": [0.42, 0.85, 1],
+    "fogNear": 34,
+    "fogFar": 96,
+    "fogHeightFalloff": 0.2,
+    "bounceStrength": 0.11,
+    "windStrength": 0.22,
+    "windDirection": [
+      1,
+      0.35
+    ],
+    "sunDirection": [
+      0.1,
+      0.3,
+      0.9
+    ],
+    "sunColor": [
+      0.42,
+      0.85,
+      1
+    ],
     "sunIntensity": 0.38,
-    "skyAmbient": [0.1, 0.14, 0.24],
-    "groundAmbient": [0.05, 0.06, 0.12],
-    "fogColor": [0.04, 0.06, 0.14],
+    "skyAmbient": [
+      0.1,
+      0.14,
+      0.24
+    ],
+    "groundAmbient": [
+      0.05,
+      0.06,
+      0.12
+    ],
+    "fogColor": [
+      0.04,
+      0.06,
+      0.14
+    ],
     "fogDensity": 0.016,
-    "rimLightColor": [0.18, 0.88, 1],
-    "rimLightStrength": 0.6
+    "rimLightColor": [
+      0.18,
+      0.88,
+      1
+    ],
+    "rimLightStrength": 0.6,
+    "shadows": {
+      "enabled": true,
+      "softness": 0.55,
+      "bias": 0.0045,
+      "resolution": 1024
+    }
   },
+  "postProcessing": {
+    "bloom": {
+      "enabled": true,
+      "threshold": 0.42,
+      "intensity": 0.88,
+      "radius": 3.2
+    },
+    "ssao": {
+      "enabled": true,
+      "intensity": 0.44,
+      "radius": 2,
+      "bias": 0.08,
+      "maxDistance": 4.2
+    },
+    "toneMap": {
+      "enabled": true,
+      "mode": "aces",
+      "exposure": 1.12,
+      "contrast": 1.28,
+      "saturation": 1.34
+    },
+    "vignette": {
+      "enabled": true,
+      "intensity": 0.46,
+      "softness": 0.5
+    }
+  },
+  "decals": [
+    {
+      "id": "orbital_trench_puddle_c",
+      "pos": [
+        4.8,
+        12,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        2.1,
+        1.4
+      ],
+      "color": [
+        0.22,
+        0.85,
+        1
+      ],
+      "opacity": 0.3,
+      "wetness": 0.96
+    },
+    {
+      "id": "orbital_trench_puddle_e",
+      "pos": [
+        8.4,
+        9.8,
+        0.01
+      ],
+      "shape": "puddle",
+      "size": [
+        1.7,
+        1.2
+      ],
+      "color": [
+        1,
+        0.3,
+        0.7
+      ],
+      "opacity": 0.26,
+      "wetness": 0.92
+    }
+  ],
   "sprites": [
     {
       "id": "starwing",
       "type": "starwing",
-      "pos": [6, 17.5, 1],
+      "pos": [
+        6,
+        17.5,
+        1
+      ],
       "bindCamera": true,
       "facing": "N"
     },
     {
       "id": "drone_1",
       "type": "drone_1",
-      "pos": [4, 4, 1],
-      "facing": "S"
+      "pos": [
+        4,
+        4,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/drone_1_talk"
+      }
     },
     {
       "id": "drone_2",
       "type": "drone_2",
-      "pos": [6, 2, 1],
-      "facing": "S"
+      "pos": [
+        6,
+        2,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/drone_2_talk"
+      }
     },
     {
       "id": "drone_3",
       "type": "drone_3",
-      "pos": [8, 5, 1],
-      "facing": "S"
+      "pos": [
+        8,
+        5,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/drone_3_talk"
+      }
     }
   ],
   "portals": [],
   "lights": [
     {
       "id": "trench_cyan",
-      "pos": [6, 11, 4.5],
-      "color": [0.22, 0.88, 1],
+      "pos": [
+        6,
+        11,
+        4.5
+      ],
+      "color": [
+        0.22,
+        0.88,
+        1
+      ],
       "range": 20,
       "intensity": 1.4
     },
     {
       "id": "trench_far",
-      "pos": [6, 4, 4.5],
-      "color": [0.95, 0.32, 0.55],
+      "pos": [
+        6,
+        4,
+        4.5
+      ],
+      "color": [
+        0.95,
+        0.32,
+        0.55
+      ],
       "range": 16,
       "intensity": 1.1
+    },
+    {
+      "id": "orbital_trench_warm_fill",
+      "pos": [
+        6,
+        11,
+        3.8
+      ],
+      "color": [
+        1,
+        0.42,
+        0.72
+      ],
+      "range": 17,
+      "intensity": 0.78,
+      "flicker": {
+        "speed": 0.1,
+        "amount": 0.05
+      }
     }
   ],
-  "emitters": [],
+  "emitters": [
+    {
+      "id": "orbital_trench_ambient_motes",
+      "preset": "fireflies",
+      "pos": [
+        6,
+        11,
+        1.4
+      ],
+      "area": [
+        7.800000000000001,
+        14.3,
+        2.4
+      ],
+      "rate": 4.2
+    },
+    {
+      "id": "orbital_trench_edge_mist",
+      "preset": "embers",
+      "pos": [
+        2.4000000000000004,
+        17.6,
+        0.4
+      ],
+      "rate": 5,
+      "size": 1.5
+    }
+  ],
   "objects": [
     {
       "id": "wall_l1",
       "type": "corridor",
-      "pos": [1, 5, 2],
+      "pos": [
+        1,
+        5,
+        2
+      ],
       "scale": 1.5
     },
     {
       "id": "wall_l2",
       "type": "corridor_detailed",
-      "pos": [1, 11, 2],
+      "pos": [
+        1,
+        11,
+        2
+      ],
       "scale": 1.5
     },
     {
       "id": "wall_l3",
       "type": "corridor",
-      "pos": [1, 17, 2],
+      "pos": [
+        1,
+        17,
+        2
+      ],
       "scale": 1.5
     },
     {
       "id": "wall_r1",
       "type": "corridor",
-      "pos": [10, 5, 2],
+      "pos": [
+        10,
+        5,
+        2
+      ],
       "scale": 1.5
     },
     {
       "id": "wall_r2",
       "type": "corridor_detailed",
-      "pos": [10, 11, 2],
+      "pos": [
+        10,
+        11,
+        2
+      ],
       "scale": 1.5
     },
     {
       "id": "wall_r3",
       "type": "corridor",
-      "pos": [10, 17, 2],
+      "pos": [
+        10,
+        17,
+        2
+      ],
       "scale": 1.5
     },
     {
       "id": "cruiser_bg",
       "type": "craft_cargoA",
-      "pos": [6, 1.5, 3],
+      "pos": [
+        6,
+        1.5,
+        3
+      ],
       "scale": 1.8
     }
   ]

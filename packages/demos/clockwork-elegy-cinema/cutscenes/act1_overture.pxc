@@ -2,11 +2,10 @@
 @mode live
 @transition fade_in [duration=900]
 @camera pan [x=4.5,y=5.5,duration=1300]
-@subtitle "CLOCKWORK ELEGY · A 2.5HD PixoSpritz Short Film"
-@wait 900
+@subtitle "ACT I · The Final Winding" [duration=2000]
+@subtitle clear
 @camera pan [x=8,y=5.5,duration=1500]
 @vfx vfx/clockwork_pulse.pxfx [target=automaton]
-@subtitle "Rain falls on the Brass Viaduct. One last spring remains unwound."
 @char Automaton portrait=textures/portraits/automaton.png
 @char Watchmaker portrait=textures/portraits/watchmaker.png
 Automaton: "Every gear in this bridge still keeps time with your footsteps, Maker."

@@ -1,18 +1,39 @@
 {
+  "id": "clockwork-elegy-cinema",
   "title": "Clockwork Elegy",
   "version": "1.0.0",
   "format": "spritz",
   "kind": "movie",
   "formatVersion": "1.2.0",
   "genre": "Animated Film",
-  "description": "Flagship 2.5HD animated short film directed in SpritzCut 2.0 on a rain-slicked clocktower bridge. Showcases painterly 8-dir actors, sweeping camera rails, wet cobblestone speculars, lantern towers, rain & bloom, and custom clockwork_pulse.pxfx choreography.",
+  "description": "Flagship two-set 2.5HD animated short film directed in SpritzCut 2.0 across a rain-slicked clocktower viaduct and the Brass Pendulum Sanctum. Features full real-time director camera controls (pan, 360° orbit, pitch, dolly zoom, 5 lens presets, DOF/bokeh, slow-mo, weather mood switching), rich textured diorama architecture, wet reflections, and custom clockwork_pulse.pxfx.",
   "author": "PixoSpritz",
-  "tags": ["Cinema", "Movie", "Machinima", "Camera Rails", "2.5HD", "VFX"],
-  "initialZones": ["clocktower_viaduct"],
-  "maps": ["clocktower_viaduct"],
-  "modes": ["cinema"],
-  "tilesets": ["emberfall"],
-  "sprites": ["automaton", "watchmaker"],
+  "tags": [
+    "Cinema",
+    "Movie",
+    "Machinima",
+    "Camera Rails",
+    "2.5HD",
+    "VFX",
+    "Director Mode"
+  ],
+  "initialZones": [
+    "clocktower_viaduct"
+  ],
+  "maps": [
+    "clocktower_viaduct",
+    "clockwork_sanctum"
+  ],
+  "modes": [
+    "cinema"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
+  "sprites": [
+    "automaton",
+    "watchmaker"
+  ],
   "models": [
     "models/diorama-lantern-tower.obj",
     "models/diorama-stone-arch.obj",
@@ -20,7 +41,16 @@
     "models/diorama-streetlamp.obj",
     "models/diorama-parapet.obj",
     "models/diorama-cottage-slate.obj",
-    "models/column-large.obj"
+    "models/diorama-cottage-mid.obj",
+    "models/diorama-fountain.obj",
+    "models/diorama-stall.obj",
+    "models/diorama-oak-tree.obj",
+    "models/diorama-rock-crag.obj",
+    "models/diorama-barrel.obj",
+    "models/diorama-crate.obj",
+    "models/diorama-bench.obj",
+    "models/column-large.obj",
+    "models/altar-stone.obj"
   ],
   "textures": [
     "textures/emberfall_tiles.png",
@@ -28,16 +58,31 @@
     "textures/sprites/automaton.png",
     "textures/portraits/automaton.png",
     "textures/sprites/watchmaker.png",
-    "textures/portraits/watchmaker.png"
+    "textures/portraits/watchmaker.png",
+    "models/Textures/colormap.png",
+    "models/Textures/diorama_buildings.png",
+    "models/Textures/diorama_foliage.png",
+    "models/Textures/diorama_props.png"
   ],
-  "audio": ["audio/music/elegy_score.ogg", "audio/sfx/chime_bell.ogg", "audio/sfx/clock_pulse.ogg"],
+  "audio": [
+    "audio/music/elegy_score.ogg",
+    "audio/sfx/chime_bell.ogg",
+    "audio/sfx/clock_pulse.ogg"
+  ],
   "cutscenes": [
+    "cutscenes/opening_cinematic.pxc",
     "cutscenes/act1_overture.pxc",
     "cutscenes/act2_ascension.pxc",
     "cutscenes/act3_finale.pxc"
   ],
-  "vfx": ["vfx/clockwork_pulse.pxfx"],
-  "triggers": [],
+  "vfx": [
+    "vfx/clockwork_pulse.pxfx",
+    "vfx/dawn_flare.pxfx"
+  ],
+  "triggers": [
+    "triggers/sprite/automaton_cue.pxs",
+    "triggers/sprite/watchmaker_cue.pxs"
+  ],
   "theme": {
     "preset": "obsidian-forge"
   },
@@ -47,10 +92,12 @@
     "autosave": true
   },
   "controls": {
-    "replay": "Space (Play Current Reel)",
-    "acts": "1 / 2 / 3 (Jump Act)",
-    "lens": "C (Toggle Wide / Close / Crane)",
-    "menu": "Esc"
+    "pan": "WASD / Arrows (Pan Camera)",
+    "orbit": "Q / E (Orbit Yaw) · R / F (Tilt Pitch)",
+    "zoom": "Z / X (Dolly Zoom In / Out)",
+    "lens": "C (5 Cinema Lens Presets) · H (Reset)",
+    "fx": "V (DOF Bokeh) · T (Slow-Mo) · G (Lighting Mood)",
+    "acts": "1 / 2 / 3 (Jump Act) · B (Switch Set) · Space (Replay)"
   },
   "menus": {
     "start": {

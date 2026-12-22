@@ -1,27 +1,92 @@
--- Moonlit Conservatory — Flagship Visual Novel Mode
-VN = VN or { act = 1, trust = 50, mystery = 20, angleIdx = 0 }
+-- Moonlit Conservatory — Flagship Two-Scene Visual Novel Mode
+VN = VN or {
+  act = 1,
+  trust = 50,
+  mystery = 20,
+  angleIdx = 0,
+  sceneIdx = 0,
+  pendingIntro = false,
+  hudShown = false,
+}
+
+function vn_sync_flags()
+  pixos.set_flag('vn_act', VN.act)
+  pixos.set_flag('vn_trust', VN.trust)
+  pixos.set_flag('vn_mystery', VN.mystery)
+  pixos.set_flag('vn_angle', VN.angleIdx)
+end
+
+function vn_load_flags()
+  local a = pixos.get_flag('vn_act'); if a then VN.act = a end
+  local t = pixos.get_flag('vn_trust'); if t then VN.trust = t end
+  local m = pixos.get_flag('vn_mystery'); if m then VN.mystery = m end
+  local g = pixos.get_flag('vn_angle'); if g then VN.angleIdx = g end
+end
+
+function vn_apply_shot(dur)
+  local d = dur or 550
+  if VN.angleIdx == 0 then
+    pixos.camera_set_angle(18, 34, 10.8, d); pixos.camera_focus(7.5, 7.2, 0.7)
+  elseif VN.angleIdx == 1 then
+    pixos.camera_set_angle(-22, 30, 9.0, d); pixos.camera_focus(6.2, 7.4, 0.65)
+  elseif VN.angleIdx == 2 then
+    pixos.camera_set_angle(22, 30, 9.0, d); pixos.camera_focus(9.4, 7.4, 0.65)
+  else
+    pixos.camera_set_angle(0, 38, 13.8, d); pixos.camera_focus(7.5, 5.8, 0.8)
+  end
+end
+
+function vn_hide_hud()
+  if pixos.ui and pixos.ui.remove then
+    pcall(function() pixos.ui.remove('vn_controls') end)
+    pcall(function() pixos.ui.remove('trust') end)
+    pcall(function() pixos.ui.remove('mystery') end)
+  elseif pixos.ui and pixos.ui.panel then
+    pixos.ui.panel('vn_controls', { title = '', lines = {} })
+  end
+  VN.hudShown = false
+end
 
 function vn_refresh_hud()
+  local shotNames = { 'Two-Shot', 'Celeste CU', 'Rowan CU', 'Establishing' }
+  local sceneName = VN.sceneIdx == 0 and 'Glasshouse Atrium' or 'Starlight Balcony'
   pixos.ui.meter('trust', { label = 'Rowan Trust', value = VN.trust, max = 100, color = '#38bdf8' })
   pixos.ui.meter('mystery', { label = 'Starlight Clue', value = VN.mystery, max = 100, color = '#c084fc' })
   pixos.ui.panel('vn_controls', {
-    title = 'MOONLIT CONSERVATORY · VISUAL NOVEL',
+    title = sceneName .. ' · Act ' .. tostring(VN.act) .. ' · ' .. shotNames[(VN.angleIdx % 4) + 1],
     lines = {
-      'Act ' .. tostring(VN.act) .. ' of 3 · [1] Arrival  [2] Ledger  [3] Starlight Vow',
-      '[C] Cycle Camera Angle  |  [Space] Replay Scene'
+      '[1] Act I   [2] Act II   [3] Finale   [B] Atrium / Balcony',
+      '[C] Shot   [Q/E] Orbit   [Z/X] Zoom   [WASD] Walk   [Space] Read'
     }
   })
+  VN.hudShown = true
+end
+
+function vn_play_act(actNum)
+  VN.act = actNum
+  vn_sync_flags()
+  vn_hide_hud()
+  local path = actNum == 1 and 'cutscenes/act1_arrival.pxc'
+    or (actNum == 2 and 'cutscenes/act2_confession.pxc' or 'cutscenes/act3_starlight_ending.pxc')
+  pixos.play_cutscene(path)
 end
 
 pixos.register_mode('visual_novel', {
   picker = false,
   setup = function()
-    pixos.camera_set_angle(22, 25, 10.2, 0)
-    pixos.camera_focus(7.5, 7.2, 0.7)
-    pixos.set_bloom({ intensity = 0.48, threshold = 0.70 })
-    pixos.play_bgm('audio/music/conservatory.ogg', { volume = 0.65 })
-    vn_refresh_hud()
-    pixos.play_cutscene('cutscenes/act1_arrival.pxc')
+    vn_load_flags()
+    vn_apply_shot(0)
+    pixos.set_bloom({ intensity = 0.56, threshold = 0.62 })
+    pixos.set_focal_shift({ focusY = 0.52, focusRange = 0.34, blurAmount = 1.2, bokehBoost = 0.8 })
+    pixos.play_bgm('audio/music/conservatory.ogg', { volume = 0.62 })
+    pixos.on('save:loaded', function()
+      vn_load_flags(); vn_apply_shot(300); vn_refresh_hud()
+    end)
+    if not pixos.get_flag('vn_intro_seen') then
+      VN.pendingIntro = true
+    else
+      vn_refresh_hud()
+    end
     return {}
   end,
   teardown = function() end,
