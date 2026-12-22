@@ -479,7 +479,7 @@ pixos.register_mode('visual_novel', {
     VN.sceneIdx = (VN.sceneIdx + 1) % 3
     local target = VN.sceneIdx == 0 and 'conservatory_hall' or (VN.sceneIdx == 1 and 'archive_chamber' or 'starlight_balcony')
     local label = VN.sceneIdx == 0 and 'GLASSHOUSE ATRIUM' or (VN.sceneIdx == 1 and 'ECLIPSE ARCHIVE' or 'STARLIGHT BALCONY')
-    pixos.open_zone(target)
+    pixos.transition_zone(target)
     pixos.play_sfx('audio/sfx/page.ogg')
     pixos.show_banner(label, '#c084fc', 1200)
     vn_refresh_hud()
@@ -1103,7 +1103,7 @@ pixos.register_mode('cinema', {
   elseif pixos.input_pressed('b') then
     Cinema.setIdx = (Cinema.setIdx + 1) % 2
     local z = Cinema.setIdx == 0 and 'clocktower_viaduct' or 'clockwork_sanctum'
-    pixos.open_zone(z)
+    pixos.transition_zone(z)
     pixos.play_sfx('audio/sfx/chime_bell.ogg')
     pixos.show_banner(Cinema.setIdx == 0 and 'SET I: RAIN VIADUCT' or 'SET II: PENDULUM SANCTUM', '#f59e0b', 1300)
     cinema_hud()

@@ -128,7 +128,7 @@ return function(time, params)
     VN.sceneIdx = (VN.sceneIdx + 1) % 3
     local target = VN.sceneIdx == 0 and 'conservatory_hall' or (VN.sceneIdx == 1 and 'archive_chamber' or 'starlight_balcony')
     local label = VN.sceneIdx == 0 and 'GLASSHOUSE ATRIUM' or (VN.sceneIdx == 1 and 'ECLIPSE ARCHIVE' or 'STARLIGHT BALCONY')
-    pixos.open_zone(target)
+    pixos.transition_zone(target)
     pixos.play_sfx('audio/sfx/page.ogg')
     pixos.show_banner(label, '#c084fc', 1200)
     vn_refresh_hud()

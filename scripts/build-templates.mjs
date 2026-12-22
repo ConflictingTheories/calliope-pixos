@@ -1224,16 +1224,86 @@ for (const tmpl of templates) {
 
 // Refresh 10 flagship genre starter templates directly from the A-grade demos on disk
 const GENRE_STARTER_SPECS = [
-  { tmplId: 'point-and-click', demoId: 'clockwork-manor-pnc', icon: '🔍', tierOrder: 12, difficulty: 'intermediate', teaches: ['Tile Picker & A* Pathing', 'Hotspot Inspection', 'Inventory Puzzles'] },
-  { tmplId: 'spatial-puzzle', demoId: 'prism-sanctuary-puzzle', icon: '🧩', tierOrder: 13, difficulty: 'intermediate', teaches: ['Grid Block Pushing', 'Undo/Reset Stack', 'Prismatic VFX Feedback'] },
-  { tmplId: 'life-sim', demoId: 'maple-hearth-life', icon: '🏡', tierOrder: 14, difficulty: 'intermediate', teaches: ['Needs Meters HUD', 'Dynamic Day/Night Lighting', 'Furniture Routines'] },
-  { tmplId: 'city-builder', demoId: 'harborcrest-builder', icon: '🏙️', tierOrder: 15, difficulty: 'advanced', teaches: ['Tile Cursor Construction', 'Economy & Population Ticks', 'Diorama Orbit Camera'] },
-  { tmplId: 'souls-lite', demoId: 'ashen-cathedral-souls', icon: '🔥', tierOrder: 16, difficulty: 'advanced', teaches: ['Stamina & Dodge i-Frames', 'Telegraphed Boss Patterns', 'Bonfire Checkpoints'] },
-  { tmplId: 'survival-horror', demoId: 'blackwood-asylum-horror', icon: '🔦', tierOrder: 17, difficulty: 'intermediate', teaches: ['Dynamic Flashlight Cone', 'Heavy Darkness Fog', 'Stalker AI & Sanity'] },
-  { tmplId: 'tactical-stealth', demoId: 'velvet-heist-stealth', icon: '🕶️', tierOrder: 18, difficulty: 'advanced', teaches: ['Guard Vision Cones', 'Shadow Cover & Alert Meter', 'Distraction Lures'] },
-  { tmplId: 'infinite-world', demoId: 'horizon-drift-infinite', icon: '🧭', tierOrder: 19, difficulty: 'advanced', teaches: ['Infinite Border Streaming', 'Seeded Biome Shifts', 'Dynamic Atmosphere'] },
-  { tmplId: 'rail-shooter', demoId: 'starwing-corridor-rail', icon: '✈️', tierOrder: 20, difficulty: 'intermediate', teaches: ['Chase-Cam Trench Framing', 'Wave Interception & Combos', 'Barrel Roll Shield'] },
-  { tmplId: 'first-person-shooter', demoId: 'neon-breach-fps', icon: '🎯', tierOrder: 21, difficulty: 'advanced', teaches: ['Eye-Level FPS Camera', 'Yaw Look & Strafing', 'Hitscan Cone & Muzzle VFX'] },
+  {
+    tmplId: 'point-and-click',
+    demoId: 'clockwork-manor-pnc',
+    icon: '🔍',
+    tierOrder: 12,
+    difficulty: 'intermediate',
+    teaches: ['Tile Picker & A* Pathing', 'Hotspot Inspection', 'Inventory Puzzles'],
+  },
+  {
+    tmplId: 'spatial-puzzle',
+    demoId: 'prism-sanctuary-puzzle',
+    icon: '🧩',
+    tierOrder: 13,
+    difficulty: 'intermediate',
+    teaches: ['Grid Block Pushing', 'Undo/Reset Stack', 'Prismatic VFX Feedback'],
+  },
+  {
+    tmplId: 'life-sim',
+    demoId: 'maple-hearth-life',
+    icon: '🏡',
+    tierOrder: 14,
+    difficulty: 'intermediate',
+    teaches: ['Needs Meters HUD', 'Dynamic Day/Night Lighting', 'Furniture Routines'],
+  },
+  {
+    tmplId: 'city-builder',
+    demoId: 'harborcrest-builder',
+    icon: '🏙️',
+    tierOrder: 15,
+    difficulty: 'advanced',
+    teaches: ['Tile Cursor Construction', 'Economy & Population Ticks', 'Diorama Orbit Camera'],
+  },
+  {
+    tmplId: 'souls-lite',
+    demoId: 'ashen-cathedral-souls',
+    icon: '🔥',
+    tierOrder: 16,
+    difficulty: 'advanced',
+    teaches: ['Stamina & Dodge i-Frames', 'Telegraphed Boss Patterns', 'Bonfire Checkpoints'],
+  },
+  {
+    tmplId: 'survival-horror',
+    demoId: 'blackwood-asylum-horror',
+    icon: '🔦',
+    tierOrder: 17,
+    difficulty: 'intermediate',
+    teaches: ['Dynamic Flashlight Cone', 'Heavy Darkness Fog', 'Stalker AI & Sanity'],
+  },
+  {
+    tmplId: 'tactical-stealth',
+    demoId: 'velvet-heist-stealth',
+    icon: '🕶️',
+    tierOrder: 18,
+    difficulty: 'advanced',
+    teaches: ['Guard Vision Cones', 'Shadow Cover & Alert Meter', 'Distraction Lures'],
+  },
+  {
+    tmplId: 'infinite-world',
+    demoId: 'horizon-drift-infinite',
+    icon: '🧭',
+    tierOrder: 19,
+    difficulty: 'advanced',
+    teaches: ['Infinite Border Streaming', 'Seeded Biome Shifts', 'Dynamic Atmosphere'],
+  },
+  {
+    tmplId: 'rail-shooter',
+    demoId: 'starwing-corridor-rail',
+    icon: '✈️',
+    tierOrder: 20,
+    difficulty: 'intermediate',
+    teaches: ['Chase-Cam Trench Framing', 'Wave Interception & Combos', 'Barrel Roll Shield'],
+  },
+  {
+    tmplId: 'first-person-shooter',
+    demoId: 'neon-breach-fps',
+    icon: '🎯',
+    tierOrder: 21,
+    difficulty: 'advanced',
+    teaches: ['Eye-Level FPS Camera', 'Yaw Look & Strafing', 'Hitscan Cone & Muzzle VFX'],
+  },
 ];
 const ALL_GENRE_DEMOS = [...MEDIA_NARRATIVE_DEMOS, ...ACTION_FRONTIER_DEMOS];
 for (const gs of GENRE_STARTER_SPECS) {
@@ -1243,9 +1313,15 @@ for (const gs of GENRE_STARTER_SPECS) {
   if (!demo || !fs.existsSync(path.join(demoDir, 'manifest.json'))) continue;
   const demoManifest = JSON.parse(fs.readFileSync(path.join(demoDir, 'manifest.json'), 'utf8'));
   const tsName = demoManifest.tilesets[0];
-  const tsJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tileset.json'), 'utf8'));
-  const geomJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'geometry.json'), 'utf8'));
-  const tilesJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tiles.json'), 'utf8'));
+  const tsJson = JSON.parse(
+    fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tileset.json'), 'utf8')
+  );
+  const geomJson = JSON.parse(
+    fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'geometry.json'), 'utf8')
+  );
+  const tilesJson = JSON.parse(
+    fs.readFileSync(path.join(demoDir, 'tilesets', tsName, 'tiles.json'), 'utf8')
+  );
   const texFile = `textures/${path.basename(tsJson.src)}`;
   const modeUpdatePath = path.join(demoDir, 'modes', demo.modeName, 'update.pxs');
   const modeUpdateText = fs.existsSync(modeUpdatePath)
@@ -1256,14 +1332,21 @@ for (const gs of GENRE_STARTER_SPECS) {
     [`tilesets/${tsName}/geometry.json`]: geomJson,
     [`tilesets/${tsName}/tiles.json`]: tilesJson,
     [texFile]: `data:image/png;base64,${fs.readFileSync(path.join(demoDir, texFile)).toString('base64')}`,
-    [`modes/${demo.modeName}/mode.json`]: { name: demo.modeName, setup: 'setup.pxs', update: 'update.pxs' },
+    [`modes/${demo.modeName}/mode.json`]: {
+      name: demo.modeName,
+      setup: 'setup.pxs',
+      update: 'update.pxs',
+    },
     [`modes/${demo.modeName}/setup.pxs`]: demo.modeSetup,
     [`modes/${demo.modeName}/update.pxs`]: modeUpdateText,
   };
   for (const sp of demo.sprites || []) {
-    const spJson = JSON.parse(fs.readFileSync(path.join(demoDir, 'sprites', `${sp.id}.json`), 'utf8'));
+    const spJson = JSON.parse(
+      fs.readFileSync(path.join(demoDir, 'sprites', `${sp.id}.json`), 'utf8')
+    );
     const spTexRel = spJson.src.startsWith('textures/') ? spJson.src : `textures/${spJson.src}`;
-    files[spTexRel] = `data:image/png;base64,${fs.readFileSync(path.join(demoDir, spTexRel)).toString('base64')}`;
+    files[spTexRel] =
+      `data:image/png;base64,${fs.readFileSync(path.join(demoDir, spTexRel)).toString('base64')}`;
     files[`sprites/${sp.id}.json`] = spJson;
   }
   const embeddedModels = [];
@@ -1271,7 +1354,9 @@ for (const gs of GENRE_STARTER_SPECS) {
   if (fs.existsSync(modelsDir)) {
     const usedObjNames = new Set();
     for (const z of demo.zones || []) {
-      const zMapRaw = JSON.parse(fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8'));
+      const zMapRaw = JSON.parse(
+        fs.readFileSync(path.join(demoDir, 'maps', z.id, 'map.json'), 'utf8')
+      );
       for (const obj of zMapRaw.objects || []) {
         const rawSrc = obj.src || obj.model;
         if (rawSrc) usedObjNames.add(path.basename(rawSrc));
@@ -1297,7 +1382,8 @@ for (const gs of GENRE_STARTER_SPECS) {
     for (const texRef of usedTextures) {
       const absTex = path.join(modelsDir, texRef);
       if (fs.existsSync(absTex) && absTex.toLowerCase().endsWith('.png')) {
-        files[`models/${texRef}`] = `data:image/png;base64,${fs.readFileSync(absTex).toString('base64')}`;
+        files[`models/${texRef}`] =
+          `data:image/png;base64,${fs.readFileSync(absTex).toString('base64')}`;
       }
     }
   }
@@ -1311,6 +1397,12 @@ for (const gs of GENRE_STARTER_SPECS) {
   }
   for (const [rp, content] of Object.entries(demo.extraFiles || {})) {
     files[rp] = content;
+  }
+  for (const trigRel of demoManifest.triggers || []) {
+    const absTrig = path.join(demoDir, trigRel);
+    if (!files[trigRel] && fs.existsSync(absTrig)) {
+      files[trigRel] = fs.readFileSync(absTrig, 'utf8');
+    }
   }
   files['manifest.json'] = {
     id: gs.tmplId,

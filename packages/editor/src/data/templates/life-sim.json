@@ -8276,6 +8276,8 @@
       [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     ],
     "vfx/cozy_hearts.pxfx": "; PixoFX (.pxfx) — Cozy Mood Sparkles\nFX \"cozy_hearts\"\nCATEGORY feedback\nDURATION 0.85\nSEED 602\nPALETTE #ffffff #f472b6 #fde047 #4ade80\n\nPHASE 0.00 1.00 front\n  BURST n=14 x=0 y=-4 speed=6..18 grav=-22 col=1..3 glow=1 size=2\n  SPARK n=8 x=0 y=-8 r=4..18 arm=2..1 col=0..2 glow=1\n",
+    "triggers/sprite/neighbor_lin_talk.pxs": "-- Interactive trigger for Neighbor Lin (Maple Hearth)\nlocal seen = pixos.get_flag(\"met_neighbor_lin\")\nlocal count = pixos.get_flag(\"interactions_count\") or 0\nif not seen then\n  pixos.set_flag(\"met_neighbor_lin\", true)\n  pixos.set_flag(\"interactions_count\", count + 1)\n  pixos.play_pixel_vfx(\"sparkle\", { count = 18 })\nend\npixos.show_dialogue(\"Neighbor Lin\", \"Maple Hearth: Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time \")\n",
+    "triggers/sprite/hearth_cat_talk.pxs": "-- Interactive trigger for Hearth Cat (Maple Hearth)\nlocal seen = pixos.get_flag(\"met_hearth_cat\")\nlocal count = pixos.get_flag(\"interactions_count\") or 0\nif not seen then\n  pixos.set_flag(\"met_hearth_cat\", true)\n  pixos.set_flag(\"interactions_count\", count + 1)\n  pixos.play_pixel_vfx(\"sparkle\", { count = 18 })\nend\npixos.show_dialogue(\"Hearth Cat\", \"Maple Hearth: Flagship cozy 2.5HD isometric life sim on a sunlit garden homestead with an orange tabby cat, neighbor Lin, 4 real-time \")\n",
     "manifest.json": {
       "id": "life-sim",
       "title": "Maple Hearth Starter",

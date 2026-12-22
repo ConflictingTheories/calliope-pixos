@@ -7881,6 +7881,7 @@
       [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     ],
     "vfx/waystone_beacon.pxfx": "; PixoFX (.pxfx) — Frontier Waystone Beacon\nFX \"waystone_beacon\"\nCATEGORY magic\nDURATION 0.90\nSEED 808\nPALETTE #ffffff #38bdf8 #fde047\n\nPHASE 0.00 1.00 front\n  COLUMN x=0 y=2 w=14 rings=2 glow=1\n  SPARK  n=10 x=0 y=-12 r=6..24 arm=2..1 col=2 glow=1\n",
+    "triggers/sprite/waystone_talk.pxs": "-- Interactive trigger for Waystone (Horizon Drift)\nlocal seen = pixos.get_flag(\"met_waystone\")\nlocal count = pixos.get_flag(\"interactions_count\") or 0\nif not seen then\n  pixos.set_flag(\"met_waystone\", true)\n  pixos.set_flag(\"interactions_count\", count + 1)\n  pixos.play_pixel_vfx(\"sparkle\", { count = 18 })\nend\npixos.show_dialogue(\"Waystone\", \"Horizon Drift: Flagship endless 2.5HD frontier with terraced stone ruins, oak groves, and seamless N/S/E/W horizon chunk streaming acro\")\n",
     "manifest.json": {
       "id": "infinite-world",
       "title": "Horizon Drift Starter",

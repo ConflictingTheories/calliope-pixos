@@ -8062,6 +8062,8 @@
       [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     ],
     "vfx/build_burst.pxfx": "; PixoFX (.pxfx) — Construction Dust & Sparkle\nFX \"build_burst\"\nCATEGORY feedback\nDURATION 0.65\nSEED 777\nPALETTE #ffffff #fef08a #cbd5e1 #78716c\n\nPHASE 0.00 0.80 back\n  SMOKE n=10 x=0 y=2 rise=14 spread=18 r=4..2 col=2..3\n\nPHASE 0.10 1.00 front\n  SPARK n=10 x=0 y=-4 r=4..20 arm=2..1 col=0..1 glow=1\n",
+    "triggers/sprite/town_mayor_talk.pxs": "-- Interactive trigger for Town Mayor (Harborcrest Builder)\nlocal seen = pixos.get_flag(\"met_town_mayor\")\nlocal count = pixos.get_flag(\"interactions_count\") or 0\nif not seen then\n  pixos.set_flag(\"met_town_mayor\", true)\n  pixos.set_flag(\"interactions_count\", count + 1)\n  pixos.play_pixel_vfx(\"sparkle\", { count = 18 })\nend\npixos.show_dialogue(\"Town Mayor\", \"Harborcrest Builder: Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market st\")\n",
+    "triggers/sprite/harbor_vendor_talk.pxs": "-- Interactive trigger for Harbor Vendor (Harborcrest Builder)\nlocal seen = pixos.get_flag(\"met_harbor_vendor\")\nlocal count = pixos.get_flag(\"interactions_count\") or 0\nif not seen then\n  pixos.set_flag(\"met_harbor_vendor\", true)\n  pixos.set_flag(\"interactions_count\", count + 1)\n  pixos.play_pixel_vfx(\"sparkle\", { count = 18 })\nend\npixos.show_dialogue(\"Harbor Vendor\", \"Harborcrest Builder: Flagship elevated 2.5HD coastal city builder populated with Kenney City & Fantasy Town 3D cottages, windmills, market st\")\n",
     "manifest.json": {
       "id": "city-builder",
       "title": "Harborcrest Builder Starter",
